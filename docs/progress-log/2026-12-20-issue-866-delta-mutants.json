@@ -1,0 +1,46 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "ad0855a822e3f6a057edc0627848dba364b598ce",
+		"head": "0b5daed2d4297282cabe4d764b0496073eb12c69"
+	},
+	"claimsIn": [
+		"packages/cli/src/main.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "889815dbc411ef48e0448956f77f1baf18c27b6d038a6145e3794865414a9654",
+	"mutants": [
+		{
+			"file": "packages/cli/src/main.ts",
+			"line": 692,
+			"column": 21,
+			"endLine": 692,
+			"endColumn": 39,
+			"mutatorName": "MethodExpression",
+			"replacement": "parts",
+			"status": "generated",
+			"id": "d3dcbc53493fefb9a7ea430240adee680fcf939ddc17b182c447b27796393f27",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-from-usage.test.ts",
+					"path": [
+						"review --owed-from, --plan and --expect-plan",
+						"refuses one store not made yet, named under a linked folder, as one store"
+					]
+				}
+			},
+			"survivorClasses": []
+		}
+	],
+	"total": 1,
+	"omitted": 0,
+	"unmutated": []
+}

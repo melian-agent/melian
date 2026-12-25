@@ -1,0 +1,629 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "3af01071edad7addc2dcf3c7dc6140f20200c698",
+		"head": "f9ec190b506e9ef80e8ef9906543fa91079370d9"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/review.ts",
+		"packages/cli/src/owed-answer.ts",
+		"packages/github/src/auth.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "889815dbc411ef48e0448956f77f1baf18c27b6d038a6145e3794865414a9654",
+	"mutants": [
+		{
+			"file": "packages/cli/src/owed-answer.ts",
+			"line": 156,
+			"column": 56,
+			"endLine": 156,
+			"endColumn": 81,
+			"mutatorName": "LogicalOperator",
+			"replacement": "constants.O_NONBLOCK && 0",
+			"status": "generated",
+			"id": "323d70c1e5d8ee24c14f601225c5fff9e96dc5811a953ecdea56d371ab8b8daa",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-review.test.ts",
+					"path": [
+						"melian review --plan",
+						"refuses a plan that is a FIFO with no writer, without waiting on it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/owed-answer.ts",
+			"line": 157,
+			"column": 37,
+			"endLine": 159,
+			"endColumn": 4,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "1ef87a6f3b938c5b8d4d981e1d37ef4a25daeb4b2abacdd447b7ae87630cecb7",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-plan-file.test.ts",
+					"path": [
+						"reading a plan file",
+						"refuses a plan that is not there, or that a link points past, naming it and the reason"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/owed-answer.ts",
+			"line": 158,
+			"column": 4,
+			"endLine": 158,
+			"endColumn": 76,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "3aa8e8ee028fc81f2dcbb0c0d43d24582ba9397cd474d199e0528a89b38b4f47",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-plan-file.test.ts",
+					"path": [
+						"reading a plan file",
+						"refuses a plan that is not there, or that a link points past, naming it and the reason"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/owed-answer.ts",
+			"line": 158,
+			"column": 23,
+			"endLine": 158,
+			"endColumn": 74,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "d1e235eff537e51a40aaf41c52f31fcfd4e0e070bfa9c3727fea8cfedf048629"
+		},
+		{
+			"file": "packages/github/src/auth.ts",
+			"line": 37,
+			"column": 10,
+			"endLine": 37,
+			"endColumn": 47,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "d43c97ed0def98b472f71ad77c5284b0cf81b51ed11f99d62eed9578a53eccc0",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/github/test/auth.test.ts",
+					"path": [
+						"parseGitHubRemote",
+						"drops one .git suffix, as GitHub does, so a repository named app.git is not app"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 261,
+			"column": 36,
+			"endLine": 261,
+			"endColumn": 102,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "c57ce40b11caa5f70aac04464a878d2653b7b7c6c4a3ca86a8bfd3cdf11b2dd2"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4089,
+			"column": 78,
+			"endLine": 4100,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "bc89bd4952c920475131c8f54bbde2e3aa5d1ef15c8da08b9ae0682cc6ddcf54",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/owed-lenses-review.test.ts",
+					"path": [
+						"a review with an owed answer",
+						"ends an earlier attempt's live lens run once the answer owes no lens a file, before it decides"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4091,
+			"column": 6,
+			"endLine": 4091,
+			"endColumn": 23,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "9af46598c92562f503cbbb9f933229d98954ebfaef3df87130db7cd0cdc746dc",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/owed-lenses-review.test.ts",
+					"path": [
+						"a review with an owed answer",
+						"ends an earlier attempt's live lens run once the answer owes no lens a file, before it decides"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4091,
+			"column": 6,
+			"endLine": 4091,
+			"endColumn": 23,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "c6b36a39eff757006aa4da50f6e0e78494343edb61938d35c67afc5ef6e66106",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review.test.ts",
+					"path": [
+						"on a repeat review after a task ended without deciding",
+						"keeps credentials locked for a review that attaches to a lens task still running"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4091,
+			"column": 6,
+			"endLine": 4091,
+			"endColumn": 23,
+			"mutatorName": "EqualityOperator",
+			"replacement": "lenses.length >= 0",
+			"status": "generated",
+			"id": "75780fd43dc807194b6eab33b92e0178541bd23fb9404a753e2811d7d26ab768",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/owed-lenses-review.test.ts",
+					"path": [
+						"a review with an owed answer",
+						"ends an earlier attempt's live lens run once the answer owes no lens a file, before it decides"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4091,
+			"column": 6,
+			"endLine": 4091,
+			"endColumn": 23,
+			"mutatorName": "EqualityOperator",
+			"replacement": "lenses.length <= 0",
+			"status": "generated",
+			"id": "0c0ae2ce96002ebc72707f8d5f98eecd7599db88e08b7bd20875d868013b3821",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/owed-lenses-review.test.ts",
+					"path": [
+						"a review with an owed answer",
+						"ends an earlier attempt's live lens run once the answer owes no lens a file, before it decides"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4091,
+			"column": 32,
+			"endLine": 4091,
+			"endColumn": 37,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "true",
+			"status": "generated",
+			"id": "3d032b73ea5b0fb56771effde1377a5782bfd59f9ad754ce6150ae0b7ae9fe7c",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "The caller then sweeps replaced runs, which sweeps only runs the index no longer names, so a review whose lenses run ends nothing it should keep."
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4095,
+			"column": 15,
+			"endLine": 4095,
+			"endColumn": 44,
+			"mutatorName": "OptionalChaining",
+			"replacement": "index.reviews[reviewed].task",
+			"status": "generated",
+			"id": "78647704be4dc93e3782166c5ada22ebc0647ce8947be5eec928021f8b12b994",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/owed-lenses-review.test.ts",
+					"path": [
+						"a review with an owed answer",
+						"skips a lens the answer owes nothing as covered, and passes"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4096,
+			"column": 17,
+			"endLine": 4096,
+			"endColumn": 35,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "590471a872857d79233eaf56555859882dab9a2f6d9a11fbe4799dbaa5d02def",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/owed-lenses-review.test.ts",
+					"path": [
+						"a review with an owed answer",
+						"ends an earlier attempt's live lens run once the answer owes no lens a file, before it decides"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4096,
+			"column": 17,
+			"endLine": 4096,
+			"endColumn": 35,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "88502fca4f47066a354d2ca7f2b9cfa3f62541286e6b698744b37fb7a74f8ac7",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "The transaction finds no task by undefined, so the record is undefined either way."
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4096,
+			"column": 17,
+			"endLine": 4096,
+			"endColumn": 35,
+			"mutatorName": "EqualityOperator",
+			"replacement": "task !== undefined",
+			"status": "generated",
+			"id": "ea37d92c7e15f266c33a29276490c22a390d17abd158dafbb2ef6964cd56f84c",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/owed-lenses-review.test.ts",
+					"path": [
+						"a review with an owed answer",
+						"ends an earlier attempt's live lens run once the answer owes no lens a file, before it decides"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4097,
+			"column": 6,
+			"endLine": 4097,
+			"endColumn": 64,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "cc2e235de5df9819c958a310196f784709127bf0eb206e997d9cb63fd6a1300c",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/owed-lenses-review.test.ts",
+					"path": [
+						"a review with an owed answer",
+						"ends an earlier attempt's live lens run once the answer owes no lens a file, before it decides"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4097,
+			"column": 6,
+			"endLine": 4097,
+			"endColumn": 64,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "5cb59b3f2205cd8768c2884855b43e4ffd91cd51b50d2d7168ed3ce4ee301f74",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/owed-lenses-review.test.ts",
+					"path": [
+						"a review with an owed answer",
+						"keeps an earlier attempt's finished lens run named until a review that runs no lens decides"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4097,
+			"column": 6,
+			"endLine": 4097,
+			"endColumn": 64,
+			"mutatorName": "LogicalOperator",
+			"replacement": "record === undefined && record.state.status === \"terminal\"",
+			"status": "generated",
+			"id": "dc839ba037b4df67516d87103f6a27b7ad4d13f34421639cb3b340bb5bcf17ca",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/owed-lenses-review.test.ts",
+					"path": [
+						"a review with an owed answer",
+						"skips a lens the answer owes nothing as covered, and passes"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4097,
+			"column": 6,
+			"endLine": 4097,
+			"endColumn": 26,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "32c7a514afdef92e79549aea344ba314a715cfa1767b9cd39cc30fa7e4ef0e30",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/owed-lenses-review.test.ts",
+					"path": [
+						"a review with an owed answer",
+						"skips a lens the answer owes nothing as covered, and passes"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4097,
+			"column": 6,
+			"endLine": 4097,
+			"endColumn": 26,
+			"mutatorName": "EqualityOperator",
+			"replacement": "record !== undefined",
+			"status": "generated",
+			"id": "c8c5746f421679a71ab8e6a00ee2ebaef5e7f49a77e37f2580a38383cf1afdff",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/owed-lenses-review.test.ts",
+					"path": [
+						"a review with an owed answer",
+						"ends an earlier attempt's live lens run once the answer owes no lens a file, before it decides"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4097,
+			"column": 30,
+			"endLine": 4097,
+			"endColumn": 64,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "4e12be57f3b22f703c068e1638ff0e9ce28a318113376adf7e98bd04aedc0c34",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/owed-lenses-review.test.ts",
+					"path": [
+						"a review with an owed answer",
+						"keeps an earlier attempt's finished lens run named until a review that runs no lens decides"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4097,
+			"column": 30,
+			"endLine": 4097,
+			"endColumn": 64,
+			"mutatorName": "EqualityOperator",
+			"replacement": "record.state.status !== \"terminal\"",
+			"status": "generated",
+			"id": "6424b34ce357d7801c8ea5299f8e5b586822acc16a21115cc2a93b8c81b57751",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/owed-lenses-review.test.ts",
+					"path": [
+						"a review with an owed answer",
+						"ends an earlier attempt's live lens run once the answer owes no lens a file, before it decides"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4097,
+			"column": 54,
+			"endLine": 4097,
+			"endColumn": 64,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "6f2ca17976f1ec9673321185ad469afe9227e8de92247332db9e76d31f49e109"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4097,
+			"column": 73,
+			"endLine": 4097,
+			"endColumn": 78,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "true",
+			"status": "generated",
+			"id": "443c84128d4c7432d1e303a75f5c4494510886f289c327ead3ab2ef089bd2578",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "The sweep ends only runs the index no longer names, and this commit changed no entry."
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4098,
+			"column": 28,
+			"endLine": 4098,
+			"endColumn": 42,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "04280f07c5e6c327470c5deec444bf43ebde015ace611c1bbcf14edd2cafbd3e",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/owed-lenses-review.test.ts",
+					"path": [
+						"a review with an owed answer",
+						"ends an earlier attempt's live lens run once the answer owes no lens a file, before it decides"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4098,
+			"column": 38,
+			"endLine": 4098,
+			"endColumn": 40,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "f4f07a9cbddb48a6032989ccbb4faf92cedc11e91fffb5ec9d9f61c448fdbd10",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "An entry that names no task matches no selection, whatever lenses it lists, and the review rewrites it when it decides."
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4099,
+			"column": 9,
+			"endLine": 4099,
+			"endColumn": 13,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "false",
+			"status": "generated",
+			"id": "a5ad810506e00f53ffb4947dad8a066eb81980897d87e93c91500b9752a19020",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/owed-lenses-review.test.ts",
+					"path": [
+						"a review with an owed answer",
+						"ends an earlier attempt's live lens run once the answer owes no lens a file, before it decides"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4101,
+			"column": 5,
+			"endLine": 4101,
+			"endColumn": 16,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "e2aca178cb360f0845f34746d9005602c10c26e17a102f574fb5a844769d504c",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "The sweep ends only runs the index no longer names, so running it when nothing was replaced ends nothing."
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4101,
+			"column": 5,
+			"endLine": 4101,
+			"endColumn": 16,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "9db5d6f14ab11cdd7f38f55fd05fdd91a621a5a5a036a0b37717d66966a79fe5",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/owed-lenses-review.test.ts",
+					"path": [
+						"a review with an owed answer",
+						"ends an earlier attempt's live lens run once the answer owes no lens a file, before it decides"
+					]
+				}
+			},
+			"survivorClasses": []
+		}
+	],
+	"total": 30,
+	"omitted": 0,
+	"unmutated": []
+}

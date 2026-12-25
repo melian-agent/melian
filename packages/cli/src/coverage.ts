@@ -1,22 +1,11 @@
-import { existsSync } from "node:fs";
 import { realpath, writeFile } from "node:fs/promises";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
-import {
-	type Changeset,
-	ChangesetError,
-	canonicalJson,
-	DirectoryRecordStore,
-	everyRecordCounts,
-	type RecordEnvelope,
-	RecordError,
-	RecordSet,
-	reviewPayloads,
-	visibleText,
-} from "@melian-agent/core";
-import { CoverageAnswer, type CoveragePlan, CoverageReader, PresentChange, triageFloor } from "@melian-agent/pipeline";
-import { GitRecordStore } from "@melian-agent/state-git";
+import { type Changeset, ChangesetError, canonicalJson, visibleText } from "@melian-agent/core";
+import { CoverageAnswer, type CoveragePlan } from "@melian-agent/pipeline";
 import { type Io, ReviewSource, StoredReview } from "./commands.ts";
-import { CliError, fromCheckout, git, stateDirectory } from "./repository.ts";
+import { OwedAnswer } from "./owed-answer.ts";
+import { RecordSource } from "./record-source.ts";
+import { CliError } from "./repository.ts";
 
 /**
  * Prints, for each changed file of a range or pull request and each lens of the review's selection, whether the records
@@ -52,52 +41,31 @@ export async function coverage(
 	const { changeset } = stored;
 	const plan = options.plan === undefined ? undefined : await planPath(io.cwd, options.plan, changeset);
 	const reviewed = await ReviewSource.ofStored(stored, io.env);
-	// Coverage holds only under committed policy, so a range whose head is checked out reads its base, not the tree.
-	const policy =
-		reviewed.source.kind === "revision"
-			? reviewed.source
-			: ({ kind: "revision", commit: changeset.revision.base } as const);
-	// The floor the review of this target takes. A pull request's policy is a revision, and no decider the CLI builds is
-	// calibrated, so where its policy comes from decides it.
-	const floor = triageFloor({ policy: reviewed.source });
-	let listed: RecordEnvelope[] = [];
-	let stateCommit: string | null = null;
+	let store: RecordSource | undefined;
 	if (options.records !== undefined) {
 		if (!(await reviewed.trustsWriters()))
 			throw new CliError(
 				"the base's melian.yaml does not set trust.writers: true, so no record in the store counts",
 			);
-		if (options.records.startsWith("git:"))
-			({ commit: stateCommit, records: listed } = await fromGit(
-				io,
-				changeset,
-				options.records.slice("git:".length),
-			));
-		else listed = await fromDirectory(resolve(io.cwd, options.records.slice("dir:".length)), changeset.id);
+		store = await RecordSource.resolve(options.records, changeset.repoRoot, io.cwd);
+		const scheme = store.unauthenticated();
+		if (plan !== undefined && scheme !== undefined)
+			throw new CliError(
+				`--plan cannot name ${options.records}: it reads over ${scheme}://, which authenticates no server; name an https:// or ssh remote`,
+			);
+		if (plan !== undefined && store.name === undefined)
+			throw new CliError(
+				`--plan cannot name ${options.records}: its remote names no GitHub repository, and a plan names a git store by its repository`,
+			);
 	}
-	const records = RecordSet.of(listed, { counts: everyRecordCounts, payloads: reviewPayloads });
-	const present = await PresentChange.read(changeset, records);
-	const reader = CoverageReader.of(records, changeset.id);
-	const { policies, tier } = await ReviewSource.of(changeset, policy).filePolicies(
-		floor,
-		reader.unchangedFiles(present),
-	);
-	const answer = reader.read(present, policies);
-	if (plan !== undefined && answer.mergeBases !== "none") {
-		const written = answer.plan({
-			changeset: changeset.id,
-			base: changeset.revision.base,
-			head: changeset.revision.head,
-			mergeBases: present.bases,
-			policy: {
-				commit: await git(changeset.repoRoot, ["rev-parse", "--verify", `${policy.commit}^{commit}`]),
-				tier,
-				floor,
-			},
-			records: { store: options.records ?? null, commit: stateCommit, read: records.records().map(({ id }) => id) },
-		});
-		await writePlan(plan, written);
-	}
+	const owed = await OwedAnswer.read({
+		changeset,
+		source: reviewed.source,
+		...(store === undefined ? {} : { store }),
+		env: io.env,
+	});
+	const { answer } = owed;
+	if (plan !== undefined && answer.mergeBases !== "none") await writePlan(plan, owed.plan());
 	return print(io, options.json, answer);
 }
 
@@ -137,44 +105,6 @@ async function writePlan(path: string, plan: CoveragePlan): Promise<void> {
 				`a file already exists at ${path}; delete it, or name another path, and run the command again`,
 			);
 		throw error;
-	}
-}
-
-async function fromDirectory(path: string, changeset: string): Promise<RecordEnvelope[]> {
-	if (!existsSync(path)) throw new CliError(`no record store at ${path}`);
-	const store = await DirectoryRecordStore.open(path, reviewPayloads);
-	try {
-		return await store.list(changeset);
-	} finally {
-		await store.close();
-	}
-}
-
-// Reads `melian/state` from the clone's remote into the store's own repository. A missing branch is an empty store; any
-// other failure fails the command, since an unread store would owe everything without saying why.
-async function fromGit(
-	io: Io,
-	changeset: Changeset,
-	remote: string,
-): Promise<{ commit: string | null; records: RecordEnvelope[] }> {
-	const { repoRoot } = changeset;
-	// The name is the caller's text, so it follows `--` and git never reads it as an option.
-	const url = await git(repoRoot, ["remote", "get-url", "--", remote]);
-	let store: GitRecordStore | undefined;
-	try {
-		store = await GitRecordStore.open({
-			directory: await stateDirectory(repoRoot, io.env),
-			remote: fromCheckout(repoRoot, url),
-			payloads: reviewPayloads,
-		});
-		return await store.read(changeset.id);
-	} catch (error) {
-		// A store's message can quote git's own words, which a public log must not carry.
-		if (error instanceof RecordError)
-			throw new CliError(`melian/state could not be read from ${remote} (${error.code})`);
-		throw error;
-	} finally {
-		await store?.close();
 	}
 }
 

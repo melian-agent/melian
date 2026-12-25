@@ -1,5 +1,5 @@
 export { type ReviewOrigin, readProvenance, readVerdict, type VerdictProvenance } from "./adjudication.ts";
-export { ChangeLenses, type CoveringLens, lensNamesByPath, triageFloor } from "./change-lenses.ts";
+export { ChangeLenses, type CoveringLens, lensNamesByPath, type OwedRow, triageFloor } from "./change-lenses.ts";
 export {
 	type CheckRun,
 	type CheckRunRecord,
@@ -22,6 +22,7 @@ export {
 } from "./compare.ts";
 export { ComparisonCauses } from "./comparison-causes.ts";
 export { configsFor, type PolicyLookup } from "./configurations.ts";
+export { PlanBytes, PlanError, type PlanErrorCode } from "./coverage-plan.ts";
 export {
 	CoverageAnswer,
 	type CoveragePlan,
@@ -116,6 +117,7 @@ export {
 	maxPackagePathLength,
 	NpmSource,
 } from "./npm-source.ts";
+export { OwedRead } from "./owed-read.ts";
 export {
 	type AbandonedReview,
 	openPublishHarness,
