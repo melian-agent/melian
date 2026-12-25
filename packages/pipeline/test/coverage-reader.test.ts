@@ -471,8 +471,8 @@ type Now = {
 	readonly lines?: Readonly<Record<string, Moves>>;
 	readonly hunks?: readonly { readonly file: string; readonly hash: string }[];
 };
-const unmoved: Moves = { map: (span) => span, untouchedAt: () => true };
-const rewritten: Moves = { map: () => undefined, untouchedAt: () => false };
+const unmoved: Moves = { map: (span) => span, untouchedAt: () => true, changedAt: () => false };
+const rewritten: Moves = { map: () => undefined, untouchedAt: () => false, changedAt: () => true };
 const present = (now: Now) => {
 	const keys = now.keys ?? ["a.ts"];
 	return PresentChange.of({

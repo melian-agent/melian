@@ -323,7 +323,7 @@ const citingClaims = (payload: { v?: unknown }): VerificationPayload["claims"] =
 	(payload.v as number) >= 4 ? (payload as VerificationPayload).claims : [];
 
 // Regions seen at a revision, a {@link Revision.key}, mapped to the present one.
-type CodeNow = (revision: string, regions: readonly CitedRegion[]) => DismissedCode;
+type CodeNow = (revision: string, regions: readonly CitedRegion[]) => DismissedCode | undefined;
 
 /**
  * A change as it stands now: its revision, its merge bases, each changed file's entries and diff-rows hash, its proving
@@ -341,7 +341,10 @@ export class PresentChange {
 	readonly #moved: ReadonlyMap<string, ReadonlyMap<string, string> | undefined>;
 	/** The change's hunks, as a lens cites one as proof, which a dismissal's trigger is met against. */
 	readonly hunks: readonly ProvingHunk[];
-	/** Where regions a dismissal or an injection attempt cited at a revision are now. It is asked of no others. */
+	/**
+	 * Where regions seen at a revision are now: those a dismissal, an injection attempt or a report a verifier judged
+	 * cites, and the lines a refutation names, seen from each answer it must outweigh. `undefined` for any other.
+	 */
 	readonly code: CodeNow;
 
 	private constructor(fields: {
@@ -381,10 +384,10 @@ export class PresentChange {
 		const paths = new Set<string>();
 		const heads = new Set<string>();
 		const seen = new Map<string, readonly [string, readonly CitedRegion[]]>();
-		const locate = (at: string, finding: Finding) => {
-			const regions = finding.regions();
+		const locateLines = (at: string, regions: readonly CitedRegion[]) =>
 			seen.set(canonicalJson([at, regions]), [at, regions]);
-		};
+		const locate = (at: string, finding: Finding) => locateLines(at, finding.regions());
+		const byId = new Map(records.records().map((record) => [record.id, record]));
 		for (const record of records.records()) {
 			if (record.changeset !== changeset.id) continue;
 			const payload = record.payload as { v?: unknown };
@@ -410,7 +413,23 @@ export class PresentChange {
 				add(mitigating);
 				locate(sighting.revision, Finding.parse(sighting.finding));
 			}
-			if (record.kind === "verification") for (const claim of citingClaims(payload)) add(claim.cited);
+			if (record.kind !== "verification") continue;
+			for (const claim of citingClaims(payload) as readonly CountedClaim[]) {
+				add(claim.cited);
+				for (const pair of claim.from ?? []) {
+					const held = byId.get(pair.record);
+					const stored = (held?.payload as LensPayload | undefined)?.sightings.find(({ finding }) =>
+						FindingKey.of(pair.record, finding).names(pair),
+					);
+					if (stored !== undefined && held!.revision !== undefined && held!.revision !== record.revision)
+						locate(held!.revision, Finding.parse(stored.finding));
+				}
+				if (claim.verification.verdict !== "refuted") continue;
+				for (const doubt of claim.doubts ?? []) {
+					const at = byId.get(doubt)?.revision;
+					if (at !== undefined) locateLines(at, namedLines(claim));
+				}
+			}
 		}
 		const [bases, changed, cited] = await Promise.all([
 			changeset.mergeBases(),
@@ -443,7 +462,7 @@ export class PresentChange {
 			cited,
 			moved,
 			hunks: hunksOf(revision.files),
-			code: (at, regions) => code.get(canonicalJson([at, regions]))!,
+			code: (at, regions) => code.get(canonicalJson([at, regions])),
 		});
 	}
 
@@ -599,7 +618,7 @@ class Sighting {
 	// them, since each file is at its entries.
 	regions(present: PresentChange): CitedRegion[] | undefined {
 		const cited = this.finding.regions();
-		return this.stands(present) ? cited : present.code(this.record.revision, cited).now();
+		return this.stands(present) ? cited : present.code(this.record.revision, cited)?.now();
 	}
 
 	// The paths whose policy says whether its lens still applies: a standing sighting's file is where it cites it, and a
@@ -840,7 +859,7 @@ class Judgements {
 			(claim.doubts ?? []).includes(doubt.id) &&
 			doubt.claim.cited.every(({ path }) => claim.cited.some((each) => each.path === path)) &&
 			(!this.#stated(doubt.claim) ||
-				(doubt.revision !== undefined && this.#present.code(doubt.revision, namedLines(claim)).changed()))
+				(doubt.revision !== undefined && this.#present.code(doubt.revision, namedLines(claim))?.changed() === true))
 		);
 	}
 
