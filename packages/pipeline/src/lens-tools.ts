@@ -1624,7 +1624,7 @@ async function findingFromCall(args: ReportFindingInput, lens: LensPolicy, revie
 		snippet,
 		occurrence: snippetOccurrence(content, snippet, { startLine: args.line, endLine }),
 		cause,
-		failureScenario: args.failureScenario?.toWellFormed(),
+		failureScenario: args.failureScenario.toWellFormed(),
 		evidence,
 		...(trigger === undefined ? {} : { trigger }),
 		severity,
