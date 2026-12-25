@@ -2,8 +2,9 @@
 // its first draft, under the names they had then.
 import { rmSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
-import { canonicalHash, Finding, Revision, type SharedRecord } from "@melian-agent/core";
+import { canonicalHash, Finding, Revision, reviewPayloads, SharedRecord } from "@melian-agent/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { AnsweredReports } from "../src/answered-reports.ts";
 import { ReviewRecords } from "../src/review-records.ts";
 import {
 	change,
@@ -19,8 +20,10 @@ import {
 	type Naming,
 	noBasis,
 	open,
+	recordOf,
 	round,
 	run,
+	setOf,
 	thirty,
 	verify,
 } from "./fixtures/naming-dismissals.ts";
@@ -172,10 +175,10 @@ describe("fail-open", slow, () => {
 			expect(await status(S, { naming: [bad] })).toBe("failure");
 	});
 	it.each([
-		["its round is not in the store", { round: "0".repeat(64) }],
-		["its round holds no such report", { finding: "0".repeat(64) }],
-		["its round holds no such report", { record: "0".repeat(64) }],
-	] as const)("says of a dismissal that answers nothing that %s", async (reason, change) => {
+		["a round", "its round is not in the store", { round: "0".repeat(64) }],
+		["a hash", "its round holds no such report", { finding: "0".repeat(64) }],
+		["a record", "its round holds no such report", { record: "0".repeat(64) }],
+	] as const)("says why a dismissal that names %s nobody holds answers nothing", async (_, reason, change) => {
 		const S = await sighted();
 		const d = (await dismiss(S, finding()))!;
 		const bad: Naming = { ...d, payload: { ...d.payload, sightings: [{ ...d.payload.sightings[0]!, ...change }] } };
@@ -206,6 +209,43 @@ describe("fail-open", slow, () => {
 		expect((await decide(T, { naming: [settled] })).answer.unanswered.map(({ reasons }) => reasons)).toEqual([
 			["its round does not count it"],
 		]);
+	});
+	it("gives each reason once, in order, and says nothing of another changeset's dismissal or round", async () => {
+		const S = await sighted();
+		const d = (await dismiss(S, finding()))!;
+		const [name] = d.payload.sightings;
+		const said = (change: Partial<Naming>, records: readonly SharedRecord[] = S) =>
+			AnsweredReports.of(setOf([...records, recordOf({ ...d, ...change })]), d.changeset).unanswered.map(
+				({ reasons }) => reasons,
+			);
+		const sightings = [
+			{ ...name!, finding: "0".repeat(64) },
+			{ ...name!, finding: "1".repeat(64) },
+			{ ...name!, round: "f".repeat(64) },
+		];
+		expect(said({ payload: { ...d.payload, sightings } })).toEqual([
+			["its round holds no such report", "its round is not in the store"],
+		]);
+		const lost = { ...d.payload, sightings: [{ ...name!, round: "0".repeat(64) }] };
+		expect(said({ changeset: "pr.999", payload: lost })).toEqual([]);
+		const foreign = SharedRecord.parse({ ...S.at(-1)!.toJSON(), changeset: "pr.999" }, reviewPayloads);
+		const there = { ...d.payload, sightings: [{ ...name!, round: foreign.id }] };
+		expect(said({ payload: there }, [...S, foreign])).toEqual([["its round is not in the store"]]);
+	});
+	it("replaces no dismissal of another finding, or made at another revision, whatever it says", async () => {
+		const S = await sighted();
+		const d = (await dismiss(S, finding()))!;
+		const standing = (change: Partial<Naming>) => {
+			const newer = { ...d, supersedes: [idOf(d)], ...change };
+			const { standing } = AnsweredReports.of(setOf([...S, recordOf(d), recordOf(newer)]), d.changeset);
+			return standing.map(({ record }) => record.id).sort();
+		};
+		const again = { ...d.payload, reason: "Again" };
+		const elsewhere = { ...again, revision: `${"1".repeat(40)}..${"2".repeat(40)}` };
+		expect(standing({ payload: again })).toHaveLength(1);
+		expect(standing({ payload: again })).not.toContain(idOf(d));
+		expect(standing({ payload: again, key: "f".repeat(16) })).toContain(idOf(d));
+		expect(standing({ payload: elsewhere })).toContain(idOf(d));
 	});
 	it("F10 one report not found leaves the others counting", async () => {
 		const f = finding();

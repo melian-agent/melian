@@ -745,6 +745,7 @@ describe("a version 3 dismissal record's refusal", () => {
 			{ mitigatedBy: ["src/check.ts", "lib/guard.ts"] },
 			`${payloadRefused}lists the files that mitigate its finding out of order, or one twice`,
 		],
+		["no reports", { sightings: [] }, `${schemaRefused}/sightings: must not have fewer than 1 items`],
 		["its reports out of order", { sightings: [second, first] }, reportsUnordered],
 		["one report twice", { sightings: [first, first] }, reportsUnordered],
 	])("refuses a record holding %s", (_, change, message) => {
