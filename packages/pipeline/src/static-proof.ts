@@ -1,13 +1,21 @@
 import { KeyedRequest, type RecordJson } from "@melian-agent/core";
 import { type CheckRequestInput, checkReusable, writesFixedText } from "./check-request.ts";
-import { type CheckRunRecord, CheckSources, ChecksDocument, type RunIdentity, readCheckRecords } from "./checks.ts";
-import { type FindingsState, stampOf } from "./findings.ts";
-import type { Context, ConversationId, Harness } from "./harness.ts";
+import {
+	type CheckRunRecord,
+	CheckSources,
+	ChecksDocument,
+	identityKey,
+	type RunIdentity,
+	readCheckRecords,
+} from "./checks.ts";
+import { FindingsDocument, type FindingsState, stampOf } from "./findings.ts";
+import type { Context, ConversationId, Harness, Tx } from "./harness.ts";
 
 /**
- * What the local store proves about a static check's sightings: that the run whose terminal commit wrote them asked for
- * check code that stores none of its tool's text. It reads the requests, and the check tasks and records a run's own task
- * stored, only from the store, never from a run handed in.
+ * What the local store proves about the sightings of a check it covers, a static check or the guardrails: which run's
+ * terminal commit wrote them, and, for a static check, that the run asked for check code that stores none of its tool's
+ * text. It reads the requests, and the check tasks and records a run's own task stored, only from the store, never from a
+ * run handed in.
  */
 export class StaticProof {
 	readonly #requests: Readonly<Record<string, RecordJson>>;
@@ -44,6 +52,44 @@ export class StaticProof {
 		);
 	}
 
+	// What a commit's own view of `root` proves about the run `run`, or about no run when it is absent, and the findings
+	// state that view holds, so a proof and the sightings it judges come from one read, inside the commit that decides.
+	static async inCommit(
+		tx: Tx,
+		root: ConversationId,
+		run: RunIdentity | undefined,
+	): Promise<{ proof: StaticProof; state: FindingsState }> {
+		// A commit's document view refuses structuredClone, so the copies go through JSON.
+		const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
+		const document = await tx.doc(ChecksDocument, root);
+		const sources = run === undefined ? undefined : await tx.doc(CheckSources, root, String(run.task), null);
+		const proof = new StaticProof(
+			copy(document.requests ?? {}),
+			copy(sources?.tasks ?? {}),
+			run === undefined ? {} : copy(document.runs[identityKey(run)] ?? {}),
+		);
+		return { proof, state: copy(await tx.doc(FindingsDocument, root)) as FindingsState };
+	}
+
+	// Whether `check`'s findings count, in a verdict or a shared record, only when the store proves which run wrote them.
+	static covers(check: string): boolean {
+		return check === "guardrails" || check.startsWith("static.");
+	}
+
+	// The covered checks among `checks` whose sightings at `revision` this proof does not show the run under `request`
+	// wrote. Another run has replaced them since, or the run never stamped them. A record's status decides nothing here:
+	// a skipped check can hold findings, and another run can write some under a check this run skipped or failed.
+	replaced(
+		state: FindingsState | undefined,
+		revision: string,
+		checks: readonly { readonly name: string }[],
+		request: string,
+	): string[] {
+		return checks
+			.filter(({ name }) => StaticProof.covers(name) && !this.proves(state, revision, name, request))
+			.map(({ name }) => name);
+	}
+
 	/** The record the run read at `read` stored for `check`, which a caller's record of it never stands in for. */
 	recorded(check: string): CheckRunRecord | undefined {
 		return Object.hasOwn(this.#records, check) ? this.#records[check] : undefined;
@@ -51,8 +97,8 @@ export class StaticProof {
 
 	/**
 	 * Whether every sighting `check` has at `revision` was written by the one check task the run read at `read` recorded
-	 * for it, under `request`, and that run asked for check code that stores none of its tool's text. Two executions of
-	 * one request stamp the same key, so the key alone names no one execution.
+	 * for it, under `request`, and, for a static check, that run asked for check code that stores none of its tool's text.
+	 * Two executions of one request stamp the same key, so the key alone names no one execution.
 	 */
 	proves(state: FindingsState | undefined, revision: string, check: string, request: string): boolean {
 		const stamp = stampOf(state, revision, check);
@@ -60,7 +106,7 @@ export class StaticProof {
 			stamp?.request === request &&
 			Object.hasOwn(this.#tasks, check) &&
 			stamp.task === this.#tasks[check] &&
-			this.asks(check, request)
+			(check === "guardrails" || this.asks(check, request))
 		);
 	}
 

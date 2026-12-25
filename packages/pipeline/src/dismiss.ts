@@ -312,6 +312,11 @@ export async function recordDismissal(options: DismissalOptions): Promise<Record
 		const checkout = existsSync(previous.repoRoot) ? previous.repoRoot : repoRoot;
 		const input: AdjudicationTaskInput = {
 			...previous,
+			// An earlier build's input names no run. Its static and guardrail findings are then unproven, so it stays without
+			// one, and the task records no verdict; with none to prove, its records stand as they are.
+			...(previous.run === undefined && !previous.checks.some(({ name }) => StaticProof.covers(name))
+				? { run: null }
+				: {}),
 			checks: previous.checks.map(withLegacyCaveats),
 			repoRoot: checkout,
 			findingsVersion,

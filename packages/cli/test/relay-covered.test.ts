@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, realpathSync, rmSync } from "node:fs";
+import { mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -23,6 +23,7 @@ import { ReviewSource } from "../src/commands.ts";
 import { main } from "../src/main.ts";
 import { sameRecords } from "../src/relay.ts";
 import * as targets from "../src/target.ts";
+import { ownRemote, sshServing } from "./fixtures/github-remote.ts";
 
 // A base that trusts writers, with a tier of one lens, so a round that skips it as covered accounts for all of it.
 const policy =
@@ -58,7 +59,8 @@ async function pullRequest() {
 	// A push starts git's automatic maintenance, which can still be writing into the remote when the test removes it.
 	for (const setting of ["receive.autogc", "maintenance.auto"])
 		execFileSync("git", ["-C", remote, "config", setting, "false"], { env: { ...process.env, ...isolatedGitEnv } });
-	gitIn(repo, "remote", "add", "origin", remote);
+	gitIn(repo, "remote", "add", "origin", ownRemote);
+	vi.stubEnv("GIT_SSH_COMMAND", sshServing(scratch(), remote));
 	const range = await Changeset.resolve(repo, "main...feature");
 	const changeset = range.withId(pullRequestChangesetId("github", { owner: "melian-agent", name: "example" }, 7));
 	const state = pullRequestState();
@@ -162,6 +164,9 @@ async function pullRequest() {
 		const artefact = await DirectoryRecordStore.open(directory, reviewPayloads);
 		await artefact.add(written.map((record) => record.toJSON()));
 		await artefact.close();
+		return relayFrom(directory, ...extra);
+	};
+	const relayFrom = async (directory: string, ...extra: string[]) => {
 		const { base, head } = changeset.revision;
 		return main(
 			[
@@ -180,7 +185,7 @@ async function pullRequest() {
 		);
 	};
 	const held = async () => (await store.read(changeset.id)).records.length;
-	return { earlier, running, land, skipping, relay, held, store, err: () => stderr };
+	return { earlier, running, land, skipping, relay, relayFrom, held, store, io, changeset, err: () => stderr };
 }
 
 describe("melian records relay, with a lens skipped as covered", { timeout: 60_000 }, () => {
@@ -282,6 +287,78 @@ describe("melian records relay, with a lens skipped as covered", { timeout: 60_0
 
 // The cases are the decision's: every record of the changeset at the tip and not at the basis is a record of the batch,
 // and a batch carrying a copy of a record another round landed after the basis is refused.
+describe("an owed-only round's records", { timeout: 60_000 }, () => {
+	// Reviews #7 reading what it owes from origin's melian/state, and writes its records to a directory of its own.
+	async function owedRound(fixture: Awaited<ReturnType<typeof pullRequest>>) {
+		const script = join(scratch(), "script.json");
+		writeFileSync(script, "{}");
+		fixture.io.env.MELIAN_TEST_SCRIPT = script;
+		const out = scratch();
+		const code = await main(["review", "#7", "--owed-from", "git:origin", "--records", `dir:${out}`], fixture.io);
+		const written = await DirectoryRecordStore.open(out, reviewPayloads);
+		const records = await written.list(fixture.changeset.id);
+		await written.close();
+		const account = records.find(({ kind }) => kind === "account");
+		return { code, out, basis: (account?.payload as { basis: unknown } | undefined)?.basis };
+	}
+
+	it("names the basis its answer read, and relays", async () => {
+		const fixture = await pullRequest();
+		try {
+			const basis = await fixture.land(fixture.earlier(["a.ts", "b.ts"], "e".repeat(64)));
+			const round = await owedRound(fixture);
+			expect([round.code, round.basis]).toEqual([
+				0,
+				{ policy: fixture.changeset.revision.base, store: { git: basis } },
+			]);
+			const said = fixture.err().length;
+			expect([await fixture.relayFrom(round.out), fixture.err().slice(said)]).toEqual([0, ""]);
+			// A real review of #7 leaves these refs, which the mocked fetch of the pull request does not.
+			gitIn(fixture.io.cwd, "update-ref", "refs/melian/pull/7/base", fixture.changeset.revision.base);
+			gitIn(fixture.io.cwd, "update-ref", "refs/melian/pull/7/head", fixture.changeset.revision.head);
+			vi.spyOn(targets, "pullRequestChangeset").mockResolvedValue(fixture.changeset);
+			let out = "";
+			const read = {
+				...fixture.io,
+				stdout: (text: string) => {
+					out += text;
+				},
+			};
+			const { git: gitCommit } = (round.basis as { store: { git: string } }).store;
+			// A directory store holds no history, so the stored round reads not reviewed from one, saying why.
+			const asked = vi.mocked(targets.gitHubFor).mockClear();
+			expect(await main(["findings", "#7", "--records", `dir:${round.out}`], read)).toBe(0);
+			expect(asked).not.toHaveBeenCalled();
+			expect(out).toContain(`names melian/state ${gitCommit} as its basis, and was read from no melian/state`);
+
+			// From the pull request's own melian/state, where the relay put it, the round reads as its review decided it.
+			out = "";
+			expect(await main(["findings", "#7", "--records", "git:origin"], read)).toBe(0);
+			expect(out).toContain(`read melian-agent/example at melian/state `);
+			expect(out).toContain(`; basis ${gitCommit}; dismissals applied: none\nVerdict: passed\n`);
+			gitIn(fixture.io.cwd, "remote", "add", "fork", "https://github.com/someone/example.git");
+			expect(await main(["findings", "#7", "--records", "git:fork"], read)).toBe(1);
+			expect(fixture.err()).toContain("names github:someone/example, not the pull request's own repository");
+		} finally {
+			await fixture.store.close();
+		}
+	});
+
+	it("names no basis when melian/state has no branch, and relays as a full round", async () => {
+		const fixture = await pullRequest();
+		try {
+			const round = await owedRound(fixture);
+			// The fake model answers no conversation, so the lens that every file owes fails and the round is not reviewed.
+			expect([round.code, round.basis]).toEqual([2, null]);
+			const said = fixture.err().length;
+			expect([await fixture.relayFrom(round.out), fixture.err().slice(said)]).toEqual([0, ""]);
+			expect(await fixture.held()).toBeGreaterThan(0);
+		} finally {
+			await fixture.store.close();
+		}
+	});
+});
+
 describe("sameRecords", () => {
 	it("takes a tip with nothing since the basis, in any order", () => {
 		expect(sameRecords(["b", "a"], ["a", "b"], ["x", "round-a"])).toBe(true);

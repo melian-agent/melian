@@ -1,6 +1,15 @@
-import type { FindingEvidence, ModelRoute, RoutedModel, Severity, StoredVerificationState } from "@melian-agent/core";
+import type {
+	FindingEvidence,
+	FindingSource,
+	ModelRoute,
+	RoutedModel,
+	Severity,
+	StoredVerificationState,
+	Verification,
+} from "@melian-agent/core";
 import { KeyedRequest, type RecordJson, Revision, requestJson } from "@melian-agent/core";
 import { builtBy, builtHere } from "./built-by.ts";
+import { type CarriedClaim, CarriedVerdicts } from "./carried.ts";
 import { codeVersion, melianInstall } from "./code-version.ts";
 import { clearVerifications, FindingsDocument, sightingIn, sightingVerification } from "./findings.ts";
 import {
@@ -74,6 +83,8 @@ export type VerificationCandidate = {
 	// The identity of each dismissal in `dismissed` when the candidate formed, by root ID. Left out of the candidate's
 	// identity, so a wave outcome a final step reuses links only the dismissals that wave's verifier was shown.
 	dismissals?: Record<string, string>;
+	// The reports of earlier rounds each claim answers for, by claim key; absent from a candidate only this round reported.
+	carried?: Record<string, CarriedClaim>;
 };
 // A root dismissal a candidate may restate: its claim, as the verifier sees it, never its dismissal's reason, and the ID
 // of its dismissal record, which keys the request and is never shown. A task version 4 stored has no record.
@@ -88,6 +99,9 @@ export type VerificationInput = {
 	revision: ReviewState;
 	version: string;
 	candidates: VerificationCandidate[];
+	// The hash of the coverage answer the review acts on, so no verdict is reused under another answer. Absent from a
+	// review that acts on none.
+	answer?: string;
 	// Outcomes an earlier wave reached for candidates it verified with the same claims, by key; this task copies them
 	// rather than ask again. Absent from a task an older Melian stored.
 	reused?: Record<string, Outcome>;
@@ -112,6 +126,16 @@ type Outcome =
 	};
 export type VerificationResult = Record<string, Outcome>;
 
+// The verdict on `claim`, on this revision's own report of it or, where it has none, on an earlier round's.
+async function claimVerification(
+	reader: DocumentReader,
+	{ root, revision, version }: Pick<VerificationInput, "root" | "revision" | "version">,
+	claim: { readonly id: string; readonly source: FindingSource },
+	context: Context,
+): Promise<Verification | undefined> {
+	return sightingVerification(reader, root, Revision.key(revision), claim.id, claim.source, version, context);
+}
+
 async function replaced(
 	reader: DocumentReader,
 	input: VerificationInput,
@@ -135,7 +159,9 @@ export const VerificationTask = defineTask<VerificationInput, Checkpoint, Verifi
 	// Version 6 names the build that created the task, in `code` and `packages`; an older input names none, so it ends
 	// aborted rather than run under another build's key. Version 7 lets each model of a candidate's route name its own
 	// thinking level, so a build that knows version 6 alone, which would ask every model at the route's, refuses it.
-	version: 7,
+	// Version 8 lets a candidate carry earlier rounds' reports and names the answer that carried them, so a build that
+	// knows version 7 alone, which would show its verifier this round's texts and call every text judged, refuses it.
+	version: 8,
 	migrate: (input, checkpoint) => ({
 		input: input as unknown as VerificationInput,
 		checkpoint: checkpoint as Checkpoint,
@@ -162,6 +188,7 @@ export const VerificationTask = defineTask<VerificationInput, Checkpoint, Verifi
 				// writes outside the boundary: a lowering is one step from it, and the claim itself does not hold it.
 				const findings = await tx.doc(FindingsDocument, task.input.root);
 				const reruns = (await tx.doc(ProbeReruns, task.input.root)).runs[Revision.key(task.input.revision)] ?? {};
+				const verdicts = await CarriedVerdicts.in(tx, task.input.root, Revision.key(task.input.revision));
 				const children: Record<string, ConversationId> = {};
 				for (const candidate of task.input.candidates) {
 					if (task.input.reused?.[candidate.key] !== undefined) continue;
@@ -172,14 +199,21 @@ export const VerificationTask = defineTask<VerificationInput, Checkpoint, Verifi
 					const claims = candidate.state.claims.map((claim, index) => {
 						const { id, source } = claim;
 						const probe = probed({ id, source });
+						const earlier = candidate.carried?.[claimKey(claim)];
+						if (earlier !== undefined) verdicts.expect(claim, earlier);
 						return {
 							label: `c${index + 1}`,
 							id,
 							source,
 							severity:
-								candidate.reportedAt === undefined
-									? sightingIn(findings, Revision.key(task.input.revision), id, source)?.properties.severity
-									: candidate.reportedAt[claimKey(claim)],
+								earlier !== undefined
+									? earlier.severity
+									: candidate.reportedAt === undefined
+										? sightingIn(findings, Revision.key(task.input.revision), id, source)?.properties.severity
+										: candidate.reportedAt[claimKey(claim)],
+							...(earlier === undefined
+								? {}
+								: { earlier: { alone: earlier.alone, texts: earlier.texts.length } }),
 							...(candidate.fence === undefined ? {} : { fence: structuredClone(candidate.fence) }),
 							// Confirmed only when the probe failed again, so a claim stands on what its probe shows now.
 							...(probe === undefined
@@ -218,7 +252,7 @@ export const VerificationTask = defineTask<VerificationInput, Checkpoint, Verifi
 						version: task.input.version,
 						role: "verifier",
 						model: `${candidate.route[0]!.provider}/${candidate.route[0]!.modelId}`,
-						claims: claims.map(({ severity: _, ...claim }) => claim),
+						claims: claims.map(({ severity: _, earlier: __, ...claim }) => claim),
 						...(dismissed.length === 0 ? {} : { dismissed }),
 						review: task.input.root,
 						revision: task.input.revision,
@@ -262,6 +296,7 @@ export const VerificationTask = defineTask<VerificationInput, Checkpoint, Verifi
 									candidate.state.claims.map(({ verification: _, ...claim }) => claim),
 									(candidate.dismissed ?? []).map(({ id: _, record: __, ...claim }) => claim),
 									task.input.revision.nonce,
+									candidate.state.claims.map((claim) => candidate.carried?.[claimKey(claim)]?.texts ?? []),
 								)
 							: (await holdsWork(runtime, id, context))
 								? judgingHandover.continue
@@ -278,17 +313,7 @@ export const VerificationTask = defineTask<VerificationInput, Checkpoint, Verifi
 					const unjudged = async () =>
 						(
 							await Promise.all(
-								candidate.state.claims.map((claim) =>
-									sightingVerification(
-										runtime,
-										task.input.root,
-										Revision.key(task.input.revision),
-										claim.id,
-										claim.source,
-										task.input.version,
-										context,
-									),
-								),
+								candidate.state.claims.map((claim) => claimVerification(runtime, task.input, claim, context)),
 							)
 						).some((verdict) => verdict === undefined);
 					const again = `verify:${candidate.key}:${attempt}:again`;
@@ -533,8 +558,20 @@ const judgingHandover = Object.freeze({
 	fresh: "The model before you failed before it started, so no claim has a verdict yet. Judge every labelled claim, from the beginning.",
 });
 
-function claimLine(label: string, id: string, severity: Severity | undefined): string {
-	return `Claim ${label} finding ${id}${severity === undefined ? "" : `, reported at ${severity}`}`;
+// Where a claim's reports came from, when an earlier round made any: one line of Melian's own, outside the boundary.
+type Origin = { readonly alone: boolean; readonly texts: number };
+
+function claimLine(label: string, id: string, severity: Severity | undefined, earlier?: Origin): string {
+	const line = `Claim ${label} finding ${id}${severity === undefined ? "" : `, reported at ${severity}`}`;
+	if (earlier === undefined || (!earlier.alone && earlier.texts === 0)) return line;
+	const origin = earlier.alone
+		? "An earlier round reported it, at an earlier head."
+		: "An earlier round reported it too, at an earlier head.";
+	const texts =
+		earlier.texts === 0
+			? ""
+			: ` The claim comes with ${earlier.texts} further text${earlier.texts === 1 ? "" : "s"} an earlier round gave it. Your one verdict answers for them all, so refute the claim only when every text is wrong.`;
+	return `${line}. ${origin} Judge it against the present head.${texts}`;
 }
 
 function dismissedLine(label: string, id: string): string {
@@ -543,7 +580,7 @@ function dismissedLine(label: string, id: string): string {
 
 function verifierPrompt(
 	{ decisionsAtBase, designAtBase }: Pick<VerificationCandidate, "decisionsAtBase" | "designAtBase">,
-	claims: readonly { label: string; id: string; severity: Severity | undefined }[],
+	claims: readonly { label: string; id: string; severity: Severity | undefined; earlier?: Origin }[],
 	dismissed: readonly { label: string; id: string }[],
 	evidence: readonly ProbeEvidence[],
 	nonce: string,
@@ -561,7 +598,7 @@ function verifierPrompt(
 					`## Design sections at base\n${quoteUntrusted("listing", designAtBase.sections, nonce)}`,
 					`## Design files at base\n${quoteUntrusted("listing", designAtBase.files, nonce)}`,
 				]),
-		...claims.map(({ label, id, severity }) => claimLine(label, id, severity)),
+		...claims.map(({ label, id, severity, earlier }) => claimLine(label, id, severity, earlier)),
 		...dismissed.map(({ label, id }) => dismissedLine(label, id)),
 		...bound,
 	].join("\n\n");
@@ -609,9 +646,21 @@ function unshown(candidate: VerificationCandidate): string {
 	return `Melian did not ask the verifier: the probe evidence of the candidate's ${probing} probing claim${probing === 1 ? "" : "s"} passes the ${probeEvidenceBudget} bytes a verifier is shown even with every part cut, so judge fewer claims of one defect together or raise the budget`;
 }
 
-function verifierInput(claims: readonly unknown[], dismissed: readonly unknown[], nonce: string): string {
+// `earlier` holds, for each claim, the texts earlier rounds gave it beyond the claim's own.
+function verifierInput(
+	claims: readonly unknown[],
+	dismissed: readonly unknown[],
+	nonce: string,
+	earlier: readonly (readonly unknown[])[] = [],
+): string {
 	return claims
-		.map((claim, index) => `Claim c${index + 1}\n${quoteUntrusted("findings", JSON.stringify(claim), nonce)}`)
+		.flatMap((claim, index) => [
+			`Claim c${index + 1}\n${quoteUntrusted("findings", JSON.stringify(claim), nonce)}`,
+			...(earlier[index] ?? []).map(
+				(text) =>
+					`Claim c${index + 1}, as an earlier round reported it\n${quoteUntrusted("findings", JSON.stringify(text), nonce)}`,
+			),
+		])
 		.concat(
 			dismissed.map(
 				(claim, index) => `Dismissed d${index + 1}\n${quoteUntrusted("findings", JSON.stringify(claim), nonce)}`,
@@ -656,12 +705,21 @@ function verifierText(): unknown {
 			description,
 			parameters,
 		})),
+		verdictTextBytes: reportVerdict.textBytes,
 		policy: verifierInjectionPolicy(nonce),
 		prompt: verifierPrompt(
 			{ decisionsAtBase: "<decisions>", designAtBase: { sections: "<sections>", files: "<files>" } },
 			[
 				{ label: "c1", id: "<id>", severity: "P1" },
 				{ label: "c2", id: "<id>", severity: undefined },
+				...[true, false].flatMap((alone) =>
+					[0, 1, 2].map((texts) => ({
+						label: "<label>",
+						id: "<id>",
+						severity: "P1" as const,
+						earlier: { alone, texts },
+					})),
+				),
 			],
 			[{ label: "d1", id: "<id>" }],
 			[
@@ -678,7 +736,7 @@ function verifierText(): unknown {
 		)!,
 		wording,
 		planRow: probingWording.planRow,
-		input: verifierInput(["<claim>"], ["<dismissed>"], nonce),
+		input: verifierInput(["<claim>"], ["<dismissed>"], nonce, [["<earlier>"]]),
 		handover: judgingHandover,
 	};
 }

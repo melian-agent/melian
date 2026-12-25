@@ -64,7 +64,8 @@ export type Retirement = {
  * decision](../../../docs/decisions/2026-11-13-shared-record-behind-a-store-port.md), on a branch of a git remote. A
  * record is a plain JSON file at its `record.path` and a changeset's cell is `changesets/<changeset>/cell.json`. Every
  * call fetches the branch, its whole history, into the store's own repository, so it answers fresh or fails with
- * `RecordError` `unreachable`. A write builds one commit with git's plumbing and pushes it leased on the tip it fetched, retrying a
+ * `RecordError` `unreachable`. Only a read given the tip an earlier call read, as `readAt` can be, fetches nothing. A
+ * write builds one commit with git's plumbing and pushes it leased on the tip it fetched, retrying a
  * lost race until the deadline. A file the store did not write refuses every call on the changeset whose folder holds
  * it, or every call when it sits anywhere else, by [the amending decision](../../../docs/decisions/2026-11-14-git-record-store-refuses-by-location.md).
  */
@@ -231,28 +232,48 @@ export class GitRecordStore implements RecordStore {
 	}
 
 	/**
-	 * The records of `changeset` as `commit` held them. It fetches the branch first and refuses, as `offBranch`, a
-	 * commit that is not its tip or an ancestor of the tip, so a commit fetched from another remote or branch never
-	 * reads. Reads and never pushes.
+	 * The records of `changeset` as `commit` held them. It refuses, as `offBranch`, a commit that is not the branch's tip
+	 * or an ancestor of the tip, so a commit fetched from another remote or branch never reads. The tip is the one it
+	 * fetches first, or `within`, a tip an earlier read gave, so that a caller's two reads see one state of the branch.
+	 * Reads and never pushes.
 	 */
 	async readAt(
 		changeset: string,
 		commit: string,
+		within?: string,
 	): Promise<{ readonly commit: string; readonly records: RecordEnvelope[] }> {
+		const { tip: _, ...pinned } = await this.readAtAndTip(changeset, commit, within);
+		return pinned;
+	}
+
+	/**
+	 * {@link GitRecordStore.readAt}'s records, with the changeset's records at the tip it read within, so a caller
+	 * compares the two as one state of the branch.
+	 */
+	async readAtAndTip(
+		changeset: string,
+		commit: string,
+		within?: string,
+	): Promise<{
+		readonly commit: string;
+		readonly records: RecordEnvelope[];
+		readonly tip: { readonly commit: string; readonly records: RecordEnvelope[] };
+	}> {
 		this.#check(changeset);
 		if (!/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(commit))
 			throw new RecordError("offBranch", `${JSON.stringify(commit)} is no commit ID`);
 		const deadline = this.#deadline();
-		const tip = await this.#repository.fetch(this.#remote, this.#branch, deadline);
+		const tip = within ?? (await this.#repository.fetch(this.#remote, this.#branch, deadline));
 		const held = tip !== undefined && (commit === tip || (await this.#repository.hasCommit(commit, deadline)));
 		if (!held || !(commit === tip || (await this.#repository.isAncestor(commit, tip, deadline))))
 			throw new RecordError("offBranch", `${commit} is not ${this.#branch}'s tip or an ancestor of it`);
-		const tree = await StateTree.read(this.#repository, this.#branch, commit, this.#judged, deadline);
-		tree.refuse(changeset);
-		return {
-			commit,
-			records: tree.disposed(changeset) ? [] : tree.records(changeset).map((record) => record.toJSON()),
+		const read = async (at: string) => {
+			const tree = await StateTree.read(this.#repository, this.#branch, at, this.#judged, deadline);
+			tree.refuse(changeset);
+			return tree.disposed(changeset) ? [] : tree.records(changeset).map((record) => record.toJSON());
 		};
+		const records = await read(commit);
+		return { commit, records, tip: { commit: tip, records: commit === tip ? records : await read(tip) } };
 	}
 
 	async readCell(changeset: string): Promise<RecordCell> {

@@ -302,12 +302,12 @@ export class RecordRepository {
 	async run(
 		args: readonly string[],
 		deadline: Deadline,
-		options: { input?: string | Uint8Array; index?: string; maxBytes?: number } = {},
+		options: { input?: string | Uint8Array; index?: string; maxBytes?: number; settings?: readonly string[] } = {},
 	) {
 		await checkConfiguration(this.path);
 		const left = deadline.left();
 		if (left <= 0) throw unreachable(`git ${args[0]} in ${this.path} ran past its deadline`);
-		return git(this.path, ["--git-dir", this.path, ...overrides, ...args], {
+		return git(this.path, ["--git-dir", this.path, ...overrides, ...(options.settings ?? []), ...args], {
 			...(options.input === undefined ? {} : { input: options.input }),
 			...(options.maxBytes === undefined ? {} : { maxBytes: options.maxBytes }),
 			deadlineMs: left,
@@ -332,9 +332,24 @@ export class RecordRepository {
 		return result.stdout;
 	}
 
+	// A caller judged `url` as git resolved it once, and a chain of `insteadOf` rules would lead a fetch or a push of it to
+	// another, so such a URL is refused, saying what that leaves undone.
+	async #resolvesToItself(url: string, branch: string, undone: string, deadline: Deadline): Promise<void> {
+		const resolved = await this.run(["ls-remote", "--get-url", "--end-of-options", url], deadline);
+		if (resolved.timedOut) throw unreachable("resolving the clone's origin ran past its deadline");
+		if (resolved.code !== 0)
+			throw new RecordError(
+				"unreachable",
+				`resolving the clone's origin failed, git exit ${resolved.code}; ${seeGit(branch)}`,
+			);
+		if (resolved.stdout.trim() !== url)
+			throw new RecordError("unreachable", `git resolves the clone's origin again to another URL, so ${undone}`);
+	}
+
 	// Fetches `branch` from `url`, its whole history, and returns its tip's object ID, or `undefined` when the branch does
 	// not exist. Each fetch writes a ref of its own and deletes it, so concurrent fetches never share one.
 	async fetch(url: string, branch: string, deadline: Deadline): Promise<string | undefined> {
+		await this.#resolvesToItself(url, branch, `${branch} is not fetched from the URL judged`, deadline);
 		const ref = `refs/melian/fetch/${this.#name()}`;
 		const result = await this.run(
 			[
@@ -549,7 +564,12 @@ export class RecordRepository {
 		expected: string | undefined,
 		deadline: Deadline,
 	): Promise<PushOutcome> {
+		await this.#resolvesToItself(url, branch, `nothing is pushed to ${branch}`, deadline);
 		const ref = `refs/heads/${branch}`;
+		// Git sends a push of a bare URL where a `pushInsteadOf` rule says, and ignores the rule for a remote with a push URL
+		// of its own. No configuration of the user's can add another URL to a name made here.
+		const remote = `melian-${randomUUID()}`;
+		const settings = ["-c", `remote.${remote}.url=${url}`, "-c", `remote.${remote}.pushurl=${url}`];
 		let result: GitResult;
 		try {
 			result = await this.run(
@@ -559,10 +579,11 @@ export class RecordRepository {
 					"--quiet",
 					`--force-with-lease=${ref}:${expected ?? ""}`,
 					"--end-of-options",
-					url,
+					remote,
 					`${commit}:${ref}`,
 				],
 				deadline,
+				{ settings },
 			);
 		} catch (cause) {
 			// A remote's hook can write after the ref is updated, so a push stopped for its standard error may have landed.

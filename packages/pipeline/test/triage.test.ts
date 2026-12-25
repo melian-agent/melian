@@ -1938,6 +1938,29 @@ describe("escalation", () => {
 		expect(results.at(-1)).toMatch(/^recorded that finding [0-9a-f]{16} is not a defect$/);
 	});
 
+	it("takes a refutation at a lower severity than the run's own report as a refutation, not as a correction", async () => {
+		const decider = choosing("quick");
+		await open(decider);
+		const refute = (messages: readonly Message[]) =>
+			call("report_finding", { ...crashFinding, severity: "P2", refuted: carriedId(messages) });
+		const requests = scriptConversations(fake, [
+			{ match: correctness, replies: [severe, done, severe, refute, done] },
+		]);
+
+		const reviewed = await review({ decider });
+
+		const results = requests[correctness]![4]!.filter((message) => message.role === "toolResult").map(textOf);
+		expect(results.at(-1)).toMatch(/^recorded that finding [0-9a-f]{16} is not a defect$/);
+		const careful = [...(await lensRequests()).values()].filter(({ level }) => level === "careful");
+		const stored = await Promise.all(
+			careful.map(
+				async ({ conversation }) => (await harness.snapshot(LensDocument, conversation, context))?.spend?.refuted,
+			),
+		);
+		expect(stored).toContainEqual([reviewed.findings[0]!.properties.id]);
+		expect(lensRecord(reviewed)!.reason).not.toContain("corrected finding");
+	});
+
 	it("carries only the quick findings at or above escalateAt, and drops the rest", async () => {
 		const decider = choosing("quick");
 		await open(decider);
@@ -2884,7 +2907,7 @@ describe("reviews recorded before levels joined the keys", () => {
 
 		const upgraded = migrate(input, checkpoint, 1);
 
-		expect(definition.version).toBe(11);
+		expect(definition.version).toBe(12);
 		expect(upgraded.input).toMatchObject({
 			root: input.root,
 			revision: input.revision,

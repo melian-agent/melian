@@ -3,6 +3,7 @@ import {
 	type LensProbingWording,
 	type LensToolName,
 	lensProbingWording,
+	maxFindingTextBytes,
 	type Severity,
 	type TreeConfiguration,
 } from "@melian-agent/core";
@@ -78,7 +79,7 @@ type Sample = typeof sample;
 
 // The run as the review builds it: whatever is quoted, inside boundaries of the nonce it is rendered under, with the
 // caller section when asked for it.
-function build(input: Sample & { readonly mutants?: MutantLister }, request = lensRequest) {
+function build(input: Sample & { readonly mutants?: MutantLister; readonly owed?: string }, request = lensRequest) {
 	const { escalation, callers, ...rest } = input;
 	return request({
 		...rest,
@@ -97,18 +98,21 @@ const specOf = ({
 	parameters,
 	outputLimits,
 	argumentBytes,
+	textBytes,
 }: {
 	name: string;
 	description: string;
 	parameters: unknown;
 	outputLimits?: unknown;
 	argumentBytes?: number;
+	textBytes?: number;
 }) => ({
 	name,
 	description,
 	parameters,
 	...(outputLimits === undefined ? {} : { outputLimits }),
 	...(argumentBytes === undefined ? {} : { argumentBytes }),
+	...(textBytes === undefined ? {} : { textBytes }),
 });
 
 describe("lensRequest", () => {
@@ -202,6 +206,20 @@ describe("lensRequest", () => {
 		expect(build(sample).key).toBe(before);
 	});
 
+	it("keys the bound on a finding's text, so a lens is asked again under a new one", () => {
+		const before = build(sample);
+		const report = before.request.tools.find(({ name }) => name === "report_finding") as Record<string, unknown>;
+		expect(report.textBytes).toBe(maxFindingTextBytes);
+		const tool = reportFinding as { textBytes: number };
+		try {
+			tool.textBytes = maxFindingTextBytes + 1;
+			expect(build(sample).key).not.toBe(before.key);
+		} finally {
+			tool.textBytes = maxFindingTextBytes;
+		}
+		expect(build(sample).key).toBe(before.key);
+	});
+
 	it("keys list_mutants by a description that carries its cap, so a new cap asks again", async () => {
 		const asking = {
 			...sample,
@@ -290,6 +308,16 @@ describe("lensRequest", () => {
 		expect(asWritten).not.toBe(sanitised);
 		expect(build({ ...sample, tree: "sanitised" }).key).toBe(sanitised);
 		expect(build({ ...sample, tree: "asWritten" }).key).toBe(asWritten);
+	});
+
+	it("keys a run under one owed answer apart from another, and keys no answer as before", () => {
+		const none = build(sample);
+		const one = build({ ...sample, owed: "e".repeat(64) });
+		expect(none.request).not.toHaveProperty("owed");
+		expect(one.request.owed).toBe("e".repeat(64));
+		expect(one.key).not.toBe(none.key);
+		expect(build({ ...sample, owed: "f".repeat(64) }).key).not.toBe(one.key);
+		expect(build({ ...sample, owed: "e".repeat(64) }).key).toBe(one.key);
 	});
 
 	it("keys a capped escalation apart from one that moves on, and both apart from none", () => {

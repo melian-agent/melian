@@ -1,7 +1,14 @@
-import { KeyedRequest, type LensProbingWording, lensProbingWording, type RecordJson } from "@melian-agent/core";
+import {
+	KeyedRequest,
+	type LensProbingWording,
+	lensProbingWording,
+	maxVerdictTextBytes,
+	type RecordJson,
+} from "@melian-agent/core";
 import { keyCoverage } from "@melian-agent/core/testing";
 import { describe, expect, it } from "vitest";
 import { codeVersion, melianInstall } from "../src/code-version.ts";
+import { reportVerdict } from "../src/lens-tools.ts";
 import { type ClaimProbe, evidenceWordingOf, probeClaimKey } from "../src/probing.ts";
 import {
 	candidateKey,
@@ -154,11 +161,38 @@ describe("verificationRequest", () => {
 				parameters: expect.objectContaining({ type: "object" }),
 			});
 		const [lines] = text.prompt.split("\n\n## Claim c1's probe");
-		expect(lines!.split("\n\n").slice(-3)).toEqual([
+		const alone =
+			"Claim <label> finding <id>, reported at P1. An earlier round reported it, at an earlier head. Judge it against the present head.";
+		const beside =
+			"Claim <label> finding <id>, reported at P1. An earlier round reported it too, at an earlier head. Judge it against the present head.";
+		const answers = "Your one verdict answers for them all, so refute the claim only when every text is wrong.";
+		expect(lines!.split("\n\n").slice(-9)).toEqual([
 			"Claim c1 finding <id>, reported at P1",
 			"Claim c2 finding <id>",
+			alone,
+			`${alone} The claim comes with 1 further text an earlier round gave it. ${answers}`,
+			`${alone} The claim comes with 2 further texts an earlier round gave it. ${answers}`,
+			// An earlier report whose text is this round's own needs no word of its own.
+			"Claim <label> finding <id>, reported at P1",
+			`${beside} The claim comes with 1 further text an earlier round gave it. ${answers}`,
+			`${beside} The claim comes with 2 further texts an earlier round gave it. ${answers}`,
 			"Dismissed d1 finding <id>",
 		]);
+	});
+
+	it("keys the bound on a verdict's text, so a verifier is asked again under a new one", () => {
+		const before = verificationRequest(sample);
+		expect((before.request as { text: { verdictTextBytes: number } }).text.verdictTextBytes).toBe(
+			maxVerdictTextBytes,
+		);
+		const tool = reportVerdict as { textBytes: number };
+		try {
+			tool.textBytes = maxVerdictTextBytes + 1;
+			expect(verificationRequest(sample).key).not.toBe(before.key);
+		} finally {
+			tool.textBytes = maxVerdictTextBytes;
+		}
+		expect(verificationRequest(sample).key).toBe(before.key);
 	});
 
 	// Round two of pull request #436: the headings around the base decisions and design, and the bodies' prefixes, were
@@ -171,6 +205,7 @@ describe("verificationRequest", () => {
 			"## Design files at base\\n",
 			"Claim c1\\n",
 			"Dismissed d1\\n",
+			"Claim c1, as an earlier round reported it\\n",
 		])
 			expect(keyed).toContain(fragment);
 	});
@@ -183,7 +218,9 @@ describe("verificationRequest", () => {
 // main's code gives it. Issue #493 changed the shared evidence wording on purpose, for a probe that ended with no record
 // of how and one that exited 125, so these values moved again. Issue #655 changed the verifier's instructions, and so
 // its version and the key, once more, and issue #688 did again by letting the verifier state "none". Issue #674 moved the
-// key again, by offering the verifier's read tools a dependency argument.
+// key again, by offering the verifier's read tools a dependency argument. Issue #901 moved it by adding the words that
+// say a claim's report, or a further text of it, came from an earlier round. Issue #635 moved it by the bound on a
+// verdict's text, and left the version alone.
 describe("a verification no probe evidence reaches", () => {
 	it("keeps, less the build, the key and the verifier's version main gave it", () => {
 		const { dismissed: _dismissed, dismissals: _dismissals, ...undismissed } = candidate;
@@ -196,7 +233,7 @@ describe("a verification no probe evidence reaches", () => {
 			identified: melianInstall().identified,
 		});
 		expect(KeyedRequest.of("verification", rest).key).toBe(
-			"39a4ac38fb20de207afa95fa4cc994e77f774d1f54f2f03420aeadea3e8581be",
+			"22d8bac9db13b660bcfee5c43447832b0c7d028937c1fe9d954b3a7f310426a4",
 		);
 	});
 });

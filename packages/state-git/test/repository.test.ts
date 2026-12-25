@@ -86,6 +86,18 @@ function unreachable(message: RegExp) {
 	};
 }
 
+// Answers git's resolution of the URL as `answer` says, and runs every other command.
+function resolveAs(answer: { code: number; timedOut: boolean }) {
+	const run = RecordRepository.prototype.run;
+	return vi.spyOn(RecordRepository.prototype, "run").mockImplementation(async function (
+		this: RecordRepository,
+		...args
+	) {
+		const result = await run.apply(this, args);
+		return args[0][0] === "ls-remote" ? { ...result, ...answer, stdout: "" } : result;
+	});
+}
+
 describe("opening the repository", { timeout: 60_000 }, () => {
 	it("fails as unreadable, keeping the cause, when its directory sits under a file", async () => {
 		const host = remote.host();
@@ -166,6 +178,26 @@ describe("fetching the tip", { timeout: 60_000 }, () => {
 		await expect(repository.fetch(remote.url, remote.branch, oneMillisecond())).rejects.toSatisfy(
 			unreachable(/ran past its deadline$/),
 		);
+	});
+
+	it("says resolving the URL ran past its deadline when git is stopped at it, and fetches nothing", async () => {
+		await (await remote.open()).add([check("a")]);
+		const repository = await opened();
+		const runs = resolveAs({ code: -1, timedOut: true });
+		await expect(repository.fetch(remote.url, remote.branch, time())).rejects.toSatisfy(
+			unreachable(/^resolving the clone's origin ran past its deadline$/),
+		);
+		expect(runs.mock.calls.filter(([args]) => args.includes("fetch"))).toEqual([]);
+	});
+
+	it("says resolving the URL failed, with git's exit, when git cannot resolve it, and fetches nothing", async () => {
+		await (await remote.open()).add([check("a")]);
+		const repository = await opened();
+		const runs = resolveAs({ code: 128, timedOut: false });
+		await expect(repository.fetch(remote.url, remote.branch, time())).rejects.toSatisfy(
+			unreachable(new RegExp(`^resolving the clone's origin failed, git exit 128; ${see}$`)),
+		);
+		expect(runs.mock.calls.filter(([args]) => args.includes("fetch"))).toEqual([]);
 	});
 
 	// Holds `packed-refs.lock` from the first ref deletion on, which fails only deletions, for `failures` of them.
@@ -364,8 +396,13 @@ describe("keeping git's words out of a remote's messages", { timeout: 60_000 }, 
 		try {
 			const { port } = silent.address() as AddressInfo;
 			const repository = await opened();
+			// The deadline holds for the fetch alone, so git's resolution of the URL runs whole first.
+			const run = RecordRepository.prototype.run;
+			vi.spyOn(RecordRepository.prototype, "run").mockImplementation(function (this: RecordRepository, ...args) {
+				return run.call(this, args[0], args[0][0] === "fetch" ? oneMillisecond() : args[1], args[2]);
+			});
 			await expect(
-				repository.fetch(secret.replace("127.0.0.1:9", `127.0.0.1:${port}`), remote.branch, oneMillisecond()),
+				repository.fetch(secret.replace("127.0.0.1:9", `127.0.0.1:${port}`), remote.branch, time()),
 			).rejects.toSatisfy(unreachable(/^fetching melian\/state from the clone's origin ran past its deadline$/));
 		} finally {
 			for (const socket of sockets) socket.destroy();
@@ -395,7 +432,7 @@ describe("keeping git's words out of a remote's messages", { timeout: 60_000 }, 
 			const error = await repository
 				.fetch("https://given.invalid/x.git", remote.branch, time())
 				.catch((caught: unknown) => caught);
-			expect(error).toSatisfy(unreachable(/^fetching melian\/state from the clone's origin failed, git exit \d+; /));
+			expect(error).toSatisfy(unreachable(/^git resolves the clone's origin again to another URL, /));
 			expect((error as RecordError).message).not.toMatch(/REWRITTENSECRET|given\.invalid|127\.0\.0\.1/);
 		} finally {
 			vi.unstubAllEnvs();
@@ -455,20 +492,39 @@ describe("building a commit", { timeout: 60_000 }, () => {
 });
 
 describe("pushing", { timeout: 60_000 }, () => {
+	// Gives the push command alone `deadline`, so git's resolution of the URL runs whole first.
+	function pushWithin(deadline: Deadline) {
+		const run = RecordRepository.prototype.run;
+		vi.spyOn(RecordRepository.prototype, "run").mockImplementation(function (this: RecordRepository, ...args) {
+			return run.call(this, args[0], args[0][0] === "push" ? deadline : args[1], args[2]);
+		});
+	}
+
 	it("answers stopped when git is stopped at its deadline", async () => {
 		const { repository, tip } = await fetched();
 		const commit = await repository.commit(tip, [], time());
-		expect(await repository.push(remote.url, remote.branch, commit, tip, oneMillisecond())).toBe("stopped");
+		pushWithin(oneMillisecond());
+		expect(await repository.push(remote.url, remote.branch, commit, tip, time())).toBe("stopped");
 	});
 
 	it("fails as unreachable, and never answers stopped, when its deadline has passed before git starts", async () => {
 		const { repository, tip } = await fetched();
 		const commit = await repository.commit(tip, [], time());
-		const passed = Deadline.after({ now: () => 0, sleep: async () => {} }, 0);
-		await expect(repository.push(remote.url, remote.branch, commit, tip, passed)).rejects.toSatisfy(
+		pushWithin(Deadline.after({ now: () => 0, sleep: async () => {} }, 0));
+		await expect(repository.push(remote.url, remote.branch, commit, tip, time())).rejects.toSatisfy(
 			unreachable(/^git push in \S+ ran past its deadline$/),
 		);
 		expect(remote.tip()).toBe(tip);
+	});
+
+	it("fails as unreachable, and pushes nothing, when git is stopped as it resolves the URL", async () => {
+		const { repository, tip } = await fetched();
+		const commit = await repository.commit(tip, [], time());
+		const runs = resolveAs({ code: -1, timedOut: true });
+		await expect(repository.push(remote.url, remote.branch, commit, tip, time())).rejects.toSatisfy(
+			unreachable(/^resolving the clone's origin ran past its deadline$/),
+		);
+		expect(runs.mock.calls.filter(([args]) => args[0] === "push")).toEqual([]);
 	});
 
 	it("answers stopped when the remote floods standard error after the push lands, and the remote holds the commit", async () => {

@@ -21,6 +21,7 @@ import {
 	type Verification,
 	VerificationRecord,
 } from "@melian-agent/core";
+import { CarriedVerdicts } from "./carried.ts";
 import { DismissedFindings } from "./dismissed-code.ts";
 import { type Context, type ConversationId, type DocumentReader, defineDoc, type Harness, type Tx } from "./harness.ts";
 
@@ -243,7 +244,7 @@ export function sightingCount(state: FindingsState, revision: string, sources: r
 	).length;
 }
 
-const severityRank: Readonly<Record<Severity, number>> = { P0: 0, P1: 1, P2: 2, P3: 3, nit: 4 };
+export const severityRank: Readonly<Record<Severity, number>> = { P0: 0, P1: 1, P2: 2, P3: 3, nit: 4 };
 
 function compareText(a: string, b: string): number {
 	return a < b ? -1 : a > b ? 1 : 0;
@@ -896,6 +897,11 @@ export interface ReadFindingsOptions {
 	 * Verification picks its candidates from this read, so a lowering it stored never changes what it judges next.
 	 */
 	readonly asReported?: boolean;
+	/**
+	 * Earlier rounds' reports to read as if `revision` held them, one for each producer that reported none of its own, so
+	 * a finding this revision and an earlier round both hold reads as one.
+	 */
+	readonly beside?: readonly StoredFinding[];
 }
 
 /**
@@ -915,23 +921,33 @@ export async function readFindings(
 	const items = state?.items ?? {};
 	const inherited = state?.inherited?.[revision] ?? {};
 	const counts = selected(options.producers);
-	return Object.keys(items)
-		.sort()
-		.flatMap((id) => {
-			const { lifecycle, sightings, verifications } = items[id]!;
-			const link = options.asReported === true ? undefined : standing(items, inherited[id], lifecycle);
-			const atHead = judgedAt({ sightings, verifications }, revision, counts, options.asReported === true);
-			if (Object.keys(atHead).length === 0) return [];
-			const { winner, reportedBy } = adjudicate(atHead, options.asReported !== true);
-			const properties = {
-				...winner.properties,
-				status: link?.kind === "inherited" ? ("dismissed" as const) : lifecycle.status,
-				...dismissalsOf(lifecycle),
-				...linked(link, items),
-				reportedBy,
-			};
-			return [Finding.from(structuredClone({ ...winner, properties }))];
-		});
+	const earlier = Map.groupBy(options.beside ?? [], ({ properties }) => properties.id);
+	return [...new Set([...Object.keys(items), ...earlier.keys()])].sort().flatMap((id) => {
+		const { lifecycle, sightings, verifications } = items[id] ?? {
+			lifecycle: { status: "new", firstSeenRevision: revision, lastSeenRevision: revision, history: [] },
+			sightings: {},
+		};
+		const link = options.asReported === true ? undefined : standing(items, inherited[id], lifecycle);
+		const atHead = {
+			...Object.fromEntries(
+				(earlier.get(id) ?? []).map(({ properties: { status: _, ...properties }, ...rest }) => [
+					producerKey(properties.source),
+					{ ...rest, properties },
+				]),
+			),
+			...judgedAt({ sightings, verifications }, revision, counts, options.asReported === true),
+		};
+		if (Object.keys(atHead).length === 0) return [];
+		const { winner, reportedBy } = adjudicate(atHead, options.asReported !== true);
+		const properties = {
+			...winner.properties,
+			status: link?.kind === "inherited" ? ("dismissed" as const) : lifecycle.status,
+			...dismissalsOf(lifecycle),
+			...linked(link, items),
+			reportedBy,
+		};
+		return [Finding.from(structuredClone({ ...winner, properties }))];
+	});
 }
 
 /** One producer's latest verification of finding `id` at a revision. */
@@ -958,18 +974,16 @@ export function verificationClaims(
 				.flatMap(([key, sighting]) => {
 					const latest = Object.values(verifications?.[revision]?.[key] ?? {}).at(-1);
 					if (latest === undefined) return [];
-					const { matches, ...verification } = JSON.parse(JSON.stringify(latest)) as Verification;
-					const named = Object.entries(matches ?? {}).filter(([root]) => shown.has(root));
-					return [
-						{
-							id,
-							source: { ...sighting.properties.source },
-							verification:
-								named.length === 0 ? verification : { ...verification, matches: Object.fromEntries(named) },
-						},
-					];
+					return [{ id, source: { ...sighting.properties.source }, verification: sharedVerdict(latest, shown) }];
 				});
 		});
+}
+
+/** `verification` as a shared record holds it, keeping only the matches against a dismissal in `shown`. */
+export function sharedVerdict(stored: Verification, shown: ReadonlySet<string>): Verification {
+	const { matches, ...verification } = JSON.parse(JSON.stringify(stored)) as Verification;
+	const named = Object.entries(matches ?? {}).filter(([root]) => shown.has(root));
+	return named.length === 0 ? verification : { ...verification, matches: Object.fromEntries(named) };
 }
 
 /** A dismissal shared as a record: who made it, why, when, of what kind, and the trigger it accepted. */
@@ -1202,15 +1216,15 @@ export async function seenBefore(
 		.filter((id) => items[id]!.lifecycle.firstSeenRevision !== revision);
 }
 
-// Clears the verdicts at `revision` of every claim `clears` names by `<id> <check>@<version>`, or of every claim.
+// Clears the verdicts at `revision`, those on earlier rounds' reports included, of every claim `clears` names by `<id> <check>@<version>`, or of every claim.
 export async function clearVerifications(
 	tx: Tx,
 	root: ConversationId,
 	revision: string,
 	clears: (claim: string) => boolean = () => true,
 ): Promise<void> {
+	let cleared = (await CarriedVerdicts.in(tx, root, revision)).clear(clears);
 	const state = await tx.doc(FindingsDocument, root);
-	let cleared = false;
 	for (const [id, record] of Object.entries(state.items)) {
 		const verdicts = record.verifications?.[revision];
 		if (verdicts === undefined) continue;
@@ -1224,7 +1238,9 @@ export async function clearVerifications(
 	if (cleared) bump(state, [revision]);
 }
 
-// Throws, writing nothing, when `verification` cannot follow the claim's stored report. Says what was kept of it: the
+// Judges this revision's own report of the claim or, where it counts none, an earlier round's. The findings version
+// counts both, so a review reads from it whether a later one judged its claims again. Throws, writing nothing, when
+// `verification` cannot follow the claim's stored report. Says what was kept of it: the
 // whole report, its choice of severity alone, nothing new but a choice the stored report already holds, or its
 // `different` sameness answers alone.
 export async function upsertVerification(
@@ -1234,25 +1250,22 @@ export async function upsertVerification(
 	id: string,
 	source: FindingSource,
 	verification: Verification,
-): Promise<"whole" | "choice" | "chosen" | "answers"> {
+): Promise<ReturnType<VerificationRecord["take"]>["taken"]> {
 	const state = await tx.doc(FindingsDocument, root);
+	const carried = await CarriedVerdicts.in(tx, root, revision);
+	if (carried.report({ id, source })?.alone) {
+		const held = JSON.stringify(carried.verdict({ id, source }, verification.version));
+		const taken = carried.record({ id, source }, verification);
+		if (held !== JSON.stringify(carried.verdict({ id, source }, verification.version))) bump(state, [revision]);
+		return taken;
+	}
 	const record = state.items[id];
 	const producer = producerKey(source);
 	if (record?.sightings[revision]?.[producer] === undefined) throw new Error("the claim no longer has a sighting");
 	const before = record.verifications?.[revision]?.[producer] ?? {};
 	const previous = before[verification.version];
 	// Runs in the report's commit, so a refused report writes nothing, and a replay finds its own report stored.
-	const stored = new VerificationRecord(previous);
-	const refusal = stored.refusal(verification);
-	if (refusal !== undefined) throw new Error(refusal);
-	const kept = stored.after(verification);
-	const taken = stored.whole(verification)
-		? "whole"
-		: stored.chooses(verification)
-			? previous?.choice === undefined
-				? "choice"
-				: "chosen"
-			: "answers";
+	const { kept, taken } = new VerificationRecord(previous).take(verification);
 	if (JSON.stringify(previous) === JSON.stringify(kept)) return taken;
 	const { [verification.version]: _, ...rest } = before;
 	record.verifications = {
@@ -1266,6 +1279,7 @@ export async function upsertVerification(
 	return taken;
 }
 
+// The verdict `upsertVerification` stored on the claim.
 export async function sightingVerification(
 	reader: DocumentReader,
 	root: ConversationId,
@@ -1275,6 +1289,8 @@ export async function sightingVerification(
 	version: string,
 	context: Context,
 ): Promise<Verification | undefined> {
+	const carried = await CarriedVerdicts.read(reader, root, revision, context);
+	if (carried.report({ id, source })?.alone) return carried.verdict({ id, source }, version);
 	return (await reader.snapshot(FindingsDocument, root, context))?.items[id]?.verifications?.[revision]?.[
 		producerKey(source)
 	]?.[version];

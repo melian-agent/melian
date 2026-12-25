@@ -131,11 +131,11 @@ async function round(
 	return { changeset, tier, verdict, root, store, handed, stored: await store.list(changeset.id) };
 }
 
-const biome = (stored: readonly RecordEnvelope[]) =>
+const exported = (stored: readonly RecordEnvelope[], check: string) =>
 	stored.find(
-		({ kind, payload }) =>
-			kind === "check" && (payload as { result: { name: string } }).result.name === "static.biome",
+		({ kind, payload }) => kind === "check" && (payload as { result: { name: string } }).result.name === check,
 	)!.payload as { result: { status: string; reason?: string }; sightings: unknown[] };
+const biome = (stored: readonly RecordEnvelope[]) => exported(stored, "static.biome");
 
 describe("a static check's sightings, beside the run a host made of the same revision", { timeout: 120_000 }, () => {
 	it("are shared when that run's terminal commit wrote them all", async () => {
@@ -157,7 +157,8 @@ describe("a static check's sightings, beside the run a host made of the same rev
 			await root.commit((tx) => upsertFinding(tx, root.id, planted, revision), context);
 		});
 
-		expect(reviewed.verdict.blocking).toBe(true);
+		// The host's own verdict reads the same proof as the export, so Biome's sightings read as not run here too.
+		expect(reviewed.verdict.status).toBe("not-reviewed");
 		expect(JSON.stringify(reviewed.stored)).not.toContain(token);
 		expect(biome(reviewed.stored)).toEqual({
 			v: 1,
@@ -198,6 +199,32 @@ describe("a static check's sightings, beside the run a host made of the same rev
 			result: { name: "static.biome", status: "failed", reason: "withheld", error: expect.any(String) },
 			sightings: [],
 		});
+	});
+});
+
+// A skip can raise findings, so the host reads one another run replaced as failed, and the shared record says so too.
+describe("a skipped static check, beside the run a host made of the same revision", { timeout: 120_000 }, () => {
+	beforeEach(() => {
+		config = { ...config, static: { ...config.static, biome: { ...config.static.biome, enabled: false } } };
+	});
+
+	it("is shared as skipped when that run wrote its slot", async () => {
+		const { stored } = await round(async () => {});
+
+		expect(biome(stored).result).toMatchObject({ status: "skipped" });
+	});
+
+	it("is withheld once another run replaced its slot", async () => {
+		const { stored } = await round(async (root, revision, run) => {
+			await root.commit(
+				(tx) =>
+					replaceCheckFindings(tx, root.id, "static.biome", revision, [], { request: run.request, task: 9_999 }),
+				context,
+			);
+			return run;
+		});
+
+		expect(biome(stored).result).toMatchObject({ status: "failed", reason: "withheld" });
 	});
 });
 
@@ -244,6 +271,39 @@ describe("a static check's record, handed in beside the run that stored another"
 			result: { name: "static.tsc", status: "failed", reason: "withheld", error: expect.any(String) },
 			sightings: [],
 		});
+	});
+});
+
+// The head edits melian.yaml, which the guardrails report.
+describe("the guardrails' sightings, beside the run a host made of the same revision", { timeout: 120_000 }, () => {
+	beforeEach(() => {
+		config = { ...config, tiers: { ...config.tiers, full: ["guardrails", "lens.correctness"] } };
+		commit(repo, { "melian.yaml": lines("resolution:", "  P1: advisory") });
+	});
+
+	it("are shared when that run's terminal commit wrote them all", async () => {
+		const { stored } = await round(async () => {});
+
+		expect(exported(stored, "guardrails").result).toMatchObject({ status: "ran", findings: 1 });
+		expect(exported(stored, "guardrails").sightings).toHaveLength(1);
+	});
+
+	it("are withheld when another run under the same request replaced them", async () => {
+		const { stored, verdict } = await round(async (root, revision, run) => {
+			await root.commit(
+				(tx) =>
+					replaceCheckFindings(tx, root.id, "guardrails", revision, [], { request: run.request, task: 9_999 }),
+				context,
+			);
+			return undefined;
+		});
+
+		expect(exported(stored, "guardrails")).toEqual({
+			v: 1,
+			result: { name: "guardrails", status: "failed", reason: "withheld", error: expect.any(String) },
+			sightings: [],
+		});
+		expect(verdict.status).toBe("not-reviewed");
 	});
 });
 

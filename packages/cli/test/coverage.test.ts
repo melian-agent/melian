@@ -1,5 +1,7 @@
 import {
+	chmodSync,
 	existsSync,
+	mkdirSync,
 	mkdtempSync,
 	readdirSync,
 	readFileSync,
@@ -24,9 +26,12 @@ import {
 	SharedRecord,
 	Standards,
 } from "@melian-agent/core";
+import { createGitHubProvider } from "@melian-agent/github";
 import { ChangeLenses, FilePolicies, TreePairs } from "@melian-agent/pipeline";
 import { GitRecordStore } from "@melian-agent/state-git";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { fakeGitHub } from "../../github/test/fixtures/fake-github.ts";
+import { moveTo, pullRequestState } from "../../github/test/fixtures/scenario.ts";
 import { configsFor } from "../../pipeline/src/configurations.ts";
 import { diffRowsDigest, reviewFiles } from "../../pipeline/src/lens-tools.ts";
 import { ReviewRecords } from "../../pipeline/src/review-records.ts";
@@ -34,6 +39,10 @@ import { commit, createRepository, gitIn, removeRepository } from "../../pipelin
 import { RecordRepository } from "../../state-git/src/repository.ts";
 import { type Io, ReviewSource } from "../src/commands.ts";
 import { main } from "../src/main.ts";
+import { OwedAnswer } from "../src/owed-answer.ts";
+import { RecordSource } from "../src/record-source.ts";
+import * as targets from "../src/target.ts";
+import { ownRemote, sshServing } from "./fixtures/github-remote.ts";
 
 const policy =
 	"tiers:\n  full: [lens.correctness]\nmodels:\n  medium: { model: fake/medium }\n  heavy: { model: fake/heavy }\n";
@@ -65,6 +74,8 @@ beforeEach(() => {
 
 afterEach(() => {
 	vi.restoreAllMocks();
+	vi.unstubAllEnvs();
+	vi.unstubAllGlobals();
 	removeRepository(repo);
 	rmSync(outside, { recursive: true, force: true });
 });
@@ -398,6 +409,21 @@ describe("melian coverage", { timeout: 60_000 }, () => {
 		);
 	});
 
+	it("names no repository for a range's dir: store, whose records no repository is known to hold", async () => {
+		gitIn(repo, "checkout", "--quiet", "main");
+		commit(repo, { "melian.yaml": `${policy}trust:\n  writers: true\n` });
+		gitIn(repo, "checkout", "--quiet", "feature");
+		gitIn(repo, "merge", "--quiet", "--no-edit", "main");
+		const store = join(outside, "store");
+		mkdirSync(store);
+
+		expect(await main(["coverage", "main...feature", "--records", `dir:${store}`], io)).toBe(0);
+		expect(printed()).not.toContain("Records read");
+		io.stdout.mockClear();
+		expect(await main(["coverage", "main...feature", "--records", `dir:${store}`, "--json"], io)).toBe(0);
+		expect(JSON.parse(printed()).repository).toBeNull();
+	});
+
 	it("answers a range with no merge base in JSON with no rows, findings or candidates", async () => {
 		gitIn(repo, "checkout", "--quiet", "--orphan", "lonely");
 		commit(repo, { "c.ts": "c\n" });
@@ -412,6 +438,9 @@ describe("melian coverage", { timeout: 60_000 }, () => {
 			candidates: [],
 			stoppedShort: 0,
 			legacyDismissals: 0,
+			checks: [],
+			repository: null,
+			relied: [],
 		});
 	});
 
@@ -435,7 +464,7 @@ describe("melian coverage", { timeout: 60_000 }, () => {
 			coveredBy: [],
 		});
 		expect(JSON.parse(bytes)).toEqual({
-			v: 2,
+			v: 3,
 			changeset: changeset.id,
 			revision: Revision.key(changeset.revision),
 			base,
@@ -594,10 +623,10 @@ describe("melian coverage", { timeout: 60_000 }, () => {
 		expect(existsSync(planPath)).toBe(false);
 	});
 
-	it("takes --plan for coverage alone", async () => {
+	it("takes --plan for coverage and review alone", async () => {
 		expect(await main(["findings", "main...feature", "--plan", planPath], io)).toBe(64);
 
-		expect(errors()).toContain("--plan is only available for coverage");
+		expect(errors()).toContain("--plan is only available for review and coverage");
 	});
 
 	it("takes one range or pull request", async () => {
@@ -658,10 +687,21 @@ describe("melian coverage --records git:<remote>", { timeout: 60_000 }, () => {
 		);
 	});
 
-	it("names the melian/state commit and every record it read in the plan", async () => {
+	// Names the remote `shared` by `url`, a GitHub URL, which a stand-in for ssh serves from the bare remote whatever
+	// host and path git asks for. A URL that names a GitHub repository is what lets a plan name the store.
+	function asGitHub(url: string) {
+		const ssh = join(repo, "ssh");
+		writeFileSync(ssh, `#!/bin/sh\nexec git upload-pack '${remote}'\n`);
+		chmodSync(ssh, 0o755);
+		vi.stubEnv("GIT_SSH_COMMAND", ssh);
+		gitIn(repo, "remote", "set-url", "shared", url);
+	}
+
+	it("names the melian/state commit and every record it read in the plan, and the store by its repository", async () => {
 		const store = join(repo, "store");
 		await stage(store, "quick", "a.ts");
 		await share(store);
+		asGitHub("git@github.com:Melian-Agent/Example.git");
 		const listed = await DirectoryRecordStore.open(store, reviewPayloads);
 		const ids = (await listed.list((await Changeset.resolve(repo, "main...feature")).id))
 			.map((record) => SharedRecord.parseEnvelope(record).id)
@@ -671,11 +711,88 @@ describe("melian coverage --records git:<remote>", { timeout: 60_000 }, () => {
 		expect(await main(["coverage", "main...feature", "--records", "git:shared", "--plan", planPath], io)).toBe(0);
 
 		expect(JSON.parse(readFileSync(planPath, "utf8")).records).toEqual({
-			store: "git:shared",
+			store: "github:melian-agent/example",
 			commit: gitIn(repo, "--git-dir", remote, "rev-parse", "refs/heads/melian/state"),
 			read: ids,
 		});
 		expect(ids).toHaveLength(2);
+	});
+
+	it.each([
+		["an scp-style URL", "git@github.com:melian-agent/example.git"],
+		["an ssh URL in another case", "ssh://git@GitHub.com/Melian-Agent/Example"],
+		// The fixture serves git over a stand-in ssh, so the token stands as the user; owed-store.test.ts names an https one.
+		["a URL whose user is a credential", "ssh://secret-token@github.com/melian-agent/example.git"],
+	])("names one store for %s, and no credential reaches the plan", async (_, url) => {
+		asGitHub(url);
+
+		expect(await main(["coverage", "main...feature", "--records", "git:shared", "--plan", planPath], io)).toBe(0);
+
+		const written = readFileSync(planPath, "utf8");
+		expect(JSON.parse(written).records.store).toBe("github:melian-agent/example");
+		expect(written).not.toContain("secret-token");
+	});
+
+	// Git hands an ssh URL's whole user info to ssh as its host, so a password there names no repository.
+	it("refuses a plan for an ssh remote holding a password, and prints the password nowhere", async () => {
+		asGitHub("ssh://oauth2:secret-token@github.com/melian-agent/example.git");
+
+		expect(await main(["coverage", "main...feature", "--records", "git:shared", "--plan", planPath], io)).toBe(1);
+
+		expect(existsSync(planPath)).toBe(false);
+		expect(errors()).toContain("its remote names no GitHub repository");
+		expect(errors()).not.toContain("secret-token");
+		expect(io.stdout.mock.calls.join("")).not.toContain("secret-token");
+	});
+
+	it("names two repositories as two stores", async () => {
+		asGitHub("git@github.com:melian-agent/other.git");
+
+		expect(await main(["coverage", "main...feature", "--records", "git:shared", "--plan", planPath], io)).toBe(0);
+
+		expect(JSON.parse(readFileSync(planPath, "utf8")).records.store).toBe("github:melian-agent/other");
+		expect(printed()).toContain("Records read from melian-agent/other.\n");
+	});
+
+	it("names no repository for a remote whose server no one authenticates, since anyone could have answered", async () => {
+		asGitHub("git@github.com:melian-agent/other.git");
+		vi.spyOn(RecordSource.prototype, "unauthenticated").mockReturnValue("http");
+
+		expect(await main(["coverage", "main...feature", "--records", "git:shared"], io)).toBe(0);
+		expect(printed()).not.toContain("Records read");
+		io.stdout.mockClear();
+		expect(await main(["coverage", "main...feature", "--records", "git:shared", "--json"], io)).toBe(0);
+		expect(JSON.parse(printed()).repository).toBeNull();
+	});
+
+	it("refuses a plan for a remote that names no GitHub repository, and writes none", async () => {
+		expect(await main(["coverage", "main...feature", "--records", "git:shared", "--plan", planPath], io)).toBe(1);
+
+		expect(existsSync(planPath)).toBe(false);
+		expect(errors()).toContain("its remote names no GitHub repository");
+	});
+
+	it.each([
+		["git://github.com/melian-agent/example.git", "git://"],
+		["HTTP://github.com/melian-agent/example.git", "http://"],
+	])("refuses a plan for the unauthenticated remote %s, and writes none", async (url, scheme) => {
+		asGitHub(url);
+
+		expect(await main(["coverage", "main...feature", "--records", "git:shared", "--plan", planPath], io)).toBe(1);
+
+		expect(existsSync(planPath)).toBe(false);
+		expect(errors()).toContain(
+			`--plan cannot name git:shared: it reads over ${scheme}, which authenticates no server; name an https:// or ssh remote`,
+		);
+	});
+
+	it("reads an unauthenticated remote without --plan, since that decides nothing", async () => {
+		// A refused port, so the read fails at once on its own terms, never on the scheme.
+		gitIn(repo, "remote", "set-url", "shared", "http://127.0.0.1:9/melian-agent/example.git");
+
+		expect(await main(["coverage", "main...feature", "--records", "git:shared"], io)).toBe(1);
+		expect(errors()).not.toContain("authenticates no server");
+		expect(errors()).not.toBe("");
 	});
 
 	it("owes every file when the remote has no melian/state", async () => {
@@ -760,8 +877,8 @@ describe("melian coverage --records git:<remote>", { timeout: 60_000 }, () => {
 
 	it.each([
 		["coverage", "git:", 'coverage --records git: takes a remote of the clone, such as "git:origin"'],
-		["findings", "git:origin", '--records takes a store such as "dir:<path>"'],
-		["findings", "xdir:a", '--records takes a store such as "dir:<path>"'],
+		["findings", "git:", 'findings --records git: takes a remote of the clone, such as "git:origin"'],
+		["findings", "xdir:a", '--records takes a store such as "dir:<path>" or "git:origin"'],
 		["coverage", "store", '--records takes a store such as "dir:<path>" or "git:origin"'],
 	])("refuses %s --records %s", async (command, store, message) => {
 		expect(await main([command, "main...feature", "--records", store], io)).toBe(64);
@@ -779,7 +896,8 @@ describe("melian coverage --records git:<remote>", { timeout: 60_000 }, () => {
 // The owed-only round decision's policy commit section: a reader of one directory store decides a round's skip as
 // covered from the records its account's basis lists, alone, when that store holds them all.
 describe("melian findings --records, with a lens skipped as covered", { timeout: 60_000 }, () => {
-	// No reader of a round's records reads a store at a basis yet, issue #877, so every such round reads not reviewed.
+	// A directory store holds no history, so no round with a basis read from one is decided; findings-basis.test.ts reads
+	// one from melian/state.
 	// A round that skips correctness as covered, resting on `store` for the records of the store when it is written.
 	async function skipping(store: string, basis: (listed: string[], base: string) => AccountPayloadV4["basis"]) {
 		const changeset = await Changeset.resolve(repo, "main...feature");
@@ -818,20 +936,24 @@ describe("melian findings --records, with a lens skipped as covered", { timeout:
 		gitIn(repo, "merge", "--quiet", "--no-edit", "main");
 	});
 
+	const listedOnly = "names a basis that lists a directory store's records, which no later reader trusts";
 	it.each([
 		[
 			"lists every record the store holds",
 			(listed: string[], base: string) => ({ policy: base, store: { dir: listed } }),
+			listedOnly,
 		],
 		[
 			"lists a record the store does not hold",
 			(listed: string[], base: string) => ({ policy: base, store: { dir: [...listed, "f".repeat(64)].sort() } }),
+			listedOnly,
 		],
 		[
 			"names a melian/state commit",
 			(_: string[], base: string) => ({ policy: base, store: { git: "e".repeat(40) } }),
+			`names melian/state ${"e".repeat(40)} as its basis, and was read from no melian/state`,
 		],
-	])("reads a round whose basis %s not reviewed", async (_, basis) => {
+	])("reads a round whose basis %s not reviewed", async (_, basis, reason) => {
 		const store = join(repo, "store");
 		await stage(store, "careful", "a.ts");
 		await stage(store, "careful", "b.ts");
@@ -840,7 +962,7 @@ describe("melian findings --records, with a lens skipped as covered", { timeout:
 		const verdict = await verdictOf(store, round);
 		expect([verdict.status, JSON.stringify(verdict.notRun)]).toEqual([
 			"not-reviewed",
-			expect.stringContaining("names a basis, and no reader of a round's records reads a store at one yet"),
+			expect.stringContaining(reason),
 		]);
 	});
 
@@ -850,5 +972,254 @@ describe("melian findings --records, with a lens skipped as covered", { timeout:
 		const round = await skipping(store, (listed, base) => ({ policy: base, store: { dir: listed } }));
 
 		expect((await verdictOf(store, round)).status).toBe("not-reviewed");
+	});
+
+	it("names the basis of a round read from a directory store, and no melian/state commit", async () => {
+		const store = join(repo, "store");
+		await stage(store, "careful", "a.ts");
+		const basis = "e".repeat(40);
+		const round = await skipping(store, (_, base) => ({ policy: base, store: { git: basis } }));
+		gitIn(repo, "checkout", "--quiet", "--detach", "main");
+
+		expect(await main(["findings", "main...feature", "--records", `dir:${store}`, "--json"], io)).toBe(0);
+		const decided = JSON.parse(printed()) as { round: string; read?: unknown }[];
+		// The round `stage` wrote names no basis, so nothing beyond its own records decided it.
+		expect(decided.map((each) => [each.round === round, "read" in each, each.read])).toEqual(
+			expect.arrayContaining([
+				[true, true, { at: null, basis, dismissals: [] }],
+				[false, false, undefined],
+			]),
+		);
+
+		io.stdout.mockClear();
+		expect(await main(["findings", "main...feature", "--records", `dir:${store}`], io)).toBe(0);
+		expect(printed()).toContain(`Round ${round}\nbasis ${basis}; dismissals applied: none\n`);
+		expect(printed().match(/dismissals applied/g)).toHaveLength(1);
+	});
+
+	it("fails for a directory store that is not there", async () => {
+		const missing = join(repo, "absent");
+
+		expect(await main(["findings", "main...feature", "--records", `dir:${missing}`], io)).toBe(1);
+
+		expect(errors()).toBe(`melian: no record store at ${missing}\n`);
+	});
+});
+
+describe("ReviewSource.onBase", { timeout: 60_000 }, () => {
+	const at = async (base: string) =>
+		ReviewSource.of(await Changeset.resolve(repo, `${base}...feature`), { kind: "revision", commit: base });
+	const file = (name: string) => {
+		writeFileSync(join(repo, name), name);
+		gitIn(repo, "add", "--", name);
+		gitIn(repo, "commit", "--quiet", "-m", name);
+		return gitIn(repo, "rev-parse", "HEAD");
+	};
+
+	it("places the base, a commit its branch was at, and none that a merge brought in", async () => {
+		gitIn(repo, "checkout", "--quiet", "main");
+		const older = gitIn(repo, "rev-parse", "HEAD");
+		gitIn(repo, "checkout", "--quiet", "-b", "side");
+		const side = file("side.txt");
+		file("restored.txt");
+		gitIn(repo, "checkout", "--quiet", "main");
+		// The merge queue lands a group as one merge commit for each pull request, each main's tip in turn.
+		gitIn(repo, "merge", "--quiet", "--no-ff", "--no-edit", "side");
+		const middle = gitIn(repo, "rev-parse", "HEAD");
+		gitIn(repo, "checkout", "--quiet", "-b", "next", older);
+		const next = file("next.txt");
+		gitIn(repo, "checkout", "--quiet", "main");
+		gitIn(repo, "merge", "--quiet", "--no-ff", "--no-edit", "next");
+		const tip = gitIn(repo, "rev-parse", "HEAD");
+		const source = await at(tip);
+
+		const placed = await Promise.all(
+			[tip, middle, older, side, next, "e".repeat(40)].map((each) => source.onBase(each)),
+		);
+		expect(placed).toEqual([true, true, true, false, false, false]);
+	});
+
+	it("reads the branch a pull request merges into, not the default one", async () => {
+		const main = gitIn(repo, "rev-parse", "main");
+		gitIn(repo, "checkout", "--quiet", "-b", "release", "main");
+		const release = file("release.txt");
+		gitIn(repo, "checkout", "--quiet", "main");
+		const later = file("later.txt");
+
+		const source = await at(release);
+
+		expect(await source.historyBase()).toBe(release);
+		expect(await Promise.all([release, main, later].map((each) => source.onBase(each)))).toEqual([true, true, false]);
+	});
+
+	// A merge base can sit on the head's own line, whose first parents are the head's commits and not the base branch's.
+	it.each(["main...feature", "feature...feature"])("reads the branch %s names, not the merge base", async (range) => {
+		const older = gitIn(repo, "rev-parse", "main");
+		gitIn(repo, "checkout", "--quiet", "feature");
+		const weak = file("weak.txt");
+		const restored = file("restored.txt");
+		gitIn(repo, "checkout", "--quiet", "main");
+		gitIn(repo, "merge", "--quiet", "--no-ff", "--no-edit", "feature");
+		const merged = gitIn(repo, "rev-parse", "HEAD");
+		gitIn(repo, "checkout", "--quiet", "feature");
+		file("later.txt");
+		const changeset = await Changeset.resolve(repo, range);
+		const [base] = range.split("...");
+		if (base === "main") expect(changeset.revision.base).toBe(restored);
+
+		for (const checkedOut of ["feature", "main"]) {
+			gitIn(repo, "checkout", "--quiet", checkedOut);
+			const source = await ReviewSource.ofRange(changeset, io.env);
+
+			expect(await source.historyBase()).toBe(gitIn(repo, "rev-parse", base!));
+			expect(await Promise.all([merged, older, weak].map((each) => source.onBase(each)))).toEqual(
+				base === "main" ? [true, true, false] : [false, true, true],
+			);
+		}
+	});
+
+	it("holds to the base it first read, though the branch moves while the command runs", async () => {
+		const changeset = await Changeset.resolve(repo, "main...feature");
+		const source = ReviewSource.of(changeset, { kind: "worktree" });
+		const before = await source.historyBase();
+		gitIn(repo, "checkout", "--quiet", "main");
+		const later = file("later.txt");
+
+		expect([await source.historyBase(), await source.onBase(later)]).toEqual([before, false]);
+	});
+
+	it("ignores a grafts file that gives a branch commit the base as its child", async () => {
+		const base = gitIn(repo, "rev-parse", "main");
+		const branch = gitIn(repo, "rev-parse", "feature");
+		mkdirSync(join(repo, ".git", "info"), { recursive: true });
+		writeFileSync(join(repo, ".git", "info", "grafts"), `${base} ${branch}\n`);
+
+		expect(await (await at(base)).onBase(branch)).toBe(false);
+	});
+});
+
+describe('melian coverage "#7" --records', { timeout: 60_000 }, () => {
+	const own = { owner: "melian-agent", name: "example" };
+
+	// Pull request #7, fetched, in a clone of its own repository, whose head GitHub says is in `head`.
+	async function pullRequest(head: { owner: string; name: string } | null) {
+		gitIn(repo, "checkout", "--quiet", "main");
+		commit(repo, { "melian.yaml": `${policy}trust:\n  writers: true\n` });
+		gitIn(repo, "checkout", "--quiet", "feature");
+		gitIn(repo, "merge", "--quiet", "--no-edit", "main");
+		const remote = join(outside, "remote.git");
+		gitIn(repo, "init", "--quiet", "--bare", remote);
+		gitIn(repo, "remote", "add", "origin", ownRemote);
+		vi.stubEnv("GIT_SSH_COMMAND", sshServing(outside, remote));
+		const changeset = await Changeset.resolve(repo, "main...feature");
+		for (const side of ["base", "head"] as const)
+			gitIn(repo, "update-ref", `refs/melian/pull/7/${side}`, changeset.revision[side]);
+		mkdirSync(join(outside, "store"));
+		const state = pullRequestState();
+		moveTo(state, changeset);
+		state.headRepository = head;
+		const provider = createGitHubProvider({ ...state, token: "t", fetch: fakeGitHub(state) });
+		return vi.spyOn(targets, "gitHubFor").mockResolvedValue(provider);
+	}
+	const stores = () => [`dir:${join(outside, "store")}`, "git:origin"];
+	const cover = (store: string) => main(["coverage", "#7", "--records", store], io);
+
+	it("reads either store for a head in the pull request's own repository, and names that repository", async () => {
+		await pullRequest(own);
+		const read = vi.spyOn(RecordSource.prototype, "read");
+		for (const store of stores()) {
+			io.stdout.mockClear();
+			expect([store, await cover(store), errors()]).toEqual([store, 0, ""]);
+			expect(printed()).toContain("Records read for pull request #7 of melian-agent/example.\n");
+			io.stdout.mockClear();
+			expect(await main(["coverage", "#7", "--records", store, "--json"], io)).toBe(0);
+			expect(JSON.parse(printed()).repository).toBe("melian-agent/example");
+		}
+		// Each run read the store it was given, though both are empty and owe every file.
+		expect(read).toHaveBeenCalledTimes(4);
+	});
+
+	it.each([
+		["is in a fork", { owner: "someone", name: "example" }, "and this head is in someone/example"],
+		["GitHub names no repository for", null, "and the provider names no repository for this head"],
+	])("refuses either store for a head that %s, whose records no signature vouches for", async (_, head, said) => {
+		await pullRequest(head);
+		const read = vi.spyOn(OwedAnswer, "read");
+		for (const store of stores()) {
+			io.stderr.mockClear();
+			expect(await cover(store)).toBe(1);
+			expect(errors()).toBe(`melian: --records reads a pull request whose head is in its own repository, ${said}\n`);
+		}
+		expect(printed()).toBe("");
+		expect(read).not.toHaveBeenCalled();
+	});
+
+	it.each([
+		[
+			"another repository",
+			"git@github.com:someone/else.git",
+			"names github:someone/else, not the pull request's own",
+		],
+		["a server no one authenticates", "http://github.com/melian-agent/example.git", "reads over http://, which"],
+	])("refuses a git store at %s, with no plan asked for", async (_, url, said) => {
+		await pullRequest(own);
+		gitIn(repo, "remote", "add", "shared", url);
+
+		expect(await cover("git:shared")).toBe(1);
+
+		expect(errors()).toContain(`--records git:shared ${said}`);
+		expect(printed()).toBe("");
+	});
+
+	// Which repository "#7" is in is the clone's to say, by its origin, so coverage says which it read and claims no more.
+	it("names a fork as the repository, in a clone of one, asking GitHub about that one alone", async () => {
+		await pullRequest(own);
+		vi.mocked(targets.gitHubFor).mockRestore();
+		gitIn(repo, "remote", "set-url", "origin", "git@github.com:someone/example.git");
+		const changeset = await Changeset.resolve(repo, "main...feature");
+		const state = pullRequestState();
+		moveTo(state, changeset);
+		const asked = new Set<string>();
+		vi.stubGlobal("fetch", (input: string | URL | Request, init?: RequestInit) => {
+			const url = new URL(input instanceof Request ? input.url : input);
+			const [, owner, repo] = /^\/repos\/([^/]+)\/([^/]+)/.exec(url.pathname) ?? [];
+			asked.add(`${owner}/${repo}`);
+			return fakeGitHub({ ...state, owner: owner!, repo: repo!, headRepository: { owner: owner!, name: repo! } })(
+				input,
+				init,
+			);
+		});
+		io.env.GITHUB_TOKEN = "test-token";
+
+		expect(await cover("git:origin")).toBe(0);
+
+		expect([...asked]).toEqual(["someone/example"]);
+		expect(printed()).toContain("Records read for pull request #7 of someone/example.\n");
+	});
+
+	it("names the repository in lower case, and prints what GitHub calls it only as visible text", async () => {
+		const name = "Ex\u001b]0;title\u0007ample";
+		await pullRequest(own);
+		const answer = await (await targets.gitHubFor(repo, io.env)).pullRequest(7);
+		const repository = { ...answer.repository, name };
+		vi.mocked(targets.gitHubFor).mockResolvedValue({
+			pullRequest: async () => ({ ...answer, repository, head: { ...answer.head, repository } }),
+		} as unknown as Awaited<ReturnType<typeof targets.gitHubFor>>);
+
+		expect(await cover(stores()[0]!)).toBe(0);
+
+		expect(printed()).toContain("Records read for pull request #7 of melian-agent/ex\\u001b]0;title\\u0007ample.\n");
+	});
+
+	it("asks GitHub nothing, and names no repository, when it reads no store", async () => {
+		const asked = await pullRequest({ owner: "someone", name: "example" });
+
+		expect(await main(["coverage", "#7"], io)).toBe(0);
+		expect(printed()).not.toContain("Records read");
+		io.stdout.mockClear();
+		expect(await main(["coverage", "#7", "--json"], io)).toBe(0);
+		expect(JSON.parse(printed()).repository).toBeNull();
+
+		expect(asked).not.toHaveBeenCalled();
 	});
 });

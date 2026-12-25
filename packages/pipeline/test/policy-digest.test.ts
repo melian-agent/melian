@@ -2,7 +2,7 @@ import { mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Changeset, Lens, loadConfig, Standards } from "@melian-agent/core";
-import { ChangeLenses, FilePolicies, lensNamesByPath } from "@melian-agent/pipeline";
+import { ChangeLenses, FilePolicies, lensesByPath } from "@melian-agent/pipeline";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { gitIn, isolatedGitEnv, writeFiles } from "./fixtures/repo.ts";
 
@@ -63,7 +63,7 @@ async function policiesAt(
 	changeset: Changeset,
 	commit: string,
 	loaded: readonly Lens[],
-	unchanged?: ReadonlyMap<string, readonly string[]>,
+	unchanged?: ReadonlyMap<string, readonly Lens[]>,
 ) {
 	const source = { kind: "revision", commit } as const;
 	const { config } = await loadConfig(repo, source, ".");
@@ -98,8 +98,8 @@ describe("the lenses of a file outside the change", () => {
 		const policy = { kind: "revision", commit: revisions[0] } as const;
 		const { config } = await loadConfig(repo, policy, ".");
 		const paths = ["lib/kept.ts", "lib/left.ts", "src/b.ts"];
-		return Object.fromEntries(
-			await lensNamesByPath({
+		return namesOf(
+			await lensesByPath({
 				repoRoot: repo,
 				policy,
 				config: {
@@ -111,6 +111,8 @@ describe("the lenses of a file outside the change", () => {
 			}),
 		);
 	};
+	const namesOf = (covering: ReadonlyMap<string, readonly Lens[]>) =>
+		Object.fromEntries([...covering].map(([path, lenses]) => [path, lenses.map(({ name }) => name)]));
 
 	it("are its own folder's, at the policy commit", async () => {
 		expect(await named("")).toEqual({
@@ -134,13 +136,37 @@ describe("the lenses of a file outside the change", () => {
 		).toEqual({ "lib/kept.ts": [], "lib/left.ts": [], "src/b.ts": ["trust-boundary"] });
 	});
 
+	it("come from the policy's own commit, though its head and working tree lack the lens", async () => {
+		const lens = "src/.melian/lenses/folder/LENS.md";
+		writeFiles(repo, {
+			"melian.yaml": policy("", "[lens.folder]"),
+			[lens]: "---\nname: folder\nextends: correctness\ndescription: d\n---\nRead it.\n",
+			"src/b.ts": "b\n",
+			"lib/b.ts": "b\n",
+		});
+		gitIn(repo, "add", "--all");
+		gitIn(repo, "commit", "--quiet", "-m", "policy");
+		const commit = gitIn(repo, "rev-parse", "HEAD");
+		gitIn(repo, "rm", "--quiet", lens);
+		gitIn(repo, "commit", "--quiet", "-m", "head");
+		const names = async (at: string) => {
+			const source = { kind: "revision", commit: at } as const;
+			const { config } = await loadConfig(repo, source, ".");
+			const paths = ["src/b.ts", "lib/b.ts"];
+			return namesOf(await lensesByPath({ repoRoot: repo, policy: source, config, tier: "full", paths }));
+		};
+
+		expect(await names(commit)).toEqual({ "src/b.ts": ["folder"], "lib/b.ts": [] });
+		expect(await names(gitIn(repo, "rev-parse", "HEAD"))).toEqual({ "src/b.ts": [], "lib/b.ts": [] });
+	});
+
 	it("cannot be told, and stop the reader, when a lens in the file's own folder does not parse", async () => {
 		const { revisions } = await twoPolicies("", "", {
 			"src/.melian/lenses/correctness/LENS.md": "---\nname: [\n---\n",
 		});
 		const policy = { kind: "revision", commit: revisions[0] } as const;
 		const { config } = await loadConfig(repo, policy, ".");
-		const names = (path: string) => lensNamesByPath({ repoRoot: repo, policy, config, tier: "full", paths: [path] });
+		const names = (path: string) => lensesByPath({ repoRoot: repo, policy, config, tier: "full", paths: [path] });
 
 		await expect(names("src/b.ts")).rejects.toThrow("src/.melian/lenses/correctness/LENS.md");
 		await expect(names("lib/b.ts")).resolves.toBeInstanceOf(Map);
@@ -148,13 +174,9 @@ describe("the lenses of a file outside the change", () => {
 
 	it("are what the policy was read with, and none for a file it was not read for", async () => {
 		const { changeset, revisions } = await twoPolicies("", "");
-		const policies = await policiesAt(
-			changeset,
-			revisions[0],
-			await lenses(changeset),
-			new Map([["src/b.ts", ["correctness"]]]),
-		);
-		expect(policies.unchanged("src/b.ts")).toEqual(["correctness"]);
+		const loaded = await lenses(changeset);
+		const policies = await policiesAt(changeset, revisions[0], loaded, new Map([["src/b.ts", loaded.slice(0, 1)]]));
+		expect(policies.unchanged("src/b.ts")).toEqual(loaded.slice(0, 1));
 		expect(policies.unchanged("src/c.ts")).toEqual([]);
 	});
 });

@@ -140,13 +140,13 @@ export class FilePolicies {
 	readonly #applying: ReadonlyMap<string, readonly Lens[]>;
 	readonly #digests: ReadonlyMap<string, FileDigest>;
 	readonly #verifier: ReadonlySet<string | undefined>;
-	readonly #unchanged: ReadonlyMap<string, readonly string[]>;
+	readonly #unchanged: ReadonlyMap<string, readonly Lens[]>;
 
 	private constructor(
 		applying: ReadonlyMap<string, readonly Lens[]>,
 		digests: ReadonlyMap<string, FileDigest>,
 		verifier: ReadonlySet<string | undefined>,
-		unchanged: ReadonlyMap<string, readonly string[]>,
+		unchanged: ReadonlyMap<string, readonly Lens[]>,
 	) {
 		this.#applying = applying;
 		this.#digests = digests;
@@ -158,7 +158,7 @@ export class FilePolicies {
 	 * Reads each changed file's policy from `policy`, a revision. A file's lenses are those of `lenses` that cover its
 	 * path or its old path. Its band is taken across both paths, each end at `floor` where no file sets it, from the
 	 * `melian.yaml` nearest each. `config` is the configuration the review routes its lenses with.
-	 * `unchanged` gives the names of the lenses that cover each file outside the change a reader asks about.
+	 * `unchanged` gives the lenses that cover each file outside the change a reader asks about.
 	 */
 	static async read(options: {
 		readonly changeset: Changeset;
@@ -167,7 +167,7 @@ export class FilePolicies {
 		readonly standards: Standards;
 		readonly floor: TriageChoice;
 		readonly config: MelianConfig;
-		readonly unchanged?: ReadonlyMap<string, readonly string[]>;
+		readonly unchanged?: ReadonlyMap<string, readonly Lens[]>;
 	}): Promise<FilePolicies> {
 		const { changeset, policy, lenses } = options;
 		const lookup = configLookup(changeset.repoRoot, policy);
@@ -175,7 +175,7 @@ export class FilePolicies {
 		const digests = new Map<string, FileDigest>();
 		for (const file of changeset.revision.files) {
 			const paths = coveragePaths(file);
-			const covering = lenses.covering
+			const covering = lenses.selected
 				.filter(({ covers }) => paths.some((path) => covers.includes(path)))
 				.map(({ lens }) => lens);
 			const configs = await Promise.all(paths.map((path) => lookup(path)));
@@ -219,10 +219,10 @@ export class FilePolicies {
 	}
 
 	/**
-	 * The names of the lenses that cover `path`, a file outside the change. A file the policy was not read for has none,
+	 * The lenses that cover `path`, a file outside the change. A file the policy was not read for has none,
 	 * so a reader takes its lens as gone and leaves the finding open.
 	 */
-	unchanged(path: string): readonly string[] {
+	unchanged(path: string): readonly Lens[] {
 		return this.#unchanged.get(path) ?? [];
 	}
 

@@ -9,6 +9,32 @@ const strict = { additionalProperties: false } as const;
 const answer = Type.Union([Type.Literal("yes"), Type.Literal("no"), Type.Literal("unknown")]);
 const reason = Type.String({ minLength: 1, maxLength: 2000, pattern: "\\S" });
 
+/** The most bytes a verdict's reason, correction and lowering may take together as Melian stores them. */
+export const maxVerdictTextBytes = 16_384;
+
+/**
+ * Why a verdict's text is past {@link maxVerdictTextBytes}, or `undefined` when it is not. It names fields and sizes and
+ * quotes none of the text.
+ */
+export function verdictTextRefusal(verdict: {
+	readonly reason: string;
+	readonly correction?: string | undefined;
+	readonly lower?: { readonly reason: string } | "none" | undefined;
+}): string | undefined {
+	const { reason, correction, lower } = verdict;
+	const fields = [
+		{ name: "reason", text: reason },
+		{ name: "correction", text: correction },
+		{ name: "lower.reason", text: typeof lower === "object" ? lower.reason : undefined },
+	].flatMap(({ name, text }) =>
+		text === undefined ? [] : [{ name, bytes: Buffer.byteLength(JSON.stringify(text)) }],
+	);
+	const total = fields.reduce((sum, { bytes }) => sum + bytes, 0);
+	if (total <= maxVerdictTextBytes) return undefined;
+	const sizes = fields.map(({ name, bytes }) => `${name} ${bytes} bytes`).join(", ");
+	return `report_verdict was not recorded: its reason, correction and lowering take ${total} bytes as Melian stores them, and a verdict may take ${maxVerdictTextBytes}: ${sizes}. Shorten them and report the verdict again.`;
+}
+
 /** The JSON Schema of the verifier's `code`, `guard`, and `base` answers. */
 export const verificationAnswersSchema = Type.Object({ code: answer, guard: answer, base: answer }, strict);
 
@@ -184,6 +210,24 @@ export class VerificationRecord {
 			? "; its different sameness answers are recorded"
 			: "";
 		return `this claim is already judged ${stored.verdict}${lowered}, and a later report of it is taken only at a stronger verdict, to state a choice of severity no earlier report stated, or for a different sameness answer it lacks, so the first report stands with its reason${recorded}`;
+	}
+
+	/**
+	 * Takes `report` after the stored one: the record that stands, and what of the report was kept, `whole`, its `choice`
+	 * of severity, nothing new for a choice already `chosen`, or its `different` sameness `answers` alone. Throws `RangeError` with the
+	 * {@link refusal} of a report that may not follow.
+	 */
+	take(report: Verification): { kept: Verification; taken: "whole" | "choice" | "chosen" | "answers" } {
+		const refusal = this.refusal(report);
+		if (refusal !== undefined) throw new RangeError(refusal);
+		const taken = this.whole(report)
+			? "whole"
+			: this.chooses(report)
+				? this.stored?.choice === undefined
+					? "choice"
+					: "chosen"
+				: "answers";
+		return { kept: this.after(report), taken };
 	}
 
 	/**

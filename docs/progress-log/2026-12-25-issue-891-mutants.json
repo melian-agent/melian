@@ -1,0 +1,1003 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "94e97e4ea1296b87e0cfb8b71bf7b103115b9427",
+		"head": "0c7b4f79f82325ae41f7ba985d0213142fade72b"
+	},
+	"claimsIn": [
+		"packages/cli/src/record-source.ts",
+		"packages/cli/src/relay.ts",
+		"packages/cli/src/coverage.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "889815dbc411ef48e0448956f77f1baf18c27b6d038a6145e3794865414a9654",
+	"mutants": [
+		{
+			"file": "packages/cli/src/coverage.ts",
+			"line": 51,
+			"column": 6,
+			"endLine": 51,
+			"endColumn": 35,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "32db6d3a4b2b071f799076efcfc8f5a900baf21c8e9fceffde53b1d7583ba37d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/coverage.test.ts",
+					"path": [
+						"melian coverage",
+						"refuses a record store that does not exist, rather than reading it as empty"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/coverage.ts",
+			"line": 51,
+			"column": 6,
+			"endLine": 51,
+			"endColumn": 35,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "30efc74eb29d30c26be0706125ba6fcfa0635562d6f3f0555ac603fe877ac5eb",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/coverage.test.ts",
+					"path": [
+						"melian coverage \"#7\" --records",
+						"refuses either store for a head that is in a fork, whose records no signature vouches for"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/coverage.ts",
+			"line": 51,
+			"column": 6,
+			"endLine": 51,
+			"endColumn": 35,
+			"mutatorName": "EqualityOperator",
+			"replacement": "target.kind !== \"pullRequest\"",
+			"status": "generated",
+			"id": "1b75929bd9c6438f8838aeb874a831ef903267c392cb3ded32d742444e117a2c",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/coverage.test.ts",
+					"path": [
+						"melian coverage \"#7\" --records",
+						"refuses either store for a head that is in a fork, whose records no signature vouches for"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/coverage.ts",
+			"line": 51,
+			"column": 22,
+			"endLine": 51,
+			"endColumn": 35,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "00deedd1ff6807344a40301d89ac6068196fb32518f3e35ea7a9918d18dfac8f"
+		},
+		{
+			"file": "packages/cli/src/coverage.ts",
+			"line": 51,
+			"column": 37,
+			"endLine": 61,
+			"endColumn": 3,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "b9da4f798488c4ea111b4669c15297dc4dfd5af0a32348a41a78f930a42303da",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/coverage.test.ts",
+					"path": [
+						"melian coverage \"#7\" --records",
+						"refuses either store for a head that is in a fork, whose records no signature vouches for"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/coverage.ts",
+			"line": 56,
+			"column": 4,
+			"endLine": 56,
+			"endColumn": 41,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "210b3379fc65b3592d21feb381a4082ecabc2fb4b72b63c86030bbbf7857f7e3",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/coverage.test.ts",
+					"path": [
+						"melian coverage \"#7\" --records",
+						"reads either store for a head in the pull request's own repository"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/coverage.ts",
+			"line": 57,
+			"column": 4,
+			"endLine": 57,
+			"endColumn": 15,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "6ff922c85058c675eb76c69ad8b16cfef99ad91c1bf83793dced727754f181d7"
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 96,
+			"column": 6,
+			"endLine": 96,
+			"endColumn": 35,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "b26d6a3e347d7a0238cfbb264bdade6c1bac0ae1abe01fdfd6d6fb07349a7f24",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-store.test.ts",
+					"path": [
+						"the store a review reads its owed files from",
+						"takes a dir store for a range"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 96,
+			"column": 6,
+			"endLine": 96,
+			"endColumn": 35,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "82ade483d896080f7ef109aa286610158a8e29b490ae422600f8a7c1a99f46f7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-store.test.ts",
+					"path": [
+						"the store a review reads its owed files from",
+						"refuses a pull request whose head is in another repository, for a dir store too"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 96,
+			"column": 6,
+			"endLine": 96,
+			"endColumn": 35,
+			"mutatorName": "EqualityOperator",
+			"replacement": "review.kind !== \"pullRequest\"",
+			"status": "generated",
+			"id": "3ac23ce4af09a6be222d024dd036371a5563fbec86ef817ecfe2e1b16d4a8af1",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-store.test.ts",
+					"path": [
+						"the store a review reads its owed files from",
+						"refuses a pull request whose head is in another repository, for a dir store too"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 96,
+			"column": 22,
+			"endLine": 96,
+			"endColumn": 35,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "22bb77f95b624e1784ab04d99fea3d45bb7b5d7b0537fecd2c62f2791f92255e"
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 96,
+			"column": 85,
+			"endLine": 96,
+			"endColumn": 98,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "34b5f75195da6774966b57cb2c4cd89e7e468bc1dabbfc95bbdece00efc84cde"
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 97,
+			"column": 6,
+			"endLine": 97,
+			"endColumn": 29,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "802d1d3bba7d0fa13cee0e53b0deb7a199ba90c4edf48b9d8af93b1bd1c909fd",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-store.test.ts",
+					"path": [
+						"the store a review reads its owed files from",
+						"takes a dir store for a range"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 97,
+			"column": 6,
+			"endLine": 97,
+			"endColumn": 29,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "27aad19dd33480b067e76cd775f9107f4ddec13c7b86a806afe7b64dbdd9a997",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-store.test.ts",
+					"path": [
+						"the store a review reads its owed files from",
+						"refuses a git store for a range"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 97,
+			"column": 6,
+			"endLine": 97,
+			"endColumn": 29,
+			"mutatorName": "MethodExpression",
+			"replacement": "text.endsWith(\"git:\")",
+			"status": "generated",
+			"id": "611c636586a70158892d139e21075f9e0a8ab573783083efe91b2d8c313b3715",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-store.test.ts",
+					"path": [
+						"the store a review reads its owed files from",
+						"refuses a git store for a range"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 97,
+			"column": 22,
+			"endLine": 97,
+			"endColumn": 28,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "a835f771e1a637e3fa5dc07f7cb379221faf3e4a409a15a0ac116d8c19fb8eb8"
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 99,
+			"column": 4,
+			"endLine": 99,
+			"endColumn": 102,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "056688a2c0ec50b0e29acddb44c9bd5e428090fb620325b58c7327f4412bf159"
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 115,
+			"column": 26,
+			"endLine": 121,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "b3bd0eeb4072c8a9437ce95b671e004edf24998b0927e7950a00dc1e74d9bb26",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-store.test.ts",
+					"path": [
+						"the store a review reads its owed files from",
+						"takes a git store whose remote is the pull request's own repository, in any case"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 116,
+			"column": 16,
+			"endLine": 116,
+			"endColumn": 82,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "ddd132890c7fbb4048c3cb29390efd3a2e49aa8209c8c4f035c73e679534e0d7"
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 117,
+			"column": 6,
+			"endLine": 117,
+			"endColumn": 24,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "2f698900df3d50162d363f2b6c679d4eb34835b35a905fc38d57c12cbb40c4ef",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-store.test.ts",
+					"path": [
+						"the store a review reads its owed files from",
+						"takes a git store whose remote is the pull request's own repository, in any case"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 117,
+			"column": 6,
+			"endLine": 117,
+			"endColumn": 24,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "f6246e5520b26da81de1c3c4d333a2107a5fcb9baf393c53075694cc6b200cbb",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-store.test.ts",
+					"path": [
+						"the store a review reads its owed files from",
+						"refuses a pull request whose head names no repository"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 117,
+			"column": 6,
+			"endLine": 117,
+			"endColumn": 24,
+			"mutatorName": "EqualityOperator",
+			"replacement": "head !== undefined",
+			"status": "generated",
+			"id": "4241ce828de04c2f63b883d4c7ef3a7f0a0837b9d2f1d2707e9384ff053655c1",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-store.test.ts",
+					"path": [
+						"the store a review reads its owed files from",
+						"takes a git store whose remote is the pull request's own repository, in any case"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 117,
+			"column": 26,
+			"endLine": 117,
+			"endColumn": 109,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "e679eda565c00d90ded686b5ac72df3808cd5558ef61c1c3694b19e2428560c3",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-store.test.ts",
+					"path": [
+						"the store a review reads its owed files from",
+						"refuses a pull request whose head names no repository"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 117,
+			"column": 45,
+			"endLine": 117,
+			"endColumn": 107,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "b841d07e81526830634d19cdb887d12b18f524fbb4f422862cc795e3e1dff55f"
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 118,
+			"column": 6,
+			"endLine": 118,
+			"endColumn": 107,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "60fde72fc23c4fb7a356b23f2527bc6c7061092513da51de177002a55cbc10fe",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-store.test.ts",
+					"path": [
+						"the store a review reads its owed files from",
+						"takes a git store whose remote is the pull request's own repository, in any case"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 118,
+			"column": 6,
+			"endLine": 118,
+			"endColumn": 107,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "a4e8dd13fcdb992cef5149af3bfecf530e7b4cc323fc32310988a713a8bc13a3",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-store.test.ts",
+					"path": [
+						"the store a review reads its owed files from",
+						"refuses a pull request whose head is in another repository, for a dir store too"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 118,
+			"column": 6,
+			"endLine": 118,
+			"endColumn": 107,
+			"mutatorName": "EqualityOperator",
+			"replacement": "`${head.owner}/${head.name}`.toLowerCase() === `${repository.owner}/${repository.name}`.toLowerCase()",
+			"status": "generated",
+			"id": "02730ec94fcf48918cfbabe4814491b59b25928f43795c6c9b0414193721609c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-store.test.ts",
+					"path": [
+						"the store a review reads its owed files from",
+						"takes a git store whose remote is the pull request's own repository, in any case"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 118,
+			"column": 6,
+			"endLine": 118,
+			"endColumn": 48,
+			"mutatorName": "MethodExpression",
+			"replacement": "`${head.owner}/${head.name}`.toUpperCase()",
+			"status": "generated",
+			"id": "5a029dc9595976c24a4c5f38af3c3d25f216e9816f850165e0a6eb2c2f87d81c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-store.test.ts",
+					"path": [
+						"the store a review reads its owed files from",
+						"takes a git store whose remote is the pull request's own repository, in any case"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 118,
+			"column": 6,
+			"endLine": 118,
+			"endColumn": 34,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "36ea8b4aaef58d6b97205769653988b57727071286dd376d8bbd2e3fa4aa3a08"
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 118,
+			"column": 53,
+			"endLine": 118,
+			"endColumn": 107,
+			"mutatorName": "MethodExpression",
+			"replacement": "`${repository.owner}/${repository.name}`.toUpperCase()",
+			"status": "generated",
+			"id": "98fd8e4bf7726ac89c3cf20840e82aa726a096fd7f19401b960a4ad4140f2efc",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-store.test.ts",
+					"path": [
+						"the store a review reads its owed files from",
+						"takes a git store whose remote is the pull request's own repository, in any case"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 118,
+			"column": 53,
+			"endLine": 118,
+			"endColumn": 93,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "892b3874b47c282ab8a2eaff549f5e36360167c571cd3c68fe043b0f744aeb32"
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 119,
+			"column": 3,
+			"endLine": 119,
+			"endColumn": 82,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "366440819102187c64995c08a0a884c7bc4e250068bcab2f872313379af5e620",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-store.test.ts",
+					"path": [
+						"the store a review reads its owed files from",
+						"refuses a pull request whose head is in another repository, for a dir store too"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 119,
+			"column": 22,
+			"endLine": 119,
+			"endColumn": 80,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "bb4c4b6554ac55b22483ca45854588b7f4d3a3a57ba6c6a41d95c9c266e03944"
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 120,
+			"column": 53,
+			"endLine": 120,
+			"endColumn": 70,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "fea5ba4e5f68338e9449598e9e2ef6e4734f4550dba3f91ad99dbdaa5ed89445"
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 135,
+			"column": 14,
+			"endLine": 135,
+			"endColumn": 75,
+			"mutatorName": "MethodExpression",
+			"replacement": "`github:${repository.owner}/${repository.name}`.toUpperCase()",
+			"status": "generated",
+			"id": "e4c2d3cd6611fea04e818fa70cf0aa2e25dfdf6b812c1c1cac65323f2ceb8b95",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-store.test.ts",
+					"path": [
+						"the store a review reads its owed files from",
+						"takes a git store whose remote is the pull request's own repository, in any case"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 135,
+			"column": 14,
+			"endLine": 135,
+			"endColumn": 61,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "85e1b1351b3117a06d0cec406a87c6a57f3203b5206c3ee5affc71d2abea635a"
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 140,
+			"column": 4,
+			"endLine": 140,
+			"endColumn": 101,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "2f0211297130ea3292a396d4bc9f2ee989d26d0521d661611395770803d3aac2"
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 144,
+			"column": 4,
+			"endLine": 144,
+			"endColumn": 99,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "8fd81e0971be4167d1bd19649b7ebb3e2aa72be3e4c44484745783bb395868d3"
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 147,
+			"column": 3,
+			"endLine": 147,
+			"endColumn": 100,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "2050bc43f629838d33f52ac36e2c71dcbbbe6e530b22344a04859fcc43e8edab",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-store.test.ts",
+					"path": [
+						"the store a review reads its owed files from",
+						"refuses a git store whose remote is another repository"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 147,
+			"column": 22,
+			"endLine": 147,
+			"endColumn": 98,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "e0b38fcff273eb6f66002ad8d3a0e96ad836d9af10a08e41034f064716ae1998"
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 152,
+			"column": 79,
+			"endLine": 159,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "236128cafd9f4d47c6502d8781d10be7edc0a3efeb959e49b16fc16ecf51a5bf",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/relay.test.ts",
+					"path": [
+						"melian records relay",
+						"adds a writer's round and the records it reads to melian/state"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 153,
+			"column": 6,
+			"endLine": 153,
+			"endColumn": 35,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "1dba1154fa714554a5717e88bedb0921b1b91fdb8fa272847564491942b6995f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/relay.test.ts",
+					"path": [
+						"melian records relay",
+						"adds a writer's round and the records it reads to melian/state"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 153,
+			"column": 6,
+			"endLine": 153,
+			"endColumn": 35,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "41702481b091b40e1905a7e52c1ee4bfaa6e110e8b7f82088952bd29df75fffa",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-store.test.ts",
+					"path": [
+						"the store a review reads its owed files from",
+						"opens no git store for a dir one"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 153,
+			"column": 6,
+			"endLine": 153,
+			"endColumn": 35,
+			"mutatorName": "EqualityOperator",
+			"replacement": "this.#location.kind === \"git\"",
+			"status": "generated",
+			"id": "d13d5e0ef220c47e66f9e5c4236769baf11202640abb44c085c40c7a7c4259d6",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/relay.test.ts",
+					"path": [
+						"melian records relay",
+						"adds a writer's round and the records it reads to melian/state"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 153,
+			"column": 30,
+			"endLine": 153,
+			"endColumn": 35,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "3a699ea19420e331a2bfe28c16f0220ae434b187c5fc35ff5b45f2a4c1bee00e"
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 153,
+			"column": 37,
+			"endLine": 153,
+			"endColumn": 91,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "0e84a5f2f5512451f89d1b2a4de40421114944461dc01f44336245529338e8bb",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/owed-store.test.ts",
+					"path": [
+						"the store a review reads its owed files from",
+						"opens no git store for a dir one"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 153,
+			"column": 58,
+			"endLine": 153,
+			"endColumn": 89,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "a7baf57d472012ca4b8e34e9db2ee2575809c10fead38ca456f7884ce0a7a248"
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 154,
+			"column": 29,
+			"endLine": 158,
+			"endColumn": 3,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "7f6c9a82bc7b8308631f151fb5a8610d51f699024f6a316a597aa6feba6cbce0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/relay.test.ts",
+					"path": [
+						"melian records relay",
+						"adds a writer's round and the records it reads to melian/state"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/relay.ts",
+			"line": 32,
+			"column": 45,
+			"endLine": 32,
+			"endColumn": 94,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "a39212bea2e99313ff2a08b650dbe7c96706bcec76f507c669f0ca10085eef80",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/relay.test.ts",
+					"path": [
+						"melian records relay",
+						"adds a writer's round and the records it reads to melian/state"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/relay.ts",
+			"line": 32,
+			"column": 53,
+			"endLine": 32,
+			"endColumn": 63,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "64f888379ed0c45918468c97c54f8bab59f7939c52ced0008521c5785add389a"
+		},
+		{
+			"file": "packages/cli/src/relay.ts",
+			"line": 39,
+			"column": 2,
+			"endLine": 39,
+			"endColumn": 14,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "8cac54b315460f6aa028acfe86a014b45207292637707663509d35ad4b590552"
+		},
+		{
+			"file": "packages/cli/src/relay.ts",
+			"line": 41,
+			"column": 2,
+			"endLine": 41,
+			"endColumn": 22,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "5521e65c02babd81fae66e7797577d6ba2b195ecec05f053bdd4d570712441a8"
+		},
+		{
+			"file": "packages/cli/src/relay.ts",
+			"line": 48,
+			"column": 2,
+			"endLine": 48,
+			"endColumn": 47,
+			"mutatorName": "AssignmentOperator",
+			"replacement": "store &&= await source.open(repoRoot, io.env)",
+			"status": "generated",
+			"id": "8c99e1cfb1842e971207a62805591084b9cdeba4c8d38d2931078fd824475563",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/relay.test.ts",
+					"path": [
+						"melian records relay",
+						"adds a writer's round and the records it reads to melian/state"
+					]
+				}
+			},
+			"survivorClasses": []
+		}
+	],
+	"total": 53,
+	"omitted": 0,
+	"unmutated": []
+}

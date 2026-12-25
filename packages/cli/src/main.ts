@@ -1,3 +1,5 @@
+import { realpathSync, statSync } from "node:fs";
+import { join, parse, resolve, sep } from "node:path";
 import { parseArgs } from "node:util";
 import {
 	ComparisonAdjudication,
@@ -43,24 +45,34 @@ export const usage = `Usage: melian <command> [options]
 Commands:
   review <range|#pr>     Review a git range, such as main or main...feature, or a pull request, such as "#12".
                          Exits 0 passed, 1 blocking findings, 2 not reviewed, 3 findings with none blocking.
+  review <range|#pr> --owed-from dir:<path>|git:<remote> [--plan <file> --expect-plan <sha256>]
+                         Run each lens on the files a record store says it still owes a read, and skip a lens that
+                         owes none as covered; the deterministic checks run whole. It needs trust.writers: true
+                         written out in the base's melian.yaml. A range reads only a dir: store, and git:<remote>
+                         must name the pull request's own repository. --plan acts on a plan melian coverage wrote,
+                         once its bytes hash to --expect-plan and it rebuilds byte for byte from the store.
   status merge-group [--head <sha>] [--base <sha>]
                          Copy the group’s own reviewed head status. Exits 0 success, 1 failure.
   publish <#pr>          Post the stored review of the pull request's current head to GitHub.
   findings <range|#pr>   Print the stored review. --open prints only findings that need attention, --all silent and
                          dismissed findings too; --json prints JSON. --rounds lists the target's stored rounds.
   findings --round <id>  Print a round's frozen verdict without resolving its former range.
-  findings <range|#pr> --records dir:<path>
+  findings <range|#pr> --records dir:<path>|git:<remote>
                          Decide each round a record store holds at the target's revision from its records alone,
-                         under the base's policy, when that policy sets trust.writers: true.
+                         under the base's policy, when that policy sets trust.writers: true. git:<remote> reads
+                         melian/state, where a round that names a basis is read at that commit under its policy.
   records relay <#pr> --from dir:<path> --expect-base <sha> --expect-head <sha> [--check]
                          Add the records a round of the pull request left in a directory store to melian/state,
                          refusing the whole batch unless the head's job may hand over every record in it. --check
-                         checks the batch the same way and writes nothing.
+                         checks the batch the same way and writes nothing. The clone's origin must be an https or ssh
+                         remote, and is pushed to at its own address, whatever a pushInsteadOf rule says.
   telemetry <range|#pr>  Read durable stage timings without running tasks. --json prints JSON.
   coverage <range|#pr> [--records dir:<path>|git:<remote>] [--plan <file>]
                          List each changed file and each lens of the review, as covered by the store's records or owed
                          a read, with why, then each finding and what judges it. Without --records every file is owed.
-                         git:<remote> reads melian/state from that remote of the clone, and never pushes.
+                         git:<remote> reads melian/state from that remote of the clone, and never pushes. For a pull
+                         request, --records asks GitHub, so it needs a token, and takes only the pull request's own
+                         repository and a head in it. The answer names the repository whose records it read.
                          --plan <file> also writes the answer as a plan for a round, naming what it was computed
                          from. It takes a three-dot range or a pull request, and a path outside any checkout,
                          reached through no link a checkout holds. It refuses the plain cases of a path inside the
@@ -141,10 +153,13 @@ Options:
   --records dir:<path>   Export the review's records to a directory store as its tasks finish, when the base's
                          melian.yaml sets trust.writers: true; otherwise say so and export nothing (review). Read
                          the rounds a directory store holds (findings). Read a directory store, or melian/state
-                         from a remote of the clone as git:<remote> (coverage).
+                         from a remote of the clone as git:<remote> (findings, coverage).
   --workspace <adapter>  Ask about one workspace adapter alone, with no fallback (doctor). On Linux, docker for
                          Docker on gVisor or sandbox for sandbox-runtime; elsewhere, container.
-  --plan <file>          Write the answer as a plan for a round to that new file (coverage).
+  --plan <file>          Write the answer as a plan for a round to that new file (coverage). Act on that plan,
+                         which needs --expect-plan and --owed-from (review).
+  --owed-from <store>    Read which files each lens owes from dir:<path> or git:<remote> (review).
+  --expect-plan <sha256> The sha256 of the plan's bytes, as 64 lowercase hex digits (review).
   --rerun                Run again the checks and lenses that failed in the last review of this base and head,
                          and ask triage again if its decision did not complete, rather than print what it
                          stored; a completed triage decision is never asked again (review).
@@ -279,6 +294,8 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
 				"probe-gaps": { type: "string" },
 				records: { type: "string" },
 				plan: { type: "string" },
+				"owed-from": { type: "string" },
+				"expect-plan": { type: "string" },
 				check: { type: "boolean", default: false },
 				cold: { type: "boolean", default: false },
 				all: { type: "boolean", default: false },
@@ -337,17 +354,41 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
 			throw new UsageError("--timeout is only available for probe");
 		if (name !== "dismiss" && (values.kind !== undefined || values["mitigated-by"] !== undefined))
 			throw new UsageError("--kind and --mitigated-by are only available for dismiss");
-		if (name !== "coverage" && values.plan !== undefined)
-			throw new UsageError("--plan is only available for coverage");
+		if (name !== "coverage" && name !== "review" && values.plan !== undefined)
+			throw new UsageError("--plan is only available for review and coverage");
+		const owedFrom = values["owed-from"];
+		const expectPlan = values["expect-plan"];
+		if (name !== "review" && owedFrom !== undefined) throw new UsageError("--owed-from is only available for review");
+		if (name !== "review" && expectPlan !== undefined)
+			throw new UsageError("--expect-plan is only available for review");
+		// Git decides which names a remote may have, so only an empty one is refused here.
+		if (owedFrom !== undefined && !/^(dir|git):./.test(owedFrom))
+			throw new UsageError('--owed-from takes a store such as "dir:<path>" or "git:origin"');
+		if (name === "review" && values.plan !== undefined && expectPlan === undefined)
+			throw new UsageError("review --plan reads a plan, so it needs --expect-plan with the plan's sha256");
+		if (name === "review" && values.plan !== undefined && owedFrom === undefined)
+			throw new UsageError("review --plan acts on the owed files of a store, so it needs --owed-from");
+		if (expectPlan !== undefined && values.plan === undefined) throw new UsageError("--expect-plan needs --plan");
+		if (expectPlan !== undefined && !/^[0-9a-f]{64}$/.test(expectPlan))
+			throw new UsageError("--expect-plan takes the plan's sha256 as 64 lowercase hex digits");
+		if (
+			owedFrom?.startsWith("dir:") &&
+			values.records?.startsWith("dir:") &&
+			oneDirectory(resolve(io.cwd, owedFrom.slice(4)), resolve(io.cwd, values.records.slice(4)))
+		)
+			throw new UsageError(
+				"--owed-from and --records name one store; a review writes its records apart from the store it reads",
+			);
 		if (!["review", "findings", "dismiss", "coverage"].includes(name) && values.records !== undefined)
 			throw new UsageError("--records is only available for review, findings, dismiss and coverage");
 		// Git decides which names a remote may have, so only an empty one is refused here.
-		if (values.records !== undefined && name === "coverage" && values.records.startsWith("git:")) {
+		const readsGit = name === "coverage" || name === "findings";
+		if (values.records !== undefined && readsGit && values.records.startsWith("git:")) {
 			if (values.records === "git:")
-				throw new UsageError('coverage --records git: takes a remote of the clone, such as "git:origin"');
+				throw new UsageError(`${name} --records git: takes a remote of the clone, such as "git:origin"`);
 		} else if (values.records !== undefined && !/^dir:./.test(values.records))
 			throw new UsageError(
-				name === "coverage"
+				readsGit
 					? '--records takes a store such as "dir:<path>" or "git:origin"'
 					: '--records takes a store such as "dir:<path>"',
 			);
@@ -413,6 +454,10 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
 						trustHead: values["trust-head"],
 						cold: values.cold,
 						...(values.records === undefined ? {} : { records: values.records }),
+						...(owedFrom === undefined ? {} : { owedFrom }),
+						...(values.plan === undefined || expectPlan === undefined
+							? {}
+							: { plan: { path: values.plan, sha256: expectPlan } }),
 						...(values.json ? { json: true } : {}),
 						...(values["require-probes"] ? { requireProbes: true } : {}),
 						...(values["probe-gaps"] === undefined ? {} : { probeGaps: values["probe-gaps"] }),
@@ -651,4 +696,28 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
 			);
 		return command === "review" ? reviewExitCodes.notReviewed : 1;
 	}
+}
+
+// The path the filesystem resolves an absolute `path` to, links followed. It walks down from the root and keeps, as
+// written, the parts from the first that does not exist.
+// Two spellings of one directory, in another case where the filesystem folds it, or through a bind mount, share its
+// device and inode; spellings of one store not made yet resolve to one path.
+function oneDirectory(a: string, b: string): boolean {
+	const [one, other] = [a, b].map((path) => statSync(path, { bigint: true, throwIfNoEntry: false }));
+	if (one?.isDirectory() && other?.isDirectory()) return one.dev === other.dev && one.ino === other.ino;
+	return realPath(a) === realPath(b);
+}
+
+function realPath(path: string): string {
+	const { root } = parse(path);
+	const parts = path.slice(root.length).split(sep).filter(Boolean);
+	let real = root;
+	for (const [index, part] of parts.entries()) {
+		try {
+			real = realpathSync(join(real, part));
+		} catch {
+			return join(real, parts.slice(index).join(sep));
+		}
+	}
+	return real;
 }

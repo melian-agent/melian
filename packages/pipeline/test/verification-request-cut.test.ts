@@ -47,12 +47,12 @@ describe("verificationRequest's cut of probe evidence", () => {
 	// failover wording. Issue #493 then changed the shared evidence wording on purpose, for a probe that ended with no
 	// record of how and one that exited 125, so a verification stored before it is asked once more. Issue #437 moved each
 	// once more by adding the build, issue #655 by changing the verifier's instructions, issue #688 by letting the
-	// verifier state "none", and issue #674 by offering the read tools a dependency argument. Less the build, each keys as
+	// verifier state "none", and issue #674 by offering the read tools a dependency argument. Issue #635 moved each by the bound on a verdict's text. Less the build, each keys as
 	// the merge of the two does.
 	it("keys a request with no probe evidence as main did before cuts, and one whose evidence fits with the sandbox release its probe environment names", () => {
-		expect(keyWithoutBuild(plain)).toBe("3eec11f1a1e70fc754c81af7f0d8bd68bc98b57a4430c2ee7ab9d4470c5abfed");
-		expect(keyWithoutBuild(fitting)).toBe("94f2ef1fa3b70c35fe1b2e492c8865bf93931ebfdf54eac7c9cb76b15229f801");
-		expect(keyWithoutBuild(plain, fitting)).toBe("fbc69a849a34480fd70cbf1697e991eb3bfe4e20fef6f13a517a8763f38b84d5");
+		expect(keyWithoutBuild(plain)).toBe("3f5c8129c56b0b3169e217fd6101985f332cbe6c70341ae63031d4758b2f3af5");
+		expect(keyWithoutBuild(fitting)).toBe("9b25fd4a6527504f8047b78c239080d693b4b896cc2b9064210108b887a3b652");
+		expect(keyWithoutBuild(plain, fitting)).toBe("c657b1f346c852bf7dc12ba2fde64b830f7a87baaf7be09ac7a5accb5011719e");
 		expect(keyOf(plain, fitting).request).not.toHaveProperty("cuts");
 	});
 

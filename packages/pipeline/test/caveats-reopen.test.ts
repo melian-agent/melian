@@ -35,8 +35,8 @@ const recorded = JSON.parse(readFileSync(new URL("recorded.json", fixture), "utf
 };
 
 it.each([
-	["melian.lenses", 4, 11],
-	["melian.adjudication", 5, 8],
+	["melian.lenses", 4, 12],
+	["melian.adjudication", 5, 9],
 ] as const)("reopens main's version-%s %s input, reading its caller note as a caveat", async (kind, from, to) => {
 	const repo = crashRepository();
 	const directory = realpathSync(mkdtempSync(join(tmpdir(), "melian-caveats-reopen-")));
@@ -263,17 +263,30 @@ it("keeps the published Reach caveat after dismissing a finding from main's pre-
 					policy: { kind: "revision", commit: changeset.revision.base },
 				});
 			}, context);
-			const dismissed = await recordDismissal({
-				harness,
-				revision: { base: base!, head: head! },
-				id: finding.id,
-				dismissal: {
-					by: "Maintainer",
-					reason: "Every user here has a manager.",
-					at: "2026-10-27T00:00:00Z",
-				},
-				repoRoot: repo,
+			const dismiss = () =>
+				recordDismissal({
+					harness,
+					revision: { base: base!, head: head! },
+					id: finding.id,
+					dismissal: {
+						by: "Maintainer",
+						reason: "Every user here has a manager.",
+						at: "2026-10-27T00:00:00Z",
+					},
+					repoRoot: repo,
+				});
+			// Main ran a lens beside checks whose run it did not record, so the verdict is not decided again.
+			await expect(dismiss()).rejects.toMatchObject({
+				code: "adjudicationFailed",
+				message: expect.stringContaining("did not record which check run its findings came from"),
 			});
+			expect((await harness.snapshot(VerdictDocument, root.id, context))!.verdicts[revision]).toEqual(stored);
+			// The caveat needs a decided verdict, so the old records stand here as a caller's word, with no run.
+			await root.commit(async (tx) => {
+				const adjudication = (await tx.doc(ReviewIndex, root.id)).reviews[revision]!.adjudication!;
+				adjudication.input = JSON.stringify({ ...JSON.parse(adjudication.input), run: null });
+			}, context);
+			const dismissed = await dismiss();
 			expect(dismissed.finding.properties.status).toBe("dismissed");
 			const body = renderReviewBody(
 				{

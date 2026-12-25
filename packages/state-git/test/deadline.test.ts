@@ -138,8 +138,11 @@ describe("a step the deadline cannot start late", { timeout: 60_000 }, () => {
 	it("starts a push with a millisecond left, and refuses it, starting nothing, with none", async () => {
 		const { repository, tip } = await fetched();
 		const commit = await repository.commit(tip, [], Deadline.after(systemClock, 30_000));
-		expect(["stopped", "landed"]).toContain(
-			await repository.push(remote.url, remote.branch, commit, tip, deadlineAt(1)),
+		// Git may be stopped as it resolves the URL, before the push, and either way it was started.
+		expect(["stopped", "landed", "resolving the clone's origin ran past its deadline"]).toContain(
+			await repository
+				.push(remote.url, remote.branch, commit, tip, deadlineAt(1))
+				.catch((error: unknown) => (error as Error).message),
 		);
 		const before = remote.tip();
 		const after = await repository.commit(before, [], Deadline.after(systemClock, 30_000));
