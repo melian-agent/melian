@@ -11,8 +11,8 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Owner, type ProcessEntry } from "@melian-agent/core";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { type LeftCommand, ownedFolder, ownedName, sweepWorkspaces, workspaceFolders } from "../src/workspace-sweep.ts";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { type LeftCommand, ownedFolder, sweepWorkspaces, workspaceFolders } from "../src/workspace-sweep.ts";
 
 const self: ProcessEntry = { pid: process.pid, ppid: process.ppid, start: "" };
 const live = 4_000_001;
@@ -20,7 +20,7 @@ const dead = 4_000_002;
 const table = { list: (): ProcessEntry[] => [self, { pid: live, ppid: 1, start: "" }] };
 // A name as the process `pid` would have made it, on this host or another.
 const by = (pid: number, host?: string) => {
-	const [here, , ...uuid] = ownedName()!.split("-");
+	const [here, , ...uuid] = Owner.current([self])!.name().split("-");
 	return [host ?? here, pid, ...uuid].join("-");
 };
 
@@ -33,6 +33,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+	vi.restoreAllMocks();
 	rmSync(parent, { recursive: true, force: true });
 });
 
@@ -158,6 +159,15 @@ describe("sweepWorkspaces", () => {
 		rmSync(outside, { recursive: true });
 	});
 
+	// A process table can hide another user's processes, so a folder of theirs would read as a dead run's.
+	it("leaves a folder another user owns", async () => {
+		const kept = folder(ends, by(dead));
+		const uid = process.getuid!();
+		vi.spyOn(process, "getuid").mockReturnValue(uid + 1);
+		await sweepWorkspaces(listing(), table, parent);
+		expect(readdirSync(parent)).toEqual([kept]);
+	});
+
 	it("does nothing, and throws nothing, where the temporary directory cannot be listed", async () => {
 		await sweepWorkspaces(listing(command(by(dead))), table, join(parent, "absent"));
 		expect(ended).toHaveLength(1);
@@ -165,6 +175,19 @@ describe("sweepWorkspaces", () => {
 });
 
 describe("ownedFolder", () => {
+	it("still makes a folder, which names no owner, where the process table cannot be read", async () => {
+		vi.resetModules();
+		const core = await import("@melian-agent/core");
+		vi.spyOn(core.ProcessTable.prototype, "list").mockImplementation(() => {
+			throw new Error("ps failed");
+		});
+		const fresh = await import("../src/workspace-sweep.ts");
+		expect(fresh.ownedName()).toBeUndefined();
+		const path = fresh.ownedFolder(outlives, parent);
+		expect(readdirSync(parent)).toHaveLength(1);
+		expect(path.slice(path.indexOf(outlives) + outlives.length)).toMatch(/^\w{6}$/);
+	});
+
 	it("names this process as its owner, and opens to its user alone", () => {
 		const path = ownedFolder(outlives, parent);
 		expect(Owner.parse(path.slice(path.indexOf(outlives) + outlives.length))).toMatchObject({ pid: process.pid });

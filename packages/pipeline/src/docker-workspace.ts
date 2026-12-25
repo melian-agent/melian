@@ -304,11 +304,11 @@ function seccompProfile(info: Record<string, unknown>): string | undefined {
 }
 
 // The uid and gid every command runs as: the reviewer's own, or `nobody`'s when Melian runs as root.
-function commandUser(options: DockerAdapterOptions): { user: string; root: boolean } {
+function commandUser(options: DockerAdapterOptions): { user: string; uid: number; root: boolean } {
 	const uid = options.uid ?? process.getuid?.() ?? 0;
 	const gid = options.gid ?? process.getgid?.() ?? 0;
 	const { nobody } = dockerSettings;
-	return uid === 0 ? { user: `${nobody}:${nobody}`, root: true } : { user: `${uid}:${gid}`, root: false };
+	return uid === 0 ? { user: `${nobody}:${nobody}`, uid, root: true } : { user: `${uid}:${gid}`, uid, root: false };
 }
 
 function refused(cause: DockerCause, detail?: ToolText): DockerRefusal {
@@ -364,12 +364,12 @@ export class DockerAdapter implements WorkspaceAdapter {
 		this.kind = kind;
 		this.#tool = tool;
 		this.#refusal = refusal;
-		const { user, root } = commandUser(options);
+		const { user, uid, root } = commandUser(options);
 		this.#walks = root;
 		this.#walk =
 			options.walk ?? ((path) => giveAway(path, dockerSettings.nobody, dockerSettings.nobody, options.change));
 		this.#user = user;
-		this.#uid = options.uid ?? process.getuid?.() ?? 0;
+		this.#uid = uid;
 		this.#owner = options.owner;
 		this.#slots = slots;
 		this.#call = options.call ?? called;
@@ -533,21 +533,22 @@ export class DockerAdapter implements WorkspaceAdapter {
 			.split("\n")
 			.filter((line) => line !== "")
 			.map((line) => {
-				const [, id, name] = /^([0-9a-f]{64}) (\S*)$/.exec(line) ?? [];
-				if (id === undefined || name === undefined) throw new Error("Docker listed a container Melian cannot read");
+				const found = /^([0-9a-f]{64}) (\S*)$/.exec(line);
+				if (found === null) throw new Error("Docker listed a container Melian cannot read");
+				const id = found[1]!;
 				const end = async () => {
 					const removed = await this.#call(tool, ["rm", "-f", id], this.#callTimeout);
 					if (removed.code !== 0 && !removed.stderr.includes("No such container"))
 						throw new Error(`the container ${id} could not be removed`);
 				};
-				return { owner: name, end };
+				return { owner: found[2]!, end };
 			});
 	}
 
-	// Which user's Melian started a container, and which process, so a later run can tell one whose owner is gone.
+	// Which user's Melian started a container, and which process, so a later run can tell one whose owner is gone. A name
+	// that says no owner is never judged gone.
 	#labels(): string[] {
-		this.#owner ??= ownedName();
-		if (this.#owner === undefined) return [];
+		this.#owner ??= ownedName() ?? "unknown";
 		const { user, owner } = dockerSettings.labels;
 		return ["--label", `${user}=${this.#uid}`, "--label", `${owner}=${this.#owner}`];
 	}

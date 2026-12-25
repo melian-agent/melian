@@ -1829,9 +1829,15 @@ describe("what an earlier Melian left", () => {
 	it.each([
 		["Docker does not answer", "", 1, "Docker did not list its containers"],
 		["a line holds no ID", "short one\n", 0, "Docker listed a container Melian cannot read"],
+		["a line holds more before an ID", `x${first} one\n`, 0, "Docker listed a container Melian cannot read"],
+		["a line holds more after an owner", `${first} one two\n`, 0, "Docker listed a container Melian cannot read"],
 	])("rejects when %s, so nothing reads as ended", async (_, stdout, code, message) => {
 		const { adapter } = await answered(stdout, code);
 		await expect(adapter.left()).rejects.toThrow(message);
+	});
+
+	it("says its commands can outlive Melian", async () => {
+		expect((await answered("")).adapter.outlives).toBe(true);
 	});
 
 	it("rejects with no client to ask", async () => {

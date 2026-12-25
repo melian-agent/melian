@@ -35,6 +35,7 @@ import {
 	workspaceLimits,
 } from "../src/workspace.ts";
 import { toolText, WorkspaceTree } from "../src/workspace-files.ts";
+import type { LeftCommand } from "../src/workspace-sweep.ts";
 
 // The port with a fake adapter: each command is a function the test writes, run against the copy's real path on the
 // host. The fake records every request and every end, so a test can see that each bound ends the command.
@@ -47,6 +48,7 @@ class FakeAdapter implements WorkspaceAdapter {
 	readonly kind: string;
 	reach: NetworkReach = "internet";
 	outlives = true;
+	left?: () => Promise<readonly LeftCommand[]>;
 	readonly requests: AdapterRequest[] = [];
 	// Each call to the adapter and its prepare scopes, in order: unavailable, prepare, start <command>, close.
 	readonly events: string[] = [];
@@ -209,19 +211,27 @@ describe("open", () => {
 			await rejection(open({ head, size: blocks + block - 1 }), WorkspaceError);
 		});
 
-		it("refuses a head of ten million empty folders without listing them all", { timeout: 20_000 }, async () => {
+		it("refuses a head of a trillion empty folders without listing them all", { timeout: 20_000 }, async () => {
 			const mktree = (input: string) =>
 				execFileSync("git", ["mktree"], { cwd: checkout, env: { ...process.env, ...isolatedGitEnv }, input })
 					.toString()
 					.trim();
 			let tree = mktree("");
-			for (let depth = 0; depth < 7; depth += 1)
+			for (let depth = 0; depth < 12; depth += 1)
 				tree = mktree(Array.from({ length: 10 }, (_, i) => `040000 tree ${tree}\td${i}\n`).join(""));
 			const bomb = gitIn(checkout, "commit-tree", tree, "-m", "bomb");
 			expect(
 				await rejection(open({ head: { checkout, commit: bomb }, size: 1024 ** 2 }), WorkspaceError),
 			).toMatchObject({
 				code: "refused",
+			});
+		});
+
+		it("says a commit git does not hold could not be written, not that it is too large", async () => {
+			const head = { checkout, commit: "b".repeat(40) };
+			expect(await rejection(open({ head }), WorkspaceError)).toMatchObject({
+				code: "invalid",
+				message: `the head ${head.commit} could not be written from ${checkout}`,
 			});
 		});
 
@@ -284,6 +294,25 @@ describe("open", () => {
 			await workspace.reset();
 			expect(readdirSync(workspace.path)).toContain("package.json");
 		});
+	});
+
+	// The folder's name says whether a later open must ask what still runs before it removes it.
+	it.each([
+		[true, "melian-workspace-"],
+		[false, "melian-sandbox-"],
+	])("names its folder for whether a command can outlive Melian: %s", async (outlives, prefix) => {
+		adapter.outlives = outlives;
+		const workspace = await open();
+		expect(basename(dirname(workspace.path)).startsWith(prefix)).toBe(true);
+	});
+
+	it("clears what a dead run left before it asks the adapter anything", async () => {
+		adapter.left = async () => {
+			adapter.events.push("left");
+			return [];
+		};
+		await open();
+		expect(adapter.events).toEqual(["left", "unavailable"]);
 	});
 
 	it("fails closed where the adapter cannot run, with its reason, and leaves no scratch", async () => {

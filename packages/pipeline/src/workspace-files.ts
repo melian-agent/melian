@@ -120,20 +120,20 @@ const block = 4096;
 // can name one blob or folder many times over, so every entry counts at least a block and the listing stops at a bound:
 // a line of `d` digits is at most five bytes for each block its entry fills, so more output than that is over `size`.
 async function headBytes(repository: string, commit: string, size: number): Promise<number> {
-	const bound = size === Number.POSITIVE_INFINITY ? size : Math.ceil(size / block) * 5 + 5;
 	const listed = await git(
 		repository,
 		["ls-tree", "-r", "-t", "--full-tree", "--format=%(objectsize)", commit],
 		repository,
 		{},
-		bound,
+		Math.ceil(size / block) * 5,
 	).catch((error: { code?: unknown }) => {
 		if (error.code === "ERR_CHILD_PROCESS_STDIO_MAXBUFFER") return undefined;
 		throw error;
 	});
 	if (listed === undefined) return Number.POSITIVE_INFINITY;
-	const entries = listed === "" ? [] : listed.split("\n");
-	return entries.reduce((sum, bytes) => sum + Math.max(1, Math.ceil((Number(bytes) || 0) / block)) * block, block);
+	return listed
+		.split("\n")
+		.reduce((sum, bytes) => sum + Math.max(1, Math.ceil((Number(bytes) || 0) / block)) * block, block);
 }
 
 /**
