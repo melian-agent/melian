@@ -243,7 +243,7 @@ const citing = (found: StoredFinding, file: string): StoredFinding =>
 
 type Decided = {
 	round: string;
-	read: { at: string | null; basis: string | null; dismissals: string[] };
+	read: { repository?: string | null; at: string | null; basis: string | null; dismissals: string[] };
 	verdict: { status: string; blocking: boolean; notRun: { name: string; reason?: string }[] };
 };
 
@@ -271,9 +271,14 @@ describe("melian findings --records git:<remote>, for a round with a basis", { t
 		const decided = await findingsOf(roundId(round));
 
 		expect([decided.verdict.status, refusal(decided)]).toEqual(["passed", undefined]);
-		expect(decided.read).toEqual({ at: tip, basis, dismissals: [] });
+		expect(decided.read).toEqual({ repository: null, at: tip, basis, dismissals: [] });
 		// The earlier round names no basis, yet melian/state is still the commit its records were read at.
-		expect((await findingsOf(roundId(first))).read).toEqual({ at: tip, basis: null, dismissals: [] });
+		expect((await findingsOf(roundId(first))).read).toEqual({
+			repository: null,
+			at: tip,
+			basis: null,
+			dismissals: [],
+		});
 	});
 
 	it("prints what each round was read at above its verdict, its basis only when it names one", async () => {
@@ -287,9 +292,35 @@ describe("melian findings --records git:<remote>, for a round with a basis", { t
 
 		const printed = io.stdout.mock.calls.map(([text]) => text).join("");
 		expect(printed).toContain(
-			`Round ${roundId(round)}\nread at melian/state ${tip}; basis ${basis}; dismissals applied: none\n`,
+			`Round ${roundId(round)}\nread a remote that names no GitHub repository at melian/state ${tip}; basis ${basis}; dismissals applied: none\n`,
 		);
-		expect(printed).toContain(`Round ${roundId(first)}\nread at melian/state ${tip}; dismissals applied: none\n`);
+		expect(printed).toContain(
+			`Round ${roundId(first)}\nread a remote that names no GitHub repository at melian/state ${tip}; dismissals applied: none\n`,
+		);
+	});
+
+	it("names the repository it read beside each verdict, and nothing else of its URL", async () => {
+		const round = await earlier(["a.ts", "b.ts"]);
+		const tip = await share(round);
+		// git reads the local remote under the URL of a GitHub one that holds a credential.
+		const url = "https://user:canary-token@github.com/Acme/App.git";
+		const open = GitRecordStore.open;
+		vi.spyOn(GitRecordStore, "open").mockImplementation((options) =>
+			open.call(GitRecordStore, { ...options, remote }),
+		);
+		gitIn(repo, "remote", "set-url", "shared", url);
+
+		expect((await findingsOf(roundId(round))).read).toEqual({
+			repository: "github:acme/app",
+			at: tip,
+			basis: null,
+			dismissals: [],
+		});
+		io.stdout.mockClear();
+		expect(await main(["findings", "main...feature", "--records", "git:shared"], io)).toBe(0);
+		const printed = [...io.stdout.mock.calls, ...io.stderr.mock.calls].map(([text]) => text).join("");
+		expect(printed).toContain(`Round ${roundId(round)}\nread github:acme/app at melian/state ${tip};`);
+		expect(printed).not.toContain("canary");
 	});
 
 	it("reads a round whose basis still owes a file not reviewed", async () => {
@@ -315,7 +346,7 @@ describe("melian findings --records git:<remote>, for a round with a basis", { t
 		expect([decided.verdict.status, refusal(decided), decided.read]).toEqual([
 			"not-reviewed",
 			`round ${roundId(round)} names melian/state ${"e".repeat(40)} as its basis, which is not the tip ${tip} or an ancestor of it`,
-			{ at: tip, basis: "e".repeat(40), dismissals: [] },
+			{ repository: null, at: tip, basis: "e".repeat(40), dismissals: [] },
 		]);
 	});
 
@@ -329,7 +360,7 @@ describe("melian findings --records git:<remote>, for a round with a basis", { t
 		expect([blocked.verdict.status, blocked.verdict.blocking, blocked.read]).toEqual([
 			"findings",
 			true,
-			{ at: before, basis, dismissals: [] },
+			{ repository: null, at: before, basis, dismissals: [] },
 		]);
 
 		const dismissed = await dismissal(found);
@@ -339,7 +370,7 @@ describe("melian findings --records git:<remote>, for a round with a basis", { t
 		expect([cleared.verdict.status, cleared.verdict.blocking, cleared.read]).toEqual([
 			"passed",
 			false,
-			{ at: after, basis, dismissals: [dismissed.id] },
+			{ repository: null, at: after, basis, dismissals: [dismissed.id] },
 		]);
 	});
 
@@ -446,7 +477,7 @@ describe("melian findings --records git:<remote>, for a round with a basis", { t
 		io.stdout.mockClear();
 		expect(await main(["findings", "main...feature", "--records", "git:shared"], io)).toBe(0);
 		expect(io.stdout.mock.calls.map(([text]) => text).join("")).toContain(
-			`read at melian/state ${tip}; basis ${basis}; dismissals applied: ${kept
+			`read a remote that names no GitHub repository at melian/state ${tip}; basis ${basis}; dismissals applied: ${kept
 				.map(({ id }) => id)
 				.sort()
 				.join(", ")}\n`,

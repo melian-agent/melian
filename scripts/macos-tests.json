@@ -19,6 +19,7 @@
 		"packages/pipeline/test/probe-git.test.ts",
 		"packages/pipeline/test/probe-links-independent.test.ts",
 		"packages/pipeline/test/container-workspace-real.test.ts",
+		"packages/cli/test/owed-from-usage.test.ts",
 		"packages/pipeline/test/docker-workspace-real.test.ts"
 	],
 	"allowed": [
@@ -117,6 +118,18 @@
 			"ancestorTitles": ["a workspace in Apple's container tool"],
 			"title": "says a workspace can open here, its recipe's prepare commands included, and makes no network to say so",
 			"reason": "Apple's container tool runs on Apple silicon under macOS 26 with its service started, and neither runner has it; run the file on a Mac that does."
+		},
+		{
+			"file": "packages/cli/test/owed-from-usage.test.ts",
+			"ancestorTitles": ["review --owed-from, --plan and --expect-plan"],
+			"title": "refuses one store named through a bind mount, as one store",
+			"reason": "Only root on Linux can bind-mount a directory, and neither runner is root; a cloud session, which runs as root, runs it."
+		},
+		{
+			"file": "packages/cli/test/owed-from-usage.test.ts",
+			"ancestorTitles": ["review --owed-from, --plan and --expect-plan"],
+			"title": "tells two filesystems' roots apart, though they share an inode",
+			"reason": "Only root on Linux can mount a filesystem, and neither runner is root; a cloud session, which runs as root, runs it."
 		},
 		{
 			"file": "packages/pipeline/test/docker-workspace-real.test.ts",

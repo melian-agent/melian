@@ -1,0 +1,217 @@
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
+import {
+	type Changeset,
+	canonicalJson,
+	DirectoryRecordStore,
+	type RecordEnvelope,
+	RecordError,
+	reviewPayloads,
+} from "@melian-agent/core";
+import { GitHubError, parseGitHubRemote } from "@melian-agent/github";
+import { GitRecordStore } from "@melian-agent/state-git";
+import { CliError, fromCheckout, git, stateDirectory } from "./repository.ts";
+
+// A `git:` store's commit was asked for after records of the changeset landed on the branch's tip, or left it, as a
+// disposal removes them.
+export class StaleRead extends Error {
+	readonly commit: string;
+	readonly landed: number;
+	readonly left: number;
+
+	constructor(commit: string, landed: number, left = 0) {
+		const [count, moved] = landed > 0 ? [landed, "landed on"] : [left, "left"];
+		super(`${count} ${count === 1 ? "record" : "records"} of the changeset ${moved} melian/state after ${commit}`);
+		this.commit = commit;
+		this.landed = landed;
+		this.left = left;
+	}
+}
+
+// A `git:` store's commit was asked for once it was no longer the branch's tip or an ancestor of it.
+export class OffBranchRead extends CliError {}
+
+/** A record store a command reads, as `--records` or `--owed-from` named it, and the records read from it. */
+export interface StoreRead {
+	/** The `melian/state` commit a `git:` store was read at, or `null` for a `dir:` store or a missing branch. */
+	readonly commit: string | null;
+	readonly records: RecordEnvelope[];
+}
+
+/**
+ * A record store named `git:<remote>` or `dir:<path>`, opened to be read. Its `name` is how a plan names it: a `git:`
+ * store by the GitHub repository its remote resolves to, `github:<owner>/<name>` lower-cased, so two spellings of one
+ * remote name one store and no credential in a URL reaches the plan; a `dir:` store by its path, resolved against the
+ * working directory. `name` is `undefined` for a `git:` remote that names no GitHub repository, which no plan can name.
+ */
+export class RecordSource {
+	readonly name: string | undefined;
+	readonly #text: string;
+	readonly #location: { readonly kind: "git"; readonly url: string } | { readonly kind: "dir"; readonly path: string };
+
+	private constructor(
+		text: string,
+		name: string | undefined,
+		location: { readonly kind: "git"; readonly url: string } | { readonly kind: "dir"; readonly path: string },
+	) {
+		this.#text = text;
+		this.name = name;
+		this.#location = location;
+	}
+
+	/** The store `text` names, `git:<remote>` of the clone at `repoRoot` or `dir:<path>` against `cwd`. */
+	static async resolve(text: string, repoRoot: string, cwd: string): Promise<RecordSource> {
+		if (!text.startsWith("git:")) {
+			const path = resolve(cwd, text.slice("dir:".length));
+			return new RecordSource(text, `dir:${path}`, { kind: "dir", path });
+		}
+		// The name is the caller's text, so it follows `--` and git never reads it as an option.
+		const url = await git(repoRoot, ["remote", "get-url", "--", text.slice("git:".length)]);
+		let name: string | undefined;
+		try {
+			const { owner, repo } = parseGitHubRemote(url);
+			name = `github:${owner}/${repo}`.toLowerCase();
+		} catch (error) {
+			if (!(error instanceof GitHubError)) throw error;
+		}
+		return new RecordSource(text, name, { kind: "git", url: fromCheckout(repoRoot, url) });
+	}
+
+	/**
+	 * The store `text` names, as a review reads its owed files from it. A range reads a `dir:` store alone. A pull
+	 * request's head must sit in the pull request's own repository, and a `git:` store must name that repository, so a
+	 * round never reads another repository's records as its own.
+	 */
+	static async owedBy(
+		text: string,
+		review:
+			| { readonly kind: "range" }
+			| {
+					readonly kind: "pullRequest";
+					readonly repository: { readonly owner: string; readonly name: string };
+					readonly head?: { readonly owner: string; readonly name: string };
+			  },
+		repoRoot: string,
+		cwd: string,
+	): Promise<RecordSource> {
+		if (review.kind === "range") {
+			if (text.startsWith("git:"))
+				throw new CliError(
+					"a range reads its owed files from a dir: store alone; a git store holds a pull request's records",
+				);
+			return RecordSource.resolve(text, repoRoot, cwd);
+		}
+		const own = `github:${review.repository.owner}/${review.repository.name}`.toLowerCase();
+		const { head } = review;
+		if (head === undefined)
+			throw new CliError(
+				"--owed-from reads a pull request whose head is in its own repository, and the provider names no repository for this head",
+			);
+		if (`github:${head.owner}/${head.name}`.toLowerCase() !== own)
+			throw new CliError(
+				`--owed-from reads a pull request whose head is in its own repository, and this head is in ${head.owner}/${head.name}`,
+			);
+		const store = await RecordSource.resolve(text, repoRoot, cwd);
+		const scheme = store.unauthenticated();
+		if (scheme !== undefined)
+			throw new CliError(
+				`--owed-from ${text} reads over ${scheme}://, which authenticates no server; name an https:// or ssh remote`,
+			);
+		if (store.kind === "git" && store.name === undefined)
+			throw new CliError(
+				`--owed-from ${text} names no GitHub repository, so it cannot be the pull request's own repository ${own}`,
+			);
+		if (store.kind === "git" && store.name !== own)
+			throw new CliError(`--owed-from ${text} names ${store.name}, not the pull request's own repository ${own}`);
+		return store;
+	}
+
+	/** The scheme of a `git:` store's remote when it authenticates no server, `git` or `http`, or `undefined`. */
+	unauthenticated(): "git" | "http" | undefined {
+		if (this.#location.kind !== "git") return undefined;
+		const scheme = /^(git|http):\/\//i.exec(this.#location.url)?.[1];
+		return scheme === undefined ? undefined : scheme.toLowerCase() === "git" ? "git" : "http";
+	}
+
+	get kind(): "git" | "dir" {
+		return this.#location.kind;
+	}
+
+	/**
+	 * The records of `changeset`: a `git:` store's at its tip, or at `at`, which must be the tip or an ancestor of it;
+	 * a `dir:` store's as it holds them now. A missing `git:` branch is an empty store; any other failure fails the
+	 * command, since an unread store would owe everything without saying why.
+	 */
+	async read(changeset: Changeset, env: NodeJS.ProcessEnv, at?: string): Promise<StoreRead> {
+		const location = this.#location;
+		if (location.kind === "dir") {
+			if (!existsSync(location.path)) throw new CliError(`no record store at ${location.path}`);
+			const store = await DirectoryRecordStore.open(location.path, reviewPayloads);
+			try {
+				return { commit: null, records: await store.list(changeset.id) };
+			} finally {
+				await store.close();
+			}
+		}
+		return this.#withStore(changeset, env, location.url, async (store) => {
+			if (at === undefined) return await store.read(changeset.id);
+			const { tip, ...pinned } = await store.readAtAndTip(changeset.id, at);
+			// Step 5 of the rebuild decision: a commit is read only while the tip holds no record of the changeset it lacks,
+			// and, since records only leave a branch by disposal or retirement, every record it holds.
+			const held = new Set(pinned.records.map((record) => canonicalJson(record)));
+			const atTip = new Set(tip.records.map((record) => canonicalJson(record)));
+			const landed = [...atTip].filter((record) => !held.has(record)).length;
+			const left = [...held].filter((record) => !atTip.has(record)).length;
+			if (landed > 0 || left > 0) throw new StaleRead(at, landed, left);
+			return pinned;
+		});
+	}
+
+	/**
+	 * The records of `changeset` as a `git:` store's `commit` held them, within the history of `tip`, a commit an earlier
+	 * read gave, or `undefined` when `commit` is not `tip` or an ancestor of it.
+	 */
+	async readWithin(
+		changeset: Changeset,
+		env: NodeJS.ProcessEnv,
+		commit: string,
+		tip: string,
+	): Promise<readonly RecordEnvelope[] | undefined> {
+		const location = this.#location;
+		if (location.kind === "dir") return undefined;
+		return this.#withStore(changeset, env, location.url, async (store) => {
+			const { records } = await store.readAt(changeset.id, commit, tip);
+			return records;
+		}).catch((error: unknown) => {
+			if (error instanceof OffBranchRead) return undefined;
+			throw error;
+		});
+	}
+
+	async #withStore<T>(
+		changeset: Changeset,
+		env: NodeJS.ProcessEnv,
+		url: string,
+		read: (store: GitRecordStore) => Promise<T>,
+	): Promise<T> {
+		let store: GitRecordStore | undefined;
+		try {
+			store = await GitRecordStore.open({
+				directory: await stateDirectory(changeset.repoRoot, env),
+				remote: url,
+				payloads: reviewPayloads,
+			});
+			return await read(store);
+		} catch (error) {
+			// A store's message can quote git's own words, which a public log must not carry.
+			if (error instanceof RecordError) {
+				const message = `melian/state could not be read from ${this.#text.slice("git:".length)} (${error.code})`;
+				// Only a read at a commit refuses one as off the branch.
+				throw error.code === "offBranch" ? new OffBranchRead(message) : new CliError(message);
+			}
+			throw error;
+		} finally {
+			await store?.close();
+		}
+	}
+}

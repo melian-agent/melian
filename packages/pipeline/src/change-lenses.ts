@@ -35,6 +35,14 @@ export interface CoveringLens extends LensSelection {
 	readonly covers: readonly string[];
 }
 
+/** A row of an owed answer, as `CoverageReader` gives it: whether `lens` at `version` owes the changed file `key`. */
+export interface OwedRow {
+	readonly key: string;
+	readonly lens: string;
+	readonly version: string;
+	readonly owed: boolean;
+}
+
 // The names of the lenses `tier` runs under `config`.
 function lensNames(config: MelianConfig, tier: string): ReadonlySet<string> {
 	return new Set(
@@ -75,18 +83,25 @@ export async function lensNamesByPath(options: {
 export class ChangeLenses {
 	/** Every lens the caller loaded, selected or not. */
 	readonly loaded: readonly Lens[];
-	/** The lenses selected for the change, in selection order. */
+	/** The lenses selected for the change, in selection order, each over every file it covers. */
+	readonly selected: readonly CoveringLens[];
+	/** The lenses that run: `selected`, each narrowed to the files an owed answer owes it, less any left with none. */
 	readonly covering: readonly CoveringLens[];
 	readonly #bands: ReadonlyMap<Lens, LevelBand>;
+	readonly #heads: ReadonlyMap<string, string>;
 
 	private constructor(
 		loaded: readonly Lens[],
+		selected: readonly CoveringLens[],
 		covering: readonly CoveringLens[],
 		bands: ReadonlyMap<Lens, LevelBand>,
+		heads: ReadonlyMap<string, string>,
 	) {
 		this.loaded = loaded;
+		this.selected = selected;
 		this.covering = covering;
 		this.#bands = bands;
+		this.#heads = heads;
 	}
 
 	/**
@@ -94,7 +109,9 @@ export class ChangeLenses {
 	 * comes from the `melian.yaml` nearest each covered path at `policy`, or from `config` alone without one, with
 	 * `floor` as the floor no file sets. The review passes `careful` for a head it does not trust and an uncalibrated
 	 * decider, and `quick` otherwise; neither is `skip`, so a reader checking which skips an account allows may pass
-	 * either.
+	 * either. With `owed`, each variant runs on only the files the answer owes it; a file the answer holds no row for, a
+	 * pair whose floor is `skip`, stays. Each band is still read across every file the variant covers, so the band a
+	 * narrowed run is held to is never looser than the full selection's.
 	 */
 	static async read(options: {
 		readonly changeset: Changeset;
@@ -103,8 +120,9 @@ export class ChangeLenses {
 		readonly tier: string;
 		readonly policy?: RepositorySource;
 		readonly floor: ScrutinyLevel;
+		readonly owed?: readonly OwedRow[];
 	}): Promise<ChangeLenses> {
-		const { changeset, lenses, config, policy, floor } = options;
+		const { changeset, lenses, config, policy, floor, owed } = options;
 		const named = lensNames(config, options.tier);
 		const selected = Lens.select(
 			lenses.filter((lens) => named.has(lens.name)),
@@ -112,7 +130,7 @@ export class ChangeLenses {
 			changeset.revision.paths(),
 		);
 		// A lens selected through a file's old path covers its head path for this review, so it can report what it moved.
-		const covering = selected.map((selection) => {
+		const full = selected.map((selection) => {
 			const { files } = selection;
 			const moved = changeset.revision.files
 				.filter((file) => file.oldPath !== undefined && files.includes(file.oldPath) && !files.includes(file.path))
@@ -121,14 +139,39 @@ export class ChangeLenses {
 		});
 		const lookup = policy === undefined ? undefined : configLookup(changeset.repoRoot, policy);
 		const bands = new Map<Lens, LevelBand>();
-		for (const { lens, covers } of covering) {
+		for (const { lens, covers } of full) {
 			const configs = lookup === undefined ? [config] : await Promise.all(covers.map((path) => lookup(path)));
 			const settings = configs.map((each) =>
 				Object.hasOwn(each.lenses, lens.name) ? each.lenses[lens.name] : undefined,
 			);
 			bands.set(lens, LevelBand.across(settings.map((each) => LevelBand.of(each?.level, floor))));
 		}
-		return new ChangeLenses(lenses, covering, bands);
+		const heads = headPaths(changeset.revision.files);
+		const covering = owed === undefined ? full : narrowed(full, owed, heads);
+		return new ChangeLenses(lenses, full, covering, bands, heads);
+	}
+
+	/**
+	 * The rows of `owed` that owe a read no selected lens variant covers, a covered path taken by its head path. No
+	 * narrowed run reads such a row's file, so a review must not act on an answer that holds one.
+	 */
+	unselected(owed: readonly OwedRow[]): OwedRow[] {
+		return owed.filter(
+			(row) =>
+				row.owed &&
+				!this.selected.some(
+					({ lens, covers }) =>
+						lens.name === row.lens &&
+						lens.version === row.version &&
+						covers.some((path) => (this.#heads.get(path) ?? path) === row.key),
+				),
+		);
+	}
+
+	/** The names of selected lenses no variant of which runs, since the answer owes each nothing. */
+	covered(): string[] {
+		const running = new Set(this.covering.map(({ lens }) => lens.name));
+		return [...new Set(this.selected.map(({ lens }) => lens.name))].filter((name) => !running.has(name));
 	}
 
 	/** The band of levels `lens`'s covered paths set; it must be a selected lens. */
@@ -142,7 +185,33 @@ export class ChangeLenses {
 	tierLenses(): TierLenses {
 		return {
 			loaded: this.loaded.map((lens) => lens.name),
-			selected: this.covering.map(({ lens, covers }) => ({ name: lens.name, covers, band: this.band(lens) })),
+			selected: this.selected.map(({ lens, covers }) => ({ name: lens.name, covers, band: this.band(lens) })),
 		};
 	}
+}
+
+// Each changed path, a renamed file's old path included, by the head path an owed answer keys it by.
+function headPaths(files: readonly { readonly path: string; readonly oldPath?: string }[]): Map<string, string> {
+	const headPath = new Map<string, string>();
+	for (const file of files) {
+		if (file.oldPath !== undefined) headPath.set(file.oldPath, file.path);
+	}
+	for (const file of files) headPath.set(file.path, file.path);
+	return headPath;
+}
+
+function narrowed(
+	full: readonly CoveringLens[],
+	owed: readonly OwedRow[],
+	headPath: ReadonlyMap<string, string>,
+): CoveringLens[] {
+	const rows = new Map(owed.map((row) => [JSON.stringify([row.lens, row.version, row.key]), row.owed]));
+	return full.flatMap((selection) => {
+		const { lens } = selection;
+		const keep = (path: string) =>
+			rows.get(JSON.stringify([lens.name, lens.version, headPath.get(path) ?? path])) !== false;
+		const files = selection.files.filter(keep);
+		const moved = selection.moved.filter(keep);
+		return files.length + moved.length === 0 ? [] : [{ ...selection, files, moved, covers: [...files, ...moved] }];
+	});
 }

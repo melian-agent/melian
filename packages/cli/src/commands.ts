@@ -15,7 +15,6 @@ import {
 	type MelianConfig,
 	type PullRequest,
 	type RecordEnvelope,
-	RecordError,
 	RecordSet,
 	Rendering,
 	type RepositoryPermission,
@@ -46,6 +45,7 @@ import {
 	FilePolicies,
 	lensNamesByPath,
 	NpmSource,
+	OwedRead,
 	openPublishHarness,
 	openReviewHarness,
 	PrepareSpans,
@@ -59,6 +59,7 @@ import {
 	type Review,
 	ReviewError,
 	type ReviewHarness,
+	type ReviewOptions,
 	type ReviewOrigin,
 	RoundReader,
 	readProvenance,
@@ -73,7 +74,6 @@ import {
 	triageFloor,
 	type WriterTrust,
 } from "@melian-agent/pipeline";
-import { GitRecordStore } from "@melian-agent/state-git";
 import { DecisionIndexWarning } from "./decision-index.ts";
 import {
 	decisionProviderRefusal,
@@ -84,9 +84,10 @@ import {
 	scriptVariable,
 	Triage,
 } from "./models.ts";
+import { OwedAnswer } from "./owed-answer.ts";
+import { RecordSource } from "./record-source.ts";
 import {
 	CliError,
-	fromCheckout,
 	git,
 	openStorage,
 	pullRequestRefs,
@@ -238,6 +239,11 @@ export async function review(
 		// level and cause to `probeGaps` as JSON, where the reason's text, which can name a path in the head, never goes.
 		readonly requireProbes?: boolean;
 		readonly probeGaps?: string;
+		// The store whose records say which files each lens still owes a read, as `dir:<path>` or `git:<remote>`, kept
+		// apart from `records`, where the review writes.
+		readonly owedFrom?: string;
+		// A plan `melian coverage --plan` wrote, and the sha256 the caller expects of its bytes.
+		readonly plan?: { readonly path: string; readonly sha256: string };
 	},
 ): Promise<number> {
 	const beganAt = Date.now();
@@ -252,6 +258,8 @@ export async function review(
 	// it was fetched from, says whose code it is, so a range runs only on the reviewer's word. Any other head, such as a
 	// fork's, runs its tests only in a credential-free job of the Actions host.
 	let writer: WriterTrust = { trusted: false, detail: committedRange };
+	// Which repositories the review's store may be: a pull request's own, and its head's, or none for a range.
+	let owedReview: Parameters<typeof RecordSource.owedBy>[1] = { kind: "range" };
 	if (target.kind === "pullRequest") {
 		const provider = await gitHubFor(io.cwd, io.env);
 		const { pullRequest, changeset: fetched } = await fetchedPullRequest(io.cwd, provider, target.number);
@@ -268,6 +276,11 @@ export async function review(
 			head: pullRequest.head.sha,
 		};
 		writer = await writerTrust(provider, pullRequest);
+		owedReview = {
+			kind: "pullRequest",
+			repository: pullRequest.repository,
+			...(pullRequest.head.repository === undefined ? {} : { head: pullRequest.head.repository }),
+		};
 	} else {
 		changeset = await Changeset.resolve(io.cwd, target.spec);
 		source = (await ReviewSource.ofRange(changeset, io.env)).source;
@@ -275,6 +288,72 @@ export async function review(
 	// The reviewer vouches for the head on the command line, never in a file the repository holds.
 	if (options.trustHead === true) writer = { trusted: true, by: "reviewer" };
 	const { repoRoot } = changeset;
+	let owedAnswer: ReviewOptions["owed"];
+	// The store commit a review with no plan read from a git: store, kept as working state until the review decides.
+	let owedCommit: string | undefined;
+	if (options.owedFrom !== undefined) {
+		spans.step("owed");
+		if (!(await ReviewSource.of(changeset, source).trustsWriters()))
+			throw new CliError(
+				"--owed-from reads a record store, and the base's melian.yaml does not set trust.writers: true, so no record in it counts",
+			);
+		// A checked-out range's lens records are written from the working tree with no policy, which no reader counts.
+		if (source.kind === "worktree")
+			throw new CliError(
+				"this range's head is checked out, so its lens records would be written from the working tree, which no reader counts; review it from another checkout, or without --owed-from",
+			);
+		// Several merge bases keep every row owed, so the answer could never clear: such a range is reviewed in full, and
+		// a head's author who makes several gains only a full review.
+		const bases = await changeset.mergeBases();
+		if (bases.length > 1) {
+			// A named plan must still be this revision's.
+			if (options.plan !== undefined)
+				await OwedAnswer.checkPlan(
+					{ changeset, source, plan: { path: resolve(io.cwd, options.plan.path), sha256: options.plan.sha256 } },
+					bases,
+				);
+			io.stderr(
+				`melian: --owed-from: the range has ${bases.length} merge bases, so the owed answer would keep every file owed; reading no store, and reviewing every file\n`,
+			);
+		} else {
+			const store = await RecordSource.owedBy(options.owedFrom, owedReview, repoRoot, io.cwd);
+			const keeps = options.plan === undefined && store.kind === "git";
+			// A resume reads a git: store at the commit the first attempt read.
+			let resumeAt: string | undefined;
+			if (keeps) {
+				const kept = await openStorage(await storagePath(repoRoot, changeset.id, io.env, isScripted(io.env)));
+				try {
+					resumeAt = await OwedRead.kept(kept, Revision.key(changeset.revision));
+				} finally {
+					await kept.close(context);
+				}
+			}
+			const owed = await OwedAnswer.forReview({
+				changeset,
+				source,
+				store,
+				env: io.env,
+				...(resumeAt === undefined ? {} : { resumeAt }),
+				...(options.plan === undefined
+					? {}
+					: { plan: { path: resolve(io.cwd, options.plan.path), sha256: options.plan.sha256 } }),
+			});
+			const unsettled = owed.unsettled();
+			// Until issue #861 carries an earlier round's findings into this one, a review that skipped a file would drop them.
+			if (unsettled > 0)
+				throw new CliError(
+					`the record store holds ${unsettled} ${unsettled === 1 ? "finding that stands or stays" : "findings that stand or stay"} open, which a review with --owed-from cannot yet carry; review without --owed-from until issue #861 lands`,
+				);
+			// Until issue #875 widens the selection, an owed row no selected lens covers would run nothing and still pass.
+			const [unselected] = owed.unselected();
+			if (unselected !== undefined)
+				throw new CliError(
+					`the owed answer owes ${unselected.lens} a read of ${unselected.key}, which no lens this review selects covers; review without --owed-from`,
+				);
+			owedAnswer = { rows: owed.answer.rows, hash: owed.hash(), basis: owed.basis() };
+			if (keeps && owed.read.commit !== null) owedCommit = owed.read.commit;
+		}
+	}
 	const paths = changeset.revision.paths();
 	spans.step("lenses.load");
 	const lenses = await Lens.load(repoRoot, source, paths);
@@ -354,6 +433,9 @@ export async function review(
 				resolve(io.cwd, options.records.slice("dir:".length)),
 				reviewPayloads,
 			);
+		// Every review that decides drops the kept commit, one without --owed-from included, so no later resume reads it.
+		const owedRead = OwedRead.of(harness, Revision.key(changeset.revision));
+		if (owedCommit !== undefined) await owedRead.record(owedCommit);
 		spans.step("resume");
 		// A task a crash left unfinished resumes at the first wait below, so its commands run before it.
 		const resumed = await reviewHarness.resumedProviders(context);
@@ -468,6 +550,7 @@ export async function review(
 				walkthroughKey: () => walkthroughKey,
 				...(options.requireProbes === true ? { requireProbes: true, probeGap: (gap) => gaps.push(gap) } : {}),
 				...(records === undefined ? {} : { records }),
+				...(owedAnswer === undefined ? {} : { owed: owedAnswer }),
 			}));
 		} catch (error) {
 			if (!(error instanceof ReviewError) || error.verdict === undefined) throw error;
@@ -476,6 +559,7 @@ export async function review(
 			decisionIndexWarning = error.decisionIndexWarning;
 			unshared = error.unshared;
 		}
+		await owedRead.clear();
 		if (options.probeGaps !== undefined) await writeFile(options.probeGaps, `${JSON.stringify(gaps)}\n`, "utf8");
 		summarize();
 		spans.end();
@@ -732,10 +816,10 @@ export class ReviewSource {
 	// commit parents other than the ones it names. In a clone too shallow to hold `commit`, no parent leads to it.
 	async onBase(commit: string): Promise<boolean> {
 		const args = ["rev-list", "--first-parent", "--end-of-options", this.historyBase];
-		const { code, stdout } = await runGit(this.changeset.repoRoot, args, {
+		const { stdout } = await runGit(this.changeset.repoRoot, args, {
 			env: { GIT_GRAFT_FILE: "/dev/null/none" },
 		});
-		return code === 0 && stdout.split("\n").includes(commit);
+		return stdout.split("\n").includes(commit);
 	}
 
 	static of(changeset: Changeset, source: RepositorySource): ReviewSource {
@@ -944,69 +1028,26 @@ async function recordedFindings(
 	const { config } = await loadConfig(repoRoot, source, ".");
 	if (!(await reviewed.trustsWriters()))
 		throw new CliError("the base's melian.yaml does not set trust.writers: true, so no record in the store counts");
-	let stored: readonly RecordEnvelope[];
-	let state: StoredState | undefined;
-	let shared: GitRecordStore | undefined;
-	if (store.startsWith("git:")) {
-		const remote = store.slice("git:".length);
-		// The name is the caller's text, so it follows `--` and git never reads it as an option.
-		const url = await git(repoRoot, ["remote", "get-url", "--", remote]);
-		const directory = await stateDirectory(repoRoot, io.env);
-		shared = await readShared(remote, () =>
-			GitRecordStore.open({ directory, remote: fromCheckout(repoRoot, url), payloads: reviewPayloads }),
-		);
-		const read = await readShared(remote, () => shared!.read(changeset.id));
-		if (read.commit === null) throw new CliError(`${remote} has no melian/state, so it holds no round`);
-		stored = read.records;
-		state = storedState(shared, reviewed, read.commit, remote);
-	} else {
-		const path = resolve(io.cwd, store.slice("dir:".length));
-		if (!existsSync(path)) throw new CliError(`no record store at ${path}`);
-		const records = await DirectoryRecordStore.open(path, reviewPayloads);
-		try {
-			stored = await records.list(changeset.id);
-		} finally {
-			await records.close();
-		}
-	}
-	try {
-		return await decideRounds(io, argument, store, options, { review, reviewed, config, stored, state });
-	} finally {
-		await shared?.close();
-	}
+	const from = await RecordSource.resolve(store, repoRoot, io.cwd);
+	const { commit, records } = await from.read(changeset, io.env);
+	if (from.kind === "git" && commit === null)
+		throw new CliError(`${store.slice("git:".length)} has no melian/state, so it holds no round`);
+	const state = commit === null ? undefined : storedState(from, reviewed, commit, io.env);
+	return await decideRounds(io, argument, store, options, { review, reviewed, config, stored: records, state, from });
 }
 
-// A shared store's read, with a refusal that names the store's code alone: a store's message can quote git's own words.
-async function readShared<T>(remote: string, read: () => Promise<T>): Promise<T> {
-	try {
-		return await read();
-	} catch (error) {
-		if (error instanceof RecordError)
-			throw new CliError(`melian/state could not be read from ${remote} (${error.code})`);
-		throw error;
-	}
-}
-
-// What a round read from `store` at `tip` reads at its basis: the changeset's records at a commit of the history `tip`
+// What a round read from `from` at `tip` reads at its basis: the changeset's records at a commit of the history `tip`
 // has, whether the base was ever at a policy commit, and the tier and coverage answer the policy at a commit gives.
-function storedState(store: GitRecordStore, reviewed: ReviewSource, tip: string, remote: string): StoredState {
+function storedState(from: RecordSource, reviewed: ReviewSource, tip: string, env: Io["env"]): StoredState {
 	const { changeset } = reviewed;
+	const under = (commit: string) => ReviewSource.of(changeset, { kind: "revision", commit });
 	return {
 		tip,
 		base: reviewed.historyBase,
 		onBase: (commit) => reviewed.onBase(commit),
-		at: (commit) =>
-			readShared(remote, () =>
-				store.readAt(changeset.id, commit, tip).then(
-					({ records }) => records,
-					(error: unknown) => {
-						if (error instanceof RecordError && error.code === "offBranch") return undefined;
-						throw error;
-					},
-				),
-			),
-		tier: (policy) => ReviewSource.of(changeset, { kind: "revision", commit: policy }).tierAccount(),
-		answer: (policy, records) => ReviewSource.of(changeset, { kind: "revision", commit: policy }).answer(records),
+		at: (commit) => from.readWithin(changeset, env, commit, tip),
+		tier: (policy) => under(policy).tierAccount(),
+		answer: (policy, records) => under(policy).answer(records),
 	};
 }
 
@@ -1021,9 +1062,10 @@ async function decideRounds(
 		readonly config: MelianConfig;
 		readonly stored: readonly RecordEnvelope[];
 		readonly state: StoredState | undefined;
+		readonly from: RecordSource;
 	},
 ): Promise<number> {
-	const { review, reviewed, config, stored, state } = read;
+	const { review, reviewed, config, stored, state, from } = read;
 	const { changeset } = review;
 	const { repoRoot } = changeset;
 	const { source } = reviewed;
@@ -1044,6 +1086,9 @@ async function decideRounds(
 		notes: options.notes,
 		target: argument,
 	});
+	// A remote may be a fork, whose writers are not the repository's, so each round says whose records it was read from.
+	// Its URL may hold a credential, so only the name parsed from it is printed.
+	const repository = from.name ?? null;
 	const decided: { round: string; read: RecordedRead }[] = [];
 	for (const { id } of rounds) {
 		const round = RecordedRound.of(stored, id, () => true);
@@ -1071,14 +1116,16 @@ async function decideRounds(
 			? `${JSON.stringify(
 					decided.map(({ round, read: { verdict, at, basis, dismissals } }) => ({
 						round,
-						...(at === null && basis === null ? {} : { read: { at, basis, dismissals } }),
+						...(at === null && basis === null
+							? {}
+							: { read: { ...(at === null ? {} : { repository }), at, basis, dismissals } }),
 						verdict: JSON.parse(verdict.renderJson()) as unknown,
 					})),
 					null,
 					2,
 				)}\n`
 			: decided
-					.map(({ round, read }) => `Round ${round}\n${readLine(read)}${read.verdict.render(render)}`)
+					.map(({ round, read }) => `Round ${round}\n${readLine(read, repository)}${read.verdict.render(render)}`)
 					.join("\n"),
 	);
 	return 0;
@@ -1086,10 +1133,12 @@ async function decideRounds(
 
 // What a round's reading rested on beyond its own records, as one line; none for a round read from a directory store
 // with no basis, which rests on nothing else.
-function readLine({ at, basis, dismissals }: RecordedRead): string {
+function readLine({ at, basis, dismissals }: RecordedRead, repository: string | null): string {
 	if (at === null && basis === null) return "";
 	const parts = [
-		...(at === null ? [] : [`read at melian/state ${at}`]),
+		...(at === null
+			? []
+			: [`read ${repository ?? "a remote that names no GitHub repository"} at melian/state ${at}`]),
 		...(basis === null ? [] : [`basis ${basis}`]),
 		`dismissals applied: ${dismissals.length === 0 ? "none" : dismissals.join(", ")}`,
 	];

@@ -17,6 +17,7 @@ The account's producers select the round's own reports. They selected the carrie
 - A policy commit must be one the base's branch was once at, by the coordinator's reading [the decision](../decisions/2026-12-24-a-basis-policy-is-on-the-base-history.md) records. The check ignores a grafts file, as every other history read does.
 - `GitRecordStore.readAt` takes the tip an earlier read gave, so a round and its basis come from one state of the branch.
 - Each round's basis is read once for all the rounds a command reads, where it was read again for each. A basis policy that does not load stops its own round alone.
+- Each round read from a `git:` store names the GitHub repository its records came from, by the coordinator's request on 2026-12-25: a clone's `origin` can be a fork, and no check can tell. The command reads its store through `RecordSource`, which [pull request #874](https://github.com/melian-agent/melian/pull/874) added, and no longer opens one itself.
 - The hint to dismiss again named a command that a `git:` store refuses. It now says that no command shares a dismissal there yet.
 
 ## Tests that proved too little

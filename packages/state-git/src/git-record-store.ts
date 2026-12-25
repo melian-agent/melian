@@ -241,6 +241,23 @@ export class GitRecordStore implements RecordStore {
 		commit: string,
 		within?: string,
 	): Promise<{ readonly commit: string; readonly records: RecordEnvelope[] }> {
+		const { tip: _, ...pinned } = await this.readAtAndTip(changeset, commit, within);
+		return pinned;
+	}
+
+	/**
+	 * {@link GitRecordStore.readAt}'s records, with the changeset's records at the tip it read within, so a caller
+	 * compares the two as one state of the branch.
+	 */
+	async readAtAndTip(
+		changeset: string,
+		commit: string,
+		within?: string,
+	): Promise<{
+		readonly commit: string;
+		readonly records: RecordEnvelope[];
+		readonly tip: { readonly commit: string; readonly records: RecordEnvelope[] };
+	}> {
 		this.#check(changeset);
 		if (!/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(commit))
 			throw new RecordError("offBranch", `${JSON.stringify(commit)} is no commit ID`);
@@ -249,12 +266,13 @@ export class GitRecordStore implements RecordStore {
 		const held = tip !== undefined && (commit === tip || (await this.#repository.hasCommit(commit, deadline)));
 		if (!held || !(commit === tip || (await this.#repository.isAncestor(commit, tip, deadline))))
 			throw new RecordError("offBranch", `${commit} is not ${this.#branch}'s tip or an ancestor of it`);
-		const tree = await StateTree.read(this.#repository, this.#branch, commit, this.#judged, deadline);
-		tree.refuse(changeset);
-		return {
-			commit,
-			records: tree.disposed(changeset) ? [] : tree.records(changeset).map((record) => record.toJSON()),
+		const read = async (at: string) => {
+			const tree = await StateTree.read(this.#repository, this.#branch, at, this.#judged, deadline);
+			tree.refuse(changeset);
+			return tree.disposed(changeset) ? [] : tree.records(changeset).map((record) => record.toJSON());
 		};
+		const records = await read(commit);
+		return { commit, records, tip: { commit: tip, records: commit === tip ? records : await read(tip) } };
 	}
 
 	async readCell(changeset: string): Promise<RecordCell> {

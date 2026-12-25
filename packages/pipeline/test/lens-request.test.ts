@@ -78,7 +78,7 @@ type Sample = typeof sample;
 
 // The run as the review builds it: whatever is quoted, inside boundaries of the nonce it is rendered under, with the
 // caller section when asked for it.
-function build(input: Sample & { readonly mutants?: MutantLister }, request = lensRequest) {
+function build(input: Sample & { readonly mutants?: MutantLister; readonly owed?: string }, request = lensRequest) {
 	const { escalation, callers, ...rest } = input;
 	return request({
 		...rest,
@@ -290,6 +290,16 @@ describe("lensRequest", () => {
 		expect(asWritten).not.toBe(sanitised);
 		expect(build({ ...sample, tree: "sanitised" }).key).toBe(sanitised);
 		expect(build({ ...sample, tree: "asWritten" }).key).toBe(asWritten);
+	});
+
+	it("keys a run under one owed answer apart from another, and keys no answer as before", () => {
+		const none = build(sample);
+		const one = build({ ...sample, owed: "e".repeat(64) });
+		expect(none.request).not.toHaveProperty("owed");
+		expect(one.request.owed).toBe("e".repeat(64));
+		expect(one.key).not.toBe(none.key);
+		expect(build({ ...sample, owed: "f".repeat(64) }).key).not.toBe(one.key);
+		expect(build({ ...sample, owed: "e".repeat(64) }).key).toBe(one.key);
 	});
 
 	it("keys a capped escalation apart from one that moves on, and both apart from none", () => {
