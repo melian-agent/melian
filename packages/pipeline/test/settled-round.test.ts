@@ -188,18 +188,17 @@ it("lets no dismissed or refuted report speak over a live one, nor advice over a
 	const closed = (sighting: StoredFinding) => counted(sighting, "dismissed", { dismissals: [dismissal({ record })] });
 	const id = idOf(p1);
 
-	for (const [all, speaks] of [
-		[[closed(p0), judging(p3, "confirmed")], "P3"],
-		[[judging(p0, "refuted"), judging(p3, "confirmed")], "P3"],
-		[[counted(p0, "advice"), judging(p1, "confirmed")], "P1"],
+	for (const [all, speaks, advised] of [
+		[[closed(p0), judging(p3, "confirmed")], "P3", []],
+		[[judging(p0, "refuted"), judging(p3, "confirmed")], "P3", []],
+		[[counted(p0, "advice"), judging(p1, "confirmed")], "P1", []],
 		// Only advice is capped, so a report still open outranks one confirmed lower.
-		[[counted(p0, "open"), judging(reported({ severity: "P2" }), "confirmed")], "P0"],
+		[[counted(p0, "open"), judging(reported({ severity: "P2" }), "confirmed")], "P0", []],
 		// Both advisory, so severity decides.
-		[[counted(p0, "advice"), judging(p3, "confirmed")], "P0"],
+		[[counted(p0, "advice"), judging(p3, "confirmed")], "P0", [id]],
 	] as const)
 		for (const each of [all, all.toReversed()]) {
-			const [spoken] = said(each) as [[string, string][]];
-			expect(spoken).toEqual([["new", speaks]]);
+			expect(said(each)).toEqual([[["new", speaks]], advised, []]);
 		}
 	expect(said([counted(p1, "advice")])).toEqual([[["new", "P1"]], [id], []]);
 	expect(said([closed(p0), closed(p3)])).toEqual([[["dismissed", "P0"]], [], [record]]);
