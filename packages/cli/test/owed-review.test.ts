@@ -230,7 +230,7 @@ describe("melian review --owed-from", { timeout: 60_000 }, () => {
 		gitIn(repo, "checkout", "--quiet", "--detach", "main");
 		const code = await main(["review", "main...feature", "--owed-from", `dir:${owed}`], io);
 		expect(errors()).toBe(
-			"melian: the record store holds 2 standing findings, which a review with --owed-from cannot yet carry; review without --owed-from until issue #861 lands\n",
+			"melian: the record store holds 2 findings that stand or stay open, which a review with --owed-from cannot yet carry; review without --owed-from until issue #861 lands\n",
 		);
 		expect(code).toBe(2);
 		expect({ checks: started.checks, reviews: started.reviews }).toEqual({ checks: 0, reviews: 0 });
@@ -241,7 +241,7 @@ describe("melian review --owed-from", { timeout: 60_000 }, () => {
 		await stage(owed, ["a.ts"]);
 		gitIn(repo, "checkout", "--quiet", "--detach", "main");
 		expect(await main(["review", "main...feature", "--owed-from", `dir:${owed}`], io)).toBe(2);
-		expect(errors()).toContain("the record store holds 1 standing finding, which");
+		expect(errors()).toContain("the record store holds 1 finding that stands or stays open, which");
 		expect(started.checks).toBe(0);
 	});
 
@@ -250,7 +250,7 @@ describe("melian review --owed-from", { timeout: 60_000 }, () => {
 		await stage(owed, []);
 		gitIn(repo, "checkout", "--quiet", "--detach", "main");
 		expect(await main(["review", "main...feature", "--owed-from", `dir:${owed}`], io)).toBe(2);
-		expect(errors()).not.toContain("standing finding");
+		expect(errors()).not.toContain("the record store holds");
 		expect({ checks: started.checks, reviews: started.reviews }).toEqual({ checks: 1, reviews: 1 });
 		const changeset = await Changeset.resolve(repo, "main...feature");
 		const store = await DirectoryRecordStore.open(owed, reviewPayloads);
@@ -415,16 +415,50 @@ describe("melian review --owed-from", { timeout: 60_000 }, () => {
 		expect(close).toHaveBeenCalledTimes(open.mock.calls.length);
 	});
 
-	it("goes on to the review when a finding's sighting no longer stands", async () => {
+	it("refuses, before any check, a finding whose sighting fell and stays open", async () => {
 		const owed = join(repo, "owed");
 		await stage(owed, ["a.ts"], "a", "careful", ["a.ts"]);
 		gitIn(repo, "checkout", "--quiet", "--detach", "main");
 		const read = vi.spyOn(OwedAnswer, "read");
 		expect(await main(["review", "main...feature", "--owed-from", `dir:${owed}`], io)).toBe(2);
 		const answer = (await read.mock.results[0]!.value) as OwedAnswer;
-		expect(answer.answer.findings.map(({ standing }) => standing)).toEqual([false]);
-		expect(errors()).not.toContain("standing finding");
-		expect(started.reviews).toBe(1);
+		expect(answer.answer.findings.map(({ standing, open }) => [standing, open.length])).toEqual([[false, 1]]);
+		expect(errors()).toContain("the record store holds 1 finding that stands or stays open, which");
+		expect({ checks: started.checks, reviews: started.reviews }).toEqual({ checks: 0, reviews: 0 });
+	});
+
+	// The reader's answer for one finding with every row covered, so only the finding can refuse the review.
+	it.each([
+		["stands with every sighting closed", true, 0, 0],
+		["fell with a sighting open, as when its lens left the policy", false, 1, 0],
+		["fell with every sighting closed", false, 0, 1],
+	])("counts a finding that %s", async (_, standing, open, reviews) => {
+		const owed = join(repo, "owed");
+		await stage(owed, []);
+		gitIn(repo, "checkout", "--quiet", "--detach", "main");
+		const read = CoverageReader.prototype.read;
+		vi.spyOn(CoverageReader.prototype, "read").mockImplementation(function (this: CoverageReader, ...args) {
+			const answer = read.apply(this, args);
+			expect(answer.rows.some(({ owed }) => owed)).toBe(false);
+			const sighting = { record: "a".repeat(64), finding: "b".repeat(64) };
+			return new CoverageAnswer({
+				...answer,
+				findings: [
+					{
+						id: "0123456789abcdef",
+						standing,
+						sightings: [sighting],
+						verified: [],
+						refuted: [],
+						dismissed: [],
+						open: open > 0 ? [sighting] : [],
+						candidate: false,
+					},
+				],
+			});
+		});
+		expect(await main(["review", "main...feature", "--owed-from", `dir:${owed}`], io)).toBe(2);
+		expect(started.reviews).toBe(reviews);
 	});
 
 	it("lets an error reading the plan that is not a refusal escape as itself", async () => {

@@ -322,8 +322,8 @@ export class OwedAnswer {
 		return this.lenses.unselected(this.answer.rows);
 	}
 
-	/** How many findings of the answer stand, an earlier-refuted one included, which no record of this round judges. */
-	standing(): number {
-		return this.answer.findings.filter((finding) => finding.standing).length;
+	/** How many findings stand or have a sighting still open, which a round that carries no earlier finding would drop. */
+	unsettled(): number {
+		return this.answer.findings.filter(({ standing, open }) => standing || open.length > 0).length;
 	}
 }
