@@ -24,6 +24,7 @@ import {
 	type ReviewProvider,
 	Revision,
 	reviewPayloads,
+	git as runGit,
 	SharedRecord,
 	Standards,
 	type StoredRunDetails,
@@ -720,10 +721,21 @@ export class ReviewSource {
 		this.source = source;
 	}
 
-	// The commit whose history a basis's policy commit must be on: a pull request's base branch tip, which is its
-	// source, or a range's base.
+	// The base whose branch must once have been at a basis's policy commit: a pull request's base branch tip, which is
+	// its source, or a range's base.
 	get historyBase(): string {
 		return this.source.kind === "revision" ? this.source.commit : this.changeset.revision.base;
+	}
+
+	// Whether the base's branch was ever at `commit`, by its first parents. A merge brings in a pull request's own commits,
+	// one of which may weaken the policy a later one restores, and the branch was never at those. A grafts file would give a
+	// commit parents other than the ones it names. In a clone too shallow to hold `commit`, no parent leads to it.
+	async onBase(commit: string): Promise<boolean> {
+		const args = ["rev-list", "--first-parent", "--end-of-options", this.historyBase];
+		const { code, stdout } = await runGit(this.changeset.repoRoot, args, {
+			env: { GIT_GRAFT_FILE: "/dev/null/none" },
+		});
+		return code === 0 && stdout.split("\n").includes(commit);
 	}
 
 	static of(changeset: Changeset, source: RepositorySource): ReviewSource {
@@ -939,15 +951,14 @@ async function recordedFindings(
 		const remote = store.slice("git:".length);
 		// The name is the caller's text, so it follows `--` and git never reads it as an option.
 		const url = await git(repoRoot, ["remote", "get-url", "--", remote]);
-		shared = await GitRecordStore.open({
-			directory: await stateDirectory(repoRoot, io.env),
-			remote: fromCheckout(repoRoot, url),
-			payloads: reviewPayloads,
-		});
+		const directory = await stateDirectory(repoRoot, io.env);
+		shared = await readShared(remote, () =>
+			GitRecordStore.open({ directory, remote: fromCheckout(repoRoot, url), payloads: reviewPayloads }),
+		);
 		const read = await readShared(remote, () => shared!.read(changeset.id));
 		if (read.commit === null) throw new CliError(`${remote} has no melian/state, so it holds no round`);
 		stored = read.records;
-		state = storedState(shared, changeset, { tip: read.commit, base: reviewed.historyBase }, remote);
+		state = storedState(shared, reviewed, read.commit, remote);
 	} else {
 		const path = resolve(io.cwd, store.slice("dir:".length));
 		if (!existsSync(path)) throw new CliError(`no record store at ${path}`);
@@ -976,26 +987,17 @@ async function readShared<T>(remote: string, read: () => Promise<T>): Promise<T>
 	}
 }
 
-// What a round read from `store` at `tip` reads at its basis: the changeset's records at a commit of the branch's
-// history, whether a policy commit is on `base`'s history, and the tier and coverage answer the policy at a commit gives.
-function storedState(
-	store: GitRecordStore,
-	changeset: Changeset,
-	{ tip, base }: { readonly tip: string; readonly base: string },
-	remote: string,
-): StoredState {
+// What a round read from `store` at `tip` reads at its basis: the changeset's records at a commit of the history `tip`
+// has, whether the base was ever at a policy commit, and the tier and coverage answer the policy at a commit gives.
+function storedState(store: GitRecordStore, reviewed: ReviewSource, tip: string, remote: string): StoredState {
+	const { changeset } = reviewed;
 	return {
 		tip,
-		base,
-		// The commit is the account's text, so it follows `--end-of-options` and git never reads it as an option.
-		onBase: (commit) =>
-			git(changeset.repoRoot, ["merge-base", "--is-ancestor", "--end-of-options", commit, base]).then(
-				() => true,
-				() => false,
-			),
+		base: reviewed.historyBase,
+		onBase: (commit) => reviewed.onBase(commit),
 		at: (commit) =>
 			readShared(remote, () =>
-				store.readAt(changeset.id, commit).then(
+				store.readAt(changeset.id, commit, tip).then(
 					({ records }) => records,
 					(error: unknown) => {
 						if (error instanceof RecordError && error.code === "offBranch") return undefined;
@@ -1053,9 +1055,14 @@ async function decideRounds(
 			tier,
 			...(state === undefined ? {} : { state }),
 		});
+		// Only `melian dismiss` shares a dismissal, and it writes to a directory store.
+		const again = store.startsWith("git:")
+			? () => "No command shares a dismissal to a git: store yet."
+			: (finding: string) =>
+					`To share it at this one, dismiss it again: melian dismiss ${shellQuote(argument)} ${finding} --kind "<kind>" --reason "<text>" --records ${shellQuote(store)}`;
 		for (const ended of read.ended)
 			io.stderr(
-				`melian: finding ${ended.finding} is live again in round ${id}: it was dismissed at revision ${ended.madeAt}, and round ${ended.round} reviewed ${ended.at}, as after a push. A shared dismissal holds only at the revision it was made at. To share it at this one, dismiss it again: melian dismiss ${shellQuote(argument)} ${ended.finding} --kind "<kind>" --reason "<text>" --records ${shellQuote(store)}\n`,
+				`melian: finding ${ended.finding} is live again in round ${id}: it was dismissed at revision ${ended.madeAt}, and round ${ended.round} reviewed ${ended.at}, as after a push. A shared dismissal holds only at the revision it was made at. ${again(ended.finding)}\n`,
 			);
 		decided.push({ round: id, read });
 	}

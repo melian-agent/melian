@@ -44,9 +44,10 @@ let io: Io & {
 
 beforeEach(async () => {
 	repo = createRepository();
-	commit(repo, { "melian.yaml": policy, "a.ts": "a\n", "b.ts": "b\n" });
-	// A second commit, so the base branch has an older commit a basis can name.
-	commit(repo, { "notes.txt": "n\n" });
+	// The base branch was once at a commit whose policy runs no lens, and at one whose policy does not load.
+	commit(repo, { "melian.yaml": policy.replace("[lens.correctness]", "[]"), "a.ts": "a\n", "b.ts": "b\n" });
+	commit(repo, { "melian.yaml": "tiers: [\n" });
+	commit(repo, { "melian.yaml": policy });
 	gitIn(repo, "checkout", "--quiet", "-b", "feature");
 	commit(repo, { "a.ts": "a2\n", "b.ts": "b2\n" });
 	remote = join(repo, "remote.git");
@@ -296,7 +297,12 @@ describe("melian findings --records git:<remote>, for a round with a basis", { t
 		const round = await skipping({ policy: changeset.revision.base, store: { git: basis } });
 		await share(round);
 
-		expect((await findingsOf(roundId(round))).verdict.status).toBe("not-reviewed");
+		const decided = await findingsOf(roundId(round));
+
+		expect([decided.verdict.status, refusal(decided)]).toEqual([
+			"not-reviewed",
+			`round ${roundId(round)} at its basis ${basis} still owes b.ts to lens.correctness (noRecord)`,
+		]);
 	});
 
 	it("reads a round whose basis is not on melian/state's history not reviewed", async () => {
@@ -502,19 +508,20 @@ describe("melian findings --records git:<remote>, for a round with a basis", { t
 
 		expect([decided.verdict.status, refusal(decided)]).toEqual([
 			"not-reviewed",
-			`round ${roundId(round)} names policy commit ${weak} for its basis, which is not on the history of the base ${changeset.revision.base}`,
+			`round ${roundId(round)} names policy commit ${weak} for its basis, which is no commit that the base ${changeset.revision.base} was ever at in this clone's history`,
 		]);
 	});
 
 	it("decides a round whose basis names an older commit of the base branch, under that commit's policy", async () => {
-		const older = gitIn(repo, "rev-parse", `${changeset.revision.base}~1`);
-		const basis = await share(await earlier(["a.ts", "b.ts"]));
+		const older = gitIn(repo, "rev-parse", `${changeset.revision.base}~2`);
+		// The base's own policy owes both files to correctness, and the older one runs no lens.
+		const basis = await share(await earlier(["a.ts"]));
 		const account = records().account({
 			basis: { policy: older, store: { git: basis } },
-			checks: ["lens.correctness"],
+			checks: [],
 			records: [],
-			filled: [{ name: "lens.correctness", status: "skipped", reason: "owes nothing", cause: "covered" }],
-			allowSkip: ["lens.correctness"],
+			filled: [],
+			allowSkip: [],
 			producers: [],
 			resolutionPolicy: (await configsFor(repo, { kind: "revision", commit: older }, [])).fingerprint,
 		});
@@ -524,6 +531,68 @@ describe("melian findings --records git:<remote>, for a round with a basis", { t
 		const decided = await findingsOf(roundId(round));
 
 		expect([decided.verdict.status, refusal(decided)]).toEqual(["passed", undefined]);
+	});
+
+	it("reads a round whose basis policy does not load not reviewed, and still decides the others", async () => {
+		const broken = gitIn(repo, "rev-parse", `${changeset.revision.base}~1`);
+		const basis = await share(await earlier(["a.ts", "b.ts"]));
+		const good = await skipping({ policy: changeset.revision.base, store: { git: basis } });
+		const bad = await skipping({ policy: broken, store: { git: basis } });
+		await share(good, bad);
+
+		expect((await findingsOf(roundId(good))).verdict.status).toBe("passed");
+		const decided = await findingsOf(roundId(bad));
+		expect([decided.verdict.status, refusal(decided)]).toEqual([
+			"not-reviewed",
+			`round ${roundId(bad)} names policy commit ${broken} for its basis, whose policy does not load (invalidYaml)`,
+		]);
+	});
+
+	it("reads a basis within the melian/state commit it read the round at, whatever the branch holds since", async () => {
+		const basis = await share(await earlier(["a.ts", "b.ts"]));
+		const round = await skipping({ policy: changeset.revision.base, store: { git: basis } });
+		const tip = await share(round);
+		const read = GitRecordStore.prototype.read;
+		vi.spyOn(GitRecordStore.prototype, "read").mockImplementation(async function (this: GitRecordStore, id) {
+			const held = await read.call(this, id);
+			// A branch that no longer holds the basis, so a second look at it would refuse the round.
+			const bare = ["--git-dir", remote];
+			const tree = gitIn(repo, ...bare, "hash-object", "-t", "tree", "-w", "/dev/null");
+			const elsewhere = gitIn(repo, ...bare, "commit-tree", tree, "-m", "elsewhere");
+			gitIn(repo, ...bare, "update-ref", "refs/heads/melian/state", elsewhere);
+			return held;
+		});
+
+		const decided = await findingsOf(roundId(round));
+
+		expect([decided.verdict.status, refusal(decided), decided.read.at]).toEqual(["passed", undefined, tip]);
+	});
+
+	it("says no command shares a dismissal to a git: store when a push ended one", async () => {
+		const found = await sighting("b.ts");
+		const full = await earlier(["a.ts", "b.ts"], found);
+		await share(full);
+		await share([await dismissal(found)]);
+		const before = changeset.revision;
+		writeFileSync(join(repo, "a.ts"), "a3\n");
+		gitIn(repo, "commit", "--quiet", "-m", "push", "--", "a.ts");
+		changeset = await Changeset.resolve(repo, "main...feature");
+		const pushed = await earlier(["a.ts", "b.ts"], await sighting("b.ts"));
+		const round = await skipping({ policy: changeset.revision.base, store: { git: await share(pushed) } }, [found]);
+		await share(round);
+
+		await findingsOf(roundId(round));
+
+		const told = io.stderr.mock.calls.map(([text]) => text).join("");
+		expect(told).toContain(`it was dismissed at revision ${Revision.key(before)}`);
+		expect(told).toContain("No command shares a dismissal to a git: store yet");
+		expect(told).not.toContain("--records");
+	});
+
+	it("names only the store's error code when the local copy cannot be opened", async () => {
+		vi.spyOn(GitRecordStore, "open").mockRejectedValue(new RecordError("unreachable", "secret-words"));
+
+		expect(await refused()).toEqual([1, "melian: melian/state could not be read from shared (unreachable)\n"]);
 	});
 	it("names the dismissal its finding carries, not another made at the same time by someone else", async () => {
 		const found = await sighting("b.ts");

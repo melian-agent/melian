@@ -1,5 +1,6 @@
 import {
 	existsSync,
+	mkdirSync,
 	mkdtempSync,
 	readdirSync,
 	readFileSync,
@@ -889,14 +890,66 @@ describe("melian findings --records, with a lens skipped as covered", { timeout:
 	});
 });
 
-describe("ReviewSource.historyBase", () => {
-	it("is a pull request's source, its base branch's tip, and a range's base otherwise", async () => {
-		const changeset = await Changeset.resolve(repo, "main...feature");
-		const tip = "a".repeat(40);
+describe("ReviewSource.onBase", { timeout: 60_000 }, () => {
+	const at = async (base: string) =>
+		ReviewSource.of(await Changeset.resolve(repo, "main...feature"), { kind: "revision", commit: base });
+	const file = (name: string) => {
+		writeFileSync(join(repo, name), name);
+		gitIn(repo, "add", "--", name);
+		gitIn(repo, "commit", "--quiet", "-m", name);
+		return gitIn(repo, "rev-parse", "HEAD");
+	};
 
-		expect([
-			ReviewSource.of(changeset, { kind: "revision", commit: tip }).historyBase,
-			ReviewSource.of(changeset, { kind: "worktree" }).historyBase,
-		]).toEqual([tip, changeset.revision.base]);
+	it("places the base, a commit its branch was at, and none that a merge brought in", async () => {
+		gitIn(repo, "checkout", "--quiet", "main");
+		const older = gitIn(repo, "rev-parse", "HEAD");
+		gitIn(repo, "checkout", "--quiet", "-b", "side");
+		const side = file("side.txt");
+		file("restored.txt");
+		gitIn(repo, "checkout", "--quiet", "main");
+		// The merge queue lands a group as one merge commit for each pull request, each main's tip in turn.
+		gitIn(repo, "merge", "--quiet", "--no-ff", "--no-edit", "side");
+		const middle = gitIn(repo, "rev-parse", "HEAD");
+		gitIn(repo, "checkout", "--quiet", "-b", "next", older);
+		const next = file("next.txt");
+		gitIn(repo, "checkout", "--quiet", "main");
+		gitIn(repo, "merge", "--quiet", "--no-ff", "--no-edit", "next");
+		const tip = gitIn(repo, "rev-parse", "HEAD");
+		const source = await at(tip);
+
+		const placed = await Promise.all(
+			[tip, middle, older, side, next, "e".repeat(40)].map((each) => source.onBase(each)),
+		);
+		expect(placed).toEqual([true, true, true, false, false, false]);
+	});
+
+	it("reads the branch a pull request merges into, not the default one", async () => {
+		const main = gitIn(repo, "rev-parse", "main");
+		gitIn(repo, "checkout", "--quiet", "-b", "release", "main");
+		const release = file("release.txt");
+		gitIn(repo, "checkout", "--quiet", "main");
+		const later = file("later.txt");
+
+		const source = await at(release);
+
+		expect(source.historyBase).toBe(release);
+		expect(await Promise.all([release, main, later].map((each) => source.onBase(each)))).toEqual([true, true, false]);
+	});
+
+	it("takes a range's own base when the range reads a working tree", async () => {
+		const changeset = await Changeset.resolve(repo, "main...feature");
+		const source = ReviewSource.of(changeset, { kind: "worktree" });
+
+		expect(source.historyBase).toBe(changeset.revision.base);
+		expect(await source.onBase(changeset.revision.head)).toBe(false);
+	});
+
+	it("ignores a grafts file that gives a branch commit the base as its child", async () => {
+		const base = gitIn(repo, "rev-parse", "main");
+		const branch = gitIn(repo, "rev-parse", "feature");
+		mkdirSync(join(repo, ".git", "info"), { recursive: true });
+		writeFileSync(join(repo, ".git", "info", "grafts"), `${base} ${branch}\n`);
+
+		expect(await (await at(base)).onBase(branch)).toBe(false);
 	});
 });
