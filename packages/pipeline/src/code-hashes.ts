@@ -164,7 +164,9 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/configurations.ts": "009d7cca9a54d9383b34b18e584d612a7878c1a5ec58264aa2929b59f7bc6d8a",
 
-	"packages/pipeline/src/container-workspace.ts": "02730a0613d7909209566b339129177acc7af9a9b0070529539f52efa4f21305",
+	"packages/pipeline/src/container-command.ts": "892d5f0a8393425b30de88c139e17ac835c7eadbbdb9b2e9817d0e8ec6d79d21",
+
+	"packages/pipeline/src/container-workspace.ts": "e187dd04a1d24b528555de50c8ce4443b3cfbb4f82a0a2b8782a41f3211b02a2",
 
 	"packages/pipeline/src/coverage-cache.ts": "51e98d40c06cb5eeaaad094d67f3d696686ad90fd498efc818e8a91fdb051fa3",
 
@@ -181,6 +183,10 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 	"packages/pipeline/src/diff-reads.ts": "e600f367f049cc27587925cc5db4505ba0ae341b92ed18417a41eca2c2265b16",
 
 	"packages/pipeline/src/dismissed-code.ts": "0c184034abb0cd4ddb63476a7c1a26a998585c24145f1df99320120b9dadb4ad",
+
+	"packages/pipeline/src/docker-runsc.ts": "d409807dedcf34e0a66e3ab574b338862c31bfbcbef59e1b29b042b922efd07e",
+
+	"packages/pipeline/src/docker-workspace.ts": "a599c0f4b475280c5afaa5a67723ed844a7a99895f8198e235f267cec973b2f2",
 
 	"packages/pipeline/src/enclosing-functions.ts": "0d41a19ef3051b3c1b8d3bdea23b4864e853ada094d1c65ec51f8e887366c67d",
 
@@ -291,9 +297,9 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/verification.ts": "90f91163538f9c33c62e2b0ad0477c92a07f1464175d6bab1be4874d27921aea",
 
-	"packages/pipeline/src/workspace-files.ts": "f4632c16316c30653329ed03d2a70ad68578a3aac9d38fca7b96f54d2eed89cd",
+	"packages/pipeline/src/workspace-files.ts": "18c77e95d24eb047d096ade4947b30ee8fd3818009a41a9cb8634fb1ae0035a7",
 
-	"packages/pipeline/src/workspace.ts": "08d249ba4b223393cb3f6aa5bf647e7b4e319862f3d861783cd8b2f5046b64b0",
+	"packages/pipeline/src/workspace.ts": "257f3c23420c8853e893c4da2c2ead8a142c2aa2ad20d92e92cef01cbb6308bc",
 };
 
 export const producerModules: Readonly<Record<string, readonly string[]>> = {
@@ -2050,6 +2056,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 
 		"packages/pipeline/src/code-version.ts",
 
+		"packages/pipeline/src/container-command.ts",
+
 		"packages/pipeline/src/container-workspace.ts",
 
 		"packages/pipeline/src/coverage-cache.ts",
@@ -2063,6 +2071,10 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/pipeline/src/diff-reads.ts",
 
 		"packages/pipeline/src/dismissed-code.ts",
+
+		"packages/pipeline/src/docker-runsc.ts",
+
+		"packages/pipeline/src/docker-workspace.ts",
 
 		"packages/pipeline/src/enola-static.ts",
 

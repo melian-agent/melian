@@ -1,7 +1,7 @@
 import { execFile } from "node:child_process";
 import { posix } from "node:path";
 import { type ProcessControl, ProcessTable, stopTreeWithin } from "@melian-agent/core";
-import type { ToolResult } from "./container-workspace.ts";
+import type { ToolResult } from "./container-command.ts";
 
 // The closed causes the Docker decision names for its fourth availability condition.
 export const runscCauses = ["runsc-missing", "runsc-no-path", "runsc-relative-path", "runsc-no-release"] as const;

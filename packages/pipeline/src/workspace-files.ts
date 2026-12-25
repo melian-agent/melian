@@ -4,17 +4,29 @@ import { cp, type FileHandle, lstat, mkdir, mkdtemp, open, rename, rm, writeFile
 import { platform, tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
+import { visibleText } from "@melian-agent/core";
 import { asStored, git } from "./probe.ts";
 
 const execFileAsync = promisify(execFile);
 
 export type WorkspaceErrorCode = "headNotAllowed" | "unavailable" | "invalid" | "refused" | "closed";
 
+declare const escaped: unique symbol;
+
+// Text a tool, its daemon or a container wrote, escaped for a terminal. Only toolText makes one.
+export type ToolText = string & { readonly [escaped]: true };
+
+export function toolText(raw: string): ToolText {
+	return visibleText(raw) as ToolText;
+}
+
 export class WorkspaceError extends Error {
 	readonly code: WorkspaceErrorCode;
 
-	constructor(code: WorkspaceErrorCode, message: string, options: { cause?: unknown } = {}) {
-		super(message, { cause: options.cause });
+	constructor(code: WorkspaceErrorCode, message: string, options: { cause?: unknown; tool?: ToolText } = {}) {
+		super(options.tool === undefined || options.tool === "" ? message : `${message}: ${options.tool}`, {
+			cause: options.cause,
+		});
 		this.name = "WorkspaceError";
 		this.code = code;
 	}
