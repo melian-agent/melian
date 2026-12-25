@@ -202,6 +202,32 @@ describe("a static check's sightings, beside the run a host made of the same rev
 	});
 });
 
+// A skip can raise findings, so the host reads one another run replaced as failed, and the shared record says so too.
+describe("a skipped static check, beside the run a host made of the same revision", { timeout: 120_000 }, () => {
+	beforeEach(() => {
+		config = { ...config, static: { ...config.static, biome: { ...config.static.biome, enabled: false } } };
+	});
+
+	it("is shared as skipped when that run wrote its slot", async () => {
+		const { stored } = await round(async () => {});
+
+		expect(biome(stored).result).toMatchObject({ status: "skipped" });
+	});
+
+	it("is withheld once another run replaced its slot", async () => {
+		const { stored } = await round(async (root, revision, run) => {
+			await root.commit(
+				(tx) =>
+					replaceCheckFindings(tx, root.id, "static.biome", revision, [], { request: run.request, task: 9_999 }),
+				context,
+			);
+			return run;
+		});
+
+		expect(biome(stored).result).toMatchObject({ status: "failed", reason: "withheld" });
+	});
+});
+
 // A caller hands in the genuine run with a record of its own making: the store's record, not the caller's, describes it.
 describe("a static check's record, handed in beside the run that stored another", { timeout: 120_000 }, () => {
 	beforeEach(() => {

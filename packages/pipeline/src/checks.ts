@@ -881,10 +881,15 @@ export async function runChecks(harness: Harness, input: RunChecksInput, context
 			if (existing !== stale && !restart && reusable && (await attachable(tx, existing, ["aborted"]))) {
 				// A finished run whose sightings another run has since replaced is not reused, so a repeat review runs
 				// the check again rather than read as not reviewed each time. The verdict proves the stamp again as it decides.
+				// A run still going is attached to whatever its slots hold: a second one beside it would write the same slots.
+				// A failed check holds no findings to lose, and a rerun of it is the caller's to ask for.
 				const own = { ...identity, task: existing as number };
 				const { proof, state } = await StaticProof.inCommit(tx, root.id, own);
-				const records = Object.values(runs.runs[identityKey(own)] ?? {});
-				if (proof.replaced(state, revision, records, request).length === 0)
+				const records = Object.values(runs.runs[identityKey(own)] ?? {}).filter(
+					({ status }) => status !== "failed",
+				);
+				const live = (await tx.task(existing as TaskId))?.state.status !== "terminal";
+				if (live || proof.replaced(state, revision, records, request).length === 0)
 					return existing as TaskId<CheckRunRecord[]>;
 			}
 			const created = await tx.createTask(ChecksTask, rerun === undefined ? task : { ...task, rerun }, {

@@ -3918,7 +3918,11 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 				? sighted({ check: check.name, ...(check.version === undefined ? {} : { version: check.version }) })
 				: [];
 			// An empty result needs the proof too: a stale run that found nothing replaces the sightings and stamps its own key.
-			const reason = covered && counted ? (stored === undefined ? "withheld" : unshared(check.name)) : undefined;
+			// So does a skip, which can raise findings: the verdict reads one another run replaced as failed. A skip shares no
+			// sighting, so a request that keyed too little withholds nothing of it.
+			const proven = stored === undefined ? "withheld" : unshared(check.name);
+			const skipReplaced = check.status === "skipped" && run !== undefined && proven === "withheld";
+			const reason = covered && (counted || skipReplaced) ? proven : undefined;
 			if (reason !== undefined) {
 				const withheld: CheckRunRecord = { name: check.name, status: "failed", reason, error: "" };
 				return [{ name: check.name, record: records.check(request, withheld, []) }];

@@ -264,11 +264,11 @@ export type AdjudicationTaskInput = {
 	// Whether Melian could identify that install, so a task on one it could not stands for no task on one it can.
 	identified?: boolean;
 	// The review's own check run, whose stamp a static check's sightings must carry to count, or `null` when the caller
-	// handed in check records with no run. Absent from a task created before version 9, which the code check refuses.
+	// handed in check records with no run. Absent from a task created before version 9, which decides nothing.
 	run?: { identity: RunIdentity; request: string } | null;
 };
 
-/** The reason a verdict gives a static check whose findings on record another run wrote after this review's run. */
+// The reason a verdict gives a static check, or the guardrails, whose findings another run wrote after this review's run.
 export const replacedReason =
 	"another run replaced this check's findings after this review's run wrote them, so a repeat review runs it again";
 
@@ -320,7 +320,13 @@ export const AdjudicationTask = defineTask<
 				}, context);
 			};
 			// Builds share a store, so one can resume a task another created. Its verdict would sit under the other's code.
-			if (task.input.code !== codeVersion("adjudication") || task.input.packages !== melianInstall().digest) {
+			// An input that does not say whether it had a run is an earlier build's whatever code it names.
+			const { run } = task.input;
+			if (
+				run === undefined ||
+				task.input.code !== codeVersion("adjudication") ||
+				task.input.packages !== melianInstall().digest
+			) {
 				await fail(
 					"another build's adjudication code, or another install's packages, created this task, so this build decides nothing; run melian review again to decide it here",
 				);
@@ -337,9 +343,8 @@ export const AdjudicationTask = defineTask<
 			// A static check counts only when the stamp on its sightings is this review's own run, by the maintainer's ruling
 			// of 2026-11-18 on issue #562, and so do the guardrails; one another run has since written reads as not run. Records handed in with no run
 			// are the caller's word. The deciding commit proves it again, since a run can write after this read.
-			const { run } = task.input;
 			const replacedIn = (proof: StaticProof, state: FindingsState | undefined) =>
-				run === null ? [] : proof.replaced(state, revision, checks, run?.request ?? "");
+				run === null ? [] : proof.replaced(state, revision, checks, run.request);
 			const proof = await StaticProof.read(runtime, root, context, run?.identity);
 			const replaced = replacedIn(proof, await runtime.snapshot(FindingsDocument, root, context));
 			let decide: (replaced: readonly string[]) => Verdict;
@@ -373,7 +378,7 @@ export const AdjudicationTask = defineTask<
 						findings: findings.filter((finding) => !gone.includes(finding.properties.source.check)),
 						manifest,
 						checks: checks.map((check) =>
-							gone.includes(check.name)
+							gone.includes(check.name) && check.status !== "failed"
 								? { name: check.name, status: "failed" as const, reason: replacedReason }
 								: check,
 						),

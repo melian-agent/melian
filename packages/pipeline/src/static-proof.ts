@@ -52,10 +52,8 @@ export class StaticProof {
 		);
 	}
 
-	/**
-	 * What a commit's own view of `root` proves about the run `run`, or about no run when it is absent, and the findings
-	 * state that view holds, so a proof and the sightings it judges come from one read, inside the commit that decides.
-	 */
+	// What a commit's own view of `root` proves about the run `run`, or about no run when it is absent, and the findings
+	// state that view holds, so a proof and the sightings it judges come from one read, inside the commit that decides.
 	static async inCommit(
 		tx: Tx,
 		root: ConversationId,
@@ -73,24 +71,22 @@ export class StaticProof {
 		return { proof, state: copy(await tx.doc(FindingsDocument, root)) as FindingsState };
 	}
 
-	/** Whether `check`'s findings count, in a verdict or a shared record, only when the store proves which run wrote them. */
+	// Whether `check`'s findings count, in a verdict or a shared record, only when the store proves which run wrote them.
 	static covers(check: string): boolean {
 		return check === "guardrails" || check.startsWith("static.");
 	}
 
-	/**
-	 * The covered checks among `checks` that count as run, `ran` or `provisional`, whose sightings at `revision` this proof
-	 * does not show the run under `request` wrote. Another run has replaced them since, or the run never stamped them.
-	 */
+	// The covered checks among `checks` whose sightings at `revision` this proof does not show the run under `request`
+	// wrote. Another run has replaced them since, or the run never stamped them. A record's status decides nothing here:
+	// a skipped check can hold findings, and another run can write some under a check this run skipped or failed.
 	replaced(
 		state: FindingsState | undefined,
 		revision: string,
-		checks: readonly { readonly name: string; readonly status: string }[],
+		checks: readonly { readonly name: string }[],
 		request: string,
 	): string[] {
 		return checks
-			.filter(({ name, status }) => StaticProof.covers(name) && (status === "ran" || status === "provisional"))
-			.filter(({ name }) => !this.proves(state, revision, name, request))
+			.filter(({ name }) => StaticProof.covers(name) && !this.proves(state, revision, name, request))
 			.map(({ name }) => name);
 	}
 

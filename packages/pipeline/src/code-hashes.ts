@@ -138,7 +138,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/decisions/src/recorded.ts": "825e8ee8644d8a7a2f5850ad335db0d181cb0dea136e417870753380f4b2446a",
 
-	"packages/pipeline/src/adjudication.ts": "6aa38c111e49b282141af1f38f8bc3e8645a83534c30cb4dc5c83187725d84c6",
+	"packages/pipeline/src/adjudication.ts": "761cc6252f825aff6286e4e414ed408a262396922694610cc97fd379bc3cc967",
 
 	"packages/pipeline/src/built-by.ts": "b95b74ad7b9ad4cd63628b825856e6e96956b36bf812a311119b9f7a448e4d7e",
 
@@ -152,7 +152,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/check-request.ts": "84f83b4cd46117352264b10e14cdf30cc020036977294d547a9743955c98b259",
 
-	"packages/pipeline/src/checks.ts": "91f4574d40a31b03ca457c8a088b16331de94209619a64e1831aafbdb13fb1c2",
+	"packages/pipeline/src/checks.ts": "dc0608c5554de2c0d72a7284780d7c7097db2e33edc6978b69abe62116d0afc3",
 
 	"packages/pipeline/src/code-version.ts": "33d7bb4753e279e20fdcad6423862597632b389fe1b7b33a6f38615a202f1cff",
 
@@ -258,7 +258,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/review-records.ts": "1342164a1ac0ef2752523675154168e0b805ffbc5cf49ce307ae8ed5856c8ed7",
 
-	"packages/pipeline/src/review.ts": "8e09632497bf8aeea271c24f6d45079ace9b6e4db6627b0100bf37e32818897e",
+	"packages/pipeline/src/review.ts": "2106d837f1331d643426f81b35820d5eeaa070fe331c92df6113cac1ac37d3f4",
 
 	"packages/pipeline/src/rounds.ts": "1e301ae88ee1b6305aaffc4baf10d408a9e4bdb274222f5d1fed01abe73792ab",
 
@@ -266,7 +266,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/spans.ts": "cea8de44b60c2dbb45768ffe2db937a250605b33014d8b003a70c614aeac6f95",
 
-	"packages/pipeline/src/static-proof.ts": "47f00721da1ad54a2552371b20d9f52aab42d310f98667a8a20675ee1e6c8a47",
+	"packages/pipeline/src/static-proof.ts": "b11736926ea35ab59ebb4917688f18c3bc97909e247d0b084c60e3efb340bdc6",
 
 	"packages/pipeline/src/static.ts": "7ed2b5c656e5932ad7308b5e42e0ef732b7ce3a8abc2cb9ad59942fc20de8864",
 

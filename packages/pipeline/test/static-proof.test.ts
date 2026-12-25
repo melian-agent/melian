@@ -148,7 +148,7 @@ describe("the proof the checks document's requests give", () => {
 		});
 	});
 
-	it("names each covered check that counts as run and that another run wrote", async () => {
+	it("names each covered check the run did not write, and no check of another kind", async () => {
 		const made = await root();
 		const revision = "a".repeat(40);
 		await made.commit(async (tx) => {
@@ -164,14 +164,7 @@ describe("the proof the checks document's requests give", () => {
 			proof.replaced(
 				state,
 				revision,
-				[
-					{ name: "static.biome", status: "ran" },
-					{ name: "guardrails", status: "ran" },
-					{ name: "static.tsc", status: "provisional" },
-					{ name: "static.enola", status: "skipped" },
-					{ name: "static.mutation", status: "failed" },
-					{ name: "lens.correctness", status: "ran" },
-				],
+				[{ name: "static.biome" }, { name: "guardrails" }, { name: "static.tsc" }, { name: "lens.correctness" }],
 				asked.key,
 			),
 		).toEqual(["guardrails", "static.tsc"]);
