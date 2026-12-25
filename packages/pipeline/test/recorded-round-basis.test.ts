@@ -22,6 +22,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { configsFor } from "../src/configurations.ts";
 import { CoverageAnswer, type ReadFinding, type ReadRow, type SightingName } from "../src/coverage-reader.ts";
 import { TreePairs } from "../src/file-coverage.ts";
+import { mergeSightings } from "../src/findings.ts";
 import { type RecordedRead, RecordedRound, type StoredState } from "../src/recorded-round.ts";
 import { ReviewRecords } from "../src/review-records.ts";
 import { verifierVersion } from "../src/verification-instructions.ts";
@@ -59,9 +60,13 @@ const tier = () =>
 	});
 
 const sighting = (
-	severity: "P1" | "P3" = "P1",
+	severity: "P0" | "P1" | "P3" = "P1",
 	rule = "wrong-result",
-	{ level = "careful", startLine = 1 }: { level?: string; startLine?: number } = {},
+	{
+		level = "careful",
+		startLine = 1,
+		lens = "correctness",
+	}: { level?: string; startLine?: number; lens?: string } = {},
 ): StoredFinding =>
 	Finding.create({
 		rule,
@@ -72,7 +77,7 @@ const sighting = (
 		occurrence: 0,
 		severity,
 		cause: "introduced",
-		source: { check: "lens.correctness", version: `0123456789ab@${level}` },
+		source: { check: `lens.${lens}`, version: `0123456789ab@${level}` },
 		failureScenario: "It returns the wrong result.",
 		explanation: { what: "Wrong", whyHere: "Here", whatToDo: "Fix it" },
 	}).toJSON();
@@ -95,7 +100,13 @@ async function earlier(
 ) {
 	const cited = (await pairs).entries("src/a.ts");
 	const run = records().lens(
-		{ name: "correctness", version: "0123456789ab", level, request: request.padEnd(64, "0"), probe: false },
+		{
+			name: found.properties.source.check.slice("lens.".length),
+			version: "0123456789ab",
+			level,
+			request: request.padEnd(64, "0"),
+			probe: false,
+		},
 		{ status: "done", model: "fake/heavy" },
 		[{ finding: found, cited: [cited] }],
 		decided
@@ -251,9 +262,9 @@ function stateOf(
 function read(
 	written: readonly SharedRecord[],
 	state: StoredState | undefined,
-	fields: { policy?: RepositorySource; envelopes?: readonly SharedRecord[]; round?: string } = {},
+	fields: { policy?: RepositorySource; envelopes?: readonly SharedRecord[]; checkout?: false } = {},
 ): Promise<RecordedRead> {
-	const round = fields.round ?? roundOf(written);
+	const round = roundOf(written);
 	return RecordedRound.of(
 		(fields.envelopes ?? written).map((record) => record.toJSON()),
 		round,
@@ -261,7 +272,7 @@ function read(
 	).read({
 		revision: changeset.revision,
 		config: defaultConfig,
-		repoRoot: repo,
+		...(fields.checkout === false ? {} : { repoRoot: repo }),
 		policy: fields.policy ?? worktree,
 		// The checkout's tier names no lens, so a round read under it would differ from its account.
 		tier: TierAccount.of({ ...defaultConfig, tiers: { relay: [] } }, "relay", { loaded: [], selected: [] }),
@@ -983,46 +994,65 @@ describe("a finding one lens sighted more than once", () => {
 		open: [],
 	});
 
-	// The P1's run and a P3's, with the P1's record ID the lower or the higher of the two, as `first` says.
-	async function pair(first: boolean, serious: Outcome, mild: Outcome) {
-		const one = await earlier(sighting("P1"), serious);
+	type Severity = "P0" | "P1" | "P3";
+	// Two runs that sighted the finding, with the first one's record ID the lower or the higher of the two.
+	async function pair(
+		first: boolean,
+		one: readonly [Severity, Outcome],
+		other: readonly [Severity, Outcome],
+		lens = "correctness",
+	) {
+		const seen = (each: Severity) => sighting(each, "wrong-result", { lens });
+		const left = await earlier(seen(one[0]), one[1]);
 		for (let request = 0; ; request++) {
-			const other = await earlier(sighting("P3"), mild, { request: request.toString(16).padStart(8, "b") });
-			if (one.run.id < other.run.id === first) return { one, other };
+			const right = await earlier(seen(other[0]), other[1], { request: request.toString(16).padStart(8, "b") });
+			if (left.run.id < right.run.id === first) return { one: left, other: right };
 		}
 	}
 
+	// A refuted sighting never stands while another does, and of two that decide alike the more severe stands.
 	const cases = [
-		["confirmed", "confirmed", true],
-		["confirmed", "refuted", true],
-		["refuted", "confirmed", false],
-		["refuted", "refuted", false],
+		[["P1", "confirmed"], ["P3", "confirmed"], "correctness", "block", "P1"],
+		[["P1", "confirmed"], ["P3", "refuted"], "correctness", "block", "P1"],
+		[["P1", "refuted"], ["P3", "confirmed"], "correctness", "advisory", "P3"],
+		[["P0", "refuted"], ["P1", "confirmed"], "correctness", "block", "P1"],
+		[["P1", "refuted"], ["P3", "refuted"], "correctness", "refuted", "P1"],
+		[["P0", "confirmed"], ["P1", "confirmed"], "correctness", "block", "P0"],
+		// A trust lens's refuted P1 still owes a person's read, which its confirmed P3 does not ask for.
+		[["P1", "refuted"], ["P3", "confirmed"], "trust-boundary", "acknowledge", "P1"],
 	] as const;
 	it.each(cases.flatMap((each) => [true, false].map((first) => [...each, first] as const)))(
-		"with a P1 %s beside a P3 %s reads blocking %s, the P1's record first: %s",
-		async (serious, mild, blocking, first) => {
-			const { one, other } = await pair(first, serious, mild);
+		"with %s beside %s from lens.%s reads %s at %s, the first's record lower: %s",
+		async (left, right, lens, resolution, severity, first) => {
+			const { one, other } = await pair(first, left, right, lens);
 			const of = (outcome: Outcome) => [
-				...(serious === outcome ? [one.judged!.id] : []),
-				...(mild === outcome ? [other.judged!.id] : []),
+				...(left[1] === outcome ? [one.judged!.id] : []),
+				...(right[1] === outcome ? [other.judged!.id] : []),
 			];
-			const answered = standing(
-				[nameOf(one.run, sighting("P1")), nameOf(other.run, sighting("P3"))],
-				of("confirmed"),
-				// The reader lists a refutation only when nothing confirms the finding.
-				of("confirmed").length > 0 ? [] : of("refuted"),
-			);
-			const written = await skipping(basisOf(), { resolves: [sighting()] });
+			const seen = (each: Severity) => sighting(each, "wrong-result", { lens });
+			const answered: ReadFinding = {
+				...standing(
+					[nameOf(one.run, seen(left[0])), nameOf(other.run, seen(right[0]))],
+					of("confirmed"),
+					// The reader lists a refutation only when nothing confirms the finding.
+					of("confirmed").length > 0 ? [] : of("refuted"),
+				),
+				id: seen("P1").properties.id,
+			};
+			const written = await skipping(basisOf(), { resolves: [seen("P1")] });
 			const held = [one.run, one.judged!, other.run, other.judged!];
 
 			const { verdict } = await read(written, stateOf(held, { findings: [answered] }).state);
 
-			expect([verdict.blocking, reasonOf(verdict)]).toEqual([blocking, undefined]);
+			const listed = Object.entries({ ...verdict.findings, refuted: verdict.refuted ?? [] }).flatMap(
+				([each, findings]) => findings.map(({ properties }) => [each, properties.severity]),
+			);
+			expect([reasonOf(verdict), listed]).toEqual([undefined, [[resolution, severity]]]);
 		},
 	);
 
 	it("counts a sighting the answer names no judgement of as unjudged where a dismissal may have closed it", async () => {
-		const { one, other } = await pair(true, "refuted", "confirmed");
+		const { one, other } = await pair(true, ["P1", "refuted"], ["P3", "confirmed"]);
 		const made = await dismissal(sighting("P1", "wrong-result", { startLine: 9 }));
 		const names = [nameOf(one.run, sighting("P1")), nameOf(other.run, sighting("P3"))];
 		const written = await skipping(basisOf(), { resolves: [sighting()] });
@@ -1087,6 +1117,77 @@ describe("a finding one lens sighted more than once", () => {
 
 		expect(reasonOf(verdict)).toBeUndefined();
 		expect(blocked(verdict)).toEqual([sighting().properties.id]);
+	});
+
+	// The round's own run sights two findings, and one of them under two sources, each judged on its own.
+	it("keeps each of the round's own claims with the finding and source it judged", async () => {
+		const refuted = sighting();
+		const confirmed = sighting("P1", "other-result");
+		const planned = sighting("P1", "other-result", { level: "careful@planner" });
+		const cited = (await pairs).entries("src/a.ts");
+		const run = records().lens(
+			{ name: "correctness", version: "0123456789ab", level: "careful", request: "c".repeat(64), probe: true },
+			{ status: "done", model: "fake/heavy" },
+			[refuted, planned, confirmed].map((finding) => ({ finding, cited: [cited] })),
+			{
+				name: "lens.correctness",
+				status: "ran",
+				version: "0123456789ab",
+				level: "careful",
+				lineage: { model: "fake/heavy", by: "melian.yaml", outside: false },
+			},
+		);
+		const claim = (found: StoredFinding, verdict: Outcome) => ({
+			id: found.properties.id,
+			source: found.properties.source,
+			verification: {
+				verdict,
+				reason: verdict,
+				executor: "llm" as const,
+				model: "fake/heavy",
+				version: verifierVersion,
+			},
+			cited: [cited],
+		});
+		const judged = records().verification("e".repeat(64), {
+			shown: [run],
+			claims: [claim(refuted, "refuted"), claim(planned, "refuted"), claim(confirmed, "confirmed")],
+			dismissals: [],
+			outcomes: [],
+			check: { name: "verifier", status: "ran", version: verifierVersion },
+		});
+		const written = await ranRound(
+			[run, judged],
+			[source("careful"), source("careful@planner")],
+			// The fingerprint covers each finding as its reports merge.
+			mergeSightings(
+				[refuted, planned, confirmed],
+				[],
+				[refuted, planned].map(({ properties }) => properties.source),
+				new Map(),
+				[],
+			).map((each) => each.toJSON()),
+		);
+
+		const { verdict } = await read(written, stateOf([]).state);
+
+		expect([reasonOf(verdict), blocked(verdict)]).toEqual([undefined, [confirmed.properties.id]]);
+		expect(verdict.findings.block[0]!.properties.verification?.verdict).toBe("confirmed");
+	});
+
+	it("reads a round with two sightings of one finding not reviewed when it has no checkout to decide under", async () => {
+		const { one, other } = await pair(true, ["P1", "confirmed"], ["P3", "confirmed"]);
+		const names = [nameOf(one.run, sighting("P1")), nameOf(other.run, sighting("P3"))];
+		const written = await skipping(basisOf(), { resolves: [sighting()] });
+		const answered = standing(names, [one.judged!.id, other.judged!.id]);
+		const { state } = stateOf([one.run, one.judged!, other.run, other.judged!], { findings: [answered] });
+
+		const { verdict } = await read(written, state, { checkout: false });
+
+		expect([verdict.status, reasonOf(verdict)]).toEqual([
+			"not-reviewed",
+			`round ${roundOf(written)} is read with no resolution policy to decide under`,
+		]);
 	});
 });
 

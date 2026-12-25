@@ -6,7 +6,9 @@ For [issue #877](https://github.com/melian-agent/melian/issues/877), [pull reque
 
 One lens can report a finding twice, in two rounds. `mergeSightings` holds one report and one claim for each producer, and the reader let the one with the higher record ID stand. So a milder report, or a refuted one, could hide a confirmed P1, and which did depended on a hash. The review of record and both Melian rounds found it. The reader now pairs each report with the claim whose `from` names it. Where one producer reported a finding more than once, the report that resolves most strictly under the round's policy stands. The answer leaves a finding's refutations out while another claim confirms it, so the reader takes a refutation it does not list only where no dismissal could have closed that report.
 
-The test runs four pairs of judgements, each with the P1's record ID the lower and then the higher. Before the fix, three of the eight failed. A second test showed that the round's own confirmed or refuted P3 could hide an earlier P1 the same way.
+The test runs each pair of judgements twice, with the first report's record ID the lower and then the higher. Before the fix, three of the first eight cases failed. A second test showed that the round's own confirmed or refuted P3 could hide an earlier P1 the same way.
+
+The mutation proof then found a fault in the fix itself. A finding's own resolution does not read a refutation: adjudication leaves a refuted finding out afterwards. So a refuted P0 outranked a confirmed P1 and hid it. A refuted report now asks for nothing, unless a trust lens's floor still wants a person's read, and the test runs both cases in both orders.
 
 ## What the round's own account selects
 

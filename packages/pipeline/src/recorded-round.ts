@@ -32,7 +32,6 @@ import {
 	StandardsError,
 	type StoredFinding,
 	scrutinyLevels,
-	stricter,
 	type TierAccount,
 	type Verdict,
 	type VerificationPayload,
@@ -46,6 +45,7 @@ import {
 	type Producer,
 	type SharedDismissal,
 	selected,
+	severityRank,
 	sharedDismissalHolds,
 	type VerificationClaim,
 } from "./findings.ts";
@@ -561,32 +561,35 @@ const sameSource = (one: FindingSource, other: FindingSource) =>
 	one.check === other.check && one.version === other.version;
 
 // One sighting of each finding from each producer, which is all `mergeSightings` holds. Where a producer sighted a
-// finding more than once, the one whose own judgement decides most strictly under `policy` stands, and of two that
-// decide alike the more severe, so no order of the records decides which.
+// finding more than once, the one whose own judgement asks for most under `policy` stands, so no order of the records
+// decides which. Of two that ask alike, one no verifier refuted stands first, and then the more severe.
 async function strictest(
 	judged: readonly Judged[],
 	repoRoot: string | undefined,
 	policy: RepositorySource | undefined,
 ): Promise<Judged[]> {
+	// A round read with no checkout or policy is refused later, whatever stands here.
+	if (repoRoot === undefined || policy === undefined) return [...judged];
 	const groups = Map.groupBy(judged, ({ sighting }) => `${sighting.properties.id} ${producerOf(sighting)}`);
-	// A round read with no policy is refused later, whatever stands here.
-	if (groups.size === judged.length || repoRoot === undefined || policy === undefined) return [...judged];
 	const as = ({ sighting, claim }: Judged) => {
 		const finding = Finding.from({ ...sighting, properties: { ...sighting.properties, status: "new" } });
 		return claim === undefined ? finding : finding.verifiedAs(claim.verification);
 	};
 	const policies = await configsFor(repoRoot, policy, judged.map(as));
-	const decides = (each: Judged) => {
-		const { path } = each.sighting.properties;
-		return resolutionOrder.indexOf(as(each).decision(policies(path, each.sighting.ruleId)).resolution);
+	const rank = (each: Judged) => {
+		const finding = as(each);
+		const { resolution, decidedBy } = finding.decision(policies(finding.properties.path, finding.ruleId));
+		// Adjudication leaves a refuted finding out unless a trust floor still asks for a person's read.
+		const held = decidedBy.trustFloor?.some(({ minimum }) => minimum !== "silent") === true;
+		const asks = finding.refuted() && !held ? "silent" : resolution;
+		return [resolutionOrder.indexOf(asks), finding.refuted() ? 1 : 0, severityRank[finding.properties.severity]];
 	};
-	const severity = (each: Judged) => as(each).properties.severity;
-	const wins = (each: Judged, kept: Judged) =>
-		decides(each) < decides(kept) ||
-		(decides(each) === decides(kept) &&
-			severity(each) !== severity(kept) &&
-			stricter(severity(each), severity(kept)) === severity(each));
-	return [...groups.values()].map((group) => group.reduce((kept, each) => (wins(each, kept) ? each : kept)));
+	return [...groups.values()].map(
+		(group) =>
+			group
+				.map((each) => ({ each, rank: rank(each) }))
+				.sort((a, b) => a.rank.reduce((order, value, index) => order || value - b.rank[index]!, 0))[0]!.each,
+	);
 }
 
 // Each round's read at its basis, once for every round read from one state: a dismissal is tested past every later
