@@ -2,6 +2,7 @@ import { rmSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
 import {
 	Changeset,
+	canonicalHash,
 	everyRecordCounts,
 	Finding,
 	Lens,
@@ -9,7 +10,7 @@ import {
 	RecordSet,
 	Revision,
 	reviewPayloads,
-	type SharedRecord,
+	SharedRecord,
 	StandardsReading,
 	type StoredFinding,
 	snippetHash,
@@ -116,7 +117,13 @@ async function sighted(sighting: StoredFinding, shown = ["a.ts"]): Promise<Share
 	return [record, records.round([record], undefined, [], [])];
 }
 
-type Dismissed = { readonly record: SharedRecord; readonly state: FindingsState; readonly id: string };
+type Dismissed = {
+	readonly record: SharedRecord;
+	/** The round whose report it answers. */
+	readonly answered: readonly SharedRecord[];
+	readonly state: FindingsState;
+	readonly id: string;
+};
 
 // `sighting` dismissed at the change's head, as the record a host shares and as the lifecycle that host keeps.
 async function dismiss(sighting: StoredFinding, mitigating: readonly string[] = []): Promise<Dismissed> {
@@ -126,22 +133,25 @@ async function dismiss(sighting: StoredFinding, mitigating: readonly string[] = 
 	const trigger = { hash: snippetHash(""), proof: [] };
 	const guards = await pairsOf(changeset, mitigating);
 	const kind = mitigating.length === 0 ? "false-positive" : "mitigated-elsewhere";
-	const record = ReviewRecords.of("pr.1", changeset.revision).made(
+	const answered = await sighted(sighting);
+	const record = SharedRecord.parse(
 		{
-			finding: id,
-			by: "maintainer",
-			reason: `Handled at ${changeset.revision.head}.`,
-			at: "2026-12-12T00:00:00.000Z",
-			severity: "P1",
-			sighting: { revision, finding: sighting },
-			rounds: [],
-			trigger,
-			kind,
-			...(mitigating.length === 0 ? {} : { mitigatedBy: [...mitigating] }),
-			cited: await pairsOf(changeset, Finding.from(sighting).cited()),
-			mitigating: guards,
+			v: 1,
+			changeset: "pr.1",
+			kind: "dismissal",
+			key: id,
+			payload: {
+				v: 3,
+				by: "maintainer",
+				reason: `Handled at ${changeset.revision.head}.`,
+				at: "2026-12-12T00:00:00.000Z",
+				kind,
+				mitigatedBy: mitigating.length === 0 ? null : [...mitigating],
+				revision,
+				sightings: [{ round: answered[1]!.id, record: answered[0]!.id, finding: canonicalHash(sighting) }],
+			},
 		},
-		[],
+		reviewPayloads,
 	);
 	const lifecycle = {
 		status: "dismissed",
@@ -151,11 +161,16 @@ async function dismiss(sighting: StoredFinding, mitigating: readonly string[] = 
 		dismissedTrigger: trigger,
 		dismissedSighting: { revision, sighting },
 	};
-	return { record, id, state: { items: { [id]: { lifecycle, sightings: {} } } } as unknown as FindingsState };
+	return {
+		record,
+		answered,
+		id,
+		state: { items: { [id]: { lifecycle, sightings: {} } } } as unknown as FindingsState,
+	};
 }
 
 // The reader's answer now for the one finding `records` sighted, and the row of `key`.
-async function reader(records: readonly SharedRecord[]) {
+async function reader(records: readonly SharedRecord[], answered: readonly SharedRecord[] = []) {
 	const changeset = await change();
 	const own = {
 		id: "pr.1",
@@ -164,7 +179,8 @@ async function reader(records: readonly SharedRecord[]) {
 		mergeBases: () => changeset.mergeBases(),
 	} as unknown as Changeset;
 	const set = RecordSet.of(records, { counts: everyRecordCounts, payloads: reviewPayloads });
-	return CoverageReader.of(set, "pr.1").read(await PresentChange.read(own, set), {
+	const store = RecordSet.of([...records, ...answered], { counts: everyRecordCounts, payloads: reviewPayloads });
+	return CoverageReader.of(set, "pr.1", store).read(await PresentChange.read(own, set, { store }), {
 		lenses: () => [lens],
 		digest: () => policy(),
 		unchanged: () => [lens],
@@ -183,7 +199,7 @@ async function holds(made: Dismissed, sighting: StoredFinding): Promise<boolean>
 			lifecycle,
 			Finding.from(sighting).regions(),
 		)! && sharedDismissalHolds({ trigger: lifecycle.dismissedTrigger! }, [sighting], hunksOf(revision.files));
-	const answer = await reader([...(await sighted(sighting)), made.record]);
+	const answer = await reader([...(await sighted(sighting)), made.record], made.answered);
 	expect(answer.findings.map(({ dismissed }) => dismissed)).toEqual([host ? [made.record.id] : []]);
 	return host;
 }
@@ -300,13 +316,15 @@ describe("the reader and the host agree on the lines a dismissal cites (issue 85
 		const made = await dismiss(finding());
 		const { base } = (await change()).revision;
 		const lost = Revision.key({ base, head: "f".repeat(40) });
-		const payload = made.record.payload as { sighting: object };
 		const elsewhere = {
 			...made.record.toJSON(),
-			payload: { ...payload, head: "f".repeat(40), sighting: { ...payload.sighting, revision: lost } },
+			payload: { ...(made.record.payload as object), revision: lost },
 		};
+		// The report it names was made at that head too.
+		const [record, round] = await sighted(finding());
 		const answer = await reader([
-			...(await sighted(finding())),
+			record!,
+			round!,
 			...RecordSet.of([elsewhere], { counts: everyRecordCounts, payloads: reviewPayloads }).records(),
 		]);
 		expect(answer.findings[0]).toMatchObject({ standing: true, dismissed: [], candidate: true });
@@ -319,13 +337,14 @@ describe("a dismissal's lift of an injection attempt, whose file changed since (
 	async function lifted(after: Record<number, string>, resighted = false) {
 		commit(repo, { "b.ts": "b\n" });
 		const records = await sighted(met(), ["a.ts", "b.ts"]);
+		let made: Dismissed;
 		if (resighted) {
 			// The dismissal answers the attempt as a later revision showed it, two lines further down.
 			commit(repo, { "a.ts": `new\nnew\n${thirty("a", { 5: "a five" })}` });
-			records.push((await dismiss(finding([], 7, "melian/injection-attempt"))).record);
-		} else records.push((await dismiss(met())).record);
+			made = await dismiss(finding([], 7, "melian/injection-attempt"));
+		} else made = await dismiss(met());
 		commit(repo, { "a.ts": thirty("a", { 5: "a five", ...after }) });
-		const { rows, findings } = await reader(records);
+		const { rows, findings } = await reader([...records, made.record], made.answered);
 		expect(findings[0]!.standing).toBe(resighted && Object.keys(after).length === 0);
 		return rows.find(({ key }) => key === "b.ts")!.reasons;
 	}
@@ -342,8 +361,10 @@ describe("a dismissal's lift of an injection attempt, whose file changed since (
 		commit(repo, { "b.ts": "b\n" });
 		const records = await sighted(met(), ["a.ts", "b.ts"]);
 		commit(repo, { "a.ts": thirty("a", { 5: "a five again" }) });
-		records.push((await dismiss(met())).record);
-		expect((await reader(records)).rows.find(({ key }) => key === "b.ts")!.reasons).toEqual(["injection"]);
+		const made = await dismiss(met());
+		expect(
+			(await reader([...records, made.record], made.answered)).rows.find(({ key }) => key === "b.ts")!.reasons,
+		).toEqual(["injection"]);
 	});
 
 	it("covers an attempt an earlier revision sighted on the same lines, and ends for it at an edit too", async () => {

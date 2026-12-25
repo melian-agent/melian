@@ -1,0 +1,196 @@
+// The maintainer's ruling of 2026-12-26, "889 reread keeps it", on real repositories: a dismissal made while a report stood
+// closes it once an edit elsewhere made it fall, from when the same lens has read the finding's file with every edit in
+// place. The cases are those that compared the rules he chose between.
+import type { SharedRecord } from "@melian-agent/core";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { close, decide, dismiss, finding, open, round, run, thirty, verify } from "./fixtures/naming-dismissals.ts";
+import { commit, gitIn } from "./fixtures/repo.ts";
+
+let repo: string;
+beforeEach(async () => {
+	repo = await open();
+});
+afterEach(close);
+const slow = { timeout: 60_000 };
+type Report = ReturnType<typeof finding>;
+type Run = NonNullable<Parameters<typeof run>[1]>;
+type Applies = (path: string) => readonly string[];
+const edit = (more: Record<number, string>) => commit(repo, { "a.ts": thirty("a", { 5: "a five", ...more }) });
+const elsewhere = () => edit({ 20: "a twenty" });
+const both = () => ["correctness", "contracts"];
+const silent = async (r: Run = {}) => round([await run([], r)]);
+const sighted = async (f: Report, r: Run = {}, verdict: "confirmed" | "refuted" = "confirmed") => {
+	const made = await run([f], r);
+	return round([made, await verify([made], [{ of: f, verdict }])]);
+};
+const mergeMain = (change: () => unknown) => {
+	gitIn(repo, "checkout", "--quiet", "main");
+	change();
+	gitIn(repo, "checkout", "--quiet", "feature");
+	gitIn(repo, "merge", "--quiet", "--no-edit", "main");
+};
+
+type Case = {
+	f?: Report;
+	r?: Run;
+	applies?: Applies;
+	// The lenses after the push, where they differ.
+	applied?: Applies;
+	beside?: () => Promise<SharedRecord[]>;
+	push: () => unknown;
+	later?: () => Promise<SharedRecord[]>;
+	mitigatedBy?: string[];
+};
+// The answer after `push` and what `later` read, `f` having been dismissed where it stood.
+async function after({ f = finding(), r = {}, applies, applied = applies, beside, push, later, mitigatedBy }: Case) {
+	const before = [...(await sighted(f, r)), ...((await beside?.()) ?? [])];
+	const reading = (under: Applies | undefined) => (under === undefined ? {} : { applies: under });
+	const made = (await dismiss(before, f, mitigatedBy === undefined ? {} : { mitigatedBy }, reading(applies)))!;
+	expect((await decide(before, { ...reading(applies), naming: [made] })).status).toBe("success");
+	push();
+	const all = [...before, ...((await later?.()) ?? [])];
+	const { status, owed } = await decide(all, { ...reading(applied), naming: [made] });
+	return { status, owed };
+}
+
+describe("an edit elsewhere in the finding's own file", slow, () => {
+	it("keeps the dismissal once the lens has read the file again and said nothing", async () => {
+		expect(await after({ push: elsewhere, later: silent })).toEqual({ status: "success", owed: [] });
+	});
+
+	it("keeps the file owed until then, and by the lens that reported it", async () => {
+		const beside = () => silent({ lens: "contracts" });
+		const unread = await after({ applies: both, beside, push: elsewhere });
+		expect(unread.status).toBe("not-reviewed");
+		expect(unread.owed).toHaveLength(2);
+	});
+
+	it("is not answered by another lens's read", async () => {
+		const read = () => silent({ lens: "contracts" });
+		const { status, owed } = await after({ applies: both, beside: read, push: elsewhere, later: read });
+		expect(status).toBe("not-reviewed");
+		expect(owed).toHaveLength(1);
+		expect(owed[0]).toContain("a.ts correctness: ");
+	});
+
+	it("holds when the file is back at what the lens read before it reported", async () => {
+		const early = await silent();
+		const first = gitIn(repo, "rev-parse", "HEAD");
+		elsewhere();
+		const push = () => gitIn(repo, "reset", "--quiet", "--hard", first);
+		expect((await after({ beside: async () => early, push })).status).toBe("success");
+	});
+
+	it.each([
+		["a report from a probe", () => ({ r: { probe: true }, later: () => silent({ probe: true }) })],
+		["an injection attempt", () => ({ f: finding({ rule: "melian/injection-attempt" }), later: silent })],
+	] as const)("holds for %s", async (_, given) => {
+		expect((await after({ push: elsewhere, ...given() })).status).toBe("success");
+	});
+
+	it("ends where the cited line, or one beside it, was edited", async () => {
+		expect((await after({ push: () => edit({ 6: "a six" }), later: silent })).status).toBe("not-reviewed");
+		expect((await after({ push: () => edit({ 5: "a five again" }), later: silent })).status).toBe("not-reviewed");
+	});
+
+	it("ends with a change to a file that handles it elsewhere", async () => {
+		const push = () => {
+			elsewhere();
+			commit(repo, { "src/guard.ts": thirty("g", { 3: "g three" }) });
+		};
+		const later = () => silent({ shown: ["a.ts", "b.ts", "src/guard.ts"] });
+		expect((await after({ mitigatedBy: ["src/guard.ts"], push, later })).status).toBe("not-reviewed");
+	});
+});
+
+describe("an edit in another file the report cites", slow, () => {
+	const cites = () => finding({ cites: [["lib/x.ts", 10, 10]] });
+	const guard = () => commit(repo, { "lib/x.ts": thirty("x", { 20: "the guard is gone" }) });
+	// lib/x.ts belongs to contracts alone, and a.ts to the lens that reported.
+	const apart: Applies = (path) => (path === "lib/x.ts" ? ["contracts"] : ["correctness"]);
+	const other = () => silent({ lens: "contracts", shown: ["lib/x.ts"] });
+	const owed = ["a.ts correctness: changedFinding"];
+
+	it("owes the finding's file until its lens has read that one again", async () => {
+		const given = { f: cites(), applies: apart, push: guard };
+		expect(await after({ ...given, later: other })).toEqual({ status: "not-reviewed", owed });
+	});
+
+	it("keeps the dismissal once it has", async () => {
+		const later = async () => [...(await other()), ...(await silent({ shown: ["a.ts"] }))];
+		expect((await after({ f: cites(), applies: apart, push: guard, later })).status).toBe("success");
+	});
+
+	it("owes it too where the lens read the cited file alone", async () => {
+		const later = () => silent({ shown: ["lib/x.ts"] });
+		expect(await after({ f: cites(), push: guard, later })).toEqual({ status: "not-reviewed", owed });
+	});
+
+	it("owes it where a merge of main made the edit, outside the change", async () => {
+		const push = () => mergeMain(guard);
+		expect(await after({ f: cites(), applies: apart, push })).toEqual({ status: "not-reviewed", owed });
+	});
+
+	it("owes it again after a second edit there", async () => {
+		const push = guard;
+		const later = async () => {
+			const read = await silent({ shown: ["a.ts", "b.ts", "lib/x.ts"] });
+			commit(repo, { "lib/x.ts": thirty("x", { 20: "gone again" }) });
+			return [...read, ...(await silent({ shown: ["lib/x.ts"] }))];
+		};
+		expect(await after({ f: cites(), push, later })).toEqual({ status: "not-reviewed", owed });
+	});
+
+	it("ends where the cited file is gone", async () => {
+		const later = () => silent({ shown: ["a.ts", "b.ts", "lib/x.ts"] });
+		const push = () => commit(repo, {}, ["lib/x.ts"]);
+		expect((await after({ f: cites(), push, later })).status).toBe("not-reviewed");
+	});
+});
+
+describe("the lens reports again", slow, () => {
+	it.each([
+		["at other lines", () => finding({ at: 20, why: "The guard" }), "failure"],
+		["under another ID", () => finding({ rule: "missing-guard", at: 20 }), "failure"],
+		["on the lines the person read, more severely", () => finding({ severity: "P0", why: "No guard" }), "success"],
+		["on the lines the person read, more mildly", () => finding({ severity: "P3", why: "Milder" }), "not-reviewed"],
+	])("%s", async (_, again, status) => {
+		expect((await after({ push: elsewhere, later: () => sighted(again()) })).status).toBe(status);
+	});
+
+	it("at other lines, and is refuted", async () => {
+		const later = () => sighted(finding({ at: 20, why: "Wrong" }), {}, "refuted");
+		expect((await after({ push: elsewhere, later })).status).toBe("not-reviewed");
+	});
+
+	it("at other lines, and nobody has judged it", async () => {
+		const later = async () => round([await run([finding({ at: 20, why: "The guard" })])]);
+		expect((await after({ push: elsewhere, later })).status).toBe("not-reviewed");
+	});
+});
+
+describe("what a person still has to dismiss again", slow, () => {
+	it("a report whose lens has left the policy, though another lens read the file", async () => {
+		const read = () => silent({ lens: "contracts" });
+		const given = { applies: both, applied: () => ["contracts"], beside: read, push: elsewhere, later: read };
+		expect((await after(given)).status).toBe("not-reviewed");
+	});
+
+	it("a report whose file was renamed or deleted", async () => {
+		const push = () => {
+			gitIn(repo, "mv", "a.ts", "c.ts");
+			commit(repo, { "c.ts": thirty("a", { 5: "a five", 20: "a twenty" }) });
+		};
+		expect((await after({ push, later: () => silent({ shown: ["b.ts", "c.ts"] }) })).status).toBe("not-reviewed");
+	});
+
+	it("another lens's report of it, which the dismissal does not name", async () => {
+		const before = [...(await sighted(finding())), ...(await silent({ lens: "contracts" }))];
+		const made = (await dismiss(before, finding(), {}, { applies: both }))!;
+		const joined = [...before, ...(await sighted(finding({ lens: "contracts" }), { lens: "contracts" }))];
+		expect((await decide(joined, { applies: both, naming: [made] })).status).toBe("success");
+		elsewhere();
+		const all = [...joined, ...(await silent()), ...(await silent({ lens: "contracts" }))];
+		expect((await decide(all, { applies: both, naming: [made] })).status).toBe("not-reviewed");
+	});
+});

@@ -6,17 +6,17 @@ A shared dismissal copied the finding it answered, so it could be made only wher
 
 What changed:
 
-- `packages/core/src/record-payloads.ts` checks the new payload. Versions 1 and 2 read as before.
+- `packages/core/src/record-payloads.ts` checks the new payload.
 - `packages/pipeline/src/answered-reports.ts` looks up the reports a dismissal names, and says why it found none.
 - `packages/pipeline/src/coverage-reader.ts` closes a standing report by the lines of a named one, as it did for a copy. It now also closes a report that had fallen before the dismissal, which nothing could close until now.
 - `packages/pipeline/src/recorded-round.ts` asks the coverage reader which dismissals close a report of a round with no basis, and hands it the branch's tip to look reports up in.
 - `melian coverage` and `melian findings --records` print each dismissal that applies to nothing, and why.
 
-One part waits for the maintainer: whether a dismissal goes on closing a report once an edit elsewhere in a cited file makes it fall. It does not yet, so a person dismisses it again. `Judgements.#outlives` is the one place the answer goes.
+The maintainer ruled on 2026-12-26, "889 reread keeps it". An edit elsewhere in a cited file makes a report fall. Its dismissal goes on closing it once the same lens has read the finding's file with every edit in place and did not report it. `CountedRead.silentOn` is that test, and [issue #895](https://github.com/melian-agent/melian/issues/895) uses the same one.
 
 ## The attack on the rule
 
-A fresh agent wrote 81 cases on real git repositories against the first draft, before any code. 19 of 51 broke it, and each fix is in the rule. 49 of the cases now run against the real reader in `dismissal-names-reports.test.ts`, under the names they had. The rest compare answers to the open question, or need the command.
+A fresh agent wrote 81 cases on real git repositories against the first draft, before any code. 19 of 51 broke it, and each fix is in the rule. 49 of the cases now run against the real reader in `dismissal-names-reports.test.ts`, under the names they had. `dismissal-after-an-edit.test.ts` holds those that compared answers to the maintainer's question. The rest need the command.
 
 ## The attack on the built reader
 
@@ -29,6 +29,16 @@ One left a person stuck: an older full round went back to blocking each time a l
 
 ## One rule for every round
 
-The first build had two rules: git's line map for a round that names a basis, and one of its own for a round that does not. The coordinator asked whether one could do. It can. A round with no basis now asks the coverage reader about each report it counts. That took out a stored field, the rounds the writer held, and about 100 changed lines of `recorded-round.ts`. It also closed for good the holes the attacks found in the second rule. Dismissals of versions 1 and 2 go through the code they had, and 70 random mixes of them read the same before and after.
+The first build had two rules: git's line map for a round that names a basis, and one of its own for a round that does not. The coordinator asked whether one could do. It can. A round with no basis now asks the coverage reader about each report it counts. That took out a stored field, the rounds the writer held, and about 100 changed lines of `recorded-round.ts`. It also closed for good the holes the attacks found in the second rule.
 
-The second attack's 82 cases ran again on the one rule, and so did the first attack's, as tests. Four of the second attack's cases expected the older rule, by which another round could end a dismissal, and their opposites are tests now. Two things were left: `relied` does not list a dismissal of a static report, as it never has, and a fallen report waits for the maintainer.
+The second attack's 82 cases ran again on the one rule, and so did the first attack's, as tests. Four of the second attack's cases expected the older rule, by which another round could end a dismissal, and their opposites are tests now. One thing was left: `relied` does not list a dismissal of a static report, as it never has.
+
+## Versions 1 and 2 close nothing
+
+The coordinator asked for two cuts before the proof. Shared dismissals of versions 1 and 2 now close nothing, and the reader says how many must be made again. `melian/state` holds none: 0 of 8,916 files on 2026-12-25. That took out every rule for a copy: its frontier, the rounds since it, what a push ended, and which copy replaced another.
+
+The second cut put one condition in place of four for a report that had fallen before it was dismissed: every file it rests on is exactly as the person saw it. As first written it lost one attack case, R21. A person dismisses a fallen report, a push copies the code to a new file, and the dismissal went on holding. The files a report rests on now include each its debt falls on now, and no case is lost.
+
+The two together changed `packages/pipeline/src` by 114 lines added and 468 removed, before that fix. About 2,400 lines of tests went too. They were tests of the copy's rules, among them random histories that compared a shared copy with a host's own lifecycle.
+
+Until the command lands, `melian dismiss --records dir:<path>` still writes version 2, so every reader but the machine that made it goes on blocking.

@@ -206,8 +206,6 @@ function merged(sightings: readonly CountedSighting[]): Finding[] {
 		sightings.map(({ sighting }) => sighting),
 		sightings.flatMap(({ claim }) => claim ?? []),
 		sightings.map(({ sighting }) => sighting.properties.source),
-		new Map(),
-		[],
 	);
 }
 

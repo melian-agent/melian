@@ -6,6 +6,7 @@ import { join } from "node:path";
 import * as core from "@melian-agent/core";
 import {
 	Changeset,
+	canonicalHash,
 	canonicalJson,
 	DirectoryRecordStore,
 	dismissalPayloadSchema,
@@ -27,7 +28,7 @@ import {
 	type StoredFinding,
 	snippetHash,
 } from "@melian-agent/core";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import {
 	CoverageAnswer,
 	CoverageReader,
@@ -84,6 +85,8 @@ const pairs = (world: World, paths: readonly string[]) =>
 
 // The world each record's finding was cited in, by revision and regions, as `PresentChange.read` finds it in the clone.
 const citedIn = new Map<string, World>();
+// The change each revision was last built with, as its git would hold it.
+const worldAt = new Map<string, World>();
 const cite = (at: Sides, world: World, stored: StoredFinding) =>
 	citedIn.set(canonicalJson([Revision.key(at), Finding.from(stored).regions()]), world);
 const triggerOf = ({ properties: { trigger } }: StoredFinding) => trigger?.hash ?? snippetHash(trigger?.snippet ?? "");
@@ -218,6 +221,7 @@ function run(fields: Run): SharedRecord {
 	const shown = fields.shown ?? ["a.ts"];
 	const ended = fields.budgetEnded ? { budget: "tools" as const, limit: 9, tokens: 1, tools: 9 } : undefined;
 	const lens = byName(name);
+	worldAt.set(Revision.key(fields.sides ?? R1), fields.world);
 	for (const each of fields.sightings ?? []) cite(fields.sides ?? R1, fields.world, each);
 	const ends = (side: "outcome" | "check") =>
 		ended === undefined || fields.budgetEnded === (side === "outcome" ? "check" : "outcome")
@@ -386,44 +390,83 @@ function written(
 	});
 }
 
+// Each dismissal the test made, with the change it was made on and the files said to mitigate it, and the rounds whose
+// reports they answer. Those rounds are in the store a reader looks reports up in, and not among the records it answers for.
+const dismissals = new Map<string, { readonly world: World; readonly mitigating: readonly string[] }>();
+const answered: SharedRecord[] = [];
+// The run and round of each report a dismissal answered, so two dismissals of one report name the same.
+const reports = new Map<string, readonly [SharedRecord, SharedRecord]>();
+beforeEach(() => {
+	dismissals.clear();
+	reports.clear();
+	answered.length = 0;
+});
+const storeOf = (records: readonly (SharedRecord | RecordEnvelope)[]) =>
+	RecordSet.of([...records, ...answered], { counts: everyRecordCounts, payloads: reviewPayloads });
+
+// A dismissal of `sighting` as a run at `sides` reported it.
 function dismissal(
 	sighting: StoredFinding,
 	world: World,
 	options: {
 		mitigating?: readonly string[];
-		listing?: readonly RecordEnvelope[];
 		reason?: string;
-		legacy?: boolean;
 		sides?: Sides;
-		proof?: { file: string; hash: string }[];
+		supersedes?: readonly SharedRecord[];
 	} = {},
 ): SharedRecord {
 	const sides = options.sides ?? R1;
-	cite(sides, world, sighting);
-	return ReviewRecords.of(changeset, sides).made(
+	const { check, version: source } = sighting.properties.source;
+	const [version, level] = source!.split("@") as [string, "careful"];
+	const text = canonicalJson([Revision.key(sides), sighting]);
+	const [reporting, reported] =
+		reports.get(text) ??
+		(reviewed(run({ lens: check.slice("lens.".length), version, level, sides, world, sightings: [sighting] })) as [
+			SharedRecord,
+			SharedRecord,
+		]);
+	if (!reports.has(text)) answered.push(reporting, reported);
+	reports.set(text, [reporting, reported]);
+	const mitigating = options.mitigating ?? [];
+	const record = SharedRecord.parse(
+		{
+			v: 1,
+			changeset,
+			kind: "dismissal",
+			key: sighting.properties.id,
+			...(options.supersedes === undefined ? {} : { supersedes: options.supersedes.map(({ id }) => id).sort() }),
+			payload: {
+				v: 3,
+				by: "maintainer",
+				reason: options.reason ?? "Handled.",
+				at: "2026-12-12T00:00:00.000Z",
+				kind: options.mitigating === undefined ? "false-positive" : "mitigated-elsewhere",
+				mitigatedBy: options.mitigating === undefined ? null : [...mitigating],
+				revision: Revision.key(sides),
+				sightings: [{ round: reported.id, record: reporting.id, finding: canonicalHash(sighting) }],
+			},
+		},
+		reviewPayloads,
+	);
+	dismissals.set(record.id, { world, mitigating });
+	return record;
+}
+
+// A dismissal as an earlier Melian shared one, a copy of what it dismissed.
+const copiedDismissal = (sighting: StoredFinding) =>
+	ReviewRecords.of(changeset, R1).made(
 		{
 			finding: sighting.properties.id,
 			by: "maintainer",
-			reason: options.reason ?? "Handled.",
+			reason: "Handled.",
 			at: "2026-12-12T00:00:00.000Z",
 			severity: "P1",
-			sighting: { revision: Revision.key(sides), finding: sighting },
+			sighting: { revision: Revision.key(R1), finding: sighting },
 			rounds: [],
-			trigger: { hash: triggerOf(sighting), proof: options.proof ?? [] },
-			...(options.legacy
-				? {}
-				: {
-						kind: options.mitigating === undefined ? "false-positive" : "mitigated-elsewhere",
-						...(options.mitigating === undefined ? {} : { mitigatedBy: [...options.mitigating] }),
-						cited: Finding.from(sighting)
-							.cited()
-							.map((path) => entries(world, path)),
-						mitigating: (options.mitigating ?? []).map((path) => entries(world, path)),
-					}),
+			trigger: { hash: triggerOf(sighting), proof: [] },
 		},
-		options.listing ?? [],
+		[],
 	);
-}
 
 // A verification as a review writes it after its verifier was shown `shown`, the round's own lens records: one claim for
 // each sighting given, under the present verifier version, with `probed` naming the shown probing records.
@@ -490,14 +533,27 @@ const present = (now: Now) => {
 					: (now.lines?.[path] ?? rewritten),
 			);
 		},
+		at: (at, path) => {
+			const then = worldAt.get(at);
+			return then === undefined ? undefined : entries(then, path);
+		},
+		wasAt: (_, __, path) => path,
+		mitigated: new Set(
+			[...dismissals].flatMap(([id, { world, mitigating }]) =>
+				mitigating.every((path) => canonicalJson(entries(world, path)) === canonicalJson(entries(now.world, path)))
+					? [id]
+					: [],
+			),
+		),
 	});
 };
 
 const read = (records: readonly (SharedRecord | RecordEnvelope)[], now: Now, names?: string[], digests = {}) =>
-	CoverageReader.of(RecordSet.of(records, { counts: everyRecordCounts, payloads: reviewPayloads }), changeset).read(
-		present(now),
-		lenses(names, digests),
-	);
+	CoverageReader.of(
+		RecordSet.of(records, { counts: everyRecordCounts, payloads: reviewPayloads }),
+		changeset,
+		storeOf(records),
+	).read(present(now), lenses(names, digests));
 
 // Each row and finding of an answer as one line, findings by the order of the IDs given.
 function summary(answer: CoverageAnswer, ids: Record<string, StoredFinding> = {}): string[] {
@@ -593,7 +649,7 @@ describe("rule 1: a lens record counts when a round of its own revision names it
 	it("counts a version 3 lens record, and a v4 record with no delivery, as no read (6)", () => {
 		const record = run({ world: W1 });
 		const undelivered = older(record, () => ({ delivery: null }));
-		const legacy = dismissal(finding("a.ts"), W1, { legacy: true });
+		const legacy = copiedDismissal(finding("a.ts"));
 		const answer = read([...reviewed(lensV3(record)), ...reviewed(undelivered), legacy], { world: W1 });
 		expect(summary(answer)).toEqual(["a.ts correctness: noRecord"]);
 		expect(answer.legacyDismissals).toBe(1);
@@ -1200,7 +1256,8 @@ describe("the records an answer relied on", () => {
 		const rounds = accounted(R1, lens);
 		const answer = read([lens, ...rounds, applies, elsewhere], { world: W1 });
 		expect(answer.findings[0]!.dismissed).toEqual([applies.id]);
-		expect(answer.relied).toEqual(ids(lens, ...rounds, applies));
+		// The report it names is a record of its own here, as another host's round of the revision would hold it.
+		expect(answer.relied).toEqual(ids(lens, ...rounds, applies, ...answered.slice(0, 2)));
 	});
 
 	it("names no claim on a report whose lens has left the policy, since only a dismissal closes it", () => {
@@ -1593,7 +1650,7 @@ describe("rule 5: judgements of this changeset apply to the standing sightings t
 		const world: World = { ...W1, "b.ts": ["3", "4"] };
 		const hunk = { file: "b.ts", hash: "e".repeat(64) };
 		const affected = finding("a.ts", { cause: "affected", evidence: ["b.ts"], trigger: "x", proof: [hunk] });
-		const dismissed = dismissal(affected, world, { proof: [hunk] });
+		const dismissed = dismissal(affected, world);
 		const records = [...reviewed(run({ world, sightings: [affected] })), dismissed];
 		const state = (hunks: Now["hunks"]) => summary(read(records, { world, hunks }), { F: affected }).at(-1);
 		expect(state([hunk])).toBe("F: dismissed");
@@ -1827,7 +1884,7 @@ describe("rule 5: judgements of this changeset apply to the standing sightings t
 	it("ignores a dismissal superseded by one of equal cited entries, and every other supersedes (5a, 5b)", () => {
 		const F = finding("a.ts");
 		const first = dismissal(F, W1);
-		const again = dismissal(F, W1, { reason: "Handled again.", listing: [first.toJSON()] });
+		const again = dismissal(F, W1, { reason: "Handled again.", supersedes: [first] });
 		expect(again.supersedes).toEqual([first.id]);
 		const answer = read([...reviewed(run({ world: W1, sightings: [F] })), first, again], { world: W1 });
 		expect(answer.findings[0]!.dismissed).toEqual([again.id]);
@@ -2173,7 +2230,7 @@ describe("the answer whole", () => {
 				...lines,
 				"Every file is owed: the change has several merge bases, or one that is not the revision's base.",
 				"2 covered reads came from runs their budget ended.",
-				"3 version 1 dismissals apply nowhere.",
+				"3 dismissals an earlier Melian shared close nothing; make each again.",
 			].join("\n")}\n`,
 		);
 	});
@@ -2296,7 +2353,7 @@ const twoLenses = (now: World): Case => {
 function redismissed(): SharedRecord[] {
 	const first = dismissal(F(), W1);
 	for (let attempt = 0; ; attempt++) {
-		const again = dismissal(F(), W1, { reason: `Handled again ${attempt}.`, listing: [first.toJSON()] });
+		const again = dismissal(F(), W1, { reason: `Handled again ${attempt}.`, supersedes: [first] });
 		if (again.id > first.id) return [...reviewed(run({ world: W1, sightings: [F()] })), first, again];
 	}
 }
@@ -2539,7 +2596,7 @@ const cases: Record<string, () => Case> = {
 				},
 				reviewPayloads,
 			);
-			return [...reviewed(older), dismissal(F(), W1, { legacy: true })];
+			return [...reviewed(older), copiedDismissal(F())];
 		},
 		now: { world: W1 },
 		expected: ["a.ts correctness: noRecord"],
@@ -2748,7 +2805,8 @@ describe("on real git", () => {
 	});
 
 	it("reads now the entries of every path a record of the changeset cites, and of no other", async () => {
-		const paths = ["lib/x.ts", "src/w.ts", "src/guard.ts", "docs/y.ts", "docs/v4.ts", "other/z.ts"];
+		// A dismissal's mitigating file is read at both revisions on its own, so src/guard.ts is not among them.
+		const paths = ["lib/x.ts", "src/w.ts", "docs/y.ts", "docs/v4.ts", "src/guard.ts", "other/z.ts"];
 		const repo = baseAndHead(
 			{ "a.ts": "1\n", ...Object.fromEntries(paths.map((path) => [path, "x\n"])) },
 			{ "a.ts": "2\n" },
@@ -2776,16 +2834,18 @@ describe("on real git", () => {
 			verificationV3(confirmed),
 			refutedV4,
 			dismissal(G, world, { mitigating: ["src/guard.ts"] }),
-			dismissal(G, world, { legacy: true }),
+			copiedDismissal(G),
 			run({ world, changeset: "pr.2", sightings: [finding("other/z.ts")] }),
 		];
 		const now = await PresentChange.read(
 			own,
 			RecordSet.of(records, { counts: everyRecordCounts, payloads: reviewPayloads }),
+			{ store: storeOf(records) },
 		);
 		const tree = await TreePairs.ofPaths(repo, resolved.revision.base, resolved.revision.head, paths);
 		expect(paths.map((path) => now.cited(path))).toEqual([
-			...paths.slice(0, 5).map((path) => tree.entries(path)),
+			...paths.slice(0, 4).map((path) => tree.entries(path)),
+			undefined,
 			undefined,
 		]);
 		// Several merge bases, though the first is the revision's base.
@@ -4000,6 +4060,7 @@ describe("one rule for every sighting: each open sighting is closed on its own",
 			const reader = CoverageReader.of(
 				RecordSet.of(records, { counts: everyRecordCounts, payloads: reviewPayloads }),
 				changeset,
+				storeOf(records),
 			);
 			const now = present({ world, keys: ["a.ts"], moved: { [R1.head]: moved } });
 			const asked: string[] = [];
@@ -4124,7 +4185,7 @@ describe("one rule for every sighting: each open sighting is closed on its own",
 
 	it("settles a sighting both confirmed and refuted as verified, by the confirming claim, in either order", () => {
 		const sighted = run({ world: W1, sightings: [P0()] });
-		const claims = [1, 2, 3, 4].flatMap(() =>
+		const claims = Array.from({ length: 12 }).flatMap(() =>
 			(["confirmed", "refuted"] as const).map((outcome) => [outcome, judged([sighted], P0(), W1, outcome)] as const),
 		);
 		const confirming = claims.filter(([outcome]) => outcome === "confirmed").map(([, record]) => record);
@@ -4138,7 +4199,7 @@ describe("one rule for every sighting: each open sighting is closed on its own",
 		expect([refuted!.state, refuted!.claim!.verification.verdict]).toEqual(["refuted", "refuted"]);
 	});
 
-	it("lets a dismissal supersede one whose report cites the same lines in another order", () => {
+	it("replaces a dismissal only by one that names every report it does", () => {
 		const world: World = { ...W1, "x.ts": ["5", "5"], "y.ts": ["6", "6"] };
 		const [first, second] = [
 			["x.ts", "y.ts"],
@@ -4146,12 +4207,15 @@ describe("one rule for every sighting: each open sighting is closed on its own",
 		].map((evidence) => finding("a.ts", { evidence }));
 		const sighted = run({ world, sightings: [first!, second!] });
 		const older = dismissal(first!, world);
-		const newer = SharedRecord.parse(
-			{ ...dismissal(second!, world, { reason: "Again." }).toJSON(), supersedes: [older.id] },
-			reviewPayloads,
-		);
-		const { settled } = read([...reviewed(sighted), older, newer], { world });
-		expect(settled.map(({ dismissals }) => dismissals.map(({ record }) => record))).toEqual([[newer.id], [newer.id]]);
+		const settled = (...made: SharedRecord[]) =>
+			read([...reviewed(sighted), ...made], { world }).settled.map((each) =>
+				each.dismissals.map(({ record }) => record).sort(),
+			);
+		const other = dismissal(second!, world, { supersedes: [older] });
+		const both = [older.id, other.id].sort();
+		expect(settled(older, other)).toEqual([both, both]);
+		const again = dismissal(first!, world, { reason: "Again.", supersedes: [older] });
+		expect(settled(older, again)).toEqual([[again.id], [again.id]]);
 	});
 
 	it("settles a fallen sighting as open, with no lines, dismissal or claim", () => {

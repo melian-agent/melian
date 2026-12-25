@@ -315,12 +315,9 @@ describe("stuck", slow, () => {
 		const S = await sighted(met);
 		const d = (await dismiss(S, met))!;
 		expect(await status(S, { naming: [d] })).toBe("success");
-		const v2 = await dismiss2(met, S);
 		commit(repo, { "lib/x.ts": thirty("x", { 25: "x twenty-five" }) });
 		const later = await round([await run([], { shown: ["a.ts", "b.ts", "lib/x.ts"] })]);
 		const injected = (out: Awaited<ReturnType<typeof decide>>) => out.owed.filter((row) => row.includes("injection"));
-		expect(injected(await decide([...S, ...later, v2]))).toEqual([]);
-		expect(injected(await decide([...S, ...later], { naming: [d] }))).toEqual([]);
 		expect(injected(await decide([...S, ...later], { naming: [d] }))).toEqual([]);
 	});
 	it("K4b the same, the attempt reported again and that report dismissed at the new head", async () => {
@@ -341,7 +338,6 @@ describe("stuck", slow, () => {
 		commit(repo, { "lib/x.ts": thirty("x", { 25: "x twenty-five" }) });
 		const T = [...S, ...(await round([await run([met], { shown: ["a.ts", "b.ts", "lib/x.ts"] })]))];
 		const later = await round([await run([], { shown: ["a.ts", "b.ts", "lib/x.ts"] })]);
-		expect((await decide([...T, ...later, await dismiss2(met, T)])).owed, "version 2").toEqual([]);
 		const d = (await dismiss(T, met))!;
 		expect((await decide([...T, ...later], { naming: [d] })).owed).toEqual([]);
 	});
@@ -501,26 +497,14 @@ describe("order, parallel rounds and replacement", slow, () => {
 		const T = [...S, ...(await round([await run([], { shown: ["src/guard.ts"] })]))];
 		expect(await status(T, { naming: [d1, d2, ...(d3 === undefined ? [] : [d3])] })).toBe("success");
 	});
-	it("O6 a version 2 and a version 3 dismissal each close what they close", async () => {
-		const one = finding({ cites: [["lib/x.ts", 3, 3]] });
-		const two = finding({ lens: "contracts", cites: [["lib/x.ts", 20, 21]] });
-		const S1 = await sighted(one);
-		const v2 = await dismiss2(one, S1);
-		const S2 = await sighted(two, "confirmed", { lens: "contracts" });
-		const all = [...S1, ...S2];
-		const d = (await dismiss(all, two, {}, { applies: both }))!;
-		const only: Naming = {
-			...d,
-			supersedes: [v2.id],
-			payload: {
-				...d.payload,
-				sightings: d.payload.sightings.filter(({ record }) => S2.some(({ id }) => id === record)),
-			},
-		};
-		expect(await status([...all, v2], { applies: both })).toBe("failure");
-		expect(await status(all, { naming: [only], applies: both })).toBe("failure");
-		expect(await status([...all, v2], { naming: [only], applies: both })).toBe("success");
+	it("O6 a version 2 dismissal closes nothing beside a version 3 one, and is replaced by none", async () => {
+		const S = await sighted();
+		const v2 = await dismiss2(finding(), S);
+		expect(await status([...S, v2])).toBe("failure");
+		const d = (await dismiss(S, finding()))!;
+		expect(await status([...S, v2], { naming: [{ ...d, supersedes: [v2.id] }] })).toBe("success");
 	});
+
 	it("O7 a dismissal at the branch's tip closes an older head's report only where its lines are untouched between", async () => {
 		const first = head();
 		const S = await sighted();
@@ -598,12 +582,6 @@ describe("pushes", slow, () => {
 			await status([...T, ...(await round([await run([], { shown: ["src/guard.ts"] })]))], { naming: [d, e] }),
 		).toBe("not-reviewed");
 	});
-	it("P8 the named cost: a dismissed finding comes back after an edit elsewhere in its file", async () => {
-		const S = await sighted();
-		const d = (await dismiss(S, finding()))!;
-		edit({ 20: "a twenty" });
-		expect(await status([...S, ...(await round([await run([])]))], { naming: [d] })).toBe("not-reviewed");
-	});
 });
 
 describe("static checks and guardrails", slow, () => {
@@ -625,11 +603,13 @@ describe("static checks and guardrails", slow, () => {
 		const moved = await reviewed("static.tsc", at(6));
 		expect(await status([...S, ...moved], { naming: [d] })).toBe("success");
 	});
-	it("T2 a static report on another line is live", async () => {
+	it("T2 a static report on another line, or on its own once edited, is live", async () => {
 		const S = await reviewed("static.tsc", at(5));
 		const d = (await dismiss(S, at(5)))!;
 		commit(repo, { "a.ts": `new\n${thirty("a", base)}` });
 		expect(await status([...S, ...(await reviewed("static.tsc", at(12)))], { naming: [d] })).toBe("failure");
+		commit(repo, { "a.ts": `new\n${thirty("a", { 5: "a five again" })}` });
+		expect(await status([...S, ...(await reviewed("static.tsc", at(6)))], { naming: [d] })).toBe("failure");
 	});
 	it("T3 a policy notice's dismissal ends at any edit to its file", async () => {
 		const notice = (blob: string) =>
@@ -720,6 +700,16 @@ describe("what a second attack found in the built reader", slow, () => {
 		const U = [...T, ...(await quiet(shown))];
 		expect(await status(U)).toBe("not-reviewed");
 		expect(await status(U, { naming: [d] })).toBe("not-reviewed");
+	});
+	it("R21 dismissed fallen, then the code copied to a file nobody had seen: owed again", async () => {
+		const S = await sighted();
+		edit({ 20: "a twenty" });
+		const T = [...S, ...(await quiet())];
+		const d = (await dismiss(T, finding()))!;
+		expect(await status(T, { naming: [d] })).toBe("success");
+		commit(repo, { "copy.ts": thirty("a", { ...base, 20: "a twenty" }) });
+		const read = await quiet(["a.ts", "b.ts", "copy.ts"]);
+		expect(await status([...T, ...read], { naming: [d] })).toBe("not-reviewed");
 	});
 	it("R16 a submodule named as mitigating is no file", async () => {
 		gitIn(repo, "update-index", "--add", "--cacheinfo", `160000,${head()},vendor`);

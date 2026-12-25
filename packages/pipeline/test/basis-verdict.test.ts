@@ -3,6 +3,7 @@ import {
 	Changeset,
 	type CheckPayload,
 	canonicalHash,
+	canonicalJson,
 	defaultConfig,
 	everyRecordCounts,
 	Finding,
@@ -22,6 +23,7 @@ import {
 	type VerificationPayload,
 } from "@melian-agent/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { reportsOf } from "../src/answered-reports.ts";
 import { configsFor } from "../src/configurations.ts";
 import { type CoverageAnswer, CoverageReader, PresentChange } from "../src/coverage-reader.ts";
 import { TreePairs } from "../src/file-coverage.ts";
@@ -224,37 +226,17 @@ async function round(read: readonly SharedRecord[]): Promise<SharedRecord[]> {
 	const cs = await change();
 	return [...read, ReviewRecords.of(cs.id, cs.revision).round(read, undefined, [], [])];
 }
-async function dismiss(
-	s: StoredFinding,
-	listing: readonly SharedRecord[] = [],
-	o: { trigger?: string; at?: string } = {},
-): Promise<SharedRecord> {
+// A dismissal of `s` at the present change that names each report of it `made` holds, by a round that names its record.
+async function dismiss(s: StoredFinding, made: readonly SharedRecord[]): Promise<SharedRecord> {
 	const cs = await change();
-	return ReviewRecords.of(cs.id, cs.revision).made(
-		{
-			finding: s.properties.id,
-			by: "maintainer",
-			reason: `Handled ${canonicalHash(s).slice(0, 8)}.`,
-			at: o.at ?? "2026-12-12T00:00:00.000Z",
-			severity: "P1",
-			sighting: { revision: Revision.key(cs.revision), finding: s },
-			rounds: [],
-			trigger: {
-				hash: o.trigger ?? s.properties.trigger?.hash ?? snippetHash(s.properties.trigger?.snippet ?? ""),
-				proof: [],
-			},
-			kind: "false-positive",
-			cited: await pairsOf(cs, Finding.from(s).cited()),
-			mitigating: [],
-		},
-		listing.map((r) => r.toJSON()),
-		{ asks: () => true } as never,
+	const finding = canonicalHash(s);
+	const sightings = made.flatMap((round) =>
+		(round.manifest()?.read ?? []).flatMap(({ id }) => {
+			const record = made.find((each) => each.id === id);
+			const holds = record !== undefined && reportsOf(record).some((each) => canonicalHash(each) === finding);
+			return holds ? [{ round: round.id, record: id, finding }] : [];
+		}),
 	);
-}
-// A dismissal of `s` that names the report `record` holds of it, as `made`, its round, gave it.
-async function naming(s: StoredFinding, made: readonly SharedRecord[], record: SharedRecord): Promise<SharedRecord> {
-	const cs = await change();
-	const round = made.at(-1)!.id;
 	return SharedRecord.parse(
 		{
 			v: 1,
@@ -269,7 +251,7 @@ async function naming(s: StoredFinding, made: readonly SharedRecord[], record: S
 				kind: "false-positive",
 				mitigatedBy: null,
 				revision: Revision.key(cs.revision),
-				sightings: [{ round, record: record.id, finding: canonicalHash(s) }],
+				sightings: sightings.sort((a, b) => (canonicalJson(a) < canonicalJson(b) ? -1 : 1)),
 			},
 		},
 		reviewPayloads,
@@ -384,7 +366,6 @@ async function verdict(
 			findings.map(({ ruleId, properties }) => `${group} ${properties.severity} ${ruleId}`),
 		),
 		answer: await answer(all),
-		misfiled: read.misfiled,
 		unanswered: read.unanswered,
 		dismissals: read.dismissals,
 	};
@@ -429,12 +410,10 @@ describe("a round decided by the reader's answer: what the attack on the rule fo
 		const S = await round([r1, r2, await verify([r1, r2], [{ of: one }, { of: two }])]);
 		const d1 = await dismiss(one, S);
 		const d2 = await dismiss(two, [...S, d1]);
-		const d3 = await dismiss(one, [...S, d1, d2], { at: "2026-12-13T00:00:00.000Z" });
-		expect(d2.supersedes).toEqual([d1.id]);
 		const seen = [];
-		for (const ds of [[d1], [d1, d2], [d1, d2, d3]])
+		for (const ds of [[d1], [d1, d2]])
 			seen.push((await verdict([...S, ...ds], await round([]), { applying: ["correctness", "contracts"] })).status);
-		expect(seen).toEqual(["failure", "success", "success"]);
+		expect(seen).toEqual(["failure", "success"]);
 	});
 	it("S2 one sighting dismissed and the other refuted leaves nothing live", async () => {
 		const one = finding();
@@ -486,14 +465,14 @@ describe("a round decided by the reader's answer: what the attack on the rule fo
 		expect(out.answer.findings[0]).toMatchObject({ open: [], candidate: false });
 		expect(out.status).toBe("success");
 	});
-	it("S7 a dismissed finding reads not reviewed after an edit elsewhere in its file, the lens silent, until issue #889", async () => {
+	it("S7 a dismissed finding stays dismissed after an edit elsewhere in its file, the lens having read it again", async () => {
 		const f = finding();
 		const r = await run([f]);
 		const S = await round([r, await verify([r], [{ of: f }])]);
 		const d = await dismiss(f, S);
 		expect((await verdict([...S, d], await round([]))).status).toBe("success");
 		commit(repo, { "a.ts": thirty("a", { 5: "a five", 20: "a twenty" }) });
-		expect((await verdict([...S, d], await round([await run([])]))).status).toBe("not-reviewed");
+		expect((await verdict([...S, d], await round([await run([])]))).status).toBe("success");
 	});
 	it("S8 a void names the injection attempt someone must dismiss", async () => {
 		const met = finding({ level: "quick", rule: "melian/injection-attempt" });
@@ -510,17 +489,6 @@ describe("a round decided by the reader's answer: what the attack on the rule fo
 		const out = await verdict(S, await round([r, await verify([r], [{ of: own }])]));
 		expect(out.answer.findings.every((f) => f.open.length === 0)).toBe(true);
 		expect(out.status).toBe("success");
-	});
-	it("S11 a dismissal filed under another finding is skipped by both readers", async () => {
-		const f = finding();
-		const S = await round([await run([])]);
-		const made = (await dismiss(f, S)).toJSON();
-		const bad = RecordSet.of([{ ...made, key: "f".repeat(16) }], {
-			counts: everyRecordCounts,
-			payloads: reviewPayloads,
-		}).records();
-		const read = await verdict([...S, ...bad], await round([]));
-		expect([read.status, read.misfiled]).toEqual(["success", 1]);
 	});
 	it("A1 a dismissal of the report that speaks does not hide a live one from the same lens", async () => {
 		const one = finding({ severity: "P0" });
@@ -580,7 +548,7 @@ describe("a round decided by the reader's answer: what the attack on the rule fo
 		const r = await run([met]);
 		const N = await round([r, await verify([r], [{ of: met }])]);
 		expect((await verdict([], N)).status).toBe("not-reviewed");
-		const out = await verdict([], N, { T: [await dismiss(met, N)] });
+		const out = await verdict([], N, { T: [...N, await dismiss(met, N)] });
 		expect(out.answer.rows.every((row) => row.coveredBy.includes(r.id))).toBe(true);
 		expect(out.status).toBe("success");
 	});
@@ -644,48 +612,6 @@ describe("a round decided by the reader's answer: what already held", slow, () =
 		expect([a.status, a.shown]).toEqual([b.status, b.shown]);
 		expect(a.status).toBe("failure");
 	});
-	it("H6 a static finding's dismissal follows its line across a push and ends at an edit to it", async () => {
-		const at = (n: number, text = "a five") => finding({ check: "static.tsc", rule: "TS2345", at: n, snippet: text });
-		const S = await round([await run([]), await check("static.tsc", [at(5)])]);
-		const d = await dismiss(at(5), S);
-		expect((await verdict([...S, d], await round([await run([]), await check("static.tsc", [at(5)])]))).status).toBe(
-			"success",
-		);
-		commit(repo, { "a.ts": `new\n${thirty("a", { 5: "a five" })}` });
-		expect((await verdict([...S, d], await round([await run([]), await check("static.tsc", [at(6)])]))).status).toBe(
-			"success",
-		);
-		expect((await verdict([...S, d], await round([await run([]), await check("static.tsc", [at(12)])]))).status).toBe(
-			"failure",
-		);
-		commit(repo, { "a.ts": `new\n${thirty("a", { 5: "a five changed" })}` });
-		expect((await verdict([...S, d], await round([await run([]), await check("static.tsc", [at(6)])]))).status).toBe(
-			"failure",
-		);
-	});
-	it("H7 a policy notice's dismissal ends on any edit to its file", async () => {
-		const notice = (blob: string) => {
-			const f = finding({
-				check: "guardrails",
-				rule: "guardrail/policy-change-review",
-				file: "melian.yaml",
-				at: 1,
-				severity: "P1",
-			});
-			return Finding.from({
-				...f,
-				properties: { ...f.properties, trigger: { file: "melian.yaml", index: 0, hash: snippetHash(blob) } },
-			} as StoredFinding).toJSON();
-		};
-		const S = await round([await run([]), await check("guardrails", [notice("one")])]);
-		const d = await dismiss(notice("one"), S);
-		expect(
-			(await verdict([...S, d], await round([await run([]), await check("guardrails", [notice("one")])]))).status,
-		).toBe("success");
-		expect(
-			(await verdict([...S, d], await round([await run([]), await check("guardrails", [notice("two")])]))).status,
-		).toBe("failure");
-	});
 	it("H8 a finding whose lens left the policy waits for a dismissal, which ends it", async () => {
 		const f = finding({ lens: "contracts" });
 		const r = await run([f], { lens: "contracts" });
@@ -701,13 +627,19 @@ describe("a round decided by the reader's answer: what already held", slow, () =
 		const f = finding();
 		const r = await run([f]);
 		const N = await round([r, await verify([r], [{ of: f }])]);
+		// The report a person dismissed there, and its dismissal.
+		const dismissedThere = async () => {
+			const moved = finding({ at: 6 });
+			const again = await round([await run([moved])]);
+			return [...again, await dismiss(moved, again)];
+		};
 		const first = gitIn(repo, "rev-parse", "HEAD");
 		commit(repo, { "a.ts": `new\n${thirty("a", { 5: "a five" })}` });
-		const kept = await dismiss(finding({ at: 6 }), N);
+		const kept = await dismissedThere();
 		commit(repo, { "a.ts": `new\n${thirty("a", { 5: "a five changed" })}` });
-		const touched = await dismiss(finding({ at: 6 }), N);
+		const touched = await dismissedThere();
 		gitIn(repo, "reset", "--quiet", "--hard", first);
-		expect([(await verdict([], N, { T: [kept] })).status, (await verdict([], N, { T: [touched] })).status]).toEqual([
+		expect([(await verdict([], N, { T: kept })).status, (await verdict([], N, { T: touched })).status]).toEqual([
 			"success",
 			"failure",
 		]);
@@ -719,7 +651,7 @@ describe("a round decided by the reader's answer: what already held", slow, () =
 		const theirs = await run([finding({ why: "The other round" })]);
 		const other = finding({ why: "The other round" });
 		const beside = await round([theirs, await verify([theirs], [{ of: other }])]);
-		const d = await naming(other, beside, theirs);
+		const d = await dismiss(other, beside);
 
 		expect((await verdict([], N, { T: beside })).status).toBe("failure");
 		const out = await verdict([], N, { T: [...beside, d] });
@@ -740,7 +672,7 @@ describe("a round decided by the reader's answer: what already held", slow, () =
 		commit(repo, { "a.ts": thirty("a", { 5: "a five", 20: "a twenty" }) });
 		const N = await round([await run([])]);
 		expect((await verdict(S, N)).status).toBe("not-reviewed");
-		const d = await naming(f, S, old);
+		const d = await dismiss(f, S);
 		const out = await verdict(S, N, { T: [d] });
 		expect([out.status, out.dismissals]).toEqual(["success", [d.id]]);
 	});
@@ -765,9 +697,10 @@ describe("a round decided by the reader's answer: what already held", slow, () =
 		const r = await run([one]);
 		const N = await round([r, await verify([r], [{ of: one }])]);
 		const d1 = await dismiss(one, N);
-		const d2 = await dismiss(finding({ cites: [["a.ts", 20, 21]] }), [...N, d1]);
-		expect((await verdict([d1], N)).status).toBe("success");
-		expect((await verdict([d1], N, { T: [d2] })).status).toBe("success");
+		const two = finding({ cites: [["a.ts", 20, 21]] });
+		const later = await round([await run([two])]);
+		expect((await verdict([d1], N, { T: N })).status).toBe("success");
+		expect((await verdict([d1], N, { T: [...N, ...later, await dismiss(two, later)] })).status).toBe("success");
 	});
 	it("H14 a lens finding merged with another ID: a refuted report never hides the live one", async () => {
 		const one = finding();

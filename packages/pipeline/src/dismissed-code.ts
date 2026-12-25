@@ -2,7 +2,6 @@ import {
 	ChangesetError,
 	type CitedRegion,
 	canonicalJson,
-	type DismissalPayload,
 	type DismissalPayloadV3,
 	type FileEntries,
 	Finding,
@@ -138,11 +137,6 @@ export class DismissedCode {
 	}
 }
 
-// The ID of the finding a dismissal record's own sighting is of. A record filed under another could dismiss one finding
-// with another's evidence, so every reader compares the two.
-export const sightedBy = ({ sighting }: Pick<DismissalPayload, "sighting">): string =>
-	(sighting.finding as unknown as StoredFinding).properties.id;
-
 /** A dismissal record of a round's changeset, as a reader hands it over. */
 export type SharedDismissalRecord = SharedDismissal & {
 	/** The dismissal record's ID. */
@@ -154,26 +148,6 @@ export type SharedDismissalRecord = SharedDismissal & {
 	/** The IDs of the dismissal records this one names as superseded. */
 	readonly supersedes: readonly string[];
 };
-
-/** The dismissal a version 2 `payload` holds, or a version 1 one that names a kind, as `record` shares it. */
-export function sharedDismissal(
-	{ id, key, supersedes }: Pick<SharedRecord, "id" | "key" | "supersedes">,
-	{ by, reason, at, kind, mitigatedBy, trigger, sighting }: DismissalPayload,
-): SharedDismissalRecord {
-	return {
-		record: id,
-		finding: key,
-		revision: sighting.revision,
-		supersedes,
-		by,
-		reason,
-		at,
-		kind,
-		// A version 2 payload writes `null` for no mitigating files, and version 1 has no field.
-		...(mitigatedBy ? { mitigatedBy } : {}),
-		trigger,
-	};
-}
 
 /** The dismissal a version 3 `payload` holds, which answers a report that accepts `trigger`, as `record` shares it. */
 export const namingDismissal = (

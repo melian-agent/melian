@@ -5,7 +5,11 @@ import {
 	Changeset,
 	ChangesetError,
 	type CheckRecord,
+	canonicalHash,
+	canonicalJson,
+	Finding,
 	Lens,
+	type LensPayload,
 	loadConfig,
 	MemoryRecordStore,
 	type RecordEnvelope,
@@ -288,27 +292,49 @@ const state = (verdict: Verdict) => verdict.reviewStatus().state;
 const ids = (findings: readonly { id: string }[]) => findings.map(({ id }) => id);
 const shown = (verdict: Verdict) => ids(Object.values(verdict.findings).flat());
 
-// Dismisses `id` on the host that made `round`, writing the dismissal's record to melian/state unless `local`.
+// Dismisses `id` on the host that made `round`, writing to melian/state unless `local` a record that names each report of
+// it the round's own records hold, as issue #889's command will.
 async function dismiss(
-	{ machine, changeset }: Reviewed,
+	{ machine, changeset, id: roundId }: Reviewed,
 	id: string,
 	{ local = false, mitigatedBy }: { local?: boolean; mitigatedBy?: string[] } = {},
 ) {
-	const dismissing = (records?: { store: GitRecordStore; changeset: string }) =>
-		recordDismissal({
-			harness: machine.harness.harness,
-			revision: changeset.revision,
-			id,
-			dismissal: {
-				by: "Ana <ana@melian.invalid>",
-				reason: "Handled.",
-				at: new Date().toISOString(),
-				...(mitigatedBy === undefined ? { kind: "false-positive" } : { kind: "mitigated-elsewhere", mitigatedBy }),
-			},
-			repoRoot: repo,
-			...(records === undefined ? {} : { records }),
+	const said = {
+		by: "Ana <ana@melian.invalid>",
+		reason: "Handled.",
+		at: new Date().toISOString(),
+		...(mitigatedBy === undefined
+			? { kind: "false-positive" as const }
+			: { kind: "mitigated-elsewhere" as const, mitigatedBy }),
+	};
+	if (!local)
+		await withRemote(async (store) => {
+			const held = [...(await store.list(changeset.id))].map((each) => SharedRecord.parseEnvelope(each));
+			const round = held.find((each) => each.id === roundId)!;
+			const sightings = round.manifest()!.read.flatMap(({ id: record }) => {
+				const run = held.find((each) => each.id === record);
+				const reports = run?.kind === "lens" ? (run.payload as unknown as LensPayload).sightings : [];
+				return reports
+					.filter(({ finding }) => Finding.parse(finding).id === id)
+					.map(({ finding }) => ({ round: roundId, record, finding: canonicalHash(finding) }));
+			});
+			const payload = {
+				v: 3,
+				mitigatedBy: null,
+				...said,
+				revision: Revision.key(changeset.revision),
+				sightings: sightings.sort((a, b) => (canonicalJson(a) < canonicalJson(b) ? -1 : 1)),
+			};
+			const made = { v: 1, changeset: changeset.id, kind: "dismissal", key: id, payload };
+			await store.add([SharedRecord.parse(made, reviewPayloads).toJSON()]);
 		});
-	return local ? await dismissing() : await withRemote((store) => dismissing({ store, changeset: changeset.id }));
+	return await recordDismissal({
+		harness: machine.harness.harness,
+		revision: changeset.revision,
+		id,
+		dismissal: said,
+		repoRoot: repo,
+	});
 }
 
 const second: Report = {
@@ -425,7 +451,7 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 		await first.relay();
 		const round = await review();
 
-		await expect(dismiss(round, shown(first.verdict)[0]!)).rejects.toMatchObject({
+		await expect(dismiss(round, shown(first.verdict)[0]!, { local: true })).rejects.toMatchObject({
 			code: "unknownFinding",
 			message: expect.stringContaining("until issue #889 lands"),
 		});
@@ -441,7 +467,7 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 		const [id] = shown(round.verdict);
 
 		expect(id).toBe(shown(first.verdict)[0]);
-		await expect(dismiss(round, id!)).rejects.toMatchObject({ code: "unknownFinding" });
+		await expect(dismiss(round, id!, { local: true })).rejects.toMatchObject({ code: "unknownFinding" });
 	});
 
 	it("keeps the mitigating files of a dismissal made since, as a later reader does", async () => {
@@ -472,7 +498,7 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 			} as never;
 		});
 
-		await expect(dismiss(round, shown(round.verdict)[0]!)).rejects.toMatchObject({
+		await expect(dismiss(round, shown(round.verdict)[0]!, { local: true })).rejects.toMatchObject({
 			code: "adjudicationFailed",
 			message: expect.stringContaining("the dismissal is recorded, but the verdict was not decided again"),
 		});

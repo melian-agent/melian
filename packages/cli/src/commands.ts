@@ -1069,7 +1069,7 @@ function storedState(from: RecordSource, reviewed: ReviewSource, tip: string, en
 async function decideRounds(
 	io: Io,
 	argument: string,
-	store: string,
+	_store: string,
 	options: { readonly all: boolean; readonly json: boolean; readonly notes?: boolean },
 	read: {
 		readonly review: StoredReview;
@@ -1120,18 +1120,9 @@ async function decideRounds(
 			naming,
 			...(state === undefined ? {} : { state }),
 		});
-		// Only `melian dismiss` shares a dismissal, and it writes to a directory store.
-		const again = store.startsWith("git:")
-			? () => "No command shares a dismissal to a git: store yet."
-			: (finding: string) =>
-					`To share it at this one, dismiss it again: melian dismiss ${shellQuote(argument)} ${finding} --kind "<kind>" --reason "<text>" --records ${shellQuote(store)}`;
-		for (const ended of read.ended)
+		if (read.legacyDismissals > 0)
 			io.stderr(
-				`melian: finding ${ended.finding} is live again in round ${id}: it was dismissed at revision ${ended.madeAt}, and round ${ended.round} reviewed ${ended.at}, as after a push. ${read.basis === null ? "A shared dismissal holds only at the revision it was made at." : "A shared dismissal holds while the lines it answered stay untouched."} ${again(ended.finding)}\n`,
-			);
-		if (read.misfiled > 0)
-			io.stderr(
-				`melian: round ${id} was read without ${read.misfiled} dismissal record${read.misfiled === 1 ? "" : "s"} filed under another finding than its own\n`,
+				`melian: round ${id} was read without ${read.legacyDismissals} dismissal${read.legacyDismissals === 1 ? "" : "s"} an earlier Melian shared, which must be made again\n`,
 			);
 		for (const { record, finding, reasons } of read.unanswered)
 			io.stderr(

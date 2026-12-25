@@ -174,7 +174,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/coverage-identity.ts": "13d999595ef1a1bf347835503f324d899ff1a12a882fe4598d341b697d20fa6c",
 
-	"packages/pipeline/src/coverage-reader.ts": "31e6aa7433a55755b6afcabb0949bda6cc7613a89d398460bbd9399ffb58ec22",
+	"packages/pipeline/src/coverage-reader.ts": "041acf95beea8ed60865c3216d1d18335acaf8147967d93af233a50c7d52dcc9",
 
 	"packages/pipeline/src/credentials.ts": "6c2e84358b4f90ae4454bf819b79bf8bd4e018f894dadbc9efdb31415b0d0595",
 
@@ -184,7 +184,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/diff-reads.ts": "e600f367f049cc27587925cc5db4505ba0ae341b92ed18417a41eca2c2265b16",
 
-	"packages/pipeline/src/dismissed-code.ts": "34804505a9881a7440d357092c09a2e683b0f35d5936e19eafa3b5af143a4912",
+	"packages/pipeline/src/dismissed-code.ts": "df28e6caa4307a15b311732aaad77646ac363d973932278f0c750256929ad5eb",
 
 	"packages/pipeline/src/docker-runsc.ts": "d409807dedcf34e0a66e3ab574b338862c31bfbcbef59e1b29b042b922efd07e",
 
@@ -198,7 +198,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/file-coverage.ts": "e855f8c7fc140eee91c721c266259696efdc811965216b6bd468eb2854668d5f",
 
-	"packages/pipeline/src/findings.ts": "2ef8bf89d870b44f6c47168236b259f91542894759efb8caf900b1a035b0f3a8",
+	"packages/pipeline/src/findings.ts": "9d060ca7d20e4cd7b6cefc4d8b47124dfe4c41b280081dec0e691b86232b7de7",
 
 	"packages/pipeline/src/graph-cache.ts": "e1e730c5a1f86852d9159f67664b36abc5fc69fad4c9bf56595e99289d194039",
 
@@ -272,7 +272,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/sandbox-workspace.ts": "abee55dfbdc7c1a1e246306345a8e742252ce3c65b577112d3521bab5ee005b1",
 
-	"packages/pipeline/src/settled-round.ts": "f43ce2182e3849e452ba95dc8f4a97a5edb5ee10a26c14be9b3f44325612d894",
+	"packages/pipeline/src/settled-round.ts": "c7be3d778f8b45fba5b9c746e6b7b5ee1270f32c52e74e5b7848f0963c621023",
 
 	"packages/pipeline/src/spans.ts": "cea8de44b60c2dbb45768ffe2db937a250605b33014d8b003a70c614aeac6f95",
 

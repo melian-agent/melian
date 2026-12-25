@@ -3,7 +3,6 @@
 import {
 	type AccountPayloadV4,
 	type CheckPayload,
-	canonicalHash,
 	defaultConfig,
 	everyRecordCounts,
 	Lens,
@@ -131,8 +130,6 @@ async function made(
 						.filter((r) => r.kind === "verification")
 						.flatMap((r) => (r.payload as never as { claims: never[] }).claims),
 					producers,
-					new Map(),
-					[],
 				)
 			: fingerprinted(
 					countedSightings(
@@ -266,22 +263,21 @@ describe("a dismissal in a round with no basis", slow, () => {
 		expect([beside.status, beside.why], "the later round").toEqual(["success", []]);
 		expect((await readRound([...S, ...M], last(N), both, S)).status, "the full round").toBe("success");
 	});
-	it("N6 a version 3 dismissal that names a version 2 one in `supersedes` leaves it standing", async () => {
+	it("N6 a version 2 dismissal closes nothing, and is counted so a person makes it again", async () => {
 		const f = finding();
-		const g = finding({ at: 12, why: "Two" });
 		const N = await fullRound([await run([f])], [src(f)]);
 		const v2 = await dismiss2(f, N);
-		const d = (await dismiss(N, f))!;
-		const lost: Naming = {
-			...d,
-			supersedes: [v2.id],
-			payload: { ...d.payload, sightings: [{ ...d.payload.sightings[0]!, finding: canonicalHash(g) }] },
-		};
-		expect(await noBasis([...N, v2], last(N), [])).toBe(true);
-		expect(await noBasis([...N, v2], last(N), [lost])).toBe(true);
+		expect(await noBasis([...N, v2], last(N), [])).toBe(false);
+		expect(RecordedRound.of(envs([...N, v2]), last(N), everyRecordCounts).refusal()).toBeUndefined();
+		const read = await RecordedRound.of(envs([...N, v2]), last(N), everyRecordCounts).read({
+			revision: (await change()).revision,
+			config: defaultConfig,
+			tier: tierOf([], []),
+		});
+		expect([read.legacyDismissals, read.dismissals]).toEqual([1, []]);
 	});
 
-	it("N10 a dismissal that answers nothing is not also said to have been ended by a push", async () => {
+	it("N10 a dismissal that answers nothing is said to", async () => {
 		const f = finding();
 		const N = await fullRound([await run([f])], [src(f)]);
 		const d = (await dismiss(N, f))!;
@@ -299,7 +295,6 @@ describe("a dismissal in a round with no basis", slow, () => {
 			tier: tierOf([], []),
 		});
 		expect(read.unanswered.map(({ record }) => record)).toEqual([idOf(lost)]);
-		expect(read.ended).toEqual([]);
 	});
 });
 
@@ -332,7 +327,7 @@ describe("a dismissal read at a basis", slow, () => {
 		const now = await readRound([...S, ...M, second.at(-1)!], last(M), ["correctness"], S);
 		expect([now.status, now.why], "once the named round landed").toEqual(["success", []]);
 	});
-	it("B3 a lifted attempt's dismissal, made at an older head, is not said to have ended", async () => {
+	it("B3 a lifted attempt's dismissal, made at an older head, still lifts it", async () => {
 		const met = finding({ rule: "melian/injection-attempt", cites: [["lib/x.ts", 10, 10]], level: "quick" });
 		const S1 = await round([await run([met], { level: "quick", escalates: { kept: [] } }), await run([])]);
 		const d = (await dismiss(S1, met))!;
@@ -341,6 +336,5 @@ describe("a dismissal read at a basis", slow, () => {
 		const M = await made([await run([], { shown: ["a.ts", "b.ts", "z.ts"] })], ["correctness"], S);
 		const out = await readRound([...S, ...M], last(M), ["correctness"], S);
 		expect([out.status, out.why]).toEqual(["success", []]);
-		expect(out.read.ended).toEqual([]);
 	});
 });
