@@ -11,8 +11,7 @@
   "packages/core/src/changeset.ts",
   "packages/pipeline/src/lens-tools.ts",
   "packages/pipeline/src/review.ts",
-  "packages/pipeline/src/lens-request.ts",
-  "packages/pipeline/src/verification.ts"
+  "packages/pipeline/src/lens-request.ts"
  ],
  "adapters": [
   {
@@ -34,7 +33,6 @@
    "replacement": "() => undefined",
    "status": "generated",
    "id": "535bcee9f912e3447449e4f66c27615372cac791ec539c87a2c2a7a751fde335",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -44,7 +42,8 @@
       "reviews a change with a path of exactly the bound added, and refuses one byte more"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/changeset.ts",
@@ -56,7 +55,6 @@
    "replacement": "Math.min(most, Buffer.byteLength(path))",
    "status": "generated",
    "id": "9ae4ab9433c935c7ab4cba6cf0bc1b69983ab4a1e9aeca4243190771fbeb787d",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -66,7 +64,8 @@
       "reviews a change with a path of exactly the bound added, and refuses one byte more"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/changeset.ts",
@@ -78,7 +77,6 @@
    "replacement": "true",
    "status": "generated",
    "id": "20bf88882c8cda5faa3ad1666f6aa8cb491660bd10d35ffb3f19d6d1d13806dc",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -88,7 +86,8 @@
       "reviews a change with a path of exactly the bound added, and refuses one byte more"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/changeset.ts",
@@ -100,7 +99,6 @@
    "replacement": "false",
    "status": "generated",
    "id": "4f7d776f2f6664ef8ee7266107b585369570a985d232b217515021c49e97a1d3",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -110,7 +108,8 @@
       "reviews a change with a path of exactly the bound added, and refuses one byte more"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/changeset.ts",
@@ -122,7 +121,6 @@
    "replacement": "longest >= maxPathBytes",
    "status": "generated",
    "id": "baacb0143c88204c2613c3ddd67de16c18ae9d06ff774fa9272a1ce091892f2c",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -132,7 +130,8 @@
       "reviews a change with a path of exactly the bound added, and refuses one byte more"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/changeset.ts",
@@ -144,7 +143,6 @@
    "replacement": "longest <= maxPathBytes",
    "status": "generated",
    "id": "3a4a8321e2071b56ed89e691855d5542d47c4ad3df154df0de56c9d92912a693",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -154,7 +152,8 @@
       "reviews a change with a path of exactly the bound added, and refuses one byte more"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/changeset.ts",
@@ -166,7 +165,6 @@
    "replacement": ";",
    "status": "generated",
    "id": "40da1dc8c671f1b1e38779443e337c5e7eeba648c432bdde815ceaa889c38e7d",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -176,7 +174,8 @@
       "reviews a change with a path of exactly the bound added, and refuses one byte more"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/changeset.ts",
@@ -214,7 +213,6 @@
    "replacement": "{}",
    "status": "generated",
    "id": "ab37b85c0203af14d8719a10be9a8d81c56c9b6715fa557c97179206b15e7144",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -224,7 +222,8 @@
       "measures each field as the store writes it, so an escaped character counts as its escape"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/findings.ts",
@@ -236,7 +235,6 @@
    "replacement": "{}",
    "status": "generated",
    "id": "fa8a8b45664ffaec2ebe94cd2b0d0ade95062fd58502d0c3846f8533ff80869b",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -246,7 +244,8 @@
       "measures each field as the store writes it, so an escaped character counts as its escape"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/findings.ts",
@@ -258,7 +257,6 @@
    "replacement": "[]",
    "status": "generated",
    "id": "2546d653cf5c9ada800604a0b793ce5265609528e63cf700a7b955eb1487722d",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -268,7 +266,8 @@
       "measures each field as the store writes it, so an escaped character counts as its escape"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/findings.ts",
@@ -280,7 +279,6 @@
    "replacement": "{}",
    "status": "generated",
    "id": "0973e872cfb68de95c651235d5db368a71dfbad7fcb3fe3b4cb303275aaea838",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -290,7 +288,8 @@
       "measures each field as the store writes it, so an escaped character counts as its escape"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/findings.ts",
@@ -315,7 +314,6 @@
    "replacement": "2 / storedBytes(what)",
    "status": "generated",
    "id": "814758656368a392c71b2ea76264081c42d819b8febea1486785fb3dfda05d9d",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -325,7 +323,8 @@
       "measures each field as the store writes it, so an escaped character counts as its escape"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/findings.ts",
@@ -350,7 +349,6 @@
    "replacement": "{}",
    "status": "generated",
    "id": "87ce442e387f9c1ab572189036c016c0cce94f21cdfdcaa56174090e2226e44b",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -360,7 +358,8 @@
       "measures each field as the store writes it, so an escaped character counts as its escape"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/findings.ts",
@@ -398,7 +397,6 @@
    "replacement": "{}",
    "status": "generated",
    "id": "4f44c4d368f719e6b2f6fcd470aaf2ad63d13a6a0d64f239edec8f5ef46e5593",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -408,7 +406,8 @@
       "measures each field as the store writes it, so an escaped character counts as its escape"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/findings.ts",
@@ -446,7 +445,6 @@
    "replacement": "{}",
    "status": "generated",
    "id": "8a328c5ca1a78dd0f471360a7bc1247f8aaaaa8f6f51d50eb9368b21425db7af",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -456,7 +454,8 @@
       "measures each field as the store writes it, so an escaped character counts as its escape"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/findings.ts",
@@ -494,7 +493,6 @@
    "replacement": "() => undefined",
    "status": "generated",
    "id": "66ed2d201195030e2943fade7d88d8d5b8b7c86000ec53d57c7c5300449d9fbe",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -504,7 +502,8 @@
       "measures each field as the store writes it, so an escaped character counts as its escape"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/findings.ts",
@@ -516,7 +515,6 @@
    "replacement": "sum - bytes",
    "status": "generated",
    "id": "fb71a96727b23e5dc478f9cf0227e7ee11d48930366babe152f62625ee5c9ccb",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -526,7 +524,8 @@
       "measures each field as the store writes it, so an escaped character counts as its escape"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/findings.ts",
@@ -538,7 +537,6 @@
    "replacement": "true",
    "status": "generated",
    "id": "56af3f9f0b46f9a0d9fcaff96f97796d4343a437fdbf98da976b164771fbf624",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -548,7 +546,8 @@
       "measures each field as the store writes it, so an escaped character counts as its escape"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/findings.ts",
@@ -560,7 +559,6 @@
    "replacement": "false",
    "status": "generated",
    "id": "63152a86206e7482ee099d86909ce71281168ad4a412b8a4597ecb23af4935b8",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -570,7 +568,8 @@
       "measures each field as the store writes it, so an escaped character counts as its escape"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/findings.ts",
@@ -582,7 +581,6 @@
    "replacement": "total < maxFindingTextBytes",
    "status": "generated",
    "id": "8ba63b169804665c5c39bbfea8ae26f556009cf7d9cee3ca17c38d86c736490d",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -592,7 +590,8 @@
       "accepts text of exactly the bound and refuses one byte more"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/findings.ts",
@@ -604,7 +603,6 @@
    "replacement": "total > maxFindingTextBytes",
    "status": "generated",
    "id": "f9163c401f7fdeee2d6e419c231c0a4d095f2529903d70698e066a946fdcf341",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -614,7 +612,8 @@
       "measures each field as the store writes it, so an escaped character counts as its escape"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/findings.ts",
@@ -626,7 +625,6 @@
    "replacement": "fields",
    "status": "generated",
    "id": "b712882fe4440580dfbf19d290b7f1ce166d0250143969108cccc6f9cdd02dee",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -636,7 +634,8 @@
       "says the total, the bound and the three largest fields, and quotes none of the text"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/findings.ts",
@@ -648,7 +647,6 @@
    "replacement": "() => undefined",
    "status": "generated",
    "id": "325e78f493cd0d59977e5f4391def1d07d79306ab240319566448fddcc15016b",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -658,7 +656,8 @@
       "says the total, the bound and the three largest fields, and quotes none of the text"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/findings.ts",
@@ -670,7 +669,6 @@
    "replacement": "b.bytes + a.bytes",
    "status": "generated",
    "id": "2a5f7c8794e4125a35b004ad7799bf44e8e70bbe95de731d041eda5637b0cbd5",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -680,7 +678,8 @@
       "says the total, the bound and the three largest fields, and quotes none of the text"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/findings.ts",
@@ -692,7 +691,6 @@
    "replacement": "() => undefined",
    "status": "generated",
    "id": "00f5d2a07582980d02aa0b0100547313ed6589bd5d96fb318f5d2a659e97c335",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -702,7 +700,8 @@
       "measures each field as the store writes it, so an escaped character counts as its escape"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/findings.ts",
@@ -740,7 +739,6 @@
    "replacement": "true",
    "status": "generated",
    "id": "79ff0bce274e49e3160d7537cf5186f0f63a81e0949e846cd4546d41323c4436",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -750,7 +748,8 @@
       "measures plain characters as the store writes them, keeping the bound whole and cutting past it"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/findings.ts",
@@ -762,7 +761,6 @@
    "replacement": "false",
    "status": "generated",
    "id": "69a7f4694b4b8a48b04299f7a3497c574f69c1c545908e1740e48a96ba8bf098",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -772,7 +770,8 @@
       "measures plain characters as the store writes them, keeping the bound whole and cutting past it"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/findings.ts",
@@ -784,7 +783,6 @@
    "replacement": "storedBytes(snippet) - 2 < maxSnippetBytes",
    "status": "generated",
    "id": "34f7c0a976b646c1e4b1baf667fb551a34a47d21a5fe70ebcd42f105f4acb398",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -794,7 +792,8 @@
       "measures plain characters as the store writes them, keeping the bound whole and cutting past it"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/findings.ts",
@@ -806,7 +805,6 @@
    "replacement": "storedBytes(snippet) - 2 > maxSnippetBytes",
    "status": "generated",
    "id": "c567ab3e6006f52a3d56767811765477c812b9b8bd783a8832727b140b92e7a1",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -816,7 +814,8 @@
       "measures plain characters as the store writes them, keeping the bound whole and cutting past it"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/findings.ts",
@@ -828,7 +827,6 @@
    "replacement": "storedBytes(snippet) + 2",
    "status": "generated",
    "id": "bdff9e78c31d5a711a3062fd9f6ba2049626599b994c8b79256c417bfd2c4949",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -838,7 +836,8 @@
       "measures plain characters as the store writes them, keeping the bound whole and cutting past it"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/findings.ts",
@@ -863,7 +862,6 @@
    "replacement": "maxSnippetBytes + cutMarker.length",
    "status": "generated",
    "id": "d211257d4e222911e332b7bb519358394a8ba6efd478a1575f8bfda0bb90f4e1",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -873,7 +871,8 @@
       "measures plain characters as the store writes them, keeping the bound whole and cutting past it"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/findings.ts",
@@ -885,7 +884,6 @@
    "replacement": "{}",
    "status": "generated",
    "id": "21a81d97f55325d00fd2a05bc685d1808acc735f2b4946fd3bcd2f76c4296194",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -895,7 +893,8 @@
       "measures plain characters as the store writes them, keeping the bound whole and cutting past it"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/findings.ts",
@@ -907,7 +906,6 @@
    "replacement": "left += storedBytes(character) - 2",
    "status": "generated",
    "id": "2dfa8ed9c7e1379eb38888d761e0c6ec88f7c42ad126e9ad7b3ffd124f024966",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -917,7 +915,8 @@
       "measures plain characters as the store writes them, keeping the bound whole and cutting past it"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/findings.ts",
@@ -929,7 +928,6 @@
    "replacement": "storedBytes(character) + 2",
    "status": "generated",
    "id": "88139976ffbcade6dacd6284517e07b3940d1bb2125990be06509b095402fd41",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -939,7 +937,8 @@
       "measures plain characters as the store writes them, keeping the bound whole and cutting past it"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/findings.ts",
@@ -951,7 +950,6 @@
    "replacement": "true",
    "status": "generated",
    "id": "0f3187e491a1749151f2b7be502c1d233235bc568497106d95c3e32793d26a97",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -961,7 +959,8 @@
       "measures plain characters as the store writes them, keeping the bound whole and cutting past it"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/findings.ts",
@@ -973,7 +972,6 @@
    "replacement": "false",
    "status": "generated",
    "id": "48b172ff982f85a25dde714028490e0681c2d867d6d78b633496ea9f3c9aaca7",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -983,7 +981,8 @@
       "measures plain characters as the store writes them, keeping the bound whole and cutting past it"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/findings.ts",
@@ -995,7 +994,6 @@
    "replacement": "left <= 0",
    "status": "generated",
    "id": "edcbdbdfb4de57fa64470494fb43b148212e647c6b3d025aeeafd30330586d3b",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -1005,7 +1003,8 @@
       "measures plain characters as the store writes them, keeping the bound whole and cutting past it"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/findings.ts",
@@ -1017,7 +1016,6 @@
    "replacement": "left >= 0",
    "status": "generated",
    "id": "7275611d900dad3aa8508c4bf83e57a3e0ef0c4b73e028b32a9f402df8d17e3c",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -1027,7 +1025,8 @@
       "measures plain characters as the store writes them, keeping the bound whole and cutting past it"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/findings.ts",
@@ -1039,7 +1038,6 @@
    "replacement": "kept -= character",
    "status": "generated",
    "id": "c549748869a2c9323b4956a10f4f1d43544c0ae9c7eae94ee9744eb588a63732",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -1049,7 +1047,8 @@
       "measures plain characters as the store writes them, keeping the bound whole and cutting past it"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/findings.ts",
@@ -1074,7 +1073,6 @@
    "replacement": "true",
    "status": "generated",
    "id": "d385fea86c548f60908787713b46f0ad5cf2d8a0fb9e768d7e4f93f577f729bd",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -1084,7 +1082,8 @@
       "knows a snippet an older Melian cut by its UTF-8, and one that only ends as a cut does"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/findings.ts",
@@ -1096,7 +1095,6 @@
    "replacement": "false",
    "status": "generated",
    "id": "a70a2c9f66fce63cde67d7f140e65baa6a99df1795ad06611172a02c639b7139",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -1106,7 +1104,8 @@
       "measures plain characters as the store writes them, keeping the bound whole and cutting past it"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/findings.ts",
@@ -1118,7 +1117,6 @@
    "replacement": "text.endsWith(cutMarker) || storedBytes(text) - 2 > maxSnippetBytes - 6",
    "status": "generated",
    "id": "e2b862c0bfc81b8debd076002582cadfdb9f8b973a18ad2254da677a30adc64f",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -1128,7 +1126,8 @@
       "knows a snippet an older Melian cut by its UTF-8, and one that only ends as a cut does"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/findings.ts",
@@ -1140,7 +1139,6 @@
    "replacement": "text.startsWith(cutMarker)",
    "status": "generated",
    "id": "8bd3370df7ef6304bd879e4a836c44b07e0147cc7d5de56b21c9d42226cf4e0c",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -1150,7 +1148,8 @@
       "measures plain characters as the store writes them, keeping the bound whole and cutting past it"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/findings.ts",
@@ -1162,7 +1161,6 @@
    "replacement": "true",
    "status": "generated",
    "id": "38fd102633cded495d72268dda0f2475a0041b83d26d982a17f6fdc33803ab69",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -1172,7 +1170,8 @@
       "knows a snippet an older Melian cut by its UTF-8, and one that only ends as a cut does"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/findings.ts",
@@ -1184,7 +1183,6 @@
    "replacement": "storedBytes(text) - 2 >= maxSnippetBytes - 6",
    "status": "generated",
    "id": "e5ac79ea284bea4bf3015d0e4f747c204b021c8b25af2d45fca5fef12bf6dc0b",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -1194,7 +1192,8 @@
       "knows a snippet an older Melian cut by its UTF-8, and one that only ends as a cut does"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/findings.ts",
@@ -1206,7 +1205,6 @@
    "replacement": "storedBytes(text) - 2 <= maxSnippetBytes - 6",
    "status": "generated",
    "id": "816ef4bf1479c5dc431e9add0821db8e6f181b66ff1ea0f1525cdc75ccb46b27",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -1216,7 +1214,8 @@
       "measures plain characters as the store writes them, keeping the bound whole and cutting past it"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/findings.ts",
@@ -1228,7 +1227,6 @@
    "replacement": "storedBytes(text) + 2",
    "status": "generated",
    "id": "3741320c3b828c2b671779c7794570ac8227f2278cd65977c2acc134cf3a7eed",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -1238,7 +1236,8 @@
       "knows a snippet an older Melian cut by its UTF-8, and one that only ends as a cut does"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/findings.ts",
@@ -1250,7 +1249,6 @@
    "replacement": "maxSnippetBytes + 6",
    "status": "generated",
    "id": "f94bc38937b72c60d4762e0f84a98c75df4c28358a531b6e3c4793812dea2b4c",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -1260,7 +1258,8 @@
       "measures plain characters as the store writes them, keeping the bound whole and cutting past it"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/findings.ts",
@@ -1272,7 +1271,6 @@
    "replacement": "{}",
    "status": "generated",
    "id": "00ef6d683398ce4315ee8d132bf2dfd7b0475eeedbd9483775f61c248b5db6c7",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -1281,7 +1279,8 @@
       "tells a lens what `corrects` is for"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/findings.ts",
@@ -1306,7 +1305,6 @@
    "replacement": "{}",
    "status": "generated",
    "id": "05a827225f244f53f5bc8d95dea569989049d8b62a04d691dffdef9d4133d8dc",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -1316,7 +1314,8 @@
       "accepts a budget of 64 findings and refuses 65, naming the file, the value and the cap"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/lens.ts",
@@ -1328,7 +1327,6 @@
    "replacement": "true",
    "status": "generated",
    "id": "30f91f10023e4895e38434a99169a204979d37a89f2d798bd86e011e37673299",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -1338,7 +1336,8 @@
       "accepts a budget of 64 findings and refuses 65, naming the file, the value and the cap"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/lens.ts",
@@ -1350,7 +1349,6 @@
    "replacement": "false",
    "status": "generated",
    "id": "dcc5e6dbb1d714106650e048d5997ef3b50432526e6874c84d3329a14bf25370",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -1360,7 +1358,8 @@
       "refuses a bad value or an unknown field inside a level, naming the lens and the level"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/lens.ts",
@@ -1372,7 +1371,6 @@
    "replacement": "allowed.length >= 0",
    "status": "generated",
    "id": "a5eea1d0f0573700406c152b3bc91f05c7e7a9ab87a5714f6615f39ff034d6da",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -1382,7 +1380,8 @@
       "accepts a budget of 64 findings and refuses 65, naming the file, the value and the cap"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/lens.ts",
@@ -1394,7 +1393,6 @@
    "replacement": "allowed.length <= 0",
    "status": "generated",
    "id": "6cb0ed27d0c022b80479d6fd70f1b9723539dac7859f6fe7857f0df7a806774b",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -1404,7 +1402,8 @@
       "accepts a budget of 64 findings and refuses 65, naming the file, the value and the cap"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/lens.ts",
@@ -1442,7 +1441,6 @@
    "replacement": "true",
    "status": "generated",
    "id": "b68f50ab35d561fc3f9957b3aa1741c4f465c548c2c407f10cf147ca35e93546",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -1452,7 +1450,8 @@
       "says nothing of the store where another bound is passed"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/lens.ts",
@@ -1464,7 +1463,6 @@
    "replacement": "false",
    "status": "generated",
    "id": "6b31adc15c385805c19cd2658459180c2e35907a9b070b33a5fe6d7494f3bb24",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -1474,7 +1472,8 @@
       "accepts a budget of 64 findings and refuses 65, naming the file, the value and the cap"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/lens.ts",
@@ -1486,7 +1485,6 @@
    "replacement": "first.keyword === \"maximum\" || dotted(first.instancePath).endsWith(\"budget.findings\")",
    "status": "generated",
    "id": "ccfe7d634641cca73bfb85f9e2978430a423014076f7d29b4b66f0e7f7208b7c",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -1496,7 +1494,8 @@
       "says nothing of the store where another bound is passed"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/lens.ts",
@@ -1508,7 +1507,6 @@
    "replacement": "true",
    "status": "generated",
    "id": "5f17e6f4b690383df0f169f73a2a3902db1c8376b2c3522c77d03c5696fbe60b",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -1518,7 +1516,8 @@
       "says nothing of the store where another bound is passed"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/lens.ts",
@@ -1530,7 +1529,6 @@
    "replacement": "first.keyword !== \"maximum\"",
    "status": "generated",
    "id": "69c6e83e1a149786e10aea73080e2e06738cdb0c7d25992d5a6693cd67660365",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -1540,7 +1538,8 @@
       "accepts a budget of 64 findings and refuses 65, naming the file, the value and the cap"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/lens.ts",
@@ -1565,7 +1564,6 @@
    "replacement": "dotted(first.instancePath).startsWith(\"budget.findings\")",
    "status": "generated",
    "id": "26fd0e44da7ce85b1f3417d431055b7f61a7011a8c6f6caa0d0376dbbe4842b2",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -1575,7 +1573,8 @@
       "refuses 65 at a level too, naming the level"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/lens.ts",
@@ -1613,7 +1612,6 @@
    "replacement": "{}",
    "status": "generated",
    "id": "d500131c109bbd01e4c4a8022358ac5c16c751a948107458ce6414a8b299b5db",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -1623,7 +1621,8 @@
       "accepts a reason, correction and lowering of exactly the bound together, and refuses one byte more"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/verification.ts",
@@ -1635,7 +1634,6 @@
    "replacement": "[]",
    "status": "generated",
    "id": "29b559de4cf7847b329b33af156be4d915bf9844feb76771fcd018bd3ad111bb",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -1645,7 +1643,8 @@
       "accepts a reason, correction and lowering of exactly the bound together, and refuses one byte more"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/verification.ts",
@@ -1657,7 +1656,6 @@
    "replacement": "{}",
    "status": "generated",
    "id": "74d96585dc4cfef62fc0f9a9c9cd1a95fe21d1993ffb809a792078fa4b7c0346",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -1667,7 +1665,8 @@
       "accepts a reason, correction and lowering of exactly the bound together, and refuses one byte more"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/verification.ts",
@@ -1692,7 +1691,6 @@
    "replacement": "{}",
    "status": "generated",
    "id": "ae256a0641d77b8b7fdf8d802061e334d687a2b55d1239e19157be63b273367d",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -1702,7 +1700,8 @@
       "accepts a reason, correction and lowering of exactly the bound together, and refuses one byte more"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/verification.ts",
@@ -1727,7 +1726,6 @@
    "replacement": "{}",
    "status": "generated",
    "id": "69bc02f124f3d9d61e60e6989cbfdb2cda23fa8cb04fea0c4e6eaef645666f1c",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -1737,7 +1735,8 @@
       "accepts a reason, correction and lowering of exactly the bound together, and refuses one byte more"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/verification.ts",
@@ -1762,7 +1761,6 @@
    "replacement": "true",
    "status": "generated",
    "id": "ef7dd3ab8d9393424b3457bce3d8e607e795bec3b36bca06c754ddde725b9ec4",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -1772,7 +1770,8 @@
       "counts the correction and the lowering's reason, each alone deciding"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/verification.ts",
@@ -1784,7 +1783,6 @@
    "replacement": "false",
    "status": "generated",
    "id": "4c6393813886a6facf1da4ba31046316f9e2f8fdd244744f16342715dc43c38d",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -1794,7 +1792,8 @@
       "accepts a reason, correction and lowering of exactly the bound together, and refuses one byte more"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/verification.ts",
@@ -1806,7 +1805,6 @@
    "replacement": "typeof lower !== \"object\"",
    "status": "generated",
    "id": "e3622cf28b90cc999599b1fa39d7bc6c6991c9143c06d17a1672306d5fb344ad",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -1816,7 +1814,8 @@
       "accepts a reason, correction and lowering of exactly the bound together, and refuses one byte more"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/verification.ts",
@@ -1841,7 +1840,6 @@
    "replacement": "() => undefined",
    "status": "generated",
    "id": "22abd14ac1c27a88d490e77bfffb062b37621525dc71d84dd6d0184a058eedfb",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -1851,7 +1849,8 @@
       "accepts a reason, correction and lowering of exactly the bound together, and refuses one byte more"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/verification.ts",
@@ -1863,7 +1862,6 @@
    "replacement": "true",
    "status": "generated",
    "id": "ca0d3934e162c4b34b329e7b3dbdd777c36d3ad2ef0117baef68f78106638ed8",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -1873,7 +1871,8 @@
       "accepts a reason, correction and lowering of exactly the bound together, and refuses one byte more"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/verification.ts",
@@ -1885,7 +1884,6 @@
    "replacement": "false",
    "status": "generated",
    "id": "a705baaeed678da862c6146a755d9777859644462cdc57571aeb9fa84628c750",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -1895,7 +1893,8 @@
       "counts the correction and the lowering's reason, each alone deciding"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/verification.ts",
@@ -1907,7 +1906,6 @@
    "replacement": "text !== undefined",
    "status": "generated",
    "id": "f0bd1c7a9b920fd583ce8766d10d4de677fe9a9550a8cd30bd37c41eac9fd6d0",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -1917,7 +1915,8 @@
       "accepts a reason, correction and lowering of exactly the bound together, and refuses one byte more"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/verification.ts",
@@ -1929,7 +1928,6 @@
    "replacement": "[\"Stryker was here\"]",
    "status": "generated",
    "id": "cdaeac10c69ca7dfa44bef9540753cff7cdee3fb926b3b2ca6f3a2cf03fdc085",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -1939,7 +1937,8 @@
       "counts the correction and the lowering's reason, each alone deciding"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/verification.ts",
@@ -1951,7 +1950,6 @@
    "replacement": "[]",
    "status": "generated",
    "id": "22541bdfbad9d078c1cca0f0811a0fdabb56884b21079e46e81d4ac4875998c9",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -1961,7 +1959,8 @@
       "accepts a reason, correction and lowering of exactly the bound together, and refuses one byte more"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/verification.ts",
@@ -1973,7 +1972,6 @@
    "replacement": "{}",
    "status": "generated",
    "id": "d23dbc3399cd1969133cd9627d9ed867570b2b70d09e55d3375826556513ea88",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -1983,7 +1981,8 @@
       "accepts a reason, correction and lowering of exactly the bound together, and refuses one byte more"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/verification.ts",
@@ -1995,7 +1994,6 @@
    "replacement": "() => undefined",
    "status": "generated",
    "id": "0027552b5614553a424af07d2fc0bd1698de4b16793a2aa05f59a9f9a0121922",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -2005,7 +2003,8 @@
       "accepts a reason, correction and lowering of exactly the bound together, and refuses one byte more"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/verification.ts",
@@ -2017,7 +2016,6 @@
    "replacement": "sum - bytes",
    "status": "generated",
    "id": "eb337af6ad33c37bff031e0a3e47417352eb7f49f074cb8afccc0afcd498bb22",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -2027,7 +2025,8 @@
       "accepts a reason, correction and lowering of exactly the bound together, and refuses one byte more"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/verification.ts",
@@ -2039,7 +2038,6 @@
    "replacement": "true",
    "status": "generated",
    "id": "7c31c2ddf4797e6c723e2a7d6a1cef7d3b9c00eb87f98e094510c4a4a9221be3",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -2049,7 +2047,8 @@
       "accepts a reason, correction and lowering of exactly the bound together, and refuses one byte more"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/verification.ts",
@@ -2061,7 +2060,6 @@
    "replacement": "false",
    "status": "generated",
    "id": "839fa342f52c7bf7c2194587d8d8600c655904173d64c6bb2dc3941b70f0e59f",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -2071,7 +2069,8 @@
       "accepts a reason, correction and lowering of exactly the bound together, and refuses one byte more"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/verification.ts",
@@ -2083,7 +2082,6 @@
    "replacement": "total < maxVerdictTextBytes",
    "status": "generated",
    "id": "4e1839f724eb50fdb99f22b5891e9a5d4f5073061a715f16809dd47a7cc436b6",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -2093,7 +2091,8 @@
       "accepts a reason, correction and lowering of exactly the bound together, and refuses one byte more"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/verification.ts",
@@ -2105,7 +2104,6 @@
    "replacement": "total > maxVerdictTextBytes",
    "status": "generated",
    "id": "efe2f288f63c94df5e50c0072d1b4cccf33a6802f1d65fcff932e6294bbedb4e",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -2115,7 +2113,8 @@
       "accepts a reason, correction and lowering of exactly the bound together, and refuses one byte more"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/verification.ts",
@@ -2127,7 +2126,6 @@
    "replacement": "() => undefined",
    "status": "generated",
    "id": "95652643c341f8b921fa3ebe1a16bdb3af3f5678722b8c46df02260b225e2463",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -2137,7 +2135,8 @@
       "measures escapes as stored, and says the sizes without quoting the text"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/core/src/verification.ts",
@@ -2331,7 +2330,6 @@
    "replacement": "true",
    "status": "generated",
    "id": "6b49bdf2aa0ab66b7281dc72a99eb82dfd1f165fca69db7f675f3139d0dfd0bc",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -2341,7 +2339,8 @@
       "keys the system prompt's policy and every tool the run's conversations are offered, by its whole definition"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-request.ts",
@@ -2353,7 +2352,6 @@
    "replacement": "false",
    "status": "generated",
    "id": "048a485179b9ac50e378703433d2a16d9943add7e77dfc61c3be477a78d83fbd",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -2363,7 +2361,8 @@
       "keys every input but the nonce"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-request.ts",
@@ -2375,7 +2374,6 @@
    "replacement": "textBytes !== undefined",
    "status": "generated",
    "id": "5fa42dfdef9b29d26c7ba4d9de81d03042cc0bdaad979f4c525f949d40e2954d",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -2385,7 +2383,8 @@
       "keys every input but the nonce"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-request.ts",
@@ -2397,7 +2396,6 @@
    "replacement": "{}",
    "status": "generated",
    "id": "081f4a2d5a02b6a7e9645ec8805b71ec9917fa7e4fb015f1d2f4f67db1d22da8",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -2407,7 +2405,8 @@
       "keys the system prompt's policy and every tool the run's conversations are offered, by its whole definition"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -2419,7 +2418,6 @@
    "replacement": "{}",
    "status": "generated",
    "id": "f4acfe7e152f78de17b28c7d6ef7cb0cd28ae6f5096634bac33bc6ed3ebb43fd",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -2429,7 +2427,8 @@
       "keeps two findings' own claims and probes when the prober corrects the first after reporting the second"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -2441,7 +2440,6 @@
    "replacement": "(await reader.snapshot(LensDocument, conversationId, context))?.spend?.oversized?.length && 0",
    "status": "generated",
    "id": "11b1f83ca706cf139eb1524c3668e7e0f7707169098d9d3faaf3d552f3e37243",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -2451,7 +2449,8 @@
       "keeps two findings' own claims and probes when the prober corrects the first after reporting the second"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -2463,7 +2462,6 @@
    "replacement": "(await reader.snapshot(LensDocument, conversationId, context))?.spend?.oversized.length",
    "status": "generated",
    "id": "16cda46055484777aee1f6939a0407369c140d40e28ad4dd00b76ff9986e95d2",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -2473,7 +2471,8 @@
       "keeps two findings' own claims and probes when the prober corrects the first after reporting the second"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -2485,7 +2484,6 @@
    "replacement": "(await reader.snapshot(LensDocument, conversationId, context))?.spend.oversized",
    "status": "generated",
    "id": "c95d37b261840b79b9cd6519e435551eb350ed6baf85fdf942d35c76e1af03c1",
-   "survivorClasses": [],
    "claim": "new-test",
    "evidence": {
     "test": {
@@ -2495,7 +2493,8 @@
       "leaves the newer of two reports standing when a crash replays the older one"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -2507,13 +2506,13 @@
    "replacement": "(await reader.snapshot(LensDocument, conversationId, context)).spend",
    "status": "generated",
    "id": "65f1646871b9472250a38b6795b6c33e712cbf0ce725901a8ec3c4158b4b0ce7",
-   "survivorClasses": [
-    "optional-chain"
-   ],
    "claim": "equivalent",
    "evidence": {
     "reason": "The conversation was created with its lens document in one commit, so the snapshot is never absent where this reads it."
-   }
+   },
+   "survivorClasses": [
+    "optional-chain"
+   ]
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -2525,7 +2524,6 @@
    "replacement": "{}",
    "status": "generated",
    "id": "97bcab5c30b9191433aac7e1d3baaa05efcfb56c2d7577886b95254ade912ab5",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -2535,7 +2533,8 @@
       "keeps two findings' own claims and probes when the prober corrects the first after reporting the second"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -2547,7 +2546,6 @@
    "replacement": "(await reader.snapshot(LensDocument, conversationId, context))?.spend?.lowered && {}",
    "status": "generated",
    "id": "75f4d665e1f3188a11ed8e592805203e8ac57f9ed6dfcd15df3f7736304ed1c3",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -2557,7 +2555,8 @@
       "answers five failed attacks with one finding, then corrects it three times and no more"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -2569,7 +2568,6 @@
    "replacement": "(await reader.snapshot(LensDocument, conversationId, context))?.spend.lowered",
    "status": "generated",
    "id": "e96dd367089fa7ac1c97f4e3ceb18143c3ea55df893666ae3552d21dab9e6d55",
-   "survivorClasses": [],
    "claim": "new-test",
    "evidence": {
     "test": {
@@ -2579,7 +2577,8 @@
       "leaves the newer of two reports standing when a crash replays the older one"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -2591,13 +2590,13 @@
    "replacement": "(await reader.snapshot(LensDocument, conversationId, context)).spend",
    "status": "generated",
    "id": "852dfe0a4f160ffbab6d7b49178e1fc3f099ff5eb163ee0db9fb2863393b0521",
-   "survivorClasses": [
-    "optional-chain"
-   ],
    "claim": "equivalent",
    "evidence": {
     "reason": "The conversation was created with its lens document in one commit, so the snapshot is never absent where this reads it."
-   }
+   },
+   "survivorClasses": [
+    "optional-chain"
+   ]
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -2609,7 +2608,6 @@
    "replacement": ";",
    "status": "generated",
    "id": "ff8bd555c152ce6b1d4c8758e8e01217e855bf5c2bf22ad28854d914a457dc13",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -2619,7 +2617,8 @@
       "fits the tool's output whole beside a diff at its bound, in plain characters"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -2657,7 +2656,6 @@
    "replacement": "{}",
    "status": "generated",
    "id": "c5165f31c32248f4342d6ecc137365b5af5de67579446b2b206f042176ab3800",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -2667,7 +2665,8 @@
       "keeps two findings' own claims and probes when the prober corrects the first after reporting the second"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -2679,7 +2678,6 @@
    "replacement": "true",
    "status": "generated",
    "id": "f451f16348d068dd3260e87da06a32676af97fea99a62751331f3a6798d9f92f",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -2689,7 +2687,8 @@
       "keeps two findings' own claims and probes when the prober corrects the first after reporting the second"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -2701,7 +2700,6 @@
    "replacement": "false",
    "status": "generated",
    "id": "8bfab86aefb63f43450721500ee3fa65b8316d6f848f403ac09425f49cabf62c",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -2711,7 +2709,8 @@
       "refuses a report that cites an unchanged file by a path too long to store, and names only its length"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -2723,7 +2722,6 @@
    "replacement": "bytes >= maxPathBytes",
    "status": "generated",
    "id": "62547516e2ad458dc2e804aa51185c90d363bff8744af471b9a43d17a658c37e",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -2733,7 +2731,8 @@
       "refuses a report that cites an unchanged file by a path too long to store, and names only its length"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -2745,7 +2744,6 @@
    "replacement": "bytes <= maxPathBytes",
    "status": "generated",
    "id": "6fb9fb8d77b4a140d54fcf8b172b5b27641e030db5763eaa1839de42d1c71c84",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -2755,7 +2753,8 @@
       "keeps two findings' own claims and probes when the prober corrects the first after reporting the second"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -2767,7 +2766,6 @@
    "replacement": ";",
    "status": "generated",
    "id": "26f21d6f3bac6cf298c995076db354e47e0c5e2f1baa2eff7b999bd8bc03f565",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -2777,7 +2775,8 @@
       "refuses a report that cites an unchanged file by a path too long to store, and names only its length"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -2802,7 +2801,6 @@
    "replacement": "{}",
    "status": "generated",
    "id": "d97fb3d3b70445ab5cc73d519d112c6b654ad60f708ab0ca4e566478f2ba99b0",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -2812,7 +2810,8 @@
       "keys the bound on a finding's text, so a lens is asked again under a new one"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -2824,7 +2823,6 @@
    "replacement": "true",
    "status": "generated",
    "id": "6d2743f07b25133e02d41636e0a59226ec57be1d5b9d84c6cb5eed1f12ca7fc4",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -2834,7 +2832,8 @@
       "answers five failed attacks with one finding, then corrects it three times and no more"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -2846,7 +2845,6 @@
    "replacement": "false",
    "status": "generated",
    "id": "4939a6ac3eb87c78fc70fdb8d43d0770ba0f3266f6baf821c54d836b0b13af4c",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -2856,7 +2854,8 @@
       "refuses a verdict whose text is too large to store, by its sizes, and takes a shorter one"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -2868,7 +2867,6 @@
    "replacement": "oversized === undefined",
    "status": "generated",
    "id": "92a849acc61af63f4b6b32827107765afb9bbb9347f6696bf909f27f08ca7d36",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -2878,7 +2876,8 @@
       "answers five failed attacks with one finding, then corrects it three times and no more"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -2890,7 +2889,6 @@
    "replacement": ";",
    "status": "generated",
    "id": "f3033a2e59bb22fe9957d16f7560461ae985887deafe5203da8c151cc6b70d4b",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -2900,7 +2898,8 @@
       "refuses a verdict whose text is too large to store, by its sizes, and takes a shorter one"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -2912,7 +2911,6 @@
    "replacement": "{}",
    "status": "generated",
    "id": "2c3c6e3b317e576fc77747b94deabf448582eca5271e10f8fcffc93fc5cbb32f",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -2922,7 +2920,8 @@
       "keys the bound on a verdict's text, so a verifier is asked again under a new one"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -2934,7 +2933,6 @@
    "replacement": "{}",
    "status": "generated",
    "id": "7e1517fa7e8da2217249844873834c3734a3d1b400c86b71a5d413669eae91f6",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -2944,7 +2942,8 @@
       "counts two failed attacks answered by one finding reported on each of their probes"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -2956,7 +2955,6 @@
    "replacement": "args.failureScenario && \"\"",
    "status": "generated",
    "id": "b88192aa6fe3cbe75ab00bc03b6f40c60d24bff61ca8ea9184ce1d5deaa4007e",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -2966,7 +2964,8 @@
       "refuses an older Melian's call replayed after a crash, saying what evidence must be, and takes the lens's retry"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -2991,7 +2990,6 @@
    "replacement": "true",
    "status": "generated",
    "id": "4995ec7fe545a6c3e86a6f2703d40f489bfe7bc33991660a0394dc357b8549f0",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -3001,7 +2999,8 @@
       "counts two failed attacks answered by one finding reported on each of their probes"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -3013,7 +3012,6 @@
    "replacement": "false",
    "status": "generated",
    "id": "8ba6310e32496463fe4c919d1074e5fbe606df765359b0d23b4cbc99029e8f8f",
-   "survivorClasses": [],
    "claim": "new-test",
    "evidence": {
     "test": {
@@ -3022,7 +3020,8 @@
       "counts a report too large to store once, however often a crash replays it"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -3034,7 +3033,6 @@
    "replacement": "oversized === undefined",
    "status": "generated",
    "id": "531731e1bc4e9d2470273c2e30bb75b216006c0afc6625cb7bb9cc80cc778061",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -3044,7 +3042,8 @@
       "counts two failed attacks answered by one finding reported on each of their probes"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -3056,7 +3055,6 @@
    "replacement": "{}",
    "status": "generated",
    "id": "9e56b344f06d138efe7f39ec550b90f10dd40ca4805d058ee64b404c68e0b658",
-   "survivorClasses": [],
    "claim": "new-test",
    "evidence": {
     "test": {
@@ -3065,7 +3063,8 @@
       "counts a report too large to store once, however often a crash replays it"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -3077,7 +3076,6 @@
    "replacement": "{}",
    "status": "generated",
    "id": "8557597080ec15041de7b6f2ad09c2ff95a8bc2ebda09adce708d6b0a16723f2",
-   "survivorClasses": [],
    "claim": "new-test",
    "evidence": {
     "test": {
@@ -3086,7 +3084,8 @@
       "counts a report too large to store once, however often a crash replays it"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -3098,7 +3097,6 @@
    "replacement": "document.spend &&= {\n  calls: []\n}",
    "status": "generated",
    "id": "5890f927bde0e100ddcf7d09cd706fe3155cfd56f45c39ff615df86b2c7276bf",
-   "survivorClasses": [],
    "claim": "new-test",
    "evidence": {
     "test": {
@@ -3107,7 +3105,8 @@
       "counts a report too large to store once, however often a crash replays it"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -3119,7 +3118,6 @@
    "replacement": "{}",
    "status": "generated",
    "id": "bc57d8c85ce450900e287b671ee53a507bc9c99b8874d3ea4cf949ebd6453e66",
-   "survivorClasses": [],
    "claim": "new-test",
    "evidence": {
     "test": {
@@ -3128,7 +3126,8 @@
       "counts a report too large to store once, however often a crash replays it"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -3140,7 +3139,6 @@
    "replacement": "[\"Stryker was here\"]",
    "status": "generated",
    "id": "91f1d11be5d9d62e8fab30a1d504f245dc86eecaa7b55021bf4a6a00e90d6801",
-   "survivorClasses": [],
    "claim": "new-test",
    "evidence": {
     "test": {
@@ -3149,7 +3147,8 @@
       "counts a report too large to store once, however often a crash replays it"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -3161,7 +3160,6 @@
    "replacement": "document.spend.oversized && []",
    "status": "generated",
    "id": "64927c6c8fad0d53ffb9bab3497b16a01896abbe8a56dcfa4cff7b0bef85c216",
-   "survivorClasses": [],
    "claim": "new-test",
    "evidence": {
     "test": {
@@ -3170,7 +3168,8 @@
       "counts a report too large to store once, however often a crash replays it"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -3182,7 +3181,6 @@
    "replacement": "[\"Stryker was here\"]",
    "status": "generated",
    "id": "876631fca879f63aa23fe5e509bb5ca1e64f6e07cb1eb7f8c743d660ac4c1cde",
-   "survivorClasses": [],
    "claim": "new-test",
    "evidence": {
     "test": {
@@ -3191,7 +3189,8 @@
       "counts a report too large to store once, however often a crash replays it"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -3203,7 +3202,6 @@
    "replacement": "counted.includes(api.taskId)",
    "status": "generated",
    "id": "42be99308e08dd073d56f0cdfb7b78a6aff67ee6b0191fe8fd2503afa03e19fc",
-   "survivorClasses": [],
    "claim": "new-test",
    "evidence": {
     "test": {
@@ -3212,7 +3210,8 @@
       "counts a report too large to store once, however often a crash replays it"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -3224,7 +3223,6 @@
    "replacement": "true",
    "status": "generated",
    "id": "b64edf5aa74e13e756c6ba1ca45e57dd1e5c43f6ae2e94246ef40c643c32241e",
-   "survivorClasses": [],
    "claim": "new-test",
    "evidence": {
     "test": {
@@ -3233,7 +3231,8 @@
       "counts a report too large to store once, however often a crash replays it"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -3245,7 +3244,6 @@
    "replacement": "false",
    "status": "generated",
    "id": "9f9d52eb6c89c5efd1e602e169c896faa8a729610a99452309edca86f44e5d58",
-   "survivorClasses": [],
    "claim": "new-test",
    "evidence": {
     "test": {
@@ -3254,7 +3252,8 @@
       "counts a report too large to store once, however often a crash replays it"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -3266,7 +3265,6 @@
    "replacement": "[]",
    "status": "generated",
    "id": "3d120a634eab66189c921083a403b0b78995834bfc1ff82f87535594322bb64d",
-   "survivorClasses": [],
    "claim": "new-test",
    "evidence": {
     "test": {
@@ -3275,7 +3273,8 @@
       "counts a report too large to store once, however often a crash replays it"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -3287,7 +3286,6 @@
    "replacement": ";",
    "status": "generated",
    "id": "0c3db45c9c24c2c8831c2d26de3afa4744142854baa963b298b2ff68a81ab898",
-   "survivorClasses": [],
    "claim": "new-test",
    "evidence": {
     "test": {
@@ -3296,7 +3294,8 @@
       "counts a report too large to store once, however often a crash replays it"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -3308,7 +3307,6 @@
    "replacement": "true",
    "status": "generated",
    "id": "dee246a42fc43fe3a551e7cbfdea317e90cd4549ab63a5ec672fee05a5e45ffd",
-   "survivorClasses": [],
    "claim": "new-test",
    "evidence": {
     "test": {
@@ -3318,7 +3316,8 @@
       "takes a refutation at a lower severity than the run's own report as a refutation, not as a correction"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -3330,7 +3329,6 @@
    "replacement": "false",
    "status": "generated",
    "id": "6466c480156587c001344ad148fafbcd28f7bbae0ead8bf87d1485ab77d79c64",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -3341,7 +3339,8 @@
       "names each the prober lowered, in ID order whatever order it lowered them in"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -3353,7 +3352,6 @@
    "replacement": "refuted !== undefined",
    "status": "generated",
    "id": "ddf713a7987da1e9677e454899f9e8c75914f226f03a2149a9723eca744c2d27",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -3364,7 +3362,8 @@
       "names each the prober lowered, in ID order whatever order it lowered them in"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -3376,7 +3375,6 @@
    "replacement": "earlier.properties",
    "status": "generated",
    "id": "7b45fee49f44c39d3a9d825dd44c7791d05250c42cd1ac38a5a47eb92e8e8155",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -3386,7 +3384,8 @@
       "counts two failed attacks answered by one finding reported on each of their probes"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -3398,7 +3397,6 @@
    "replacement": "true",
    "status": "generated",
    "id": "4df08d45d979a6f1b5c5bcd283c3ca19bd37dc22e44e82bc8299273da91b2657",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -3408,7 +3406,8 @@
       "counts two failed attacks answered by one finding reported on each of their probes"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -3420,7 +3419,6 @@
    "replacement": "false",
    "status": "generated",
    "id": "c705888d95061fa54f64fe87a3b6e2d118da2b272ed3e740265366b2d6c2738f",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -3431,7 +3429,8 @@
       "names each the prober lowered, in ID order whatever order it lowered them in"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -3443,7 +3442,6 @@
    "replacement": "held !== undefined || finding.properties.severity > held",
    "status": "generated",
    "id": "44b6ab9337bfed513ea94b7331cb2ab0336df9b9e49ef19f3b157d554d33bce1",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -3453,7 +3451,8 @@
       "counts two failed attacks answered by one finding reported on each of their probes"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -3465,11 +3464,11 @@
    "replacement": "true",
    "status": "generated",
    "id": "d9e54fb54c98fdfe6d4e18fde07686175d6cd8057a62b9f662377b7b513a0426",
-   "survivorClasses": [],
    "claim": "equivalent",
    "evidence": {
     "reason": "A severity compared with undefined is false, which is what the check gives when the lens holds no finding."
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -3481,7 +3480,6 @@
    "replacement": "held === undefined",
    "status": "generated",
    "id": "38940150253db8cfb789f29d172ab66c890857d77436b9839a3702139dc47412",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -3492,7 +3490,8 @@
       "names each the prober lowered, in ID order whatever order it lowered them in"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -3504,7 +3503,6 @@
    "replacement": "true",
    "status": "generated",
    "id": "2438935e492c343ac835b9a9737574ff0928a7944cba071640642fdd552adc4b",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -3514,7 +3512,8 @@
       "counts two failed attacks answered by one finding reported on each of their probes"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -3526,7 +3525,6 @@
    "replacement": "finding.properties.severity >= held",
    "status": "generated",
    "id": "2a123dd31770419501c5074a6f8558bc26da99e9a427d561d06258b1df159759",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -3536,7 +3534,8 @@
       "counts two failed attacks answered by one finding reported on each of their probes"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -3548,7 +3547,6 @@
    "replacement": "finding.properties.severity <= held",
    "status": "generated",
    "id": "48d7dac39453aa62c1a9b1784538cdd464a143be2a80e822764495641f2e5158",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -3558,7 +3556,8 @@
       "counts two failed attacks answered by one finding reported on each of their probes"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -3570,7 +3569,6 @@
    "replacement": "true",
    "status": "generated",
    "id": "e836bd9cbab4b57293adb371a6d666ebd2016da4e6e67f65aee39aa24c559017",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -3580,7 +3578,8 @@
       "counts two failed attacks answered by one finding reported on each of their probes"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -3592,7 +3591,6 @@
    "replacement": "false",
    "status": "generated",
    "id": "d9ece640e26f4b8b5e308b389754307ad0a08d20d562ada5d1d55938c4342ed1",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -3603,7 +3601,8 @@
       "asks a prober that answers a new attack at a lower severity whether it corrects, and answers nothing until then"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -3615,7 +3614,6 @@
    "replacement": "lowers || !args.corrects",
    "status": "generated",
    "id": "0133f5491da4cc80ab97042693624a15a64f1ad8b9dde1bbeb225bd89bf8c715",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -3625,7 +3623,8 @@
       "counts two failed attacks answered by one finding reported on each of their probes"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -3637,7 +3636,6 @@
    "replacement": "args.corrects",
    "status": "generated",
    "id": "864a2c5f3b97533e6edab5ba9fc668f4d406770fffae0fba144f5d328da9f71f",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -3647,7 +3645,8 @@
       "keeps two findings' own claims and probes when the prober corrects the first after reporting the second"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -3659,7 +3658,6 @@
    "replacement": "true",
    "status": "generated",
    "id": "911f8f34e26258398dbd60311febef0cb3566dc0d375324d3e1599d59dd7928b",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -3669,7 +3667,8 @@
       "counts two failed attacks answered by one finding reported on each of their probes"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -3681,7 +3680,6 @@
    "replacement": "false",
    "status": "generated",
    "id": "06f77dd08bdbb5dd900bdfcbc1d6163eaec26b8dfd1f30f54a7e4a45b4d0f9d7",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -3691,7 +3689,8 @@
       "counts two failed attacks answered by one finding reported on each of their probes"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -3703,7 +3702,6 @@
    "replacement": "!unsaid && probe !== undefined && refuted === undefined || !probing!.answered?.includes(probe.attack)",
    "status": "generated",
    "id": "58e79b19425259faa85f7987cbe0354650e9159fbfeec2632c8ceece2a853025",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -3713,7 +3711,8 @@
       "counts two failed attacks answered by one finding reported on each of their probes"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -3725,7 +3724,6 @@
    "replacement": "true",
    "status": "generated",
    "id": "e8c64f6f18cb2bf596ab9578f385bffd9abdb38308fe54de21999bc9617f0ef5",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -3736,7 +3734,8 @@
       "names one the planner lowered in its own report, and not the prober's higher one"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -3748,7 +3747,6 @@
    "replacement": "!unsaid && probe !== undefined || refuted === undefined",
    "status": "generated",
    "id": "8f898b9febcdd300b2f4ddb63eb29070cc550de894423de3c47ca6b59db01268",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -3758,7 +3756,8 @@
       "counts two failed attacks answered by one finding reported on each of their probes"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -3770,7 +3769,6 @@
    "replacement": "true",
    "status": "generated",
    "id": "f5b36908fdef4cc18b2137c3807ce5a9ce0eb51c3695bfad8b9df7a270c42d61",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -3781,7 +3779,8 @@
       "names one the planner lowered in its own report, and not the prober's higher one"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -3793,7 +3792,6 @@
    "replacement": "!unsaid || probe !== undefined",
    "status": "generated",
    "id": "a18c87ef4c53116609194e660be943538ee9f1d2d81276f72b828f2b12edbc65",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -3803,7 +3801,8 @@
       "counts two failed attacks answered by one finding reported on each of their probes"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -3815,7 +3814,6 @@
    "replacement": "unsaid",
    "status": "generated",
    "id": "b086349197ae0636ce482b0b662336bea09bb82405bfde3d5c3b44d39fc3cad2",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -3825,7 +3823,8 @@
       "counts two failed attacks answered by one finding reported on each of their probes"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -3837,7 +3836,6 @@
    "replacement": "true",
    "status": "generated",
    "id": "572fa1b11bee0576a1a5538d7f0a76fc3276792f44a15fc727f376cfaa1c68bb",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -3848,7 +3846,8 @@
       "names one the planner lowered in its own report, and not the prober's higher one"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -3860,7 +3859,6 @@
    "replacement": "probe === undefined",
    "status": "generated",
    "id": "a4e0be227c17f54f743c2c4cc5634b7c97db732bb5866f95946d77bea7fda89e",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -3870,7 +3868,8 @@
       "counts two failed attacks answered by one finding reported on each of their probes"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -3882,7 +3881,6 @@
    "replacement": "true",
    "status": "generated",
    "id": "d4bc0afe74658b687be36c78a997790ab73a9f9eb67a5be234f8a91281551af6",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -3892,7 +3890,8 @@
       "refuses a prober's fifth refutation of one finding as a correction past the cap"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -3904,7 +3903,6 @@
    "replacement": "refuted !== undefined",
    "status": "generated",
    "id": "a212e2f036ce87bb82e1aefa433768259839d3a24cacfa30ac48793ee6a8b974",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -3914,7 +3912,8 @@
       "counts two failed attacks answered by one finding reported on each of their probes"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -3926,7 +3925,6 @@
    "replacement": "probing!.answered?.includes(probe.attack)",
    "status": "generated",
    "id": "dad11d7cf7360ad08e2050a102af297ce4cadda9215b4eafa93db103843be859",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -3936,7 +3934,8 @@
       "counts two failed attacks answered by one finding reported on each of their probes"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -3948,7 +3947,6 @@
    "replacement": "probing!.answered.includes",
    "status": "generated",
    "id": "82a474a84e0da73f499a2b30197aa64b2d345fa289f6d1cabf1186735b2f265a",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -3958,7 +3956,8 @@
       "counts two failed attacks answered by one finding reported on each of their probes"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -3970,7 +3969,6 @@
    "replacement": "replayed",
    "status": "generated",
    "id": "d48a8d8b71f3c8ccb1bdece6e55f53ca0f732478ed513b7dc0b07b0b4525c834",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -3980,7 +3978,8 @@
       "counts two failed attacks answered by one finding reported on each of their probes"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -3992,7 +3991,6 @@
    "replacement": "true",
    "status": "generated",
    "id": "d5ac99bcee7208e54f70df2a3e5cfe1bf834163dbdb233c78dde9c5cfbbb9e05",
-   "survivorClasses": [],
    "claim": "new-test",
    "evidence": {
     "test": {
@@ -4002,7 +4000,8 @@
       "leaves the newer of two reports standing when a crash replays the older one"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -4014,7 +4013,6 @@
    "replacement": "false",
    "status": "generated",
    "id": "9a82d8e68ac1f5fe151b0a1bf02b4be08af706020d5f3a7409343b789ec33496",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -4024,7 +4022,8 @@
       "counts two failed attacks answered by one finding reported on each of their probes"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -4036,7 +4035,6 @@
    "replacement": "calls.slice(1)",
    "status": "generated",
    "id": "216ce76b549be2e4921ec07c1ca24f682c98c4c0727b29b6d404bfdb9b9028b5",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -4046,7 +4044,8 @@
       "answers five failed attacks with one finding, then corrects it three times and no more"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -4058,7 +4057,6 @@
    "replacement": "calls",
    "status": "generated",
    "id": "b5024a1d78e4798c4d16e0617506756e66d2ad92f683fe1cffac01497b00b35a",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -4068,7 +4066,8 @@
       "refuses a prober's fifth refutation of one finding as a correction past the cap"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -4080,7 +4079,6 @@
    "replacement": "() => undefined",
    "status": "generated",
    "id": "bcf78a59761cdf413c7be53789f979bd28a41777c6eff43d32f2e64d6ad5043a",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -4090,7 +4088,8 @@
       "answers five failed attacks with one finding, then corrects it three times and no more"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -4102,7 +4101,6 @@
    "replacement": "document.spend!.answers?.includes(task)",
    "status": "generated",
    "id": "f356c1033c0dd02e05732ad63dd1a385b53efae636997399cb3f136893b70cf1",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -4112,7 +4110,8 @@
       "answers five failed attacks with one finding, then corrects it three times and no more"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -4124,7 +4123,6 @@
    "replacement": "document.spend!.answers.includes",
    "status": "generated",
    "id": "2afc4ab60f0d30e440ea8242fdfba66c8ac843390bf6cd162a47eab6fc892452",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -4134,7 +4132,8 @@
       "refuses a prober's fifth refutation of one finding as a correction past the cap"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -4146,7 +4145,6 @@
    "replacement": "true",
    "status": "generated",
    "id": "dd780a22e8c0155e2e8e715809868ea69c8744cafcea4597d848372a548a1ad8",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -4156,7 +4154,8 @@
       "counts two failed attacks answered by one finding reported on each of their probes"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -4168,7 +4167,6 @@
    "replacement": "false",
    "status": "generated",
    "id": "6322b9c7d5df75fd63d36a9a279571f5e6416152577a209c9ab536c44be6e3ee",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -4178,7 +4176,8 @@
       "answers five failed attacks with one finding, then corrects it three times and no more"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -4190,7 +4189,6 @@
    "replacement": "corrections.length >= maxCorrections || !answers",
    "status": "generated",
    "id": "48e45cee9b6ea606d0fcbedd2a74f20a2466fee636915c86fdad509734e0d402",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -4200,7 +4198,8 @@
       "counts two failed attacks answered by one finding reported on each of their probes"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -4212,7 +4211,6 @@
    "replacement": "true",
    "status": "generated",
    "id": "ec8b21a7beb2d4ca580f5c80a33345fa40e05990afbdcd650e1c468179b0c4bd",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -4222,7 +4220,8 @@
       "counts two failed attacks answered by one finding reported on each of their probes"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -4234,7 +4233,6 @@
    "replacement": "corrections.length > maxCorrections",
    "status": "generated",
    "id": "43a3fbad0f02ffa9e687f5ff3cd7865f8a3bf163a2cfceb4ada350bb643eabe8",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -4244,7 +4242,8 @@
       "answers five failed attacks with one finding, then corrects it three times and no more"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -4256,7 +4255,6 @@
    "replacement": "corrections.length < maxCorrections",
    "status": "generated",
    "id": "692f87dc04bd377635b1d92a61da3def3b044e2cdea76865afbb8cef1613173d",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -4266,7 +4264,8 @@
       "counts two failed attacks answered by one finding reported on each of their probes"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -4278,7 +4277,6 @@
    "replacement": "answers",
    "status": "generated",
    "id": "0d6e2a99546d1901ae289d91b36bf68cbf0ebc9ce47eb8701223458c1021a9fd",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -4288,7 +4286,8 @@
       "answers five failed attacks with one finding, then corrects it three times and no more"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -4300,7 +4299,6 @@
    "replacement": "true",
    "status": "generated",
    "id": "b6f40140978ab93b8d66fbf63b6246613471fb7869564bdd7551d3f747c6a3e4",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -4310,7 +4308,8 @@
       "answers five failed attacks with one finding, then corrects it three times and no more"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -4322,7 +4321,6 @@
    "replacement": "true",
    "status": "generated",
    "id": "462b7f5ca5a59dbbe3335fd11394f9e6718506562811da2c66f7b41cc2a542f5",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -4332,7 +4330,8 @@
       "counts two failed attacks answered by one finding reported on each of their probes"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -4344,7 +4343,6 @@
    "replacement": "false",
    "status": "generated",
    "id": "f95c261d55512c7970455cfe69ef3586da87a66f5770421e1915f224de065582",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -4354,7 +4352,8 @@
       "counts two failed attacks answered by one finding reported on each of their probes"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -4366,7 +4365,6 @@
    "replacement": "[]",
    "status": "generated",
    "id": "33a2be34c50f63998bb59582d41fae2824f505027615d18397463f5e305dbd01",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -4376,7 +4374,8 @@
       "counts two failed attacks answered by one finding reported on each of their probes"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -4388,7 +4387,6 @@
    "replacement": "document.spend.answers && []",
    "status": "generated",
    "id": "2b92925feb1b5630aba503f017b852120077414d4a49646dc65231f9f6a5133b",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -4398,7 +4396,8 @@
       "counts two failed attacks answered by one finding reported on each of their probes"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -4410,7 +4409,6 @@
    "replacement": "[\"Stryker was here\"]",
    "status": "generated",
    "id": "e84ec4c04eed808080f939acf2379e024b8d29519b4916c85e5bf246b8faa6c9",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -4420,7 +4418,8 @@
       "counts two failed attacks answered by one finding reported on each of their probes"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -4432,7 +4431,6 @@
    "replacement": "true",
    "status": "generated",
    "id": "cd26fddf7be8c70ba4a0d523ea8b262f5f1511288ba50ae1c662078195ad35c2",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -4442,7 +4440,8 @@
       "counts two failed attacks answered by one finding reported on each of their probes"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -4454,7 +4453,6 @@
    "replacement": "false",
    "status": "generated",
    "id": "eb372835ca2c0dd7d5bdc03cf3a1cac50707848af39cb4a6a63fd949923de2f2",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -4465,7 +4463,8 @@
       "asks a prober that answers a new attack at a lower severity whether it corrects, and answers nothing until then"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -4477,7 +4476,6 @@
    "replacement": "{}",
    "status": "generated",
    "id": "ecadd67229fd0d3c83547123a1e6cc3f4ebe23815a4764fcec7f595effbd172f",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -4488,7 +4486,8 @@
       "asks a prober that answers a new attack at a lower severity whether it corrects, and answers nothing until then"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -4500,7 +4499,6 @@
    "replacement": "false",
    "status": "generated",
    "id": "3388b53b164a02c51b445d7aa304e8124eefd8d3b83f45fd32d24058cf42cb56",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -4511,7 +4509,8 @@
       "asks a prober that answers a new attack at a lower severity whether it corrects, and answers nothing until then"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -4523,7 +4522,6 @@
    "replacement": "true",
    "status": "generated",
    "id": "eec6299bf7c4b6f1aaf7c355a6f40dbf76bade2751d050283df070a50c248e03",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -4533,7 +4531,8 @@
       "counts two failed attacks answered by one finding reported on each of their probes"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -4545,7 +4544,6 @@
    "replacement": "false",
    "status": "generated",
    "id": "a788f69d4e9c52ef5ef9170e910d9e3b56d4b81131ee5da941e074774abe3e7d",
-   "survivorClasses": [],
    "claim": "new-test",
    "evidence": {
     "test": {
@@ -4555,7 +4553,8 @@
       "leaves the newer of two reports standing when a crash replays the older one"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -4567,7 +4566,6 @@
    "replacement": "{}",
    "status": "generated",
    "id": "758498c2086c20dbb8858d80dc5ec1697945e4f7bae9ec00ff4f580afd117874",
-   "survivorClasses": [],
    "claim": "new-test",
    "evidence": {
     "test": {
@@ -4577,7 +4575,8 @@
       "leaves the newer of two reports standing when a crash replays the older one"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -4589,7 +4588,6 @@
    "replacement": "false",
    "status": "generated",
    "id": "4e24d9cfd7f98c514950d02f17a3b4a48c27847d27bdb6bbf37a1affb5675d74",
-   "survivorClasses": [],
    "claim": "new-test",
    "evidence": {
     "test": {
@@ -4599,7 +4597,8 @@
       "leaves the newer of two reports standing when a crash replays the older one"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -4611,7 +4610,6 @@
    "replacement": "true",
    "status": "generated",
    "id": "86e97684841cd1f77b1f0bf5a43016a2eda69d0056a14b450f5543af1fd493b3",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -4621,7 +4619,8 @@
       "counts two failed attacks answered by one finding reported on each of their probes"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -4633,7 +4632,6 @@
    "replacement": "false",
    "status": "generated",
    "id": "a6814802c41e99186b12937d4da9629ebfb247468cee0ff96a13ab2245deab64",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -4644,7 +4642,8 @@
       "names each the prober lowered, in ID order whatever order it lowered them in"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -4656,7 +4655,6 @@
    "replacement": "{}",
    "status": "generated",
    "id": "42eba5a9b2e6e6b01005e06a7c35f68852ae46ecbf172652020f6e34a35aacf6",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -4667,7 +4665,8 @@
       "names each the prober lowered, in ID order whatever order it lowered them in"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -4679,7 +4678,6 @@
    "replacement": "true",
    "status": "generated",
    "id": "a80cf1cc322fa91c4f2291b92c487b227ce75c65e8006f3330aa8f1ece3096c0",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -4689,7 +4687,8 @@
       "answers five failed attacks with one finding, then corrects it three times and no more"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -4701,7 +4700,6 @@
    "replacement": "false",
    "status": "generated",
    "id": "babf4612209205db406710758f93298c4136f9dcd6db61c022c5c208eb4be305",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -4712,7 +4710,8 @@
       "asks a prober that answers a new attack at a lower severity whether it corrects, and answers nothing until then"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -4724,7 +4723,6 @@
    "replacement": "kept === undefined",
    "status": "generated",
    "id": "0f27078d1a236e3c7606fdf961a0becad05d9b76ee15ba28d668583d6d485452",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -4734,7 +4732,8 @@
       "answers five failed attacks with one finding, then corrects it three times and no more"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -4746,7 +4745,6 @@
    "replacement": "{}",
    "status": "generated",
    "id": "c67d5b9141c9c0902a3bf909b6ecfd60cab9b05934bc7de80e7cbb1e80f38a89",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -4757,7 +4755,8 @@
       "asks a prober that answers a new attack at a lower severity whether it corrects, and answers nothing until then"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -4769,7 +4768,6 @@
    "replacement": "() => undefined",
    "status": "generated",
    "id": "4cac30f6008dec7a25ebdb6bccdc242be4486f4503e26495ccf8b24fb86b7494",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -4780,7 +4778,8 @@
       "asks a prober that answers a new attack at a lower severity whether it corrects, and answers nothing until then"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -4792,7 +4791,6 @@
    "replacement": "[]",
    "status": "generated",
    "id": "50a234e7faeb14a829f36aa9aff23526f3e7b54b2565ede7025d995a52f88219",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -4803,7 +4801,8 @@
       "asks a prober that answers a new attack at a lower severity whether it corrects, and answers nothing until then"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/lens-tools.ts",
@@ -4867,7 +4866,6 @@
    "replacement": "[\"Stryker was here\"]",
    "status": "generated",
    "id": "1d62d6993091b1bfd59f67e1da5f71a0b2604bed64f9aa095ea92ac5542fa413",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -4878,7 +4876,8 @@
       "keeps the higher one, and says what it holds and how to correct it"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/review.ts",
@@ -4890,7 +4889,6 @@
    "replacement": "oversized -= await reportsOversized(runtime, conversation, context)",
    "status": "generated",
    "id": "317fe182eeef9c342a7c5d67488ce3f8e56c40e1e0a0fead0cf80768b82c0b96",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -4901,7 +4899,8 @@
       "stores nothing, says the sizes and none of the text, and takes a shorter retry under the same ID"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/review.ts",
@@ -4913,7 +4912,6 @@
    "replacement": "true",
    "status": "generated",
    "id": "395c232c88e26592654a2cbf91f31715a4cd45ab30a0a10819d0ed0abbbd9e92",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -4924,7 +4922,8 @@
       "names each the prober lowered, in ID order whatever order it lowered them in"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/review.ts",
@@ -4936,7 +4935,6 @@
    "replacement": "false",
    "status": "generated",
    "id": "e6fe713e5bbc9258e770cd48403de204a29c242c53d5b08e72b7f4963dcd994b",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -4947,7 +4945,8 @@
       "names one the planner lowered in its own report, and not the prober's higher one"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/review.ts",
@@ -4959,7 +4958,6 @@
    "replacement": "probed !== undefined || conversation === id",
    "status": "generated",
    "id": "6ec2edefc27bb2278f2e87e3a2fed25e99ac7568b4d5d20c0760c8e28fe07ee3",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -4970,7 +4968,8 @@
       "names each the prober lowered, in ID order whatever order it lowered them in"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/review.ts",
@@ -4982,7 +4981,6 @@
    "replacement": "true",
    "status": "generated",
    "id": "d9c283eb1a483ff7aad3c6e6b3b22bb3de6d2724b0c12e15a1a2fa07afe6035b",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -4993,7 +4991,8 @@
       "takes the lower one that says it corrects, and the run says so"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/review.ts",
@@ -5005,7 +5004,6 @@
    "replacement": "probed === undefined",
    "status": "generated",
    "id": "aa2e9354599b23c5f1e201bb319aa862b2b221da386d3723dd2f670008e57303",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -5016,7 +5014,8 @@
       "names one the planner lowered in its own report, and not the prober's higher one"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/review.ts",
@@ -5028,7 +5027,6 @@
    "replacement": "true",
    "status": "generated",
    "id": "30ff8e91650d7df3d2312a9910151d97e89a334e4e8a3fab33b93d4e2ccc9dce",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -5039,7 +5037,8 @@
       "names each the prober lowered, in ID order whatever order it lowered them in"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/review.ts",
@@ -5051,7 +5050,6 @@
    "replacement": "conversation !== id",
    "status": "generated",
    "id": "7aab0260a4cd922931388d83ccb14873840907563276abad2b4adcd6a2b12166",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -5062,7 +5060,8 @@
       "names each the prober lowered, in ID order whatever order it lowered them in"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/review.ts",
@@ -5074,7 +5073,6 @@
    "replacement": "[]",
    "status": "generated",
    "id": "1ac4bb953a8efa4c103e22c2f597e400b0781e48db6c54f6b609a33e22a22762",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -5085,7 +5083,8 @@
       "names each the prober lowered, in ID order whatever order it lowered them in"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/review.ts",
@@ -5097,7 +5096,6 @@
    "replacement": "{}",
    "status": "generated",
    "id": "9ecf804d1e4475f3b6bcde42d7cc9aefb057e9f533133fa9974a3eaecebcb232",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -5108,7 +5106,8 @@
       "names each the prober lowered, in ID order whatever order it lowered them in"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/review.ts",
@@ -5120,7 +5119,6 @@
    "replacement": "true",
    "status": "generated",
    "id": "6660f028ca9fe31b4bbcdff65e1164d6ada2acaafd0d0552ce8af4e73b92fc62",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -5130,7 +5128,8 @@
       "keeps two findings' own claims and probes when the prober corrects the first after reporting the second"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/review.ts",
@@ -5142,7 +5141,6 @@
    "replacement": "false",
    "status": "generated",
    "id": "c4c137ee90bdb892c07b7361f34a70c58d6eb6e5073e4c74e1c3dbec239d48d8",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -5153,7 +5151,8 @@
       "names each the prober lowered, in ID order whatever order it lowered them in"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/review.ts",
@@ -5165,7 +5164,6 @@
    "replacement": "first !== undefined || severity > first",
    "status": "generated",
    "id": "39af99fa7d5f10ac8f1bffa31d6a5ecba2a348760ba692e3ebcd5d380afc91f4",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -5176,7 +5174,8 @@
       "names no correction once the finding is raised again"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/review.ts",
@@ -5188,11 +5187,11 @@
    "replacement": "true",
    "status": "generated",
    "id": "54f7d10851ef8f0a161124961d055ef425483663aede2553204e501e5c84964c",
-   "survivorClasses": [],
    "claim": "equivalent",
    "evidence": {
     "reason": "A severity compared with undefined is false, which is what the check gives for a finding the lens never lowered."
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/review.ts",
@@ -5204,7 +5203,6 @@
    "replacement": "first === undefined",
    "status": "generated",
    "id": "3f884ccb7b8639a41b9e8db8e65c8166f0afcbf58cbac5c64624f2566778fa87",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -5215,7 +5213,8 @@
       "names each the prober lowered, in ID order whatever order it lowered them in"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/review.ts",
@@ -5227,7 +5226,6 @@
    "replacement": "true",
    "status": "generated",
    "id": "1a86e063772722bce1eaf70103e14d5e4b482f7ea66d0f613a84c872ecbbf4d1",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -5238,7 +5236,8 @@
       "names no correction once the finding is raised again"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/review.ts",
@@ -5250,7 +5249,6 @@
    "replacement": "severity >= first",
    "status": "generated",
    "id": "4764d737785602855a0cdae6ace276952d2b45330d9d52373d35d7e318151d56",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -5261,7 +5259,8 @@
       "names no correction once the finding is raised again"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/review.ts",
@@ -5273,7 +5272,6 @@
    "replacement": "severity <= first",
    "status": "generated",
    "id": "2929dcb7de3117f2373b4c0d0aee204e7c7dbfe911ed717d09085143747523b7",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -5284,7 +5282,8 @@
       "names each the prober lowered, in ID order whatever order it lowered them in"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/review.ts",
@@ -5296,7 +5295,6 @@
    "replacement": "{}",
    "status": "generated",
    "id": "70091ea6f98889b02e04ac7f7526d287c652b6b41295af8484139059d82e94ba",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -5307,7 +5305,8 @@
       "names each the prober lowered, in ID order whatever order it lowered them in"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/review.ts",
@@ -5319,7 +5318,6 @@
    "replacement": "true",
    "status": "generated",
    "id": "1b2e189fffc04f03f968a768c42a1fe0cb9a33207a2a37e37d58e9d2044b6b0e",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -5330,7 +5328,8 @@
       "stores nothing, says the sizes and none of the text, and takes a shorter retry under the same ID"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/review.ts",
@@ -5342,7 +5341,6 @@
    "replacement": "false",
    "status": "generated",
    "id": "026f98c34b53e40838ec4d1370dcb260e5ed735337ee615002616ee5b3e02b8e",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -5353,7 +5351,8 @@
       "says nothing of size where no report was refused for it"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/review.ts",
@@ -5365,7 +5364,6 @@
    "replacement": "oversized !== 0",
    "status": "generated",
    "id": "b795aa6cf243821b0a9592f753f2cb0e54f916548c6d47fbc0b43c427716e37c",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -5376,7 +5374,8 @@
       "stores nothing, says the sizes and none of the text, and takes a shorter retry under the same ID"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/review.ts",
@@ -5388,7 +5387,6 @@
    "replacement": "{}",
    "status": "generated",
    "id": "dd7a7eb3de74db9d0d84064217ae9eea41ed588781da8951f2f9bb99d9e05907",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -5399,7 +5397,8 @@
       "stores nothing, says the sizes and none of the text, and takes a shorter retry under the same ID"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/review.ts",
@@ -5411,7 +5410,6 @@
    "replacement": "true",
    "status": "generated",
    "id": "f7810085b4a9faf68b5e2c3fb5f9017402a06739b9d033da5ec3dc0cf2a6b4d1",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -5422,7 +5420,8 @@
       "names each the prober lowered, in ID order whatever order it lowered them in"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/review.ts",
@@ -5434,7 +5433,6 @@
    "replacement": "false",
    "status": "generated",
    "id": "7de29fdd4cafa910cbf7e28386441c0d5dc39a8de63952fc1795b8842198a718",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -5444,7 +5442,8 @@
       "counts two failed attacks answered by one finding reported on each of their probes"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/review.ts",
@@ -5456,7 +5455,6 @@
    "replacement": "lowered.length !== 0",
    "status": "generated",
    "id": "6e8142cb4019b53dadf501f6e15f83284e2ebe006803db2214fc59a72945ad13",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -5467,7 +5465,8 @@
       "names each the prober lowered, in ID order whatever order it lowered them in"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/review.ts",
@@ -5479,7 +5478,6 @@
    "replacement": "{}",
    "status": "generated",
    "id": "259ee175617208862266d1814ade16b4f282a235f1b8d57662f1c7db95a9a65f",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -5490,7 +5488,8 @@
       "names each the prober lowered, in ID order whatever order it lowered them in"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/review.ts",
@@ -5502,11 +5501,11 @@
    "replacement": "true",
    "status": "generated",
    "id": "8fc1507a334c2c67471832b1309d5dfc86ca5b652a71861ac6022c5bf56bbffd",
-   "survivorClasses": [],
    "claim": "equivalent",
    "evidence": {
     "reason": "Only a done outcome has the lowered and oversized fields read from it, so any other outcome gives the same empty list."
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/review.ts",
@@ -5518,7 +5517,6 @@
    "replacement": "false",
    "status": "generated",
    "id": "358e1c10c4d17b3f466e1360a156308035a22d6bc5b5d8cfb4561ba1241611ff",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -5529,7 +5527,8 @@
       "names each the prober lowered, in ID order whatever order it lowered them in"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/review.ts",
@@ -5541,7 +5540,6 @@
    "replacement": "outcome?.status !== \"done\"",
    "status": "generated",
    "id": "1ed465f2c06160e8117737840a9cd0273b6b449aef87baabdb13984256eed2be",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -5552,7 +5550,8 @@
       "names each the prober lowered, in ID order whatever order it lowered them in"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/review.ts",
@@ -5564,7 +5563,6 @@
    "replacement": "outcome.status",
    "status": "generated",
    "id": "23f9f25783071a0db9ab4d996669a083756c36d029f8de183f2c332ef1f4f2ad",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -5574,7 +5572,8 @@
       "starts a lens task in place of an aborted one"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/review.ts",
@@ -5599,7 +5598,6 @@
    "replacement": "[]",
    "status": "generated",
    "id": "407c4dabe21a9444a50593a875a3e108a639fe4dffb5baef22bd95e41c445bfb",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -5610,7 +5608,8 @@
       "names each the prober lowered, in ID order whatever order it lowered them in"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/review.ts",
@@ -5622,7 +5621,6 @@
    "replacement": "done?.lowered && []",
    "status": "generated",
    "id": "e0779f019f570519fc50ea1f953a20f0d023a273af09c3292464231ab0a58078",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -5632,7 +5630,8 @@
       "counts two failed attacks answered by one finding reported on each of their probes"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/review.ts",
@@ -5644,7 +5643,6 @@
    "replacement": "done.lowered",
    "status": "generated",
    "id": "083a8a89f74f4dc37b18ac9c00755eecf7be0980bab976e49c5b2195e38808c1",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -5654,7 +5652,8 @@
       "starts a lens task in place of an aborted one"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/review.ts",
@@ -5666,7 +5665,6 @@
    "replacement": "[\"Stryker was here\"]",
    "status": "generated",
    "id": "9688324af3ac6747d9832b17855d0fe20ff825df432942e855717eceaa567625",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -5677,7 +5675,8 @@
       "keeps the higher one, and says what it holds and how to correct it"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/review.ts",
@@ -5689,7 +5688,6 @@
    "replacement": "() => undefined",
    "status": "generated",
    "id": "e3602b73aab5e4916f8de1722fdb9740b7010082aee0e806467f17d9a3ce03e1",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -5700,7 +5698,8 @@
       "names each the prober lowered, in ID order whatever order it lowered them in"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/review.ts",
@@ -5725,7 +5724,6 @@
    "replacement": "true",
    "status": "generated",
    "id": "1db1bb8baeb9e0ff369321d1bd55bdff9803a2347c7659d1426433839be0f039",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -5736,7 +5734,8 @@
       "stores nothing, says the sizes and none of the text, and takes a shorter retry under the same ID"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/review.ts",
@@ -5748,7 +5747,6 @@
    "replacement": "false",
    "status": "generated",
    "id": "ea0e79fd75218c427416a808ff05c470cb8a6c1e395c76171702b709230a1b05",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -5759,7 +5757,8 @@
       "says nothing of size where no report was refused for it"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/review.ts",
@@ -5771,7 +5770,6 @@
    "replacement": "done?.oversized !== undefined",
    "status": "generated",
    "id": "6a020b7afc57d06577c46a0a50b20cf213875fbdd3a3ac80c055401593337e74",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -5782,7 +5780,8 @@
       "stores nothing, says the sizes and none of the text, and takes a shorter retry under the same ID"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/review.ts",
@@ -5794,7 +5793,6 @@
    "replacement": "done.oversized",
    "status": "generated",
    "id": "a3b21f05b66c8d9690965d04db545d509586616871e964f74e3e7e7d3540f180",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -5804,7 +5802,8 @@
       "starts a lens task in place of an aborted one"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/review.ts",
@@ -5816,7 +5815,6 @@
    "replacement": "[\"Stryker was here\"]",
    "status": "generated",
    "id": "2377a10d96a172251ad61df9fafdb0c33b9c997e350a2067402ac6e7c763db68",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -5827,7 +5825,8 @@
       "counts each finding of the planner's that rests on no probe"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/review.ts",
@@ -5839,7 +5838,6 @@
    "replacement": "[]",
    "status": "generated",
    "id": "e447d219feac11e7fd209b65ee28b5520b027f17a89c05070e98ba16711389a7",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -5850,7 +5848,8 @@
       "stores nothing, says the sizes and none of the text, and takes a shorter retry under the same ID"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/review.ts",
@@ -5875,7 +5874,6 @@
    "replacement": "true",
    "status": "generated",
    "id": "223adabf67763652acfaff297a58a05def071bc86f5bb8afcdbb86fdc2f457e5",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -5886,7 +5884,8 @@
       "counts each refused report"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/review.ts",
@@ -5898,7 +5897,6 @@
    "replacement": "false",
    "status": "generated",
    "id": "2a03663b4eaf72881fd34c11abde2237a17129cac081f7198cdb86f9132f6310",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -5909,7 +5907,8 @@
       "stores nothing, says the sizes and none of the text, and takes a shorter retry under the same ID"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/review.ts",
@@ -5921,7 +5920,6 @@
    "replacement": "done.oversized !== 1",
    "status": "generated",
    "id": "84c6687058dbe63c2cb3d82f87e6947c3922a26fc7e3c0d392fa4170ec10dd83",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -5932,7 +5930,8 @@
       "stores nothing, says the sizes and none of the text, and takes a shorter retry under the same ID"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/review.ts",
@@ -5970,7 +5969,6 @@
    "replacement": "[]",
    "status": "generated",
    "id": "8577bd11ef58873c0425d6cebe40cad0bfc42cdf17c40378dedd8baed7b71e39",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -5981,7 +5979,8 @@
       "names each the prober lowered, in ID order whatever order it lowered them in"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/review.ts",
@@ -5993,7 +5992,6 @@
    "replacement": "true",
    "status": "generated",
    "id": "16923ffdd6d368d2162bcf0320af3b7955459785cc0177f4f971104ddfdcf82c",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -6004,7 +6002,8 @@
       "counts the planner's finding the prober could not probe, and says on the lens's line it rests on no probe"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/review.ts",
@@ -6016,7 +6015,6 @@
    "replacement": "false",
    "status": "generated",
    "id": "923026c90dd7d7458fe96cd682b3a5053756f2d9637f9499aac2f91ee13671ff",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -6027,7 +6025,8 @@
       "stores nothing, says the sizes and none of the text, and takes a shorter retry under the same ID"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/review.ts",
@@ -6039,7 +6038,6 @@
    "replacement": "probing !== undefined",
    "status": "generated",
    "id": "d7a88f6127156aa31f19912bd845cc579fb7df2f768313bbcf25f8900ed11f42",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -6050,7 +6048,8 @@
       "stores nothing, says the sizes and none of the text, and takes a shorter retry under the same ID"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/review.ts",
@@ -6062,7 +6061,6 @@
    "replacement": "[\"Stryker was here\"]",
    "status": "generated",
    "id": "214634a26d8e2dad262fb76cff6cf482ed9cf2f9ee44e09d567d599e262506be",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -6072,7 +6070,8 @@
       "counts a quick finding the escalated run restates once, with the escalated run speaking for it"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/review.ts",
@@ -6084,7 +6083,6 @@
    "replacement": "[]",
    "status": "generated",
    "id": "fcecdb8f1117a3f55969d1385bfbbbe8a9932eca39302e71eb1f1f5461aa489d",
-   "survivorClasses": [],
    "claim": "killed",
    "evidence": {
     "test": {
@@ -6095,7 +6093,8 @@
       "counts the planner's finding the prober could not probe, and says on the lens's line it rests on no probe"
      ]
     }
-   }
+   },
+   "survivorClasses": []
   }
  ],
  "total": 296,
