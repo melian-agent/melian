@@ -86,6 +86,18 @@ function unreachable(message: RegExp) {
 	};
 }
 
+// Answers git's resolution of the URL as `answer` says, and runs every other command.
+function resolveAs(answer: { code: number; timedOut: boolean }) {
+	const run = RecordRepository.prototype.run;
+	return vi.spyOn(RecordRepository.prototype, "run").mockImplementation(async function (
+		this: RecordRepository,
+		...args
+	) {
+		const result = await run.apply(this, args);
+		return args[0][0] === "ls-remote" ? { ...result, ...answer, stdout: "" } : result;
+	});
+}
+
 describe("opening the repository", { timeout: 60_000 }, () => {
 	it("fails as unreadable, keeping the cause, when its directory sits under a file", async () => {
 		const host = remote.host();
@@ -167,18 +179,6 @@ describe("fetching the tip", { timeout: 60_000 }, () => {
 			unreachable(/ran past its deadline$/),
 		);
 	});
-
-	// Answers git's resolution of the URL as `answer` says, and runs every other command.
-	function resolveAs(answer: { code: number; timedOut: boolean }) {
-		const run = RecordRepository.prototype.run;
-		return vi.spyOn(RecordRepository.prototype, "run").mockImplementation(async function (
-			this: RecordRepository,
-			...args
-		) {
-			const result = await run.apply(this, args);
-			return args[0][0] === "ls-remote" ? { ...result, ...answer, stdout: "" } : result;
-		});
-	}
 
 	it("says resolving the URL ran past its deadline when git is stopped at it, and fetches nothing", async () => {
 		await (await remote.open()).add([check("a")]);
@@ -492,20 +492,39 @@ describe("building a commit", { timeout: 60_000 }, () => {
 });
 
 describe("pushing", { timeout: 60_000 }, () => {
+	// Gives the push command alone `deadline`, so git's resolution of the URL runs whole first.
+	function pushWithin(deadline: Deadline) {
+		const run = RecordRepository.prototype.run;
+		vi.spyOn(RecordRepository.prototype, "run").mockImplementation(function (this: RecordRepository, ...args) {
+			return run.call(this, args[0], args[0][0] === "push" ? deadline : args[1], args[2]);
+		});
+	}
+
 	it("answers stopped when git is stopped at its deadline", async () => {
 		const { repository, tip } = await fetched();
 		const commit = await repository.commit(tip, [], time());
-		expect(await repository.push(remote.url, remote.branch, commit, tip, oneMillisecond())).toBe("stopped");
+		pushWithin(oneMillisecond());
+		expect(await repository.push(remote.url, remote.branch, commit, tip, time())).toBe("stopped");
 	});
 
 	it("fails as unreachable, and never answers stopped, when its deadline has passed before git starts", async () => {
 		const { repository, tip } = await fetched();
 		const commit = await repository.commit(tip, [], time());
-		const passed = Deadline.after({ now: () => 0, sleep: async () => {} }, 0);
-		await expect(repository.push(remote.url, remote.branch, commit, tip, passed)).rejects.toSatisfy(
+		pushWithin(Deadline.after({ now: () => 0, sleep: async () => {} }, 0));
+		await expect(repository.push(remote.url, remote.branch, commit, tip, time())).rejects.toSatisfy(
 			unreachable(/^git push in \S+ ran past its deadline$/),
 		);
 		expect(remote.tip()).toBe(tip);
+	});
+
+	it("fails as unreachable, and pushes nothing, when git is stopped as it resolves the URL", async () => {
+		const { repository, tip } = await fetched();
+		const commit = await repository.commit(tip, [], time());
+		const runs = resolveAs({ code: -1, timedOut: true });
+		await expect(repository.push(remote.url, remote.branch, commit, tip, time())).rejects.toSatisfy(
+			unreachable(/^resolving the clone's origin ran past its deadline$/),
+		);
+		expect(runs.mock.calls.filter(([args]) => args[0] === "push")).toEqual([]);
 	});
 
 	it("answers stopped when the remote floods standard error after the push lands, and the remote holds the commit", async () => {
