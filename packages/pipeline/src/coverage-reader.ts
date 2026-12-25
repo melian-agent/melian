@@ -126,6 +126,12 @@ export class CoverageAnswer {
 	readonly stoppedShort: number;
 	/** Version 1 dismissals of the changeset, which apply nowhere. */
 	readonly legacyDismissals: number;
+	/**
+	 * The IDs, sorted, of the records the answer rested on, as a round that acts on it lists them in `relied`: the reads
+	 * covering each row not owed, the lens record of each standing sighting, the judgements and dismissals that apply, and
+	 * each round that makes one of those count, with its account. A record that only leaves a file owed is not among them.
+	 */
+	readonly relied: readonly string[];
 
 	constructor(fields: Omit<CoverageAnswer, "render" | "plan" | "covered">) {
 		this.revision = fields.revision;
@@ -135,6 +141,7 @@ export class CoverageAnswer {
 		this.candidates = fields.candidates;
 		this.stoppedShort = fields.stoppedShort;
 		this.legacyDismissals = fields.legacyDismissals;
+		this.relied = fields.relied;
 	}
 
 	/**
@@ -468,6 +475,8 @@ class CountedRecords {
 	readonly claims: readonly { id: string; claim: CountedClaim; named: ReadonlySet<string> }[];
 	readonly dismissals: readonly { record: SharedRecord; payload: DismissalPayload }[];
 	readonly legacyDismissals: number;
+	/** Each lens and verification record that counts, by ID, with the rounds that make it count and their accounts. */
+	readonly vouchers: ReadonlyMap<string, ReadonlySet<string>>;
 
 	private constructor(fields: Omit<CountedRecords, never>) {
 		this.reads = fields.reads;
@@ -476,6 +485,7 @@ class CountedRecords {
 		this.claims = fields.claims;
 		this.dismissals = fields.dismissals;
 		this.legacyDismissals = fields.legacyDismissals;
+		this.vouchers = fields.vouchers;
 	}
 
 	static of(records: RecordSet, changeset: string): CountedRecords {
@@ -484,13 +494,17 @@ class CountedRecords {
 		// A round missing any record it names is not reviewed, so it names nothing. Each record a round of its own revision
 		// names is held with every record such rounds name beside it, since a claim's probes must be its own round's.
 		const beside = new Map<string, Set<string>>();
+		const rounds = new Map<string, Set<string>>();
 		for (const round of own) {
 			const read = records.missing(round).length > 0 ? [] : (round.manifest()?.read ?? []);
+			const accounts = read.filter(({ kind }) => kind === "account").map(({ id }) => id);
 			for (const { key, id } of read) {
 				const naming = canonicalJson([round.revision ?? null, key, id]);
 				beside.set(naming, new Set([...(beside.get(naming) ?? []), ...read.map((each) => each.id)]));
+				rounds.set(naming, new Set([...(rounds.get(naming) ?? []), round.id, ...accounts]));
 			}
 		}
+		const vouchers = new Map<string, ReadonlySet<string>>();
 		// Each lens run a round names, by its record's ID, as an escalation names the run it moved to.
 		const runs = new Map(
 			own.flatMap((record): [string, string][] => {
@@ -506,7 +520,9 @@ class CountedRecords {
 		let legacyDismissals = 0;
 		for (const record of own) {
 			const payload = record.payload as { v?: unknown };
-			const named = beside.get(canonicalJson([record.revision ?? null, record.key, record.id]));
+			const naming = canonicalJson([record.revision ?? null, record.key, record.id]);
+			const named = beside.get(naming);
+			if (named !== undefined) vouchers.set(record.id, rounds.get(naming)!);
 			if (record.kind === "lens") {
 				if (named === undefined) continue;
 				const lens = payload as LensPayload;
@@ -529,7 +545,7 @@ class CountedRecords {
 				else legacyDismissals++;
 			}
 		}
-		return new CountedRecords({ reads, sightings, met, claims, dismissals, legacyDismissals });
+		return new CountedRecords({ reads, sightings, met, claims, dismissals, legacyDismissals, vouchers });
 	}
 }
 
@@ -592,6 +608,14 @@ class Judgements {
 		};
 	}
 
+	// The records that judge any of `standing` now, whether or not every sighting of the finding is closed.
+	applying(id: string, standing: readonly Sighting[], left: (sighting: Sighting) => boolean): string[] {
+		return standing.flatMap((sighting) => [
+			...(left(sighting) ? [] : this.closing(id, sighting).map((claim) => claim.id)),
+			...this.dismissed(id, [sighting]),
+		]);
+	}
+
 	// The claims on `id` that apply to `sighting`, each with its verification record's ID.
 	closing(id: string, sighting: Sighting): readonly { id: string; claim: CountedClaim }[] {
 		return this.#records.claims.filter(
@@ -649,17 +673,21 @@ class Judgements {
  */
 class InjectionVoids {
 	readonly #sightings: readonly Sighting[];
+	/** The IDs of the dismissals that lift a void. */
+	readonly lifts: readonly string[];
 
-	private constructor(sightings: readonly Sighting[]) {
+	private constructor(sightings: readonly Sighting[], lifts: readonly string[]) {
 		this.#sightings = sightings;
+		this.lifts = lifts;
 	}
 
 	static of(records: CountedRecords, judgements: Judgements): InjectionVoids {
+		const injections = records.met
+			.filter((sighting) => sighting.citation.injection)
+			.map((sighting) => ({ sighting, lifts: judgements.dismissed(sighting.finding.id, [sighting]) }));
 		return new InjectionVoids(
-			records.met.filter(
-				(sighting) =>
-					sighting.citation.injection && judgements.dismissed(sighting.finding.id, [sighting]).length === 0,
-			),
+			injections.filter(({ lifts }) => lifts.length === 0).map(({ sighting }) => sighting),
+			injections.flatMap(({ lifts }) => lifts),
 		);
 	}
 
@@ -741,12 +769,14 @@ export class CoverageReader {
 		const { rows, stopped } = this.#rows(present, lenses, voids, resighted, owing);
 		const ids = sorted(counted.sightings.map(({ finding }) => finding.id));
 		const candidates: ReadCandidate[] = [];
+		const rested = [...rows.filter(({ owed }) => !owed).flatMap(({ coveredBy }) => coveredBy), ...voids.lifts];
 		const findings = ids.map((id): ReadFinding => {
 			const standing = counted.sightings.filter((each) => each.finding.id === id && each.stands(present));
 			const fallen = counted.sightings.filter(
 				(each) => each.finding.id === id && !each.stands(present) && (owing.has(each) || left(each)),
 			);
 			const judged = judgements.of(id, standing, fallen, left);
+			rested.push(...standing.map(({ record }) => record.id), ...judgements.applying(id, standing, left));
 			// A verifier may judge an open sighting, but no reader can show it a probing sighting's probes, which only its own
 			// round holds, nor a lens's evidence once the lens has left the policy; either keeps the finding undecided.
 			const asked = standing.filter(
@@ -778,6 +808,7 @@ export class CoverageReader {
 			candidates,
 			stoppedShort: stopped,
 			legacyDismissals: counted.legacyDismissals,
+			relied: sorted(rested.flatMap((record) => [record, ...(counted.vouchers.get(record) ?? [])])),
 		});
 	}
 

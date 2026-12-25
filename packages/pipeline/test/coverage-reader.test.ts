@@ -831,6 +831,93 @@ describe("rule 4: a sighting stands when every file it cites is at the entries i
 	});
 });
 
+describe("the records an answer relied on", () => {
+	const ids = (...records: readonly SharedRecord[]) => records.map(({ id }) => id).sort();
+	// The account a round names beside `runs`, and the round.
+	const accounted = (sides: Sides, ...runs: readonly SharedRecord[]) => {
+		const account = ReviewRecords.of(changeset, sides).account({
+			checks: ["lens.correctness"],
+			records: runs,
+			filled: [],
+			allowSkip: [],
+			producers: [],
+			resolutionPolicy: null,
+			basis: null,
+		});
+		return [account, round(sides, [...runs, account])] as const;
+	};
+
+	it("names each covering record of a row nothing owes, with the round that names it and its account, and no other", () => {
+		const covering = run({ world: W1 });
+		const partial = run({ world: W1, whole: [] });
+		const first = accounted(R1, covering);
+		const second = accounted(R1, partial);
+		const answer = read([covering, partial, ...first, ...second], { world: W1 });
+		expect(answer.relied).toEqual(ids(covering, ...first));
+	});
+
+	it("names nothing for a row still owed, though a read covers it", () => {
+		const covering = run({ world: W1 });
+		const answer = read(reviewed(covering), { world: W1, mergeBases: "several" });
+		expect(answer.rows[0]).toMatchObject({ owed: true, coveredBy: [covering.id] });
+		expect(answer.relied).toEqual([]);
+	});
+
+	it("names the lens record of a standing finding and its claim's record, and neither once its file changes", () => {
+		const F = finding("a.ts");
+		const lens = run({ world: W1, whole: [], sightings: [F] });
+		const claim = judged([lens], F, W1, "confirmed");
+		const named = accounted(R1, lens, claim);
+		const stray = judged([run({ world: W1, sightings: [F] })], F, W1, "refuted");
+		const records = [lens, claim, ...named, stray, ...accounted(R1, stray)];
+		expect(read(records, { world: W1 }).relied).toEqual(ids(lens, claim, ...named));
+		expect(read(records, { world: W2 }).relied).toEqual([]);
+	});
+
+	it("names the claim on one report of a finding while another stays open", () => {
+		const one = finding("a.ts");
+		const other = finding("a.ts", { why: "Another text" });
+		const [first, second] = [run({ world: W1, sightings: [one] }), run({ world: W1, sightings: [other] })];
+		const claim = judged([first], one, W1, "refuted");
+		const answer = read([first, second, claim, ...accounted(R1, first, second, claim)], { world: W1 });
+		expect(answer.findings[0]!.open).toEqual(named(second, other));
+		expect(answer.relied).toContain(claim.id);
+	});
+
+	it("names the dismissal that applies to a finding, and not one that no longer does", () => {
+		const F = finding("a.ts");
+		const lens = run({ world: W1, sightings: [F] });
+		const applies = dismissal(F, W1);
+		const elsewhere = dismissal(F, W2, { reason: "At other entries." });
+		const answer = read([...reviewed(lens), applies, elsewhere], { world: W1 });
+		expect(answer.findings[0]!.dismissed).toEqual([applies.id]);
+		expect(answer.relied).toContain(applies.id);
+		expect(answer.relied).not.toContain(elsewhere.id);
+	});
+
+	it("names the dismissal that lifts an injection, though the file it met has changed since", () => {
+		const met = injection("b.ts");
+		const lens = run({ world: { ...W1, "b.ts": ["1", "2"] }, lens: "trust-boundary", sightings: [met] });
+		const lifted = dismissal(met, { ...W1, "b.ts": ["1", "2"] });
+		const answer = read([...reviewed(lens), lifted], { world: { ...W1, "b.ts": ["1", "3"] } }, ["trust-boundary"]);
+		expect(answer.findings[0]!.standing).toBe(false);
+		expect(answer.relied).toContain(lifted.id);
+	});
+
+	it("names every complete round of its revision that names a record it relied on, in one order whatever the arrival", () => {
+		const covering = run({ world: W1 });
+		const partial = run({ world: W1, whole: [] });
+		const absent = run({ world: W1, whole: [] });
+		const [one, two] = [accounted(R1, covering), accounted(R1, covering, partial)];
+		const incomplete = accounted(R1, covering, absent);
+		const later = accounted(R2, covering);
+		const records = [covering, partial, ...one, ...two, ...incomplete, ...later];
+		const relied = ids(covering, ...one, ...two);
+		expect(read(records, { world: W1 }).relied).toEqual(relied);
+		expect(read([...records].reverse(), { world: W1 }).relied).toEqual(relied);
+	});
+});
+
 describe("the plan a round acts on", () => {
 	it("names its inputs, each row, the standing findings with their judgements, and each candidate's sightings as stored", () => {
 		const F = finding("a.ts");
@@ -1575,6 +1662,7 @@ describe("the answer whole", () => {
 		});
 		const answer = (mergeBases: MergeBases, legacyDismissals: number) =>
 			new CoverageAnswer({
+				relied: [],
 				revision: "r",
 				mergeBases,
 				rows: [row("a.ts", []), row("b.ts", ["fileChanged", "partial"])],
@@ -1626,6 +1714,7 @@ describe("covered: a lens name with no owed row", () => {
 	});
 	const answer = (mergeBases: MergeBases) =>
 		new CoverageAnswer({
+			relied: [],
 			revision: "r",
 			mergeBases,
 			rows: [row("a.ts", "correctness", false), row("a.ts", "contracts", false), row("b.ts", "contracts", true)],

@@ -433,14 +433,16 @@ export class ReviewRecords {
 
 	/**
 	 * A round's record, at version 2: every record it read, its walkthrough, the rounds of this revision it replaces,
-	 * the rounds it follows, and no earlier record it relied on, each read once in ID order, as core requires. Its key is
-	 * a request of the revision and the IDs it read, so a round that read the same records is the same record.
+	 * the rounds it follows, and the earlier records it `relied` on beside what it read, each once in ID order, as core
+	 * requires. Its key is a request of the revision and the IDs it read. One of those is its account, which names the
+	 * basis of the answer it acted on, and the records that answer relied on follow from that.
 	 */
 	round(
 		read: readonly SharedRecord[],
 		walkthrough: SharedRecord | undefined,
 		replaces: readonly string[],
 		before: readonly string[],
+		relied: readonly string[] = [],
 	): SharedRecord {
 		const byId = new Map(read.map(({ kind, key, id }) => [id, { kind, key, id }]));
 		const named: NamedRecord[] = [...byId.values()].sort((a, b) => compare(a.id, b.id));
@@ -450,7 +452,7 @@ export class ReviewRecords {
 			walkthrough: walkthrough === undefined ? null : { key: walkthrough.key, id: walkthrough.id },
 			replaces: [...new Set(replaces)].sort(),
 			before: [...new Set(before)].sort(),
-			relied: [],
+			relied: [...new Set(relied)].filter((id) => !byId.has(id)).sort(),
 		};
 		const key = KeyedRequest.of("round", { revision: this.revision, read: named.map((each) => each.id) }).key;
 		return this.#record("round", key, manifest);
