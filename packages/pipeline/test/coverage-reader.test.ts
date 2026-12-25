@@ -3722,7 +3722,8 @@ describe("a confirmed fix check ends a fallen sighting's debt", () => {
 		const key = core.FindingKey.of(record.id, (record.payload as LensPayload).sightings[index]!.finding);
 		return { record: key.record, finding: key.finding };
 	};
-	// A claim a verifier writes on a check: one pair in `from`, the entry, and `checks`, the checking record.
+	// A claim a verifier writes on a check: one pair in `from`, the entry, and `checks`, the checking record. Its evidence
+	// names the first file it cites.
 	const onCheck = (
 		verification: SharedRecord,
 		checking: SharedRecord,
@@ -3734,6 +3735,18 @@ describe("a confirmed fix check ends a fallen sighting's debt", () => {
 				...each,
 				checks: checking.id,
 				from: [entry],
+				verification: {
+					...(each.verification as object),
+					evidence: [
+						{
+							file: (each.cited as FileEntries[])[0]!.path,
+							startLine: 1,
+							role: "context",
+							revision: "head",
+							snippet: "y",
+						},
+					],
+				},
 				...claim(each),
 			})),
 		}));
@@ -3863,6 +3876,20 @@ describe("a confirmed fix check ends a fallen sighting's debt", () => {
 			);
 			return [again, doubt, round(R2, [again, doubt])];
 		};
+		// A later check at the present code whose confirmation answers `doubts`, each as `doubted` gives it, citing `cited`.
+		const rechecked = (
+			made: ReturnType<typeof scenario>,
+			doubts: readonly (readonly SharedRecord[])[],
+			cited: readonly string[],
+		) => {
+			const claim = onCheck(
+				judged([made.first], made.report, made.now, "refuted", { sides: R2, cited }),
+				made.checking,
+				made.entry,
+				() => ({ doubts: doubts.map(([, doubt]) => doubt!.id).sort() }),
+			);
+			return [claim, round(R2, [made.checking, claim])];
+		};
 
 		it("keeps the debt, at the same entries for the sighting's own paths but other evidence paths, in either order", () => {
 			const world: World = { ...W2, "lib/e.ts": ["8", "8"] };
@@ -3883,9 +3910,11 @@ describe("a confirmed fix check ends a fallen sighting's debt", () => {
 			const then: World = { ...W2, "lib/e.ts": ["8", "8"] };
 			const now: World = { ...W2, "lib/e.ts": ["8", "9"] };
 
-			it("ends once a file only the doubt cites changes, and the check ends the debt", () => {
+			it("ends once a file only the doubt cites changes, and a fresh check that answers it ends the debt", () => {
 				const made = scenario({ now });
-				expect(outcome(made, doubted(made, ["a.ts", "lib/e.ts"], then), now)).toEqual(ends);
+				const doubt = doubted(made, ["a.ts", "lib/e.ts"], then);
+				expect(outcome(made, doubt, now)).toEqual(keeps);
+				expect(outcome(made, [...doubt, ...rechecked(made, [doubt], ["a.ts", "lib/e.ts"])], now)).toEqual(ends);
 			});
 
 			it("holds when only a file the finding cites changes, and the doubt leaves it out", () => {
@@ -3899,9 +3928,133 @@ describe("a confirmed fix check ends a fallen sighting's debt", () => {
 			});
 		});
 
-		it("stops counting once it states, for a path the sighting cites, an entry other than the present one", () => {
+		it("stops holding once it states, for a path the sighting cites, an entry other than the present one", () => {
 			const made = scenario();
-			expect(outcome(made, doubted(made, ["a.ts"], W1))).toEqual(ends);
+			const doubt = doubted(made, ["a.ts"], W1);
+			expect(outcome(made, doubt)).toEqual(keeps);
+			expect(outcome(made, [...doubt, ...rechecked(made, [doubt], ["a.ts"])])).toEqual(ends);
+		});
+
+		// By the coordinator's rule of 2026-12-25 on issue #855, a confirmation answers a doubt by naming it and its files.
+		describe("is answered only by a confirmation", () => {
+			const at8: World = { ...W2, "lib/e.ts": ["8", "8"] };
+			const now: World = { ...W2, "lib/e.ts": ["8", "9"] };
+
+			it("that names the doubt's record and every file it cites", () => {
+				const made = scenario({ now });
+				const doubt = doubted(made, ["a.ts", "lib/e.ts"], at8);
+				const silent = rechecked(made, [], ["a.ts", "lib/e.ts"]);
+				const unread = rechecked(made, [doubt], ["a.ts"]);
+				expect(outcome(made, [...doubt, ...silent, ...unread], now)).toEqual(keeps);
+			});
+
+			it("that names each of two doubts, in every order the records arrive in", () => {
+				const world: World = { ...now, "lib/g.ts": ["6", "7"] };
+				const made = scenario({ now: world });
+				const one = doubted(made, ["lib/e.ts"], { ...world, "lib/e.ts": ["8", "8"] });
+				const two = doubted(made, ["lib/g.ts"], { ...world, "lib/g.ts": ["6", "6"] });
+				const files = ["a.ts", "lib/e.ts", "lib/g.ts"];
+				expect(outcome(made, [...one, ...two, ...rechecked(made, [one], files)])).toEqual(keeps);
+				const all = [...made.records, ...one, ...two, ...rechecked(made, [one, two], files)];
+				for (let turn = 0; turn < all.length; turn++) {
+					const turned = [...all.slice(turn), ...all.slice(0, turn)];
+					expect(summary(answer(turned, world), { F: made.F })).toEqual(ends);
+					expect(summary(answer(turned.reverse(), world), { F: made.F })).toEqual(ends);
+				}
+			});
+
+			// Each ends at the entries the older confirmation saw, though nobody has checked since the doubt.
+			it.each<{ name: string; cites?: true; path: string; doubted: World; now: World; moved?: string }>([
+				{
+					name: "an edit is put back",
+					path: "lib/e.ts",
+					doubted: { ...W2, "lib/e.ts": ["8", "8"] },
+					now: { ...W2, "lib/e.ts": ["8", "9"] },
+				},
+				{
+					name: "the doubted file is renamed",
+					cites: true,
+					path: "lib/x.ts",
+					doubted: { ...W2, "lib/x.ts": ["5", "7"] },
+					now: { ...W2, "lib/x.ts": ["5", null], "lib/y.ts": [null, "7"] },
+					moved: "lib/y.ts",
+				},
+				{
+					name: "the doubted code moves to a new file",
+					cites: true,
+					path: "lib/x.ts",
+					doubted: { ...W2, "lib/x.ts": ["5", "7"] },
+					now: { ...W2, "lib/x.ts": ["5", "5"], "lib/y.ts": [null, "7"] },
+				},
+				{
+					name: "only the base moves",
+					path: "lib/e.ts",
+					doubted: { ...W2, "lib/e.ts": ["5", "8"] },
+					now: { ...W2, "lib/e.ts": ["8", "8"] },
+				},
+			])("written after it, when $name", ({ cites, path, doubted: between, now, moved }) => {
+				const files = ["a.ts", path];
+				const both = (stored: Record<string, unknown>) => ({
+					checked: (stored.checked as Record<string, unknown>[]).map((each) => ({
+						...each,
+						cited: files.map((file) => entries(now, file)),
+					})),
+				});
+				const then: World = { ...W1, [path]: ["5", "4"] };
+				const made = scenario({
+					then,
+					now,
+					cited: files,
+					...(cites ? { F: finding("a.ts", { evidence: [path] }), patch: both } : {}),
+				});
+				const outcomeNow = (extra: readonly SharedRecord[]) =>
+					summary(
+						read([...made.records, ...extra], {
+							world: now,
+							sides: R2,
+							...(moved === undefined
+								? {}
+								: { moved: { [R1.head]: { [path]: moved }, [R2.head]: { [path]: moved } } }),
+						}),
+						{ F: made.F },
+					);
+				expect(outcomeNow([])).toEqual(ends);
+				const doubt = doubted(made, files, between);
+				expect(outcomeNow(doubt)).toEqual(keeps);
+				expect(outcomeNow([...doubt, ...rechecked(made, [doubt], files)])).toEqual(ends);
+			});
+		});
+
+		// The coordinator's answer of 2026-12-25 on issue #855: a doubt counts from any verification record of the changeset.
+		it("counts from an incomplete round, from no round and with no revision, where a confirmation does not", () => {
+			const made = scenario();
+			const [again, doubt] = doubted(made, ["a.ts"]) as [SharedRecord, SharedRecord, SharedRecord];
+			const absent = run({ world: W2, sides: R2, lens: "trust-boundary" });
+			const { revision: _, ...bare } = doubt.toJSON();
+			for (const extra of [
+				[again, doubt, round(R2, [again, doubt, absent])],
+				[doubt],
+				[SharedRecord.parse(bare, reviewPayloads)],
+			])
+				expect(outcome(made, extra)).toEqual(keeps);
+			const { first, checking, verification } = made;
+			const unconfirmed = [
+				[checking, verification, round(R2, [checking, verification, absent])],
+				[checking, verification],
+			];
+			for (const records of unconfirmed)
+				expect(summary(answer([...reviewed(first), ...records], W2), { F: made.F })).toEqual(keeps);
+		});
+
+		it("about another report of the finding leaves this one's check alone", () => {
+			const made = scenario();
+			const elsewhere = { record: "e".repeat(64), finding: made.entry.finding };
+			const doubt = onCheck(
+				judged([made.first], made.report, made.now, "confirmed", { sides: R2 }),
+				made.checking,
+				elsewhere,
+			);
+			expect(outcome(made, [doubt, round(R2, [made.checking, doubt])])).toEqual(ends);
 		});
 	});
 
@@ -4178,7 +4331,7 @@ describe("a confirmed fix check ends a fallen sighting's debt", () => {
 			expect(outcome(unnamed, [again, both, five, round(R1, [unnamed.first, again, both, five])])).toEqual(keeps);
 		});
 
-		it("lift a doubt that states another entry for one of the fallen sighting's paths", () => {
+		it("end a doubt that states another entry for one of the fallen sighting's paths, once a check answers it", () => {
 			const F = finding("a.ts", { evidence: ["lib/x.ts"] });
 			const then: World = { ...W1, "lib/x.ts": ["5", "5"] };
 			const now: World = { ...W2, "lib/x.ts": ["5", "5"] };
@@ -4196,7 +4349,14 @@ describe("a confirmed fix check ends a fallen sighting's debt", () => {
 				again,
 				made.entry,
 			);
-			expect(outcome(made, [again, doubt, round(R2, [again, doubt])])).toEqual(ends);
+			const claim = onCheck(
+				judged([made.first], made.report, now, "refuted", { sides: R2, cited: ["a.ts", "lib/x.ts"] }),
+				made.checking,
+				made.entry,
+				() => ({ doubts: [doubt.id] }),
+			);
+			const answering = [claim, round(R2, [made.checking, claim])];
+			expect(outcome(made, [again, doubt, round(R2, [again, doubt]), ...answering])).toEqual(ends);
 		});
 
 		it("name the first confirming verification, whatever order the records arrive in", () => {

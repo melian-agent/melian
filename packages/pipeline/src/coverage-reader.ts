@@ -227,7 +227,7 @@ export class CoverageAnswer {
 type Shown = NonNullable<LensPayload["delivery"]>["shown"][number];
 type Lenses = Pick<FilePolicies, "lenses" | "digest" | "unchanged" | "verifierAccepts">;
 type CountedClaim = VerificationPayload["claims"][number] &
-	Partial<Pick<VerificationPayloadV6["claims"][number], "from" | "probed" | "checks">>;
+	Partial<Pick<VerificationPayloadV6["claims"][number], "from" | "probed" | "checks" | "doubts">>;
 type Variant = { readonly name: string; readonly version: string; readonly digest: string | undefined };
 
 const same = (left: FileEntries, right: FileEntries | undefined) =>
@@ -487,6 +487,8 @@ class CountedRecords {
 	// version before 4, whose sightings cite nothing, or one with no revision that flags an injection.
 	readonly barsChecks: boolean;
 	readonly claims: readonly { id: string; claim: CountedClaim; named: ReadonlySet<string> }[];
+	// Each claim on a fix check that does not refute it, in any verification record of the changeset, named or not.
+	readonly doubts: readonly { id: string; claim: CountedClaim }[];
 	readonly dismissals: readonly { record: SharedRecord; payload: DismissalPayload }[];
 	readonly legacyDismissals: number;
 
@@ -497,6 +499,7 @@ class CountedRecords {
 		this.unnamed = fields.unnamed;
 		this.barsChecks = fields.barsChecks;
 		this.claims = fields.claims;
+		this.doubts = fields.doubts;
 		this.dismissals = fields.dismissals;
 		this.legacyDismissals = fields.legacyDismissals;
 	}
@@ -520,6 +523,7 @@ class CountedRecords {
 		const unnamed: Sighting[] = [];
 		let barsChecks = false;
 		const claims: { id: string; claim: CountedClaim; named: ReadonlySet<string> }[] = [];
+		const doubts: { id: string; claim: CountedClaim }[] = [];
 		const dismissals: { record: SharedRecord; payload: DismissalPayload }[] = [];
 		let legacyDismissals = 0;
 		for (const record of own) {
@@ -554,14 +558,28 @@ class CountedRecords {
 				if (lens.delivery !== null) reads.push(read);
 				for (const { finding, cited } of lens.sightings) sightings.push(new Sighting(read, finding, cited));
 				for (const { finding, cited } of flagged) flags.push(new Sighting(read, finding, cited));
-			} else if (record.kind === "verification" && named !== undefined)
-				for (const claim of citingClaims(payload)) claims.push({ id: record.id, claim, named });
+			} else if (record.kind === "verification")
+				for (const claim of citingClaims(payload) as readonly CountedClaim[]) {
+					if (named !== undefined) claims.push({ id: record.id, claim, named });
+					if (claim.checks !== undefined && claim.verification.verdict !== "refuted")
+						doubts.push({ id: record.id, claim });
+				}
 			else if (record.kind === "dismissal") {
 				if (payload.v === 2) dismissals.push({ record, payload: payload as DismissalPayload });
 				else legacyDismissals++;
 			}
 		}
-		return new CountedRecords({ reads, sightings, flags, unnamed, barsChecks, claims, dismissals, legacyDismissals });
+		return new CountedRecords({
+			reads,
+			sightings,
+			flags,
+			unnamed,
+			barsChecks,
+			claims,
+			doubts,
+			dismissals,
+			legacyDismissals,
+		});
 	}
 }
 
@@ -718,6 +736,12 @@ function stoppedShort(read: CountedRead): boolean {
 	return (outcome.status === "done" && outcome.budgetEnded !== null) || (check?.budgetEnded ?? null) !== null;
 }
 
+// Whether a confirmation answers `doubt`: it names the doubt's record, and cites every file the doubt does. One written
+// without seeing the doubt never counts again, whatever the files go back to.
+const answers = (claim: CountedClaim, doubt: { id: string; claim: CountedClaim }) =>
+	(claim.doubts ?? []).includes(doubt.id) &&
+	doubt.claim.cited.every(({ path }) => claim.cited.some((each) => each.path === path));
+
 // The one pair a claim on a fix check names in `from`: the entry it judged.
 const checkedEntry = (claim: CountedClaim) => (claim.from?.length === 1 ? claim.from[0] : undefined);
 
@@ -752,9 +776,13 @@ class FixChecks {
 
 	/** The check that ends `variant`'s debt for `fallen`, the first by verification record, or `undefined` for none. */
 	confirmed(variant: { name: string; version: string }, fallen: Sighting): ReadCheck | undefined {
-		if (this.#barred || this.#doubted(fallen)) return undefined;
+		const doubts = this.#counted.doubts.filter(({ claim }) => claim.from!.some((pair) => fallen.key.names(pair)));
+		if (this.#barred || doubts.some(({ claim }) => this.#stated(claim))) return undefined;
 		// The set holds its records in ID order, so the first claim found is the first by verification record.
-		const first = this.#counted.claims.find(({ claim, named }) => this.#confirms(claim, named, variant, fallen));
+		const first = this.#counted.claims.find(
+			({ claim, named }) =>
+				this.#confirms(claim, named, variant, fallen) && doubts.every((each) => answers(claim, each)),
+		);
 		return first === undefined
 			? undefined
 			: {
@@ -797,24 +825,17 @@ class FixChecks {
 			rests(answer.cited) &&
 			rests(claim.cited) &&
 			answer.cited.every((entry) => claim.cited.some((each) => same(each, entry))) &&
-			claim.cited.every((entry) => same(entry, this.#present.cited(entry.path))) &&
+			this.#stated(claim) &&
 			typeof claim.verification.model === "string" &&
 			this.#verifier(claim.verification.model) &&
 			claim.verification.version === verifierVersion
 		);
 	}
 
-	// The one place a doubt is decided. A claim on a check of this report that does not refute it holds, whatever verifier,
-	// route or run wrote it, until a path its `cited` names has moved from the entry it states, by the maintainer's ruling
-	// "855 doubt follows its files" of 2026-12-24. A path the fallen sighting cites that the claim leaves out does not end it.
-	#doubted(fallen: Sighting): boolean {
-		return this.#counted.claims.some(
-			({ claim }) =>
-				claim.checks !== undefined &&
-				(claim.from ?? []).some((pair) => fallen.key.names(pair)) &&
-				claim.verification.verdict !== "refuted" &&
-				claim.cited.every((stated) => same(stated, this.#present.cited(stated.path))),
-		);
+	// Whether every entry the claim cites is the present one. A doubt holds while it is, whatever verifier, route or run
+	// wrote it, by the maintainer's ruling "855 doubt follows its files" of 2026-12-24.
+	#stated(claim: CountedClaim): boolean {
+		return claim.cited.every((entry) => same(entry, this.#present.cited(entry.path)));
 	}
 }
 

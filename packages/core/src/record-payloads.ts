@@ -450,8 +450,8 @@ export const verificationPayloadSchema = Type.Object(
 
 // A verification record's payload at version 6: each claim also names, in `from`, the lens record and finding hash of
 // every text its verifier was shown, none for a finding no lens record holds, and in `probed`, the lens records whose
-// probe evidence its verifier was shown. A claim may name in `checks` the one lens record whose check made it, for the
-// fix check of issue #865; it then judges one text, and no reader gives it meaning until that check is built.
+// probe evidence its verifier was shown. A claim on a fix check names in `checks` the one lens record whose check made it;
+// it then judges one text, and its `doubts` name the verification records whose doubts about that text it answers.
 export const verificationPayloadV6Schema = Type.Object(
 	{
 		...verificationPayloadSchema.properties,
@@ -464,6 +464,7 @@ export const verificationPayloadV6Schema = Type.Object(
 					from: Type.Array(Type.Object({ record: recordId, finding: hash }, strict)),
 					probed: Type.Array(recordId),
 					checks: Type.Optional(recordId),
+					doubts: Type.Optional(Type.Array(recordId)),
 				},
 				strict,
 			),
@@ -979,10 +980,21 @@ export const reviewPayloads: PayloadChecks = {
 		);
 		if (unordered !== -1) return `lists the members at /outcomes/${unordered}/members out of order, or one twice`;
 		for (const [index, claim] of (claims as readonly Partial<VerificationClaimV6>[]).entries()) {
-			const { from, probed, checks } = claim;
+			const { from, probed, checks, doubts } = claim;
 			if (from === undefined || probed === undefined) continue;
 			if (checks !== undefined && from.length !== 1)
 				return `names a check at /claims/${index}/checks beside no text, or more than one, at /claims/${index}/from`;
+			if (doubts !== undefined && checks === undefined)
+				return `names doubts at /claims/${index}/doubts, and no check`;
+			if (!ordered(doubts ?? [], byText))
+				return `lists the doubts at /claims/${index}/doubts out of order, or one twice`;
+			if (checks !== undefined) {
+				const { evidence, verdict } = claim.verification!;
+				if (verdict === "refuted" && evidence === undefined)
+					return `refutes at /claims/${index} a report on a check, and gives no evidence`;
+				if ((evidence ?? []).some(({ file }) => !claim.cited!.some(({ path }) => path === file)))
+					return `leaves out at /claims/${index}/cited the entries of a file its evidence names`;
+			}
 			if (!ordered(from, (a, b) => byText(a.record, b.record) || byText(a.finding, b.finding)))
 				return `lists the texts at /claims/${index}/from out of order, or one twice`;
 			if (!ordered(probed, byText))
