@@ -20,18 +20,26 @@ The reader applies a dismissal to a sighting only while all of these hold, throu
 3. Every line the sighting cites lies inside the lines the dismissal cites, where those are now.
 4. The sighting's trigger is the one the dismissal accepted. So a policy notice's dismissal ends on any edit to its file.
 
-A dismissal superseded by another of equal `cited` entries still does not count.
+A dismissal does not count once a later one names it as replaced, cites the same files at equal entries, and answered every line it did. Example: one dismissal answers lines 10 to 14 of `lib/x.ts`, and a later one line 30. Both count, since each answers a report the other does not. The first form of this rule compared entries alone, so the later one ended the earlier, and no dismissal could then close the finding.
 
 - **Where the maps come from.** `PresentChange.read` reads them from the clone before the reader answers, as it reads each cited file's entries. A commit the clone lacks, or a file git cannot map, counts as touched.
 - **A sighting that still stands** cites the lines it named, since every file it cites is at its entries.
-- **An injection attempt** voids runs after its own file has changed. So does one a run flags in a report it answered as fixed, and any attempt that no dismissal lifts stops every fix check in the changeset. The reader follows all of them alike. So the reader follows the lines it cited from the revision that sighted it, and a dismissal lifts the void while those lines and the dismissal's own are untouched. An edit inside them ends the lift, even one that deletes the injected text: the runs that met the text are void again, and their files are read again.
+- **An injection attempt** voids runs after its own file has changed. So does one a run flags in a report it answered as fixed, and any attempt that no dismissal lifts stops every fix check in the changeset. So the reader follows the lines each attempt cited from the revision that sighted it. A dismissal lifts the void while those lines and the dismissal's own are untouched, whatever else in the file changed. The coordinator agreed that on 25 December 2026, by [promise 4](https://github.com/melian-agent/melian/blob/main/docs/promises.md). An edit inside them ends the lift, even one that deletes the injected text: the runs that met the text are void again, and their files are read again.
+- **The time it takes.** The maps share the 60 seconds the reader gives to following renames. Past that, a dismissal's lines count as touched.
 - **A revert** brings the dismissal back in the reader, which derives its answer, and not on the host, which stores that it reopened the finding. [The dismissal decision](2026-12-13-a-dismissal-holds-while-the-code-it-cites-is-untouched.md) names this difference, and it stays.
 
 ## A dismissal filed under another finding
 
 A dismissal record is filed under its finding's ID, and also holds the sighting it dismissed. Nothing checked that the two agree, so a hand-built record could dismiss one finding with another's evidence. The reader now skips such a record: it judges nothing and supersedes nothing. `RecordedRound` already refuses a set that holds one, and both ask the same function.
 
-The reader skips the record rather than refuse the whole set, because its answer is then only stricter: the finding stays open.
+The reader skips the record rather than refuse the whole set, so one bad record does not undo the others. A dismissal the skipped record names as replaced counts again: a record that is wrong about its own finding has no say over another's.
+
+The check catches a misfiled record, not a dishonest writer. An ID cannot be computed again from a snippet that was cut at 2 KiB, so a writer could state a false one there. Whoever can write that record can as easily write a true dismissal of the finding, so it gains them nothing.
+
+## What this leaves
+
+- **An older attempt whose hunk changed.** A dismissal answers the trigger it accepted, which for an introduced finding is the added lines of its hunk. So an attempt nobody dismissed before a push edited its hunk stays unlifted by a later dismissal, though its own lines did not change. The later run is lifted, and reads the files again, but no fix check counts in that changeset. [Issue #889](https://github.com/melian-agent/melian/issues/889) lets a dismissal name an earlier report.
+- **A second dismissal does not always end the first.** Dismiss a finding, let a push edit another part of a file it cites, and dismiss it again as handled in `src/guard.ts`. The two cite the file at different entries, so neither replaces the other. A later edit to `src/guard.ts` ends the second, and the first still holds here, while the host shows the finding again.
 
 ## What does not change
 
