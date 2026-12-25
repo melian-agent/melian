@@ -404,6 +404,22 @@ describe("a dismissal that names an earlier one of the finding as replaced", () 
 	});
 });
 
+describe("the time a read spends on the lines dismissals cite", () => {
+	it("shares the read's deadline, past which a dismissal's lines read as touched", async () => {
+		const records = [...(await sighted(finding())), (await dismiss(finding())).record];
+		commit(repo, { "b.ts": "b\n" });
+		let calls = 0;
+		await reader(records, { clock: () => (calls++, 0) });
+		// The last look at the clock is the one before the dismissal's lines are read.
+		const dismissed = async (spent: number) => {
+			let call = 0;
+			const answer = await reader(records, { deadlineMs: 100, clock: () => (++call === calls ? spent : 0) });
+			return answer.findings.map((each) => each.dismissed.length);
+		};
+		expect([await dismissed(99), await dismissed(100)]).toEqual([[1], [0]]);
+	});
+});
+
 describe("a dismissal's lift of an injection attempt, whose file changed since (issue 859)", () => {
 	// Line 15 stands far enough from every other edit here that its hunk, and so its trigger, stays its own.
 	const planted = (edits: Record<number, string> = {}) => thirty("a", { 15: "a fifteen", ...edits });

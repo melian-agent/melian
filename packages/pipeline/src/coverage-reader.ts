@@ -372,7 +372,11 @@ export class PresentChange {
 		}
 		const code = new Map<string, DismissedCode>();
 		const maps = new RegionMaps(repoRoot, revision);
-		for (const [key, [at, regions]] of seen) code.set(key, await DismissedCode.read(maps, at, regions));
+		// The lines have what the renames left of the deadline, and past it they read as touched.
+		for (const [key, [at, regions]] of seen) {
+			const left = deadlineMs - (clock() - started);
+			code.set(key, left > 0 ? await DismissedCode.read(maps, at, regions) : DismissedCode.atRevision([]));
+		}
 		return new PresentChange({
 			revision: Revision.key(revision),
 			keys: revision.files.map(({ path }) => path),
