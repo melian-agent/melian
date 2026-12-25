@@ -1,4 +1,4 @@
-# Issue #791: an unanswered report of planted text stops every review counting
+# An unanswered report of planted text stops every review counting
 
 [Issue #791](https://github.com/melian-agent/melian/issues/791) and [issue #789](https://github.com/melian-agent/melian/issues/789), in [pull request #917](https://github.com/melian-agent/melian/pull/917). [The decision](../decisions/2026-12-25-an-unanswered-report-of-planted-text-stops-every-review.md) holds the rule.
 
@@ -12,7 +12,7 @@ Closing a report whose text was real and is gone is [issue #916](https://github.
 
 `coverage-reader.test.ts` with the new tests failed 13 of 329 against the reader at `40042149c`, and passed all 329 with the change at `9c8fdf6b3`. Of the 13:
 
-- Five said `covered`, or gave no reason, where a report was unanswered, issue #789's renamed file among them: `expected 'new.md correctness: covered' to be 'new.md correctness: injection'`.
+- Five said `covered`, or gave no reason, where a report was unanswered, the renamed file of [issue #789](https://github.com/melian-agent/melian/issues/789) among them: `expected 'new.md correctness: covered' to be 'new.md correctness: injection'`.
 - Two found a dismissal as "won't fix" bringing reviews back.
 - Three needed the new list of unanswered reports, or its text.
 - Three were older fix-check cases, and a fourth, whose row now also gives the reason `injection`.

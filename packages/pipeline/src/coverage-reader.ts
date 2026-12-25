@@ -239,11 +239,12 @@ export class CoverageAnswer {
 				),
 			);
 		if (this.planted.length > 0) {
-			lines.push("Every file is owed: until a person answers each report of planted text, no review counts.");
+			lines.push("No review counts until a person answers each report of planted text, so every row is owed.");
 			for (const { record, finding } of this.planted)
 				lines.push(visible(`planted text: finding ${finding}, reported in ${record}`));
 			lines.push(
-				"If a report is a false alarm, melian dismiss <range|#pr> <finding> --kind false-positive --reason <text> --records <store> ends it.",
+				"If a report is a false alarm, melian dismiss <range|#pr> <finding> --kind false-positive --reason <text> --records dir:<path> ends it, while the latest review holds that report.",
+				"No command answers an older report yet, or one in a git: store: https://github.com/melian-agent/melian/issues/925",
 			);
 		}
 		if (this.mergeBases === "several")
