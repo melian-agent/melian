@@ -46,6 +46,7 @@ type Script = (request: AdapterRequest, output: (chunk: Buffer) => void, ended: 
 class FakeAdapter implements WorkspaceAdapter {
 	readonly kind: string;
 	reach: NetworkReach = "internet";
+	outlives = true;
 	readonly requests: AdapterRequest[] = [];
 	// Each call to the adapter and its prepare scopes, in order: unavailable, prepare, start <command>, close.
 	readonly events: string[] = [];

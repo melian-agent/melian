@@ -17,6 +17,7 @@ import {
 	type WorkspaceRecipe,
 } from "./workspace.ts";
 import { type ToolText, toolText } from "./workspace-files.ts";
+import { type LeftCommand, ownedName } from "./workspace-sweep.ts";
 
 const gib = 1024 ** 3;
 
@@ -37,6 +38,7 @@ export const dockerSettings = {
 	// Each container's memory, and what the host keeps beside the containers.
 	slotBytes: 4 * gib,
 	reserveBytes: 4 * gib,
+	labels: { user: "melian.user", owner: "melian.owner" },
 	mount: "/work",
 	home: "/tmp",
 	// How long one call to the client, such as an inspect or a kill, may take.
@@ -214,6 +216,8 @@ export interface DockerAdapterOptions {
 	readonly spawn?: (tool: string, args: readonly string[]) => ToolProcess;
 	// Names each container; every name starts `melian-ws-`.
 	readonly name?: () => string;
+	// What each container's label names as its owner, in place of this process.
+	readonly owner?: string;
 	// The slots this adapter's containers take, in place of the process's own.
 	readonly slots?: ContainerSlots;
 	readonly grace?: number;
@@ -330,9 +334,12 @@ export class DockerAdapter implements WorkspaceAdapter {
 	readonly kind: string;
 	// Prepare runs nothing under Docker until issue #800, so no prepare network reaches anything.
 	readonly reach: NetworkReach = "none";
+	readonly outlives = true;
 	readonly #tool: string | undefined;
 	readonly #refusal: DockerRefusal | undefined;
 	readonly #user: string;
+	readonly #uid: number;
+	#owner: string | undefined;
 	readonly #walks: boolean;
 	readonly #walk: (path: string) => Promise<void>;
 	// Each copy's walk, shared by every command in it, so no command starts while a walk an ended one began still runs.
@@ -362,6 +369,8 @@ export class DockerAdapter implements WorkspaceAdapter {
 		this.#walk =
 			options.walk ?? ((path) => giveAway(path, dockerSettings.nobody, dockerSettings.nobody, options.change));
 		this.#user = user;
+		this.#uid = options.uid ?? process.getuid?.() ?? 0;
+		this.#owner = options.owner;
 		this.#slots = slots;
 		this.#call = options.call ?? called;
 		this.#spawn = options.spawn ?? spawned;
@@ -501,6 +510,48 @@ export class DockerAdapter implements WorkspaceAdapter {
 		});
 	}
 
+	// Every container of this user's that names an owner, running or not, by Docker's own ID.
+	async left(): Promise<readonly LeftCommand[]> {
+		const tool = this.#tool;
+		if (tool === undefined) throw new Error("there is no Docker client to ask");
+		const { user, owner } = dockerSettings.labels;
+		const listed = await this.#call(
+			tool,
+			[
+				"ps",
+				"--all",
+				"--no-trunc",
+				"--filter",
+				`label=${user}=${this.#uid}`,
+				"--format",
+				`{{.ID}} {{.Label "${owner}"}}`,
+			],
+			this.#callTimeout,
+		);
+		if (listed.code !== 0) throw new Error("Docker did not list its containers");
+		return listed.stdout
+			.split("\n")
+			.filter((line) => line !== "")
+			.map((line) => {
+				const [, id, name] = /^([0-9a-f]{64}) (\S*)$/.exec(line) ?? [];
+				if (id === undefined || name === undefined) throw new Error("Docker listed a container Melian cannot read");
+				const end = async () => {
+					const removed = await this.#call(tool, ["rm", "-f", id], this.#callTimeout);
+					if (removed.code !== 0 && !removed.stderr.includes("No such container"))
+						throw new Error(`the container ${id} could not be removed`);
+				};
+				return { owner: name, end };
+			});
+	}
+
+	// Which user's Melian started a container, and which process, so a later run can tell one whose owner is gone.
+	#labels(): string[] {
+		this.#owner ??= ownedName();
+		if (this.#owner === undefined) return [];
+		const { user, owner } = dockerSettings.labels;
+		return ["--label", `${user}=${this.#uid}`, "--label", `${owner}=${this.#owner}`];
+	}
+
 	// The image's `Config`, or "missing" when the daemon holds no such image.
 	async #inspect(tool: string, image: string): Promise<unknown> {
 		const result = await this.#call(
@@ -535,6 +586,7 @@ export class DockerAdapter implements WorkspaceAdapter {
 			"never",
 			"--name",
 			name,
+			...this.#labels(),
 			"--network",
 			"none",
 			"--user",

@@ -1,7 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { realpathSync } from "node:fs";
-import { lstat, mkdir, mkdtemp, rename, statfs } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { lstat, mkdir, rename, statfs } from "node:fs/promises";
 import { join } from "node:path";
 import { KeyedRequest, withoutReplacements, workspaceRecipe } from "@melian-agent/core";
 import { builtBy } from "./built-by.ts";
@@ -16,6 +14,7 @@ import {
 	type WorkspaceRead,
 	WorkspaceTree,
 } from "./workspace-files.ts";
+import { type LeftCommand, ownedFolder, sweepWorkspaces, workspaceFolders } from "./workspace-sweep.ts";
 
 export {
 	type WorkspaceCleanup,
@@ -138,6 +137,13 @@ export interface WorkspaceAdapter extends CommandStarter {
 	 * runs nothing of the recipe's; an adapter may run its own check, as Docker's proves gVisor's kernel.
 	 */
 	unavailable(recipe: WorkspaceRecipe): Promise<string | undefined>;
+	/** Whether a command can outlive the Melian that started it, so a folder it may write waits for {@link left}. */
+	readonly outlives: boolean;
+	/**
+	 * This user's commands the adapter's tool still lists, whichever Melian started them. Rejects when the tool cannot say.
+	 * Absent where the adapter has no way to ask.
+	 */
+	left?(): Promise<readonly LeftCommand[]>;
 	/** Opens a network for one prepare's commands, on {@link WorkspaceAdapter.reach}. */
 	prepare(): Promise<PrepareScope>;
 }
@@ -326,9 +332,10 @@ export class Workspace {
 		if (untrusted !== undefined) throw new WorkspaceError("headNotAllowed", untrusted);
 		const recipe = validRecipe(options.recipe);
 		const size = bounded("size", options.size, workspaceLimits.size);
+		await sweepWorkspaces(options.adapter);
 		const reason = await options.adapter.unavailable(recipe);
 		if (reason !== undefined) throw new WorkspaceError("unavailable", reason);
-		const scratch = realpathSync(await mkdtemp(join(tmpdir(), "melian-workspace-")));
+		const scratch = ownedFolder(options.adapter.outlives ? workspaceFolders.outlives : workspaceFolders.ends);
 		const freeSpace = options.freeSpace ?? Workspace.freeSpace;
 		const interval = options.interval ?? workspaceLimits.interval;
 		const room = roomAt(scratch, freeSpace);

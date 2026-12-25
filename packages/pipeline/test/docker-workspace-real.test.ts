@@ -1,9 +1,10 @@
-import { spawnSync } from "node:child_process";
+import { type ChildProcess, spawn, spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:net";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { DockerAdapter, dockerSettings } from "../src/docker-workspace.ts";
 import { Workspace } from "../src/workspace.ts";
@@ -307,5 +308,49 @@ asRoot("a root Melian's copy in Docker on gVisor", { timeout: 180_000 }, () => {
 		expect(peek.status).not.toBe(0);
 		expect(peek.stderr).toContain("Permission denied");
 		expect((await running).exitCode).toBe(0);
+	});
+});
+
+real("a Melian killed mid-command", { timeout: 120_000 }, () => {
+	const fixture = fileURLToPath(new URL("fixtures/docker-workspace-crash.ts", import.meta.url));
+	const children: ChildProcess[] = [];
+
+	afterEach(() => {
+		for (const child of children.splice(0)) child.kill("SIGKILL");
+	});
+
+	// Another Melian, running a command that never ends, and the folder that holds its copy.
+	async function another(): Promise<{ child: ChildProcess; folder: string; container: string }> {
+		const mark = `${prefix}-k${children.length}`;
+		const child = spawn(process.execPath, ["--conditions=@melian-agent/source", fixture, mark], {
+			stdio: ["ignore", "pipe", "inherit"],
+		});
+		children.push(child);
+		let printed = "";
+		child.stdout!.on("data", (chunk) => {
+			printed += chunk;
+		});
+		const path = await until(() => (printed.endsWith("\n") ? printed.trim() : undefined), 60_000);
+		const container = ours().find((each) => each.startsWith(mark))!;
+		names.push(container);
+		directories.push(dirname(path));
+		return { child, folder: dirname(path), container };
+	}
+
+	// Issue 880: nothing ended the container of a Melian that died, so its command ran until a person stopped it.
+	it("leaves a container and a folder that the next open ends and removes, and a live Melian's stay", async () => {
+		const [dead, alive] = [await another(), await another()];
+		dead.child.kill("SIGKILL");
+		await until(() => (dead.child.signalCode === "SIGKILL" ? true : undefined));
+		await new Promise((resolve) => setTimeout(resolve, 1_000));
+		expect(ours()).toContain(dead.container);
+		expect(existsSync(dead.folder)).toBe(true);
+
+		await open();
+
+		expect(ours()).not.toContain(dead.container);
+		expect(existsSync(dead.folder)).toBe(false);
+		expect(ours()).toContain(alive.container);
+		expect(existsSync(alive.folder)).toBe(true);
 	});
 });

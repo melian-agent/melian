@@ -1,6 +1,6 @@
 import { spawn } from "node:child_process";
 import type { Dirent } from "node:fs";
-import { lstatSync, mkdirSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
+import { lstatSync, mkdirSync, realpathSync, rmSync } from "node:fs";
 import { lstat, mkdtemp, opendir, rm, writeFile } from "node:fs/promises";
 import { homedir, platform as hostPlatform, tmpdir, userInfo } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
@@ -23,6 +23,7 @@ import {
 	workspaceLimits,
 } from "./workspace.ts";
 import { WorkspaceTree } from "./workspace-files.ts";
+import { ownedFolder, workspaceFolders } from "./workspace-sweep.ts";
 
 /** The fixed shape of a Linux workspace's sandbox. */
 export const sandboxWorkspaceSettings = {
@@ -573,6 +574,8 @@ export class SandboxAdapter implements WorkspaceAdapter {
 	readonly kind: string;
 	// No prepare runs here, so its network reaches nothing.
 	readonly reach: NetworkReach = "none";
+	// bubblewrap ends its command when the Melian that started it dies.
+	readonly outlives = false;
 	readonly #reason: string | undefined;
 	readonly #read: readonly string[];
 	readonly #sandbox: ProbeSandbox;
@@ -668,9 +671,8 @@ export class SandboxAdapter implements WorkspaceAdapter {
 		if (request.reach !== "none") throw new WorkspaceError("unavailable", preparesUnruled);
 		if (!isAbsolute(request.directory))
 			throw new WorkspaceError("invalid", `the workspace's path ${request.directory} is not absolute`);
-		const made = mkdtempSync(join(this.#scratch, "melian-sandbox-"));
+		const scratch = ownedFolder(workspaceFolders.ends, this.#scratch);
 		try {
-			const scratch = realpathSync(made);
 			mkdirSync(join(scratch, "home"));
 			mkdirSync(join(scratch, "tmp"));
 			const policy: ProbePolicy = {
@@ -705,7 +707,7 @@ export class SandboxAdapter implements WorkspaceAdapter {
 			});
 		} catch (error) {
 			// Only the command, once built, removes its scratch.
-			rmSync(made, { recursive: true, force: true });
+			rmSync(scratch, { recursive: true, force: true });
 			throw error;
 		}
 	}
