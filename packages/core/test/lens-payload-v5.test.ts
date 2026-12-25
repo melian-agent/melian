@@ -40,8 +40,8 @@ function v5(fields: Record<string, RecordJson> = {}): RecordJson {
 			mergeBases: 1,
 			shown: [{ ...cited[0], rows: hash("7"), whole: true, policy: hash("8") }],
 			handed: [
-				{ ...entry, id: "lens.security/unsafe/abc", list: 1, claims: "version", cut: false },
-				{ ...other, id: "lens.security/unsafe/def", list: 2, claims: "digest", cut: true },
+				{ ...entry, id: "00000000000000ab", list: 1, claims: "version", cut: false },
+				{ ...other, id: "00000000000000cd", list: 2, claims: "digest", cut: true },
 			],
 		},
 		checked: [{ entry, finding: finding("lens.security", source, "Fixed now"), cited, probe: null }],
@@ -276,6 +276,15 @@ describe("lens record payload version 5", () => {
 		expect(lensFindings(v4)).toEqual([sighted]);
 		const v3 = { v: 3, sightings: [sighted] } as unknown as Parameters<typeof lensFindings>[0];
 		expect(lensFindings(v3)).toEqual([sighted]);
+	});
+
+	it("refuses a handed entry whose finding ID is not one, so free text never enters a record there", () => {
+		const [first, second] = delivery(v5()).handed as Record<string, RecordJson>[];
+		const handed = (id: string) =>
+			check(v5({ delivery: { ...delivery(v5()), handed: [{ ...first!, id }, second!] } }));
+		expect(handed("0123456789abcdef")).toBeUndefined();
+		for (const id of ["lens.security/unsafe/abc", "0123456789abcde", "0123456789abcdef0", "0123456789ABCDEF"])
+			expect(handed(id)).toMatch(/\/delivery\/handed\/0\/id/);
 	});
 
 	it("refuses a handed entry whose list or claim is not one Melian writes", () => {

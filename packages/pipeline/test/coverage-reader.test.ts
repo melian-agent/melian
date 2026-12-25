@@ -4180,7 +4180,7 @@ const answered = (
 		v: 5,
 		delivery: {
 			...(stored.delivery as object),
-			handed: [{ ...entry, id: "lens.correctness/wrong-result/x", list: 1, claims: "version", cut: false }],
+			handed: [{ ...entry, id: "00000000000000ab", list: 1, claims: "version", cut: false }],
 		},
 		checked: [
 			{

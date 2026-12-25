@@ -373,7 +373,7 @@ export const lensPayloadV5Schema = Type.Object(
 						Type.Object(
 							{
 								...reportPair.properties,
-								id: text,
+								id: findingId,
 								list: Type.Union([Type.Literal(1), Type.Literal(2)]),
 								claims: Type.Union([Type.Literal("version"), Type.Literal("digest"), Type.Literal("fallback")]),
 								cut: Type.Boolean(),
@@ -721,8 +721,7 @@ export function lensFindings(payload: LensPayload | LensPayloadV3 | LegacyLensPa
 		.filter((each) => Finding.parse(each).injectionAttempt());
 	const seen = new Set(sighted.map((each) => canonicalHash(each)));
 	// A set keeps its size when it holds the value already.
-	const unseen = (each: unknown) => seen.size < seen.add(canonicalHash(each)).size;
-	return [...sighted, ...flagged.filter(unseen)];
+	return [...sighted, ...flagged.filter((each) => seen.size < seen.add(canonicalHash(each)).size)];
 }
 export type VerificationPayload = Static<typeof verificationPayloadSchema>;
 /** A verification record's payload at version 6, whose claims name the texts and probes their verifier was shown. */
