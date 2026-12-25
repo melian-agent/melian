@@ -1,11 +1,13 @@
 {
 	"melianMutants": 2,
 	"range": {
-		"base": "279304976384a99817c7a81a6a84d359f8105e3b",
-		"head": "a4a3b00537e897b9209bb68461f4328d57ef6160"
+		"base": "e1c87e20bd1ba705e9a0409f6cdfb5e1eb157bc7",
+		"head": "b36e947c6c3d5a727d8104da6326bbdc2376fdd2"
 	},
 	"claimsIn": [
-		"packages/pipeline/src/coverage-reader.ts"
+		"packages/pipeline/src/recorded-round.ts",
+		"packages/pipeline/src/coverage-reader.ts",
+		"packages/core/src/record-payloads.ts"
 	],
 	"adapters": [
 		{
@@ -19,14 +21,1126 @@
 	"mutants": [
 		{
 			"file": "packages/cli/src/coverage.ts",
-			"line": 41,
+			"line": 40,
 			"column": 13,
-			"endLine": 41,
+			"endLine": 40,
 			"endColumn": 15,
 			"mutatorName": "ArrayDeclaration",
 			"replacement": "[\"Stryker was here\"]",
 			"status": "generated",
-			"id": "93c78c80b8b246948b0dd56dd6a32ed5feafc1006024ce92efcaa2d67060ce44"
+			"id": "73c5d580b4c4c33de4d1cde4b56b78c28f9d51c179872ce21dd5fa075bbc869b"
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 171,
+			"column": 29,
+			"endLine": 171,
+			"endColumn": 40,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "aa4b2d3198cfdb2eb3da16516bc55cd21a9008289e0ca69d99d0b3763273c67b"
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 172,
+			"column": 29,
+			"endLine": 172,
+			"endColumn": 75,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "572b81ca1c5120ff0c3746c2f790e6c4a5a1e2ecacf17e4694306b02acc04349",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/records-named.test.ts",
+					"path": [
+						"recordsNamed",
+						"has a rule for every field of every payload that holds a record ID"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 368,
+			"column": 31,
+			"endLine": 368,
+			"endColumn": 66,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "14eb9a1786d84bc65459733128c6a514422de2741c9b422a3ab9053bd561107b",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/records-named.test.ts",
+					"path": [
+						"recordsNamed",
+						"has a rule for every field of every payload that holds a record ID"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 747,
+			"column": 61,
+			"endLine": 774,
+			"endColumn": 1,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "0da31587d34bc127ebf47b145cb224c2249c4fb5333d44ea1908aa8893dfdc07",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/records-named.test.ts",
+					"path": [
+						"recordsNamed",
+						"reads account records[] as counted"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 749,
+			"column": 5,
+			"endLine": 749,
+			"endColumn": 27,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "005aab7d1b8c6477973f845aefc5d7e71814a45f639b43f73039477485ffee58",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/records-named.test.ts",
+					"path": [
+						"recordsNamed",
+						"reads account records[] as counted"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 749,
+			"column": 5,
+			"endLine": 749,
+			"endColumn": 27,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "3724cf35ef93d1bbce9fcff0a2d5e624f7aeee89f2fc784c63fd70c82f7a3441",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/records-named.test.ts",
+					"path": [
+						"recordsNamed",
+						"names what each list of a round names, its walkthrough included"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 749,
+			"column": 5,
+			"endLine": 749,
+			"endColumn": 27,
+			"mutatorName": "EqualityOperator",
+			"replacement": "manifest === undefined",
+			"status": "generated",
+			"id": "300bad66d47aadcd380bfdc2d5ca71a03650bb69eedef67ba620e2293c1417d8",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/records-named.test.ts",
+					"path": [
+						"recordsNamed",
+						"reads account records[] as counted"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 749,
+			"column": 29,
+			"endLine": 758,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "6bf293904193fa49a280ede95da423a3ceec4b19089dd7f425f89300dbfeeb42",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/records-named.test.ts",
+					"path": [
+						"recordsNamed",
+						"names what each list of a round names, its walkthrough included"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 751,
+			"column": 9,
+			"endLine": 757,
+			"endColumn": 3,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "e1cd5f0262067e37ccb7d15d1ab16cab82f9dac87be765ccb60b5e435b93ea59",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/records-named.test.ts",
+					"path": [
+						"recordsNamed",
+						"names what each list of a round names, its walkthrough included"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 752,
+			"column": 15,
+			"endLine": 752,
+			"endColumn": 29,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "98658ac7f71f7e3d63ae595e3d18b342ad9dccb59f9bd250ad930ae20fddcf0f",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/records-named.test.ts",
+					"path": [
+						"recordsNamed",
+						"names what each list of a round names, its walkthrough included"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 753,
+			"column": 7,
+			"endLine": 753,
+			"endColumn": 27,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "a59e5a45cd47ee827b1ac1aac2d0287fc627d0a7d81d8ad19d1aa3293faf7c97",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/records-named.test.ts",
+					"path": [
+						"recordsNamed",
+						"names what each list of a round names, its walkthrough included"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 753,
+			"column": 7,
+			"endLine": 753,
+			"endColumn": 27,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "d0bde96f257f91b92000caac63f0a474fec117e31358df22a07878308757cd0e",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/records-named.test.ts",
+					"path": [
+						"recordsNamed",
+						"names what each list of a round names, its walkthrough included"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 753,
+			"column": 7,
+			"endLine": 753,
+			"endColumn": 27,
+			"mutatorName": "EqualityOperator",
+			"replacement": "walkthrough !== null",
+			"status": "generated",
+			"id": "1ef96bb4cb5caf3dadd48ad30335a2096a13f357a183132e7687b0a0ef59c261",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/records-named.test.ts",
+					"path": [
+						"recordsNamed",
+						"names what each list of a round names, its walkthrough included"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 753,
+			"column": 30,
+			"endLine": 753,
+			"endColumn": 32,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "9be4dafd8e5c094af728e971de4fe4dcbfabfbc6c4bc4e31102c0157d89164a2",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/records-named.test.ts",
+					"path": [
+						"recordsNamed",
+						"names what each list of a round names, its walkthrough included"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 753,
+			"column": 35,
+			"endLine": 753,
+			"endColumn": 51,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "12d5a9c01792b9a05f1ef05274305ba055b2e9b053b16e111904a1532bdc6974",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/records-named.test.ts",
+					"path": [
+						"recordsNamed",
+						"names what each list of a round names, its walkthrough included"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 759,
+			"column": 5,
+			"endLine": 759,
+			"endColumn": 30,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "b9922348675f885fada8d9ac60cb5c2247a370fd62a93a215797e4ae58368ca8",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/records-named.test.ts",
+					"path": [
+						"recordsNamed",
+						"reads dismissal rounds[] as its writer may have read another store"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 759,
+			"column": 5,
+			"endLine": 759,
+			"endColumn": 30,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "1b025a8f137b0c757cf10a9d155a8efffcd18c27cc8772a02703d2703b79dfba",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/records-named.test.ts",
+					"path": [
+						"recordsNamed",
+						"reads account records[] as counted"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 759,
+			"column": 5,
+			"endLine": 759,
+			"endColumn": 30,
+			"mutatorName": "EqualityOperator",
+			"replacement": "record.kind !== \"account\"",
+			"status": "generated",
+			"id": "7a20b53f5a0be49910bac3ab5894add038f2af07d20d74b0b69847269bc0c099",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/records-named.test.ts",
+					"path": [
+						"recordsNamed",
+						"reads account records[] as counted"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 759,
+			"column": 21,
+			"endLine": 759,
+			"endColumn": 30,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "c7b08ca67cfdf3b9a23c6f8dd61a3d0b93a7d208c6b910f447077be40cd81b6c"
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 759,
+			"column": 39,
+			"endLine": 759,
+			"endColumn": 86,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "1f77f9df70666e80d6b67fdd0610dc73e9d26ad9e6faf9e4ed53bc2c7dba474e",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/records-named.test.ts",
+					"path": [
+						"recordsNamed",
+						"reads account records[] as counted"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 760,
+			"column": 5,
+			"endLine": 760,
+			"endColumn": 27,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "6e3242f987db2ff300f6226567e4a26d49cf5d8f3b88359742834494834e35b5",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/records-named.test.ts",
+					"path": [
+						"recordsNamed",
+						"reads verification claims[].from[].record as counted"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 760,
+			"column": 5,
+			"endLine": 760,
+			"endColumn": 27,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "df3987b42f1c1259b02572e5f0ad4b2808a76b571256fb2547d1da886452dea8",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/records-named.test.ts",
+					"path": [
+						"recordsNamed",
+						"reads lens delivery.handed[].record as counted"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 760,
+			"column": 5,
+			"endLine": 760,
+			"endColumn": 27,
+			"mutatorName": "EqualityOperator",
+			"replacement": "record.kind !== \"lens\"",
+			"status": "generated",
+			"id": "86156a96e1b0b1ee32f42f74d6bc6ceb71b9864132a1303563af21bc3ce6b43b",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/records-named.test.ts",
+					"path": [
+						"recordsNamed",
+						"reads lens delivery.handed[].record as counted"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 760,
+			"column": 21,
+			"endLine": 760,
+			"endColumn": 27,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "13b1ce047dc5be8d05879e4046010ca92acdee26d19b9a9f3e2a0fa220547060"
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 760,
+			"column": 29,
+			"endLine": 765,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "520b6b5a5d1ea9fe1a8707ef2fa028bcda356802f9fe8ecc3fb7a067cd7d089e",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/records-named.test.ts",
+					"path": [
+						"recordsNamed",
+						"reads lens delivery.handed[].record as counted"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 762,
+			"column": 6,
+			"endLine": 762,
+			"endColumn": 21,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "360e9a063052116f6fe829b8c3e65fb2067d82b5bc1c1f96d2fc897666f7a18a",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/records-named.test.ts",
+					"path": [
+						"recordsNamed",
+						"reads lens delivery.handed[].record as counted"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 762,
+			"column": 6,
+			"endLine": 762,
+			"endColumn": 21,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "0dd7601654a22ddee82d64ec43aa235b51d957416cd704258bc69a92e2f37e55",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/records-named.test.ts",
+					"path": [
+						"recordsNamed",
+						"names nothing for an older record that states none, or a kind that names no record"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 762,
+			"column": 6,
+			"endLine": 762,
+			"endColumn": 21,
+			"mutatorName": "EqualityOperator",
+			"replacement": "payload.v === 5",
+			"status": "generated",
+			"id": "787e55c3bc4228bfff52960e5ed9bec5050d9707e9d4325d023cfe088a806dac",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/records-named.test.ts",
+					"path": [
+						"recordsNamed",
+						"reads lens delivery.handed[].record as counted"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 762,
+			"column": 30,
+			"endLine": 762,
+			"endColumn": 32,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "b0f04a40c3851e0a01dc0d696ed5febea9ca34d78fff9139f11e4c184dca0484",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/records-named.test.ts",
+					"path": [
+						"recordsNamed",
+						"names nothing for an older record that states none, or a kind that names no record"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 763,
+			"column": 39,
+			"endLine": 763,
+			"endColumn": 59,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "71a43146f5f1af18b3e2953433c7244198033428b5cdfc2ed7f044ef2107e868",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/records-named.test.ts",
+					"path": [
+						"recordsNamed",
+						"reads lens checked[].entry.record as counted"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 764,
+			"column": 9,
+			"endLine": 764,
+			"endColumn": 76,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "f1b6229fca2e68e4c2f7ea74adb8608e90659f75bdc35fc9df248f4565c40853",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/records-named.test.ts",
+					"path": [
+						"recordsNamed",
+						"reads lens delivery.handed[].record as counted"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 764,
+			"column": 14,
+			"endLine": 764,
+			"endColumn": 44,
+			"mutatorName": "LogicalOperator",
+			"replacement": "payload.delivery?.handed && []",
+			"status": "generated",
+			"id": "05bc4b4f44a6700848890808028148c8e8428cfa7709648350975752d72601b7",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/records-named.test.ts",
+					"path": [
+						"recordsNamed",
+						"reads lens delivery.handed[].record as counted"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 764,
+			"column": 14,
+			"endLine": 764,
+			"endColumn": 38,
+			"mutatorName": "OptionalChaining",
+			"replacement": "payload.delivery.handed",
+			"status": "generated",
+			"id": "2ef515efe141a589834ce621d2114ffb1ae05ba2c57186ed24b5644f5d2f226a",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/records-named.test.ts",
+					"path": [
+						"recordsNamed",
+						"reads lens checked[].entry.record as counted"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 764,
+			"column": 42,
+			"endLine": 764,
+			"endColumn": 44,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "a920bb63dda9ee92a5aa593a2ef0282981a61795b6235bb32f10d694c0194628",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/records-named.test.ts",
+					"path": [
+						"recordsNamed",
+						"reads lens checked[].entry.record as counted"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 764,
+			"column": 81,
+			"endLine": 764,
+			"endColumn": 106,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "7f708fcf795151dea2c9813b17876024ec4ce7f60bf6fe1ffbc1aaaee5abd26a",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/records-named.test.ts",
+					"path": [
+						"recordsNamed",
+						"reads lens delivery.handed[].record as counted"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 766,
+			"column": 5,
+			"endLine": 766,
+			"endColumn": 35,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "02d00588414aef457e86ac9d65cdc6e51c0a104bfc80e1e9c5741f582f8fd0f4",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/records-named.test.ts",
+					"path": [
+						"recordsNamed",
+						"reads verification claims[].from[].record as counted"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 766,
+			"column": 5,
+			"endLine": 766,
+			"endColumn": 35,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "0f24ae1e74724dfe2e9da4db6d06879d77a895402c9d94e258f09ae86186f514",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/records-named.test.ts",
+					"path": [
+						"recordsNamed",
+						"reads dismissal rounds[] as its writer may have read another store"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 766,
+			"column": 5,
+			"endLine": 766,
+			"endColumn": 35,
+			"mutatorName": "EqualityOperator",
+			"replacement": "record.kind === \"verification\"",
+			"status": "generated",
+			"id": "47893e59489bcd263d6e2c129a4f65f9920d64be225e516966685efd971d8314",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/records-named.test.ts",
+					"path": [
+						"recordsNamed",
+						"reads dismissal rounds[] as its writer may have read another store"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 766,
+			"column": 21,
+			"endLine": 766,
+			"endColumn": 35,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "09586b6308a16c1040445f552e570cdf0c67314fc12177e83156e10840f94456"
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 766,
+			"column": 44,
+			"endLine": 766,
+			"endColumn": 46,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "59c012e1d03fa50af599db08aa3c0bf5c073b4b0700b4fc9c5e9f169d4569333",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/records-named.test.ts",
+					"path": [
+						"recordsNamed",
+						"reads dismissal rounds[] as its writer may have read another store"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 768,
+			"column": 23,
+			"endLine": 773,
+			"endColumn": 2,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "9101fe2671f8afda4a21e267b755c4d24c24e68bcadf0fe59f9de463dec16de4",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/records-named.test.ts",
+					"path": [
+						"recordsNamed",
+						"reads verification claims[].from[].record as counted"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 768,
+			"column": 33,
+			"endLine": 768,
+			"endColumn": 35,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "171e53894d480d8d7d6597f0f1a9ed4ea0a1c3566589f16d4ff189fc5115a7d4",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/records-named.test.ts",
+					"path": [
+						"recordsNamed",
+						"reads verification claims[].probed[] as counted"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 768,
+			"column": 46,
+			"endLine": 768,
+			"endColumn": 48,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "48e52465867a21baa9158ee0177871f1c0334dbc328db838df20f80d72c45e97",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/records-named.test.ts",
+					"path": [
+						"recordsNamed",
+						"reads verification claims[].from[].record as counted"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 768,
+			"column": 67,
+			"endLine": 768,
+			"endColumn": 69,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "62dfa07c95ff4d1187a458383d22926158b97bed44f115d2ad602e11567f7c13",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/records-named.test.ts",
+					"path": [
+						"recordsNamed",
+						"reads verification claims[].from[].record as counted"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 768,
+			"column": 76,
+			"endLine": 773,
+			"endColumn": 2,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "558ed8c041b00d5e7d974053ebaf03b6533330c2ec318b6c8b261edc9d973954",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/records-named.test.ts",
+					"path": [
+						"recordsNamed",
+						"reads verification claims[].from[].record as counted"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 769,
+			"column": 14,
+			"endLine": 769,
+			"endColumn": 39,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "e69533eeaec1cbfc5f9744ae383a6e905c82c1b5258ec5fcf6ee01c3abc32d36",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/records-named.test.ts",
+					"path": [
+						"recordsNamed",
+						"reads verification claims[].from[].record as counted"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 771,
+			"column": 6,
+			"endLine": 771,
+			"endColumn": 26,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "fd9dae0858608a686371d1fcc0faa9b893835f2ab4e403df126c40fbc38159e7",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/records-named.test.ts",
+					"path": [
+						"recordsNamed",
+						"reads verification claims[].checks as counted"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 771,
+			"column": 6,
+			"endLine": 771,
+			"endColumn": 26,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "7744099e4ff75acaddf57152dd89841c21b31c29da703e1d23eaa8b35cfbae3b",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/records-named.test.ts",
+					"path": [
+						"recordsNamed",
+						"reads verification claims[].from[].record as counted"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 771,
+			"column": 6,
+			"endLine": 771,
+			"endColumn": 26,
+			"mutatorName": "EqualityOperator",
+			"replacement": "checks !== undefined",
+			"status": "generated",
+			"id": "af3b24daa3c00f72748615c5fa365ebf6f1b8282623bff76902928e3bfe7fbaf",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/records-named.test.ts",
+					"path": [
+						"recordsNamed",
+						"reads verification claims[].from[].record as counted"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 771,
+			"column": 29,
+			"endLine": 771,
+			"endColumn": 31,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "45ce437ae51e317d7c21bc277cbd7528b5e80822b159e1391bdef242e14d0a57",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/records-named.test.ts",
+					"path": [
+						"recordsNamed",
+						"reads verification claims[].from[].record as counted"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 771,
+			"column": 34,
+			"endLine": 771,
+			"endColumn": 42,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "dbeda5572e61776268562efb9cc49587b5cca2b6f469f681ecb588d6624d6cdc",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/records-named.test.ts",
+					"path": [
+						"recordsNamed",
+						"reads verification claims[].checks as counted"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 61,
+			"column": 31,
+			"endLine": 61,
+			"endColumn": 97,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "f4f67100c364b8700f78f0041e98fb47a858a231d6676e92cb40317527a1f58c"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 93,
+			"column": 41,
+			"endLine": 93,
+			"endColumn": 107,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "5fc3ba6cbbcaecd05d7d0acfe939402bec2f519ef8925186e3e9b9ba4bd5ddf6"
 		},
 		{
 			"file": "packages/pipeline/src/code-hashes.ts",
@@ -43,14 +1157,37 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 244,
-			"column": 3,
-			"endLine": 248,
-			"endColumn": 5,
-			"mutatorName": "CallExpression",
-			"replacement": ";",
+			"line": 255,
+			"column": 6,
+			"endLine": 255,
+			"endColumn": 29,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
 			"status": "generated",
-			"id": "2486eab0ae91af43e95666345b2266fca7b85b963f8a77673e9d6497064eddc7",
+			"id": "24e249b97214e82d811acff36fbd0fe34a9752184cb52dc9c576dcfb07961c18",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"the answer whole",
+						"renders each row and finding, then what holds of the whole change"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 255,
+			"column": 6,
+			"endLine": 255,
+			"endColumn": 29,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "532f03718864b9972b3aba2cc75653bb2d8a7fead4e5c929108987eb98089e55",
+			"survivorClasses": [],
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -60,77 +1197,19 @@
 						"names a record a round names that the store does not hold, in the text and in the JSON"
 					]
 				}
-			},
-			"survivorClasses": []
+			}
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 246,
-			"column": 5,
-			"endLine": 246,
-			"endColumn": 116,
-			"mutatorName": "StringLiteral",
-			"replacement": "``",
-			"status": "ignored",
-			"ignoredBy": "config",
-			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "2871e25cac7dddecaf9212e6b88090dfaf80f860713617f2caf1e66dbc24e523"
-		},
-		{
-			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 249,
+			"line": 255,
 			"column": 6,
-			"endLine": 249,
-			"endColumn": 29,
-			"mutatorName": "ConditionalExpression",
-			"replacement": "true",
-			"status": "generated",
-			"id": "3053e0dac13370e0fad41bca0a7f01335b26bb85053328729e9f704be02bbf11",
-			"claim": "killed",
-			"evidence": {
-				"test": {
-					"file": "packages/pipeline/test/coverage-reader.test.ts",
-					"path": [
-						"the answer whole",
-						"renders each row and finding, then what holds of the whole change"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 249,
-			"column": 6,
-			"endLine": 249,
-			"endColumn": 29,
-			"mutatorName": "ConditionalExpression",
-			"replacement": "false",
-			"status": "generated",
-			"id": "30f17535d3df0935dbd35b0cc7d2d15e2077b711d147ff0f024f31b582f1eb9e",
-			"claim": "killed",
-			"evidence": {
-				"test": {
-					"file": "packages/pipeline/test/coverage-reader.test.ts",
-					"path": [
-						"a confirmed fix check ends a fallen sighting's debt",
-						"a record a round names that the store does not hold",
-						"is named in the text, and in no plan"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 249,
-			"column": 6,
-			"endLine": 249,
+			"endLine": 255,
 			"endColumn": 29,
 			"mutatorName": "EqualityOperator",
 			"replacement": "this.missing.length >= 0",
 			"status": "generated",
-			"id": "942a509a7cddbe7b1b26ef30d5c41a3b308f8c2839205caa50248a1c01b4a1d2",
+			"id": "3809d55bb618b896f72d8a8e1604f2b5e24d47b23b5c14580ccf0c5f23658c80",
+			"survivorClasses": [],
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -140,19 +1219,19 @@
 						"renders each row and finding, then what holds of the whole change"
 					]
 				}
-			},
-			"survivorClasses": []
+			}
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 249,
+			"line": 255,
 			"column": 6,
-			"endLine": 249,
+			"endLine": 255,
 			"endColumn": 29,
 			"mutatorName": "EqualityOperator",
 			"replacement": "this.missing.length <= 0",
 			"status": "generated",
-			"id": "d5a1e5936f6dddcc8b83039453fc99146be1e2a6398467061dbea9bafa4d85dd",
+			"id": "c698205a64e73bd631a414c91a0f22894a962f5780bfbbdb56a376aec65daa41",
+			"survivorClasses": [],
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -162,100 +1241,325 @@
 						"renders each row and finding, then what holds of the whole change"
 					]
 				}
-			},
-			"survivorClasses": []
+			}
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 250,
+			"line": 255,
+			"column": 31,
+			"endLine": 261,
+			"endColumn": 3,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "bd9cf3843069dcaee518311c4f098459107eb58562c9ba3efe5c0d5268fdb368",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/coverage.test.ts",
+					"path": [
+						"melian coverage",
+						"names a record a round names that the store does not hold, in the text and in the JSON"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 256,
 			"column": 3,
-			"endLine": 252,
-			"endColumn": 5,
+			"endLine": 256,
+			"endColumn": 109,
 			"mutatorName": "CallExpression",
 			"replacement": ";",
 			"status": "generated",
-			"id": "68f0ef6a0b3780812626ccfebcff2042820d603c858fce93df4ce1a2a9c353a5",
+			"id": "2b03300668431785f2a77a6dd544204ef46486d7d1d49d24f9bef514fcdd00fa",
+			"survivorClasses": [],
 			"claim": "killed",
 			"evidence": {
 				"test": {
 					"file": "packages/pipeline/test/coverage-reader.test.ts",
 					"path": [
 						"a confirmed fix check ends a fallen sighting's debt",
-						"a record a round names that the store does not hold",
-						"is named in the text, and in no plan"
+						"a record another names that the store does not hold",
+						"is named in the text with what to do, and in the plan by its reason alone"
 					]
 				}
-			},
-			"survivorClasses": []
+			}
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 251,
-			"column": 4,
-			"endLine": 251,
-			"endColumn": 146,
+			"line": 256,
+			"column": 14,
+			"endLine": 256,
+			"endColumn": 107,
 			"mutatorName": "StringLiteral",
 			"replacement": "\"\"",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "e2c7cc542b5690ba17e19d8743ee170b328098c2b8b0b214e951181041afcc07"
+			"id": "138faf7e48ab3a98a9de1a925fe3e7548ae8935725174d431febedd6545cf3fc"
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 571,
+			"line": 257,
+			"column": 51,
+			"endLine": 257,
+			"endColumn": 111,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "77b264dfd070569302a76a2f6f9b16ee9b562b088bb88c9a17f7feef5f82e76d",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/coverage.test.ts",
+					"path": [
+						"melian coverage",
+						"names a record a round names that the store does not hold, in the text and in the JSON"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 257,
+			"column": 62,
+			"endLine": 257,
+			"endColumn": 109,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "f13ba207bfed9fab4b7e5d6d49eeb1a6b5e538bed5ee0e4f0bbb12314476b95c"
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 258,
+			"column": 3,
+			"endLine": 260,
+			"endColumn": 5,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "b47b86965ec3a18769804fb596ce73211fa3e007fa6893c1b89fe4957a5d01c1",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"a confirmed fix check ends a fallen sighting's debt",
+						"a record another names that the store does not hold",
+						"is named in the text with what to do, and in the plan by its reason alone"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 259,
+			"column": 4,
+			"endLine": 259,
+			"endColumn": 144,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "f476d1f54773c98a65da8f89c78938368294a92944a31f37132b5d792edce20a"
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 589,
 			"column": 31,
-			"endLine": 571,
+			"endLine": 589,
 			"endColumn": 45,
 			"mutatorName": "ArrowFunction",
 			"replacement": "() => undefined",
 			"status": "generated",
-			"id": "bfa19f31b930d95757a559ec37940a0333108bdc797a8d93535d6ebfd7cf36c0",
+			"id": "a0384a0b627d7e6632c629644f8b496aae76b3be86993ea8a09ce406b8c27ea9",
+			"survivorClasses": [],
 			"claim": "killed",
 			"evidence": {
 				"test": {
 					"file": "packages/pipeline/test/coverage-reader.test.ts",
 					"path": [
-						"a confirmed fix check ends a fallen sighting's debt",
-						"a record a round names that the store does not hold",
-						"ends the debt beside a round whose every list names records the store holds"
+						"rule 1: a lens record counts when a round of its own revision names it",
+						"covers a file a counted record read whole at its present state"
 					]
 				}
-			},
-			"survivorClasses": []
+			}
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 572,
+			"line": 590,
 			"column": 35,
-			"endLine": 572,
+			"endLine": 590,
 			"endColumn": 37,
 			"mutatorName": "ArrayDeclaration",
 			"replacement": "[\"Stryker was here\"]",
 			"status": "generated",
-			"id": "4a727b19c053291a3a528e3e5ec37cb31a0d1b088d6461bba464c25f1c02d72f",
+			"id": "357743b698db1747e45ace1f784ceb780ada742a679bf1ee2fcf92daef948ed8",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 1: a lens record counts when a round of its own revision names it",
+						"covers a file a counted record read whole at its present state"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 595,
+			"column": 46,
+			"endLine": 595,
+			"endColumn": 60,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "1730d1f28eb7ab844e984159f76f838cab4702b8aab0d582e0445cce68a91320",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"a confirmed fix check ends a fallen sighting's debt",
+						"a record another names that the store does not hold",
+						"owes the file of a lost finding a later run read and did not report"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 596,
+			"column": 18,
+			"endLine": 596,
+			"endColumn": 68,
+			"mutatorName": "MethodExpression",
+			"replacement": "recordsNamed(record)",
+			"status": "generated",
+			"id": "5e06be57eeeb94230f62352fd20b9bbfbca453f4edfdd9c8edf316b7a67a7ded",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 1: a lens record counts when a round of its own revision names it",
+						"covers a file a counted record read whole at its present state"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 596,
+			"column": 46,
+			"endLine": 596,
+			"endColumn": 67,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "e7c0935a41d431c73155b041fb12c4f1824504687960e00cc8544730a26f6a4c",
+			"survivorClasses": [],
 			"claim": "killed",
 			"evidence": {
 				"test": {
 					"file": "packages/cli/test/coverage.test.ts",
 					"path": [
 						"melian coverage",
-						"owes every file to every lens when no record store is named"
+						"names a record a round names that the store does not hold, in the text and in the JSON"
 					]
 				}
-			},
-			"survivorClasses": []
+			}
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 577,
+			"line": 596,
+			"column": 54,
+			"endLine": 596,
+			"endColumn": 67,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "held.has(id)",
+			"status": "generated",
+			"id": "f16485d72654e838b6c87b8947277dc3937f6a669d1c53da703600465d79d1b2",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 1: a lens record counts when a round of its own revision names it",
+						"covers a file a counted record read whole at its present state"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 597,
+			"column": 27,
+			"endLine": 597,
+			"endColumn": 49,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "2868a6fc10de888c1bfb4c6d52182161c6d13f95edf396434da62fc683dd58e3",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 1: a lens record counts when a round of its own revision names it",
+						"counts no record named by a round that names a record the set lacks"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 597,
+			"column": 65,
+			"endLine": 597,
+			"endColumn": 99,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "0f9b95f499e11cea20de402a24efd1be1bdb2cff91264b0cbe6570b85ff88882",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/coverage.test.ts",
+					"path": [
+						"melian coverage",
+						"names a record a round names that the store does not hold, in the text and in the JSON"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 598,
 			"column": 7,
-			"endLine": 577,
+			"endLine": 598,
 			"endColumn": 29,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "5ebf32633565aed5fdaf8e42a5c7b6b9b18097c6135a18fe0e92d142c3393ccb",
+			"id": "4479007e3bae68b5312cd7d85307bc8204195a5976f1e1fb830f45f4bc8e744d",
+			"survivorClasses": [],
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -265,19 +1569,19 @@
 						"covers a file a counted record read whole at its present state"
 					]
 				}
-			},
-			"survivorClasses": []
+			}
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 577,
+			"line": 598,
 			"column": 7,
-			"endLine": 577,
+			"endLine": 598,
 			"endColumn": 29,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "0f7ef4db49fbe1efdd9bedcee5bbf1f9d60f80d72dc4293fe327977e87ba455d",
+			"id": "4cfcd109d9eb24e5a669cdd09bf4a0ba0fe2d6627ad5bebee1cac250c47a5035",
+			"survivorClasses": [],
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -287,19 +1591,19 @@
 						"covers a file a counted record read whole at its present state"
 					]
 				}
-			},
-			"survivorClasses": []
+			}
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 577,
+			"line": 598,
 			"column": 7,
-			"endLine": 577,
+			"endLine": 598,
 			"endColumn": 29,
 			"mutatorName": "EqualityOperator",
 			"replacement": "manifest !== undefined",
 			"status": "generated",
-			"id": "db197f3a6e4533ebc072fefa1914d3c937f515ea22109cfe40bbec8f68c170bb",
+			"id": "30b974a40ff8af3e930237ecb31d90cc3156f3e68853f1bc02b54e6c030b4c79",
+			"survivorClasses": [],
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -309,175 +1613,19 @@
 						"covers a file a counted record read whole at its present state"
 					]
 				}
-			},
-			"survivorClasses": []
+			}
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 578,
-			"column": 45,
-			"endLine": 578,
-			"endColumn": 59,
-			"mutatorName": "ArrowFunction",
-			"replacement": "() => undefined",
-			"status": "generated",
-			"id": "c6da3392b3f3f88e86fabfafd27d403a762c511183c5274538b4b3fe02d83ce9",
-			"claim": "killed",
-			"evidence": {
-				"test": {
-					"file": "packages/pipeline/test/coverage-reader.test.ts",
-					"path": [
-						"a confirmed fix check ends a fallen sighting's debt",
-						"a record a round names that the store does not hold",
-						"keeps the debt while a doubt's own record is missing, and ends it once the record is back and answered"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 579,
-			"column": 18,
-			"endLine": 579,
-			"endColumn": 110,
-			"mutatorName": "MethodExpression",
-			"replacement": "[...manifest.replaces, ...manifest.before, ...manifest.relied]",
-			"status": "generated",
-			"id": "3c4e27426321c8bc4c75f4f76b8358a3eddd55c6d13a1d65a3ed05a4fc3e13d9",
-			"claim": "killed",
-			"evidence": {
-				"test": {
-					"file": "packages/pipeline/test/coverage-reader.test.ts",
-					"path": [
-						"a confirmed fix check ends a fallen sighting's debt",
-						"a record a round names that the store does not hold",
-						"ends the debt beside a round whose every list names records the store holds"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 579,
-			"column": 18,
-			"endLine": 579,
-			"endColumn": 80,
-			"mutatorName": "ArrayDeclaration",
-			"replacement": "[]",
-			"status": "generated",
-			"id": "71e7955dad012dfbffa09f9f59776c6b651c893d66c14da9017ae02d58c9ec79",
-			"claim": "killed",
-			"evidence": {
-				"test": {
-					"file": "packages/cli/test/coverage.test.ts",
-					"path": [
-						"melian coverage",
-						"names a record a round names that the store does not hold, in the text and in the JSON"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 579,
-			"column": 88,
-			"endLine": 579,
-			"endColumn": 109,
-			"mutatorName": "ArrowFunction",
-			"replacement": "() => undefined",
-			"status": "generated",
-			"id": "23a092189ccf4923e9abab133c54baa69a0b8dfc20a344dd26795ea4be414103",
-			"claim": "killed",
-			"evidence": {
-				"test": {
-					"file": "packages/cli/test/coverage.test.ts",
-					"path": [
-						"melian coverage",
-						"names a record a round names that the store does not hold, in the text and in the JSON"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 579,
-			"column": 96,
-			"endLine": 579,
-			"endColumn": 109,
-			"mutatorName": "BooleanLiteral",
-			"replacement": "held.has(id)",
-			"status": "generated",
-			"id": "c8151a7674bffddaed5f6cb1c89480d4b0f93989cd21fe429b179bd1f633c342",
-			"claim": "killed",
-			"evidence": {
-				"test": {
-					"file": "packages/cli/test/coverage.test.ts",
-					"path": [
-						"melian coverage",
-						"names a record a round names that the store does not hold, in the text and in the JSON"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 580,
-			"column": 31,
-			"endLine": 580,
-			"endColumn": 53,
-			"mutatorName": "ArrayDeclaration",
-			"replacement": "[]",
-			"status": "generated",
-			"id": "dfc6794805e256b32b2eebcf73ce06fa023abfb90e784b79019d59752e909021",
-			"claim": "killed",
-			"evidence": {
-				"test": {
-					"file": "packages/cli/test/coverage.test.ts",
-					"path": [
-						"melian coverage",
-						"names a record a round names that the store does not hold, in the text and in the JSON"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 580,
-			"column": 69,
-			"endLine": 580,
-			"endColumn": 96,
-			"mutatorName": "ObjectLiteral",
-			"replacement": "{}",
-			"status": "generated",
-			"id": "0a836056da61ddbdbfc917dee6ebbf42169d82d4c2bc883f8f33e9aa7f8f8bb5",
-			"claim": "killed",
-			"evidence": {
-				"test": {
-					"file": "packages/cli/test/coverage.test.ts",
-					"path": [
-						"melian coverage",
-						"names a record a round names that the store does not hold, in the text and in the JSON"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 581,
+			"line": 599,
 			"column": 16,
-			"endLine": 581,
+			"endLine": 599,
 			"endColumn": 33,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "02c16085ad14039e919070a14aed5916e64a2cc9302bedad42945034e77ac2b3",
+			"id": "ebfa6ba138a1acfd2bfc3902ff5cb5a14ecdfa150560ff2202b70297611a074b",
+			"survivorClasses": [],
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -487,19 +1635,19 @@
 						"covers a file a counted record read whole at its present state"
 					]
 				}
-			},
-			"survivorClasses": []
+			}
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 581,
+			"line": 599,
 			"column": 16,
-			"endLine": 581,
+			"endLine": 599,
 			"endColumn": 33,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "fd0f6b666e74d3fc5d4014de44df3a1e52f93072f57067e6205279d0feb68aa0",
+			"id": "3e5f5cd4f07936bff2b8d7796e4638c5c185935242d18fd614ed6b24963d764d",
+			"survivorClasses": [],
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -509,19 +1657,19 @@
 						"counts no record named by a round that names a record the set lacks"
 					]
 				}
-			},
-			"survivorClasses": []
+			}
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 581,
+			"line": 599,
 			"column": 16,
-			"endLine": 581,
+			"endLine": 599,
 			"endColumn": 33,
 			"mutatorName": "EqualityOperator",
 			"replacement": "unread.length >= 0",
 			"status": "generated",
-			"id": "7f614fddd945203b0ea8eca3db7585d095238cd7500c0e81faee7334a55e8060",
+			"id": "9406b99403d5c32790e5ae8787c33f9d17a92550bd7545c6a6cba9772f35f8de",
+			"survivorClasses": [],
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -531,19 +1679,19 @@
 						"covers a file a counted record read whole at its present state"
 					]
 				}
-			},
-			"survivorClasses": []
+			}
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 581,
+			"line": 599,
 			"column": 16,
-			"endLine": 581,
+			"endLine": 599,
 			"endColumn": 33,
 			"mutatorName": "EqualityOperator",
 			"replacement": "unread.length <= 0",
 			"status": "generated",
-			"id": "a7e367dad18c1c51426cae68f05d7816bc35bc0be31be5b9dd9a2caa4eeefe46",
+			"id": "3608a070612cc230bca4b7f2819b0b878bd2fa816ee72173ca8aefd603abe577",
+			"survivorClasses": [],
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -553,19 +1701,19 @@
 						"covers a file a counted record read whole at its present state"
 					]
 				}
-			},
-			"survivorClasses": []
+			}
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 581,
+			"line": 599,
 			"column": 36,
-			"endLine": 581,
+			"endLine": 599,
 			"endColumn": 38,
 			"mutatorName": "ArrayDeclaration",
 			"replacement": "[\"Stryker was here\"]",
 			"status": "generated",
-			"id": "dbab363a80511b841fbf48dc49c34ae1372da68a3fec0a6f513aa13496f8b902",
+			"id": "2a372c88761e519303d5cb5f7977be008347d4cbb19d4a6d5f18a069597a47a6",
+			"survivorClasses": [],
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -575,306 +1723,370 @@
 						"counts no record named by a round that names a record the set lacks"
 					]
 				}
-			},
-			"survivorClasses": []
+			}
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 871,
-			"column": 17,
-			"endLine": 871,
-			"endColumn": 106,
-			"mutatorName": "ConditionalExpression",
-			"replacement": "true",
+			"line": 602,
+			"column": 33,
+			"endLine": 602,
+			"endColumn": 67,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
 			"status": "generated",
-			"id": "e3460058bd3b0d94de0408272f6dc9e958718a16c756556912bf294e69f1425e",
+			"id": "a05f0749c085dd28e54bbc84cde58dfc68c02185d70d53e14b71a463800deb23",
+			"survivorClasses": [],
 			"claim": "killed",
 			"evidence": {
 				"test": {
 					"file": "packages/pipeline/test/coverage-reader.test.ts",
 					"path": [
-						"a confirmed fix check ends a fallen sighting's debt",
-						"ends the debt when the verifier refutes the earlier finding at the code the check rests on"
+						"rule 1: a lens record counts when a round of its own revision names it",
+						"covers a file a counted record read whole at its present state"
 					]
 				}
-			},
-			"survivorClasses": []
+			}
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 871,
-			"column": 17,
-			"endLine": 871,
-			"endColumn": 106,
-			"mutatorName": "ConditionalExpression",
-			"replacement": "false",
-			"status": "generated",
-			"id": "ac624380f1f9624bee438566f676c1608c69634cfe2eda4d04ae3de1a7c89e08",
-			"claim": "killed",
-			"evidence": {
-				"test": {
-					"file": "packages/pipeline/test/coverage-reader.test.ts",
-					"path": [
-						"a confirmed fix check ends a fallen sighting's debt",
-						"the changeset",
-						"lets no check end anything while an unlifted injection has fallen"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 871,
-			"column": 17,
-			"endLine": 871,
-			"endColumn": 106,
+			"line": 602,
+			"column": 34,
+			"endLine": 602,
+			"endColumn": 57,
 			"mutatorName": "LogicalOperator",
-			"replacement": "(counted.barsChecks || counted.missing.length > 0) && lifts.some(ids => ids.length === 0)",
+			"replacement": "record.revision && null",
 			"status": "generated",
-			"id": "241c92014699e63d6800fd55ac5259c33df9e385203f224856e682d574915627",
+			"id": "1f030f7c8db88107df2a9eea18a2355e4ba4be33b534166ee9d3a1b712927073",
+			"survivorClasses": [],
 			"claim": "killed",
 			"evidence": {
 				"test": {
 					"file": "packages/pipeline/test/coverage-reader.test.ts",
 					"path": [
-						"a confirmed fix check ends a fallen sighting's debt",
-						"the changeset",
-						"lets no check end anything while an unlifted injection has fallen"
+						"rule 1: a lens record counts when a round of its own revision names it",
+						"covers a file a counted record read whole at its present state"
 					]
 				}
-			},
-			"survivorClasses": []
+			}
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 871,
-			"column": 17,
-			"endLine": 871,
-			"endColumn": 65,
-			"mutatorName": "ConditionalExpression",
-			"replacement": "false",
+			"line": 604,
+			"column": 31,
+			"endLine": 604,
+			"endColumn": 86,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
 			"status": "generated",
-			"id": "432cdb8f650b304edf815518bacd61f2a5fb70c4e7bf6bd48c8760671a63ba17",
+			"id": "86a2bdf96e006a7b42275cc6c278f976d7d8ffc391c999d2d888eb76362828d0",
+			"survivorClasses": [],
 			"claim": "killed",
 			"evidence": {
 				"test": {
 					"file": "packages/pipeline/test/coverage-reader.test.ts",
 					"path": [
-						"a confirmed fix check ends a fallen sighting's debt",
-						"the changeset",
-						"lets no check end anything while a lens record that names no revision flags an injection"
+						"the records an answer relied on",
+						"names each covering record of a row nothing owes, with the round that names it and its account, and no other"
 					]
 				}
-			},
-			"survivorClasses": []
+			}
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 871,
-			"column": 17,
-			"endLine": 871,
-			"endColumn": 65,
+			"line": 604,
+			"column": 36,
+			"endLine": 604,
+			"endColumn": 60,
 			"mutatorName": "LogicalOperator",
-			"replacement": "counted.barsChecks && counted.missing.length > 0",
+			"replacement": "rounds.get(naming) && []",
 			"status": "generated",
-			"id": "8a907b95c514e48a08b739db7322f95af6e8a554ce1bac0870b91972ab72d6f1",
+			"id": "23bc2cb5510d846a47b000971be06baed2773e81e8bca866f24b6b14b44f65ab",
+			"survivorClasses": [],
 			"claim": "killed",
 			"evidence": {
 				"test": {
 					"file": "packages/pipeline/test/coverage-reader.test.ts",
 					"path": [
-						"a confirmed fix check ends a fallen sighting's debt",
-						"the changeset",
-						"lets no check end anything while a lens record that names no revision flags an injection"
+						"rule 1: a lens record counts when a round of its own revision names it",
+						"covers a file a counted record read whole at its present state"
 					]
 				}
-			},
-			"survivorClasses": []
+			}
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 871,
-			"column": 39,
-			"endLine": 871,
-			"endColumn": 65,
+			"line": 604,
+			"column": 58,
+			"endLine": 604,
+			"endColumn": 60,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "43f57b40cfee11dbc624f252718047131be9fd12e591a1f5924db589efa0c50b",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"the records an answer relied on",
+						"names each covering record of a row nothing owes, with the round that names it and its account, and no other"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1132,
+			"column": 47,
+			"endLine": 1132,
+			"endColumn": 78,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "3243d74a7b187672d4a95ca3228bf684ceb63e49bbc9d1c272278bf8adf9c320",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 1: a lens record counts when a round of its own revision names it",
+						"counts no record named by a round that names a record the set lacks"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1132,
+			"column": 52,
+			"endLine": 1132,
+			"endColumn": 67,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "1ef794b306aa0b79ef7cbaddd395f05db93742490d51aac824d9dcf19f55a92b"
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1138,
+			"column": 5,
+			"endLine": 1138,
+			"endColumn": 31,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "c1c204002e710ce46c2f9612869b165714e228547437505f3ae6880af106a330",
+			"id": "69f775f202fa4f6feff3dbcb8f2a13177e45575e728c17da6bcea0d8358f07df",
+			"survivorClasses": [],
 			"claim": "killed",
 			"evidence": {
 				"test": {
 					"file": "packages/pipeline/test/coverage-reader.test.ts",
 					"path": [
 						"a confirmed fix check ends a fallen sighting's debt",
-						"a record a round names that the store does not hold",
-						"keeps the debt while a doubt's own record is missing, and ends it once the record is back and answered"
+						"a record another names that the store does not hold",
+						"owes the file of a lost finding a later run read and did not report"
 					]
 				}
-			},
-			"survivorClasses": []
+			}
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 871,
-			"column": 39,
-			"endLine": 871,
-			"endColumn": 65,
+			"line": 1138,
+			"column": 5,
+			"endLine": 1138,
+			"endColumn": 31,
 			"mutatorName": "EqualityOperator",
 			"replacement": "counted.missing.length >= 0",
 			"status": "generated",
-			"id": "0acdef8585967ceebc565043cbc4f723028b1a51b88a2c5ef412fea4fe7ad5e7",
+			"id": "75ecab4e74f77f28d8ba69d738f07481dcd3ee1ca7a7a0f81eb5271c18b29b53",
+			"survivorClasses": [],
 			"claim": "killed",
 			"evidence": {
 				"test": {
 					"file": "packages/pipeline/test/coverage-reader.test.ts",
 					"path": [
-						"a confirmed fix check ends a fallen sighting's debt",
-						"ends the debt when the verifier refutes the earlier finding at the code the check rests on"
+						"rule 1: a lens record counts when a round of its own revision names it",
+						"covers a file a counted record read whole at its present state"
 					]
 				}
-			},
-			"survivorClasses": []
+			}
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 871,
-			"column": 39,
-			"endLine": 871,
-			"endColumn": 65,
+			"line": 1138,
+			"column": 5,
+			"endLine": 1138,
+			"endColumn": 31,
 			"mutatorName": "EqualityOperator",
 			"replacement": "counted.missing.length <= 0",
 			"status": "generated",
-			"id": "4cb4b3c3f19e294541078849ab52da6f331856a92c09f795ea41cab036599163",
+			"id": "cd40f1e3756f9f8b778790a43ccc9cab49c824d9758c37ce57aa194382fe58af",
+			"survivorClasses": [],
 			"claim": "killed",
 			"evidence": {
 				"test": {
 					"file": "packages/pipeline/test/coverage-reader.test.ts",
 					"path": [
-						"a confirmed fix check ends a fallen sighting's debt",
-						"ends the debt when the verifier refutes the earlier finding at the code the check rests on"
+						"rule 1: a lens record counts when a round of its own revision names it",
+						"covers a file a counted record read whole at its present state"
 					]
 				}
-			},
-			"survivorClasses": []
+			}
 		},
 		{
-			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 871,
-			"column": 69,
-			"endLine": 871,
-			"endColumn": 106,
-			"mutatorName": "MethodExpression",
-			"replacement": "lifts.every(ids => ids.length === 0)",
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 963,
+			"column": 21,
+			"endLine": 963,
+			"endColumn": 78,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
 			"status": "generated",
-			"id": "15d65b7e021f6278fe18ebfeae3381765ab6fad76ce66b5e8cb5cd266ccc8d3a",
+			"id": "99be9e7e7b9fc9d5b50a777e4dd3bce9f0367420fadd9c16b3c6594acc024e9d",
+			"survivorClasses": [],
 			"claim": "killed",
 			"evidence": {
 				"test": {
-					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"file": "packages/pipeline/test/recorded-round-basis.test.ts",
 					"path": [
-						"a confirmed fix check ends a fallen sighting's debt",
-						"ends the debt when the verifier refutes the earlier finding at the code the check rests on"
+						"RecordedRound.read at a round's basis",
+						"decides a skip as covered that the answer at the basis backs, under the basis policy"
 					]
 				}
-			},
-			"survivorClasses": []
+			}
 		},
 		{
-			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 871,
-			"column": 80,
-			"endLine": 871,
-			"endColumn": 105,
-			"mutatorName": "ArrowFunction",
-			"replacement": "() => undefined",
-			"status": "generated",
-			"id": "96fa2521b9a3710395d2e2532a0dcd565cdbccd686bf496878df5ae1cfc68a2d",
-			"claim": "killed",
-			"evidence": {
-				"test": {
-					"file": "packages/pipeline/test/coverage-reader.test.ts",
-					"path": [
-						"a confirmed fix check ends a fallen sighting's debt",
-						"the changeset",
-						"lets no check end anything while an unlifted injection has fallen"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 871,
-			"column": 89,
-			"endLine": 871,
-			"endColumn": 105,
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 963,
+			"column": 35,
+			"endLine": 963,
+			"endColumn": 55,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "3a7f52bfde75239d76633e5fc90452cf8eea47416d7aafc20cbdef9abd08ab5b",
+			"id": "d367fc3c0e7159297eabb345457e6963155dc3bbf2084ac723bf0fc2b7f5744b",
+			"survivorClasses": [],
 			"claim": "killed",
 			"evidence": {
 				"test": {
-					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"file": "packages/pipeline/test/recorded-round-basis.test.ts",
 					"path": [
-						"a confirmed fix check ends a fallen sighting's debt",
-						"the changeset",
-						"lets a check end the debt once a dismissal lifts the fallen injection"
+						"RecordedRound.read at a round's basis",
+						"answers with the round's walkthrough beside its other records, so the round misses none it names"
 					]
 				}
-			},
-			"survivorClasses": []
+			}
 		},
 		{
-			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 871,
-			"column": 89,
-			"endLine": 871,
-			"endColumn": 105,
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 963,
+			"column": 35,
+			"endLine": 963,
+			"endColumn": 55,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "a5066ff5121547d042a5293eb8e9ae0785da992e6768e36afe26020a990d957d",
+			"id": "d82ec11722420fa205ccbda28193a5c8086dfe1deb4cbecf88df0af8f1a20b09",
+			"survivorClasses": [],
 			"claim": "killed",
 			"evidence": {
 				"test": {
-					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"file": "packages/pipeline/test/recorded-round-basis.test.ts",
 					"path": [
-						"a confirmed fix check ends a fallen sighting's debt",
-						"the changeset",
-						"lets no check end anything while an unlifted injection has fallen"
+						"RecordedRound.read at a round's basis",
+						"decides a skip as covered that the answer at the basis backs, under the basis policy"
 					]
 				}
-			},
-			"survivorClasses": []
+			}
 		},
 		{
-			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 871,
-			"column": 89,
-			"endLine": 871,
-			"endColumn": 105,
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 963,
+			"column": 35,
+			"endLine": 963,
+			"endColumn": 55,
 			"mutatorName": "EqualityOperator",
-			"replacement": "ids.length !== 0",
+			"replacement": "walkthrough !== null",
 			"status": "generated",
-			"id": "d771dbacc22c1b2ecab28f1bb2783e6b721ba6caff4aa3ddd9134c77850feb44",
+			"id": "c5f2e9a5ce5d48e1f4cdbe61f15dc0b0e496b20e9a950962837441b0f04b3c18",
+			"survivorClasses": [],
 			"claim": "killed",
 			"evidence": {
 				"test": {
-					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"file": "packages/pipeline/test/recorded-round-basis.test.ts",
 					"path": [
-						"a confirmed fix check ends a fallen sighting's debt",
-						"the changeset",
-						"lets no check end anything while an unlifted injection has fallen"
+						"RecordedRound.read at a round's basis",
+						"decides a skip as covered that the answer at the basis backs, under the basis policy"
 					]
 				}
-			},
-			"survivorClasses": []
+			}
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 963,
+			"column": 58,
+			"endLine": 963,
+			"endColumn": 60,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "38dade3811d11e62ee9ce97bf4a9cc55f855cb65c45f0697751a2976f138048f",
+			"survivorClasses": [],
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "The added entry has no ID, so it puts undefined in a set that is only asked for record IDs."
+			}
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 963,
+			"column": 63,
+			"endLine": 963,
+			"endColumn": 76,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "44e0973c405c75f3f5326c6a59fe8380cea495629d17c9ba026dc612f13f94a6",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round-basis.test.ts",
+					"path": [
+						"RecordedRound.read at a round's basis",
+						"answers with the round's walkthrough beside its other records, so the round misses none it names"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 963,
+			"column": 83,
+			"endLine": 963,
+			"endColumn": 102,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "0914aa392d0746e515c0811eb4f7dfd0d73d50f1d74e760d9fcd049aef77499b",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round-basis.test.ts",
+					"path": [
+						"RecordedRound.read at a round's basis",
+						"decides a skip as covered that the answer at the basis backs, under the basis policy"
+					]
+				}
+			}
 		}
 	],
-	"total": 40,
+	"total": 99,
 	"omitted": 0,
 	"unmutated": []
 }
