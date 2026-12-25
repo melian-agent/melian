@@ -6,7 +6,7 @@ labels: plan step
 
 <!-- One or two sentences: what this builds or decides, and why. -->
 
-<!-- About how many changed lines; one issue is one pull request, so split a larger step into an issue per pull request. Link the decisions and the design it follows. -->
+<!-- About how many changed lines; one pull request closes one issue or one small group, so split a larger step into an issue per pull request. If open issues touch the same code, group them, as AGENTS.md's Work from issues says. Link the decisions and the design it follows. -->
 
 ## Done when
 
