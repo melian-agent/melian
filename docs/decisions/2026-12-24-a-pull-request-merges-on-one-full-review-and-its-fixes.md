@@ -22,19 +22,21 @@ The owed-only round, [issue #806](https://github.com/melian-agent/melian/issues/
 4. **The coordinator checks the chain**, from the last full round's head to the final head, and records the check in a comment. It sets `melian/review` to `success` on the final head only when all of these hold:
    - The ranges join up with no gap. A range starts afresh only at a merge of `main`.
    - Each round reviewed what it was given. A round that reads `not reviewed` is no link.
-   - Every finding above advisory, from the full round and each range, is fixed, dismissed or recorded as read. Who may do each does not change: every injection flag stays the maintainer's.
-   - CI is green on that head.
+   - Each merge of `main` holds exactly what git makes of its two parents: `git show --remerge-diff <merge>` prints nothing. Code written into a merge is in no range.
+   - Every finding above advisory, from the full round and each range, is answered. An acknowledge finding is fixed, dismissed or recorded as read. A blocking one is fixed or dismissed; a recorded read answers it only when it is a policy notice. Who may do each does not change: every injection flag stays the maintainer's.
+   - Where a fix changes source code under `packages/` or a script, the coordinator has read that change itself. The builder's rounds ran on the pull request's own build, so on Melian's own code the change helps judge itself.
+   - CI is green on that head, and no round is queued or running on the pull request. A status set by hand during a round would hide that round's result.
 
-A new full round is needed when the fixes since the last one pass 1,000 changed lines of code, tests included and documents, inventories and generated files left out. It is needed too when a fix changes Melian's own review settings, `melian.yaml` or anything under a `.melian/`, or when resolving a merge conflict wrote code that neither side had. No range covers that code, since a range starts at the merge.
+A new full round is needed when the fixes since the last one pass 1,000 changed lines of code, tests included and documents, inventories and generated files left out. It is needed too when a fix changes Melian's own review settings, `melian.yaml` or anything under a `.melian/`, or when resolving a merge conflict wrote code that neither side had, beyond keeping both sides' lines or regenerating a generated file. No range covers that code, since a range starts at the merge.
 
 A pull request the coordinator wrote never gets its status by the coordinator's hand. A `melian round` workflow run sets it.
 
-The status names the pull request and ends with the reviewed base, so the merge-group check reads it as it reads any writer's:
+The status names the pull request and ends with the base the last full round reviewed against. The merge-group check refuses a base that is not in `main`, so a stacked pull request cannot land on a review against its parent's branch while the parent is unmerged:
 
 ```bash
 gh api repos/melian-agent/melian/statuses/<head sha> -f state=success -f context=melian/review \
   -f target_url=https://github.com/melian-agent/melian/pull/<n> \
-  -f description="Coordinator: full round and fix rounds checked; base <merge base, 40 lowercase hex>"
+  -f description="Coordinator: full round and fix rounds checked; base <the last full round's base, 40 lowercase hex>"
 ```
 
 ## Why
@@ -48,5 +50,6 @@ gh api repos/melian-agent/melian/statuses/<head sha> -f state=success -f context
 - **A fix that breaks unchanged code is easier to miss.** The final full round was the net for that. Tests remain, and a lens may still look outside its range.
 - **Rounds sample.** Several full rounds each read a different part of the pull request, and late ones found defects early ones missed. One full round is a thinner net.
 - **The status rests on agents.** It says that the builder reported its rounds truly and that the coordinator checked them, where a workflow run's status says a build of `main` reviewed the head. The posted results and the coordinator's comment let anyone check it afterwards.
+- **No build of `main` reviews a fix.** On Melian's own code, a fix that made reviews find less could pass its own round. The coordinator's read of the source change is the guard, and the next pull request's rounds run on the merged code. A round of the fixes on `main`'s build would be a stronger guard, at about $7 and ten minutes a pull request.
 
 The rule ends when the owed-only round sets the status from records.
