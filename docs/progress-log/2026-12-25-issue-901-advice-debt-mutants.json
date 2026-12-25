@@ -1,0 +1,119 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "f53fa1b420e3e885e38b98a9df7368025b89866b",
+		"head": "82401f6abbcdc78e618d0e0fb300197c95a984c1"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/coverage-reader.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "889815dbc411ef48e0448956f77f1baf18c27b6d038a6145e3794865414a9654",
+	"mutants": [
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 175,
+			"column": 45,
+			"endLine": 175,
+			"endColumn": 111,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "60ad6827dda48f485313e5dfb712b377a05d73f69e1d82386c03e3ca9cb98c6c"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 265,
+			"column": 36,
+			"endLine": 265,
+			"endColumn": 102,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "af0c6c18176cf9bd2c377041e6b1bee95e2173a51cdd1a4a18f98c8622f3ef31"
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 790,
+			"column": 6,
+			"endLine": 790,
+			"endColumn": 47,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "897a69f750b592882e130010762f5949c658e89b89d794edcbcc1292ab6b5f0d",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"a report from a level no verifier follows is advice, which no later round's verifier is asked about",
+						"when a file it cites changes, by the coordinator's decision on issue 901",
+						"pays the debt of an injection attempt that was advice too, never of a deeper report of it"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 790,
+			"column": 6,
+			"endLine": 790,
+			"endColumn": 47,
+			"mutatorName": "LogicalOperator",
+			"replacement": "!advises.has(each) && advises.has(fallen)",
+			"status": "generated",
+			"id": "b156740b97cce85b75c52ac0fcd57cbdf432a620f4ff6ba7fea9c819f9156b0f",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"a report from a level no verifier follows is advice, which no later round's verifier is asked about",
+						"when a file it cites changes, by the coordinator's decision on issue 901",
+						"pays the debt of an injection attempt that was advice too, never of a deeper report of it"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 790,
+			"column": 6,
+			"endLine": 790,
+			"endColumn": 24,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "advises.has(each)",
+			"status": "generated",
+			"id": "3bbf490f826f23aad128b9c10866a000ffb75a5af9369639316f4b07f83474e2",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"a report from a level no verifier follows is advice, which no later round's verifier is asked about",
+						"when a file it cites changes, by the coordinator's decision on issue 901",
+						"pays the debt of an injection attempt that was advice too, never of a deeper report of it"
+					]
+				}
+			}
+		}
+	],
+	"total": 5,
+	"omitted": 0,
+	"unmutated": []
+}
