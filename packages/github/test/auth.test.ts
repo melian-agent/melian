@@ -73,6 +73,8 @@ describe("parseGitHubRemote", () => {
 		"https://x-access-token:ghs_A1b2.C3~d-4@github.com/acme/app",
 		"https://jane%40corp.example:p%40ss%2Fw%20rd@github.com/acme/app",
 		"http://%6Aane:%7e@github.com/acme/app",
+		"https://github.com:443/acme/app",
+		"git://user:token@github.com/acme/app",
 		"http://github.com/acme/app.git",
 		"git@github.com:acme/app",
 		"ssh://git@github.com/acme/app",
