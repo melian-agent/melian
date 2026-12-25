@@ -1809,20 +1809,17 @@ interface ReviewSettings {
 	/** The store a review exports its records to as its tasks finish. */
 	readonly records?: RecordStore;
 	/**
-	 * What the review carries from earlier rounds, when it acts on a coverage answer: the verifier judges each report the
-	 * answer leaves for it beside this round's own, under a request the answer's hash keys, and the round's record names
-	 * the records the answer relied on.
-	 */
-	readonly carried?: CarriedInput;
-	/**
 	 * The answer of what the review owes, from the host's store: each lens variant runs on only the files a row owes it,
 	 * and a lens owed nothing is skipped as `covered`, which the tier lets pass. Static checks run whatever it says. Its
-	 * canonical `hash` keys every lens run and verification, so none is reused across answers.
+	 * canonical `hash` keys every lens run and verification, so none is reused across answers. With `carried`, the verifier
+	 * judges each earlier report the answer leaves for it beside this round's own, and the round's record names the records
+	 * the answer relied on.
 	 */
 	readonly owed?: {
 		readonly rows: readonly OwedRow[];
 		readonly hash: string;
 		readonly basis: AccountPayloadV4["basis"];
+		readonly carried?: CarriedInput;
 	};
 	/** The host's spans, which the review's own steps between tasks join; the host stores them. */
 	readonly spans?: PrepareSpans;
@@ -3528,7 +3525,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		);
 	};
 	// `dismissed` is what the review read before its reopen commit; an earlier wave reads its own.
-	const earlier = CarriedFindings.from(options.carried);
+	const earlier = CarriedFindings.from(options.owed?.carried);
 	const candidatesFor = async (
 		producers: Producer[],
 		lensResult: LensResult | undefined,
@@ -4064,7 +4061,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 			walkthrough,
 			[],
 			predecessors(held, reviewed, previous),
-			options.carried?.relied,
+			options.owed?.carried?.relied,
 		);
 		await store.add(
 			[...read, ...(walkthrough === undefined ? [] : [walkthrough]), round, ...dismissals].map((record) =>
@@ -4474,7 +4471,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 				revision: ran.revision,
 				version: verifierVersion,
 				candidates,
-				...(options.carried === undefined ? {} : { answer: options.carried.answer }),
+				...(options.owed === undefined ? {} : { answer: options.owed.hash }),
 				...(Object.keys(reused).length === 0 ? {} : { reused }),
 			};
 			const own = new Set<string>();

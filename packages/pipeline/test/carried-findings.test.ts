@@ -102,6 +102,7 @@ type Round = {
 	// What the verifier answers, or `false` for one whose model fails.
 	readonly verifier?: VerifierScript | false;
 	readonly carried?: CarriedInput;
+	readonly answer?: string;
 	readonly on?: Awaited<ReturnType<typeof host>>;
 	// The model the lenses run on, `heavy` by default; `judge` is the verifier's when `routed` names a verifier route.
 	readonly model?: string;
@@ -147,7 +148,16 @@ async function round(store: MemoryRecordStore, options: Round) {
 		models: fake.review,
 		checks: [],
 		records: store,
-		...(carried === undefined ? {} : { carried }),
+		...(carried === undefined
+			? {}
+			: {
+					owed: {
+						rows: [],
+						hash: options.answer ?? answerHash,
+						basis: { policy: "f".repeat(40), store: { dir: [] } },
+						carried,
+					},
+				}),
 	});
 	// A round whose verifier fails exports its records, then says it judged nothing.
 	if (verifier === false) await expect(reviewing).rejects.toMatchObject({ code: "verifierFailed" });
@@ -185,7 +195,6 @@ async function carry(stored: readonly RecordEnvelope[]): Promise<CarriedInput> {
 	const { candidates, relied } = await answerOf(stored);
 	const named = new Set(candidates.flatMap(({ sightings }) => sightings.map(({ record }) => record)));
 	return {
-		answer: answerHash,
 		candidates,
 		records: stored.filter((each) => named.has(SharedRecord.parseEnvelope(each).id)),
 		relied,
@@ -302,10 +311,10 @@ describe("a review that carries earlier rounds' findings", { timeout: 60_000 }, 
 		const on = await host();
 		expect((await round(store, { carried, on })).asked).toHaveLength(1);
 		expect((await round(store, { carried, on })).asked).toHaveLength(0);
-		const other = { ...carried, answer: "b".repeat(64) };
 		// The verdict the first answer got is cleared before the verifier is asked, or a refutation could not replace it.
 		const again = await round(store, {
-			carried: other,
+			carried,
+			answer: "b".repeat(64),
 			on,
 			verifier: {
 				[carried.candidates[0]!.id]: {

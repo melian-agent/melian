@@ -78,7 +78,6 @@ function lens(
 }
 
 const input = (records: readonly SharedRecord[], held: readonly SharedRecord[] = records): CarriedInput => ({
-	answer: "a".repeat(64),
 	relied: [],
 	records: held.map((record) => record.toJSON()),
 	candidates: records.flatMap((record) =>

@@ -19,8 +19,6 @@ import { claimKey } from "./verification-waves.ts";
 
 /** What a review that acts on a coverage answer carries from earlier rounds. */
 export type CarriedInput = {
-	/** The answer's hash, which keys every verification made under it. */
-	readonly answer: string;
 	/** The findings the answer leaves for a verifier, each with the reports it must judge. */
 	readonly candidates: readonly ReadCandidate[];
 	/** The lens records those reports are in, as the store holds them. */
