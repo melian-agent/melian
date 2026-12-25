@@ -1012,7 +1012,7 @@ export type SharedDismissal = Readonly<Pick<FindingDismissal, "by" | "reason" | 
  * here at once; any other hunk it remembers is the revision's own, which reopens nothing.
  */
 export function sharedDismissalHolds(
-	shared: SharedDismissal,
+	shared: Pick<SharedDismissal, "trigger">,
 	sightings: Iterable<{ readonly properties: Pick<StoredFinding["properties"], "cause" | "trigger"> }>,
 	hunks: readonly ProvingHunk[],
 ): boolean {

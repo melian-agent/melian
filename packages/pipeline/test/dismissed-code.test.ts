@@ -54,6 +54,12 @@ describe("DismissedCode", () => {
 		expect((await now({ "lib/x.ts": lines(...edited("x", 12, "x changed")) })).untouched()).toBe(false);
 	});
 
+	it("says where its regions are now, and nothing once an edit touches one of them", async () => {
+		const above = await now({ "a.ts": lines("a 0", ...edited("a", 5, "a five")) });
+		expect(above.now()).toEqual([head("a.ts", 6, 7), head("lib/x.ts", 10, 14)]);
+		expect((await now({ "lib/x.ts": lines(...edited("x", 12, "x changed")) })).now()).toBeUndefined();
+	});
+
 	it("ends when an edit sits on the line beside a region", async () => {
 		expect((await now({ "lib/x.ts": lines(...edited("x", 9, "x changed")) })).untouched()).toBe(false);
 	});
@@ -269,6 +275,8 @@ describe("DismissedCode", () => {
 		expect(code.covers([head("a.ts", 7, 9)], "overlapping")).toBe(false);
 		expect(code.covers([head("lib/y.ts", 10)])).toBe(false);
 		expect(DismissedCode.atRevision([]).untouched()).toBe(false);
+		// No regions are not lines that every dismissal covers.
+		expect(DismissedCode.atRevision([]).now()).toBeUndefined();
 	});
 });
 

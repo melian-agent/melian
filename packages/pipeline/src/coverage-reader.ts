@@ -1,5 +1,6 @@
 import {
 	type Changeset,
+	type CitedRegion,
 	canonicalJson,
 	type DismissalPayload,
 	type FileEntries,
@@ -10,6 +11,7 @@ import {
 	type LensPayload,
 	lensFindings,
 	movedPaths,
+	type ProvingHunk,
 	type RecordSet,
 	Revision,
 	recordsNamed,
@@ -20,8 +22,10 @@ import {
 	type VerificationPayload,
 	type VerificationPayloadV6,
 } from "@melian-agent/core";
+import { DismissedCode, RegionMaps, sightedBy } from "./dismissed-code.ts";
 import { coverageVersion, FindingCitation, TreePairs } from "./file-coverage.ts";
-import { diffRowsDigest, reviewFiles } from "./lens-tools.ts";
+import { sharedDismissalHolds } from "./findings.ts";
+import { diffRowsDigest, hunksOf, reviewFiles } from "./lens-tools.ts";
 import type { FilePolicies } from "./policy-digest.ts";
 import { verifierVersion } from "./verification-instructions.ts";
 
@@ -313,9 +317,12 @@ const namesOf = (sightings: readonly Sighting[]): FindingPair[] => {
 const citingClaims = (payload: { v?: unknown }): VerificationPayload["claims"] =>
 	(payload.v as number) >= 4 ? (payload as VerificationPayload).claims : [];
 
+// Regions seen at a revision, a {@link Revision.key}, mapped to the present one.
+type CodeNow = (revision: string, regions: readonly CitedRegion[]) => DismissedCode;
+
 /**
- * A change as it stands now: its revision, its merge bases, each changed file's entries and diff-rows hash, and the
- * entries of every path a record cites.
+ * A change as it stands now: its revision, its merge bases, each changed file's entries and diff-rows hash, its proving
+ * hunks, the entries of every path a record cites, and where the code each dismissal rests on is.
  */
 export class PresentChange {
 	readonly revision: string;
@@ -327,6 +334,10 @@ export class PresentChange {
 	readonly #rows: ReadonlyMap<string, string>;
 	readonly #cited: TreePairs;
 	readonly #moved: ReadonlyMap<string, ReadonlyMap<string, string> | undefined>;
+	/** The change's hunks, as a lens cites one as proof, which a dismissal's trigger is met against. */
+	readonly hunks: readonly ProvingHunk[];
+	/** Where regions a dismissal or an injection attempt cited at a revision are now. It is asked of no others. */
+	readonly code: CodeNow;
 
 	private constructor(fields: {
 		revision: string;
@@ -337,6 +348,8 @@ export class PresentChange {
 		rows: ReadonlyMap<string, string>;
 		cited: TreePairs;
 		moved: ReadonlyMap<string, ReadonlyMap<string, string> | undefined>;
+		hunks: readonly ProvingHunk[];
+		code: CodeNow;
 	}) {
 		this.revision = fields.revision;
 		this.keys = fields.keys;
@@ -346,11 +359,13 @@ export class PresentChange {
 		this.#rows = fields.rows;
 		this.#cited = fields.cited;
 		this.#moved = fields.moved;
+		this.hunks = fields.hunks;
+		this.code = fields.code;
 	}
 
 	/**
-	 * Reads `changeset` now from its clone, with the entries of every path a record of it in `records` cites. The lookup
-	 * of where each run's files moved shares one deadline, `deadlineMs` by `clock`; a head past it is looked up nowhere.
+	 * Reads `changeset` now from its clone, with the entries of every path a record of it in `records` cites, and the
+	 * lines each of its dismissals and injection attempts cites, mapped to now. The lookup of where each run's files moved shares one deadline, `deadlineMs` by `clock`; a head past it is looked up nowhere.
 	 */
 	static async read(
 		changeset: Changeset,
@@ -360,6 +375,11 @@ export class PresentChange {
 		const { repoRoot, revision } = changeset;
 		const paths = new Set<string>();
 		const heads = new Set<string>();
+		const seen = new Map<string, readonly [string, readonly CitedRegion[]]>();
+		const locate = (at: string, finding: Finding) => {
+			const regions = finding.regions();
+			seen.set(canonicalJson([at, regions]), [at, regions]);
+		};
 		for (const record of records.records()) {
 			if (record.changeset !== changeset.id) continue;
 			const payload = record.payload as { v?: unknown };
@@ -368,11 +388,22 @@ export class PresentChange {
 			const add = (entries: readonly FileEntries[]) => {
 				for (const { path } of entries) paths.add(path);
 			};
-			if (record.kind === "lens" && citesEntries(payload))
-				for (const { cited } of (payload as LensPayload).sightings) add(cited);
+			if (record.kind === "lens" && citesEntries(payload)) {
+				const lens = payload as LensPayload;
+				for (const { cited } of lens.sightings) add(cited);
+				// A dismissal answers a report of planted text past the change that moved its lines, so they are followed too. A
+				// record with no revision names no head to follow them from, and its report stays unanswered.
+				if (record.revision !== undefined)
+					for (const { finding } of [...lens.sightings, ...(lens.v === 5 ? lens.checked : [])]) {
+						const sighted = Finding.parse(finding);
+						if (sighted.injectionAttempt()) locate(record.revision, sighted);
+					}
+			}
 			if (record.kind === "dismissal" && payload.v === 2) {
-				add((payload as DismissalPayload).cited);
-				add((payload as DismissalPayload).mitigating);
+				const { cited, mitigating, sighting } = payload as DismissalPayload;
+				add(cited);
+				add(mitigating);
+				locate(sighting.revision, Finding.parse(sighting.finding));
 			}
 			if (record.kind === "verification") for (const claim of citingClaims(payload)) add(claim.cited);
 		}
@@ -390,6 +421,13 @@ export class PresentChange {
 			const left = deadlineMs - (clock() - started);
 			moved.set(head, left > 0 ? await movedPaths(repoRoot, revision.base, head, revision.head, left) : undefined);
 		}
+		const code = new Map<string, DismissedCode>();
+		const maps = new RegionMaps(repoRoot, revision);
+		// No map starts once the renames and the maps before it have spent the deadline, and its lines then read as touched.
+		for (const [key, [at, regions]] of seen) {
+			const left = deadlineMs - (clock() - started);
+			code.set(key, left > 0 ? await DismissedCode.read(maps, at, regions) : DismissedCode.atRevision([]));
+		}
 		return new PresentChange({
 			revision: Revision.key(revision),
 			keys: revision.files.map(({ path }) => path),
@@ -399,12 +437,15 @@ export class PresentChange {
 			rows: new Map(reviewFiles(revision.files).map((file) => [file.path, diffRowsDigest(file)])),
 			cited,
 			moved,
+			hunks: hunksOf(revision.files),
+			code: (at, regions) => code.get(canonicalJson([at, regions]))!,
 		});
 	}
 
 	/**
 	 * A change given whole, for a reader with no clone. `moved` gives, for each head a record names, where each of its
-	 * files that moved is now, or `null` where the caller cannot say; a head it leaves out counts as `null`.
+	 * files that moved is now, or `null` where the caller cannot say; a head it leaves out counts as `null`. `code` maps
+	 * the regions a dismissal or an injection attempt cited at a revision.
 	 */
 	static of(fields: {
 		readonly revision: string;
@@ -415,6 +456,8 @@ export class PresentChange {
 		readonly rows: Readonly<Record<string, string>>;
 		readonly cited: TreePairs;
 		readonly moved: Readonly<Record<string, Readonly<Record<string, string>> | null>>;
+		readonly hunks: readonly ProvingHunk[];
+		readonly code: CodeNow;
 	}): PresentChange {
 		const moved = Object.entries(fields.moved).map(
 			([head, paths]) => [head, paths === null ? undefined : new Map(Object.entries(paths))] as const,
@@ -457,6 +500,7 @@ export class PresentChange {
 /** A lens record a round of its own revision names: its reads, and whether they may cover (rules 1 and 2). */
 class CountedRead {
 	readonly id: string;
+	readonly revision: string;
 	// The head the run read: a round names the record, and a round names its revision.
 	readonly head: string;
 	readonly payload: LensPayload;
@@ -464,6 +508,7 @@ class CountedRead {
 
 	constructor(record: SharedRecord, payload: LensPayload, shown: readonly Shown[]) {
 		this.id = record.id;
+		this.revision = record.revision!;
 		this.head = Revision.parseKey(record.revision!)!.head;
 		this.payload = payload;
 		this.shown = shown;
@@ -538,6 +583,13 @@ class Sighting {
 	/** Rule 4: each file it cites is at its entries now; the record's validation holds that it cites every file its finding does (1d). */
 	stands(present: PresentChange): boolean {
 		return this.cited.every((entry) => same(entry, present.cited(entry.path)));
+	}
+
+	// The lines it cites as they are now, or `undefined` once one is touched: a standing sighting's are where it cites
+	// them, since each file is at its entries.
+	regions(present: PresentChange): CitedRegion[] | undefined {
+		const cited = this.finding.regions();
+		return this.stands(present) ? cited : present.code(this.record.revision, cited).now();
 	}
 
 	// The paths whose policy says whether its lens still applies: a standing sighting's file is where it cites it, and a
@@ -672,8 +724,9 @@ class CountedRecords {
 						doubts.push({ id: record.id, claim });
 				}
 			else if (record.kind === "dismissal") {
-				if (payload.v === 2) dismissals.push({ record, payload: payload as DismissalPayload });
-				else legacyDismissals++;
+				if (payload.v !== 2) legacyDismissals++;
+				else if (sightedBy(payload as DismissalPayload) === record.key)
+					dismissals.push({ record, payload: payload as DismissalPayload });
 			}
 		}
 		return new CountedRecords({
@@ -707,16 +760,17 @@ class Judgements {
 		this.#verifier = verifier;
 	}
 
-	// The finding stands, and every standing sighting of it cites exactly the entries `cited` holds, no fewer and no
-	// more, so a sighting that cites another file is not covered by a dismissal of one that did not.
-	#rests(standing: readonly Sighting[], cited: readonly FileEntries[]): boolean {
+	// The host's rule for one sighting: the code the dismissal rests on is untouched now, the sighting cites only lines
+	// inside it, and its trigger is the one the dismissal accepted.
+	#covers({ sighting, trigger, mitigating }: DismissalPayload, sighted: Sighting): boolean {
+		const code = this.#present.code(sighting.revision, Finding.parse(sighting.finding).regions());
+		const cited = sighted.regions(this.#present);
 		return (
-			standing.length > 0 &&
-			standing.every(
-				(sighting) =>
-					cited.every((entry) => sighting.cited.some((each) => same(each, entry))) &&
-					sighting.cited.every((each) => cited.some((entry) => same(each, entry))),
-			)
+			code.untouched() &&
+			cited !== undefined &&
+			code.covers(cited) &&
+			mitigating.every((entry) => same(entry, this.#present.cited(entry.path))) &&
+			sharedDismissalHolds({ trigger }, [sighted.finding], this.#present.hunks)
 		);
 	}
 
@@ -781,30 +835,38 @@ class Judgements {
 		);
 	}
 
-	/** The dismissals of `id` that apply to `standing`: not superseded at equal cited entries, each mitigating file unchanged. */
-	dismissed(id: string, standing: readonly Sighting[]): string[] {
+	// The dismissals of `id` that apply to every one of `sightings`.
+	dismissed(id: string, sightings: readonly Sighting[]): string[] {
 		return sorted(
-			this.#said(id, standing)
-				.filter(({ payload }) => payload.mitigating.every((entry) => same(entry, this.#present.cited(entry.path))))
+			this.#said(id)
+				.filter(({ payload }) => sightings.every((sighting) => this.#covers(payload, sighting)))
 				.map(({ record }) => record.id),
 		);
 	}
 
-	// Two people can disagree, and any other kind says the report is right. That stays said when its mitigating file
-	// changes, or the change's author could edit the file and leave the false alarm alone.
+	// Two people can disagree, and any other kind says the report is right. That stays said wherever its lines or its
+	// mitigating file went, or the change's author could edit them and leave the false alarm alone.
 	falseAlarms(sighting: Sighting): string[] {
-		const said = this.#said(sighting.finding.id, [sighting]);
-		return said.every(({ payload }) => payload.kind === "false-positive") ? said.map(({ record }) => record.id) : [];
+		const { id } = sighting.finding;
+		const opposed = this.#said(id).some(({ payload }) => payload.kind !== "false-positive");
+		return opposed ? [] : this.dismissed(id, [sighting]);
 	}
 
-	#said(id: string, standing: readonly Sighting[]) {
+	// The dismissals of `id` nothing replaced. One replaces an earlier one it names at equal cited entries where either
+	// answered every line the other did. Otherwise a sighting on other lines still rests on the earlier.
+	#said(id: string) {
 		const slot = this.#records.dismissals.filter(({ record }) => record.key === id);
+		const answered = (each: DismissalPayload) => Finding.parse(each.sighting.finding).regions();
+		const holds = (one: DismissalPayload, two: DismissalPayload) =>
+			DismissedCode.atRevision(answered(one)).covers(answered(two));
 		return slot.filter(({ record, payload }) => {
 			const citing = canonicalJson(payload.cited);
-			const superseded = slot.some(
-				(other) => other.record.supersedes.includes(record.id) && canonicalJson(other.payload.cited) === citing,
+			return !slot.some(
+				(other) =>
+					other.record.supersedes.includes(record.id) &&
+					canonicalJson(other.payload.cited) === citing &&
+					(holds(other.payload, payload) || holds(payload, other.payload)),
 			);
-			return !superseded && this.#rests(standing, payload.cited);
 		});
 	}
 }
