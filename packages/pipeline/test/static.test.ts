@@ -149,6 +149,20 @@ it("checks out each file as git stores it, whatever the commit's .gitattributes 
 	}
 });
 
+it("checks out each file as git stores it, whatever the reviewer's core.autocrlf says", {
+	timeout: 60_000,
+}, async () => {
+	const source = "export const side = 'stored';\n";
+	const head = commit(repo, { "a.ts": source, ".gitattributes": "* text=auto eol=lf\n" });
+	gitIn(repo, "config", "core.autocrlf", "true");
+
+	const read = await new Run(input("biome", head), context).inWorktree(async (root) =>
+		readFileSync(join(root, "a.ts"), "utf8"),
+	);
+
+	expect(read).toBe(source);
+});
+
 const tsconfig = JSON.stringify({
 	compilerOptions: { strict: true, noEmit: true, target: "ES2022", module: "NodeNext" },
 });

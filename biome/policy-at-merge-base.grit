@@ -6,7 +6,7 @@ JsObjectExpression() as $source where {
 	$source <: contains `kind: "revision"`,
 	$source <: contains JsPropertyObjectMember(name = $name, value = $commit) where {
 		$name <: `commit`,
-		$commit <: r"(?:[\s\S]*\.)?(?:revision|review)\.base"
+		$commit <: r"(?:[\s\S]*[.#])?(?:revision|review)\.base"
 	},
 	register_diagnostic(
 		span = $source,

@@ -274,7 +274,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/static-proof.ts": "b11736926ea35ab59ebb4917688f18c3bc97909e247d0b084c60e3efb340bdc6",
 
-	"packages/pipeline/src/static.ts": "f5c13aae4f59212322cbea692c225e5700410d7a4ef836f4951f3b24e101f44a",
+	"packages/pipeline/src/static.ts": "c3089d2bf76f53f4a57e19a6ff0d57f33df5e472345bdb39ed48b6b6c9b2567c",
 
 	"packages/pipeline/src/summarize.ts": "05e0c3b1835247e1439b00eaa87e5da25ea95d0a558f5b67cad4db48a9fd8fe6",
 

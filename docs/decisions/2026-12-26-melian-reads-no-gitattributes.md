@@ -17,7 +17,7 @@ A repository's `.gitattributes` changes what git shows of a file. `*.ts -diff` c
 - git still calls a file binary by its content, so an image has no lines, as before.
 - `git status` keeps the attributes. It compares a person's own files with their commit, and judges nothing.
 - The attributes in a person's own git configuration, and in `.git/info/attributes`, still apply. They are theirs.
-- Two Biome rules hold the line. `biome/attributes-read.grit` reports a diff, a search or a checkout that reads attributes. `biome/policy-at-merge-base.grit` reports a policy source read at a merge base, by [the decision of 2026-12-25](2026-12-25-the-branch-a-range-names-judges-it.md). `biome.json` lists the four files that may: two compare the base with the head, and [issue #932](https://github.com/melian-agent/melian/issues/932) carries the other two.
+- Two Biome rules hold the line. `biome/attributes-read.grit` reports a diff, a search or a `git worktree add` that reads attributes; its header names what it cannot see. `biome/policy-at-merge-base.grit` reports a policy source read at a merge base, by [the decision of 2026-12-25](2026-12-25-the-branch-a-range-names-judges-it.md). `biome.json` lists the four files that may: two compare the base with the head, and [issue #932](https://github.com/melian-agent/melian/issues/932) carries the other two.
 
 The other way was to read them from the base branch's tip. It would keep a team's marks, but the diffs and searches hold no such commit, so it needs a new field in what Melian stores. The checkouts need the empty tree anyway.
 
@@ -25,7 +25,7 @@ The other way was to read them from the base branch's tip. It would keep a team'
 
 A `-diff` or `binary` mark no longer keeps a file from review. For a generated folder `gen`:
 
-- **Lenses.** In the root `melian.yaml`, under each lens: `lenses: { correctness: { paths: ["**", "!gen/**"] } }`, and the same for each other lens. No one setting covers them all. When only `gen` changed, the review lists each lens as skipped, `no paths`. The setting is read from the base, so a change cannot set it for itself.
+- **Lenses.** In the root `melian.yaml`, under each lens: `lenses: { correctness: { paths: ["**", "!gen/**"] } }`. `paths` replaces what the lens had, so a lens with narrower paths of its own keeps them and gains `"!gen/**"`. No one setting covers them all. When only `gen` changed, the review lists each lens as skipped, `no paths`. The setting is read from the base, so a change cannot set it for itself.
 - **Guardrails.** They read every changed file. A `forbidden-patterns` or `forbidden-paths` rule takes its own `paths`.
 - **Biome.** `files.includes` in `biome.json`, such as `["**", "!gen"]`.
 - **tsc.** `include` or `exclude` in `tsconfig.json`.
@@ -34,4 +34,4 @@ A `-diff` or `binary` mark no longer keeps a file from review. For a generated f
 
 - A file a team marked now has its lines reviewed until the team writes the above.
 - A file whose shown lines change is read once more, since a record holds a digest of the lines it covered.
-- A tool sees a file as git stores it. A file kept by Git LFS is its pointer, and a file marked `eol=crlf` has the line ends git stores.
+- A tool sees a file as git stores it, whatever the repository's marks or the reviewer's `core.autocrlf` say. A file kept by Git LFS is its pointer, and a file marked `eol=crlf` has the line ends git stores.

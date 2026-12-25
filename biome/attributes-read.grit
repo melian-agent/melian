@@ -1,13 +1,19 @@
 // A git command that shows a change, or checks one out for a tool, reads no .gitattributes, through withoutAttributes.
-// Known limit: it matches within one function only, and reads the subcommand where it is written out.
+// Known limits: it matches within one function, so one call there with withoutAttributes hides another without it. It reads
+// the subcommand where it is written out, and not `checkout`, `checkout-index` or `show`, whose other uses are many.
 language js
 
 or {
 	JsStringLiteralExpression() as $name where {
-		$name <: or { `"diff"`, `"grep"`, `"blame"`, `"archive"` },
+		$name <: or { `"diff"`, `"diff-tree"`, `"grep"`, `"blame"`, `"archive"` },
 		$name <: within JsArrayExpression() as $command
 	},
-	JsTemplateExpression() as $name where { $name <: r"`worktree add\s[^`]*`" }
+	JsStringLiteralExpression() as $name where {
+		$name <: `"worktree"`,
+		$name <: within JsArrayExpression() as $command,
+		$command <: contains `"add"`
+	},
+	JsTemplateExpression() as $name where { $name <: r"`(?:[^`]*\s)?worktree add\s[^`]*`" }
 } where {
 	$name <: within or { JsFunctionBody(), JsArrowFunctionExpression() } as $scope,
 	! $scope <: contains `withoutAttributes`,

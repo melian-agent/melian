@@ -43,6 +43,9 @@ describe("biome/attributes-read.grit", { timeout: 60_000 }, () => {
 		["a diff", 'function f(a) {\n\treturn git(".", ["diff", a]);\n}\n'],
 		["a blame", 'function f(a) {\n\treturn git(".", ["blame", a]);\n}\n'],
 		["an archive", 'function f(a) {\n\treturn git(".", ["archive", a]);\n}\n'],
+		["a tree's diff", 'function f(a) {\n\treturn git(".", ["diff-tree", "-p", a]);\n}\n'],
+		["a checkout named in an array", 'function f(a) {\n\treturn git(".", ["worktree", "add", a]);\n}\n'],
+		["a checkout behind other options", "function f(a) {\n\treturn run(`-c x=y worktree add #{a}`);\n}\n"],
 		["a search", 'const f = (a) =>\n\tgit(".", ["-c", "x=y", "grep", a]);\n'],
 		["a tool's checkout", "function f(a) {\n\treturn run(`worktree add --detach #{a}`);\n}\n"],
 	])("reports %s that reads attributes", (_, source) => {
@@ -56,6 +59,7 @@ describe("biome/attributes-read.grit", { timeout: 60_000 }, () => {
 			"function f(a) {\n\treturn run(`#{withoutAttributes(a)} worktree add #{a}`);\n}\n",
 		],
 		["the word in a call or a message", 'function f(a) {\n\treturn quote("diff", `git diff failed: #{a}`);\n}\n'],
+		["a worktree listed", 'function f() {\n\treturn git(".", ["worktree", "list"]);\n}\n'],
 		["another command", 'function f(a) {\n\treturn git(".", ["cat-file", "blob", a]);\n}\n'],
 	])("passes %s", (_, source) => {
 		expect(lint(plugin, file, source)).toEqual([]);
@@ -66,9 +70,12 @@ describe("biome/policy-at-merge-base.grit", { timeout: 60_000 }, () => {
 	const plugin = pluginNamed("policy-at-merge-base");
 	const read = (commit) => `export const read = (x) =>\n\tload({ kind: "revision", commit: ${commit} });\n`;
 
-	it.each(["x.revision.base", "revision.base", "x.review.base"])("reports a source read at %s", (commit) => {
-		expect(lint(plugin, file, read(commit))).toEqual([2]);
-	});
+	it.each(["x.revision.base", "revision.base", "x.review.base", "this.#revision.base"])(
+		"reports a source read at %s",
+		(commit) => {
+			expect(lint(plugin, file, read(commit))).toEqual([2]);
+		},
+	);
 
 	it.each(["x.policy.commit", "x.revision.head", "x.pullRequest.base.sha", "x.expect.base"])(
 		"passes a source read at %s",

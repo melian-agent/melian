@@ -139,9 +139,9 @@ function quote(value: string): string {
 
 // Hooks and fsmonitor would run the revision's own programs during checkout, outside any tool's timeout. A ref under
 // refs/replace would check out another commit's tree under the ID, and git 2.40 and 2.41 let core.useReplaceRefs outrank
-// the variable.
+// the variable. A reviewer's core.autocrlf would give a checkout line ends git does not store.
 function git(repoRoot: string, args: string): string {
-	return `unset ${gitVariables.join(" ")}; GIT_NO_REPLACE_OBJECTS=1 git -C ${quote(repoRoot)} -c core.hooksPath=/dev/null -c core.fsmonitor=false -c core.useReplaceRefs=false ${args}`;
+	return `unset ${gitVariables.join(" ")}; GIT_NO_REPLACE_OBJECTS=1 git -C ${quote(repoRoot)} -c core.hooksPath=/dev/null -c core.fsmonitor=false -c core.useReplaceRefs=false -c core.autocrlf=false ${args}`;
 }
 
 // Stryker has no Melian copy: it and its Vitest runner are 161 packages that the reviewed repository installs, as it does
