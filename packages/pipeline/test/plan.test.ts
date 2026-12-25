@@ -439,6 +439,7 @@ describe("reviewChangeset with a plan", () => {
 			by: "Maintainer <m@melian.invalid>",
 			reason: "a is meant to be 2",
 			at: "2026-10-05T00:00:00.000Z",
+			kind: "false-positive" as const,
 		};
 		await recordDismissal({ harness, revision, id: finding!.properties.id, dismissal, repoRoot: repo });
 

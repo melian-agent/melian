@@ -1,0 +1,116 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "88ce00f02681bd96632a7a531e0c50f944bdea59",
+		"head": "aa18a87e06ba708f02be2c545177141048ea022a"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/dismissed-code.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "889815dbc411ef48e0448956f77f1baf18c27b6d038a6145e3794865414a9654",
+	"mutants": [
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 179,
+			"column": 44,
+			"endLine": 179,
+			"endColumn": 110,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "d13e6399454b90820057c34fed8eb5fc2bc2391d999a9222a5978d17cef9cad2"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 185,
+			"column": 36,
+			"endLine": 185,
+			"endColumn": 102,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "98a94d06c512cd605b6b233bf91ae8f64a40f3236eb99fbd41d732ce801a7353"
+		},
+		{
+			"file": "packages/pipeline/src/dismissed-code.ts",
+			"line": 65,
+			"column": 6,
+			"endLine": 65,
+			"endColumn": 17,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "87035d26c9171f45f07fad2e52bd7483af78f93867c1a180b8ba7fc3718eac2b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissed-code.test.ts",
+					"path": [
+						"DismissedFindings, by the entries and modes it compares",
+						"ends a dismissal citing a symlink whose target file changed, though the link itself did not, and holds it at its own revision"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismissed-code.ts",
+			"line": 65,
+			"column": 6,
+			"endLine": 65,
+			"endColumn": 17,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "e22fb330fea41d43f47a2b5b564921e676435b944bbc39c3999f08de0868c41b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissed-code.test.ts",
+					"path": [
+						"DismissedFindings, by the entries and modes it compares",
+						"ends a dismissal citing a symlink whose target file changed, though the link itself did not, and holds it at its own revision"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismissed-code.ts",
+			"line": 65,
+			"column": 6,
+			"endLine": 65,
+			"endColumn": 17,
+			"mutatorName": "EqualityOperator",
+			"replacement": "from !== to",
+			"status": "generated",
+			"id": "e2e7809a591c7b2e45670baea1a3f0164dce11c7cb97edf4b6919416e98c3b16",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissed-code.test.ts",
+					"path": [
+						"DismissedFindings, by the entries and modes it compares",
+						"ends a dismissal citing a symlink whose target file changed, though the link itself did not, and holds it at its own revision"
+					]
+				}
+			},
+			"survivorClasses": []
+		}
+	],
+	"total": 5,
+	"omitted": 0,
+	"unmutated": []
+}

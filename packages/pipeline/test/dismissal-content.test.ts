@@ -25,7 +25,12 @@ afterEach(async () => {
 	removeRepository(repo);
 });
 
-const dismissal = { by: "Maintainer", at: "2026-10-17T00:00:00Z", reason: "Comment only." };
+const dismissal = {
+	by: "Maintainer",
+	at: "2026-10-17T00:00:00Z",
+	reason: "Comment only.",
+	kind: "false-positive" as const,
+};
 
 async function scenario() {
 	const base = commit(repo, {

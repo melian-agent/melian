@@ -1,0 +1,575 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "917c8133ebf35af4daabced412232193ba9ddd37",
+		"head": "78a1cdb2e93e0f1b1c6ae6d90676d226ccde5895"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/recorded-round.ts",
+		"packages/pipeline/src/review.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "889815dbc411ef48e0448956f77f1baf18c27b6d038a6145e3794865414a9654",
+	"mutants": [
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 255,
+			"column": 36,
+			"endLine": 255,
+			"endColumn": 102,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "cb8a7f7e1e5e35dec41f40b28faf1fc36dae20f98dce79ac35b745ad01171ecf"
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 417,
+			"column": 7,
+			"endLine": 417,
+			"endColumn": 62,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "665db522255f092dc87b7621badd428e1179eff6e7e4594253572c9097f002cf",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round.test.ts",
+					"path": [
+						"a shared dismissal tested against what the round's account counts",
+						"keeps it dismissed past a round between whose account names its own records"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 417,
+			"column": 7,
+			"endLine": 417,
+			"endColumn": 62,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "c780ae9899b38cc61005a03526f15627b511840e24c5637d884ac977407aaeb9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round.test.ts",
+					"path": [
+						"a shared dismissal tested against what the round's account counts",
+						"ends the dismissal past a round between whose account names a basis, since no reader reads a round at its basis yet"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 417,
+			"column": 7,
+			"endLine": 417,
+			"endColumn": 62,
+			"mutatorName": "MethodExpression",
+			"replacement": "[round, ...since].every(each => namesBasis(set, each))",
+			"status": "generated",
+			"id": "381566d57b2d945ed3a62077383407120746d3721f568ef1e574dd9fe40a6694",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round.test.ts",
+					"path": [
+						"a shared dismissal tested against what the round's account counts",
+						"ends the dismissal past a round between whose account names a basis, since no reader reads a round at its basis yet"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 417,
+			"column": 7,
+			"endLine": 417,
+			"endColumn": 24,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "9ad90cd8dfc1d866b42297b6bf861518b0c6a90f0d84b4892397aef04a101d0b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round.test.ts",
+					"path": [
+						"a shared dismissal tested against what the round's account counts",
+						"ends the dismissal past a round between whose account names a basis, since no reader reads a round at its basis yet"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 417,
+			"column": 30,
+			"endLine": 417,
+			"endColumn": 61,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "f2775281a1ccd101363298dd439baf1f31f5c821b83dee08864d24aba20bd6e5",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round.test.ts",
+					"path": [
+						"a shared dismissal tested against what the round's account counts",
+						"ends the dismissal past a round between whose account names a basis, since no reader reads a round at its basis yet"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 417,
+			"column": 71,
+			"endLine": 417,
+			"endColumn": 73,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "a1c883644ba0ad23c1cc716ad405268f7ac2fa289e8096534ae02d859d8ea315",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round.test.ts",
+					"path": [
+						"a shared dismissal tested against what the round's account counts",
+						"ends the dismissal past a round between whose account names a basis, since no reader reads a round at its basis yet"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 527,
+			"column": 66,
+			"endLine": 530,
+			"endColumn": 1,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "bdcfcccfda596b50e6d42951ce5a2810dedfb30ba86c99ea59c77988ef9e4035",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round.test.ts",
+					"path": [
+						"a shared dismissal tested against what the round's account counts",
+						"ends the dismissal past a round between whose account names a basis, since no reader reads a round at its basis yet"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 529,
+			"column": 8,
+			"endLine": 529,
+			"endColumn": 62,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "d9d9978713c69a886f2ef8250f348aff5941f8d8fd4c10a30bab54332c9777c4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round.test.ts",
+					"path": [
+						"a shared dismissal tested against what the round's account counts",
+						"keeps it dismissed past a round between whose account names its own records"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 529,
+			"column": 8,
+			"endLine": 529,
+			"endColumn": 62,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "d122a3f099390bebafb31166a0079318d0258a57d72f702e748895d8a0bbfa8f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round.test.ts",
+					"path": [
+						"a shared dismissal tested against what the round's account counts",
+						"ends the dismissal past a round between whose account names a basis, since no reader reads a round at its basis yet"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 529,
+			"column": 8,
+			"endLine": 529,
+			"endColumn": 62,
+			"mutatorName": "LogicalOperator",
+			"replacement": "payload?.basis !== undefined || payload.basis !== null",
+			"status": "generated",
+			"id": "48e4f19bd4ab2b08ba98420a620e2e1406b7dd82379777d5d3edcdd2ee10a84e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round.test.ts",
+					"path": [
+						"a shared dismissal tested against what the round's account counts",
+						"keeps it dismissed past a round between whose account names its own records"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 529,
+			"column": 8,
+			"endLine": 529,
+			"endColumn": 36,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "32ef096ff4d1139ce2a2b25d5e790f095389e42f41212908f33de6cab3d6a225",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round.test.ts",
+					"path": [
+						"a shared dismissal tested against what the round's account counts",
+						"keeps it dismissed past a round between whose account, at version 3, names no basis"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 529,
+			"column": 8,
+			"endLine": 529,
+			"endColumn": 36,
+			"mutatorName": "EqualityOperator",
+			"replacement": "payload?.basis === undefined",
+			"status": "generated",
+			"id": "639c78de8e7ffca58815219457701087d4021d059d043f7234981e03a5b9eabe",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round.test.ts",
+					"path": [
+						"a shared dismissal tested against what the round's account counts",
+						"ends the dismissal past a round between whose account names a basis, since no reader reads a round at its basis yet"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 529,
+			"column": 8,
+			"endLine": 529,
+			"endColumn": 22,
+			"mutatorName": "OptionalChaining",
+			"replacement": "payload.basis",
+			"status": "generated",
+			"id": "11224a214cb8407be16c0ee5990ff84303d6ba76672235ba823932e504d326e5",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round.test.ts",
+					"path": [
+						"a shared dismissal tested against what the round's account counts",
+						"counts every sighting of a round between that names no account"
+					]
+				}
+			},
+			"survivorClasses": [
+				"optional-chain"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 529,
+			"column": 40,
+			"endLine": 529,
+			"endColumn": 62,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "2726f7e803067c723a23e867aec2f3efece863a65d2880c08359f875cb83c791",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round.test.ts",
+					"path": [
+						"a shared dismissal tested against what the round's account counts",
+						"keeps it dismissed past a round between whose account names its own records"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 529,
+			"column": 40,
+			"endLine": 529,
+			"endColumn": 62,
+			"mutatorName": "EqualityOperator",
+			"replacement": "payload.basis === null",
+			"status": "generated",
+			"id": "a4e751178e82236eaac27567497fa37c31e79a91bfdf8bf61592a2dfc7d41f19",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round.test.ts",
+					"path": [
+						"a shared dismissal tested against what the round's account counts",
+						"keeps it dismissed past a round between whose account names its own records"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4273,
+			"column": 18,
+			"endLine": 4278,
+			"endColumn": 3,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "ac5a5da8017a7c02c56be866c2708e6284cb436ad34762822a1a90b10fe4c0c3",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismiss.test.ts",
+					"path": [
+						"recording a dismissal",
+						"reopens nothing, and records no verdict, when a newer attempt at the revision took the lens run first, past a change to the file that mitigates it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4275,
+			"column": 3,
+			"endLine": 4275,
+			"endColumn": 15,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "1ea229cafe56dc73244166e0413f50f34608adb3ab82625ceaced6cc17492cbe"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4276,
+			"column": 3,
+			"endLine": 4276,
+			"endColumn": 114,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "813fa6fbb3c61e1e70aeb909cb68329aa64230ca94528359225856c659d2b614"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4277,
+			"column": 3,
+			"endLine": 4277,
+			"endColumn": 46,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "1be0643fc23d17574a7270550e004dee2d70308248e1671c397d29b9475ec29a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"starts no rerun and no verifier for a review whose lens task another review has replaced"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4277,
+			"column": 24,
+			"endLine": 4277,
+			"endColumn": 43,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "5d9c90d896e61203fdcd693bfd7c2225b24bbf7911023a18ba8f0bb938f1f25f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"starts no rerun and no verifier for a review whose lens task another review has replaced"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4284,
+			"column": 2,
+			"endLine": 4294,
+			"endColumn": 15,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "24a3bdcf0cfe034b30a7a893025e54e54e2ea1079c1a16ed5351532295afd9a4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismiss.test.ts",
+					"path": [
+						"recording a dismissal",
+						"reopens the dismissal, past a change to the file that mitigates it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4290,
+			"column": 26,
+			"endLine": 4290,
+			"endColumn": 63,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "8d15d9f91233b1d64e9e85901c9fc32a1aafb867c2fa4598ca3efdfb377859dd",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismiss.test.ts",
+					"path": [
+						"recording a dismissal",
+						"an affected finding whose evidence proves two hunks",
+						"keeps its dismissal when the lens lists the same causes in the other order"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4297,
+			"column": 5,
+			"endLine": 4297,
+			"endColumn": 27,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "bbf2589f96a4b5b6d24ba08627c1c41dfa579049f106922e528c9c6460657514",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismiss.test.ts",
+					"path": [
+						"recording a dismissal",
+						"reopens the dismissal, past a change to the file that mitigates it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4297,
+			"column": 5,
+			"endLine": 4297,
+			"endColumn": 27,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "65118a7594863fbd46a1168bdf9dc2813ad0f792c0c6166fc42c0bb4a69b60ff",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismiss.test.ts",
+					"path": [
+						"recording a dismissal",
+						"reopens nothing, and records no verdict, when a newer attempt at the revision took the lens run first, past a change to the file that mitigates it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4297,
+			"column": 5,
+			"endLine": 4297,
+			"endColumn": 27,
+			"mutatorName": "EqualityOperator",
+			"replacement": "reopened !== undefined",
+			"status": "generated",
+			"id": "bd7098ac293c3b72d4e5516062d78611eaf19406be455fb340eedbea6b4360e9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismiss.test.ts",
+					"path": [
+						"recording a dismissal",
+						"reopens nothing, and records no verdict, when a newer attempt at the revision took the lens run first, past a change to the file that mitigates it"
+					]
+				}
+			},
+			"survivorClasses": []
+		}
+	],
+	"total": 26,
+	"omitted": 0,
+	"unmutated": []
+}

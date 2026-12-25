@@ -1,0 +1,803 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "fa8e2df0089ae500204ff27b40711621c7fd2e59",
+		"head": "a97dd293bbed98ce90077db62104245b33bc2457"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/dismissed-code.ts",
+		"packages/pipeline/src/restatement.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "889815dbc411ef48e0448956f77f1baf18c27b6d038a6145e3794865414a9654",
+	"mutants": [
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 179,
+			"column": 44,
+			"endLine": 179,
+			"endColumn": 110,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "d13e6399454b90820057c34fed8eb5fc2bc2391d999a9222a5978d17cef9cad2"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 247,
+			"column": 41,
+			"endLine": 247,
+			"endColumn": 107,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "803e7224e5d2de417c12fa9f9cc784eb7a9693ac8ed5f80e6fd432b47c568613"
+		},
+		{
+			"file": "packages/pipeline/src/dismissed-code.ts",
+			"line": 24,
+			"column": 16,
+			"endLine": 27,
+			"endColumn": 1,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "90b7a1eaf9ee2018b3ccac3d2b7cebba53e8a2f0edee811ae29624f7017bd7ad",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissed-code.test.ts",
+					"path": [
+						"DismissedCode",
+						"covers a sighting only when each region it cites lies inside one of the dismissal's regions"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismissed-code.ts",
+			"line": 25,
+			"column": 12,
+			"endLine": 25,
+			"endColumn": 112,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "db57f8cf1898f1262a365e42bb536094fa65fa7f3c608aae9cba10e6bc9a669a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissed-code.test.ts",
+					"path": [
+						"DismissedCode",
+						"covers a sighting only when each region it cites lies inside one of the dismissal's regions"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismissed-code.ts",
+			"line": 25,
+			"column": 48,
+			"endLine": 25,
+			"endColumn": 112,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "25ea1902ccf1cfbc54dffde764322a7044a7e9e458fd9eea3fbc82b6a2724063",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissed-code.test.ts",
+					"path": [
+						"DismissedCode",
+						"covers a sighting only when each region it cites lies inside one of the dismissal's regions"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismissed-code.ts",
+			"line": 25,
+			"column": 48,
+			"endLine": 25,
+			"endColumn": 112,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "1a73a7c27e11c9914aab76048edda7d0196f0cbb9166139722773752a6865289",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissed-code.test.ts",
+					"path": [
+						"DismissedCode",
+						"covers a sighting only when each region it cites lies inside one of the dismissal's regions"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismissed-code.ts",
+			"line": 25,
+			"column": 48,
+			"endLine": 25,
+			"endColumn": 112,
+			"mutatorName": "LogicalOperator",
+			"replacement": "own.startLine <= cited.startLine || cited.endLine <= own.endLine",
+			"status": "generated",
+			"id": "8fbf9eb72503e15e35034957fe31a399b546711c1fbc243a288f59de24445994",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissed-code.test.ts",
+					"path": [
+						"DismissedCode",
+						"covers a sighting only when each region it cites lies inside one of the dismissal's regions"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismissed-code.ts",
+			"line": 25,
+			"column": 48,
+			"endLine": 25,
+			"endColumn": 80,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "1cdd61f63c5e5482c210feed843d9dd505a57f49caa6f91618a04bf25b99b0db",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissed-code.test.ts",
+					"path": [
+						"DismissedCode",
+						"covers a sighting only when each region it cites lies inside one of the dismissal's regions"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismissed-code.ts",
+			"line": 25,
+			"column": 48,
+			"endLine": 25,
+			"endColumn": 80,
+			"mutatorName": "EqualityOperator",
+			"replacement": "own.startLine < cited.startLine",
+			"status": "generated",
+			"id": "b370b2151aca6aa4f2949ed9c5a718afcdcd26d760757b021e698b5d86152506",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissed-code.test.ts",
+					"path": [
+						"DismissedCode",
+						"covers a sighting only when each region it cites lies inside one of the dismissal's regions"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismissed-code.ts",
+			"line": 25,
+			"column": 48,
+			"endLine": 25,
+			"endColumn": 80,
+			"mutatorName": "EqualityOperator",
+			"replacement": "own.startLine > cited.startLine",
+			"status": "generated",
+			"id": "32587d6914423014dba0fe0be7fc18a2eba8078b48aaa1341bbbfc4dc2d25ebd",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissed-code.test.ts",
+					"path": [
+						"DismissedCode",
+						"covers a sighting only when each region it cites lies inside one of the dismissal's regions"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismissed-code.ts",
+			"line": 25,
+			"column": 84,
+			"endLine": 25,
+			"endColumn": 112,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "95e1f39adac83e742ea87d7f0cefe538b5076b01217289c6c949358aab18e822",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissed-code.test.ts",
+					"path": [
+						"DismissedCode",
+						"covers a sighting only when each region it cites lies inside one of the dismissal's regions"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismissed-code.ts",
+			"line": 25,
+			"column": 84,
+			"endLine": 25,
+			"endColumn": 112,
+			"mutatorName": "EqualityOperator",
+			"replacement": "cited.endLine < own.endLine",
+			"status": "generated",
+			"id": "7ed5feaf752793db387ece58d3316fd0ed5ce50e39532f43a599a86586f1dc88",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissed-code.test.ts",
+					"path": [
+						"DismissedCode",
+						"covers a sighting only when each region it cites lies inside one of the dismissal's regions"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismissed-code.ts",
+			"line": 25,
+			"column": 84,
+			"endLine": 25,
+			"endColumn": 112,
+			"mutatorName": "EqualityOperator",
+			"replacement": "cited.endLine > own.endLine",
+			"status": "generated",
+			"id": "a5a0616e08e30c868fb838220278e6785b52d1c462606142b34a02af184ad2f5",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissed-code.test.ts",
+					"path": [
+						"DismissedCode",
+						"covers a sighting only when each region it cites lies inside one of the dismissal's regions"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismissed-code.ts",
+			"line": 26,
+			"column": 14,
+			"endLine": 26,
+			"endColumn": 114,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "9dde419a774625e68d4bdc07a36a06ffc9bd1d2986ad870d476bf7979d2a8e3f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissed-code.test.ts",
+					"path": [
+						"DismissedCode",
+						"does not cover a region in a file or on a side the dismissal never named, or one on lines it does not overlap"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismissed-code.ts",
+			"line": 26,
+			"column": 50,
+			"endLine": 26,
+			"endColumn": 114,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "fc8c3b59faa5042fe7f67b1da4c25717c8f5b0b621935d7f86a3e411c202cc16",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissed-code.test.ts",
+					"path": [
+						"DismissedCode",
+						"covers, for a restatement, a region that ends on the dismissal's first line, and none that ends before it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismissed-code.ts",
+			"line": 26,
+			"column": 50,
+			"endLine": 26,
+			"endColumn": 114,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "89e090668274dabbd958b2ad00370778d4d14086d720fcc2893d45bb29795fcb",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissed-code.test.ts",
+					"path": [
+						"DismissedCode",
+						"does not cover a region in a file or on a side the dismissal never named, or one on lines it does not overlap"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismissed-code.ts",
+			"line": 26,
+			"column": 50,
+			"endLine": 26,
+			"endColumn": 114,
+			"mutatorName": "LogicalOperator",
+			"replacement": "own.startLine <= cited.endLine || cited.startLine <= own.endLine",
+			"status": "generated",
+			"id": "6e25aa23a022cb523e600628981bba561c34d1297b62b460ceca211ca6bb6a8b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissed-code.test.ts",
+					"path": [
+						"DismissedCode",
+						"does not cover a region in a file or on a side the dismissal never named, or one on lines it does not overlap"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismissed-code.ts",
+			"line": 26,
+			"column": 50,
+			"endLine": 26,
+			"endColumn": 80,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "de1e70dbac392358ef327a1756d3258bd085b4c7b0bef6f50b0f212af332dadb",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissed-code.test.ts",
+					"path": [
+						"DismissedCode",
+						"covers, for a restatement, a region that ends on the dismissal's first line, and none that ends before it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismissed-code.ts",
+			"line": 26,
+			"column": 50,
+			"endLine": 26,
+			"endColumn": 80,
+			"mutatorName": "EqualityOperator",
+			"replacement": "own.startLine < cited.endLine",
+			"status": "generated",
+			"id": "68f185aa44a1696e97cd04815cce96af0789377c64edc328d211dbb763155ce0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissed-code.test.ts",
+					"path": [
+						"DismissedCode",
+						"covers, for a restatement, a region that ends on the dismissal's first line, and none that ends before it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismissed-code.ts",
+			"line": 26,
+			"column": 50,
+			"endLine": 26,
+			"endColumn": 80,
+			"mutatorName": "EqualityOperator",
+			"replacement": "own.startLine > cited.endLine",
+			"status": "generated",
+			"id": "a1d2f3e687c6733b1533caa83ffe9f6c0c6748d691e492cd3b25622d46f9b828",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissed-code.test.ts",
+					"path": [
+						"DismissedCode",
+						"does not cover a region in a file or on a side the dismissal never named, or one on lines it does not overlap"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismissed-code.ts",
+			"line": 26,
+			"column": 84,
+			"endLine": 26,
+			"endColumn": 114,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "1b386e19eab8a02f4d5f709ecb38237da20ae833570e963215bc5be74cbb92ab",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissed-code.test.ts",
+					"path": [
+						"DismissedCode",
+						"does not cover a region in a file or on a side the dismissal never named, or one on lines it does not overlap"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismissed-code.ts",
+			"line": 26,
+			"column": 84,
+			"endLine": 26,
+			"endColumn": 114,
+			"mutatorName": "EqualityOperator",
+			"replacement": "cited.startLine < own.endLine",
+			"status": "generated",
+			"id": "436f2a014aa5b9250623607073eb2baf425bb4be035266dccdb313cc21de7108",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissed-code.test.ts",
+					"path": [
+						"DismissedCode",
+						"does not cover a region in a file or on a side the dismissal never named, or one on lines it does not overlap"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismissed-code.ts",
+			"line": 26,
+			"column": 84,
+			"endLine": 26,
+			"endColumn": 114,
+			"mutatorName": "EqualityOperator",
+			"replacement": "cited.startLine > own.endLine",
+			"status": "generated",
+			"id": "1200d3f33d875798bea9a1b48ec895cd1ca275413a8e68346cf06d0296aa694f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissed-code.test.ts",
+					"path": [
+						"DismissedCode",
+						"does not cover a region in a file or on a side the dismissal never named, or one on lines it does not overlap"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismissed-code.ts",
+			"line": 108,
+			"column": 54,
+			"endLine": 108,
+			"endColumn": 65,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "25677093371d0f2a301f02d859a67f9683b66dab3acd9bf5d76d3a6bf8c835f0"
+		},
+		{
+			"file": "packages/pipeline/src/dismissed-code.ts",
+			"line": 113,
+			"column": 11,
+			"endLine": 113,
+			"endColumn": 65,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "29ec7e1644fe1899d5503c92f9021d26f38dacc58423ae2b163547c6a4d27339",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissed-code.test.ts",
+					"path": [
+						"DismissedCode",
+						"does not cover an untouched line of a file whose dismissed region an edit touched"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismissed-code.ts",
+			"line": 113,
+			"column": 11,
+			"endLine": 113,
+			"endColumn": 65,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "e1302dc270eb867a8473e9002e148889bafe7cbff5173f86f7311474bbd6decc",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissed-code.test.ts",
+					"path": [
+						"DismissedCode",
+						"covers a sighting only when each region it cites lies inside one of the dismissal's regions"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismissed-code.ts",
+			"line": 113,
+			"column": 11,
+			"endLine": 113,
+			"endColumn": 65,
+			"mutatorName": "LogicalOperator",
+			"replacement": "mapped !== undefined || reaches[reach](mapped, region)",
+			"status": "generated",
+			"id": "f236046896f8bebdeb33e7a7b0bf466b84fe293de899a5e44693c1f3289bbcfd",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissed-code.test.ts",
+					"path": [
+						"DismissedCode",
+						"covers a sighting only when each region it cites lies inside one of the dismissal's regions"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismissed-code.ts",
+			"line": 113,
+			"column": 11,
+			"endLine": 113,
+			"endColumn": 31,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "46296a07e7a2f9e90af1a396b3add41a9644e7a5fa83b6bdb8bd26b3aa2d48c1",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissed-code.test.ts",
+					"path": [
+						"DismissedCode",
+						"does not cover an untouched line of a file whose dismissed region an edit touched"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismissed-code.ts",
+			"line": 113,
+			"column": 11,
+			"endLine": 113,
+			"endColumn": 31,
+			"mutatorName": "EqualityOperator",
+			"replacement": "mapped === undefined",
+			"status": "generated",
+			"id": "cbea67bb8676f2b9be93de507e36eb6c2907776ba45fe31f83929ff9b8b0b4b1",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissed-code.test.ts",
+					"path": [
+						"DismissedCode",
+						"covers a sighting only when each region it cites lies inside one of the dismissal's regions"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismissed-code.ts",
+			"line": 186,
+			"column": 9,
+			"endLine": 186,
+			"endColumn": 53,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "cce6d34a6f0ff442beedacd1e4ca9170c840e3e0c2d89a8ba9aef4138e518f49",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissed-code.test.ts",
+					"path": [
+						"DismissedFindings, by the entries and modes it compares",
+						"ends a dismissal when only the present base's entry of a mitigating file changes"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismissed-code.ts",
+			"line": 186,
+			"column": 9,
+			"endLine": 186,
+			"endColumn": 53,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "53fe2ce5b61bc1dedf0eea7c2dfe0744e70a53d6d410b276812d3151a5df48e7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissed-code.test.ts",
+					"path": [
+						"DismissedFindings, by the entries and modes it compares",
+						"ends a dismissal when only the present base's entry of a mitigating file changes"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismissed-code.ts",
+			"line": 186,
+			"column": 9,
+			"endLine": 186,
+			"endColumn": 53,
+			"mutatorName": "LogicalOperator",
+			"replacement": "read.holds || read.code.covers(cited, reach)",
+			"status": "generated",
+			"id": "dd614699b619b8ad1f313d5168cbbb89420548d421384735774f7aa18e5fbbf3",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissed-code.test.ts",
+					"path": [
+						"DismissedFindings, by the entries and modes it compares",
+						"ends a dismissal when only the present base's entry of a mitigating file changes"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/restatement.ts",
+			"line": 131,
+			"column": 7,
+			"endLine": 131,
+			"endColumn": 79,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "a578da4db5a6460ac8caca6436da84c5ea88645d4594e8e939e55e01bef96b9a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/restatement-rules.test.ts",
+					"path": [
+						"finding the roots a defect may restate",
+						"offers a root of the same rule and file whose region git maps unchanged onto the restatement's"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/restatement.ts",
+			"line": 131,
+			"column": 7,
+			"endLine": 131,
+			"endColumn": 79,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "f1cded8909633e246a9d15967806b2e2d37d63ff1eaa7f758757a8410ec80647",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/restatement-rules.test.ts",
+					"path": [
+						"finding the roots a defect may restate",
+						"offers nothing once a region the root cites in another file is touched"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/restatement.ts",
+			"line": 131,
+			"column": 7,
+			"endLine": 131,
+			"endColumn": 79,
+			"mutatorName": "EqualityOperator",
+			"replacement": "this.#dismissed.holds(root.id, lifecycle, cited, \"overlapping\") === true",
+			"status": "generated",
+			"id": "8aff42fa37647b45465e91b45b60a55c18deee86f85f6427cf864d0a38e6402b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/restatement-rules.test.ts",
+					"path": [
+						"finding the roots a defect may restate",
+						"offers a root of the same rule and file whose region git maps unchanged onto the restatement's"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/restatement.ts",
+			"line": 131,
+			"column": 56,
+			"endLine": 131,
+			"endColumn": 69,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "83feea2350f246b001216fec9d4f0ab7767022ade291fb5567ddfbe770ea6e06"
+		},
+		{
+			"file": "packages/pipeline/src/restatement.ts",
+			"line": 131,
+			"column": 75,
+			"endLine": 131,
+			"endColumn": 79,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "false",
+			"status": "generated",
+			"id": "e25313ac07fdcc683914b64c6bbadc08ff6c9e4d45bc27dffad76eff22fc4fe7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/restatement-rules.test.ts",
+					"path": [
+						"finding the roots a defect may restate",
+						"offers a root of the same rule and file whose region git maps unchanged onto the restatement's"
+					]
+				}
+			},
+			"survivorClasses": []
+		}
+	],
+	"total": 37,
+	"omitted": 0,
+	"unmutated": []
+}
