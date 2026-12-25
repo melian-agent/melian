@@ -38,7 +38,7 @@ A dismissal record filed under another finding than its own is skipped, and `mel
 
 When the team removes or renames a lens on the base, the findings it made before become advice. They stay visible and hold no pull request. The maintainer ruled so on 26 December 2026, his time, in the coordinator's session: ["Removed lens advises"](https://github.com/melian-agent/melian/issues/861#issuecomment-8072645023). An injection report is not covered: it still waits for a person.
 
-A lens is removed when the policy's tier no longer runs a lens of its name, or no folder of the policy's commit defines one. The answer comes from the policy alone, never from which files the lens covers. A push can move a file out of a lens's reach, and that must not turn a finding into advice. So a finding whose lens the policy still has, but no longer for that file, waits for a dismissal as before.
+A lens is removed when the policy's tier no longer runs a lens of its name, or no folder of the policy's commit defines one. The answer comes from the policy alone, never from which files the lens covers. A push can move a file out of a lens's reach, and that must not turn a finding into advice. So a finding whose lens the policy still has, but no longer for that file, waits for a dismissal as before. This reading of "removed" is the builder's choice, which the coordinator agreed on 25 December 2026; it is not part of the ruling.
 
 Two results follow. A report a verifier once refuted shows as advice too, since no claim is read for a lens the policy lacks. And once its file changes, the advice goes, as any advice does.
 
