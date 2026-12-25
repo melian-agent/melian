@@ -1,5 +1,6 @@
 import {
 	canonicalJson,
+	type FileEntries,
 	Finding,
 	FindingKey,
 	type FindingPair,
@@ -7,11 +8,13 @@ import {
 	type LensPayload,
 	type MemberClaim,
 	type RecordEnvelope,
+	Revision,
 	type Severity,
 	SharedRecord,
 	type StoredFinding,
 	stricter,
 	type Verification,
+	type VerificationPayloadV6,
 	VerificationRecord,
 } from "@melian-agent/core";
 import type { ReadCandidate } from "./coverage-reader.ts";
@@ -22,7 +25,7 @@ import { claimKey } from "./verification-waves.ts";
 export type CarriedInput = {
 	/** The findings the answer leaves for a verifier, each with the reports it must judge. */
 	readonly candidates: readonly ReadCandidate[];
-	/** The lens records those reports are in, as the store holds them. */
+	/** The lens records those reports are in, and the verification records that answered them, as the store holds them. */
 	readonly records: readonly RecordEnvelope[];
 	/** The IDs of the records the answer relied on, which the round's own record names. */
 	readonly relied: readonly string[];
@@ -42,14 +45,48 @@ export type CarriedClaim = {
 	sightings: FindingPair[];
 	// The earlier texts shown beside the claim's own, each once.
 	texts: ClaimText[];
+	// Each answer that did not refute one of the reports, by its verification record in ID order. A refutation names them all.
+	answers: EarlierAnswer[];
+};
+
+// What a verifier said of a carried report before: that the problem was there, or could be. `head` is what it read, and
+// `cited` the files it rested on, as they were.
+export type EarlierAnswer = {
+	record: string;
+	head: string;
+	verdict: Verification["verdict"];
+	reason: string;
+	cited: FileEntries[];
 };
 
 type Earlier = {
 	readonly name: FindingPair;
+	readonly cited: readonly FileEntries[];
+	readonly answers: readonly EarlierAnswer[];
 	readonly finding: Finding;
 	readonly text: ClaimText;
 	readonly finder: string | undefined;
 };
+
+// What the verification `record` said of the report `name` without refuting it.
+function answersTo(name: FindingPair, record: SharedRecord): EarlierAnswer[] {
+	const { claims } = record.payload as VerificationPayloadV6;
+	return claims.flatMap(({ from = [], verification, cited }) =>
+		verification.verdict !== "refuted" &&
+		record.revision !== undefined &&
+		from.some((pair) => pair.record === name.record && pair.finding === name.finding)
+			? [
+					{
+						record: record.id,
+						head: Revision.parseKey(record.revision)!.head,
+						verdict: verification.verdict,
+						reason: verification.reason,
+						cited: [...cited],
+					},
+				]
+			: [],
+	);
+}
 
 // The reports of earlier rounds that this review's verifier must judge, since no judgement of them applies now.
 export class CarriedFindings {
@@ -72,8 +109,8 @@ export class CarriedFindings {
 		const foreign = records.find((record) => record.changeset !== changeset);
 		if (foreign !== undefined) throw new TypeError(`the answer carries record ${foreign.id} of another changeset`);
 		const claims = new Map<string, Earlier[]>();
-		for (const { sightings } of input.candidates)
-			for (const { record: id, finding: stored } of sightings) {
+		for (const { sightings, answers } of input.candidates)
+			for (const { record: id, finding: stored, cited } of sightings) {
 				const report = FindingKey.of(id, stored);
 				const payload = records.find((record) => record.id === id && record.kind === "lens")?.payload as
 					| LensPayload
@@ -94,6 +131,10 @@ export class CarriedFindings {
 					...(claims.get(key) ?? []),
 					{
 						name: report.pair(),
+						cited,
+						answers: records
+							.filter((each) => answers.includes(each.id))
+							.flatMap((each) => answersTo({ record: id, finding: canonicalHash(stored) }, each)),
 						finding,
 						text: structuredClone(text),
 						finder: finder ?? undefined,
@@ -141,7 +182,15 @@ export class CarriedFindings {
 			].reduce(stricter),
 			sightings: reports.map(({ name }) => ({ ...name })),
 			texts: [...texts.values()],
+			answers: [...new Map(reports.flatMap(({ answers }) => answers).map((each) => [each.record, each])).values()]
+				.sort((a, b) => (a.record < b.record ? -1 : 1))
+				.map((each) => structuredClone(each)),
 		};
+	}
+
+	/** The entries each report of `claim` states of the files it cites, as they were when it was reported. */
+	stated(claim: { readonly id: string; readonly source: FindingSource }): FileEntries[] {
+		return (this.#claims.get(claimKey(claim)) ?? []).flatMap(({ cited }) => [...cited]);
 	}
 
 	#all(): Earlier[] {
