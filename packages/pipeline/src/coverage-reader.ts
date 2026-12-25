@@ -5,6 +5,7 @@ import {
 	type DismissalPayload,
 	type FileEntries,
 	Finding,
+	type Lens,
 	type LensPayload,
 	movedPaths,
 	type RecordSet,
@@ -453,16 +454,15 @@ class Sighting {
 		return this.record.payload.probe && !(this.finding.properties.source.version ?? "").endsWith("@planner");
 	}
 
-	/**
-	 * Whether it is advice, by the maintainer's ruling "901 quick stays advice": no verifier follows the level its run was
-	 * at. The lens's setting under `lenses`, the policy now, decides, and where the policy no longer has the lens or its
-	 * level, every level but `quick` has a verifier. One judges what a run that escalated reported.
-	 */
-	advises(lenses: Lenses, keys: readonly string[]): boolean {
+	// Whether it is advice, by the maintainer's ruling "901 quick stays advice": no verifier follows the level its run was
+	// at. The setting the lens has now decides, over every changed file and the sighting's own, where `covering` gives the
+	// lenses of each; where the policy no longer has the lens or its level, every level but `quick` has a verifier. One
+	// judges what a run that moved on to a deeper run reported, and none what a run its ceiling stopped did.
+	advises(present: PresentChange, covering: (path: string) => readonly Lens[]): boolean {
 		const { name, level, outcome } = this.record.payload;
-		if (outcome.status === "done" && outcome.escalation !== null) return false;
-		const settings = keys
-			.flatMap((key) => lenses.lenses(key))
+		if (outcome.status === "done" && outcome.escalation !== null && outcome.escalation.to !== null) return false;
+		const settings = [...present.keys, ...this.paths(present)]
+			.flatMap(covering)
 			.flatMap((lens) => (lens.name === name ? (lens.levels[level] ?? []) : []));
 		return settings.length === 0 ? level === "quick" : !settings.some(({ verify }) => verify);
 	}
@@ -778,9 +778,10 @@ export class CoverageReader {
 				.some((path) => covering(path).some(({ name }) => name === sighting.record.payload.name));
 		// A fallen sighting's debt ends once a sighting of its finding by the variant stands again at its severity or higher,
 		// unless a claim that applies to the re-sighting refutes it, by the maintainer's answer "855 refuted resight keeps debt".
-		const advises = new Set(counted.sightings.filter((sighting) => sighting.advises(lenses, present.keys)));
-		// Advice never needed a judgement, so once its file changes it leaves nothing to check, and it ends no other's debt.
-		const judged = counted.sightings.filter((sighting) => !advises.has(sighting));
+		const advises = new Set(counted.sightings.filter((sighting) => sighting.advises(present, covering)));
+		// Advice never needed a judgement, so once a file it cites changes it leaves nothing to check, and it ends no other's
+		// debt. An injection attempt does leave a debt, since a floor holds one at acknowledge though nobody judged it.
+		const judged = counted.sightings.filter((sighting) => !advises.has(sighting) || sighting.citation.injection);
 		const resighted = (variant: { name: string; version: string }, fallen: Sighting) =>
 			judged.some(
 				(each) =>

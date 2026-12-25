@@ -785,6 +785,97 @@ describe("a report from a level no verifier follows is advice, which no later ro
 		expect(gone.findings[0]).toMatchObject({ standing: true, open: [], candidate: false, advice: [{}] });
 	});
 
+	const capped = (sightings: readonly StoredFinding[], to?: string) =>
+		looked({
+			sightings,
+			outcome: {
+				status: "done",
+				model: "fake/heavy",
+				escalation: { trigger: { kind: "severity", severity: "P1" }, ...(to === undefined ? {} : { to }) },
+			},
+		});
+
+	it("stays advice after an escalation its ceiling stopped, since no deeper run or verifier follows it", () => {
+		const first = capped([quick()]);
+		expect(read(reviewed(first), { world: W1 }).findings[0]).toMatchObject({
+			candidate: false,
+			open: [],
+			advice: named(first, quick()),
+		});
+		// One that moved on to a deeper run has a verifier, and that run's record is missing, so the report stays open.
+		const moved = capped([quick()], `correctness@${correctness.version}@careful`);
+		expect(read(reviewed(moved), { world: W1 }).findings[0]).toMatchObject({ candidate: true, advice: [] });
+	});
+
+	it("follows the setting of the lens that covers the report's own file, though that file is not in the change", () => {
+		const both: World = { ...W1, "lib/x.ts": ["7", "7"] };
+		const outside = (level: "quick" | "careful") => {
+			const stored = finding("lib/x.ts", { level });
+			return reviewed(run({ world: both, level, sightings: [stored] }));
+		};
+		const under = (records: readonly SharedRecord[], own: readonly Lens[]) =>
+			CoverageReader.of(
+				RecordSet.of(records, { counts: everyRecordCounts, payloads: reviewPayloads }),
+				changeset,
+			).read(present({ world: both }), {
+				...lenses(["trust-boundary"]),
+				unchanged: (path) => (path === "lib/x.ts" ? own : []),
+			}).findings[0];
+		expect(under(outside("quick"), verifying("quick").lenses())).toMatchObject({ candidate: true, advice: [] });
+		expect(under(outside("careful"), verifying("quick").lenses())).toMatchObject({ candidate: false, advice: [{}] });
+	});
+
+	describe("when a file it cites changes, by the coordinator's decision on issue 901", () => {
+		const cites = ["a.ts", "lib/x.ts"];
+		const before: World = { ...W1, "lib/x.ts": ["7", "7"] };
+		const after: World = { ...W1, "lib/x.ts": ["7", "8"] };
+		const report = (fields: Parameters<typeof finding>[1] = {}) =>
+			finding("a.ts", { level: "quick", evidence: cites, ...fields });
+		const later = (sighting: StoredFinding, policy = lenses(), world = after) =>
+			CoverageReader.of(
+				RecordSet.of(reviewed(run({ world: before, level: "quick", sightings: [sighting] })), {
+					counts: everyRecordCounts,
+					payloads: reviewPayloads,
+				}),
+				changeset,
+			).read(present({ world, sides: R2 }), policy);
+
+		it("leaves its own file owed for no finding", () => {
+			const answer = later(report());
+			expect(answer.rows[0]!.reasons).not.toContain("changedFinding");
+			expect(answer.findings[0]).toMatchObject({ standing: false, open: [] });
+		});
+
+		it("leaves its own file owed once that file itself changes, for its content", () => {
+			const { reasons } = later(report(), lenses(), { ...after, "a.ts": ["1", "3"] }).rows[0]!;
+			expect(reasons).toContain("fileChanged");
+			expect(reasons).not.toContain("changedFinding");
+		});
+
+		it("keeps the debt of an injection attempt, which a floor lifts above advice though no verifier judged it", () => {
+			const attempt = report({ rule: "melian/injection-attempt" });
+			const answer = later(attempt);
+			expect(answer.rows[0]!.reasons).toContain("changedFinding");
+			expect(answer.findings[0]!.open).toHaveLength(1);
+			// While it stands no verifier is asked about it, as about any other quick report.
+			expect(later(attempt, lenses(), before).findings[0]).toMatchObject({ candidate: false, advice: [{}] });
+		});
+
+		it("keeps the debt where the lens now asks a verifier at that level", () => {
+			const answer = later(report(), verifying("quick"));
+			expect(answer.rows[0]!.reasons).toContain("changedFinding");
+			expect(answer.findings[0]!.open).toHaveLength(1);
+		});
+	});
+
+	it("is not hidden by a dismissal of a report that cites more files than it does", () => {
+		const both: World = { ...W1, "lib/x.ts": ["7", "7"] };
+		const careful = finding("a.ts", { why: "A careful look", evidence: ["a.ts", "lib/x.ts"] });
+		const [first, second] = [looked(), run({ world: both, sightings: [careful] })];
+		const [state] = read([...reviewed(first, second), dismissal(careful, both)], { world: both }).findings;
+		expect(state).toMatchObject({ dismissed: [], open: [], candidate: false, advice: named(first, quick()) });
+	});
+
 	it("never ends the debt of a deeper report", () => {
 		const careful = finding("a.ts", { why: "A careful look" });
 		const then = reviewed(run({ world: W1, sightings: [careful] }));
