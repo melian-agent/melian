@@ -58,7 +58,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/host.ts": "7eed1ca2eddcc8d68d60c069c2b22b55e76b7966664e6b2f41d2942fc5e793a4",
 
-	"packages/core/src/index.ts": "17262664e764e8401acf8de145d0a23fce40b880606d6ac8da002e30003d4f43",
+	"packages/core/src/index.ts": "a7955bc8b291203fd2d021d417e134dad3c39d96aca6cada73ccddb30c5fd845",
 
 	"packages/core/src/lease.ts": "1cb397fc53982d08fad19e8ec54a8032bb30e3c7d7720e9582b0458a2f1bfa4a",
 
@@ -90,7 +90,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/pull-request-rounds.ts": "7c9d6332e8acd3abe68c144e73b9ba8d9a47c68e15abb87a343f3f9b78309af9",
 
-	"packages/core/src/record-payloads.ts": "39bad7d844f9e2350b8eeddc779379a88c9d1b62037d5badc92b9f7a943fe388",
+	"packages/core/src/record-payloads.ts": "4b0dada00613a266fcc373d24a8a02b2d26b70f93a6a6729986187a001898a15",
 
 	"packages/core/src/record-store.ts": "cf22d37a4f0b82f5e63ee9b0661df3b5a32b0af9287de86dc1629ede2705fc13",
 
@@ -198,7 +198,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/file-coverage.ts": "1554f8df7529867da5452bf65769cab30bf53894420aff06d7d187c6b3307a78",
 
-	"packages/pipeline/src/findings.ts": "fbbef7381992c0e2ff70fb7be0d5a88d37ebda1d95cbba5378df7a729fb661a6",
+	"packages/pipeline/src/findings.ts": "f78158cbc0cdb92f3ed62acfab7b72d8a3a325db4d401b0a5ccd469227c0bdcb",
 
 	"packages/pipeline/src/graph-cache.ts": "e1e730c5a1f86852d9159f67664b36abc5fc69fad4c9bf56595e99289d194039",
 
@@ -264,7 +264,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/review-records.ts": "2d8382721eb4d837424968476da7807b5f0a356fed059ff18fce256bcc8a9364",
 
-	"packages/pipeline/src/review.ts": "6c73bc39f80732ea02a2aa2e3fcb77ea3d19f6145da8bd485648b0e98cfd1b8e",
+	"packages/pipeline/src/review.ts": "597ef1cb83da6c3196c46e02ecda41af88bcd2a99f823f471865d87952c246c1",
 
 	"packages/pipeline/src/rounds.ts": "1e301ae88ee1b6305aaffc4baf10d408a9e4bdb274222f5d1fed01abe73792ab",
 

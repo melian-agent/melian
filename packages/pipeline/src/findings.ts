@@ -225,14 +225,28 @@ export function sightedBy(state: FindingsState, revision: string, sources: reado
 // Each finding `source` reported at `revision`, in ID order, as it reported it: the lifecycle's status stays out, so a dismissal never changes a shared record's bytes.
 export function producerSightings(state: FindingsState, revision: string, source: FindingSource): StoredFinding[] {
 	const key = producerKey(source);
+	return sightingsWhere(state, revision, (producer) => producer === key);
+}
+
+// As `producerSightings`, of every version of `check`.
+export function checkSightings(state: FindingsState, revision: string, check: string): StoredFinding[] {
+	return sightingsWhere(state, revision, (_, sighting) => sighting.properties.source.check === check);
+}
+
+function sightingsWhere(
+	state: FindingsState,
+	revision: string,
+	wanted: (key: string, sighting: ProducerFinding) => boolean,
+): StoredFinding[] {
 	return Object.keys(state.items)
 		.sort()
-		.flatMap((id) => {
-			const sighting = state.items[id]!.sightings[revision]?.[key];
-			if (sighting === undefined) return [];
-			const copy = JSON.parse(JSON.stringify(sighting)) as ProducerFinding;
-			return [{ ...copy, properties: { ...copy.properties, status: "new" } }];
-		});
+		.flatMap((id) =>
+			Object.entries(state.items[id]!.sightings[revision] ?? {}).flatMap(([key, sighting]) => {
+				if (!wanted(key, sighting)) return [];
+				const copy = JSON.parse(JSON.stringify(sighting)) as ProducerFinding;
+				return [{ ...copy, properties: { ...copy.properties, status: "new" as const } }];
+			}),
+		);
 }
 
 // How many findings any of `sources` has sighted at `revision`, each once, so a probing run's planner and prober share

@@ -226,6 +226,58 @@ describe("a skipped static check, beside the run a host made of the same revisio
 
 		expect(biome(stored).result).toMatchObject({ status: "failed", reason: "withheld" });
 	});
+
+	// Stands in for static.mutation, whose timed-out run is a skip that raises a finding under its own run's stamp. The
+	// skip's record names no version, and the finding names the tool's.
+	it.each([["10.0.0"], [undefined]])(
+		"shares the finding it raised at version %s, so a reader blocks as the host does",
+		async (version) => {
+			config = {
+				...config,
+				tiers: { ...config.tiers, full: ["static.biome", "static.tsc", "lens.correctness"] },
+				checks: { ...config.checks, allowSkip: ["static.biome"] },
+				resolution: { ...config.resolution, P1: "advisory" },
+			};
+			// tsc's advisory on the same file lets the reader fingerprint the policy as the host did.
+			commit(repo, {
+				"melian.yaml": lines("resolution:", "  P1: advisory", "  P0: block"),
+				"tsconfig.json": '{ "compilerOptions": { "strict": true, "noEmit": true }, "include": ["src"] }\n',
+				"src/a.ts": lines("debugger;", 'export const a: number = "two";'),
+			});
+			const raised = Finding.create({
+				rule: "biome/not-judged",
+				message: "The lines were not judged.",
+				file: "src/a.ts",
+				startLine: 1,
+				snippet: "debugger;",
+				occurrence: 1,
+				cause: "introduced",
+				severity: "P0",
+				explanation: { what: "It was not judged.", whyHere: "The change adds it.", whatToDo: "Judge it." },
+				source: { check: "static.biome", version },
+			});
+			const reviewed = await round(async (root, revision, run) => {
+				await root.commit(async (tx) => {
+					const own = stampOf(await tx.doc(FindingsDocument, root.id), revision, "static.biome");
+					await replaceCheckFindings(tx, root.id, "static.biome", revision, [raised], own);
+				}, context);
+				return run;
+			});
+			expect(reviewed.verdict.blocking).toBe(true);
+
+			expect(biome(reviewed.stored).result).toMatchObject({ status: "skipped" });
+			const id = SharedRecord.parseEnvelope(reviewed.stored.filter(({ kind }) => kind === "round").at(-1)!).id;
+			const read = await RecordedRound.of(reviewed.stored, id, everyRecordCounts).verdict({
+				revision: reviewed.changeset.revision,
+				config,
+				repoRoot: repo,
+				policy: { kind: "worktree" },
+				tier: reviewed.tier,
+			});
+			expect({ status: read.status, blocking: read.blocking }).toEqual({ status: "findings", blocking: true });
+			expect(read.findings.block.map(({ properties }) => properties.id)).toEqual([raised.id]);
+		},
+	);
 });
 
 // A caller hands in the genuine run with a record of its own making: the store's record, not the caller's, describes it.
