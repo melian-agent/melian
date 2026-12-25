@@ -4,7 +4,7 @@ Amends: [an acknowledge fails the status, by the exact rule](2026-10-17-acknowle
 Amends: [a pull request merges on one full review and its fixes](2026-12-24-a-pull-request-merges-on-one-full-review-and-its-fixes.md), which blocking policy notices a recorded read answers
 Amends: [the coordinator acts on what the maintainer already decided](2026-12-20-the-coordinator-acts-on-what-the-maintainer-already-decided.md), a policy notice it reads is at acknowledge, but for the macOS test list, and never one that changes what the coordinator may do
 Amends: [what the one-full-review rule also asks](2026-12-24-what-the-one-full-review-rule-also-asks.md), the merge test, which merges owe a full round, what the coordinator reads itself, and that the findings of Codex's review and the review of record are answered
-Amends: [what the coordinator may do for the maintainer](2026-11-28-what-the-coordinator-may-do-for-the-maintainer.md), the same
+Amends: [what the coordinator may do for the maintainer](2026-11-28-what-the-coordinator-may-do-for-the-maintainer.md), who answers a blocking policy notice, and that a change to these powers is always the maintainer's to read
 
 Status: each power is the maintainer's to give, by the ruling its linked decision names. Gathering the conditions here is the coordinator's choice of 2026-12-26, not a ruling. That a recorded read answers a blocking policy notice widens what the 2026-10-17 decision allowed. The maintainer ruled it by name on 2026-12-26, in the coordinator's session, by "all as recommended" to a list that held "927 blocking is mine": only his own read answers a blocking policy notice, but for the macOS test list.
 
