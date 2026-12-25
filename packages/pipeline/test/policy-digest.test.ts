@@ -134,6 +134,32 @@ describe("the lenses of a file outside the change", () => {
 		).toEqual({ "lib/kept.ts": [], "lib/left.ts": [], "src/b.ts": ["trust-boundary"] });
 	});
 
+	it("come from the policy's own commit, though its head and working tree lack the lens", async () => {
+		const lens = "src/.melian/lenses/folder/LENS.md";
+		writeFiles(repo, {
+			"melian.yaml": policy("", "[lens.folder]"),
+			[lens]: "---\nname: folder\nextends: correctness\ndescription: d\n---\nRead it.\n",
+			"src/b.ts": "b\n",
+			"lib/b.ts": "b\n",
+		});
+		gitIn(repo, "add", "--all");
+		gitIn(repo, "commit", "--quiet", "-m", "policy");
+		const commit = gitIn(repo, "rev-parse", "HEAD");
+		gitIn(repo, "rm", "--quiet", lens);
+		gitIn(repo, "commit", "--quiet", "-m", "head");
+		const names = async (at: string) => {
+			const source = { kind: "revision", commit: at } as const;
+			const { config } = await loadConfig(repo, source, ".");
+			const paths = ["src/b.ts", "lib/b.ts"];
+			return Object.fromEntries(
+				await lensNamesByPath({ repoRoot: repo, policy: source, config, tier: "full", paths }),
+			);
+		};
+
+		expect(await names(commit)).toEqual({ "src/b.ts": ["folder"], "lib/b.ts": [] });
+		expect(await names(gitIn(repo, "rev-parse", "HEAD"))).toEqual({ "src/b.ts": [], "lib/b.ts": [] });
+	});
+
 	it("cannot be told, and stop the reader, when a lens in the file's own folder does not parse", async () => {
 		const { revisions } = await twoPolicies("", "", {
 			"src/.melian/lenses/correctness/LENS.md": "---\nname: [\n---\n",

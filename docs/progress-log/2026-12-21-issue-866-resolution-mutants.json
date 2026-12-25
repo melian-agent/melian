@@ -1,0 +1,197 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "b424a891c62759ed38697b401f571ad9a37459ac",
+		"head": "7501f459b6260ffd11060028919402c682a19d48"
+	},
+	"claimsIn": [
+		"packages/state-git/src/repository.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "889815dbc411ef48e0448956f77f1baf18c27b6d038a6145e3794865414a9654",
+	"mutants": [
+		{
+			"file": "packages/state-git/src/repository.ts",
+			"line": 340,
+			"column": 6,
+			"endLine": 340,
+			"endColumn": 23,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "2e3de278606b75352d9e6f19d034544566c96670cc27708265e42eeefb7d2175",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/state-git/test/repository.test.ts",
+					"path": [
+						"fetching the tip",
+						"says resolving the URL failed, with git's exit, when git cannot resolve it, and fetches nothing"
+					]
+				}
+			},
+			"survivorClasses": [
+				
+			]
+		},
+		{
+			"file": "packages/state-git/src/repository.ts",
+			"line": 340,
+			"column": 6,
+			"endLine": 340,
+			"endColumn": 23,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "8983dcc1bfee62aba37513ab02202696072d2fa6e5d05d09e967e88e4b1b3bbf",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/state-git/test/repository.test.ts",
+					"path": [
+						"fetching the tip",
+						"says resolving the URL ran past its deadline when git is stopped at it, and fetches nothing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/state-git/src/repository.ts",
+			"line": 340,
+			"column": 43,
+			"endLine": 340,
+			"endColumn": 95,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "322f2889a9ff3e662f9203d20e808dd43a6402e63d9fdfabaa150c15776c9728"
+		},
+		{
+			"file": "packages/state-git/src/repository.ts",
+			"line": 341,
+			"column": 6,
+			"endLine": 341,
+			"endColumn": 25,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "b02b568ae9a8e7e9900299a1f5ec11d6090e80ffaa9e97139c7d14fef3872477",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/state-git/test/fetch.test.ts",
+					"path": [
+						"reading the branch",
+						"refuses a URL git resolves again to another URL, before any fetch, and reads it once git does not"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/state-git/src/repository.ts",
+			"line": 341,
+			"column": 6,
+			"endLine": 341,
+			"endColumn": 25,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "a5daad156b5fc8b244f1fac42162f6c67529650363529acb4011e22ee7aee6ef",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/state-git/test/repository.test.ts",
+					"path": [
+						"fetching the tip",
+						"says resolving the URL failed, with git's exit, when git cannot resolve it, and fetches nothing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/state-git/src/repository.ts",
+			"line": 341,
+			"column": 6,
+			"endLine": 341,
+			"endColumn": 25,
+			"mutatorName": "EqualityOperator",
+			"replacement": "resolved.code === 0",
+			"status": "generated",
+			"id": "cc26ecb3982ce5470d58408c875dcf896c52d6347473f95da1bde3085d72dfc5",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/state-git/test/fetch.test.ts",
+					"path": [
+						"reading the branch",
+						"refuses a URL git resolves again to another URL, before any fetch, and reads it once git does not"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/state-git/src/repository.ts",
+			"line": 342,
+			"column": 3,
+			"endLine": 345,
+			"endColumn": 5,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "1fd0b1529a5abd52cfd2811776a4319981e8d197512a16f898982b17ee72a35d",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/state-git/test/repository.test.ts",
+					"path": [
+						"fetching the tip",
+						"says resolving the URL failed, with git's exit, when git cannot resolve it, and fetches nothing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/state-git/src/repository.ts",
+			"line": 343,
+			"column": 4,
+			"endLine": 343,
+			"endColumn": 17,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "ab4f035e0cb5dd2326ab95eae0b608d4a370e4974f8826dd749ca737078bd8a0"
+		},
+		{
+			"file": "packages/state-git/src/repository.ts",
+			"line": 344,
+			"column": 4,
+			"endLine": 344,
+			"endColumn": 87,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "52dd8f7f184173b2ffdafe5831d544ec9bce08d852787e075adb0be46d296e43"
+		}
+	],
+	"total": 9,
+	"omitted": 0,
+	"unmutated": []
+}

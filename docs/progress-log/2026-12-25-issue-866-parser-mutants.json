@@ -1,0 +1,215 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "d04b3781f74541b39fb2a8e6ba13bebff41613bd",
+		"head": "b300a4cc7cecf6e9010f7a3841cec18f36621a03"
+	},
+	"claimsIn": [
+		"packages/github/src/auth.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "889815dbc411ef48e0448956f77f1baf18c27b6d038a6145e3794865414a9654",
+	"mutants": [
+		{
+			"file": "packages/github/src/auth.ts",
+			"line": 19,
+			"column": 16,
+			"endLine": 19,
+			"endColumn": 47,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "0b18df015e44278117b9d5d045bbfafcde8ee19745c10bd8aca7153fc524c69e"
+		},
+		{
+			"file": "packages/github/src/auth.ts",
+			"line": 20,
+			"column": 21,
+			"endLine": 20,
+			"endColumn": 102,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "04a7a128d46366bf5665cae510eb6c1490fe4f4d84abbb4044ee4030d8362fc6"
+		},
+		{
+			"file": "packages/github/src/auth.ts",
+			"line": 23,
+			"column": 12,
+			"endLine": 23,
+			"endColumn": 91,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "bae90a146699498f03495bc659d1e36653afbf216ce92f39bb3d1107c5cf59ef"
+		},
+		{
+			"file": "packages/github/src/auth.ts",
+			"line": 24,
+			"column": 12,
+			"endLine": 24,
+			"endColumn": 84,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "a1d79e474010f1e20f6896fc37ac253ee0ab973aba7ac6ca73de3e0f84b48927"
+		},
+		{
+			"file": "packages/github/src/auth.ts",
+			"line": 42,
+			"column": 15,
+			"endLine": 42,
+			"endColumn": 25,
+			"mutatorName": "MethodExpression",
+			"replacement": "url",
+			"status": "generated",
+			"id": "22c54eb803e6ed8ce39e662f1522ca9d3f87a8e65b249376c8d024e9aeb24c38",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/github/test/auth.test.ts",
+					"path": [
+						"parseGitHubRemote",
+						"names a refused remote on one line, by its scheme and host"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/github/src/auth.ts",
+			"line": 42,
+			"column": 34,
+			"endLine": 42,
+			"endColumn": 57,
+			"mutatorName": "Regex",
+			"replacement": "/([a-z+]+:\\/\\/)?.*@/is",
+			"status": "generated",
+			"id": "d1d3ae5a56bd2bb5e4ce74fff1bac60154521c5e1cdcb08c0aafa934335e3083",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "The match may start at the first character either way, and the leftmost match wins, so the text removed is the same; the anchor only bounds the time on a URL with no @."
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/github/src/auth.ts",
+			"line": 42,
+			"column": 34,
+			"endLine": 42,
+			"endColumn": 57,
+			"mutatorName": "Regex",
+			"replacement": "/^([a-z+]+:\\/\\/).*@/is",
+			"status": "generated",
+			"id": "6f225cbbea330b4eb91722d126d4055eac46aff6bc8e900e9303f57ac595787f",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/github/test/auth.test.ts",
+					"path": [
+						"parseGitHubRemote",
+						"never puts the user info of oauth2:secret-token@github.com:acme/app in its error, whatever its form"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/github/src/auth.ts",
+			"line": 42,
+			"column": 34,
+			"endLine": 42,
+			"endColumn": 57,
+			"mutatorName": "Regex",
+			"replacement": "/^([a-z+]:\\/\\/)?.*@/is",
+			"status": "generated",
+			"id": "fd97243404bfa0f8e71b2f0420db5c01256115ce06cf7b1998b750f3b4f1f6f6",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/github/test/auth.test.ts",
+					"path": [
+						"parseGitHubRemote",
+						"names a refused remote on one line, by its scheme and host"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/github/src/auth.ts",
+			"line": 42,
+			"column": 34,
+			"endLine": 42,
+			"endColumn": 57,
+			"mutatorName": "Regex",
+			"replacement": "/^([^a-z+]+:\\/\\/)?.*@/is",
+			"status": "generated",
+			"id": "9cd1ee34c082f16b7439ff1e76245c6dc4e3095aadc448db7474b3068c2c1349",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/github/test/auth.test.ts",
+					"path": [
+						"parseGitHubRemote",
+						"names a refused remote on one line, by its scheme and host"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/github/src/auth.ts",
+			"line": 42,
+			"column": 34,
+			"endLine": 42,
+			"endColumn": 57,
+			"mutatorName": "Regex",
+			"replacement": "/^([a-z+]+:\\/\\/)?.@/is",
+			"status": "generated",
+			"id": "18550656ff3edfec6cf9bc9bea5f3a7b31103b358f5052bf79554202f0199a9c",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/github/test/auth.test.ts",
+					"path": [
+						"parseGitHubRemote",
+						"never puts the user info of oauth2:secret-token@github.com:acme/app in its error, whatever its form"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/github/src/auth.ts",
+			"line": 42,
+			"column": 59,
+			"endLine": 42,
+			"endColumn": 63,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "d7b5d5ecc19fc24604f31a9a70f7a04c8ed27ac70ca12d5588408e71fc188c16"
+		}
+	],
+	"total": 11,
+	"omitted": 0,
+	"unmutated": []
+}
