@@ -604,13 +604,52 @@ describe("melian findings --records git:<remote>, for a round with a basis", { t
 		]);
 	});
 
-	it.each(["http", "git"])("refuses a range's store over %s://, which anyone could have answered", async (scheme) => {
-		gitIn(repo, "remote", "set-url", "shared", `${scheme}://user:secret-token@127.0.0.1:9/acme/app.git`);
+	it.each([
+		["http://", "http://"],
+		["Git://", "git://"],
+		["ftp://", "ftp://"],
+		["HTTP::http://", "http::"],
+		["https::http://", "https::"],
+	])("refuses a range's store over %s, which anyone could have answered", async (transport, named) => {
+		gitIn(repo, "remote", "set-url", "shared", `${transport}user:secret-token@127.0.0.1:9/acme/app.git`);
 
 		expect(await refused()).toEqual([
 			1,
-			`melian: --records reads over ${scheme}://, which authenticates no server; name an https:// or ssh remote\n`,
+			`melian: --records reads over ${named}, which authenticates no server; name an https:// or ssh remote\n`,
 		]);
+	});
+
+	it.each(["https://", "ssh://", "file://", ""])("reads a range's store over '%s'", async (transport) => {
+		vi.spyOn(GitRecordStore, "open").mockRejectedValue(new RecordError("unreachable", "no network in a test"));
+		gitIn(
+			repo,
+			"remote",
+			"set-url",
+			"shared",
+			transport === "" ? "git@example.com:app.git" : `${transport}example.com/app.git`,
+		);
+
+		expect(await refused()).toEqual([1, "melian: melian/state could not be read from shared (unreachable)\n"]);
+	});
+
+	// The base branch has merged part of the head, so the merge base is one of the head's own commits.
+	it("names the branch a range names in a refusal, not the merge base", async () => {
+		const weak = gitIn(repo, "rev-parse", "feature");
+		gitIn(repo, "checkout", "--quiet", "main");
+		gitIn(repo, "merge", "--quiet", "--no-ff", "--no-edit", "feature");
+		const tip = gitIn(repo, "rev-parse", "HEAD");
+		gitIn(repo, "checkout", "--quiet", "feature");
+		writeFileSync(join(repo, "a.ts"), "a3\n");
+		gitIn(repo, "commit", "--quiet", "-m", "later", "--", "a.ts");
+		changeset = await Changeset.resolve(repo, "main...feature");
+		expect(changeset.revision.base).toBe(weak);
+		const basis = await share(await earlier(["a.ts"]));
+		const round = await skipping({ policy: weak, store: { git: basis } });
+		await share(round);
+
+		expect(refusal(await findingsOf(roundId(round)))).toBe(
+			`round ${roundId(round)} names policy commit ${weak} for its basis, which is no commit that the base ${tip} was ever at in this clone's history`,
+		);
 	});
 
 	it("reads a basis within the melian/state commit it read the round at, whatever the branch holds since", async () => {
