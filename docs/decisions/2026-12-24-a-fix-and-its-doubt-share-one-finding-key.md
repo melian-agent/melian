@@ -3,7 +3,7 @@
 Amends: [the fix-check decision](2026-12-20-a-lens-checks-a-fix-and-the-verifier-confirms-it.md), the doubt clause of "Whose judgement ends the debt"
 Amends: [the fix-check decision](2026-12-20-a-lens-checks-a-fix-and-the-verifier-confirms-it.md), the shape of a `checked` entry in "What it stores"
 
-Status: the maintainer's ruling of 2026-12-24, below. Not built; [issue #855](https://github.com/melian-agent/melian/issues/855) builds it.
+Status: the maintainer's ruling of 2026-12-24, below. [issue #855](https://github.com/melian-agent/melian/issues/855) builds the key, the stored shapes and the reader's rule; nothing writes them yet.
 
 ## Ruling
 
