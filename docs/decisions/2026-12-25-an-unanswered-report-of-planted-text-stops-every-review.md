@@ -3,7 +3,7 @@
 Amends: [the coverage reader's rules](2026-12-12-coverage-reader-rules.md), which runs an injection attempt voids, and what ends the void
 Amends: [the fix-check decision](2026-12-20-a-lens-checks-a-fix-and-the-verifier-confirms-it.md), which dismissals let a check count again
 
-Status: the maintainer ruled "791 simple rule" on 26 December 2026, his time, in the coordinator's session, and the coordinator [recorded it on issue #791](https://github.com/melian-agent/melian/issues/791). The ruling holds the four points under The rule. The third is not built here. How a report no dismissal can match is treated is the builder's.
+Status: the maintainer ruled "791 simple rule" on 26 December 2026, his time, in the coordinator's session, and the coordinator [recorded it on issue #791](https://github.com/melian-agent/melian/issues/791). The ruling holds the four points under The rule. The third is not built here. Leaving a report no dismissal can match unanswered is the builder's choice, which the coordinator agreed on 2026-12-25.
 
 ## Problem
 
@@ -24,14 +24,13 @@ While a report of planted text on a pull request is unanswered, no run of it cou
 
 A dismissal answers a report as it did before: when it cites the same files at the same entries. So a report of the same text after one of those files changed needs an answer of its own.
 
-Two kinds of report match no version 2 dismissal, and stay unanswered. A lens record before version 4 states no entries, and a record with no revision names no head.
-
 The bar on fix checks, "847 injection changeset", is now the same question, asked once. A record before version 4 still stops every check, whatever it reports.
 
 ## What this gives up
 
 - **One report owes the whole change.** On 25 December 2026, 7 of the 103 changesets on `melian/state` held such a report, 550 of its 6,114 lens runs. None had a dismissal there. Each would be read whole every round until a person answers, as every pull request is today.
 - **A real report has no way out yet.** Its pull request is read whole at every round until [issue #916](https://github.com/melian-agent/melian/issues/916) lands. So no status may wait on this rule before then: [issue #915](https://github.com/melian-agent/melian/issues/915) and [issue #806](https://github.com/melian-agent/melian/issues/806) are blocked by it.
+- **Some old reports cannot be answered.** A lens record before version 4 does not say which files its report rests on, and a record with no revision names no head, so no version 2 dismissal matches either. Such a pull request is read whole at every round.
 - **Text nobody reports is not caught.** The rule starts with a report.
 
 No stored shape changes. `CoverageAnswer` gains `planted`, the unanswered reports, which the text and `--json` show and no plan names.
