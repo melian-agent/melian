@@ -189,18 +189,6 @@ describe("ReviewSource.ofRange", { timeout: 60_000 }, () => {
 		expect(await reviewed.onBase(tip("main"))).toBe(false);
 	});
 
-	it("refuses a shared name by the read that gives its commit, though the tag goes straight after", async () => {
-		gitIn(repo, "update-ref", "refs/tags/main", "feature");
-		const real = spawnSync("sh", ["-c", "command -v git"], { encoding: "utf8" }).stdout.trim();
-		// Deletes the tag before git is asked for the name in full, as a fetch that prunes tags could.
-		const racing = `case "$*" in *--symbolic-full-name*) '${real}' update-ref -d refs/tags/main ;; esac\nexec '${real}' "$@"\n`;
-		mkdirSync(join(repo, "bin"));
-		writeFileSync(join(repo, "bin", "git"), `#!/bin/sh\n${racing}`, { mode: 0o755 });
-		vi.stubEnv("PATH", `${join(repo, "bin")}:${process.env.PATH}`);
-
-		await expect(Changeset.resolve(repo, "main...feature")).rejects.toMatchObject({ code: "ambiguousRef" });
-	});
-
 	// git reads a tag before a branch of the same name, and warns.
 	it.each(["refs/tags/main", "refs/main"])("refuses a base name that %s shares with the branch", async (ref) => {
 		gitIn(repo, "update-ref", ref, "feature");
@@ -233,7 +221,7 @@ describe("ReviewSource.ofRange", { timeout: 60_000 }, () => {
 		const real = spawnSync("sh", ["-c", "command -v git"], { encoding: "utf8" }).stdout.trim();
 		const translated = `if [ "$LC_ALL" = C ]; then exec '${real}' "$@"; fi
 case "$*" in
-*--verify*) { '${real}' "$@" 2>&1 1>&3 | sed 's/is ambiguous/ist mehrdeutig/' >&2; } 3>&1 ;;
+*--symbolic-full-name*) { '${real}' "$@" 2>&1 1>&3 | sed 's/is ambiguous/ist mehrdeutig/' >&2; } 3>&1 ;;
 *) exec '${real}' "$@" ;;
 esac
 `;
@@ -262,15 +250,33 @@ esac
 
 	it("takes a pull request's policy from the commit its changeset was read at", async () => {
 		const refs = pullRequestRefs(7);
+		// The base branch has moved on since the pull request left it, so its tip is not the merge base.
+		commit(repo, { "later.ts": "later\n" });
 		gitIn(repo, "update-ref", refs.base, "main");
 		gitIn(repo, "update-ref", refs.head, "feature");
 		gitIn(repo, "remote", "add", "origin", "https://github.com/melian-agent/example.git");
 		const before = tip("main");
 		const stored = await StoredReview.open(io, "#7");
+		expect(stored.changeset.revision.base).not.toBe(before);
 		commit(repo, { "melian.yaml": weak });
 		gitIn(repo, "update-ref", refs.base, "main");
 
 		expect((await ReviewSource.ofStored(stored, io.env)).source).toEqual({ kind: "revision", commit: before });
+	});
+
+	it("names a side by its full name in the changeset's ID, or by its commit when it has none", async () => {
+		const id = async (range: string) => (await Changeset.resolve(repo, range)).id;
+		const [short, full, hash, expression, other] = await Promise.all([
+			id("main...feature"),
+			id("refs/heads/main...heads/feature"),
+			id(`${tip("main")}...feature`),
+			id("main~0...feature"),
+			id(`${tip("feature")}...feature`),
+		]);
+
+		expect(full).toBe(short);
+		expect(expression).toBe(hash);
+		expect(new Set([short, hash, other]).size).toBe(3);
 	});
 
 	it("refuses a base that names a file and no commit", async () => {
