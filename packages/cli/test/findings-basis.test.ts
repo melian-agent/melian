@@ -207,10 +207,7 @@ async function skipping(basis: AccountPayloadV4["basis"], resolves: readonly Sto
 }
 
 // The maintainer's dismissal of `found`, made with the store's records as they stand.
-async function dismissal(
-	found: StoredFinding,
-	fields: { at?: string; kind?: false; by?: string } = {},
-): Promise<SharedRecord> {
+async function dismissal(found: StoredFinding, fields: { at?: string; by?: string } = {}): Promise<SharedRecord> {
 	const pairs = await TreePairs.ofChange(changeset);
 	const { trigger } = found.properties;
 	return records().made(
@@ -223,13 +220,25 @@ async function dismissal(
 			sighting: { revision: Revision.key(changeset.revision), finding: found },
 			rounds: [],
 			trigger: { hash: trigger?.hash ?? snippetHash(trigger?.snippet ?? ""), proof: [] },
-			...(fields.kind === false
-				? {}
-				: { kind: "false-positive" as const, cited: [pairs.entries(found.properties.path)], mitigating: [] }),
+			kind: "false-positive",
+			cited: Finding.from(found)
+				.cited()
+				.map((path) => pairs.entries(path)),
+			mitigating: [],
 		},
 		await held(),
 	);
 }
+
+// `found` as another run reported it, with evidence in `file` too, so a dismissal of it has a slot of its own.
+const citing = (found: StoredFinding, file: string): StoredFinding =>
+	Finding.from({
+		...found,
+		properties: {
+			...found.properties,
+			evidence: [{ file, startLine: 1, role: "context", revision: "head", snippet: `${file[0]}2` }],
+		},
+	}).toJSON();
 
 type Decided = {
 	round: string;
@@ -328,8 +337,8 @@ describe("melian findings --records git:<remote>, for a round with a basis", { t
 		]);
 	});
 
-	// Pull request #858 lets no shared dismissal carry past a later round whose account names a basis; read at its basis,
-	// the round counts the carried sighting, so the dismissal made before it closes that sighting.
+	// The round's own records hold no sighting of the finding, so only the read at its basis shows what the dismissal must
+	// hold past.
 	it("clears a carried finding by a dismissal made before the round, at its basis", async () => {
 		const found = await sighting("b.ts");
 		await share(await earlier(["a.ts", "b.ts"], found));
@@ -418,10 +427,9 @@ describe("melian findings --records git:<remote>, for a round with a basis", { t
 		await share(await earlier(["a.ts", "b.ts"], [first, second]));
 		const early = "2026-12-20T00:00:00.000Z";
 		const late = "2026-12-21T00:00:00.000Z";
-		// The first finding carries its later dismissal; its earlier one, which has no kind and so supersedes nothing, was
-		// made when the second's was.
+		// The first finding carries its later dismissal. Its earlier one, in a slot of its own, was made when the second's was.
 		const kept = [await dismissal(first, { at: late }), await dismissal(second, { at: early })];
-		const passed = await dismissal(first, { at: early, kind: false });
+		const passed = await dismissal(citing(first, "b.ts"), { at: early });
 		const basis = await share([...kept, passed]);
 		const round = await skipping({ policy: changeset.revision.base, store: { git: basis } }, [first, second]);
 		const tip = await share(round);
@@ -520,8 +528,8 @@ describe("melian findings --records git:<remote>, for a round with a basis", { t
 	it("names the dismissal its finding carries, not another made at the same time by someone else", async () => {
 		const found = await sighting("b.ts");
 		await share(await earlier(["a.ts", "b.ts"], found));
-		// Both hold, and the finding carries the one listed last; the other, which has no kind, supersedes nothing.
-		const made = [await dismissal(found), await dismissal(found, { kind: false, by: "reviewer" })];
+		// Both hold, each in a slot of its own, and the finding carries the one listed last.
+		const made = [await dismissal(found), await dismissal(citing(found, "a.ts"), { by: "reviewer" })];
 		const basis = await share(made);
 		const round = await skipping({ policy: changeset.revision.base, store: { git: basis } }, [found]);
 		await share(round);

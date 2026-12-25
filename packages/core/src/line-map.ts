@@ -1,5 +1,6 @@
 import { diffFlags } from "./changeset.ts";
 import { parseNumstatBinary, parsePatchHunks } from "./diff.ts";
+import { ChangesetError } from "./errors.ts";
 import { git } from "./git.ts";
 
 /** A run of lines in one file, both ends inclusive and 1-based. */
@@ -40,7 +41,7 @@ function touches(side: Side, span: LineSpan): boolean {
 /**
  * How one file's lines moved between two commits, as git's zero-context diff says, with core's pinned diff flags and
  * renames off. Three cases leave the map unmapped: a file git cannot diff as text, such as a `-diff` or binary file; a
- * path that is not a regular file at both commits; and any git failure, such as a missing object after a force push.
+ * path that is not a regular file at both commits; and any failure git reports, such as a missing object after a force push.
  * An unmapped map says no span is untouched and maps nothing, never that nothing changed.
  */
 export class LineMap {
@@ -50,9 +51,15 @@ export class LineMap {
 		this.#hunks = hunks;
 	}
 
-	/** Reads the diff of `path` between `from` and `to` in `repoRoot`. Never throws: a failure gives an unmapped map. */
+	/**
+	 * Reads the diff of `path` between `from` and `to` in `repoRoot`. A failure git reports gives an unmapped map; throws
+	 * `ChangesetError` `gitUnavailable` when git cannot be started, which says nothing about the file.
+	 */
 	static async between(repoRoot: string, sides: LineMapSides): Promise<LineMap> {
-		const hunks = await LineMap.#read(repoRoot, sides).catch(() => undefined);
+		const hunks = await LineMap.#read(repoRoot, sides).catch((error: unknown) => {
+			if (error instanceof ChangesetError && error.code === "gitUnavailable") throw error;
+			return undefined;
+		});
 		return new LineMap(hunks);
 	}
 
@@ -126,6 +133,12 @@ export class LineMap {
 				!touches({ start: hunk.oldStart, count: hunk.oldLines }, old) &&
 				!touches({ start: hunk.newStart, count: hunk.newLines }, current),
 		);
+	}
+
+	/** Whether no hunk's newer side touches `current`, a span at the newer commit. Unmapped, it is never true. */
+	untouchedAt(current: LineSpan): boolean {
+		if (this.#hunks === undefined) return false;
+		return this.#hunks.every((hunk) => !touches({ start: hunk.newStart, count: hunk.newLines }, current));
 	}
 
 	/** Where `old`, a span at the older commit, sits at the newer one, or `undefined` when a hunk touches it or the map is unmapped. */

@@ -49,23 +49,31 @@ export interface ReadRow {
 	readonly coveredBy: readonly string[];
 }
 
+/** One sighting, named as a claim's `from` names it: a lens record can hold several sightings of one finding. */
+export interface SightingName {
+	readonly record: string;
+	/** The hash of the finding as the record holds it. */
+	readonly finding: string;
+}
+
 /** A finding a counted record sighted: whether it stands now, and which judgements apply to it, by record ID. */
 export interface ReadFinding {
 	readonly id: string;
 	readonly standing: boolean;
-	readonly sightings: readonly string[];
+	/** Its standing sightings, sorted by record and then hash. */
+	readonly sightings: readonly SightingName[];
 	readonly verified: readonly string[];
 	readonly refuted: readonly string[];
 	readonly dismissed: readonly string[];
 	readonly candidate: boolean;
 	/**
-	 * The lens records of the finding's open sightings that nothing closes. While any is open the finding is not decided,
-	 * and `verified`, `refuted` and `dismissed` are empty.
+	 * The finding's sightings that nothing closes, sorted by record and then hash. While any is open the finding is not
+	 * decided, and `verified`, `refuted` and `dismissed` are empty.
 	 */
-	readonly open: readonly string[];
+	readonly open: readonly SightingName[];
 }
 
-/** A finding the verifier would be asked about: each standing sighting, its finding as its lens record holds it. */
+/** A finding the verifier would be asked about: each open standing sighting it can judge, as its lens record holds it. */
 export interface ReadCandidate {
 	readonly id: string;
 	readonly sightings: readonly {
@@ -176,12 +184,13 @@ export class CoverageAnswer {
 			visible(`${row.key}  ${row.lens} ${row.version}  ${row.owed ? `owed: ${row.reasons.join(", ")}` : "covered"}`),
 		);
 		for (const finding of this.findings) {
+			const open = sorted(finding.open.map(({ record }) => record)).join(", ");
 			const state = !finding.standing
 				? finding.open.length > 0
-					? `no sighting stands; not reviewed while ${finding.open.join(", ")} stays open`
+					? `no sighting stands; not reviewed while ${open} stays open`
 					: "no sighting stands"
 				: !finding.candidate && finding.open.length > 0
-					? `not reviewed while ${finding.open.join(", ")} stays open`
+					? `not reviewed while ${open} stays open`
 					: finding.dismissed.length > 0
 						? `dismissed by ${finding.dismissed.join(", ")}`
 						: finding.verified.length > 0
@@ -202,7 +211,7 @@ export class CoverageAnswer {
 }
 
 type Shown = NonNullable<LensPayload["delivery"]>["shown"][number];
-type Lenses = Pick<FilePolicies, "lenses" | "digest" | "verifierAccepts">;
+type Lenses = Pick<FilePolicies, "lenses" | "digest" | "unchanged" | "verifierAccepts">;
 type CountedClaim = VerificationPayload["claims"][number] &
 	Partial<Pick<VerificationPayloadV6["claims"][number], "from" | "probed" | "checks">>;
 type Variant = { readonly name: string; readonly version: string; readonly digest: string | undefined };
@@ -213,6 +222,11 @@ const same = (left: FileEntries, right: FileEntries | undefined) =>
 		canonicalJson({ path: right.path, base: right.base, head: right.head });
 const rank = (level: string) => scrutinyLevels.indexOf(level as (typeof scrutinyLevels)[number]);
 const sorted = (values: Iterable<string>) => [...new Set(values)].sort();
+const namesOf = (sightings: readonly Sighting[]): SightingName[] =>
+	sorted(sightings.map(({ record, hash }) => `${record.id} ${hash}`)).map((name) => {
+		const [record, finding] = name.split(" ") as [string, string];
+		return { record, finding };
+	});
 // Claims state the entries they cite from version 4 on. The CLI reads its record set under reviewPayloads, which
 // refuses a version past the newest, so each later version, version 5 with its members included, reads here as 4 did.
 const citingClaims = (payload: { v?: unknown }): VerificationPayload["claims"] =>
@@ -347,6 +361,12 @@ export class PresentChange {
 		return key === path || moved === undefined || key === moved.get(path);
 	}
 
+	/** Where git says `path`, as the head `from` held it, is now, or `undefined` where git could not say. */
+	now(from: string, path: string): string | undefined {
+		const moved = this.#moved.get(from);
+		return moved === undefined ? undefined : (moved.get(path) ?? path);
+	}
+
 	/** The entries of `path` now, as a record that cites it states them. */
 	cited(path: string): FileEntries | undefined {
 		return this.#cited.get(path) === undefined ? undefined : this.#cited.entries(path);
@@ -420,6 +440,16 @@ class Sighting {
 	/** Rule 4: each file it cites is at its entries now; the record's validation holds that it cites every file its finding does (1d). */
 	stands(present: PresentChange): boolean {
 		return this.cited.every((entry) => same(entry, present.cited(entry.path)));
+	}
+
+	// The paths whose policy says whether its lens still applies: a standing sighting's file is where it cites it, and a
+	// fallen one's is followed through renames. Where git cannot say, it is every changed file and none outside the change.
+	paths(present: PresentChange): string[] {
+		const { path } = this.citation;
+		if (this.stands(present)) return [path];
+		const now = present.now(this.record.head, path);
+		const keys = present.keys.filter((key) => present.reaches(this.record.head, path, key));
+		return now === undefined ? keys : [...keys, now];
 	}
 
 	// Whether the sighting has fallen and its file, followed through renames from the run's head, is `key` now.
@@ -497,12 +527,16 @@ class Judgements {
 		this.#verifier = verifier;
 	}
 
-	// One standing sighting of the finding cites exactly the entries `cited` holds, no fewer and no more.
+	// The finding stands, and every standing sighting of it cites exactly the entries `cited` holds, no fewer and no
+	// more, so a sighting that cites another file is not covered by a dismissal of one that did not.
 	#rests(standing: readonly Sighting[], cited: readonly FileEntries[]): boolean {
-		return standing.some(
-			(sighting) =>
-				cited.every((entry) => sighting.cited.some((each) => same(each, entry))) &&
-				sighting.cited.every((each) => cited.some((entry) => same(each, entry))),
+		return (
+			standing.length > 0 &&
+			standing.every(
+				(sighting) =>
+					cited.every((entry) => sighting.cited.some((each) => same(each, entry))) &&
+					sighting.cited.every((each) => cited.some((entry) => same(each, entry))),
+			)
 		);
 	}
 
@@ -519,18 +553,18 @@ class Judgements {
 		const verified: string[] = [];
 		const refuted: string[] = [];
 		const dismissed: string[] = [];
-		const open = fallen.map(({ record }) => record.id);
+		const open = [...fallen];
 		let byDismissal = 0;
 		for (const sighting of standing) {
 			const closing = left(sighting) ? [] : this.closing(id, sighting);
 			const dismissing = this.dismissed(id, [sighting]);
-			if (closing.length === 0 && dismissing.length === 0) open.push(sighting.record.id);
+			if (closing.length === 0 && dismissing.length === 0) open.push(sighting);
 			if (dismissing.length > 0) byDismissal++;
 			dismissed.push(...dismissing);
 			for (const { id: record, claim } of closing)
 				(claim.verification.verdict === "refuted" ? refuted : verified).push(record);
 		}
-		if (open.length > 0) return { verified: [], refuted: [], dismissed: [], open: sorted(open) };
+		if (open.length > 0) return { verified: [], refuted: [], dismissed: [], open: namesOf(open) };
 		return {
 			verified: sorted(verified),
 			refuted: verified.length > 0 ? [] : sorted(refuted),
@@ -650,6 +684,14 @@ export class CoverageReader {
 		return new CoverageReader(CountedRecords.of(records, changeset));
 	}
 
+	/** The files outside the change that sightings sit in now, whose lenses {@link CoverageReader.read} asks the policy for. */
+	unchangedFiles(present: PresentChange): string[] {
+		const changed = new Set(present.keys);
+		return sorted(new Set(this.#counted.sightings.flatMap((sighting) => sighting.paths(present)))).filter(
+			(path) => !changed.has(path),
+		);
+	}
+
 	/**
 	 * The answer against `present`, the change as its clone holds it now, and `lenses`, the review's own lens selection
 	 * with the policy digest of each file and lens. No answer depends on the order the records arrived in.
@@ -658,20 +700,13 @@ export class CoverageReader {
 		const counted = this.#counted;
 		const judgements = new Judgements(counted, present, (model) => lenses.verifierAccepts(model));
 		const voids = InjectionVoids.of(counted, judgements);
-		// A lens has left the policy for a sighting when no present variant of its name applies to the file it cites now. A
-		// standing sighting cites its file where it is, so only a fallen one is followed through renames, where git can say.
-		const left = (sighting: Sighting) => {
-			const standing = sighting.stands(present);
-			const keys = present.keys.filter((key) =>
-				standing
-					? key === sighting.citation.path
-					: present.reaches(sighting.record.head, sighting.citation.path, key),
-			);
-			return (
-				keys.length > 0 &&
-				keys.every((key) => !lenses.lenses(key).some(({ name }) => name === sighting.record.payload.name))
-			);
-		};
+		// A lens has left the policy for a sighting when no present variant of its name applies to the file it cites now.
+		const changed = new Set(present.keys);
+		const left = (sighting: Sighting) =>
+			sighting.paths(present).every((path) => {
+				const names = changed.has(path) ? lenses.lenses(path).map(({ name }) => name) : lenses.unchanged(path);
+				return !names.includes(sighting.record.payload.name);
+			});
 		// A fallen sighting's debt ends once a sighting of its finding by the variant stands again at its severity or higher,
 		// unless a claim that applies to the re-sighting refutes it, by the maintainer's answer "855 refuted resight keeps debt".
 		const resighted = (variant: { name: string; version: string }, fallen: Sighting) =>
@@ -697,7 +732,11 @@ export class CoverageReader {
 			// A verifier may judge an open sighting, but no reader can show it a probing sighting's probes, which only its own
 			// round holds, nor a lens's evidence once the lens has left the policy; either keeps the finding undecided.
 			const asked = standing.filter(
-				(sighting) => judged.open.includes(sighting.record.id) && !sighting.probing() && !left(sighting),
+				(sighting) =>
+					!sighting.probing() &&
+					!left(sighting) &&
+					judgements.closing(id, sighting).length === 0 &&
+					judgements.dismissed(id, [sighting]).length === 0,
 			);
 			const candidate = asked.length > 0;
 			if (candidate)
@@ -708,7 +747,7 @@ export class CoverageReader {
 			return {
 				id,
 				standing: standing.length > 0,
-				sightings: sorted(standing.map(({ record }) => record.id)),
+				sightings: namesOf(standing),
 				...judged,
 				candidate,
 			};

@@ -1776,7 +1776,7 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 					tx,
 					owner,
 					id,
-					{ by: "reviewer", reason: "the caller bounds the path", at: "now" },
+					{ by: "reviewer", reason: "the caller bounds the path", at: "now", kind: "false-positive" as const },
 					at,
 				);
 				await upsertFinding(
@@ -3012,7 +3012,12 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 			harness: reviewer,
 			revision: first.changeset.revision,
 			id: root!.id,
-			dismissal: { by: "Tal <tal@melian.invalid>", reason: "Only tests call load.", at: "2026-10-04T01:00:00Z" },
+			dismissal: {
+				by: "Tal <tal@melian.invalid>",
+				reason: "Only tests call load.",
+				at: "2026-10-04T01:00:00Z",
+				kind: "false-positive" as const,
+			},
 			repoRoot: repo,
 		});
 		writeFiles(repo, { "src/other.ts": "export const other = 1;\n" });
@@ -6942,6 +6947,56 @@ describe("a review that requires probes", { timeout: 60_000 }, () => {
 			status: "failed",
 			reason: `probes are required, and 1 probe the deep prober asked for could not run; ${passed.reason}`,
 		});
+		expect(gaps).toEqual([{ check: "lens.trust-boundary", level: "deep", cause: "probe-refused" }]);
+	});
+
+	// Issue #893: a file named as Melian names the probe's script is an argument error, which the prober corrects.
+	const colliding = call("run_probe", { attack: 1, script: passing, files: [{ path: "probe.mjs", text: passing }] });
+
+	it("passes a level whose prober corrected a call the tool refused for its files, then ran the probe", async () => {
+		const gaps: unknown[] = [];
+		const { run } = await review(
+			{
+				planner: plan,
+				prober: [colliding, call("run_probe", { attack: 1, script: passing }), fauxAssistantMessage("Done.")],
+			},
+			{ lens: probingWith({ timeout: 2_000 }), requireProbes: true, probeGap: (gap) => gaps.push(gap) },
+		);
+		expect((await settled(run)).status).toBe("ran");
+		expect(gaps).toEqual([]);
+	});
+
+	it("still fails a level whose corrected probe the sandbox would not start, counting that probe alone", async () => {
+		const gaps: unknown[] = [];
+		const base = unconfinedSandbox();
+		const { run } = await review(
+			{
+				planner: plan,
+				prober: [
+					colliding,
+					call("run_probe", { attack: 1, script: passing }),
+					fauxAssistantMessage("Done."),
+					call("skip_attack", { attack: 1, reason: "the sandbox refused its probe" }),
+					fauxAssistantMessage("Skipped it."),
+				],
+			},
+			{
+				sandbox: {
+					...base,
+					wrap: async (command, policy) => {
+						if (inHeadTree(command)) throw new Error("no seatbelt now");
+						return base.wrap(command, policy);
+					},
+				},
+				requireProbes: true,
+				probeGap: (gap) => gaps.push(gap),
+			},
+		);
+		const failed = await settled(run);
+		expect([failed.status, failed.reason?.split("; ")[0]]).toEqual([
+			"failed",
+			"probes are required, and 1 probe the deep prober asked for could not run",
+		]);
 		expect(gaps).toEqual([{ check: "lens.trust-boundary", level: "deep", cause: "probe-refused" }]);
 	});
 

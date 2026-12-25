@@ -489,7 +489,12 @@ describe("reviewChangeset", () => {
 				harness,
 				revision: (await Changeset.resolve(repo, "main...feature")).revision,
 				id: finding!.properties.id,
-				dismissal: { by: "Tal <tal@melian.invalid>", reason: "Checked by hand.", at: "2026-10-04T01:00:00Z" },
+				dismissal: {
+					by: "Tal <tal@melian.invalid>",
+					reason: "Checked by hand.",
+					at: "2026-10-04T01:00:00Z",
+					kind: "false-positive" as const,
+				},
 				repoRoot: repo,
 			});
 
@@ -3254,8 +3259,22 @@ describe("adjudication", () => {
 		expect(first.verdict).toMatchObject({ status: "findings", blocking: true });
 		const root = await harness.root(context);
 		const at = "2026-10-03T00:00:00Z";
-		const dismissal = { by: "tal", reason: "the manager is always set here", at };
-		await root.commit((tx) => dismissFinding(tx, root.id, first.findings[0]!.properties.id, dismissal), context);
+		const dismissal = { by: "tal", reason: "the manager is always set here", at, kind: "false-positive" as const };
+		const [found] = first.findings;
+		await root.commit(
+			(tx) =>
+				dismissFinding(
+					tx,
+					root.id,
+					found!.properties.id,
+					dismissal,
+					revision(),
+					found!.properties.severity,
+					undefined,
+					(path) => ({ path, base: null, head: null }),
+				),
+			context,
+		);
 
 		const { verdict } = await reviewed();
 
@@ -4150,7 +4169,12 @@ describe("on a repeat review after a task ended without deciding", () => {
 });
 
 describe("code over 2 KiB, which a finding stores cut", () => {
-	const dismissal = { by: "tal", reason: "the table is generated", at: "2026-10-04T00:00:00Z" };
+	const dismissal = {
+		by: "tal",
+		reason: "the table is generated",
+		at: "2026-10-04T00:00:00Z",
+		kind: "false-positive" as const,
+	};
 	const rows = Array.from({ length: 70 }, (_, index) => `export const row${index} = "${"x".repeat(40)}";`);
 	// The same rows as a formatter might reindent them: only whitespace differs.
 	const reindented = rows.map((row) => `\t${row.replace(" = ", "   =   ")}`);
@@ -4201,24 +4225,50 @@ describe("code over 2 KiB, which a finding stores cut", () => {
 	async function dismissAll(findings: readonly Finding[]): Promise<void> {
 		const root = await harness.root(context);
 		for (const finding of findings) {
-			await root.commit((tx) => dismissFinding(tx, root.id, finding.properties.id, dismissal), context);
+			await root.commit(
+				(tx) =>
+					dismissFinding(
+						tx,
+						root.id,
+						finding.properties.id,
+						dismissal,
+						reviewedRevision(),
+						finding.properties.severity,
+						undefined,
+						// No record store shares a dismissal here and none is mitigated elsewhere, so nothing reads the entries it records.
+						(path) => ({ path, base: null, head: null }),
+					),
+				context,
+			);
 		}
 	}
 
-	it("keeps a dismissal when a formatter reindents a trigger hunk over 2 KiB", async () => {
+	// A reindent of the trigger hunk away from the cited line keeps the trigger's hash, so the dismissal holds; one that
+	// reaches the lines the finding cites ends it.
+	it("keeps a dismissal over a trigger hunk over 2 KiB until a formatter reindents it", async () => {
 		commitOnFeature({ "src/table.ts": lines(...rows) }, "a generated table");
 		reportOn(10);
 		const { findings } = await reviewed({ lenses: everywhere() });
 		expect(Buffer.byteLength(findings[0]!.properties.trigger!.snippet!)).toBeLessThanOrEqual(maxSnippetBytes);
 		await dismissAll(findings);
 
+		commitOnFeature({ "src/report.ts": lines("export const unrelated = 1;") }, "touch another file");
+		reportOn(10);
+		expect(await statuses()).toEqual([[findings[0]!.properties.id, "dismissed"]]);
+
+		// Lines 9 to 11, the cited line and the two beside it, keep their text; every other row of the hunk is reindented.
+		const around = rows.map((row, index) => (index >= 8 && index <= 10 ? row : reindented[index]!));
+		commitOnFeature({ "src/table.ts": lines(...around) }, "reindent the table around the cited line");
+		reportOn(10);
+		expect(await statuses()).toEqual([[findings[0]!.properties.id, "dismissed"]]);
+
 		commitOnFeature({ "src/table.ts": lines(...reindented) }, "reindent the table");
 		reportOn(10);
 
-		expect(await statuses()).toEqual([[findings[0]!.properties.id, "dismissed"]]);
+		expect(await statuses()).toEqual([[findings[0]!.properties.id, "new"]]);
 	});
 
-	it("keeps a finding's ID and its dismissal when a formatter reindents flagged code over 2 KiB", async () => {
+	it("keeps a finding's ID when a formatter reindents flagged code over 2 KiB, and reopens its dismissal", async () => {
 		commitOnFeature({ "src/table.ts": lines(table) }, "a generated table");
 		reportOn(1);
 		const { findings } = await reviewed({ lenses: everywhere() });
@@ -4230,7 +4280,7 @@ describe("code over 2 KiB, which a finding stores cut", () => {
 		commitOnFeature({ "src/table.ts": lines(tableReindented) }, "reindent the table");
 		reportOn(1);
 
-		expect(await statuses()).toEqual([[findings[0]!.properties.id, "dismissed"]]);
+		expect(await statuses()).toEqual([[findings[0]!.properties.id, "new"]]);
 	});
 
 	// The findings document as version 4 stored it, before any snippet was cut, written raw.
@@ -4314,7 +4364,8 @@ describe("code over 2 KiB, which a finding stores cut", () => {
 		});
 	}
 
-	it("keeps a dismissal stored with a whole trigger over 2 KiB when the same hunk is sighted again", async () => {
+	// A dismissal stored before kinds names none, so it holds nowhere.
+	it("reopens a dismissal stored with a whole trigger over 2 KiB, and no kind, when the same hunk is sighted again", async () => {
 		commitOnFeature({ "src/table.ts": lines(...rows) }, "a generated table");
 		const stored = wholeFinding("src/table.ts", 10, rows[9]!, rows.join("\n"));
 		await storeBeforeTheCut(stored);
@@ -4322,10 +4373,10 @@ describe("code over 2 KiB, which a finding stores cut", () => {
 		commitOnFeature({ "src/report.ts": lines("export const unrelated = 1;") }, "touch another file");
 		reportOn(10);
 
-		expect(await statuses()).toEqual([[stored.properties.id, "dismissed"]]);
+		expect(await statuses()).toEqual([[stored.properties.id, "new"]]);
 	});
 
-	it("keeps the ID and the dismissal of flagged code over 2 KiB stored whole", async () => {
+	it("keeps the ID of flagged code over 2 KiB stored whole, and reopens its dismissal, which names no kind", async () => {
 		commitOnFeature({ "src/table.ts": lines(table) }, "a generated table");
 		const stored = wholeFinding("src/table.ts", 1, table, table);
 		await storeBeforeTheCut(stored);
@@ -4333,7 +4384,7 @@ describe("code over 2 KiB, which a finding stores cut", () => {
 		commitOnFeature({ "src/report.ts": lines("export const unrelated = 1;") }, "touch another file");
 		reportOn(1);
 
-		expect(await statuses()).toEqual([[stored.properties.id, "dismissed"]]);
+		expect(await statuses()).toEqual([[stored.properties.id, "new"]]);
 	});
 });
 

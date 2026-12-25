@@ -43,6 +43,7 @@ import {
 	DismissError,
 	DismissHarness,
 	FilePolicies,
+	lensNamesByPath,
 	NpmSource,
 	openPublishHarness,
 	openReviewHarness,
@@ -767,8 +768,12 @@ export class ReviewSource {
 		return TierAccount.of(config, tier, selection.tierLenses());
 	}
 
-	// The policy of each changed file and lens a coverage answer reads under the source, with the source's tier.
-	async filePolicies(floor: "careful" | "quick"): Promise<{ readonly policies: FilePolicies; readonly tier: string }> {
+	// The policy of each changed file and lens a coverage answer reads under the source, with the source's tier, and the
+	// lenses that cover each of `unchanged`, the files outside the change its findings sit in.
+	async filePolicies(
+		floor: "careful" | "quick",
+		unchanged: readonly string[],
+	): Promise<{ readonly policies: FilePolicies; readonly tier: string }> {
 		const { changeset, source } = this;
 		// Coverage holds only under committed policy, so a working tree's has none to give.
 		if (source.kind !== "revision") throw new CliError("coverage reads only a committed policy");
@@ -790,21 +795,36 @@ export class ReviewSource {
 			config,
 			standards: await Standards.load(changeset.repoRoot, source, paths),
 			floor,
+			unchanged: await lensNamesByPath({
+				repoRoot: changeset.repoRoot,
+				policy: source,
+				config,
+				tier,
+				paths: unchanged,
+			}),
 		});
 		return { policies, tier };
 	}
 
 	// The lenses of `lenses` that owe nothing by the coverage answer `records` alone give under the source.
 	async covered(records: readonly RecordEnvelope[], lenses: readonly string[]): Promise<string[]> {
-		return (await this.answer(records)).covered(lenses);
+		const set = RecordSet.of(records, { counts: everyRecordCounts, payloads: reviewPayloads });
+		const present = await PresentChange.read(this.changeset, set);
+		// Only the rows decide this, and no row reads the policy of a file outside the change.
+		const { policies } = await this.filePolicies(triageFloor({ policy: this.source }), []);
+		return CoverageReader.of(set, this.changeset.id).read(present, policies).covered(lenses);
 	}
 
 	// The coverage answer `records` alone give under the source.
 	async answer(records: readonly RecordEnvelope[]): Promise<CoverageAnswer> {
-		const { policies } = await this.filePolicies(triageFloor({ policy: this.source }));
 		const set = RecordSet.of(records, { counts: everyRecordCounts, payloads: reviewPayloads });
 		const present = await PresentChange.read(this.changeset, set);
-		return CoverageReader.of(set, this.changeset.id).read(present, policies);
+		const reader = CoverageReader.of(set, this.changeset.id);
+		const { policies } = await this.filePolicies(
+			triageFloor({ policy: this.source }),
+			reader.unchangedFiles(present),
+		);
+		return reader.read(present, policies);
 	}
 }
 
@@ -1025,22 +1045,19 @@ async function decideRounds(
 	const decided: { round: string; read: RecordedRead }[] = [];
 	for (const { id } of rounds) {
 		const round = RecordedRound.of(stored, id, () => true);
-		const contents = round.contents(changeset.revision);
-		for (const ended of "refused" in contents ? [] : contents.ended)
+		const read = await round.read({
+			revision: changeset.revision,
+			config,
+			repoRoot,
+			policy: source,
+			tier,
+			...(state === undefined ? {} : { state }),
+		});
+		for (const ended of read.ended)
 			io.stderr(
 				`melian: finding ${ended.finding} is live again in round ${id}: it was dismissed at revision ${ended.madeAt}, and round ${ended.round} reviewed ${ended.at}, as after a push. A shared dismissal holds only at the revision it was made at. To share it at this one, dismiss it again: melian dismiss ${shellQuote(argument)} ${ended.finding} --kind "<kind>" --reason "<text>" --records ${shellQuote(store)}\n`,
 			);
-		decided.push({
-			round: id,
-			read: await round.read({
-				revision: changeset.revision,
-				config,
-				repoRoot,
-				policy: source,
-				tier,
-				...(state === undefined ? {} : { state }),
-			}),
-		});
+		decided.push({ round: id, read });
 	}
 	io.stdout(
 		options.json
