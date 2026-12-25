@@ -14,7 +14,7 @@ import {
 } from "@melian-agent/pipeline";
 import { createFakeModels } from "@melian-agent/pipeline/testing";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { type AdjudicationTaskInput, readVerdict, replacedReason } from "../src/adjudication.ts";
+import { AdjudicationTask, type AdjudicationTaskInput, readVerdict, replacedReason } from "../src/adjudication.ts";
 import { FindingsDocument, replaceCheckFindings } from "../src/findings.ts";
 import { ReviewIndex } from "../src/review-index.ts";
 import { commit, createRepository, lines, removeRepository } from "./fixtures/repo.ts";
@@ -250,6 +250,23 @@ describe("dismissing a finding of a review that ran a covered check", { timeout:
 		expect(again.findings.block.map((finding) => finding.properties.id)).not.toContain(id);
 		expect(again.findings.block).toHaveLength(1);
 		expect(again.defect(id)?.speaker.properties.status).toBe("dismissed");
+	});
+
+	it("gives way to a newer review that has taken the revision and not yet begun deciding", async () => {
+		const { check, review, root, revision } = await setup(policy);
+		await review(await check());
+		await forget(root, revision);
+		const task = await root.commit(async (tx) => {
+			const index = await tx.doc(ReviewIndex, root.id);
+			const input = JSON.parse(index.reviews[revision]!.adjudication!.input) as AdjudicationTaskInput;
+			const { adjudication: _, ...started } = index.reviews[revision]!;
+			index.reviews = { ...index.reviews, [revision]: started };
+			return tx.createTask(AdjudicationTask, input, { ownership: { kind: "conversation" } });
+		}, context);
+
+		const { outcome } = (await harness.waitForTask(task, context)).state;
+
+		expect(outcome).toEqual({ status: "completed", result: "superseded" });
 	});
 
 	it("decides again when an earlier build's review ran no covered check", async () => {
