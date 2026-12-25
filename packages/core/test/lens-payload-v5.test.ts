@@ -43,9 +43,14 @@ function v5(fields: Record<string, RecordJson> = {}): RecordJson {
 				{ ...entry, id: "lens.security/unsafe/abc", list: 1, claims: "version", cut: false },
 				{ ...other, id: "lens.security/unsafe/def", list: 2, claims: "digest", cut: true },
 			],
+			given: [
+				{ path: "src/other.ts", oid: "e".repeat(40) },
+				{ path: "src/run.ts", oid: "d".repeat(40) },
+			],
 		},
 		checked: [{ entry, finding: finding("lens.security", source, "Fixed now"), cited, probe: null }],
 		held: [other],
+		corrected: [],
 		check: null,
 		...fields,
 	} as RecordJson;
@@ -66,6 +71,10 @@ describe("lens record payload version 5", () => {
 		expect(check(noChecked)).toBeDefined();
 		expect(check(noHeld)).toBeDefined();
 		expect(check(v5({ delivery: noHanded }))).toBeDefined();
+		const { corrected: ____, ...noCorrected } = v5() as Record<string, RecordJson>;
+		const { given: _____, ...noGiven } = delivery(v5());
+		expect(check(noCorrected)).toBeDefined();
+		expect(check(v5({ delivery: noGiven }))).toBeDefined();
 	});
 
 	it("refuses a later version it does not know", () => {
@@ -269,13 +278,52 @@ describe("lens record payload version 5", () => {
 
 	it("reads a version 4 record's findings from its sightings, and a version 3 record's as they are", () => {
 		const sighted = finding("lens.security", source);
-		const { delivery: whole, checked: _, held: __, ...rest } = v5() as Record<string, RecordJson>;
-		const { handed: ___, ...four } = whole as Record<string, RecordJson>;
+		const { delivery: whole, checked: _, held: __, corrected: ____, ...rest } = v5() as Record<string, RecordJson>;
+		const { handed: ___, given: _____, ...four } = whole as Record<string, RecordJson>;
 		const v4 = { ...rest, v: 4, delivery: four } as Parameters<typeof lensFindings>[0];
 		expect(check(v4 as RecordJson)).toBeUndefined();
 		expect(lensFindings(v4)).toEqual([sighted]);
 		const v3 = { v: 3, sightings: [sighted] } as unknown as Parameters<typeof lensFindings>[0];
 		expect(lensFindings(v3)).toEqual([sighted]);
+	});
+
+	it("takes a run whose list of contents is known to be short, or empty", () => {
+		expect(check(v5({ delivery: { ...delivery(v5()), given: null } }))).toBeUndefined();
+		expect(check(v5({ delivery: { ...delivery(v5()), given: [] } }))).toBeUndefined();
+	});
+
+	it("refuses a list of contents out of order, or with one twice, and takes two contents of one path", () => {
+		const given = (...contents: [string, string][]) =>
+			check(
+				v5({
+					delivery: {
+						...delivery(v5()),
+						given: contents.map(([path, digit]) => ({ path, oid: digit.repeat(40) })),
+					},
+				}),
+			);
+		const refused = "lists the contents it was given at /delivery/given out of order, or one twice";
+		expect(given(["a.ts", "1"], ["a.ts", "2"], ["b.ts", "1"])).toBeUndefined();
+		expect(given(["b.ts", "1"], ["a.ts", "2"])).toBe(refused);
+		expect(given(["a.ts", "2"], ["a.ts", "1"])).toBe(refused);
+		expect(given(["a.ts", "1"], ["a.ts", "1"])).toBe(refused);
+	});
+
+	it("names each finding its run corrected down, once, and only one it reports", () => {
+		const second = finding("lens.security", source, "Another", "src/zeta.ts");
+		const ids = [finding("lens.security", source), second].map((each) => Finding.parse(each).id).sort();
+		const sightings = [
+			{ finding: finding("lens.security", source), cited },
+			{ finding: second, cited: [{ ...cited[0]!, path: "src/zeta.ts" }] },
+		].sort((a, b) => (Finding.parse(a.finding).id < Finding.parse(b.finding).id ? -1 : 1));
+		const corrected = (...named: string[]) =>
+			check(v5({ sightings, corrected: named.map((id) => ({ finding: id, from: "P1" })) }));
+		const refused = "lists the findings it corrected at /corrected out of order, or one twice";
+		expect(corrected(...ids)).toBeUndefined();
+		expect(corrected(ids[1]!, ids[0]!)).toBe(refused);
+		expect(corrected(ids[0]!, ids[0]!)).toBe(refused);
+		expect(corrected(ids[0]!, "f".repeat(16))).toBe("corrects at /corrected/1 a finding it does not report");
+		expect(check(v5({ corrected: [{ finding: ids[0]!, from: "P9" }] }))).toBeDefined();
 	});
 
 	it("refuses a handed entry whose list or claim is not one Melian writes", () => {

@@ -223,6 +223,7 @@ describe("the npm lockfile", () => {
 function source(ecosystem: string, pins: DependencyPin[] | "throws" | undefined): DependencySource {
 	return {
 		ecosystem,
+		lockfiles: [],
 		pins: async () => {
 			if (pins === "throws") throw new Error("broken");
 			return pins === undefined ? undefined : { pins };

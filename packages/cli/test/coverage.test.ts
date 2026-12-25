@@ -122,6 +122,7 @@ async function stage(store: string, floor: "quick" | "careful", key: string) {
 					policy: policies.digest(key, lens)!.value,
 				},
 			],
+			given: [],
 		},
 	);
 	const writer = await DirectoryRecordStore.open(store, reviewPayloads);

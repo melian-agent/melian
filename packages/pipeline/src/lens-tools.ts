@@ -40,6 +40,7 @@ import {
 	snippetHash,
 	snippetOccurrence,
 	type TreeConfiguration,
+	TreeEntries,
 	type Verification,
 	visibleText,
 } from "@melian-agent/core";
@@ -64,6 +65,7 @@ import {
 	upsertFinding,
 	upsertVerification,
 } from "./findings.ts";
+import { Given, type GivenPaths, type StoredGiven } from "./given.ts";
 import { GraphCache } from "./graph-cache.ts";
 import { GraphMemo } from "./graph-memo.ts";
 import {
@@ -269,14 +271,17 @@ type LensSpend = {
 // Version 2 lets a prober's `probing` name the pinned tools its probes run; a version-1 document names none.
 // `diffRead` records what `read_diff` delivered of each file, inside each call's commit, so a replay records it too;
 // absent until the lens reads a diff, and from a lens an older Melian created.
-export const LensDocument = defineDoc<{ lens?: LensPolicy; spend?: LensSpend; diffRead?: StoredDiffRead[] }>({
+// `given` lists every file whose text reached the lens, each tool call's inside that call's commit; its prompt's files
+// are on it from the commit that creates the conversation. Absent from a lens an older Melian created.
+type LensState = { lens?: LensPolicy; spend?: LensSpend; diffRead?: StoredDiffRead[]; given?: StoredGiven };
+export const LensDocument = defineDoc<LensState>({
 	kind: "melian.lens",
 	version: 2,
 	scope: "conversation",
 	history: "latest",
 	fork: "current",
 	initial: () => ({}),
-	migrate: (value) => value as { lens?: LensPolicy; spend?: LensSpend; diffRead?: StoredDiffRead[] },
+	migrate: (value) => value as LensState,
 });
 
 // What one read_file call returns, at most. The file itself is read whole, so any line can be reached by startLine.
@@ -485,6 +490,53 @@ type ToolResult = {
 	diagnostics?: { severity: "error"; code: string; message: string }[];
 };
 
+// A read tool's result with the files whose text it holds. Every read tool states them, so a new one that does not
+// fails to compile, and `budgeted` records them before the lens sees the result.
+type ReadResult = ToolResult & { given: GivenPaths };
+
+const nothingGiven: GivenPaths = {};
+
+// A row a tool shows, and the file whose text it carries, if any.
+type SourcedRow = { row: string; path?: string | undefined };
+
+// Shows `rows` as `text` does, and states the files of the rows that fitted, each a file at `commit`.
+function sourced(
+	rows: readonly SourcedRow[],
+	commit: string,
+	render: (body: string, count: number) => string,
+): ReadResult {
+	let shown = 0;
+	const result = text(
+		rows.map(({ row }) => row),
+		(body, count) => {
+			shown = count;
+			return render(body, count);
+		},
+	);
+	const paths = rows.slice(0, shown).flatMap(({ path }) => (path === undefined ? [] : [path]));
+	return { ...result, given: { [commit]: [...new Set(paths)] } };
+}
+
+// A dependency's files are its publisher's, so none is on the list, but its pin's name and version are the lockfile's.
+async function pinsGiven(reads: DependencyReads, review: ReviewState): Promise<GivenPaths> {
+	const paths = reads.lockfiles();
+	const lockfiles = await TreeEntries.at(review.repoRoot, review.head, paths);
+	return { [review.head]: paths.filter((path) => lockfiles.get(path) !== null) };
+}
+
+async function recordGiven(api: ToolExecutionApi, given: GivenPaths, context: Context): Promise<void> {
+	if (Object.values(given).every((paths) => paths.length === 0)) return;
+	await api.commit(async (tx) => addGiven(await tx.doc(LensDocument, api.conversationId), given), context);
+}
+
+// A document an older Melian created has no list, and one begun now would read as whole.
+function addGiven(document: LensState, given: GivenPaths): void {
+	if (document.given === undefined) return;
+	const list = Given.from(document.given);
+	list.add(given);
+	document.given = list.toJSON();
+}
+
 // A throw ends a call with no result to carry the budget's ending, so an error becomes a result, rendered as Pi
 // renders a throw.
 function failed(error: unknown, context: Context, nonce: string): ToolResult {
@@ -576,7 +628,7 @@ async function budgeted(
 	api: ToolExecutionApi,
 	context: Context,
 	name: LensToolName | "run_probe" | "read_diff",
-	read: (review: ReviewState, lens: LensPolicy) => Promise<ToolResult>,
+	read: (review: ReviewState, lens: LensPolicy) => Promise<ReadResult>,
 ) {
 	const lens = await lensOf(api, api.conversationId, context);
 	const { position, spent } = await meter(api, lens, "read", context);
@@ -589,9 +641,10 @@ async function budgeted(
 			`[not run: this lens may make ${toolCalls(tools)}, and this was call ${position}. The tools budget has ended this review: report what you have confirmed; another read ends the conversation.]`,
 		);
 	}
-	const result = await read(lens.revision, lens).catch((error: unknown) =>
-		failed(error, context, lens.revision.nonce),
+	const { given, ...result } = await read(lens.revision, lens).catch(
+		(error: unknown): ReadResult => ({ ...failed(error, context, lens.revision.nonce), given: nothingGiven }),
 	);
+	await recordGiven(api, given, context);
 	if (tools === undefined || position < tools) return result;
 	const last = `[that was the last of this lens's ${toolCalls(tools)}. Report what you have confirmed; another read ends the review.]`;
 	return { ...result, content: [...(result.content ?? []), { type: "text" as const, text: last }] };
@@ -662,6 +715,8 @@ async function dependencyAt(
 	if (query === undefined) return undefined;
 	if (args.revision === "base")
 		throw new Error("a dependency is read as the head's lockfile pins it; drop revision base");
+	// Before the pin is looked up, since a refusal names the versions the lockfile holds.
+	await recordGiven(api, await pinsGiven(reads, review), context);
 	const pin = await reads.pin(review.repoRoot, review.head, query).catch(async (error: unknown) => {
 		if (error instanceof DependencyRefusal && error.transient) await markUnread(api, context, lockfileKey);
 		throw error;
@@ -751,7 +806,7 @@ export function lensReadToolsFor(reads: DependencyReads) {
 				const window = lines
 					.slice(start - 1, last)
 					.map((line, index) => `${String(start + index).padStart(width)}\t${line}`);
-				return text(window, (body, count) => {
+				const shown = text(window, (body, count) => {
 					const end = start - 1 + count;
 					const notes = [
 						end < lines.length
@@ -762,6 +817,8 @@ export function lensReadToolsFor(reads: DependencyReads) {
 					].filter((note) => note !== undefined);
 					return [...at.heading, quoteUntrusted(at.label, body, review.nonce), ...notes].join("\n");
 				});
+				const given = dependency === undefined ? { [at.commit]: [file.path] } : nothingGiven;
+				return { ...shown, given };
 			}),
 	});
 
@@ -800,20 +857,32 @@ export function lensReadToolsFor(reads: DependencyReads) {
 				const label = dependency === undefined ? ("search" as const) : at.label;
 				// The base's attributes decide what is binary, as they do for the diff, so a head cannot hide its files.
 				const search = { ...query, attributesFrom: dependency === undefined ? review.base : emptyTree };
-				if (paths !== undefined) return searchFiles(at, label, review.nonce, search, paths);
+				// Its own files are its publisher's, and none is in this repository.
+				const stated = (result: ReadResult): ReadResult =>
+					dependency === undefined ? result : { ...result, given: nothingGiven };
+				if (paths !== undefined) return stated(await searchFiles(at, label, review.nonce, search, paths));
 				const { matches, truncated } = await searchRevision(at.repoRoot, at.commit, search);
 				// A single matching line longer than the output bound leaves nothing whole to show; that is not "no matches".
 				if (matches.length === 0 && truncated)
-					return text([
-						...at.heading,
-						"[matches found, but their lines are too long to show; narrow the search with path]",
-					]);
-				if (matches.length === 0) return text([...at.heading, "No matches."]);
-				const lines = matches.map((match) => `${visibleText(match.path)}:${match.line}: ${match.text}`);
-				return text(lines, (body, count) => {
-					const notes = truncated || count < lines.length ? ["[more matches not shown; narrow the search]"] : [];
-					return [...at.heading, quoteUntrusted(label, body, review.nonce), ...notes].join("\n");
-				});
+					return {
+						...text([
+							...at.heading,
+							"[matches found, but their lines are too long to show; narrow the search with path]",
+						]),
+						given: nothingGiven,
+					};
+				if (matches.length === 0) return { ...text([...at.heading, "No matches."]), given: nothingGiven };
+				const lines = matches.map(({ path, line, text }) => ({
+					row: `${visibleText(path)}:${line}: ${text}`,
+					path,
+				}));
+				return stated(
+					sourced(lines, at.commit, (body, count) => {
+						const notes =
+							truncated || count < lines.length ? ["[more matches not shown; narrow the search]"] : [];
+						return [...at.heading, quoteUntrusted(label, body, review.nonce), ...notes].join("\n");
+					}),
+				);
 			}),
 	});
 
@@ -844,26 +913,33 @@ export function lensReadToolsFor(reads: DependencyReads) {
 				const dependency = await dependencyAt(reads, api, review, args, context);
 				const at = where(review, dependency, review.head);
 				const { entries, truncated } = await listRevisionFiles(at.repoRoot, at.commit, listing);
-				if (entries.length === 0) return text([...at.heading, "Empty."]);
-				return text(entries.map(describeEntry), (body, count) =>
+				// A file only named was not read.
+				if (entries.length === 0) return { ...text([...at.heading, "Empty."]), given: nothingGiven };
+				const listed = text(entries.map(describeEntry), (body, count) =>
 					[
 						...at.heading,
 						quoteUntrusted(dependency === undefined ? "listing" : at.label, body, review.nonce),
 						...(truncated || count < entries.length ? ["[more entries not shown]"] : []),
 					].join("\n"),
 				);
+				return { ...listed, given: nothingGiven };
 			}),
 	});
 
 	return { read_file: readFile, search, list_files: listFiles } as const;
 }
 
-async function listPins(reads: DependencyReads, review: ReviewState, api: ToolExecutionApi, context: Context) {
+async function listPins(
+	reads: DependencyReads,
+	review: ReviewState,
+	api: ToolExecutionApi,
+	context: Context,
+): Promise<ReadResult> {
 	const dependencies = await reads.dependencies(review.repoRoot, review.head);
 	const unreadable = dependencies.unreadable();
 	if (unreadable !== undefined) {
 		if (dependencies.transient() !== undefined) await markUnread(api, context, lockfileKey);
-		return text(`[dependencies cannot be read here: ${unreadable}]`);
+		return { ...text(`[dependencies cannot be read here: ${unreadable}]`), given: nothingGiven };
 	}
 	const rows = dependencies
 		.pins()
@@ -871,12 +947,13 @@ async function listPins(reads: DependencyReads, review: ReviewState, api: ToolEx
 			(pin) =>
 				`${pin.ecosystem} ${visibleText(pin.name)} ${visibleText(pin.version)}${pin.refused === undefined ? "" : ` [not readable: ${dependencyReasons[pin.refused]}]`}`,
 		);
-	return text(rows, (body, count) =>
+	const listed = text(rows, (body, count) =>
 		[
 			quoteUntrusted("dependency", body, review.nonce),
 			...(count < rows.length ? [`[${rows.length - count} more dependencies not shown]`] : []),
 		].join("\n"),
 	);
+	return { ...listed, given: await pinsGiven(reads, review) };
 }
 
 // Each file's status first, then its matches in turn, its first match, then each file's second, so the output bound
@@ -887,24 +964,27 @@ async function searchFiles(
 	nonce: string,
 	search: RevisionSearch,
 	paths: readonly string[],
-) {
+): Promise<ReadResult> {
 	const files = await searchRevisionFiles(at.repoRoot, at.commit, search, paths);
-	const rows: string[] = [];
+	const rows: SourcedRow[] = [];
 	for (const file of files) {
-		if (file.missing) rows.push(`${visibleText(file.path)}: [no file at this revision]`);
-		else if (file.binary) rows.push(`${visibleText(file.path)}: [binary at this revision; not searched]`);
+		if (file.missing) rows.push({ row: `${visibleText(file.path)}: [no file at this revision]` });
+		else if (file.binary) rows.push({ row: `${visibleText(file.path)}: [binary at this revision; not searched]` });
 		else if (file.truncated && file.matches.length === 0)
-			rows.push(`${visibleText(file.path)}: [matches found, but their lines are too long to show]`);
-		else if (file.truncated) rows.push(`${visibleText(file.path)}: [more matches not shown; search it alone]`);
+			rows.push({ row: `${visibleText(file.path)}: [matches found, but their lines are too long to show]` });
+		else if (file.truncated)
+			rows.push({ row: `${visibleText(file.path)}: [more matches not shown; search it alone]` });
 	}
 	for (let depth = 0; files.some((file) => depth < file.matches.length); depth++)
 		for (const file of files) {
 			const match = file.matches[depth];
-			if (match !== undefined) rows.push(`${visibleText(match.path)}:${match.line}: ${match.text}`);
+			if (match !== undefined)
+				rows.push({ row: `${visibleText(match.path)}:${match.line}: ${match.text}`, path: match.path });
 		}
 	// A missing file has a row of its own, so no rows means every file was searched.
-	if (rows.length === 0) return text([...at.heading, `No matches in ${files.length} files.`]);
-	return text(rows, (body, count) => {
+	if (rows.length === 0)
+		return { ...text([...at.heading, `No matches in ${files.length} files.`]), given: nothingGiven };
+	return sourced(rows, at.commit, (body, count) => {
 		const notes = count < rows.length ? [`[${rows.length - count} more lines not shown; search fewer files]`] : [];
 		return [...at.heading, quoteUntrusted(label, body, nonce), ...notes].join("\n");
 	});
@@ -946,10 +1026,15 @@ function describeFact(fact: EnolaFact): string {
 	return `${at}${visibleText(fact.name)} (${visibleText(fact.kind)})`;
 }
 
+// A declaration's name is its file's text.
+function factRow(fact: EnolaFact): SourcedRow {
+	return { row: describeFact(fact), path: fact.file };
+}
+
 // The rows a graph tool quotes, bounded like every other tool's, with how many it left out.
-function graphRows(review: ReviewState, rows: readonly string[], notes: readonly string[]) {
-	if (rows.length === 0) return text([...notes, graphNote].join("\n"));
-	return text(rows, (body, count) => {
+function graphRows(review: ReviewState, rows: readonly SourcedRow[], notes: readonly string[]): ReadResult {
+	if (rows.length === 0) return { ...text([...notes, graphNote].join("\n")), given: nothingGiven };
+	return sourced(rows, review.head, (body, count) => {
 		const cut = count < rows.length ? [`[${rows.length - count} more not shown]`] : [];
 		return [...cut, ...notes, graphNote, quoteUntrusted("graph", body, review.nonce)].join("\n");
 	});
@@ -961,13 +1046,16 @@ function named(
 	symbol: string,
 	file: string | undefined,
 	review: ReviewState,
-): EnolaFact | ToolResult {
+): EnolaFact | ReadResult {
 	// Enola names a declaration by its directory, so two files in one directory can declare the same full name.
 	const found = facts.definitions(symbol).filter((fact) => file === undefined || fact.file === file);
 	if (found.length === 1) return found[0]!;
 	if (found.length === 0)
-		return text("No declaration in Enola's graph has that name. graph_definitions finds a name's declarations.");
-	return graphRows(review, found.map(describeFact), [
+		return {
+			...text("No declaration in Enola's graph has that name. graph_definitions finds a name's declarations."),
+			given: nothingGiven,
+		};
+	return graphRows(review, found.map(factRow), [
 		`[${found.length} declarations match; call again with one full name from the list, and its file when two share it]`,
 	]);
 }
@@ -994,7 +1082,7 @@ const graphDefinitions = defineLensTool({
 	execute: (args, api, context) =>
 		budgeted(api, context, "graph_definitions", async (review, lens) => {
 			const found = (await graphOf(lens)).definitions(args.name);
-			return graphRows(review, found.map(describeFact), found.length === 0 ? ["No declarations found."] : []);
+			return graphRows(review, found.map(factRow), found.length === 0 ? ["No declarations found."] : []);
 		}),
 });
 
@@ -1011,7 +1099,10 @@ const graphReferences = defineLensTool({
 			const target = named(facts, args.symbol, args.file, review);
 			if (!("id" in target)) return target;
 			const { references, unresolved } = facts.references(target);
-			const rows = references.map(({ kind, fact }) => `${visibleText(kind)} from ${describeFact(fact)}`);
+			const rows = references.map(({ kind, fact }) => ({
+				row: `${visibleText(kind)} from ${describeFact(fact)}`,
+				path: fact.file,
+			}));
 			return graphRows(review, rows, [
 				...(rows.length === 0 ? [unknownReferences] : []),
 				...(unresolved > 0 ? [`[${unresolved} more uses name it without a resolved edge; search finds them]`] : []),
@@ -1047,7 +1138,7 @@ const graphImpact = defineLensTool({
 			const target = named(facts, args.symbol, args.file, review);
 			if (!("id" in target)) return target;
 			const { reached, truncated } = facts.impact(target, args.depth ?? 2, maxImpactNodes);
-			const rows = reached.map(({ depth, fact }) => `${depth} ${describeFact(fact)}`);
+			const rows = reached.map(({ depth, fact }) => ({ row: `${depth} ${describeFact(fact)}`, path: fact.file }));
 			return graphRows(review, rows, [
 				// Enola's impact query resolves a few calls its facts leave unresolved (the coverage spike counted 807 pairs
 				// from impact and 824 from facts, 825 together), and a lens has no checkout to run it in, so an empty walk is
@@ -1072,8 +1163,12 @@ const graphCallees = defineLensTool({
 			if (!("id" in source)) return source;
 			const { resolved, unresolved } = facts.callees(source);
 			const rows = [
-				...resolved.map(({ kind, fact }) => `${visibleText(kind)} ${describeFact(fact)}`),
-				...unresolved.map((name) => `unresolved ${visibleText(name)}`),
+				...resolved.map(({ kind, fact }) => ({
+					row: `${visibleText(kind)} ${describeFact(fact)}`,
+					path: fact.file,
+				})),
+				// The calling file wrote the name.
+				...unresolved.map((name) => ({ row: `unresolved ${visibleText(name)}`, path: source.file })),
 			];
 			return graphRows(review, rows, rows.length === 0 ? ["No calls."] : []);
 		}),
@@ -1164,6 +1259,7 @@ const listMutants = defineLensTool({
 			const none = (why: string) => ({
 				...text(`No mutants in the file asked about: ${why}`),
 				details: { mutants: [], excluded: 0 },
+				given: nothingGiven,
 			});
 			const changed = review.files.find((file) => file.path === args.path);
 			if (changed === undefined || changed.status === "deleted")
@@ -1204,6 +1300,7 @@ const listMutants = defineLensTool({
 						].join("\n"),
 					),
 					details,
+					given: nothingGiven,
 				};
 			return {
 				...text(window.mutants.map(describeMutant), (body, count) =>
@@ -1214,6 +1311,7 @@ const listMutants = defineLensTool({
 					].join("\n"),
 				),
 				details,
+				given: { [review.head]: [args.path] },
 			};
 		}),
 });
@@ -1259,6 +1357,19 @@ function cutPath(path: string, bytes: number): string {
 		: `${new TextDecoder().decode(Buffer.from(path).subarray(0, bytes - 16), { stream: true })} [path cut]`;
 }
 
+/** The contents a diff of `files` shows text of: each file at the base, by its old name if it moved, and at the head. */
+export function diffGiven(
+	{ base, head }: { readonly base: string; readonly head: string },
+	files: readonly Pick<ChangedFile, "path" | "oldPath" | "status" | "binary">[],
+): GivenPaths {
+	// A binary file's diff holds none of its bytes.
+	const texts = files.filter(({ binary }) => !binary);
+	return {
+		[base]: texts.filter(({ status }) => status !== "added").map(({ path, oldPath }) => oldPath ?? path),
+		[head]: texts.filter(({ status }) => status !== "deleted").map(({ path }) => path),
+	};
+}
+
 /**
  * Returns the diffs of the changed files a call names, in order, each whole, in parts past the bound every lens tool
  * shares, and records in its own commit the rows it delivered whole of each, which decide whether the lens read it.
@@ -1292,7 +1403,10 @@ export const readDiff = defineLensTool(
 		execute: (args, api, context) =>
 			budgeted(api, context, "read_diff", async (review) => {
 				if (args.startLine !== undefined && args.paths.length > 1)
-					return text("startLine reads one file in parts: name that file alone, or leave startLine out.");
+					return {
+						...text("startLine reads one file in parts: name that file alone, or leave startLine out."),
+						given: nothingGiven,
+					};
 				// A file's key is its path: the head path, or the base path of a deletion. The file list prints it as
 				// `visibleText` does, so a lens may name it by that form; a key as stored wins over another's printed form.
 				const named = (path: string, form: (path: string) => string) =>
@@ -1326,7 +1440,8 @@ export const readDiff = defineLensTool(
 				if (first !== undefined) {
 					const all = diffRows(first);
 					const start = args.startLine ?? 1;
-					if (start > all.length) return text(`[the diff of that file has ${all.length} rows]`);
+					if (start > all.length)
+						return { ...text(`[the diff of that file has ${all.length} rows]`), given: nothingGiven };
 					const { body, count, lineCut } = fitting(all.slice(start - 1));
 					const end = start - 1 + count;
 					delivered.push({ path: first.path, rows: all.length, first: start, last: lineCut ? start - 1 : end });
@@ -1382,7 +1497,10 @@ export const readDiff = defineLensTool(
 						quoteUntrusted("listing", listed.join("\n"), review.nonce),
 					);
 				}
-				return { content: [{ type: "text" as const, text: [...blocks, ...notes].join("\n") }] };
+				return {
+					content: [{ type: "text" as const, text: [...blocks, ...notes].join("\n") }],
+					given: diffGiven(review, wanted.slice(0, reached)),
+				};
 			}),
 	},
 	diffArgumentBytes,
@@ -2021,12 +2139,14 @@ export function runProbeTool(sandbox?: ProbeSandbox, tools?: ProbeToolSource, to
 					}
 					const timeout = lens.probing.timeout ?? probeLimits.timeout.default;
 					const output = record.result.output.split("\n").map(visibleText).join("\n");
-					return text(output === "" ? [] : output.split("\n"), (body) =>
+					const shown = text(output === "" ? [] : output.split("\n"), (body) =>
 						[
 							describeProbe(id, record.result, timeout),
 							...(body === "" ? ["[the probe printed nothing]"] : [quoteUntrusted("probe", body, review.nonce)]),
 						].join("\n"),
 					);
+					// What a probe prints names no file it came from; the identity guideline states the limit.
+					return { ...shown, given: nothingGiven };
 				}),
 		},
 		probingLimits.arguments,
@@ -2036,7 +2156,7 @@ export function runProbeTool(sandbox?: ProbeSandbox, tools?: ProbeToolSource, to
 export const runProbe = runProbeTool();
 
 // Every tool a lens may be offered, which `reaches` checks a call against as Pi would.
-const lensTools: readonly ToolRegistration[] = [
+export const lensTools: readonly ToolRegistration[] = [
 	...Object.values(lensListedTools),
 	readDiff,
 	reportFinding,
@@ -2094,6 +2214,9 @@ async function recordFinding(args: ReportFindingInput, api: ToolExecutionApi, le
 		}
 		const document = await tx.doc(LensDocument, api.conversationId);
 		document.spend ??= { calls: [] };
+		// The answer quotes the first line of each location, whether or not the lens had read the file.
+		for (const { file, revision } of finding.properties.evidence ?? [])
+			addGiven(document, { [revision === "base" ? review.base : review.head]: [file] });
 		if (refuted === undefined && !own && sightingCount(state, at, run) >= lens.budget) {
 			// Recorded in this commit, which a throw would roll back, and refused after it.
 			document.spend.capped = lens.budget;

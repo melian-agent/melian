@@ -52,6 +52,11 @@ export class DependencyReads {
 		this.#sources = sources;
 	}
 
+	/** Every file of a head its pins may come from. */
+	lockfiles(): string[] {
+		return this.#sources.flatMap(({ lockfiles }) => lockfiles);
+	}
+
 	/** The head's pins across every source. */
 	async dependencies(repoRoot: string, head: string): Promise<Dependencies> {
 		// A read the host failed is rejected out of the memo, so the next read asks git again.

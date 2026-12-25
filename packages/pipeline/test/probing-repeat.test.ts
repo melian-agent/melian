@@ -246,6 +246,7 @@ describe("a repeat review of a level that probes", { timeout: 60_000 }, () => {
 describe("a probing run whose prober could not read a dependency", { timeout: 60_000 }, () => {
 	it("is asked again by the next review, though its planner read none", async () => {
 		const unreachable: DependencySource = {
+			lockfiles: [],
 			ecosystem: "npm",
 			pins: async () => ({ pins: [{ ecosystem: "npm", name: "left-pad", version: "1.0.0", hash: "sha512-x" }] }),
 			fetch: async () => ({ unavailable: "unreachable" }),

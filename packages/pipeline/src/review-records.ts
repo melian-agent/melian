@@ -17,6 +17,7 @@ import {
 	KeyedRequest,
 	type LegacyDismissalPayload,
 	type LensPayload,
+	type LensPayloadV5,
 	type NamedRecord,
 	objectIdPattern,
 	type RecordEnvelope,
@@ -47,6 +48,7 @@ import { blindCallers, lightTriage } from "./caveats.ts";
 import type { CheckRunRecord } from "./checks.ts";
 import { DismissError } from "./errors.ts";
 import type { FindingsState } from "./findings.ts";
+import type { GivenContent } from "./given.ts";
 import type { StoredBudgetEnd } from "./lens-tools.ts";
 import { probeClaimKey } from "./probing.ts";
 import type { StaticProof } from "./static-proof.ts";
@@ -167,6 +169,8 @@ export type LensDelivery = {
 		readonly whole: boolean;
 		readonly policy: string | null;
 	})[];
+	/** Every content whose text reached the run, by path then object ID, or `null` when the list is short of it. */
+	readonly given: readonly GivenContent[] | null;
 };
 
 const byId = (a: StoredFinding, b: StoredFinding): number =>
@@ -220,8 +224,8 @@ export class ReviewRecords {
 		check?: CheckRecord,
 		delivery: LensDelivery | null = null,
 	): SharedRecord {
-		const payload: LensPayload = {
-			v: 4,
+		const payload: LensPayloadV5 = {
+			v: 5,
 			name: run.name,
 			version: run.version,
 			level: run.level,
@@ -244,7 +248,12 @@ export class ReviewRecords {
 									whole: file.whole,
 									policy: file.policy,
 								})),
+							handed: [],
+							given: delivery.given === null ? null : delivery.given.map(({ path, oid }) => ({ path, oid })),
 						},
+			checked: [],
+			held: [],
+			corrected: [],
 			check:
 				check === undefined
 					? null

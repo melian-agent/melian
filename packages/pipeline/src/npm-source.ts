@@ -11,6 +11,7 @@ import {
 	type FetchedDependency,
 	git,
 	npmEcosystem,
+	npmLockfiles,
 	RevisionError,
 	readNpmLockfile,
 	readRevisionFile,
@@ -94,6 +95,7 @@ class Refused extends Error {
  */
 export class NpmSource implements DependencySource {
 	readonly ecosystem = npmEcosystem;
+	readonly lockfiles = npmLockfiles;
 	readonly #root: string;
 	readonly #state: string;
 	#scratch?: Promise<CacheScratch>;

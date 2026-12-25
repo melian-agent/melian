@@ -120,6 +120,7 @@ import {
 	sightingIn,
 	verificationClaims,
 } from "./findings.ts";
+import { Given, type GivenPaths, type StoredGiven } from "./given.ts";
 import {
 	backgroundContext,
 	type Context,
@@ -148,6 +149,7 @@ import { type LensCopy, lensCopies } from "./lens-reuse.ts";
 import {
 	budgetEnded,
 	dependenciesUnread,
+	diffGiven,
 	diffRowsDigest,
 	findingsCapped,
 	injectionPolicySection,
@@ -272,6 +274,9 @@ interface LensRun {
 	// with `read_diff`. Set after `lensRequest` keys the run, since the prompt the key holds decides it; absent from a
 	// task an older Melian created.
 	readonly shown?: readonly string[];
+	// Every file whose text the run's instructions and prompt carry, which its conversation's list starts with. Outside
+	// the request key as `shown` is; absent from a task an older Melian created.
+	readonly given?: StoredGiven;
 	// Why the first call could not read the head's functions for this run, when it could not; absent from a task an
 	// older Melian created, whose records carry no such note.
 	readonly unread?: string;
@@ -556,7 +561,9 @@ async function spawnLens(tx: Tx, taskId: TaskId, input: StoredLensTaskInput, len
 		tools,
 		extensions: [lensExtension],
 	});
-	(await tx.doc(LensDocument, created.id)).lens = lensPolicy(taskId, input, lens, budget);
+	const document = await tx.doc(LensDocument, created.id);
+	document.lens = lensPolicy(taskId, input, lens, budget);
+	if (lens.given !== undefined) document.given = structuredClone(lens.given);
 	return created.id;
 }
 
@@ -617,7 +624,10 @@ async function spawnProber(
 		tools: [...lens.tools.map((tool) => lensListedTools[tool]), reportFinding, runProbe, skipAttack],
 		extensions: [lensExtension],
 	});
-	(await tx.doc(LensDocument, created.id)).lens = lensPolicy(taskId, input, lens, lens.budget, "prober");
+	const document = await tx.doc(LensDocument, created.id);
+	document.lens = lensPolicy(taskId, input, lens, lens.budget, "prober");
+	// The run's record adds the planner's list to this one, so it starts empty.
+	document.given = { at: {} };
 	(await tx.doc(ProbingDocument, created.id)).plan = plan.map((attack) => ({ ...attack }));
 	return created.id;
 }
@@ -1135,11 +1145,14 @@ const LensTask = defineTask<StoredLensTaskInput, LensCheckpoint, LensResult>({
 							return undefined;
 						const { children } = current.state.checkpoint as ReviewCheckpoint;
 						const entry = await VerificationWaves.open(tx, input.root, revision, runtime.taskId);
-						for (const [key, outcome] of ended)
+						for (const [key, outcome] of ended) {
+							const prober = children[`${key}/prober`];
 							entry.ended[key] = {
 								...outcome,
 								...(children[key] === undefined ? {} : { conversation: children[key] }),
+								...(prober === undefined ? {} : { prober }),
 							} as unknown as JsonObject;
+						}
 						return undefined;
 					}, context);
 					return ended;
@@ -2117,19 +2130,28 @@ async function rerunProbes(
 	return stillOwns((await harness.snapshot(ReviewIndex, root, context))!.reviews[at], lensTask);
 }
 
+// The standards files a prompt quotes. A working tree's, or a host's own, are in no commit Melian can name.
+function standardsGiven(reading: StandardsReading, standards: ReviewOptions["standards"]): GivenPaths | "unknown" {
+	if (reading.sections.length === 0) return {};
+	if (!(standards instanceof Standards) || standards.source.kind !== "revision") return "unknown";
+	return { [standards.source.commit]: reading.sections.map(({ path }) => path) };
+}
+
 // The findings the change's last earlier revision was reported with, every producer's, for a probing level's planner.
 async function earlierFindings(
+	repoRoot: string,
 	harness: Harness,
 	root: ConversationId,
 	revision: string,
 	context: Context,
-): Promise<EarlierFinding[]> {
+): Promise<{ findings: EarlierFinding[]; given: GivenPaths | "unknown" }> {
 	const revisions = (await harness.snapshot(FindingsDocument, root, context))?.revisions ?? [];
 	// The revision reviewed before this one, never one reviewed after it; a revision new to the list follows the last.
 	const at = revisions.indexOf(revision);
 	const previous = at === -1 ? revisions.at(-1) : revisions[at - 1];
-	if (previous === undefined) return [];
-	return (await readFindings(harness, root, previous, context)).map((finding) => ({
+	if (previous === undefined) return { findings: [], given: {} };
+	const found = await readFindings(harness, root, previous, context);
+	const findings = found.map((finding) => ({
 		severity: finding.properties.severity,
 		rule: finding.ruleId,
 		path: finding.properties.path,
@@ -2137,6 +2159,17 @@ async function earlierFindings(
 		status: finding.properties.status,
 		message: finding.message.text,
 	}));
+	// A message may quote the file it is about, as it was at that revision.
+	const sides = Revision.parseKey(previous)!;
+	const cited = [...new Set(found.flatMap((finding) => finding.cited()))];
+	const pairs = await TreePairs.ofPaths(repoRoot, sides.base, sides.head, cited).catch((error: unknown) => {
+		// A push can leave that revision's commits out of the clone, which must not stop this review.
+		if (error instanceof ChangesetError) return undefined;
+		throw error;
+	});
+	if (pairs === undefined) return { findings, given: "unknown" };
+	const holding = (side: "base" | "head") => cited.filter((path) => pairs.entries(path)[side] !== null);
+	return { findings, given: { [sides.base]: holding("base"), [sides.head]: holding("head") } };
 }
 
 // A task no installed extension defines stays blocked, and waiting on it would never return. `forget` takes the aborted
@@ -3239,11 +3272,13 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 	const running = covering.filter(({ lens }) => choices.get(lens) !== "skip" && !refused.has(lens));
 	const skipped = covering.filter(({ lens }) => choices.get(lens) === "skip").map(({ lens }) => lens.name);
 	// Read once for the review, and only when a level that probes runs.
-	let probingRead: Promise<{ decisions: string; earlier: EarlierFinding[] }> | undefined;
+	let probingRead:
+		| Promise<{ decisions: DecisionFiles; earlier: Awaited<ReturnType<typeof earlierFindings>> }>
+		| undefined;
 	const probingContext = () =>
 		(probingRead ??= (async () => ({
-			decisions: (await spans.time("probing.decisions", () => DecisionFiles.load(repoRoot, base))).render(),
-			earlier: await earlierFindings(harness, root, reviewed, context),
+			decisions: await spans.time("probing.decisions", () => DecisionFiles.load(repoRoot, base)),
+			earlier: await earlierFindings(repoRoot, harness, root, reviewed, context),
 		}))());
 	const lenses: LensRun[] = [];
 	const notes = new Map<string, string[]>();
@@ -3363,7 +3398,8 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 					},
 					...(lens.probesAs === undefined ? {} : { probesAs: lens.probesAs }),
 				},
-				context: (boundary: string) => plannerContext(wording, atBase, earlier, boundary),
+				context: (boundary: string) => plannerContext(wording, atBase.render(), earlier.findings, boundary),
+				given: [{ [base]: atBase.files().map(({ path }) => path) }, earlier.given],
 			};
 		};
 		// A run at `level`, keyed by its request, with `escalation` for a quick run: the run it moves to, built first, so
@@ -3437,10 +3473,28 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 									: { next: escalation.next.request! },
 						}),
 			});
+			const { shown } = new ChangePrompt(changeset, nonce).renderInput(files, rendering);
+			const quotedDiffs = revision.files.filter(({ path }) => shown.includes(path));
+			const prompted = revision.files.filter(
+				({ path, oldPath }) =>
+					files === undefined || files.includes(path) || (oldPath !== undefined && files.includes(oldPath)),
+			);
+			const promptFunctions = (functions?.functions ?? []).filter((each) =>
+				prompted.some(({ path }) => path === each.path),
+			);
+			const given = Given.of(
+				standardsGiven(reading, standards),
+				{ [head]: options.callers?.files(covers) ?? [] },
+				{ [base]: [...(decisions?.files().map(({ path }) => path) ?? []), ...(designSections?.paths ?? [])] },
+				{ [head]: promptFunctions.map(({ path }) => path) },
+				diffGiven(revision, quotedDiffs),
+				...(probing?.given ?? []),
+			);
 			return {
 				...keyed.unkeyed.bestEffort,
 				request: keyed.key,
-				shown: new ChangePrompt(changeset, nonce).renderInput(files, rendering).shown,
+				shown,
+				given: given.toJSON(),
 				...(escalation === undefined ? {} : { escalation }),
 			};
 		};
@@ -3839,7 +3893,8 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 	// conversations. `null` for a run an older Melian created, which kept no record of its prompt.
 	const deliveryOf = async (
 		run: LensRun,
-		outcome: LensResult[string] | undefined,
+		runs: readonly LensRun[],
+		outcomes: LensResult,
 		mergeBases: readonly string[],
 		pairs: TreePairs,
 		policies: FilePolicies | undefined,
@@ -3847,7 +3902,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		if (run.shown === undefined) return null;
 		const reads = DiffReads.of([]);
 		// A prober reads the plan alone and is offered no read_diff, so only the lens's own conversation reads diffs.
-		const conversation = outcome?.conversation;
+		const conversation = outcomes[run.key]?.conversation;
 		if (conversation !== undefined)
 			for (const { path, rows, covered } of (await harness.snapshot(LensDocument, conversation, context))
 				?.diffRead ?? [])
@@ -3863,7 +3918,26 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 				whole: whole.has(key),
 				policy: policies?.stamp(key, run)?.value ?? null,
 			})),
+			given: await givenTo(run, runs, outcomes),
 		};
+	};
+	// What reached `run`: its own conversation's list, its prober's, and its quick run's, whose findings it was handed.
+	const givenTo = async (
+		run: LensRun,
+		runs: readonly LensRun[],
+		outcomes: LensResult,
+	): Promise<LensDelivery["given"]> => {
+		const chain = [run, ...runs.filter(({ escalation }) => escalation?.next?.key === run.key)];
+		const conversations = chain.flatMap(({ key }) => {
+			const { conversation, prober } = outcomes[key] ?? {};
+			return [conversation, ...(prober === undefined ? [] : [prober])];
+		});
+		const lists = await Promise.all(
+			conversations.map(async (id) =>
+				id === undefined ? "unknown" : ((await harness.snapshot(LensDocument, id, context))?.given ?? "unknown"),
+			),
+		);
+		return Given.union(lists).contents(repoRoot);
 	};
 	// The record of each run with an outcome and a request key, with the findings it reported at this revision and the
 	// check `decided` holds for it once adjudication has decided. A run an older Melian created has no request key, and so
@@ -3901,7 +3975,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		const delivered = new Map(
 			await Promise.all(
 				runsOf(runs).map(
-					async (run) => [run.key, await deliveryOf(run, outcomes[run.key], mergeBases, pairs, policies)] as const,
+					async (run) => [run.key, await deliveryOf(run, runs, outcomes, mergeBases, pairs, policies)] as const,
 				),
 			),
 		);

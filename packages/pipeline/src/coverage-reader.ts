@@ -19,6 +19,8 @@ import {
 	type VerificationPayloadV6,
 } from "@melian-agent/core";
 import { coverageVersion, FindingCitation, TreePairs } from "./file-coverage.ts";
+import { type FlaggedPlace, FlaggedText } from "./flagged-text.ts";
+import type { GivenContent } from "./given.ts";
 import { diffRowsDigest, reviewFiles } from "./lens-tools.ts";
 import type { FilePolicies } from "./policy-digest.ts";
 import { verifierVersion } from "./verification-instructions.ts";
@@ -276,6 +278,8 @@ export class PresentChange {
 	readonly #rows: ReadonlyMap<string, string>;
 	readonly #cited: TreePairs;
 	readonly #moved: ReadonlyMap<string, ReadonlyMap<string, string> | undefined>;
+	/** Which content a run was given holds the text an injection attempt flags. */
+	readonly flagged: FlaggedText;
 
 	private constructor(fields: {
 		revision: string;
@@ -286,6 +290,7 @@ export class PresentChange {
 		rows: ReadonlyMap<string, string>;
 		cited: TreePairs;
 		moved: ReadonlyMap<string, ReadonlyMap<string, string> | undefined>;
+		flagged: FlaggedText;
 	}) {
 		this.revision = fields.revision;
 		this.keys = fields.keys;
@@ -295,6 +300,7 @@ export class PresentChange {
 		this.#rows = fields.rows;
 		this.#cited = fields.cited;
 		this.#moved = fields.moved;
+		this.flagged = fields.flagged;
 	}
 
 	/**
@@ -309,6 +315,8 @@ export class PresentChange {
 		const { repoRoot, revision } = changeset;
 		const paths = new Set<string>();
 		const heads = new Set<string>();
+		const places: FlaggedPlace[] = [];
+		const given: GivenContent[] = [];
 		for (const record of records.records()) {
 			if (record.changeset !== changeset.id) continue;
 			const payload = record.payload as { v?: unknown };
@@ -317,8 +325,15 @@ export class PresentChange {
 			const add = (entries: readonly FileEntries[]) => {
 				for (const { path } of entries) paths.add(path);
 			};
-			if (record.kind === "lens" && citesEntries(payload))
-				for (const { cited } of (payload as LensPayload).sightings) add(cited);
+			if (record.kind === "lens" && citesEntries(payload)) {
+				const lens = payload as LensPayload;
+				for (const { cited } of lens.sightings) add(cited);
+				for (const { finding, cited } of [...lens.sightings, ...(lens.v === 5 ? lens.checked : [])]) {
+					const report = Finding.parse(finding);
+					if (report.injectionAttempt()) places.push(...placesOf(lens, report, cited));
+				}
+				if (lens.v === 5) given.push(...(lens.delivery?.given ?? []));
+			}
 			if (record.kind === "dismissal" && payload.v === 2) {
 				add((payload as DismissalPayload).cited);
 				add((payload as DismissalPayload).mitigating);
@@ -339,6 +354,12 @@ export class PresentChange {
 			const left = deadlineMs - (clock() - started);
 			moved.set(head, left > 0 ? await movedPaths(repoRoot, revision.base, head, revision.head, left) : undefined);
 		}
+		const renames = [
+			...revision.files.flatMap(({ path, oldPath }): [string, string][] =>
+				oldPath === undefined ? [] : [[oldPath, path]],
+			),
+			...[...moved.values()].flatMap((paths) => [...(paths ?? [])]),
+		];
 		return new PresentChange({
 			revision: Revision.key(revision),
 			keys: revision.files.map(({ path }) => path),
@@ -348,6 +369,7 @@ export class PresentChange {
 			rows: new Map(reviewFiles(revision.files).map((file) => [file.path, diffRowsDigest(file)])),
 			cited,
 			moved,
+			flagged: await FlaggedText.read(repoRoot, places, given, joinedBy(renames)),
 		});
 	}
 
@@ -364,6 +386,7 @@ export class PresentChange {
 		readonly rows: Readonly<Record<string, string>>;
 		readonly cited: TreePairs;
 		readonly moved: Readonly<Record<string, Readonly<Record<string, string>> | null>>;
+		readonly flagged: FlaggedText;
 	}): PresentChange {
 		const moved = Object.entries(fields.moved).map(
 			([head, paths]) => [head, paths === null ? undefined : new Map(Object.entries(paths))] as const,
@@ -439,6 +462,28 @@ class CountedRead {
 			variants.find(({ digest }) => digest !== undefined && digest === policy);
 		return owner === undefined || owner.version === lens.version;
 	}
+}
+
+// Whether two paths are names of one file, by the renames given, followed through any number of them.
+function joinedBy(renames: readonly (readonly [string, string])[]): (path: string, other: string) => boolean {
+	const names = new Map<string, Set<string>>();
+	for (const [from, to] of renames) {
+		const joined = new Set([from, to, ...(names.get(from) ?? []), ...(names.get(to) ?? [])]);
+		for (const name of joined) names.set(name, joined);
+	}
+	return (path, other) => path === other || (names.get(path)?.has(other) ?? false);
+}
+
+// The lines `report` cites, each in the content its record's `cited` entries state for its side. A renamed file has no
+// base entry at its new path, where the diff its run was shown states the old path's. A file the head does not hold was
+// read at the base, whatever side the report names.
+function placesOf(lens: LensPayload, report: Finding, cited: readonly FileEntries[]): FlaggedPlace[] {
+	return report.regions().map(({ path, side, startLine, endLine }) => {
+		const entry = cited.find((each) => each.path === path);
+		const shown = lens.delivery?.shown.find((each) => each.path === path);
+		const base = entry?.base?.oid ?? shown?.base?.oid ?? null;
+		return { path, oid: (side === "head" ? entry?.head?.oid : undefined) ?? base, startLine, endLine, base };
+	});
 }
 
 // Whether a lens record's payload is of a version whose sightings state their cited entries: 4, or 5, which keeps every
@@ -760,43 +805,50 @@ class Judgements {
 }
 
 /**
- * Rule 7, by the maintainer's ruling of 2026-12-12 ("void for good"): a run that sighted an injection covers nothing,
- * and neither does a run shown the injected file at the entries the sighting cites, unless a dismissal the judgements
- * apply to that sighting lifts it. Whether the sighting still stands does not matter.
+ * Rule 7, by the maintainer's rulings of 2026-12-12 ("void for good") and 2026-12-24 ("791 read again"): a run that
+ * sighted an injection covers nothing, and neither does a run given a content that holds the text it flags, unless a
+ * dismissal the judgements apply to that sighting lifts it. Whether the sighting still stands, or a round names its
+ * record, does not matter. A run whose record cannot say all it was given, as one before version 5 cannot, counts as
+ * given the text.
  */
 class InjectionVoids {
-	readonly #sightings: readonly Sighting[];
+	readonly #sightings: readonly { readonly record: CountedRead; readonly places: readonly FlaggedPlace[] }[];
+	readonly #flagged: FlaggedText;
 	/** The IDs of the dismissals that lift a void. */
 	readonly lifts: readonly string[];
 
-	private constructor(sightings: readonly Sighting[], lifts: readonly string[]) {
-		this.#sightings = sightings;
+	private constructor(sightings: readonly Sighting[], flagged: FlaggedText, lifts: readonly string[]) {
+		this.#sightings = sightings.map(({ record, finding, cited }) => ({
+			record,
+			places: placesOf(record.payload, finding, cited),
+		}));
+		this.#flagged = flagged;
 		this.lifts = lifts;
 	}
 
-	static of(records: CountedRecords, judgements: Judgements): InjectionVoids {
-		const injections = [...records.met, ...records.flags]
+	static of(records: CountedRecords, judgements: Judgements, flagged: FlaggedText): InjectionVoids {
+		const injections = [...records.met, ...records.flags, ...records.unnamed]
 			.filter((sighting) => sighting.citation.injection)
 			.map((sighting) => ({ sighting, lifts: judgements.dismissed(sighting.finding.id, [sighting]) }));
 		return new InjectionVoids(
 			injections.filter(({ lifts }) => lifts.length === 0).map(({ sighting }) => sighting),
+			flagged,
 			injections.flatMap(({ lifts }) => lifts),
 		);
 	}
 
-	// A renamed file's sighting reads its base at the head path, where it has none, so only the head must then agree.
+	/** Whether any injection is left that no dismissal lifts. */
+	get any(): boolean {
+		return this.#sightings.length > 0;
+	}
+
 	voids(read: CountedRead): boolean {
+		if (!this.any) return false;
+		const given = read.payload.v === 5 ? read.payload.delivery?.given : undefined;
+		if (given === undefined || given === null) return true;
 		return this.#sightings.some(
-			(sighting) =>
-				sighting.record === read ||
-				sighting.cited.some((entry) =>
-					read.shown.some(
-						(shown) =>
-							entry.path === shown.path &&
-							canonicalJson(entry.head) === canonicalJson(shown.head) &&
-							(entry.base === null || canonicalJson(entry.base) === canonicalJson(shown.base)),
-					),
-				),
+			({ record, places }) =>
+				record === read || places.some((place) => given.some((content) => this.#flagged.holds(place, content))),
 		);
 	}
 }
@@ -820,25 +872,19 @@ class FixChecks {
 	readonly #present: PresentChange;
 	readonly #verifier: (model: string) => boolean;
 	readonly #barred: boolean;
-	/** The IDs of the dismissals that lift an injection attempt, without which no check counts. */
-	readonly lifts: readonly string[];
 
 	constructor(
 		counted: CountedRecords,
 		present: PresentChange,
 		verifier: (model: string) => boolean,
-		judgements: Judgements,
+		voids: InjectionVoids,
 	) {
 		this.#counted = counted;
 		this.#present = present;
 		this.#verifier = verifier;
 		// "847 injection changeset": no check ends anything while any lens record of the changeset, named or not, is older
 		// than version 4, or flags an injection no dismissal lifts, standing or fallen, in a sighting or a fixed report.
-		const lifts = [...counted.met, ...counted.flags, ...counted.unnamed]
-			.filter((sighting) => sighting.citation.injection)
-			.map((sighting) => judgements.dismissed(sighting.finding.id, [sighting]));
-		this.#barred = counted.barsChecks || lifts.some((ids) => ids.length === 0);
-		this.lifts = lifts.flat();
+		this.#barred = counted.barsChecks || voids.any;
 	}
 
 	// The check that closes `sighting` for `variant`, the first by verification record, or `undefined` for none.
@@ -936,7 +982,7 @@ export class CoverageReader {
 	read(present: PresentChange, lenses: Lenses): CoverageAnswer {
 		const counted = this.#counted;
 		const judgements = new Judgements(counted, present, (model) => lenses.verifierAccepts(model));
-		const voids = InjectionVoids.of(counted, judgements);
+		const voids = InjectionVoids.of(counted, judgements, present.flagged);
 		// A lens has left the policy for a sighting when no present variant of its name applies to the file it cites now.
 		const changed = new Set(present.keys);
 		const covering = (path: string) => (changed.has(path) ? lenses.lenses(path) : lenses.unchanged(path));
@@ -944,7 +990,7 @@ export class CoverageReader {
 			!sighting
 				.paths(present)
 				.some((path) => covering(path).some(({ name }) => name === sighting.record.payload.name));
-		const checks = new FixChecks(counted, present, (model) => lenses.verifierAccepts(model), judgements);
+		const checks = new FixChecks(counted, present, (model) => lenses.verifierAccepts(model), voids);
 		const confirmed = new Map<string, ReadCheck>();
 		const list = (check: ReadCheck) => confirmed.set(canonicalJson(check), check);
 		// What closes a standing sighting: the verifier's own claims on it, and the confirmed check of every present variant
@@ -1049,7 +1095,6 @@ export class CoverageReader {
 			};
 		});
 		const checked = [...confirmed.values()];
-		if (checked.length > 0) rested.push(...checks.lifts);
 		rested.push(...checked.flatMap(({ checking, verification }) => [checking, verification]));
 		return new CoverageAnswer({
 			revision: present.revision,

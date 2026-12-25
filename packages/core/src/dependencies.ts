@@ -89,6 +89,8 @@ export type TreeConfiguration = "asWritten" | "sanitised";
  */
 export interface DependencySource {
 	readonly ecosystem: string;
+	/** Every file of the head {@link DependencySource.pins} may read, whose text a lens reads as names and versions. */
+	readonly lockfiles: readonly string[];
 	pins(repoRoot: string, head: string): Promise<DependencyPins | undefined>;
 	fetch(pin: DependencyPin, repoRoot: string, head: string, tree: TreeConfiguration): Promise<FetchedDependency>;
 }
@@ -217,13 +219,16 @@ export const maxLockfileBytes = 32 * 1024 * 1024;
 /** The ecosystem name npm's pins carry. */
 export const npmEcosystem = "npm";
 
+/** The root lockfiles npm's pins are read from, the one npm prefers first. */
+export const npmLockfiles = ["npm-shrinkwrap.json", "package-lock.json"] as const;
+
 /**
  * The pins of the head's root `npm-shrinkwrap.json`, or its `package-lock.json` when it holds no shrinkwrap, as npm
  * installs; `undefined` when it holds neither and no other npm-family lockfile.
  */
 export async function readNpmLockfile(repoRoot: string, head: string): Promise<DependencyPins | undefined> {
 	const lockfile =
-		(await present(repoRoot, head, "npm-shrinkwrap.json")) ?? (await present(repoRoot, head, "package-lock.json"));
+		(await present(repoRoot, head, npmLockfiles[0])) ?? (await present(repoRoot, head, npmLockfiles[1]));
 	if (lockfile === undefined) {
 		for (const other of ["yarn.lock", "pnpm-lock.yaml", "bun.lock", "bun.lockb"])
 			if ((await present(repoRoot, head, other)) !== undefined) return { unavailable: "unsupportedLockfile" };

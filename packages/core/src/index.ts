@@ -154,6 +154,7 @@ export {
 	type FetchedDependency,
 	maxLockfileBytes,
 	npmEcosystem,
+	npmLockfiles,
 	parseNpmLockfile,
 	readNpmLockfile,
 	type TreeConfiguration,

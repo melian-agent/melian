@@ -216,6 +216,7 @@ async function stage(
 				whole: true,
 				policy: policies.digest(path, lens)!.value,
 			})),
+			given: [],
 		},
 	);
 	const writer = await DirectoryRecordStore.open(store, reviewPayloads);

@@ -73,6 +73,7 @@ afterEach(async () => {
 });
 
 const npm: DependencySource = {
+	lockfiles: [],
 	ecosystem: "npm",
 	pins: async () => ({ pins: [{ ecosystem: "npm", name: "left-pad", version: "1.0.0", hash: "sha512-x" }] }),
 	fetch: async () => fetched,

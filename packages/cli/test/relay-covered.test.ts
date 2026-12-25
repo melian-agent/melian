@@ -111,6 +111,7 @@ async function pullRequest() {
 					whole: true,
 					policy: policies.digest(key, policies.lenses(key).find(({ name }) => name === "correctness")!)!.value,
 				})),
+				given: [],
 			},
 		);
 		return [run, records.round([run], undefined, [], [])];

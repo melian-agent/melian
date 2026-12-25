@@ -117,6 +117,14 @@ export class CallerContext {
 				.map((issue) => `Callers unavailable for ${visibleText(issue.file)}: ${issue.reason}`),
 		];
 	}
+	/** Every file {@link render} may name a declaration of, for the same paths. The graph is the head's. */
+	files(paths: readonly string[]): string[] {
+		const groups = this.#data.groups.filter((group) => paths.includes(group.file));
+		const callers = groups.flatMap((group) =>
+			group.callers.flatMap(({ file }) => (file === undefined ? [] : [file])),
+		);
+		return [...new Set([...groups.map((group) => group.file), ...callers])];
+	}
 	/** Quotes every repository name and path inside this review's existing boundary. */
 	render(paths: readonly string[], nonce: string): string {
 		const sections: string[] = [];

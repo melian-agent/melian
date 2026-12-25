@@ -60,6 +60,7 @@ function storeSource(
 	const trees: TreeConfiguration[] = [];
 	const source: DependencySource = {
 		ecosystem,
+		lockfiles: [],
 		pins,
 		fetch: async (pin, root, head, tree) => {
 			fetched.push(`${pin.name} ${pin.version}`);
@@ -759,6 +760,7 @@ describe("DependencyReads", () => {
 	const pin: DependencyPin = { ecosystem: "npm", name: "a", version: "1.0.0", hash: "sha512-one" };
 	const stored = { repoRoot: "/store", commit: "c0ffee" };
 	const fake = (fetch: DependencySource["fetch"], pins: DependencyPin[] = []): DependencySource => ({
+		lockfiles: [],
 		ecosystem: "npm",
 		pins: async () => ({ pins }),
 		fetch,

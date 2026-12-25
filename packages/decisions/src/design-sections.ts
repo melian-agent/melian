@@ -11,11 +11,12 @@ export const designFileLimits = { bytes: 320 * 1024, totalBytes: 1024 * 1024, li
 /** Base vocabulary from the design and the local sections it links. */
 export class DesignSections {
 	readonly #rows: readonly string[];
-	readonly #paths: readonly string[];
+	/** Every design file read, as git names it. */
+	readonly paths: readonly string[];
 
 	private constructor(rows: readonly string[], paths: readonly string[]) {
 		this.#rows = rows;
-		this.#paths = paths;
+		this.paths = paths;
 	}
 
 	/** Loads headings from base design text and Markdown section links. */
@@ -84,7 +85,7 @@ export class DesignSections {
 		}
 		return new DesignSections(
 			rows,
-			documents.map(({ path }) => visibleText(path)),
+			documents.map(({ path }) => path),
 		);
 	}
 
@@ -102,7 +103,7 @@ export class DesignSections {
 
 	/** Renders every design file read, one path a line, including those with no headings. */
 	renderFiles(): string {
-		return this.#paths.join("\n");
+		return this.paths.map(visibleText).join("\n");
 	}
 }
 

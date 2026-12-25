@@ -350,6 +350,12 @@ export const lensPayloadSchema = Type.Object(
 	strict,
 );
 
+/**
+ * A content a lens run was given: a path, and the object ID it held at the commit it was read at. The object ID is what
+ * a reader opens; the path is what follows a file across the change.
+ */
+export const givenContentSchema = Type.Object({ path: text, oid: entry.properties.oid }, strict);
+
 // A report a run was handed, named as a claim's `from` names it: its lens record's ID and the hash of the finding there.
 const reportPair = Type.Object({ record: hash, finding: hash }, strict);
 /**
@@ -359,7 +365,10 @@ const reportPair = Type.Object({ record: hash, finding: hash }, strict);
  * carries its own explanation and evidence, the entries of the files the check rests on, and, for a probing entry, the
  * ID `run_probe` returned for a probe of this record's own run, `null` otherwise. Those files are every file the report
  * cites and every file the fallen sighting cites, in path order; core cannot see the sighting, so the reader checks it.
- * `held` names each entry a re-report restated.
+ * `held` names each entry a re-report restated. Its delivery's `given` lists every content whose text reached the run,
+ * by any tool or in its prompt, in path then object ID order, each once, and is `null` when the list is known to be
+ * short. `corrected` names each finding the run corrected to a lower severity, with the severity it first gave; nothing
+ * decides on it.
  */
 export const lensPayloadV5Schema = Type.Object(
 	{
@@ -381,6 +390,7 @@ export const lensPayloadV5Schema = Type.Object(
 							strict,
 						),
 					),
+					given: nullable(Type.Array(givenContentSchema)),
 				},
 				strict,
 			),
@@ -397,6 +407,7 @@ export const lensPayloadV5Schema = Type.Object(
 			),
 		),
 		held: Type.Array(reportPair),
+		corrected: Type.Array(Type.Object({ finding: findingId, from: severitySchema }, strict)),
 	},
 	strict,
 );
@@ -841,6 +852,13 @@ function answersOf(payload: LensPayloadV5, check: string, run: string): string |
 	if (!ordered(payload.held, byPair)) return "lists the reports it restated at /held out of order, or one twice";
 	const unheld = payload.held.findIndex(unhanded);
 	if (unheld !== -1) return `restates at /held/${unheld} a report it was not handed`;
+	if (!ordered(payload.delivery?.given ?? [], (a, b) => byText(a.path, b.path) || byText(a.oid, b.oid)))
+		return "lists the contents it was given at /delivery/given out of order, or one twice";
+	if (!ordered(payload.corrected, (a, b) => byText(a.finding, b.finding)))
+		return "lists the findings it corrected at /corrected out of order, or one twice";
+	const sighted = new Set(payload.sightings.map(({ finding }) => Finding.parse(finding).id));
+	const unseen = payload.corrected.findIndex(({ finding }) => !sighted.has(finding));
+	if (unseen !== -1) return `corrects at /corrected/${unseen} a finding it does not report`;
 	return undefined;
 }
 
