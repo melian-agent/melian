@@ -90,6 +90,8 @@ describe("the lenses of a file outside the change", () => {
 	const named = async (settings: string, tier = "full") => {
 		const { revisions } = await twoPolicies(settings, "", {
 			".melian/lenses/correctness/LENS.md": "---\nname: correctness\nextends: correctness\n---\n",
+			".melian/lenses/rails/LENS.md":
+				"---\nname: rails\ndescription: Reviews rails.\nrules: [{ id: bent, description: A bent rail. }]\nlevels: { careful: { tier: heavy } }\n---\nReview.\n",
 			"lib/.melian/lenses/correctness/LENS.md":
 				'---\nname: correctness\nextends: correctness\npaths: ["kept.ts"]\n---\n',
 		});
@@ -102,7 +104,7 @@ describe("the lenses of a file outside the change", () => {
 				policy,
 				config: {
 					...config,
-					tiers: { full: ["lens.correctness", "lens.trust-boundary"], light: ["lens.correctness"] },
+					tiers: { full: ["lens.correctness", "lens.trust-boundary"], light: ["guardrails", "lens.correctness"] },
 				},
 				tier,
 				paths,
@@ -118,7 +120,7 @@ describe("the lenses of a file outside the change", () => {
 		});
 	});
 
-	it("are those the tier names", async () => {
+	it("are those the tier names, which a check such as guardrails is not", async () => {
 		expect(await named("", "light")).toEqual({
 			"lib/kept.ts": ["correctness"],
 			"lib/left.ts": [],
