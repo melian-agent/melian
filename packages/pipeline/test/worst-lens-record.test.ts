@@ -16,13 +16,14 @@ import { ReviewRecords } from "../src/review-records.ts";
 // Issue #635: every bound at its most at once, so no honest lens meets the store's limit by its findings alone.
 const source: FindingSource = { check: "lens.trust-boundary-probes", version: "0123456789ab@careful" };
 
-// A path of the most bytes, in characters a URI writes in the most: three for each byte. `index` tells them apart.
-function path(index: number): string {
+// A path of the most bytes as JSON writes it, filled with `character`. `index` tells them apart.
+function pathOf(character: string, index: number): string {
 	const end = String(index).padStart(6, "0");
-	return `${"é".repeat((maxPathBytes - end.length) / 2)}${end}`;
+	const each = Buffer.byteLength(JSON.stringify(character)) - 2;
+	return `${character.repeat(Math.floor((maxPathBytes - end.length) / each))}${end}`;
 }
 
-function worst(index: number): Finding {
+function worst(index: number, path: (index: number) => string): Finding {
 	// JSON writes a quote in two bytes, so each snippet is at its cap with half as many characters.
 	const snippet = '"'.repeat(maxSnippetBytes / 2);
 	const file = path(index * 100);
@@ -64,32 +65,43 @@ function worst(index: number): Finding {
 	return Finding.create(input);
 }
 
-it("holds the most findings a lens may report, each at every bound and with every file it cites, in one record", () => {
-	const entry = { mode: "100644", oid: "f".repeat(64) };
-	const sightings = Array.from({ length: lensLimits.maxFindings }, (_, index) => {
-		const finding = worst(index);
-		return {
-			finding: finding.toJSON(),
-			cited: finding.cited().map((each) => ({ path: each, base: entry, head: entry })),
-		};
-	});
-	expect(new Set(sightings.map(({ finding }) => finding.properties.id)).size).toBe(64);
-	expect(sightings[0]!.cited).toHaveLength(1 + maxEvidenceLocations);
+// A URI writes each byte of a path in three, and JSON writes some characters in two bytes or six, so the character that
+// takes the most room in both together is not obvious.
+it.each([
+	["accented letters", "é"],
+	["quotes", '"'],
+	["control characters, which only an unchanged file's path may hold", "\u0001"],
+	["deletes, one byte in JSON and three in a URI", "\u007f"],
+	["plain letters", "a"],
+])(
+	"holds the most findings a lens may report, each at every bound and with every file it cites, in one record, for paths of %s",
+	(_, character) => {
+		const entry = { mode: "100644", oid: "f".repeat(64) };
+		const sightings = Array.from({ length: lensLimits.maxFindings }, (_, index) => {
+			const finding = worst(index, (each) => pathOf(character, each));
+			return {
+				finding: finding.toJSON(),
+				cited: finding.cited().map((each) => ({ path: each, base: entry, head: entry })),
+			};
+		});
+		expect(new Set(sightings.map(({ finding }) => finding.properties.id)).size).toBe(64);
+		expect(sightings[0]!.cited).toHaveLength(1 + maxEvidenceLocations);
 
-	const { bytes } = ReviewRecords.of("range-0123456789abcdef", { base: "a".repeat(64), head: "b".repeat(64) }).lens(
-		{
-			name: "trust-boundary-probes",
-			version: "0123456789ab",
-			level: "careful",
-			request: "c".repeat(64),
-			probe: false,
-		},
-		{ status: "done", capped: lensLimits.maxFindings },
-		sightings,
-	);
+		const { bytes } = ReviewRecords.of("range-0123456789abcdef", { base: "a".repeat(64), head: "b".repeat(64) }).lens(
+			{
+				name: "trust-boundary-probes",
+				version: "0123456789ab",
+				level: "careful",
+				request: "c".repeat(64),
+				probe: false,
+			},
+			{ status: "done", capped: lensLimits.maxFindings },
+			sightings,
+		);
 
-	const size = Buffer.byteLength(bytes);
-	expect(size).toBeLessThanOrEqual(recordLimit);
-	// The text, the snippets and one copy of each path are really there, so the bounds and not the fixture hold the size.
-	expect(size).toBeGreaterThan(64 * (maxFindingTextBytes + 12 * maxSnippetBytes + 25 * maxPathBytes));
-});
+		const size = Buffer.byteLength(bytes);
+		expect(size).toBeLessThanOrEqual(recordLimit);
+		// The text, the snippets and one copy of each path are really there, so the bounds and not the fixture hold the size.
+		expect(size).toBeGreaterThan(64 * (maxFindingTextBytes + 12 * maxSnippetBytes + 25 * (maxPathBytes - 6)));
+	},
+);

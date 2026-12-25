@@ -27,6 +27,7 @@ import {
 	otherDefectRuleId,
 	otherDefectRuleOf,
 	type ProvingHunk,
+	pathBytes,
 	type ReportFindingInput,
 	Revision,
 	type RevisionEntry,
@@ -1524,10 +1525,10 @@ function malformed(args: unknown): string | undefined {
 
 // A path a finding may hold. The review refuses a change that names a longer one, so only an unchanged file has one here.
 function citable(path: string): string {
-	const bytes = Buffer.byteLength(path);
+	const bytes = pathBytes(path);
 	if (bytes > maxPathBytes)
 		throw new Error(
-			`a finding may cite a file by a path of at most ${maxPathBytes} bytes, and this one takes ${bytes}; cite the code that uses it instead`,
+			`a finding may cite a file by a path of at most ${maxPathBytes} bytes as Melian stores it, and this one takes ${bytes}; cite the code that uses it instead`,
 		);
 	return path;
 }

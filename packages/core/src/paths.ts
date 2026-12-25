@@ -4,10 +4,16 @@ import { enolaPolicyDirectories, enolaPolicyFiles, enolaPolicyPattern } from "./
 import { OutsideRepositoryError } from "./errors.ts";
 
 /**
- * The most bytes of UTF-8 the path of a file a change or a finding names may take. A finding holds its path up to 25
- * times over, percent-encoding included, so a longer one could make a review's findings too large to store.
+ * The most bytes, as {@link pathBytes} counts them, the path of a file a change or a finding names may take. A finding
+ * holds its path up to 25 times over, percent-encoding included, so a longer one could make a review's findings too large
+ * to store.
  */
 export const maxPathBytes = 512;
+
+/** The bytes `path` takes in a stored record, quotes aside: JSON writes some characters in two bytes, and some in six. */
+export function pathBytes(path: string): number {
+	return Buffer.byteLength(JSON.stringify(path)) - 2;
+}
 
 /**
  * Where Melian's files live, relative to a directory in the repository. `melian.yaml` and `.melian/` may sit in any

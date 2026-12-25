@@ -327,7 +327,7 @@ export {
 	writtenRoute,
 } from "./models.ts";
 export { resolutionOverrides } from "./overrides.ts";
-export { analyserConfigNames, maxPathBytes, melianPaths, userFiles } from "./paths.ts";
+export { analyserConfigNames, maxPathBytes, melianPaths, pathBytes, userFiles } from "./paths.ts";
 export {
 	type CatalogModel,
 	type PlanInput,

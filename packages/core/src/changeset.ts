@@ -12,7 +12,7 @@ import {
 	type LocationCause,
 } from "./findings.ts";
 import { git, gitFailure, gitOutput, gitOutputBytes, isNotARepository, requireGitVersion } from "./git.ts";
-import { isPolicyFile, maxPathBytes } from "./paths.ts";
+import { isPolicyFile, maxPathBytes, pathBytes } from "./paths.ts";
 import { visibleText } from "./render.ts";
 
 /**
@@ -409,11 +409,11 @@ export class Revision {
 				{ paths: unsafe },
 			);
 		}
-		const longest = this.paths().reduce((most, path) => Math.max(most, Buffer.byteLength(path)), 0);
+		const longest = this.paths().reduce((most, path) => Math.max(most, pathBytes(path)), 0);
 		if (longest > maxPathBytes)
 			throw new ChangesetError(
 				"pathTooLong",
-				`Melian does not review a change that names a file by a path over ${maxPathBytes} bytes, since its findings could not be stored; the longest here is ${longest} bytes`,
+				`Melian does not review a change that names a file by a path over ${maxPathBytes} bytes as Melian stores it, since its findings could not be stored; the longest here is ${longest} bytes`,
 			);
 	}
 

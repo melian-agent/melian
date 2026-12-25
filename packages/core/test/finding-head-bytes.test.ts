@@ -103,8 +103,17 @@ describe("the bound on a changed file's path", () => {
 		expect(error.code).toBe("pathTooLong");
 		expect(error.paths).toEqual([]);
 		expect(error.message).toBe(
-			`Melian does not review a change that names a file by a path over ${maxPathBytes} bytes, since its findings could not be stored; the longest here is ${maxPathBytes + 1} bytes`,
+			`Melian does not review a change that names a file by a path over ${maxPathBytes} bytes as Melian stores it, since its findings could not be stored; the longest here is ${maxPathBytes + 1} bytes`,
 		);
+	});
+
+	it("counts a path's bytes as the store writes them, where a quote takes two", async () => {
+		const quoted = (over: string) => `${"d".repeat(99)}/${'"'.repeat(100)}/${'"'.repeat(105)}${over}`;
+		await expect(resolved([["a.ts"], ["a.ts", quoted("a")]])).resolves.toBeInstanceOf(Changeset);
+		removeDirectory(repo);
+		const error = await rejection(resolved([["a.ts"], ["a.ts", quoted("aa")]]), ChangesetError);
+		expect(error.code).toBe("pathTooLong");
+		expect(error.message).toMatch(new RegExp(`the longest here is ${maxPathBytes + 1} bytes$`));
 	});
 
 	it("counts bytes and not characters, and names the longest", async () => {

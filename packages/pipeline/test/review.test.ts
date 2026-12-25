@@ -1396,38 +1396,45 @@ describe("reviewChangeset", () => {
 		});
 	});
 
-	it("refuses a report that cites an unchanged file by a path too long to store, and names only its length", async () => {
-		const path = (bytes: number) => `${`${"d".repeat(99)}/`.repeat(5)}${"a".repeat(bytes - 500)}`;
-		const cited = (bytes: number) => ({
-			...nullDeref,
-			evidence: [...nullDeref.evidence, { file: path(bytes), line: 1, role: "context" }],
-		});
-		gitIn(repo, "checkout", "--quiet", "main");
-		writeFiles(repo, { [path(maxPathBytes)]: "at\n", [path(maxPathBytes + 1)]: "over\n" });
-		gitIn(repo, "add", "--all");
-		gitIn(repo, "commit", "--quiet", "-m", "long paths");
-		gitIn(repo, "checkout", "--quiet", "feature");
-		gitIn(repo, "rebase", "--quiet", "main");
-		const requests = scriptConversations(fake, [
-			{
-				match: correctness,
-				replies: [
-					call("report_finding", cited(maxPathBytes + 1)),
-					call("report_finding", cited(maxPathBytes)),
-					fauxAssistantMessage("Done."),
-				],
-			},
-			{ match: contracts, replies: [fauxAssistantMessage("Done.")] },
-		]);
-		const findings = await review();
-		const [over, at] = [1, 2].map((turn) => toolResults(requests[correctness]![turn]!).at(-1)!);
-		expect(over).toContain(
-			`a finding may cite a file by a path of at most ${maxPathBytes} bytes, and this one takes ${maxPathBytes + 1}`,
-		);
-		expect(over).not.toContain("dddd");
-		expect(at).toMatch(/^recorded finding/);
-		expect(findings).toHaveLength(1);
-	});
+	it.each([
+		[
+			"in its evidence",
+			(file: string) => ({ evidence: [...nullDeref.evidence, { file, line: 1, role: "context" }] }),
+		],
+		["as the finding's own file", (file: string) => ({ file, line: 1 })],
+	])(
+		"refuses a report that cites an unchanged file by a path too long to store %s, and names only its length",
+		async (_, citing) => {
+			// JSON writes the control character in six bytes, and a path of a change may not hold one.
+			const path = (bytes: number) => `${`${"d".repeat(99)}/`.repeat(5)}\u0001${"a".repeat(bytes - 506)}`;
+			const cited = (bytes: number) => ({ ...nullDeref, ...citing(path(bytes)) });
+			gitIn(repo, "checkout", "--quiet", "main");
+			writeFiles(repo, { [path(maxPathBytes)]: "at\n", [path(maxPathBytes + 1)]: "over\n" });
+			gitIn(repo, "add", "--all");
+			gitIn(repo, "commit", "--quiet", "-m", "long paths");
+			gitIn(repo, "checkout", "--quiet", "feature");
+			gitIn(repo, "rebase", "--quiet", "main");
+			const requests = scriptConversations(fake, [
+				{
+					match: correctness,
+					replies: [
+						call("report_finding", cited(maxPathBytes + 1)),
+						call("report_finding", cited(maxPathBytes)),
+						fauxAssistantMessage("Done."),
+					],
+				},
+				{ match: contracts, replies: [fauxAssistantMessage("Done.")] },
+			]);
+			const findings = await review();
+			const [over, at] = [1, 2].map((turn) => toolResults(requests[correctness]![turn]!).at(-1)!);
+			expect(over).toContain(
+				`a finding may cite a file by a path of at most ${maxPathBytes} bytes as Melian stores it, and this one takes ${maxPathBytes + 1}`,
+			);
+			expect(over).not.toContain("dddd");
+			expect(at).toMatch(/^recorded finding/);
+			expect(findings).toHaveLength(1);
+		},
+	);
 
 	it("holds a parallel round to the budget inside the commit", async () => {
 		const tight = lenses.map((lens) => (lens.name === "correctness" ? withBudget(lens, { findings: 1 }) : lens));
