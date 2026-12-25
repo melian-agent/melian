@@ -339,7 +339,7 @@ describe("melian records relay", { timeout: 60_000 }, () => {
 		const { check, account, round, relay, err } = await pullRequest({ unreachable: true });
 		expect(await relay(await artefact(check, account, round))).toBe(1);
 		expect(err()).toBe(
-			"melian: melian/state refused or failed the relay (unreachable); repeat the relay, which completes a batch that landed in part. It pushes to origin's own address, whatever a pushInsteadOf rule says, so an https origin needs an https login\n",
+			"melian: melian/state refused or failed the relay (unreachable); repeat the relay, which completes a batch that landed in part. If its push failed: it goes to origin's own address, whatever a pushInsteadOf rule says, so an https origin needs an https login\n",
 		);
 	});
 

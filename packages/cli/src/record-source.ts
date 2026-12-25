@@ -83,10 +83,8 @@ export class RecordSource {
 		return new RecordSource(text, name, { kind: "git", url: fromCheckout(repoRoot, url) });
 	}
 
-	/**
-	 * The store `text` names, as a review reads its owed files from it. A range reads a `dir:` store alone, and a pull
-	 * request the store {@link RecordSource.ofPullRequest} gives.
-	 */
+	// The store `text` names, as a review reads its owed files from it. A range reads a `dir:` store alone, and a pull
+	// request the store `RecordSource.ofPullRequest` gives.
 	static async owedBy(
 		text: string,
 		review: { readonly kind: "range" } | ({ readonly kind: "pullRequest" } & PullRequestRepositories),
@@ -101,11 +99,9 @@ export class RecordSource {
 		return RecordSource.resolve(text, repoRoot, cwd);
 	}
 
-	/**
-	 * The store `text` names, given by the option `flag`, for reading a pull request's records. Its head must sit in the
-	 * pull request's own repository, since a fork's records count only when a trusted host signed them and Melian checks no
-	 * signature yet, and a `git:` store must be that repository's, by {@link RecordSource.ofRepository}.
-	 */
+	// The store `text` names, given by the option `flag`, for reading a pull request's records. Its head must sit in the
+	// pull request's own repository, since a fork's records count only when a trusted host signed them and Melian checks no
+	// signature yet, and a `git:` store must be that repository's, by `RecordSource.ofRepository`.
 	static async ofPullRequest(
 		text: string,
 		{ repository, head }: PullRequestRepositories,
@@ -120,12 +116,10 @@ export class RecordSource {
 		return RecordSource.ofRepository(text, repository, `${flag} ${text}`, repoRoot, cwd);
 	}
 
-	/**
-	 * The store `text` names, refused unless it is a `dir:` store or `repository`'s own, by the URL git resolves, over a
-	 * transport that authenticates its server. `repository` is what the provider answers for the repository the clone's
-	 * `origin` names, so a store named by `origin` differs from it only once that repository was renamed or moved. A
-	 * refusal calls the store `label`.
-	 */
+	// The store `text` names, refused unless it is a `dir:` store or `repository`'s own, by the URL git resolves, over a
+	// transport that authenticates its server. `repository` is what the provider answers for the repository the clone's
+	// `origin` names, so a store named by `origin` differs from it only once that repository was renamed or moved. A
+	// refusal calls the store `label`.
 	static async ofRepository(
 		text: string,
 		repository: { readonly owner: string; readonly name: string },
@@ -144,7 +138,7 @@ export class RecordSource {
 		return store;
 	}
 
-	/** The store `text` names, refused when it is a `git:` one whose transport authenticates no server. */
+	// The store `text` names, refused when it is a `git:` one whose transport authenticates no server.
 	static async authenticated(text: string, label: string, repoRoot: string, cwd: string): Promise<RecordSource> {
 		const store = await RecordSource.resolve(text, repoRoot, cwd);
 		const scheme = store.unauthenticated();
@@ -155,7 +149,7 @@ export class RecordSource {
 		return store;
 	}
 
-	/** The `git:` store itself, for a caller that writes to it or reads it more than once, and closes it. */
+	// The `git:` store itself, for a caller that writes to it or reads it more than once, and closes it.
 	async open(repoRoot: string, env: NodeJS.ProcessEnv): Promise<GitRecordStore> {
 		if (this.#location.kind !== "git") throw new RangeError(`${this.#text} is no git store`);
 		return GitRecordStore.open({
@@ -165,7 +159,7 @@ export class RecordSource {
 		});
 	}
 
-	/** The scheme of a `git:` store's remote when it authenticates no server, `git` or `http`, or `undefined`. */
+	// The scheme of a `git:` store's remote when it authenticates no server, `git` or `http`, or `undefined`.
 	unauthenticated(): "git" | "http" | undefined {
 		if (this.#location.kind !== "git") return undefined;
 		const scheme = /^(git|http):\/\//i.exec(this.#location.url)?.[1];
@@ -176,11 +170,9 @@ export class RecordSource {
 		return this.#location.kind;
 	}
 
-	/**
-	 * The records of `changeset`: a `git:` store's at its tip, or at `at`, which must be the tip or an ancestor of it;
-	 * a `dir:` store's as it holds them now. A missing `git:` branch is an empty store; any other failure fails the
-	 * command, since an unread store would owe everything without saying why.
-	 */
+	// The records of `changeset`: a `git:` store's at its tip, or at `at`, which must be the tip or an ancestor of it;
+	// a `dir:` store's as it holds them now. A missing `git:` branch is an empty store; any other failure fails the
+	// command, since an unread store would owe everything without saying why.
 	async read(changeset: Changeset, env: NodeJS.ProcessEnv, at?: string): Promise<StoreRead> {
 		const location = this.#location;
 		if (location.kind === "dir") {

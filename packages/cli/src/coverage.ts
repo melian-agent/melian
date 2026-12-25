@@ -60,10 +60,14 @@ export async function coverage(
 				changeset.repoRoot,
 				io.cwd,
 			);
-			read = { repository: `${repository.owner}/${repository.name}`, pullRequest: target.number };
+			read = {
+				repository: `${repository.owner}/${repository.name}`.toLowerCase(),
+				pullRequest: target.number,
+			};
 		} else {
 			store = await RecordSource.resolve(options.records, changeset.repoRoot, io.cwd);
-			if (store.kind === "git" && store.name !== undefined)
+			// Over http:// or git:// anyone could have answered, so the remote's address says nothing of whose records these are.
+			if (store.kind === "git" && store.name !== undefined && store.unauthenticated() === undefined)
 				read = { repository: store.name.slice("github:".length) };
 		}
 		const scheme = store.unauthenticated();
@@ -135,7 +139,7 @@ function print(
 	const whose =
 		read === undefined
 			? ""
-			: `Records read ${read.pullRequest === undefined ? "from" : `for pull request #${read.pullRequest} of`} ${read.repository}.\n`;
+			: `Records read ${read.pullRequest === undefined ? "from" : `for pull request #${read.pullRequest} of`} ${visibleText(read.repository)}.\n`;
 	// A path is the head's to choose, so it reaches the terminal only as escapes.
 	io.stdout(
 		json

@@ -86,7 +86,7 @@ export async function relayRecords(
 		// A store's message can quote git's own words, which a public log must not carry.
 		if (error instanceof RecordError)
 			throw new CliError(
-				`melian/state refused or failed the relay (${error.code}); repeat the relay, which completes a batch that landed in part${error.code === "unreachable" ? ". It pushes to origin's own address, whatever a pushInsteadOf rule says, so an https origin needs an https login" : ""}`,
+				`melian/state refused or failed the relay (${error.code}); repeat the relay, which completes a batch that landed in part${error.code === "unreachable" ? ". If its push failed: it goes to origin's own address, whatever a pushInsteadOf rule says, so an https origin needs an https login" : ""}`,
 			);
 		throw error;
 	} finally {

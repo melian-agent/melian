@@ -752,6 +752,17 @@ describe("melian coverage --records git:<remote>", { timeout: 60_000 }, () => {
 		expect(printed()).toContain("Records read from melian-agent/other.\n");
 	});
 
+	it("names no repository for a remote whose server no one authenticates, since anyone could have answered", async () => {
+		asGitHub("git@github.com:melian-agent/other.git");
+		vi.spyOn(RecordSource.prototype, "unauthenticated").mockReturnValue("http");
+
+		expect(await main(["coverage", "main...feature", "--records", "git:shared"], io)).toBe(0);
+		expect(printed()).not.toContain("Records read");
+		io.stdout.mockClear();
+		expect(await main(["coverage", "main...feature", "--records", "git:shared", "--json"], io)).toBe(0);
+		expect(JSON.parse(printed()).repository).toBeNull();
+	});
+
 	it("refuses a plan for a remote that names no GitHub repository, and writes none", async () => {
 		expect(await main(["coverage", "main...feature", "--records", "git:shared", "--plan", planPath], io)).toBe(1);
 
@@ -1054,6 +1065,20 @@ describe('melian coverage "#7" --records', { timeout: 60_000 }, () => {
 
 		expect([...asked]).toEqual(["someone/example"]);
 		expect(printed()).toContain("Records read for pull request #7 of someone/example.\n");
+	});
+
+	it("names the repository in lower case, and prints what GitHub calls it only as visible text", async () => {
+		const name = "Ex\u001b]0;title\u0007ample";
+		await pullRequest(own);
+		const answer = await (await targets.gitHubFor(repo, io.env)).pullRequest(7);
+		const repository = { ...answer.repository, name };
+		vi.mocked(targets.gitHubFor).mockResolvedValue({
+			pullRequest: async () => ({ ...answer, repository, head: { ...answer.head, repository } }),
+		} as unknown as Awaited<ReturnType<typeof targets.gitHubFor>>);
+
+		expect(await cover(stores()[0]!)).toBe(0);
+
+		expect(printed()).toContain("Records read for pull request #7 of melian-agent/ex\\u001b]0;title\\u0007ample.\n");
 	});
 
 	it("asks GitHub nothing, and names no repository, when it reads no store", async () => {
