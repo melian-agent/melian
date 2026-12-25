@@ -1,4 +1,4 @@
-import { Changeset, loadConfig, type RepositorySource, Revision } from "@melian-agent/core";
+import { Changeset, type Finding, loadConfig, type RepositorySource, Revision } from "@melian-agent/core";
 import {
 	type CheckRun,
 	checksExtension,
@@ -71,10 +71,11 @@ async function setup(check = "static.tsc") {
 				checkRun,
 			})
 		).verdict;
-	// Another run, under another request, that started before B and commits after it with no findings.
-	const stale = (task: number, request = "d".repeat(64)) =>
+	// Another run, under another request, that started before B and commits after it, by default with no findings.
+	const stale = (task: number, request = "d".repeat(64), findings: Finding[] = []) =>
 		root.commit(
-			(tx) => replaceCheckFindings(tx, root.id, check, Revision.key(changeset.revision), [], { request, task }),
+			(tx) =>
+				replaceCheckFindings(tx, root.id, check, Revision.key(changeset.revision), findings, { request, task }),
 			context,
 		);
 	return { check: runs, review, stale };
@@ -120,6 +121,18 @@ describe("a static check whose findings a stale run replaced", { timeout: 120_00
 
 		expect(verdict.status).toBe("not-reviewed");
 		expect(verdict.notRun).toContainEqual({ name: "static.tsc", status: "failed", reason: replacedReason });
+	});
+
+	it("counts none of the findings a stale run wrote", async () => {
+		const { check, review, stale } = await setup();
+		const run = await check();
+		const own = (await review(run)).findings.block[0]!;
+		await stale(9_999, "d".repeat(64), [own]);
+
+		const verdict = await review(run);
+
+		expect(verdict.status).toBe("not-reviewed");
+		expect(Object.values(verdict.findings).flat()).toEqual([]);
 	});
 
 	// The stale run commits after the adjudication read the findings to decide, and before the commit that records.
