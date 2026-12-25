@@ -168,6 +168,42 @@ describe("fail-open", slow, () => {
 		])
 			expect(await status(S, { naming: [bad] })).toBe("failure");
 	});
+	it.each([
+		["its round is not in the store", { round: "0".repeat(64) }],
+		["its round holds no such report", { finding: "0".repeat(64) }],
+		["its round holds no such report", { record: "0".repeat(64) }],
+	] as const)("says of a dismissal that answers nothing that %s", async (reason, change) => {
+		const S = await sighted();
+		const d = (await dismiss(S, finding()))!;
+		const bad: Naming = { ...d, payload: { ...d.payload, sightings: [{ ...d.payload.sightings[0]!, ...change }] } };
+		const { answer } = await decide(S, { naming: [bad] });
+		expect(answer.unanswered).toEqual([{ record: idOf(bad), finding: d.key, reasons: [reason] }]);
+		expect(answer.render((text) => text)).toContain(
+			`dismissal ${idOf(bad)} of ${d.key} applies to nothing: ${reason}\n`,
+		);
+	});
+	it("says when it names another finding's report, one its round does not count, and a round that did not land whole", async () => {
+		const S = await sighted();
+		const d = (await dismiss(S, finding()))!;
+		const other: Naming = { ...d, key: "f".repeat(16) };
+		expect((await decide(S, { naming: [other] })).answer.unanswered.map(({ reasons }) => reasons)).toEqual([
+			["it is a report of another finding"],
+		]);
+		const half = S.filter(({ kind }) => kind !== "verification");
+		expect((await decide(half, { naming: [d] })).answer.unanswered.map(({ reasons }) => reasons)).toEqual([
+			["its round names a record the store does not hold"],
+		]);
+		const quick = finding({ level: "quick" });
+		const q = await run([quick], { level: "quick", escalates: { kept: [] } });
+		const T = await round([q, await run([])]);
+		const settled: Naming = {
+			...d,
+			payload: { ...d.payload, sightings: [{ round: T.at(-1)!.id, record: q.id, finding: canonicalHash(quick) }] },
+		};
+		expect((await decide(T, { naming: [settled] })).answer.unanswered.map(({ reasons }) => reasons)).toEqual([
+			["its round does not count it"],
+		]);
+	});
 	it("F10 one report not found leaves the others counting", async () => {
 		const f = finding();
 		const S = await sighted(f);
@@ -345,6 +381,28 @@ describe("stuck", slow, () => {
 		const d = (await dismiss(N, deep))!;
 		expect(await status(N, { naming: [d] })).toBe("success");
 		expect(await noBasis(N, N.at(-1)!.id, [d])).toBe(true);
+	});
+	it("K7b with no basis, a settled injection attempt on other lines still ends a dismissal", async () => {
+		const deep = finding({ rule: "melian/injection-attempt" });
+		const met = finding({ rule: "melian/injection-attempt", level: "quick", at: 12 });
+		const source = deep.properties.source as { check: string; version: string };
+		const r = await run([deep]);
+		const beside = (at: number) =>
+			run([{ ...met, ...finding({ rule: "melian/injection-attempt", level: "quick", at }) }], {
+				level: "quick",
+				escalates: { kept: [] },
+			});
+		const [inside, outside] = [await beside(5), await beside(12)];
+		for (const [quick, holds] of [
+			[inside, true],
+			[outside, false],
+		] as const) {
+			const N = await fullRound([quick, r], [source]);
+			const [name] = (await dismiss(N, deep))!.payload.sightings.filter(({ record }) => record === r.id);
+			const d = (await dismiss(N, deep))!;
+			const only: Naming = { ...d, payload: { ...d.payload, sightings: [name!] } };
+			expect(await noBasis(N, N.at(-1)!.id, [only])).toBe(holds);
+		}
 	});
 	it("K8 a report the coverage reader holds open can be dismissed though its round names no account it counts in", async () => {
 		const f = finding();

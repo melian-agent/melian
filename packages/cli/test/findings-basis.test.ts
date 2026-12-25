@@ -620,6 +620,34 @@ describe("melian findings --records git:<remote>, for a round with a basis", { t
 		expect(io.stderr.mock.calls).toEqual([]);
 	});
 
+	it("names a dismissal that answers no report the store holds, and why", async () => {
+		const found = await sighting("a.ts");
+		const basis = await share(await earlier(["a.ts", "b.ts"], found));
+		const round = await skipping({ policy: changeset.revision.base, store: { git: basis } }, [found]);
+		const lost = SharedRecord.parseEnvelope({
+			v: 1,
+			changeset: changeset.id,
+			kind: "dismissal",
+			key: found.properties.id,
+			payload: {
+				v: 3,
+				by: "maintainer",
+				reason: "Handled",
+				at: "2026-12-25T00:00:00.000Z",
+				kind: "false-positive",
+				mitigatedBy: null,
+				revision: Revision.key(changeset.revision),
+				sightings: [{ round: "0".repeat(64), record: "1".repeat(64), finding: "2".repeat(64) }],
+				frontier: ["0".repeat(64)],
+			},
+		});
+		await share([...round, lost]);
+		expect((await findingsOf(roundId(round))).verdict.status).toBe("findings");
+		expect(io.stderr.mock.calls.map(([text]) => text).join("")).toContain(
+			`melian: round ${roundId(round)} was read without the dismissal ${lost.id} of ${found.properties.id}, which applies to nothing: its round is not in the store\n`,
+		);
+	});
+
 	it("says how many dismissals filed under another finding each round was read without", async () => {
 		const round = await earlier(["a.ts", "b.ts"], await sighting("b.ts"));
 		await share(round);

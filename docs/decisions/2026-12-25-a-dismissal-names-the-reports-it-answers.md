@@ -38,11 +38,11 @@ A reader looks up each named report alone. One it cannot find answers nothing, a
 1. The round is in the store, for this changeset, with every record it names.
 2. The round names the record, the record holds a report with that hash, and a lens or check record's own revision is the round's.
 3. The report's finding ID is the dismissal's key.
-4. The coverage reader counts the report, or the round's account does. One exception: an injection attempt the round met, which voids a read even when a deeper run settled it.
+4. The coverage reader counts the report, or the round's account does. A static or guardrail report is counted by the account alone. One exception: an injection attempt the round met, which voids a read even when a deeper run settled it.
 
 The look-up reads every record the reader was given, the branch's tip included, even when it decides a round at an older basis. A record never changes, so a later look-up finds the same report. Without this, a round that ran beside another could not be cleared by a dismissal of the other's report.
 
-A dismissal none of whose reports is found applies to nothing. `melian coverage` and `melian findings` print each such dismissal and why. An answer that a dismissal decided lists in `relied` the dismissal and, for each named report that closed something, its record, its round and that round's account.
+A dismissal none of whose reports is found applies to nothing. `melian coverage` and `melian findings` print each such dismissal and why. An answer that a dismissal decided lists in `relied` the dismissal and, for each report it names that was found, its record, its round and that round's account.
 
 ## What each answered report closes
 
@@ -96,7 +96,9 @@ A dismissal still holds there only at one revision, by [the decision of 2026-11-
 - no round since names a record the set lacks, or follows a round neither the set nor the `frontier` holds;
 - every report of the finding those rounds count lies inside the lines of a named report made at that revision, and meets its trigger. A report the round's own verifier refuted is left out, since the command does not name it.
 
-A named report made at another revision closes nothing in such a round. Only counted reports are tested, where a version 2 record tests every one. A quick run's report that a deeper run settled is not counted, so no dismissal can name it, and testing it would leave a finding nobody could dismiss.
+A named report made at another revision closes nothing in such a round.
+
+Only counted reports are tested, where a version 2 record tests every one. A quick run's report that a deeper run settled decides nothing in the verdict, and no dismissal can name it, so testing it would leave a finding nobody could dismiss. The host does test it, so the reader is looser than the host here. An injection attempt is still tested, whether a deeper run settled it or not. The coordinator chose this [on the issue](https://github.com/melian-agent/melian/issues/889#issuecomment-8070585277) on 2026-12-25; it is not a ruling.
 
 ## Which dismissal replaces another
 
@@ -134,7 +136,7 @@ A build that knows only version 2 refuses a changeset that holds a version 3 rec
 
 ## What this gives up
 
-- **Dismissing a finding this machine alone holds, with `--records`, is refused.** Its round must be in the store first: `melian review --records`, or the relay. Today the dismissal's copy stands without it.
+- **Dismissing a finding this machine alone holds, with `--records`, is refused.** Its round must be in the store first, and the refusal says which command puts it there: `melian review --records`, or `melian records relay`. Today the dismissal's copy stands without it. The coordinator chose this [in the same answer](https://github.com/melian-agent/melian/issues/889#issuecomment-8070585277).
 - **A dismissal needs its round for as long as it is read.** Records leave a store only with their whole changeset, so none is orphaned by Melian itself.
 - **A force push can end one early.** If git no longer holds `revision`, the dismissal closes nothing, as a version 2 one does today. Dismissing again at the present head works.
 - **A lens can miss what an edit broke.** Someone dismisses a finding, a push changes a line it does not cite and makes it real, and the lens reads the file again and says nothing. The finding stays dismissed. A full review on the host does the same, by [the dismissal decision](2026-12-13-a-dismissal-holds-while-the-code-it-cites-is-untouched.md).

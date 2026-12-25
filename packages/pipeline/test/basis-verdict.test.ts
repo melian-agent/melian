@@ -14,7 +14,7 @@ import {
 	Revision,
 	reviewPayloads,
 	type ScrutinyLevel,
-	type SharedRecord,
+	SharedRecord,
 	StandardsReading,
 	type StoredFinding,
 	snippetHash,
@@ -251,6 +251,31 @@ async function dismiss(
 		{ asks: () => true } as never,
 	);
 }
+// A dismissal of `s` that names the report `record` holds of it, as `made`, its round, gave it.
+async function naming(s: StoredFinding, made: readonly SharedRecord[], record: SharedRecord): Promise<SharedRecord> {
+	const cs = await change();
+	const round = made.at(-1)!.id;
+	return SharedRecord.parse(
+		{
+			v: 1,
+			changeset: cs.id,
+			kind: "dismissal",
+			key: s.properties.id,
+			payload: {
+				v: 3,
+				by: "maintainer",
+				reason: "Handled.",
+				at: "2026-12-25T00:00:00.000Z",
+				kind: "false-positive",
+				mitigatedBy: null,
+				revision: Revision.key(cs.revision),
+				sightings: [{ round, record: record.id, finding: canonicalHash(s) }],
+				frontier: [round],
+			},
+		},
+		reviewPayloads,
+	);
+}
 async function check(name: string, sightings: readonly StoredFinding[], result: object = {}): Promise<SharedRecord> {
 	const cs = await change();
 	return ReviewRecords.of(cs.id, cs.revision).check(
@@ -281,9 +306,11 @@ async function verdict(
 	const mine = applying.map(lens);
 	const cs = await change();
 	const policy = { kind: "revision", commit: cs.revision.base } as const;
-	const answer = async (records: readonly RecordEnvelope[]) => {
-		const set = RecordSet.of(records, { counts: everyRecordCounts, payloads: reviewPayloads });
-		return CoverageReader.of(set, cs.id).read(await PresentChange.read(cs, set), {
+	const answer = async (records: readonly RecordEnvelope[], store = records) => {
+		const [set, held] = [records, store].map((each) =>
+			RecordSet.of(each, { counts: everyRecordCounts, payloads: reviewPayloads }),
+		) as [RecordSet, RecordSet];
+		return CoverageReader.of(set, cs.id, held).read(await PresentChange.read(cs, set, { store: held }), {
 			lenses: () => mine,
 			unchanged: () => mine,
 			digest: (_, { name }) => digestOf(name, floor),
@@ -336,7 +363,7 @@ async function verdict(
 		onBase: async () => true,
 		at: async () => envelopes(S),
 		tier: async () => tier,
-		answer: async (_, given) => answer(given),
+		answer: async (_, given, store) => answer(given, store),
 	};
 	const read = await RecordedRound.of(all, round.at(-1)!.id, everyRecordCounts).read({
 		revision: cs.revision,
@@ -359,6 +386,8 @@ async function verdict(
 		),
 		answer: await answer(all),
 		misfiled: read.misfiled,
+		unanswered: read.unanswered,
+		dismissals: read.dismissals,
 	};
 }
 
@@ -683,6 +712,38 @@ describe("a round decided by the reader's answer: what already held", slow, () =
 			"success",
 			"failure",
 		]);
+	});
+	it("a dismissal of a parallel round's report closes another's, though only the tip holds that round", async () => {
+		const f = finding();
+		const mine = await run([f]);
+		const N = await round([mine, await verify([mine], [{ of: f }])]);
+		const theirs = await run([finding({ why: "The other round" })]);
+		const other = finding({ why: "The other round" });
+		const beside = await round([theirs, await verify([theirs], [{ of: other }])]);
+		const d = await naming(other, beside, theirs);
+
+		expect((await verdict([], N, { T: beside })).status).toBe("failure");
+		const out = await verdict([], N, { T: [...beside, d] });
+		expect([out.status, out.dismissals, out.unanswered]).toEqual(["success", [d.id], []]);
+
+		// Without the round it names, it answers nothing, and the read says so.
+		const alone = await verdict([], N, { T: [d] });
+		expect([alone.status, alone.dismissals, alone.unanswered]).toEqual([
+			"failure",
+			[],
+			[{ record: d.id, finding: f.properties.id, reasons: ["its round is not in the store"] }],
+		]);
+	});
+	it("a dismissal of a fallen report made since clears an older owed round at the same head", async () => {
+		const f = finding();
+		const old = await run([f]);
+		const S = await round([old, await verify([old], [{ of: f }])]);
+		commit(repo, { "a.ts": thirty("a", { 5: "a five", 20: "a twenty" }) });
+		const N = await round([await run([])]);
+		expect((await verdict(S, N)).status).toBe("not-reviewed");
+		const d = await naming(f, S, old);
+		const out = await verdict(S, N, { T: [d] });
+		expect([out.status, out.dismissals]).toEqual(["success", [d.id]]);
 	});
 	it("H11 an own quick injection attempt is listed at acknowledge and its file stays owed", async () => {
 		const out = await verdict(
