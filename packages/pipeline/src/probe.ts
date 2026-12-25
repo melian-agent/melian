@@ -293,7 +293,8 @@ export async function git(
 	args: readonly string[],
 	home: string,
 	more: Record<string, string> = {},
-	maxBuffer?: number,
+	// Node takes `undefined` here as no limit at all, so its own default is written out.
+	maxBuffer = 1_048_576,
 ) {
 	const env = {
 		PATH: process.env.PATH ?? "/usr/bin:/bin",
