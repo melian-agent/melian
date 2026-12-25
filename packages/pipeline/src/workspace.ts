@@ -9,6 +9,7 @@ import type { WriterTrust } from "./checks.ts";
 import { melianInstall } from "./code-version.ts";
 import { completeUtf8, git } from "./probe.ts";
 import {
+	toolText,
 	type WorkspaceCleanup,
 	WorkspaceError,
 	type WorkspaceFile,
@@ -166,7 +167,12 @@ export interface WorkspaceOptions {
 
 export type WorkspaceAvailability =
 	| { readonly available: true }
-	| { readonly available: false; readonly reason: string };
+	| {
+			readonly available: false;
+			readonly reason: string;
+			/** What the run printed. Under an adapter that runs the image, its publisher wrote it, so no agent may read it. */
+			readonly output?: string | undefined;
+	  };
 
 /**
  * The request a kept prepare result answers, keyed: the image by digest, the prepare commands, the adapter and its
@@ -214,15 +220,12 @@ function validCommand(command: string): string {
 	return command;
 }
 
-function trusted(options: WorkspaceOptions): void {
-	const { writer } = options;
-	if (!writer.trusted)
-		throw new WorkspaceError("headNotAllowed", `the head's code may not run here: ${writer.detail}`);
-	if (writer.by === "writer" && !options.trustWriters)
-		throw new WorkspaceError(
-			"headNotAllowed",
-			"the head's code may not run here: trust.writers is false in the repository's policy",
-		);
+// Why the head's code may not run in a workspace here, or `undefined` when the host trusts it to.
+export function headRefusal(writer: WriterTrust, trustWriters: boolean): string | undefined {
+	if (!writer.trusted) return `the head's code may not run here: ${writer.detail}`;
+	if (writer.by === "writer" && !trustWriters)
+		return "the head's code may not run here: trust.writers is false in the repository's policy";
+	return undefined;
 }
 
 type Bounded = Omit<WorkspaceRun, "command" | "clean" | "written">;
@@ -238,6 +241,13 @@ interface RunContext {
 
 function message(error: unknown): string {
 	return error instanceof Error ? error.message : String(error);
+}
+
+// The one way an error is wrapped here: `words` follow its own, and an image's stay apart from both.
+function followed(error: unknown, words: string): WorkspaceError {
+	if (!(error instanceof WorkspaceError))
+		return new WorkspaceError("unavailable", `${toolText(message(error))}${words}`, { cause: error });
+	return new WorkspaceError(error.code, `${error.plain}${words}`, { cause: error, imageText: error.imageText });
 }
 
 /**
@@ -291,7 +301,8 @@ export class Workspace {
 	 * anywhere but in the adapter.
 	 */
 	static async open(options: WorkspaceOptions): Promise<Workspace> {
-		trusted(options);
+		const untrusted = headRefusal(options.writer, options.trustWriters);
+		if (untrusted !== undefined) throw new WorkspaceError("headNotAllowed", untrusted);
 		const recipe = validRecipe(options.recipe);
 		const reason = await options.adapter.unavailable(recipe);
 		if (reason !== undefined) throw new WorkspaceError("unavailable", reason);
@@ -323,10 +334,9 @@ export class Workspace {
 				throw error;
 			}
 			// A prepare command may still write its copy, so nothing of the scratch is touched.
-			throw new WorkspaceError(
-				error instanceof WorkspaceError ? error.code : "unavailable",
-				`${message(error)}; nothing was removed, since a prepare command may still run, and the scratch is left at ${scratch}`,
-				{ cause: error },
+			throw followed(
+				error,
+				`; nothing was removed, since a prepare command may still run, and the scratch is left at ${scratch}`,
 			);
 		}
 	}
@@ -391,7 +401,8 @@ export class Workspace {
 				if (run.bound !== null || run.exitCode !== 0 || run.error !== undefined)
 					throw new WorkspaceError(
 						"refused",
-						`prepare command ${index + 1} of ${context.recipe.prepare.length} ${run.bound === null ? `exited ${run.exitCode ?? run.signal}` : `passed its ${run.bound} limit`}${run.error === undefined ? "" : `, and ${run.error}`}: ${run.output.slice(-2048)}`,
+						`prepare command ${index + 1} of ${context.recipe.prepare.length} ${run.bound === null ? `exited ${run.exitCode ?? run.signal}` : `passed its ${run.bound} limit`}${run.error === undefined ? "" : `, and ${run.error}`}`,
+						{ imageText: toolText(run.output.slice(-2048)) },
 					);
 			}
 			result = keep === undefined ? prepared : await Workspace.#keep(prepared, keep, key);
@@ -401,11 +412,10 @@ export class Workspace {
 			const closing = ended ? await scope.close().then(() => undefined, message) : undefined;
 			if (closing !== undefined)
 				failure = {
-					error: new WorkspaceError(
-						failure?.error instanceof WorkspaceError ? failure.error.code : "unavailable",
-						failure === undefined ? closing : `${message(failure.error)}, and ${closing}`,
-						{ cause: failure?.error },
-					),
+					error:
+						failure === undefined
+							? new WorkspaceError("unavailable", closing)
+							: followed(failure.error, `, and ${closing}`),
 				};
 		}
 		if (failure !== undefined) throw failure.error;
@@ -448,17 +458,21 @@ export class Workspace {
 				cleanup = await workspace.close();
 			}
 			if (run.error !== undefined) return { available: false, reason: run.error };
-			if (run.exitCode !== 0 || run.bound !== null)
+			if (run.exitCode !== 0 || run.bound !== null) {
+				const output = run.output.trim();
 				return {
 					available: false,
-					reason: `\`true\` ${run.bound === null ? `exited ${run.exitCode}` : `passed its ${run.bound} limit`}: ${run.output.trim()}`,
+					reason: `\`true\` ${run.bound === null ? `exited ${run.exitCode}` : `passed its ${run.bound} limit`}`,
+					...(output === "" ? {} : { output }),
 				};
+			}
 			if (!cleanup.removed)
 				return { available: false, reason: `its scratch could not be removed: ${cleanup.reason}` };
 			const prepare = recipe.prepare.length === 0 ? undefined : await adapter.unavailable(recipe);
 			return prepare === undefined ? { available: true } : { available: false, reason: prepare };
 		} catch (error) {
-			return { available: false, reason: error instanceof Error ? error.message : String(error) };
+			if (error instanceof WorkspaceError) return { available: false, reason: error.plain, output: error.imageText };
+			return { available: false, reason: message(error) };
 		}
 	}
 
@@ -678,11 +692,7 @@ async function runBounded(
 		);
 		if (ending === undefined) throw failure;
 		context.unended(ending);
-		throw new WorkspaceError(
-			failure instanceof WorkspaceError ? failure.code : "unavailable",
-			`${message(failure)}, and ${ending}`,
-			{ cause: failure },
-		);
+		throw followed(failure, `, and ${ending}`);
 	} finally {
 		clearTimeout(timer);
 		clearInterval(watch);

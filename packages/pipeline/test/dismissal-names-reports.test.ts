@@ -2,9 +2,18 @@
 // its first draft, under the names they had then.
 import { rmSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
-import { canonicalHash, Finding, type LensPayload, Revision, reviewPayloads, SharedRecord } from "@melian-agent/core";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import {
+	ChangesetError,
+	canonicalHash,
+	Finding,
+	type LensPayload,
+	Revision,
+	reviewPayloads,
+	SharedRecord,
+} from "@melian-agent/core";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AnsweredReports } from "../src/answered-reports.ts";
+import { TreePairs } from "../src/file-coverage.ts";
 import { ReviewRecords } from "../src/review-records.ts";
 import {
 	change,
@@ -221,9 +230,9 @@ describe("fail-open", slow, () => {
 				({ reasons }) => reasons,
 			);
 		const sightings = [
+			{ ...name!, round: "0".repeat(64) },
 			{ ...name!, finding: "0".repeat(64) },
 			{ ...name!, finding: "1".repeat(64) },
-			{ ...name!, round: "f".repeat(64) },
 		];
 		expect(said({ payload: { ...d.payload, sightings } })).toEqual([
 			["its round holds no such report", "its round is not in the store"],
@@ -240,9 +249,9 @@ describe("fail-open", slow, () => {
 			return { reports: standing[0]!.reports, reasons: unanswered.flatMap(({ reasons }) => reasons) };
 		};
 		const naming = async (round: SharedRecord, record: SharedRecord, report = finding()): Promise<Naming> => {
-			const d = (await dismiss(await sighted(report), report))!;
+			const d = (await dismiss(await sighted(), finding()))!;
 			const sightings = [{ round: round.id, record: record.id, finding: canonicalHash(report) }];
-			return { ...d, payload: { ...d.payload, sightings } };
+			return { ...d, key: report.properties.id, payload: { ...d.payload, sightings } };
 		};
 
 		it("is one its own round names, in a record of that round's revision", async () => {
@@ -267,6 +276,20 @@ describe("fail-open", slow, () => {
 			const account = N.find(({ kind }) => kind === "account")!;
 			expect(reports[0]!.relied).toEqual([made.id, N.at(-1)!.id, account.id]);
 			expect(reports[0]!.cited!.map(({ path }) => path)).toEqual(["a.ts"]);
+			const beside = looked(N, await naming(N.at(-1)!, made, other)).reports[0]!;
+			expect(beside.cited!.map(({ path }) => path)).toEqual(["a.ts", "lib/x.ts"]);
+		});
+
+		it("counts a quick report whose deeper run only another round names", async () => {
+			const quick = finding({ level: "quick" });
+			const made = await run([quick], { level: "quick", escalates: { kept: [] } });
+			const N = await round([made]);
+			const elsewhere = await round([await run([])]);
+			const d = await naming(N.at(-1)!, made, quick);
+			expect(looked([...N, ...elsewhere], d).reasons).toEqual([]);
+			const together = await round([made, elsewhere[0]!]);
+			const settled = await naming(together.at(-1)!, made, quick);
+			expect(looked(together, settled).reasons).toEqual(["its round does not count it"]);
 		});
 
 		it("counts from a lens record that states no entries only by its round's account", async () => {
@@ -807,6 +830,47 @@ describe("what a second attack found in the built reader", slow, () => {
 		commit(repo, { "copy.ts": thirty("a", { ...base, 20: "a twenty" }) });
 		const read = await quiet(["a.ts", "b.ts", "copy.ts"]);
 		expect(await status([...T, ...read], { naming: [d] })).toBe("not-reviewed");
+	});
+	it("dismissed fallen, then another changed file edited: still dismissed, since nothing it rests on moved", async () => {
+		const S = await sighted();
+		edit({ 20: "a twenty" });
+		commit(repo, { "z.ts": "z\n" });
+		const T = [...S, ...(await quiet(["a.ts", "b.ts", "z.ts"]))];
+		const d = (await dismiss(T, finding()))!;
+		commit(repo, { "z.ts": "z again\n" });
+		const read = await quiet(["z.ts"]);
+		expect(await status([...T, ...read])).toBe("not-reviewed");
+		expect(await status([...T, ...read], { naming: [d] })).toBe("success");
+	});
+	it("a mitigating script keeps the dismissal, and one of two that changed ends it", async () => {
+		gitIn(repo, "update-index", "--chmod=+x", "src/guard.ts");
+		gitIn(repo, "commit", "--quiet", "-m", "script");
+		gitIn(repo, "checkout", "--quiet", "--", "src/guard.ts");
+		const S = await sighted(finding(), "confirmed", { shown: ["a.ts", "b.ts", "src/guard.ts"] });
+		const d = (await dismiss(S, finding(), { mitigatedBy: ["lib/x.ts", "src/guard.ts"] }))!;
+		expect(await status(S, { naming: [d] })).toBe("success");
+		commit(repo, { "lib/x.ts": thirty("x", { 30: "x thirty" }) });
+		const read = await quiet(["a.ts", "b.ts", "lib/x.ts", "src/guard.ts"]);
+		expect(await status([...S, ...read], { naming: [d] })).toBe("failure");
+	});
+	it.each([
+		["git that cannot start", new ChangesetError("gitUnavailable", "no git"), false],
+		["a fault that is not git's", new TypeError("broken"), false],
+		["a revision git does not hold", new ChangesetError("gitFailed", "bad object"), true],
+	])("reading a dismissal's revision, %s", async (_, error, reads) => {
+		const S = await sighted();
+		const d = (await dismiss(S, finding()))!;
+		const ofPaths = TreePairs.ofPaths.bind(TreePairs);
+		vi.spyOn(TreePairs, "ofPaths").mockImplementation((...args) =>
+			(new Error().stack ?? "").includes("entriesAt") ? Promise.reject(error) : ofPaths(...args),
+		);
+		try {
+			const read = status(S, { naming: [d] });
+			if (reads) expect(await read).toBe("failure");
+			else await expect(read).rejects.toBe(error);
+		} finally {
+			vi.restoreAllMocks();
+		}
 	});
 	it("R16 a submodule named as mitigating is no file", async () => {
 		gitIn(repo, "update-index", "--add", "--cacheinfo", `160000,${head()},vendor`);

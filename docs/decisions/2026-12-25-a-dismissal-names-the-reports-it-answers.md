@@ -43,7 +43,7 @@ A reader looks up each named report alone. One it cannot find answers nothing, a
 1. The round is in the store, for this changeset, with every record it names.
 2. The round names the record, the record holds a report with that hash, and a lens or check record's own revision is the round's.
 3. The report's finding ID is the dismissal's key.
-4. The coverage reader counts the report, or the round's account does. A static or guardrail report is counted by the account alone. One exception: an injection attempt the round met, which voids a read even when a deeper run settled it.
+4. The coverage reader counts the report, or the round's account does. A static or guardrail report is counted by the account alone. One exception: an injection attempt the round met, which stays unanswered even when a deeper run settled it.
 
 The look-up reads every record the reader was given, the branch's tip included, even when it decides a round at an older basis. A record never changes, so a report found once is found again. A round that lands after the dismissal that names it is found from then on, which can only close more of what a person dismissed. Without this, a round that ran beside another could not be cleared by a dismissal of the other's report.
 
@@ -63,7 +63,7 @@ The person read those lines, so the dismissal answers the lines, by the rule the
 - every line the other report cites lies inside those lines, and is untouched too;
 - the other report's trigger meets the answered report's own.
 
-It lifts the void of an injection attempt by the same rule, whether or not the attempt still stands, as today.
+It answers an injection attempt by the same rule, whether or not the attempt still stands, when it calls it a false alarm.
 
 Each answered report is tested alone. Two are never joined, so a report that spans the lines of both is closed by neither.
 
@@ -90,7 +90,7 @@ The dismissal then closes that one report, by record and hash, and no other. It 
 
 The file at `revision` matters because git finds a rename by likeness. A person dismisses a report whose file became `c.ts`. A push then rewrites most of `c.ts`, and git now says the old file was deleted, which it already was. Without this rule the dismissal would still hold. The file now matters because a push can bring the code back in a file that person never saw.
 
-It ends the debt that report leaves: the file it keeps owed, or a report whose lens has left the policy. When the report is an injection attempt, it also lifts the attempt's void. Otherwise an attempt that fell because another file changed would void every read of its own file for good.
+It ends the debt that report leaves: the file it keeps owed, or a report whose lens has left the policy. When the report is an injection attempt and the dismissal calls it a false alarm, it also answers the attempt. Otherwise an attempt that fell because another file changed would keep every run from counting for good.
 
 If the file is restored, the report stands, and this dismissal no longer applies. If the file then returns to what it was at `revision`, the dismissal applies again, since the reader derives its answer.
 
@@ -112,13 +112,15 @@ An earlier version had a second rule here, by revision, trigger and the rounds t
 
 A dismissal replaces another only when it names it in `supersedes`, both are version 3 of one finding at one `revision`, and its `sightings` hold every one the other names. So nothing the older one closed is left open by accident. A replacement can still end sooner, when its `mitigatedBy` file changes. That is what the person said when they changed the reason.
 
+One case reaches past a push. While a dismissal of any other kind stands, a report of planted text is not answered, by "791 simple rule". A person who chose the wrong kind and corrects it after a push would then be stuck, since their first dismissal was made at another revision. So a false alarm takes back each dismissal it names in `supersedes`, wherever that was made. This changes only whether planted text is answered.
+
 ## `melian dismiss`
 
 `melian dismiss <range|"#N"> <finding> --kind … --reason … --records <store>` reads the store and writes one record for each finding it dismisses. It needs no local review.
 
 1. `--records` takes `dir:<path>`, as today, or `git:<remote>` for a pull request. A `git:` remote must be the pull request's own repository, over https or ssh, as `melian findings --records` requires. The command fetches the pull request first, so `revision` is its head now.
 2. It refuses unless the base's `melian.yaml` writes `trust.writers: true`.
-3. It computes the coverage answer at `revision` and names every report of the finding that the answer shows live, open or dismissed: each that stands, each fallen one still open, each injection attempt that voids a read, and each refuted report a trust floor protects. Where several rounds name one record, it names one that counts the report. It adds the reports of this revision's static checks and guardrails.
+3. It computes the coverage answer at `revision` and names every report of the finding that the answer shows live, open or dismissed: each that stands, each fallen one still open, each unanswered injection attempt, and each refuted report a trust floor protects. Where several rounds name one record, it names one that counts the report. It adds the reports of this revision's static checks and guardrails.
 4. The findings merged into the one named, by one snippet, are dismissed with it, each in a record of its own, as today. The command works the merge out from the store's answer, since there may be no local review to read it from. `--only` dismisses the one alone.
 5. It refuses a finding the store does not report, one the store's answer lists as refuted, and a path in `mitigatedBy` that is no regular file at the head. A refuted report a trust floor keeps for a person to read is not refuted in that sense, and can be dismissed.
 6. It writes nothing when a dismissal that no other replaces says the same, field for field but the time.
@@ -148,7 +150,7 @@ A build that knows only version 2 refuses a changeset that holds a version 3 rec
 - **A dismissal needs its round for as long as it is read.** Records leave a store only with their whole changeset, so none is orphaned by Melian itself.
 - **A force push can end one early.** If git no longer holds `revision`, the dismissal closes nothing. Dismissing again at the present head works.
 - **A lens that reports the finding again more mildly, or on other lines where it is refuted, leaves the old report owed.** It was not silent, so a person dismisses the old report again. The coordinator accepted this.
-- **An injection attempt in a record no round names cannot be named.** A dismissal of another report on the same lines lifts it. Until then no fix check counts, and nothing else is held up.
+- **Planted text in a record no round names cannot be named.** A dismissal of another report on the same lines answers it. Until then no run of the changeset counts, by "791 simple rule".
 - **A lens can miss what an edit broke.** Someone dismisses a finding, a push changes a line it does not cite and makes it real, and the lens reads the file again and says nothing. The finding stays dismissed. A full review on the host does the same, by [the dismissal decision](2026-12-13-a-dismissal-holds-while-the-code-it-cites-is-untouched.md).
 - **A report on the same lines that nobody named is owed once it falls.** Another lens's report made after the dismissal is closed while it stands. After an edit it needs a dismissal of its own.
 - **A dismissal written while an owed-only round runs makes that round's relay refuse.** The round is run again. [The owed-only decision](2026-12-19-a-round-acts-on-the-answer-it-rebuilt.md) already names this.

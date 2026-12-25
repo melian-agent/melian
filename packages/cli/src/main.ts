@@ -13,7 +13,7 @@ import {
 	type StoredComparisonAdjudication,
 	visibleText,
 } from "@melian-agent/core";
-import { probeLimits } from "@melian-agent/pipeline";
+import { type LinuxRoute, probeLimits } from "@melian-agent/pipeline";
 import { dismiss, findings, type Io, publish, review, reviewExitCodes, telemetry } from "./commands.ts";
 import {
 	adjudicateComparison,
@@ -141,8 +141,10 @@ Commands:
                          to its removal under --apply, which waits for an exclusion, issue #633. Exits 0, or 1
                          when a static check is running, which stops prune removing anything, or when the state
                          directory is a link, which prune does not follow.
-  doctor                 Check Node, git, credentials, model routes, tool readiness, the probe sandbox, GitHub
-                         access, and the evidence directory's size against evidence.budget.
+  doctor [--workspace <adapter>]
+                         Check Node, git, credentials, model routes, tool readiness, the probe sandbox, GitHub
+                         access, and the evidence directory's size against evidence.budget. Its workspace line says
+                         which adapter a workspace would open under for a trusted head and for an untrusted one.
 
 Options:
   --head, --base <sha>   Confirm the merge_group event SHAs (status merge-group).
@@ -154,6 +156,8 @@ Options:
                          melian.yaml sets trust.writers: true; otherwise say so and export nothing (review). Read
                          the rounds a directory store holds (findings). Read a directory store, or melian/state
                          from a remote of the clone as git:<remote> (findings, coverage).
+  --workspace <adapter>  Ask about one workspace adapter alone, with no fallback (doctor). On Linux, docker for
+                         Docker on gVisor or sandbox for sandbox-runtime; elsewhere, container.
   --plan <file>          Write the answer as a plan for a round to that new file (coverage). Act on that plan,
                          which needs --expect-plan and --owed-from (review).
   --owed-from <store>    Read which files each lens owes from dir:<path> or git:<remote> (review).
@@ -249,6 +253,18 @@ function one(positionals: readonly string[], command: string, what: string): str
 	return positionals[0]!;
 }
 
+// macOS has one adapter, so naming it there changes nothing.
+function namedWorkspace(value: string | undefined): { workspace?: LinuxRoute } {
+	if (value === undefined) return {};
+	if (process.platform !== "linux") {
+		if (value !== "container") throw new UsageError(`--workspace takes container off Linux, not ${value}`);
+		return {};
+	}
+	if (value !== "docker" && value !== "sandbox")
+		throw new UsageError(`--workspace takes docker or sandbox on Linux, not ${value}`);
+	return { workspace: value };
+}
+
 /**
  * Runs the `melian` command line `args` and returns its exit code. Errors print to `io.stderr` as one line; a failed
  * review exits `2`, any other failed command `1`, and a command line Melian cannot read {@link usageExitCode}.
@@ -304,6 +320,7 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
 				"mitigated-by": { type: "string", multiple: true },
 				from: { type: "string", multiple: true, default: [] },
 				"claims-in": { type: "string", multiple: true },
+				workspace: { type: "string" },
 				color: { type: "boolean", default: true },
 				help: { type: "boolean", short: "h", default: false },
 			},
@@ -326,6 +343,8 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
 			throw new UsageError("--round is only available for findings and compare");
 		if (values.accept !== undefined && (name !== "compare" || rest[0] !== "refresh"))
 			throw new UsageError("--accept is only available for compare refresh");
+		if (values.workspace !== undefined && name !== "doctor")
+			throw new UsageError("--workspace is only available for doctor");
 		if (values.apply && name !== "store") throw new UsageError("--apply is only available for store prune");
 		const scoped: Io = { ...io, color: io.color && values.color };
 		if (name !== "mutants" && values.limit !== undefined)
@@ -656,7 +675,7 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
 				return await storePrune(scoped, values.apply);
 			case "doctor":
 				if (rest.length > 0) throw new UsageError("doctor takes no arguments");
-				return await doctor(scoped);
+				return await doctor(scoped, namedWorkspace(values.workspace));
 			case "tools":
 				if (rest.length === 0) return await tools(scoped);
 				if (rest.length === 2 && rest[0] === "fetch") return await tools(scoped, rest[1]!);

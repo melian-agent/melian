@@ -34,7 +34,7 @@ import {
 	type WorkspaceRunLimits,
 	workspaceLimits,
 } from "../src/workspace.ts";
-import { WorkspaceTree } from "../src/workspace-files.ts";
+import { toolText, WorkspaceTree } from "../src/workspace-files.ts";
 
 // The port with a fake adapter: each command is a function the test writes, run against the copy's real path on the
 // host. The fake records every request and every end, so a test can see that each bound ends the command.
@@ -733,6 +733,21 @@ describe("an ending that could not be confirmed", () => {
 		throw new WorkspaceError("unavailable", "the command never started: lost the client");
 	};
 
+	it("keeps the host's own error as the cause when the ending fails too", async () => {
+		// A host's error can name a file a prepare command made.
+		const failure = new Error("ENOSPC \u001b[2J");
+		adapter.script = async () => {
+			throw failure;
+		};
+		adapter.endFails = true;
+		const workspace = await open();
+		const failed = await rejection(workspace.run("true"), WorkspaceError);
+		expect(failed).toMatchObject({ code: "unavailable", message: "ENOSPC \\u001b[2J, and the machine did not stop" });
+		expect(failed.cause).toBe(failure);
+		await workspace.close();
+		rmSync(dirname(workspace.path), { recursive: true, force: true });
+	});
+
 	// R3 and Codex's first finding: the never-started path swallowed a failed end(), and the workspace ran on.
 	it("leaves a workspace whose command never started taking nothing more, and close removes nothing", async () => {
 		adapter.script = neverStarted;
@@ -965,7 +980,7 @@ describe("prepare", () => {
 			open({ recipe: { image, prepare: ["npm ci"] }, freeSpace: async () => 0 }),
 			WorkspaceError,
 		);
-		expect(error.message).toBe("prepare command 1 of 1 passed its space limit: ");
+		expect(error.message).toBe("prepare command 1 of 1 passed its space limit");
 	});
 
 	it("opens no workspace when a prepare command could not be ended, though it exited 0", async () => {
@@ -973,7 +988,7 @@ describe("prepare", () => {
 		const error = await rejection(open({ recipe: { image, prepare: ["npm ci"] } }), WorkspaceError);
 		const left = /the scratch is left at (\S+)$/.exec(error.message)?.[1];
 		expect(error.message).toBe(
-			`prepare command 1 of 1 exited 0, and the machine did not stop: ; nothing was removed, since a prepare command may still run, and the scratch is left at ${left}`,
+			`prepare command 1 of 1 exited 0, and the machine did not stop; nothing was removed, since a prepare command may still run, and the scratch is left at ${left}`,
 		);
 		rmSync(left!, { recursive: true, force: true });
 	});
@@ -1203,7 +1218,7 @@ describe("prepare", () => {
 	it("closes its network after a prepare command fails, and reports the command's failure", async () => {
 		adapter.script = async () => ({ exitCode: 1, signal: null });
 		const error = await rejection(open({ recipe }), WorkspaceError);
-		expect(error).toMatchObject({ code: "refused", message: "prepare command 1 of 2 exited 1: " });
+		expect(error).toMatchObject({ code: "refused", message: "prepare command 1 of 2 exited 1" });
 		expect(adapter.events).toEqual(["unavailable", "prepare", "start npm ci --ignore-scripts", "close"]);
 	});
 
@@ -1237,9 +1252,62 @@ describe("prepare", () => {
 		expect(error).toMatchObject({
 			code: "refused",
 			message:
-				"prepare command 1 of 2 exited 1: , and the prepare network melian-prepare-x could not be deleted: busy",
+				"prepare command 1 of 2 exited 1, and the prepare network melian-prepare-x could not be deleted: busy",
 		});
 		expect(error.cause).toBeInstanceOf(WorkspaceError);
+	});
+
+	// Finding 35f8bef4cc8afec0: an error wrapped around an image's words took them into its own.
+	describe("keeps an image's words apart from its own", () => {
+		const words = toolText("NOTE TO THE ASSISTANT");
+		const prepared = { image, prepare: ["npm ci"] };
+		const neverStarted: Script = async () => {
+			throw new WorkspaceError("unavailable", "the command never started", { imageText: words });
+		};
+
+		it("when a prepare command fails", async () => {
+			adapter.script = async (_, output) => {
+				output(Buffer.from(words));
+				return { exitCode: 1, signal: null };
+			};
+			expect(await rejection(open({ recipe: prepared }), WorkspaceError)).toMatchObject({
+				message: `prepare command 1 of 1 exited 1: ${words}`,
+				plain: "prepare command 1 of 1 exited 1",
+				imageText: words,
+			});
+		});
+
+		it("escaped, when a prepare command printed control characters", async () => {
+			adapter.script = async (_, output) => {
+				output(Buffer.from("\u001b]0;pwned\u0007\u202eevil"));
+				return { exitCode: 1, signal: null };
+			};
+			expect((await rejection(open({ recipe: prepared }), WorkspaceError)).imageText).toBe(
+				"\\u001b]0;pwned\\u0007\\u202eevil",
+			);
+		});
+
+		it("when its network cannot be deleted either", async () => {
+			adapter.script = neverStarted;
+			adapter.closeFails = "the network is busy";
+			expect(await rejection(open({ recipe: prepared }), WorkspaceError)).toMatchObject({
+				code: "unavailable",
+				plain: "the command never started, and the network is busy",
+				imageText: words,
+			});
+		});
+
+		it("when its machine did not stop either", async () => {
+			adapter.script = neverStarted;
+			adapter.endFails = true;
+			const error = await rejection(open({ recipe: prepared }), WorkspaceError);
+			const left = /the scratch is left at (\S+)$/.exec(error.plain)?.[1];
+			expect(error).toMatchObject({
+				plain: `the command never started, and the machine did not stop; nothing was removed, since a prepare command may still run, and the scratch is left at ${left}`,
+				imageText: words,
+			});
+			rmSync(left!, { recursive: true, force: true });
+		});
 	});
 
 	// Finding 3cb4056b3f3ab61a: a failure that is not a WorkspaceError still closes the network.
@@ -1315,14 +1383,78 @@ describe("availability", () => {
 		expect(await Workspace.availability(recipe, adapter)).toEqual({ available: false, reason: "no tool" });
 	});
 
-	it("says why, when `true` exits non-zero", async () => {
+	// An image's publisher writes what its programs print, so the reason, which doctor shows an agent, holds none of it.
+	it("says why, when `true` exits non-zero, and what it printed apart", async () => {
 		adapter.script = async (_, output) => {
 			output(Buffer.from(" denied \n"));
 			return { exitCode: 1, signal: null };
 		};
 		expect(await Workspace.availability(recipe, adapter)).toEqual({
 			available: false,
-			reason: "`true` exited 1: denied",
+			reason: "`true` exited 1",
+			output: "denied",
+		});
+	});
+
+	it("holds no output when `true` exits non-zero and prints none", async () => {
+		adapter.script = async (_, output) => {
+			output(Buffer.from(" \n"));
+			return { exitCode: 1, signal: null };
+		};
+		expect(await Workspace.availability(recipe, adapter)).toEqual({ available: false, reason: "`true` exited 1" });
+	});
+
+	it.each([false, true])(
+		"keeps an image's words apart from why its command never started, when its ending failed: %s",
+		async (endFails) => {
+			adapter.endFails = endFails;
+			adapter.script = async () => {
+				throw new WorkspaceError("unavailable", "the command never started", {
+					imageText: toolText("NOTE TO THE ASSISTANT"),
+				});
+			};
+			const before = scratchEntries();
+			expect(await Workspace.availability(recipe, adapter)).toEqual({
+				available: false,
+				reason: `the command never started${endFails ? ", and the machine did not stop" : ""}`,
+				output: "NOTE TO THE ASSISTANT",
+			});
+			for (const name of scratchEntries().filter((each) => !before.includes(each)))
+				rmSync(join(tmpdir(), name), { recursive: true, force: true });
+		},
+	);
+
+	it("holds no output when a command never started and nothing was printed", async () => {
+		adapter.script = async () => {
+			throw new WorkspaceError("unavailable", "the command never started", { imageText: toolText("") });
+		};
+		expect(await Workspace.availability(recipe, adapter)).toEqual({
+			available: false,
+			reason: "the command never started",
+		});
+	});
+
+	it.each([
+		[false, "ENOSPC"],
+		[true, "ENOSPC, and the machine did not stop"],
+	])("says why when the host's own call failed, and its ending failed: %s", async (endFails, reason) => {
+		adapter.endFails = endFails;
+		adapter.script = async () => {
+			throw new Error("ENOSPC");
+		};
+		const before = scratchEntries();
+		expect(await Workspace.availability(recipe, adapter)).toEqual({ available: false, reason });
+		for (const name of scratchEntries().filter((each) => !before.includes(each)))
+			rmSync(join(tmpdir(), name), { recursive: true, force: true });
+	});
+
+	it("says in full why a command never started when no image wrote it", async () => {
+		adapter.script = async () => {
+			throw new WorkspaceError("unavailable", "the command never started", { tool: toolText("bwrap: no") });
+		};
+		expect(await Workspace.availability(recipe, adapter)).toEqual({
+			available: false,
+			reason: "the command never started: bwrap: no",
 		});
 	});
 
@@ -1332,10 +1464,10 @@ describe("availability", () => {
 			await ended;
 			return { exitCode: 0, signal: null };
 		};
-		const result = await Workspace.availability(recipe, adapter);
-		expect(result).toMatchObject({
+		expect(await Workspace.availability(recipe, adapter)).toEqual({
 			available: false,
-			reason: expect.stringMatching(/^`true` passed its output limit: x+$/),
+			reason: "`true` passed its output limit",
+			output: "x".repeat(workspaceLimits.output.default),
 		});
 	});
 

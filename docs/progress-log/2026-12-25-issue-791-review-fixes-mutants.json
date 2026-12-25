@@ -1,0 +1,397 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "98bb7c597971bbf450ed727eab2cc354570d4898",
+		"head": "ec49bb3528d799a82e4304b20fbbc6f15665eccd"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/coverage-reader.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "889815dbc411ef48e0448956f77f1baf18c27b6d038a6145e3794865414a9654",
+	"mutants": [
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 177,
+			"column": 45,
+			"endLine": 177,
+			"endColumn": 111,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "facacf8dfc5eed28ba952465614873727fb2dbab9f87182673493e5f1dd41aa7"
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 242,
+			"column": 3,
+			"endLine": 242,
+			"endColumn": 108,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "82d61dc88e0c0f7ef3bab816c08b6113746151861b51e59fd84810bfca6b08a5",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"the answer whole",
+						"renders each row and finding, then what holds of the whole change"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 242,
+			"column": 14,
+			"endLine": 242,
+			"endColumn": 106,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "d2187a2f0c9e00dc48d2f4a90055fff6f52d7f7909e33a58c88e4d1a04658c5e"
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 246,
+			"column": 4,
+			"endLine": 246,
+			"endColumn": 183,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "9289ad7f660c0162da47f0229e49cb2c5a858822c3aac600bf4ea1aaa09234d1"
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 247,
+			"column": 4,
+			"endLine": 247,
+			"endColumn": 119,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "595ad90b075197375fe97de19a8a07f949ea0f00ebbb176c31a042a4e872cc32"
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 765,
+			"column": 17,
+			"endLine": 765,
+			"endColumn": 100,
+			"mutatorName": "MethodExpression",
+			"replacement": "this.#records.dismissals",
+			"status": "generated",
+			"id": "f825e31f60871f7dfc8c672af091262c3c3bbe405e8abdf0b149cef79384be9c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 7: while a report of planted text is unanswered, no run of the changeset counts",
+						"is answered by a dismissal as a false alarm alone, though each other kind dismisses the finding"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 765,
+			"column": 49,
+			"endLine": 765,
+			"endColumn": 99,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "75e192a9f5a2795e1d59d98212677555ecdb4513cf67143d3380a0a7dff46a8d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"the records an answer relied on",
+						"names the dismissal that lifts an injection, though the file it met has changed since"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 765,
+			"column": 66,
+			"endLine": 765,
+			"endColumn": 99,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "7f4a94516d8cdcd9743525543f53569973ec7a457f4ccee25d353216a670bacd",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 7: while a report of planted text is unanswered, no run of the changeset counts",
+						"is answered by a dismissal as a false alarm alone, though each other kind dismisses the finding"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 765,
+			"column": 66,
+			"endLine": 765,
+			"endColumn": 99,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "3ab057ed12eb685d3abb3e8eebb7a01ce30f853001dbcea078d4ef6f691e31c7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"the records an answer relied on",
+						"names the dismissal that lifts an injection, though the file it met has changed since"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 765,
+			"column": 66,
+			"endLine": 765,
+			"endColumn": 99,
+			"mutatorName": "EqualityOperator",
+			"replacement": "payload.kind !== \"false-positive\"",
+			"status": "generated",
+			"id": "e6d9d931fa7f9841ca3aa5fb237d92cfcd0025df5e9a2681631da344d2462bd8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"the records an answer relied on",
+						"names the dismissal that lifts an injection, though the file it met has changed since"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 765,
+			"column": 83,
+			"endLine": 765,
+			"endColumn": 99,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "cac80d0b2bd16c8bde942df0f6756f9bb973f42e2090e3a02ce35a01eecef104"
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 766,
+			"column": 9,
+			"endLine": 766,
+			"endColumn": 78,
+			"mutatorName": "MethodExpression",
+			"replacement": "applying.some(id => alarms.some(({\n  record\n}) => record.id === id))",
+			"status": "generated",
+			"id": "62a1ef587045278c6fa3c8b1efe9d51472ddb640dbb3ff0659cc832155384e4b",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 7: while a report of planted text is unanswered, no run of the changeset counts",
+						"stays unanswered while a dismissal that says it was real stands beside the false alarm"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 766,
+			"column": 24,
+			"endLine": 766,
+			"endColumn": 77,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "e7cb2de8cfc2d4056e1647211fce81c7b9fe203f022fa6dfe15854f4e677d7bd",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"the records an answer relied on",
+						"names the dismissal that lifts an injection, though the file it met has changed since"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 766,
+			"column": 32,
+			"endLine": 766,
+			"endColumn": 77,
+			"mutatorName": "MethodExpression",
+			"replacement": "alarms.every(({\n  record\n}) => record.id === id)",
+			"status": "generated",
+			"id": "190509fa840b1062ee0598d127e0f111ccb7c747038733b8659eb30e25528e2f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 7: while a report of planted text is unanswered, no run of the changeset counts",
+						"is answered by a dismissal as a false alarm alone, though each other kind dismisses the finding"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 766,
+			"column": 44,
+			"endLine": 766,
+			"endColumn": 76,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "54e4ac7ba7f4b5ce0c5ecc430f7cd9f1b9cb60f152d360848fccd8d27baa478a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"the records an answer relied on",
+						"names the dismissal that lifts an injection, though the file it met has changed since"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 766,
+			"column": 60,
+			"endLine": 766,
+			"endColumn": 76,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "e0c94ebda62fcf4a964706cf9ffd191ab4cc5cf490131b20ecb03d3c6ccdd3e9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 7: while a report of planted text is unanswered, no run of the changeset counts",
+						"stands again once a dismissal of another kind replaces the false alarm"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 766,
+			"column": 60,
+			"endLine": 766,
+			"endColumn": 76,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "29bb68c10aced6ed96811d006afaa76b54be4214d10f7854b981cdb49b34b4c9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"the records an answer relied on",
+						"names the dismissal that lifts an injection, though the file it met has changed since"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 766,
+			"column": 60,
+			"endLine": 766,
+			"endColumn": 76,
+			"mutatorName": "EqualityOperator",
+			"replacement": "record.id !== id",
+			"status": "generated",
+			"id": "a85950758a559fdc49f734618e522b10f9d1285fb44d069ff5743b4cc70897b3",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"the records an answer relied on",
+						"names the dismissal that lifts an injection, though the file it met has changed since"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 766,
+			"column": 92,
+			"endLine": 766,
+			"endColumn": 94,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "396b7597d8e7662a38ed5190db1a30a7d9faa2bbd856b3c780d5877d86e2cece",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 7: while a report of planted text is unanswered, no run of the changeset counts",
+						"is answered by a dismissal as a false alarm alone, though each other kind dismisses the finding"
+					]
+				}
+			},
+			"survivorClasses": []
+		}
+	],
+	"total": 19,
+	"omitted": 0,
+	"unmutated": []
+}

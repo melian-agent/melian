@@ -739,6 +739,11 @@ describe("a version 3 dismissal record's refusal", () => {
 			`${payloadRefused}holds an \`at\` that is not a time as Melian stamps one`,
 		],
 		["mitigating files for a false positive", { kind: "false-positive" }, onlyIfMitigated],
+		[
+			"an empty list of mitigating files",
+			{ mitigatedBy: [] },
+			`${schemaRefused}/mitigatedBy: must not have fewer than 1 items`,
+		],
 		["no mitigating files for a finding mitigated elsewhere", { mitigatedBy: null }, onlyIfMitigated],
 		[
 			"mitigating files out of order",

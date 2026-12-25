@@ -182,6 +182,7 @@ export const packageName = "@melian-agent/pipeline";
 export { CallerContext, type CallerData, type CallerGroup } from "./callers.ts";
 export { ContainerAdapter, containerSettings, type PrepareLeftover } from "./container-workspace.ts";
 export { CoverageCache } from "./coverage-cache.ts";
+export { DockerAdapter, type DockerCause, type DockerRefusal, dockerSettings } from "./docker-workspace.ts";
 export { EnolaCoverage } from "./enola-coverage.ts";
 export { GraphCache } from "./graph-cache.ts";
 export { FilePolicies, PolicyDigest } from "./policy-digest.ts";
@@ -258,3 +259,9 @@ export {
 	type WorkspaceRun,
 	workspaceLimits,
 } from "./workspace.ts";
+export {
+	chooseLinuxAdapter,
+	type LinuxAdapterOptions,
+	type LinuxRoute,
+	type WorkspaceChoice,
+} from "./workspace-choice.ts";
