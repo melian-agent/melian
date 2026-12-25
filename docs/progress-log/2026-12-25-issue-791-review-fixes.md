@@ -12,3 +12,11 @@ The first of those limits stays, and [the decision](../decisions/2026-12-25-an-u
 One gap in the tests closed and passed at once: a report in the answer to a fix check, in a record with no revision, stays unanswered.
 
 The fixes have 14 mutants, in `2026-12-25-issue-791-review-fixes-mutants.json` over `98bb7c597...ec49bb352`. Each ran by hand at `ec49bb352` against one named test alone, which passed unmutated first, and each was killed.
+
+## What the round over those fixes found
+
+A round over `98bb7c597...e883bdb13` found that the first fix could be undone by the change's author. One person says the text was real and is handled in `lib/guard.ts`. The other says it is a false alarm. A push that edits `lib/guard.ts` stopped the first answer applying, so the false alarm stood alone and the reviews counted again.
+
+`5d786277f` counts every dismissal that nothing replaced, whatever has become of the file it names. The new test failed with `expected 'a.ts trust-boundary: covered' to be 'a.ts trust-boundary: injection'`, then 331 passed. The identity guideline's row now says the same.
+
+Its 30 mutants are in `2026-12-25-issue-791-mitigation-mutants.json`, over `e883bdb13...5d786277f`. Each ran by hand at `5d786277f` against one named test alone, which passed unmutated first, and each was killed.
