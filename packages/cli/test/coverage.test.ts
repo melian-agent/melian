@@ -424,6 +424,24 @@ describe("melian coverage", { timeout: 60_000 }, () => {
 		expect(JSON.parse(printed()).repository).toBeNull();
 	});
 
+	it("names a record a round names that the store does not hold, in the text and in the JSON", async () => {
+		gitIn(repo, "checkout", "--quiet", "main");
+		commit(repo, { "melian.yaml": `${policy}trust:\n  writers: true\n` });
+		gitIn(repo, "checkout", "--quiet", "feature");
+		gitIn(repo, "merge", "--quiet", "--no-edit", "main");
+		const changeset = await Changeset.resolve(repo, "main...feature");
+		const record = "9".repeat(64);
+		const round = ReviewRecords.of(changeset.id, changeset.revision).round([], undefined, [], [record]);
+		const store = join(outside, "store");
+		await (await DirectoryRecordStore.open(store, reviewPayloads)).add([round.toJSON()]);
+
+		expect(await main(["coverage", "main...feature", "--records", `dir:${store}`], io)).toBe(0);
+		expect(printed()).toContain(`round ${round.id} names record ${record}, which the store does not hold`);
+		io.stdout.mockClear();
+		expect(await main(["coverage", "main...feature", "--records", `dir:${store}`, "--json"], io)).toBe(0);
+		expect(JSON.parse(printed()).missing).toEqual([{ round: round.id, record }]);
+	});
+
 	it("answers a range with no merge base in JSON with no rows, findings or candidates", async () => {
 		gitIn(repo, "checkout", "--quiet", "--orphan", "lonely");
 		commit(repo, { "c.ts": "c\n" });
@@ -439,6 +457,7 @@ describe("melian coverage", { timeout: 60_000 }, () => {
 			stoppedShort: 0,
 			legacyDismissals: 0,
 			checks: [],
+			missing: [],
 			repository: null,
 			relied: [],
 		});

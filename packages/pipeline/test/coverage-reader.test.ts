@@ -1995,6 +1995,7 @@ describe("the answer whole", () => {
 				stoppedShort: 2,
 				legacyDismissals,
 				checks: [],
+				missing: [],
 			});
 		const lines = [
 			`<a.ts  correctness ${correctness.version}  covered>`,
@@ -2042,6 +2043,7 @@ describe("covered: a lens name with no owed row", () => {
 			stoppedShort: 0,
 			legacyDismissals: 0,
 			checks: [],
+			missing: [],
 		});
 
 	it("names each lens asked about with no owed row, one with no row at all included, in the order asked", () => {
@@ -4367,32 +4369,32 @@ describe("a confirmed fix check ends a fallen sighting's debt", () => {
 		).toEqual(forward);
 	});
 
-	describe("a doubt", () => {
-		// A second check of the same entry whose claim does not refute it, by another run with other evidence paths.
-		const doubted = (made: ReturnType<typeof scenario>, cited: readonly string[], world = made.now) => {
-			const again = answered(run({ world: made.now, sides: R2 }), made.entry, made.report, made.now);
-			const doubt = onCheck(
-				judged([made.first], made.report, world, "confirmed", { sides: R2, cited }),
-				again,
-				made.entry,
-			);
-			return [again, doubt, round(R2, [again, doubt])];
-		};
-		// A later check at the present code whose confirmation answers `doubts`, each as `doubted` gives it, citing `cited`.
-		const rechecked = (
-			made: ReturnType<typeof scenario>,
-			doubts: readonly (readonly SharedRecord[])[],
-			cited: readonly string[],
-		) => {
-			const claim = onCheck(
-				judged([made.first], made.report, made.now, "refuted", { sides: R2, cited }),
-				made.checking,
-				made.entry,
-				() => ({ doubts: doubts.map(([, doubt]) => doubt!.id).sort() }),
-			);
-			return [claim, round(R2, [made.checking, claim])];
-		};
+	// A second check of the same entry whose claim does not refute it, by another run with other evidence paths.
+	const doubted = (made: ReturnType<typeof scenario>, cited: readonly string[], world = made.now) => {
+		const again = answered(run({ world: made.now, sides: R2 }), made.entry, made.report, made.now);
+		const doubt = onCheck(
+			judged([made.first], made.report, world, "confirmed", { sides: R2, cited }),
+			again,
+			made.entry,
+		);
+		return [again, doubt, round(R2, [again, doubt])];
+	};
+	// A later check at the present code whose confirmation answers `doubts`, each as `doubted` gives it, citing `cited`.
+	const rechecked = (
+		made: ReturnType<typeof scenario>,
+		doubts: readonly (readonly SharedRecord[])[],
+		cited: readonly string[],
+	) => {
+		const claim = onCheck(
+			judged([made.first], made.report, made.now, "refuted", { sides: R2, cited }),
+			made.checking,
+			made.entry,
+			() => ({ doubts: doubts.map(([, doubt]) => doubt!.id).sort() }),
+		);
+		return [claim, round(R2, [made.checking, claim])];
+	};
 
+	describe("a doubt", () => {
 		it("keeps the debt, at the same entries for the sighting's own paths but other evidence paths, in either order", () => {
 			const world: World = { ...W2, "lib/e.ts": ["8", "8"] };
 			const made = scenario({ now: world });
@@ -5153,6 +5155,125 @@ describe("a confirmed fix check ends a fallen sighting's debt", () => {
 		it("lets no check end anything while the changeset holds a version 3 lens record", () => {
 			const legacy = lensV3(run({ world: W1, lens: "trust-boundary" }));
 			expect(outcome(scenario(), [legacy])).toEqual(keeps);
+		});
+	});
+
+	// By issue #905, a missing record may hold a doubt, or the report a doubt names, so no check counts beside one.
+	describe("a record a round names that the store does not hold", () => {
+		const gone = "9".repeat(64);
+		const missing = (made: ReturnType<typeof scenario>, records: readonly SharedRecord[]) =>
+			answer(records, made.now).missing;
+		// A round at R2 that names nothing it read, and `lists` beside it.
+		const listing = (lists: { replaces?: string[]; before?: string[]; relied?: string[] }) =>
+			ReviewRecords.of(changeset, R2).round([], undefined, lists.replaces ?? [], lists.before ?? [], lists.relied);
+
+		it("keeps the debt while a doubt's own record is missing, and ends it once the record is back and answered", () => {
+			const made = scenario();
+			const [again, doubt, third] = doubted(made, ["a.ts"], W1);
+			const answering = rechecked(made, [[again!, doubt!]], ["a.ts"]);
+			const lost = [...made.records, again!, third!];
+			expect(summary(answer(lost, W2), { F: made.F })).toEqual(keeps);
+			expect(missing(made, lost)).toEqual([{ round: third!.id, record: doubt!.id }]);
+			const whole = [...lost, doubt!, ...answering];
+			expect(summary(answer(whole, W2), { F: made.F })).toEqual(ends);
+			expect(missing(made, whole)).toEqual([]);
+		});
+
+		it("keeps the debt while the round that holds the doubted copy of the report has lost another record", () => {
+			const made = scenario();
+			// The same report from a second run at R1, whose round also read a check's record.
+			const copy = run({ world: W1, sightings: [made.F] });
+			const beside = run({ world: W1, lens: "trust-boundary" });
+			const second = round(R1, [copy, beside]);
+			const doubt = doubted({ ...made, first: copy, entry: keyOf(copy) }, ["a.ts"]);
+			const lost = [...made.records, copy, second, ...doubt];
+			expect(summary(answer(lost, W2), { F: made.F })).toEqual(keeps);
+			expect(missing(made, lost)).toEqual([{ round: second.id, record: beside.id }]);
+			// With the record back, the second copy counts again and its doubt keeps the debt.
+			expect(summary(answer([...lost, beside], W2), { F: made.F })).toEqual(keeps);
+			expect(missing(made, [...lost, beside])).toEqual([]);
+		});
+
+		it.each<{ name: string; lists: Parameters<typeof listing>[0] }>([
+			{ name: "a round it replaces", lists: { replaces: [gone] } },
+			{ name: "a round it follows", lists: { before: [gone] } },
+			{ name: "an earlier record it relied on", lists: { relied: [gone] } },
+		])("keeps the debt while a round names $name that is missing", ({ lists }) => {
+			const made = scenario();
+			const naming = listing(lists);
+			expect(outcome(made, [naming])).toEqual(keeps);
+			expect(missing(made, [...made.records, naming])).toEqual([{ round: naming.id, record: gone }]);
+		});
+
+		it("ends the debt beside a round whose every list names records the store holds", () => {
+			const made = scenario();
+			const [first, , , last] = [made.first, made.checking, made.verification, made.records.at(-1)!];
+			const naming = listing({ replaces: [last.id], before: [made.records[1]!.id], relied: [first.id] });
+			expect(outcome(made, [naming])).toEqual(ends);
+			expect(missing(made, [...made.records, naming])).toEqual([]);
+		});
+
+		it("ends the debt beside a missing record of another changeset", () => {
+			const other = ReviewRecords.of("pr.2", R2).round([], undefined, [], [gone]);
+			const made = scenario();
+			expect(outcome(made, [other])).toEqual(ends);
+			expect(missing(made, [...made.records, other])).toEqual([]);
+		});
+
+		it("keeps the debt while a round names a record the store holds under another changeset alone", () => {
+			const other = run({ world: W2, sides: R2, changeset: "pr.2" });
+			const made = scenario();
+			const naming = listing({ relied: [other.id] });
+			expect(outcome(made, [other, naming])).toEqual(keeps);
+			expect(missing(made, [...made.records, other, naming])).toEqual([{ round: naming.id, record: other.id }]);
+		});
+
+		it("gives one answer in every order the records arrive in, with each record named by its rounds in order", () => {
+			const made = scenario();
+			const rounds = [listing({ before: [gone] }), listing({ relied: ["8".repeat(64), gone] })];
+			const all = [...made.records, ...rounds];
+			const forward = answer(all, W2);
+			expect(forward.missing).toEqual(
+				[
+					{ round: rounds[0]!.id, record: gone },
+					{ round: rounds[1]!.id, record: "8".repeat(64) },
+					{ round: rounds[1]!.id, record: gone },
+				].sort((left, right) => (left.round + left.record < right.round + right.record ? -1 : 1)),
+			);
+			for (let turn = 1; turn < all.length; turn++)
+				expect(answer([...all.slice(turn), ...all.slice(0, turn)], W2)).toEqual(forward);
+			expect(answer([...all].reverse(), W2)).toEqual(forward);
+		});
+
+		it("names a record once for a round that lists it twice", () => {
+			const naming = listing({ before: [gone], relied: [gone] });
+			expect(answer([naming], W2).missing).toEqual([{ round: naming.id, record: gone }]);
+		});
+
+		it("is named in the text, and in no plan", () => {
+			const naming = listing({ before: [gone] });
+			const result = answer([naming], W2);
+			expect(result.render((text) => `<${text}>`)).toContain(
+				`<round ${naming.id} names record ${gone}, which the store does not hold: no fix check counts while it is missing>\nTo let fix checks count again, restore each missing record from a store that holds it. Undoing the change to a file still ends what it owes.\n`,
+			);
+			expect(answer([listing({})], W2).render((text) => text)).not.toContain("missing");
+			const plan = result.plan({
+				changeset,
+				base,
+				head: R2.head,
+				mergeBases: [base],
+				policy: { commit: base, tier: "full", floor: "careful" },
+				records: { store: null, commit: null, read: [] },
+			});
+			expect(JSON.stringify(plan)).not.toContain(gone);
+		});
+
+		it("refuses the whole answer for a record that cannot be read, rather than reading it as missing", () => {
+			const made = scenario();
+			const broken = { ...made.verification.toJSON(), payload: { v: 6 } } as unknown as RecordEnvelope;
+			expect(() =>
+				RecordSet.of([...made.records, broken], { counts: everyRecordCounts, payloads: reviewPayloads }),
+			).toThrow(core.RecordError);
 		});
 	});
 
