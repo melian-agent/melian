@@ -442,7 +442,7 @@ Solution: `Changeset.resolve` refuses a change when any changed file's path, on 
 
 Problem: the record store takes at most 4 MiB a record, and nothing bounded a finding. Example: a head adds a file at a path of 200,000 bytes, a finding on it holds the path up to 25 times, and the round reads not reviewed with a message that names neither.
 
-Solution: each part of a finding has a bound, and 64 findings at every bound fit one record. A lens's text takes at most 16 KiB as stored, a snippet 2 KiB of JSON, and a path 512 bytes. A change that names a longer path is refused before any check, by its length. A report too large is refused by its sizes, and the lens reports it shorter. A second report of one finding may lower its severity only when it says that it corrects it, so a lesser defect on the same line never takes a worse one's place. [The decision](decisions/2026-12-25-what-one-finding-may-hold.md) gives the numbers, what they were measured from and the limits they leave.
+Solution: each part of a finding has a bound, and 64 findings at every bound fit one record. A lens's text takes at most 16 KiB as stored, and a snippet 2 KiB and a path 512 bytes, each as JSON. A change that names a longer path is refused before any check, by its length. A report too large is refused by its sizes, and the lens reports it shorter. A second report of one finding may lower its severity only when it says that it corrects it, so a lesser defect on the same line never takes a worse one's place. [The decision](decisions/2026-12-25-what-one-finding-may-hold.md) gives the numbers, what they were measured from and the limits they leave.
 
 ### Melian stores no Biome or tsc text
 
