@@ -195,6 +195,11 @@ function pathsOf(host: SandboxHost, checkout?: string): readonly string[] {
 }
 
 describe("SandboxAdapter.find", () => {
+	// bubblewrap ends its command with Melian, as the real suite's kill shows, so any later open removes its folders.
+	it("says no command outlives Melian", () => {
+		expect(SandboxAdapter.find([], { listed: [] }).outlives).toBe(false);
+	});
+
 	it("takes a host and a user ID only through a seam the package's entry does not export", () => {
 		expect(Object.values(entry)).not.toContain(hostSeam);
 		// @ts-expect-error The package's entry names no host, so a caller there cannot build one to hand in.
@@ -1257,6 +1262,7 @@ describe("SandboxAdapter.start", () => {
 		const { sandbox, spawns } = await started();
 		const scratch = sandbox.policies[0]!.write[1]!;
 		expect(dirname(scratch)).toBe(join(root, "scratch"));
+		expect(basename(scratch)).toMatch(new RegExp(`^melian-sandbox-[0-9a-f]{16}-${process.pid}-`));
 		expect(existsSync(join(scratch, "home"))).toBe(true);
 		expect(existsSync(join(scratch, "tmp"))).toBe(true);
 		expect(sandbox.policies).toEqual([
