@@ -214,15 +214,12 @@ function validCommand(command: string): string {
 	return command;
 }
 
-function trusted(options: WorkspaceOptions): void {
-	const { writer } = options;
-	if (!writer.trusted)
-		throw new WorkspaceError("headNotAllowed", `the head's code may not run here: ${writer.detail}`);
-	if (writer.by === "writer" && !options.trustWriters)
-		throw new WorkspaceError(
-			"headNotAllowed",
-			"the head's code may not run here: trust.writers is false in the repository's policy",
-		);
+// Why the head's code may not run in a workspace here, or `undefined` when the host trusts it to.
+export function headRefusal(writer: WriterTrust, trustWriters: boolean): string | undefined {
+	if (!writer.trusted) return `the head's code may not run here: ${writer.detail}`;
+	if (writer.by === "writer" && !trustWriters)
+		return "the head's code may not run here: trust.writers is false in the repository's policy";
+	return undefined;
 }
 
 type Bounded = Omit<WorkspaceRun, "command" | "clean" | "written">;
@@ -291,7 +288,8 @@ export class Workspace {
 	 * anywhere but in the adapter.
 	 */
 	static async open(options: WorkspaceOptions): Promise<Workspace> {
-		trusted(options);
+		const untrusted = headRefusal(options.writer, options.trustWriters);
+		if (untrusted !== undefined) throw new WorkspaceError("headNotAllowed", untrusted);
 		const recipe = validRecipe(options.recipe);
 		const reason = await options.adapter.unavailable(recipe);
 		if (reason !== undefined) throw new WorkspaceError("unavailable", reason);
