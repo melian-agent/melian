@@ -614,6 +614,15 @@ class Sighting {
 		return this.cited.every((entry) => same(entry, present.cited(entry.path)));
 	}
 
+	/** Whether the change its finding's file held when it was reported is undone, which ends it with no one asked. */
+	undone(present: PresentChange): boolean {
+		const { path } = this.citation;
+		const then = this.cited.find((entry) => entry.path === path);
+		const now = present.cited(path);
+		const held = ({ base, head }: FileEntries) => canonicalJson(base) !== canonicalJson(head);
+		return then !== undefined && now !== undefined && held(then) && !held(now);
+	}
+
 	// The lines it cites as they are now, or `undefined` once one is touched: a standing sighting's are where it cites
 	// them, since each file is at its entries.
 	regions(present: PresentChange): CitedRegion[] | undefined {
@@ -796,6 +805,7 @@ class Judgements {
 	): boolean {
 		const code = this.#present.code(sighting.revision, Finding.parse(sighting.finding).regions());
 		return (
+			code !== undefined &&
 			code.untouched() &&
 			cited !== undefined &&
 			code.covers(cited) &&
@@ -1081,7 +1091,8 @@ export class CoverageReader {
 			const standing = counted.sightings.filter((each) => each.finding.id === id && each.stands(present));
 			// A fallen report no row can owe is in a file no lens reads, so the verifier's word alone settles it.
 			const fallen = judged.filter((each) => {
-				if (each.finding.id !== id || each.stands(present)) return false;
+				if (each.finding.id !== id || each.stands(present) || (!owing.has(each) && each.undone(present)))
+					return false;
 				if (owing.get(each) === "owed" || left(each)) return true;
 				const claims = judgements.closing(each);
 				return owing.has(each)
