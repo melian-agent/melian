@@ -619,15 +619,17 @@ describe("melian findings --records git:<remote>, for a round with a basis", { t
 		]);
 	});
 
-	it.each(["https://", "ssh://", "file://", ""])("reads a range's store over '%s'", async (transport) => {
+	it.each([
+		"https://example.com/app.git",
+		"ssh://example.com/app.git",
+		"git+ssh://example.com/app.git",
+		"SSH+git://example.com/app.git",
+		"file:///example/app.git",
+		"git@example.com:app.git",
+		"git@example.com:mirror/http://app.git",
+	])("reads a range's store at %s", async (url) => {
 		vi.spyOn(GitRecordStore, "open").mockRejectedValue(new RecordError("unreachable", "no network in a test"));
-		gitIn(
-			repo,
-			"remote",
-			"set-url",
-			"shared",
-			transport === "" ? "git@example.com:app.git" : `${transport}example.com/app.git`,
-		);
+		gitIn(repo, "remote", "set-url", "shared", url);
 
 		expect(await refused()).toEqual([1, "melian: melian/state could not be read from shared (unreachable)\n"]);
 	});

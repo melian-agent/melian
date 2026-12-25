@@ -48,6 +48,9 @@ interface PullRequestRepositories {
 // The GitHub repository records were read from, and the pull request of it they are of, when the target names one.
 export type RecordsRead = { readonly repository: string; readonly pullRequest?: number };
 
+// Git reads the two joined spellings as ssh. A file on this host is the caller's own.
+const authenticatedStarts = ["https://", "ssh://", "git+ssh://", "ssh+git://", "file://"];
+
 /**
  * A record store named `git:<remote>` or `dir:<path>`, opened to be read. Its `name` is how a plan names it: a `git:`
  * store by the GitHub repository its remote resolves to, `github:<owner>/<name>` lower-cased, so two spellings of one
@@ -195,7 +198,7 @@ export class RecordSource {
 	unauthenticated(): string | undefined {
 		if (this.#location.kind !== "git") return undefined;
 		const start = /^[a-z][a-z\d+.-]*:(?:\/\/|:)/i.exec(this.#location.url)?.[0].toLowerCase();
-		return start === undefined || ["https://", "ssh://", "file://"].includes(start) ? undefined : start;
+		return start === undefined || authenticatedStarts.includes(start) ? undefined : start;
 	}
 
 	get kind(): "git" | "dir" {
