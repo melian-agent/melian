@@ -2,7 +2,7 @@
 
 Amends: [the decision that a round acts on the answer it rebuilt](2026-12-19-a-round-acts-on-the-answer-it-rebuilt.md), what its check of a store's repository catches, and where a write goes
 
-Choice: "#7" means pull request 7 of the repository the clone's `origin` names, in every command. A command that reads another store compares it with that repository. `melian coverage`, which answers from a store's records, says whose records it read, and claims no more: it names no repository for a store that nothing authenticates, or that names none. Anything that gates on such an answer must name the repository it expects. A write to a store goes to the address that was judged, whatever the user's git configuration says of pushes.
+Choice: "#7" means pull request 7 of the repository the clone's `origin` names, in every command. A command that reads another store compares it with that repository. `melian coverage`, which answers from a store's records, names the repository it read them for. For a pull request, that is the pull request's own. For a range, it is the `git:` store's, and none when the remote names no GitHub repository or nothing authenticates its server. A range's `dir:` store has none. Anything that gates on such an answer must name the repository it expects. A write to a store goes to the address that was judged, whatever the user's git configuration says of pushes.
 
 Why: the coordinator chose this on 2026-12-25, as its own decision and not a ruling, [recorded on issue #891](https://github.com/melian-agent/melian/issues/891#issuecomment-8055247751), after the first reviews of [pull request #906](https://github.com/melian-agent/melian/pull/906).
 
