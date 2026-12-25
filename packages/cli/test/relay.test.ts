@@ -8,6 +8,7 @@ import {
 	Changeset,
 	DirectoryRecordStore,
 	pullRequestChangesetId,
+	RecordError,
 	reviewPayloads,
 	type SharedRecord,
 } from "@melian-agent/core";
@@ -339,6 +340,15 @@ describe("melian records relay", { timeout: 60_000 }, () => {
 		expect(await relay(await artefact(check, account, round))).toBe(1);
 		expect(err()).toBe(
 			"melian: melian/state refused or failed the relay (unreachable); repeat the relay, which completes a batch that landed in part. It pushes to origin's own address, whatever a pushInsteadOf rule says, so an https origin needs an https login\n",
+		);
+	});
+
+	it("says nothing of pushes when the store fails for another reason", async () => {
+		const { check, account, round, relay, err } = await pullRequest();
+		vi.spyOn(GitRecordStore.prototype, "add").mockRejectedValue(new RecordError("disposed", "git's words"));
+		expect(await relay(await artefact(check, account, round))).toBe(1);
+		expect(err()).toBe(
+			"melian: melian/state refused or failed the relay (disposed); repeat the relay, which completes a batch that landed in part\n",
 		);
 	});
 

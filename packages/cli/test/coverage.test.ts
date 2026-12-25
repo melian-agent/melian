@@ -409,6 +409,21 @@ describe("melian coverage", { timeout: 60_000 }, () => {
 		);
 	});
 
+	it("names no repository for a range's dir: store, whose records no repository is known to hold", async () => {
+		gitIn(repo, "checkout", "--quiet", "main");
+		commit(repo, { "melian.yaml": `${policy}trust:\n  writers: true\n` });
+		gitIn(repo, "checkout", "--quiet", "feature");
+		gitIn(repo, "merge", "--quiet", "--no-edit", "main");
+		const store = join(outside, "store");
+		mkdirSync(store);
+
+		expect(await main(["coverage", "main...feature", "--records", `dir:${store}`], io)).toBe(0);
+		expect(printed()).not.toContain("Records read");
+		io.stdout.mockClear();
+		expect(await main(["coverage", "main...feature", "--records", `dir:${store}`, "--json"], io)).toBe(0);
+		expect(JSON.parse(printed()).repository).toBeNull();
+	});
+
 	it("answers a range with no merge base in JSON with no rows, findings or candidates", async () => {
 		gitIn(repo, "checkout", "--quiet", "--orphan", "lonely");
 		commit(repo, { "c.ts": "c\n" });
