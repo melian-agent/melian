@@ -7,7 +7,14 @@ import { type CheckErrorCode, FindingError } from "./errors.ts";
 import { FindingKey } from "./finding-key.ts";
 import { dismissalKindSchema, Finding, findingIdPattern, type StoredFinding } from "./findings.ts";
 import { lensVersionDigits, type ScrutinyLevel, scrutinyLevels } from "./lens.ts";
-import { canonicalHash, canonicalJson, hashPattern, type PayloadChecks, type RecordJson } from "./record.ts";
+import {
+	canonicalHash,
+	canonicalJson,
+	hashPattern,
+	type PayloadChecks,
+	type RecordJson,
+	type SharedRecord,
+} from "./record.ts";
 import { verificationSchema } from "./verification.ts";
 
 /** What an exported record says in place of text a tool, a provider or the head's code may have written. */
@@ -160,7 +167,9 @@ const text = Type.String({ minLength: 1 });
 const count = Type.Integer({ minimum: 0 });
 const findingId = Type.String({ pattern: findingIdPattern });
 const hash = Type.String({ pattern: hashPattern });
-const recordId = hash;
+// The title marks each field that names another record, so a test can find every one and hold `recordsNamed` to them.
+export const recordIdTitle = "record ID";
+const recordId = Type.String({ pattern: hashPattern, title: recordIdTitle });
 const objectId = "(?:[0-9a-f]{40}|[0-9a-f]{64})";
 const revision = Type.String({ pattern: `^${objectId}\\.\\.${objectId}$` });
 // TypeBox types a union built by `map` as `never`, since it reads literals only from a tuple; the cast names the tuple.
@@ -356,7 +365,7 @@ export const lensPayloadSchema = Type.Object(
 );
 
 // A report a run was handed, named as a claim's `from` names it: its lens record's ID and the hash of the finding there.
-const reportPair = Type.Object({ record: hash, finding: hash }, strict);
+const reportPair = Type.Object({ record: recordId, finding: hash }, strict);
 /**
  * A lens record's payload at version 5, which keeps every field of version 4. Its delivery names each report the run was
  * handed, by its lens record and the hash of its finding, with its finding ID, its list, how the run's variant claims its
@@ -728,6 +737,43 @@ export function lensFindings(payload: LensPayload | LensPayloadV3 | LegacyLensPa
 	// A set keeps its size when it holds the value already.
 	return [...sighted, ...flagged.filter((each) => seen.size < seen.add(canonicalHash(each)).size)];
 }
+
+/**
+ * The ID of every record `record` names that its store should hold, each as often as it is named. It leaves out the names
+ * a store may rightly lack: the rounds and `frontier` a dismissal lists and the records a `dir:` basis lists, since their
+ * writer read another store; the dismissals a verifier was shown, since a host may keep one to itself; and what a record
+ * supersedes, which rule 4 lets be absent.
+ */
+export function recordsNamed(record: SharedRecord): string[] {
+	const manifest = record.manifest();
+	if (manifest !== undefined) {
+		const { read, walkthrough, replaces, before, relied } = manifest;
+		return [
+			...read.map(({ id }) => id),
+			...(walkthrough === null ? [] : [walkthrough.id]),
+			...replaces,
+			...before,
+			...relied,
+		];
+	}
+	// A round names no telemetry, so the round's ID, its key, is all that ties the two together.
+	if (record.kind === "telemetry") return [record.key];
+	if (record.kind === "account") return [...(record.payload as AccountPayload).records];
+	if (record.kind === "lens") {
+		const payload = record.payload as LensPayload | LensPayloadV3 | LegacyLensPayload;
+		if (payload.v !== 5) return [];
+		const answered = payload.checked.map(({ entry }) => entry);
+		return [...(payload.delivery?.handed ?? []), ...answered, ...payload.held].map((report) => report.record);
+	}
+	if (record.kind !== "verification") return [];
+	const claims = (record.payload as unknown as { claims: readonly Partial<VerificationClaimV6>[] }).claims;
+	return claims.flatMap(({ from = [], probed = [], checks, doubts = [] }) => [
+		...from.map((report) => report.record),
+		...probed,
+		...(checks === undefined ? [] : [checks]),
+		...doubts,
+	]);
+}
 export type VerificationPayload = Static<typeof verificationPayloadSchema>;
 /** A verification record's payload at version 6, whose claims name the texts and probes their verifier was shown. */
 export type VerificationPayloadV6 = Static<typeof verificationPayloadV6Schema>;
@@ -881,6 +927,30 @@ const namedSource = (source: { check: string; version: string | null }, where: s
 		? undefined
 		: `names a version at ${where} that is not one Melian writes`;
 
+// Every payload schema a reader takes, by kind, version 1 first. `recordsNamed`'s test walks them all, and the checks
+// below take a schema from nowhere else, so none can hold a record ID that test never sees.
+export const payloadSchemas = {
+	check: [checkPayloadSchema],
+	lens: [legacyLensPayloadSchema, lensPayloadV2Schema, lensPayloadV3Schema, lensPayloadSchema, lensPayloadV5Schema],
+	verification: [
+		legacyVerificationPayloadSchema,
+		verificationPayloadV2Schema,
+		verificationPayloadV3Schema,
+		verificationPayloadV4Schema,
+		verificationPayloadSchema,
+		verificationPayloadV6Schema,
+	],
+	walkthrough: [walkthroughPayloadSchema],
+	triage: [triagePayloadSchema],
+	telemetry: [telemetryPayloadSchema],
+	account: [legacyAccountPayloadSchema, accountPayloadV2Schema, accountPayloadSchema, accountPayloadV4Schema],
+	dismissal: [legacyDismissalPayloadSchema, dismissalPayloadSchema],
+} satisfies Record<string, readonly TSchema[]>;
+
+// The schema of version `v`. For a version Melian never wrote it is version 1's, which refuses it, as every schema does.
+const atVersion = (schemas: readonly TSchema[], v: RecordJson | undefined): TSchema =>
+	schemas[(v as number) - 1] ?? schemas[0]!;
+
 /**
  * The payload check of each kind a review writes, and of a dismissal, for {@link SharedRecord.parse}
  * and {@link RecordSet.of}. Each refuses a payload missing any field, holding one more, or of a version it does not
@@ -894,7 +964,7 @@ const namedSource = (source: { check: string; version: string | null }, where: s
  */
 export const reviewPayloads: PayloadChecks = {
 	check: (payload) => {
-		const refused = shape(checkPayloadSchema, payload);
+		const refused = shape(atVersion(payloadSchemas.check, 1), payload);
 		if (refused !== undefined) return refused;
 		const { result, sightings } = payload as CheckPayload;
 		// Such a record would pass for a producer whose own kind of record proves more, as a lens's proves its delivery.
@@ -911,17 +981,7 @@ export const reviewPayloads: PayloadChecks = {
 	},
 	lens: (payload) => {
 		const named = versioned(payload);
-		const schema =
-			named === 1
-				? legacyLensPayloadSchema
-				: named === 2
-					? lensPayloadV2Schema
-					: named === 3
-						? lensPayloadV3Schema
-						: named === 4
-							? lensPayloadSchema
-							: lensPayloadV5Schema;
-		const refused = shape(schema, payload);
+		const refused = shape(atVersion(payloadSchemas.lens, named), payload);
 		if (refused !== undefined) return refused;
 		const { name, version, level, probe, sightings, check } = payload as LensPayloadV3 | LegacyLensPayload;
 		if (check !== null && (check.name !== `lens.${name}` || check.version !== version || check.level !== level))
@@ -948,19 +1008,7 @@ export const reviewPayloads: PayloadChecks = {
 	},
 	verification: (payload) => {
 		const named = versioned(payload);
-		const schema =
-			named === 1
-				? legacyVerificationPayloadSchema
-				: named === 2
-					? verificationPayloadV2Schema
-					: named === 3
-						? verificationPayloadV3Schema
-						: named === 4
-							? verificationPayloadV4Schema
-							: named === 5
-								? verificationPayloadSchema
-								: verificationPayloadV6Schema;
-		const refused = shape(schema, payload);
+		const refused = shape(atVersion(payloadSchemas.verification, named), payload);
 		if (refused !== undefined) return refused;
 		const { claims, dismissals, check, outcomes } = payload as VerificationPayload | LegacyVerificationPayload;
 		if (check !== null && check.name !== "verifier") return "holds the check of another check than the verifier";
@@ -1011,20 +1059,12 @@ export const reviewPayloads: PayloadChecks = {
 		}
 		return undefined;
 	},
-	walkthrough: (payload) => shape(walkthroughPayloadSchema, payload),
-	triage: (payload) => shape(triagePayloadSchema, payload),
-	telemetry: (payload) => shape(telemetryPayloadSchema, payload),
+	walkthrough: (payload) => shape(atVersion(payloadSchemas.walkthrough, 1), payload),
+	triage: (payload) => shape(atVersion(payloadSchemas.triage, 1), payload),
+	telemetry: (payload) => shape(atVersion(payloadSchemas.telemetry, 1), payload),
 	account: (payload) => {
-		const v = typeof payload === "object" && payload !== null && "v" in payload ? payload.v : undefined;
-		const schema =
-			v === 1
-				? legacyAccountPayloadSchema
-				: v === 2
-					? accountPayloadV2Schema
-					: v === 3
-						? accountPayloadSchema
-						: accountPayloadV4Schema;
-		const refused = shape(schema, payload);
+		const v = versioned(payload);
+		const refused = shape(atVersion(payloadSchemas.account, v), payload);
 		if (refused !== undefined) return refused;
 		const { basis } = payload as Partial<AccountPayloadV4>;
 		if (basis && "dir" in basis.store && !ordered(basis.store.dir, byText))
@@ -1056,7 +1096,7 @@ export const reviewPayloads: PayloadChecks = {
 	},
 	dismissal: (payload) => {
 		const legacy = versioned(payload) === 1;
-		const refused = shape(legacy ? legacyDismissalPayloadSchema : dismissalPayloadSchema, payload);
+		const refused = shape(atVersion(payloadSchemas.dismissal, versioned(payload)), payload);
 		if (refused !== undefined) return refused;
 		const { at, sighting, head, frontier } = payload as DismissalPayload | LegacyDismissalPayload;
 		if (!stampedTime(at)) return "holds an `at` that is not a time as Melian stamps one";
