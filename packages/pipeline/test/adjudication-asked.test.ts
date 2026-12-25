@@ -99,6 +99,12 @@ it("leaves a merged finding owed and uncapped when only one of its reports was a
 	expect(verdict.findings.advisory).toEqual([]);
 });
 
+it("caps a report its verifier was never asked about, which leaves the review reviewed", async () => {
+	const { status, findings } = await decided([reported("one")], { asked: [] });
+
+	expect([status, findings.advisory.length, findings.block.length]).toEqual(["findings", 1, 0]);
+});
+
 it("caps every report no verifier judged in a task an older Melian created, and none when its verifier never ran", async () => {
 	const older = await decided([reported("one")], { verificationRan: true });
 	const unasked = await decided([reported("one")], {});

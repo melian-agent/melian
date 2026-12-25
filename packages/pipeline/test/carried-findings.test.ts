@@ -1,10 +1,12 @@
 import { rmSync } from "node:fs";
 import {
 	Changeset,
+	type CheckRecord,
 	canonicalHash,
 	canonicalJson,
 	defaultConfig,
 	everyRecordCounts,
+	Finding,
 	Lens,
 	type LensPayload,
 	type MelianConfig,
@@ -38,10 +40,12 @@ import {
 	type VerifierScript,
 } from "@melian-agent/pipeline/testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { AdjudicationTaskInput } from "../src/adjudication.ts";
 import { type CarriedInput, CarriedVerdictsDocument } from "../src/carried.ts";
 import { type CoverageAnswer, CoverageReader, PresentChange } from "../src/coverage-reader.ts";
-import { FindingsDocument } from "../src/findings.ts";
+import { FindingsDocument, replaceCheckFindings } from "../src/findings.ts";
 import { ReviewIndex } from "../src/review-index.ts";
+import type { CountedSighting } from "../src/settled-round.ts";
 import type { VerificationInput } from "../src/verification.ts";
 import { verifierMarker } from "../src/verification-instructions.ts";
 import { baseAndHead, commit, isolatedGitEnv, lines } from "./fixtures/repo.ts";
@@ -121,6 +125,8 @@ type Round = {
 	// The model the lenses run on, `heavy` by default; `judge` is the verifier's when `routed` names a verifier route.
 	readonly model?: string;
 	readonly routed?: boolean;
+	// Checks handed to the round with no run, none by default.
+	readonly checks?: readonly CheckRecord[];
 	// Whether the correctness lens is one of the round's, as it is by default.
 	readonly correctness?: boolean;
 	// The correctness lens's replies when it runs at quick first and escalates: the quick run's, then the careful run's.
@@ -166,7 +172,7 @@ async function round(store: MemoryRecordStore, options: Round) {
 		),
 		standards: [],
 		models: fake.review,
-		checks: [],
+		checks: options.checks ?? [],
 		records: store,
 		...(escalates === undefined ? {} : { decider: quickly }),
 		...(carried === undefined
@@ -682,6 +688,57 @@ describe("one verdict on a defect two lenses reported (issue 792)", { timeout: 6
 			["src/a.ts", "src/caller.ts", "src/other.ts"],
 			["src/a.ts", "src/caller.ts", "src/other.ts"],
 		]);
+	});
+
+	it("rests a verdict on nothing a lens this round no longer runs reported at the head", async () => {
+		const store = new MemoryRecordStore({ payloads: reviewPayloads });
+		const on = await host();
+		const narrow = { ...report, evidence: other.evidence };
+		await round(store, { on, reports: [narrow], contracts: [{ ...other, evidence: report.evidence }] });
+		const second = await round(store, {
+			on,
+			reports: [narrow],
+			carried: { candidates: [], records: [], relied: [] },
+		});
+
+		expect(second.claims.map(({ cited }) => cited.map(({ path }) => path))).toEqual([["src/a.ts"]]);
+	});
+
+	it("counts another check's report as this round's own, and never as an earlier round's", async () => {
+		const store = new MemoryRecordStore({ payloads: reviewPayloads });
+		const first = await round(store, { reports: [report], verifier: false });
+		push();
+		const carried = await carry(first.stored);
+		const on = await host();
+		const { revision } = await Changeset.resolve(repo, "main...feature");
+		const guarded = Finding.create({
+			rule: "no-doubling",
+			message: "a doubled",
+			file: "src/a.ts",
+			startLine: 1,
+			snippet: "export const a = 2;",
+			occurrence: 0,
+			severity: "P2",
+			cause: "introduced",
+			explanation: { what: "a doubled.", whyHere: "The change doubles it.", whatToDo: "Restore 1." },
+			source: { check: "guardrails" },
+		});
+		const root = await on.harness.root(context);
+		await root.commit(
+			(tx) => replaceCheckFindings(tx, root.id, "guardrails", Revision.key(revision), [guarded]),
+			context,
+		);
+		await round(store, { on, carried, checks: [{ name: "guardrails", status: "ran" }] });
+
+		const index = await on.harness.snapshot(ReviewIndex, root.id, context);
+		const { settled } = JSON.parse(
+			index!.reviews[Revision.key(revision)]!.adjudication!.input,
+		) as AdjudicationTaskInput;
+		const [earlier] = carried.candidates;
+		expect(settled!.earlier).toEqual([earlier!.id]);
+		expect(
+			settled!.counted.map((each) => (each as unknown as CountedSighting).sighting.properties.id).sort(),
+		).toEqual([earlier!.id, guarded.properties.id].sort());
 	});
 
 	it("reopens each once a file the verdict rests on changes, the one that never cited it included", async () => {
