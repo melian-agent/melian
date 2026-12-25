@@ -1,12 +1,19 @@
 import { readFileSync } from "node:fs";
-import { type LensProbingWording, type LensToolName, lensProbingWording, type Severity } from "@melian-agent/core";
+import {
+	type LensProbingWording,
+	type LensToolName,
+	lensProbingWording,
+	type Severity,
+	type TreeConfiguration,
+} from "@melian-agent/core";
 import { keyCoverage } from "@melian-agent/core/testing";
 import { describe, expect, it, vi } from "vitest";
-import { piVersions } from "../src/harness.ts";
+import { melianInstall } from "../src/code-version.ts";
 import { handoverWording, lensRequest, type MutantLister } from "../src/lens-request.ts";
 import {
 	injectionPolicySection,
 	lensListedTools,
+	readDiff,
 	recordPlan,
 	reportFinding,
 	runProbe,
@@ -14,6 +21,7 @@ import {
 } from "../src/lens-tools.ts";
 import { probingWording, probingWordingOf } from "../src/probing.ts";
 import { identityNonce, injectionPolicy } from "../src/untrusted.ts";
+import { withMovedPackage } from "./fixtures/moved-package.ts";
 
 const sample = {
 	run: {
@@ -22,7 +30,10 @@ const sample = {
 		version: "1",
 		level: "careful",
 		band: "quick-thorough",
-		route: [{ provider: "anthropic", modelId: "claude-a" }],
+		route: [
+			{ provider: "anthropic", modelId: "claude-a" },
+			{ provider: "openai-codex", modelId: "gpt-c", thinking: "medium" },
+		],
 		thinking: "high",
 		verify: true,
 		instructions: "Find defects.",
@@ -52,6 +63,7 @@ const sample = {
 	nonce: "a".repeat(24),
 	base: "b".repeat(40),
 	head: "c".repeat(40),
+	tree: "sanitised" as TreeConfiguration,
 	escalateAt: "P1" as Severity,
 	escalation: { next: "d".repeat(64) },
 	callers: "## Callers\nsrc/b.ts calls total()",
@@ -134,39 +146,38 @@ describe("lensRequest", () => {
 		expect(request.policy).toEqual({ section: "injection_policy", text: injectionPolicy(identityNonce) });
 		expect(request.handover).toEqual({ continue: handoverWording.continue, fresh: handoverWording.fresh });
 		expect(request.tools).toEqual(
-			[lensListedTools.read_file, lensListedTools.search, reportFinding, recordPlan].map(specOf),
+			[lensListedTools.read_file, lensListedTools.search, readDiff, reportFinding, recordPlan].map(specOf),
 		);
 		expect(request.probing).toEqual({
 			tools: [lensListedTools.read_file, lensListedTools.search, reportFinding, runProbe, skipAttack].map(specOf),
 		});
 	});
 
-	it("keys the installed Pi Durable and pi-ai releases, which render the conversation and send it", () => {
-		const pins = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).dependencies;
-		expect(build(sample).request.pi).toEqual({
-			durable: pins["@earendil-works/pi-durable"],
-			ai: pins["@earendil-works/pi-ai"],
-		});
+	it("keys Melian's whole install, which holds Pi Durable and pi-ai, which render the conversation and send it", () => {
+		expect(build(sample).request.packages).toBe(melianInstall().digest);
 	});
 
-	it("asks again when Pi Durable, pi-ai or the policy's section name changes", () => {
+	it("asks again when any package in Melian's install moves, one Pi never imports included", async () => {
 		const before = build(sample).key;
-		const versions = piVersions as { durable: string; ai: string };
+		const rebuilt = async () => {
+			vi.resetModules();
+			return build(sample, (await import("../src/lens-request.ts")).lensRequest).key;
+		};
+		expect(await withMovedPackage("long", "0.0.1", rebuilt)).not.toBe(before);
+		expect(await withMovedPackage("yaml", "0.0.1", rebuilt)).not.toBe(before);
+		vi.resetModules();
+		expect(await rebuilt()).toBe(before);
+	});
+
+	it("asks again when the policy's section name changes", () => {
+		const before = build(sample).key;
 		const policy = injectionPolicySection as { key: string };
-		const changes: [object, string, string][] = [
-			[versions, "durable", "9.9.9"],
-			[versions, "ai", "9.9.9"],
-			[policy, "key", "policy"],
-		];
-		for (const [target, field, value] of changes) {
-			const record = target as Record<string, string>;
-			const original = record[field]!;
-			try {
-				record[field] = value;
-				expect(build(sample).key, field).not.toBe(before);
-			} finally {
-				record[field] = original;
-			}
+		const original = policy.key;
+		try {
+			policy.key = "policy";
+			expect(build(sample).key).not.toBe(before);
+		} finally {
+			policy.key = original;
 		}
 		expect(build(sample).key).toBe(before);
 	});
@@ -216,7 +227,7 @@ describe("lensRequest", () => {
 	});
 
 	describe("the instrumenter that answers list_mutants", () => {
-		const lister = { version: "10.0.0", source: "checkout" as const };
+		const lister = { version: "10.0.0", source: "checkout" as const, packages: "e".repeat(64), identified: true };
 		const asking = {
 			...sample,
 			run: { ...sample.run, tools: ["read_file", "list_mutants"] as LensToolName[] },
@@ -224,7 +235,7 @@ describe("lensRequest", () => {
 		};
 		const tools = ["read_file", "search", "list_files", "list_mutants"];
 
-		it("keys its version and source, and every other input, for a run offered list_mutants", () => {
+		it("keys its version, source and packages, and every other input, for a run offered list_mutants", () => {
 			const vary = (name: string, value: unknown) =>
 				name.startsWith("run.tools.")
 					? tools.find((tool) => tool !== value && !asking.run.tools.includes(tool as LensToolName))
@@ -260,8 +271,25 @@ describe("lensRequest", () => {
 		const { probe: _, ...run } = sample.run;
 		const { callers: _c, ...rest } = sample;
 		const { request } = lensRequest({ ...rest, run: () => run });
-		expect(request.tools).toEqual([lensListedTools.read_file, lensListedTools.search, reportFinding].map(specOf));
+		expect(request.tools).toEqual(
+			[lensListedTools.read_file, lensListedTools.search, readDiff, reportFinding].map(specOf),
+		);
 		expect(request).not.toHaveProperty("probing");
+	});
+
+	it("offers a lens that lists no tool no read_diff, since its prompt quotes the diff", () => {
+		const { probe: _, ...run } = sample.run;
+		const { callers: _c, ...rest } = sample;
+		const { request } = lensRequest({ ...rest, run: () => ({ ...run, tools: [] }) });
+		expect(request.tools).toEqual([reportFinding].map(specOf));
+	});
+
+	it("keys a run under one configuration mode apart from the same run under the other, either way round", () => {
+		const sanitised = build(sample).key;
+		const asWritten = build({ ...sample, tree: "asWritten" }).key;
+		expect(asWritten).not.toBe(sanitised);
+		expect(build({ ...sample, tree: "sanitised" }).key).toBe(sanitised);
+		expect(build({ ...sample, tree: "asWritten" }).key).toBe(asWritten);
 	});
 
 	it("keys a capped escalation apart from one that moves on, and both apart from none", () => {
@@ -286,12 +314,29 @@ describe("lensRequest", () => {
 
 	// The golden was written by main's code at 512c8ae2, from the one table every lens then shared, and rewritten from
 	// code for issue #511, whose wording names where the checkout is, the stand-in rule and the cause file.
+	// Issue #493 changed its probesAnswer, unansweredOne and unansweredMany on purpose: an exit of 125 shows nothing.
+	// Issue #660 replaced unansweredOne and unansweredMany on purpose, with a line for each failed probe left open.
+	// Issue #497 changed plannerRole on purpose: the planner reports what it reads and records its plan before reading deeply.
+	// Issue #690 added probesSandbox on purpose: what the sandbox lets a probe write and run, for every repository.
+	// Issue #728 added repositoryHeading on purpose: the heading over the section the lens files give the prober.
+	// Issue #725 added proberTools on purpose: the line naming the pinned tools the base policy puts on a probe's PATH.
 	it("keys the trust-boundary lens's probing wording as the recorded table", () => {
 		const golden = JSON.parse(
 			readFileSync(new URL("./golden/trust-boundary-probing-wording.json", import.meta.url), "utf8"),
 		);
 		const run = { ...sample.run, name: "trust-boundary" };
 		expect(build({ ...sample, run }).request.wording).toEqual(golden);
+	});
+
+	it("keys a probing run's planner wording, which asks for what it finds by reading, and a reading run's no wording", () => {
+		const { probe: _, ...plain } = sample.run;
+		const none = undefined as unknown as Sample["escalation"];
+		const probing = build(sample).request.wording as Record<string, string>;
+		expect(probing.plannerRole).toContain(
+			"Report each defect you find by reading with report_finding, with no probe",
+		);
+		expect(probing.plannerRole).not.toContain("you report no finding but an injection attempt");
+		expect(build({ ...sample, run: plain as Sample["run"], escalation: none }).request).not.toHaveProperty("wording");
 	});
 
 	it("changes a probing run's key when its own lens's wording changes, and no other lens's key", () => {

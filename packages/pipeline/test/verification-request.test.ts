@@ -1,6 +1,7 @@
-import { KeyedRequest, type LensProbingWording, lensProbingWording } from "@melian-agent/core";
+import { KeyedRequest, type LensProbingWording, lensProbingWording, type RecordJson } from "@melian-agent/core";
 import { keyCoverage } from "@melian-agent/core/testing";
 import { describe, expect, it } from "vitest";
+import { codeVersion, melianInstall } from "../src/code-version.ts";
 import { type ClaimProbe, evidenceWordingOf, probeClaimKey } from "../src/probing.ts";
 import {
 	candidateKey,
@@ -51,7 +52,9 @@ const candidate: VerificationCandidate = {
 	designAtBase: { sections: "sections", files: "files" },
 	fence: { coReported: false, silent: ["nit"] },
 	reportedAt: { "0123456789abcdef lens.correctness@1@careful": "P1" },
-	dismissed: [{ id: "fedcba9876543210", failureScenario: "an old scenario", evidence: [location] }],
+	dismissed: [
+		{ id: "fedcba9876543210", record: "1".repeat(64), failureScenario: "an old scenario", evidence: [location] },
+	],
 	dismissals: { fedcba9876543210: "identity" },
 };
 
@@ -77,7 +80,27 @@ describe("verificationRequest", () => {
 			"candidates.0.state.claims.0.verification",
 			"candidates.0.state.speaker.message",
 		];
-		expect(keyCoverage(verificationRequest, sample, { vary, excluded })).toEqual([]);
+		const levelled: VerificationInput = {
+			...sample,
+			candidates: [
+				{
+					...candidate,
+					route: [...candidate.route, { provider: "openai-codex", modelId: "gpt-c", thinking: "medium" }],
+				},
+			],
+		};
+		expect(keyCoverage(verificationRequest, levelled, { vary, excluded })).toEqual([]);
+	});
+
+	// Another host's dismissal of the same root is another record, so a verifier shown it judged under another ruling.
+	it("keys each shown dismissal's record, so a request that differs only by one has another key", () => {
+		const shownAs = (record: string): VerificationInput => ({
+			...sample,
+			candidates: [{ ...candidate, dismissed: [{ ...candidate.dismissed![0]!, record }] }],
+		});
+		expect(verificationRequest(shownAs("1".repeat(64))).key).toBe(verificationRequest(sample).key);
+		expect(verificationRequest(shownAs("2".repeat(64))).key).not.toBe(verificationRequest(sample).key);
+		expect(candidateKey(shownAs("2".repeat(64)).candidates[0]!)).not.toBe(candidateKey(candidate));
 	});
 
 	it("attaches a review with a fresh nonce to the same task", () => {
@@ -85,6 +108,13 @@ describe("verificationRequest", () => {
 		expect(again.key).toBe(verificationRequest(sample).key);
 		expect(again.unkeyed).toEqual({ nonce: "m".repeat(24) });
 		expect(again.producer).toBe("verification");
+	});
+
+	it("keys a verification under one configuration mode apart from the same verification under the other", () => {
+		const under = (tree: "asWritten" | "sanitised") =>
+			verificationRequest({ ...sample, revision: { ...sample.revision, tree } }).key;
+		expect(under("asWritten")).not.toBe(under("sanitised"));
+		expect(under("sanitised")).not.toBe(verificationRequest(sample).key);
 	});
 
 	it("attaches the same review from another checkout or storage to the same task", () => {
@@ -148,11 +178,26 @@ describe("verificationRequest", () => {
 
 // Written by main's code at 512c8ae2, before lenses had probing wording of their own: a verification with no claim
 // that rests on a probe is asked under the key, and the verifier's version, it had then. Issue #488 moved the key once,
-// by adding the fresh failover wording; removing it gives main's key again.
+// by adding the fresh failover wording, and issue #437 once more, by adding the build that judges it. A candidate with a
+// dismissed root now keys that root's dismissal record, so only a candidate with none keeps, less the build, the key
+// main's code gives it. Issue #493 changed the shared evidence wording on purpose, for a probe that ended with no record
+// of how and one that exited 125, so these values moved again. Issue #655 changed the verifier's instructions, and so
+// its version and the key, once more, and issue #688 did again by letting the verifier state "none". Issue #674 moved the
+// key again, by offering the verifier's read tools a dependency argument.
 describe("a verification no probe evidence reaches", () => {
-	it("keeps the key and the verifier's version main gave it", () => {
-		expect(verifierVersion).toBe("a19ab2f7fcb43ecc");
-		expect(verificationRequest(sample).key).toBe("8d0e0e49c81894f030455545826a9a4aaa55b1396e36325b06736a2b15395e87");
+	it("keeps, less the build, the key and the verifier's version main gave it", () => {
+		const { dismissed: _dismissed, dismissals: _dismissals, ...undismissed } = candidate;
+		expect(verifierVersion).toBe("b6e9bef5c5d8c3b4");
+		const { code, packages, identified, ...rest } = verificationRequest({ ...sample, candidates: [undismissed] })
+			.request as { [key: string]: RecordJson };
+		expect({ code, packages, identified }).toEqual({
+			code: codeVersion("verifier"),
+			packages: melianInstall().digest,
+			identified: melianInstall().identified,
+		});
+		expect(KeyedRequest.of("verification", rest).key).toBe(
+			"39a4ac38fb20de207afa95fa4cc994e77f774d1f54f2f03420aeadea3e8581be",
+		);
 	});
 });
 
@@ -247,6 +292,13 @@ describe("a verification of claims that rest on probes", () => {
 		expect(verificationRequest(probed("tests")).key).toBe(tests);
 	});
 
+	// Codex's review of pull request #532: a probe that exits 125 says it could not test its attack, and the verifier
+	// read it as "failed, exiting 125", a failure that confirms the claim. The request keys the wording it is shown.
+	it("keys the wording that shows the verifier a probe that exited 125 could not test the attack", () => {
+		const keyed = JSON.stringify(verificationRequest(probed("trust-boundary")).request);
+		expect(keyed).toContain("exited 125 to say it could not test its attack, which shows nothing");
+	});
+
 	it("refuses to key a probed claim of a lens with no probing wording of its own", () => {
 		expect(() => verificationRequest(probed("security"))).toThrow(
 			"the security lens has no probing wording of its own, so it cannot probe",
@@ -259,5 +311,13 @@ describe("candidateKey", () => {
 		const excluded = ["dismissals", "state.claims.0.verification", "state.speaker.message"];
 		const keyed = (c: VerificationCandidate) => KeyedRequest.of("verification.candidate", { key: candidateKey(c) });
 		expect(keyCoverage(keyed, candidate, { vary, excluded })).toEqual([]);
+	});
+
+	it("keys a verifier route by its order, so a reordered route reuses no verification", () => {
+		const judge = { provider: "anthropic", modelId: "opus" };
+		const backup = { provider: "openai", modelId: "terra" };
+		expect(candidateKey({ ...candidate, route: [judge, backup] })).not.toBe(
+			candidateKey({ ...candidate, route: [backup, judge] }),
+		);
 	});
 });

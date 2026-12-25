@@ -23,6 +23,8 @@ import { pathToFileURL } from "node:url";
 import { loadConfig } from "../packages/core/src/config.ts";
 import { plural, visibleText } from "../packages/core/src/render.ts";
 import { Probe } from "../packages/pipeline/src/probe.ts";
+import { ProbeTools } from "../packages/pipeline/src/probe-tools.ts";
+import { ToolProvisioning } from "../packages/pipeline/src/tool-provisioning.ts";
 
 /** The names the round job's logins sit under, so the canary tests the variables a probe would have to reach. */
 export const loginNames = [
@@ -49,6 +51,7 @@ export const publicRoots = [
 /**
  * Every variable a probe starts with: PATH, HOME and TMPDIR from Probe, LANG when the host has one, the shell's PWD,
  * OLDPWD and SHLVL, and those sandbox-runtime adds to reach its proxy, which allows no host. The set must match exactly.
+ * NODE_OPTIONS joins it when the base names probe conditions, as Probe then sets it.
  */
 export const expectedEnvironment = [
 	"ALL_PROXY",
@@ -586,18 +589,24 @@ export function containmentPlan({
 	held,
 	runtimeUrl,
 	lang,
+	conditions,
 	listener,
 }) {
 	const tree = policy.read[0];
 	const run = policy.write[0];
 	const probeDirectory = join(run, "..", "probe");
+	// The pinned tools Melian copied into this probe's scratch from its own manifest, public by that path alone.
+	const tools = join(run, "..", "tools");
 	const runtime = new URL(runtimeUrl ?? "http://localhost").hostname;
 	return {
 		canary,
 		shm,
 		shapes: Object.fromEntries(Object.entries(tokenShapes).map(([kind, shape]) => [kind, shape.source])),
 		// Probe passes the host's LANG on, so the probe holds it exactly when the host does.
-		environment: expectedEnvironment.filter((name) => name !== "LANG" || lang !== undefined),
+		environment: [
+			...expectedEnvironment.filter((name) => name !== "LANG" || lang !== undefined),
+			...(conditions.length > 0 ? ["NODE_OPTIONS"] : []),
+		],
 		readable: [join(tree, "package.json"), tree],
 		read: [
 			join(tree, "package.json"),
@@ -643,18 +652,30 @@ export function containmentPlan({
 		own: [tree, run, probeDirectory],
 		// A probe's own directories are never public, wherever they sit.
 		public: policy.read.filter(
-			(path) => ![tree, run, probeDirectory].includes(path) && publicRoots.some((root) => root.matches(path)),
+			(path) =>
+				path === tools ||
+				(![tree, run, probeDirectory].includes(path) && publicRoots.some((root) => root.matches(path))),
 		),
 		self: join(probeDirectory, "targets.json"),
 	};
 }
 
 /**
- * The policy's `probe.read` at `commit`, the paths a round's probes read beyond the tracked tree. The round job checks out
- * its base, and check.yml the result that would merge, so each proves the policy its probes will run under.
+ * The policy's `probe` at `commit`: the paths a round's probes read beyond the tracked tree, the Node conditions they
+ * run under, and the pinned tools they may run. The round job checks out its base, and check.yml the result that would
+ * merge, so each proves the policy its probes will run under.
  */
-export async function probeRead(checkout, commit) {
-	return (await loadConfig(checkout, { kind: "revision", commit }, ".")).config.probe.read;
+export async function probePolicy(checkout, commit) {
+	const { read, conditions, tools } = (await loadConfig(checkout, { kind: "revision", commit }, ".")).config.probe;
+	return { read, conditions, tools };
+}
+
+/** The pinned tools `names` asks for, read from `source` as a review provisions them; a name it does not pin throws. */
+export async function provisionTools(names, source) {
+	const unknown = names.find((name) => !source.has(name));
+	if (unknown !== undefined)
+		throw new Error(`probe.tools names ${unknown}, which Melian's tool manifest does not pin`);
+	return ProbeTools.provision(names, source);
 }
 
 /** The id ipcmk printed for the segment it made, or "" when it printed none. */
@@ -666,7 +687,16 @@ export function shmId(made) {
  * Runs the containment probe through `probes`, Probe unless a test gives another, under the policy `read` returns and
  * against the host address `interfaces` hold, and returns the step's exit code.
  */
-export async function main(probes = Probe, read = probeRead, interfaces = networkInterfaces()) {
+export async function main(
+	probes = Probe,
+	read = probePolicy,
+	interfaces = networkInterfaces(),
+	// Opened before the canary is planted under GITHUB_TOKEN, with the round's own token alone, which downloads a pin.
+	toolSource = (checkout) =>
+		ToolProvisioning.open(checkout, {
+			env: { GITHUB_TOKEN: process.env.GITHUB_TOKEN, GH_TOKEN: process.env.GH_TOKEN },
+		}),
+) {
 	const say = (line) => console.log(visibleText(line));
 	const available = await probes.availability();
 	if (!available.available) {
@@ -675,17 +705,30 @@ export async function main(probes = Probe, read = probeRead, interfaces = networ
 	}
 	const checkout = realpathSync(process.cwd());
 	const commit = execFileSync("git", ["rev-parse", "HEAD"], { cwd: checkout, encoding: "utf8" }).trim();
-	// The round's probes run under the pull request's base policy, so the step proves that commit's probe.read.
+	// The round's probes run under the pull request's base policy, so the step proves that commit's probe.read,
+	// probe.conditions and probe.tools.
 	const base = process.env.MELIAN_PROBE_POLICY_COMMIT;
 	if (!/^[0-9a-f]{40}$/.test(base ?? "")) {
 		say(`the round named no base commit whose probe.read to prove: ${JSON.stringify(base)}`);
 		return 1;
 	}
 	let allowed;
+	let conditions;
+	let names;
 	try {
-		allowed = [...(await read(checkout, base))];
+		const policy = await read(checkout, base);
+		allowed = [...policy.read];
+		conditions = [...policy.conditions];
+		names = [...policy.tools];
 	} catch (error) {
-		say(`the policy's probe.read could not be read: ${error.message}`);
+		say(`the policy's probe settings could not be read: ${error.message}`);
+		return 1;
+	}
+	let tools;
+	try {
+		if (names.length > 0) tools = await provisionTools(names, await toolSource(checkout));
+	} catch (error) {
+		say(`the pinned tools the policy names could not be provisioned: ${error.message}`);
 		return 1;
 	}
 	const address = hostAddress(interfaces);
@@ -720,6 +763,8 @@ export async function main(probes = Probe, read = probeRead, interfaces = networ
 			},
 			{
 				head: { checkout, commit, read: allowed },
+				...(conditions.length === 0 ? {} : { conditions }),
+				...(tools === undefined ? {} : { tools }),
 				writer: { trusted: true, by: "reviewer" },
 				trustWriters: true,
 				sandbox: recording(probes.sandbox, argv),
@@ -746,6 +791,7 @@ export async function main(probes = Probe, read = probeRead, interfaces = networ
 				held,
 				runtimeUrl: process.env.ACTIONS_RUNTIME_URL,
 				lang: process.env.LANG,
+				conditions,
 				listener: listener.targets(),
 			});
 			writeFileSync(plan.self, JSON.stringify(plan));

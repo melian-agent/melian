@@ -1,16 +1,19 @@
 import {
 	type Changeset,
+	ChangesetError,
 	type CheckRecord,
 	type ChoiceQuestion,
+	ConfigError,
 	type ConfigFor,
 	checksOfTier,
 	type Decider,
 	type Decision,
+	type DependencySource,
 	defaultScrutinyLevel,
 	describeLineage,
 	EscalationRule,
 	type EscalationTrigger,
-	type Finding,
+	Finding,
 	type FindingSource,
 	GraphSnapshot,
 	Lens,
@@ -32,13 +35,17 @@ import {
 	type ModelRoute,
 	ModelRoutingError,
 	parseModelReference,
+	type RecordEnvelope,
 	type RecordStore,
 	type RepositorySource,
 	type ReviewPlan,
 	Revision,
 	type RoundFacts,
+	type RoutedModel,
 	resolveModelForTier,
 	resolveModelRoute,
+	reviewPayloads,
+	routeInOrder,
 	type ScrutinyLevel,
 	type Severity,
 	SharedRecord,
@@ -46,13 +53,14 @@ import {
 	StandardsReading,
 	type StandardsSection,
 	TierAccount,
+	type TreeConfiguration,
 	triageChoices,
 	triageQuestionSet,
 	type Verdict,
-	type VerificationPayload,
 	VerificationState,
 	verificationBudget,
 	visibleText,
+	writtenRoute,
 } from "@melian-agent/core";
 import { DecisionFiles, DesignSections } from "@melian-agent/decisions";
 import {
@@ -65,10 +73,12 @@ import {
 	readVerdict,
 	VerdictDocument,
 } from "./adjudication.ts";
+import { type BuiltBy, builtBy, builtHere } from "./built-by.ts";
 import { CallerContext, type CoverageSource } from "./callers.ts";
-import { blindCallers, callersWithLegacyCaveat, lightTriage } from "./caveats.ts";
-import { ChangeLenses } from "./change-lenses.ts";
+import { blindCallers, callersWithLegacyCaveat, lightTriage, noTriage } from "./caveats.ts";
+import { ChangeLenses, triageFloor } from "./change-lenses.ts";
 import { type CheckRun, type CheckRunRecord, checksExtensionFor, runChecks, type WriterTrust } from "./checks.ts";
+import { melianInstall } from "./code-version.ts";
 import { configsFor } from "./configurations.ts";
 import {
 	DecisionDocument,
@@ -80,8 +90,12 @@ import {
 	decisionTaskName,
 	readRecordedDecision,
 } from "./decisions.ts";
+import { DependencyReads } from "./dependency-reads.ts";
+import { DiffReads } from "./diff-reads.ts";
+import { DismissedFindings } from "./dismissed-code.ts";
 import { cutDiffNote, EnclosingFunctions } from "./enclosing-functions.ts";
-import { ReviewError } from "./errors.ts";
+import { DismissError, ReviewError, type UnsharedCode } from "./errors.ts";
+import { coverageVersion, TreePairs } from "./file-coverage.ts";
 import {
 	clearSightings,
 	clearVerifications,
@@ -113,6 +127,7 @@ import {
 	defineTask,
 	type Harness,
 	holdsWork,
+	isContentRefusal,
 	isFailoverError,
 	type JsonObject,
 	openHarness,
@@ -127,15 +142,20 @@ import { handoverWording, lensRequest, type MutantLister } from "./lens-request.
 import { type LensCopy, lensCopies } from "./lens-reuse.ts";
 import {
 	budgetEnded,
+	dependenciesUnread,
+	diffRowsDigest,
 	findingsCapped,
 	injectionPolicySection,
 	LensDocument,
 	type LensPolicy,
 	lensListedTools,
 	lensPolicyHook,
-	lensSource,
+	lensReadToolsFor,
+	lensSources,
+	noChangedLines,
 	provingHunk,
 	type ReviewState,
+	readDiff,
 	recordPlan,
 	reportFinding,
 	reportVerdict,
@@ -147,7 +167,9 @@ import {
 } from "./lens-tools.ts";
 import { hasCredentials, modelsOf, type ReviewModels } from "./models.ts";
 import { MutationEnumerationError, TypeScriptMutationAdapter } from "./mutation-enumeration.ts";
+import { FilePolicies } from "./policy-digest.ts";
 import { Probe, type ProbeSandbox, probeLimits } from "./probe.ts";
+import { type ProbeTool, type ProbeToolSource, ProbeTools } from "./probe-tools.ts";
 import {
 	type Attack,
 	answerPrompt,
@@ -155,6 +177,7 @@ import {
 	carriedFindings,
 	type EarlierFinding,
 	headRefusal,
+	type OpenProbe,
 	ProbeReruns,
 	type ProbesTried,
 	ProbingDocument,
@@ -163,6 +186,7 @@ import {
 	plannerInstructions,
 	probeClaimKey,
 	probeConclusive,
+	probeFailed,
 	proberInstructions,
 	probesConclusive,
 	probingHost,
@@ -182,21 +206,30 @@ import {
 	stillOwns,
 	undecided,
 } from "./review-index.ts";
-import { inManifestOrder, ReviewRecords } from "./review-records.ts";
+import {
+	checkIdentity,
+	inManifestOrder,
+	type LensDelivery,
+	ReviewRecords,
+	type VerificationOutcome,
+} from "./review-records.ts";
 import { RoundsDocument, RoundWriter } from "./rounds.ts";
 import { PrepareSpans } from "./spans.ts";
 import { StaticProof } from "./static-proof.ts";
 import { exportedWalkthrough, SummaryTask, summarizeExtension } from "./summarize.ts";
+import { ToolProvisioning } from "./tool-provisioning.ts";
 import { triageRequest } from "./triage-request.ts";
-import { injectionAttemptRule, quoteUntrusted, reviewNonce } from "./untrusted.ts";
+import { injectionAttemptRule, otherDefectRule, quoteUntrusted, reviewNonce } from "./untrusted.ts";
 import {
 	candidateKey,
+	leftUnjudged,
 	startVerification,
 	startWave,
 	type VerificationCandidate,
 	type VerificationInput,
 	type VerificationResult,
 	VerificationTask,
+	verifierMissedDependency,
 	waveVersion,
 } from "./verification.ts";
 import { verifierVersion } from "./verification-instructions.ts";
@@ -212,8 +245,9 @@ interface LensRun {
 	readonly name: string;
 	readonly version: string;
 	readonly level: ScrutinyLevel;
-	// The level's tier's models that were known with credentials when the review started, in routing order.
-	readonly route: readonly ModelReference[];
+	// The level's tier's models that were known with credentials when the review started, in routing order, each
+	// fallback with the thinking level its own entry names.
+	readonly route: readonly RoutedModel[];
 	readonly thinking?: ModelRoute["thinking"];
 	readonly verify?: boolean;
 	readonly instructions: string;
@@ -229,8 +263,9 @@ interface LensRun {
 	readonly coverage: LensCoverage;
 	// The change as this lens sees it: only the files it covers, with the head's functions the call read.
 	readonly prompt: string;
-	// The head path of each file whose diff `prompt` carries whole. Set after `lensRequest` keys the run, since the prompt
-	// the key holds decides it; absent from a task an older Melian created.
+	// The head path of each file whose diff `prompt` carries whole: none for a lens with tools, which reads each diff
+	// with `read_diff`. Set after `lensRequest` keys the run, since the prompt the key holds decides it; absent from a
+	// task an older Melian created.
 	readonly shown?: readonly string[];
 	// Why the first call could not read the head's functions for this run, when it could not; absent from a task an
 	// older Melian created, whose records carry no such note.
@@ -241,7 +276,7 @@ interface LensRun {
 	// A run of a level that probes. Its conversation in `children` is the planner's, which runs on `route` and records
 	// the attack plan; the prober's, on `probe.route`, is created once the plan is recorded, under `<key>/prober`.
 	readonly probe?: {
-		readonly route: readonly ModelReference[];
+		readonly route: readonly RoutedModel[];
 		readonly thinking?: ModelRoute["thinking"];
 		readonly instructions: string;
 		readonly environment: ProbingEnvironment;
@@ -262,8 +297,9 @@ interface StoredCallers {
 }
 
 // `escalateAt` is absent from a task an older Melian created, which escalates nothing. `reused` names, by each first
-// run's key, the lenses this task copies from the completed task it replaced, which it never asks again.
-interface StoredLensTaskInput {
+// run's key, the lenses this task copies from the completed task it replaced, which it never asks again. `code` and
+// `packages` name the build that created the task, which alone runs it.
+interface StoredLensTaskInput extends BuiltBy {
 	readonly root: ConversationId;
 	readonly revision: ReviewState;
 	readonly lenses: readonly LensRun[];
@@ -279,11 +315,13 @@ class LensTaskInput {
 	readonly escalateAt?: Severity;
 	readonly callers?: StoredCallers;
 	readonly reused?: Record<string, LensCopy<LensResult[string]>>;
+	readonly built: BuiltBy;
 
 	constructor(
 		root: ConversationId,
 		revision: ReviewState,
 		lenses: readonly LensRun[],
+		built: BuiltBy,
 		escalateAt?: Severity,
 		callers?: StoredCallers,
 		reused?: Record<string, LensCopy<LensResult[string]>>,
@@ -291,6 +329,7 @@ class LensTaskInput {
 		this.root = root;
 		this.revision = revision;
 		this.lenses = lenses;
+		this.built = built;
 		if (escalateAt !== undefined) this.escalateAt = escalateAt;
 		if (callers !== undefined) this.callers = callers;
 		if (reused !== undefined && Object.keys(reused).length > 0) this.reused = reused;
@@ -306,6 +345,7 @@ class LensTaskInput {
 			stored.root,
 			stored.revision,
 			lenses,
+			{ code: stored.code, packages: stored.packages },
 			stored.escalateAt,
 			callers,
 			stored.reused,
@@ -317,6 +357,8 @@ class LensTaskInput {
 			root: this.root,
 			revision: this.revision,
 			lenses: this.lenses,
+			...(this.built.code === undefined ? {} : { code: this.built.code }),
+			...(this.built.packages === undefined ? {} : { packages: this.built.packages }),
 			...(this.escalateAt === undefined ? {} : { escalateAt: this.escalateAt }),
 			...(this.callers === undefined ? {} : { callers: this.callers }),
 			...(this.reused === undefined ? {} : { reused: this.reused }),
@@ -330,9 +372,14 @@ type LensOutcome =
 			readonly status: "done";
 			// The model the lens finished on, after any failover; absent from an outcome an older Melian stored.
 			readonly model?: string;
+			// The models whose content filter refused the lens's conversation before `model` answered.
+			readonly refused?: readonly string[];
 			readonly budgetEnded?: StoredBudgetEnd;
 			// The findings budget, when a report past it was refused.
 			readonly capped?: number;
+			// The dependencies it asked to read and could not, for a reason of the host's, such as no network; a run with
+			// any is asked again rather than reused.
+			readonly unread?: readonly string[];
 			readonly escalation?: {
 				readonly trigger: EscalationTrigger;
 				readonly to?: string;
@@ -346,11 +393,30 @@ type LensOutcome =
 			// The task that asked this run, when this task copied it rather than ask it again.
 			readonly reused?: number;
 	  }
-	| { readonly status: "unanswered"; readonly reason: string }
-	| { readonly status: "exhausted"; readonly tried: string[]; readonly reason: string };
+	| {
+			readonly status: "unanswered";
+			readonly reason: string;
+			// The models whose content filter refused the conversation before it failed.
+			readonly refused?: readonly string[];
+			readonly planner?: PlannerRefusal;
+	  }
+	| {
+			readonly status: "exhausted";
+			readonly tried: string[];
+			readonly reason: string;
+			// The models of `tried` whose content filter refused the conversation.
+			readonly refused?: readonly string[];
+			readonly planner?: PlannerRefusal;
+	  };
 
-// What a probing run's prober did: its conversation and the model it finished on, absent when the plan held no attack,
-// the plan's size, the probes it ran and their time, the attacks it skipped, and those it left with neither.
+// On a probing run that failed after its planner finished, the models that refused the planner and the one that answered.
+type PlannerRefusal = { readonly refused: readonly string[]; readonly model: string };
+
+// A conversation's end: on `done`, the model that answered, its place in the route, and the models that refused before.
+type Conversed =
+	| { readonly status: "done"; readonly model: string; readonly attempt: number; readonly refused?: readonly string[] }
+	| Exclude<LensOutcome, { status: "done" }>;
+
 /**
  * Why a level that probes could not probe, as one of a closed set, so a host decides and prints on it without reading
  * the reason's text, which can name a path in the head.
@@ -360,11 +426,14 @@ export type ProbeGapCause =
 	| "untrusted-writer"
 	| "writers-untrusted"
 	| "sandbox-unavailable"
+	| "tool-unavailable"
+	| "tool-unverified"
 	| "head-refuses"
 	| "prober-tier-refused"
 	| "prober-tier-unrouted"
 	| "probe-refused"
-	| "probe-inconclusive";
+	| "probe-inconclusive"
+	| "no-plan";
 
 /** One fixed sentence for each {@link ProbeGapCause}, which a host may print where the reason's text may not go. */
 export const probeGapSentences: Readonly<Record<ProbeGapCause, string>> = {
@@ -372,12 +441,15 @@ export const probeGapSentences: Readonly<Record<ProbeGapCause, string>> = {
 	"untrusted-writer": "the head's writer is not trusted to have its code run",
 	"writers-untrusted": "the base policy sets trust.writers to false",
 	"sandbox-unavailable": "the probe sandbox cannot run on this machine",
+	"tool-unavailable": "a pinned tool the base policy's probe.tools names could not be fetched or checked",
+	"tool-unverified": "a pinned tool no longer matched the digest the review recorded, so its probe could not open",
 	"head-refuses": "the head holds what a probe's tree refuses, such as a link out of the tree or too many files",
 	"prober-tier-refused": "the review plan refuses the prober's tier",
 	"prober-tier-unrouted": "the prober's tier reaches no model with credentials",
 	"probe-refused": "a probe the prober asked for could not open, run, stop or clean up",
 	"probe-inconclusive":
-		"every probe the prober ran for an attack timed out, was cut or was ended by a signal, and it did not skip the attack",
+		"every probe the prober ran for an attack showed nothing, by timing out, being cut, being ended by a signal, ending with no record of how or exiting 125, and it did not skip the attack",
+	"no-plan": "the planner's budget ended before it recorded an attack plan, so nothing was probed",
 };
 
 /** A level that probes and could not, under {@link ReviewSettings.requireProbes}: its check, level and cause. */
@@ -389,14 +461,28 @@ export interface ProbeGap {
 
 type ProbeGapReason = { readonly cause: ProbeGapCause; readonly reason: string };
 
+// What a probing run's prober did: its conversation and the model it finished on, absent when the plan held no attack,
+// the plan's size, the probes it ran and their time, the attacks it skipped, the failed probes it closed with why, and
+// those it left with neither a skip nor a probe that showed anything. A version 7 task stored `skipped` as a count.
 type ProbingOutcome = {
 	readonly prober?: ConversationId;
 	readonly model?: string;
+	// The models whose content filter refused the prober's conversation before `model` answered.
+	readonly refused?: readonly string[];
 	readonly attacks: number;
 	readonly probes: number;
 	readonly milliseconds: number;
-	readonly skipped: number;
+	readonly skipped: number | readonly number[];
 	readonly unanswered: readonly number[];
+	// Absent from an earlier build's outcome, which only `runStands` reads, since request keys hold the build's lens code.
+	readonly left?: readonly OpenProbe[];
+	// The prober conversation's own budget end. Absent from an earlier build's outcome, which then reads as unspent.
+	readonly budgetEnded?: StoredBudgetEnd;
+	// The findings the run reported that no probe backs, the planner's from reading; absent when there are none.
+	readonly unprobed?: number;
+	// Set when the planner's budget ended before it recorded a plan, so nothing was probed; an empty plan leaves it absent.
+	readonly unplanned?: true;
+	readonly closed?: readonly { readonly attack: number; readonly probe: string; readonly reason: string }[];
 };
 
 type StoredTrigger = { kind: "severity"; severity: Severity } | { kind: "budget"; budget: "tokens" | "tools" };
@@ -424,17 +510,35 @@ type LensResult = Record<
 	LensOutcome & { readonly conversation?: ConversationId; readonly prober?: ConversationId }
 >;
 
+// A check that asked no model names no level one answered at, which the plan gives the model it would have run on.
+function unanswered({
+	answeredAt: _,
+	...lineage
+}: NonNullable<CheckRecord["lineage"]>): NonNullable<CheckRecord["lineage"]> {
+	return lineage;
+}
+
 function modelName(model: ModelReference): string {
 	return `${model.provider}/${model.modelId}`;
 }
 
 // Creates one lens's conversation, owned by the lens task, and writes its policy on it.
+// A conversation's model, at the level its own route entry names or else the run's, cleared when neither names one so a
+// failover never keeps the level of the model it left.
+function modelAt(model: RoutedModel, thinking: ModelRoute["thinking"]) {
+	return {
+		model: { provider: model.provider, modelId: model.modelId },
+		thinkingLevel: model.thinking ?? thinking ?? null,
+	};
+}
+
 async function spawnLens(tx: Tx, taskId: TaskId, input: StoredLensTaskInput, lens: LensRun): Promise<ConversationId> {
 	const created = await tx.createConversation({ ownership: { kind: "task", taskId } });
 	// An owned conversation starts with its owner's tools and extensions, so both are explicit. Selecting only the lens
 	// extension puts its injection policy section first, ahead of the instructions.
 	const tools = [
 		...lens.tools.map((tool) => lensListedTools[tool]),
+		...(lens.tools.length === 0 ? [] : [readDiff]),
 		reportFinding,
 		...(lens.probe === undefined ? [] : [recordPlan]),
 	];
@@ -442,8 +546,7 @@ async function spawnLens(tx: Tx, taskId: TaskId, input: StoredLensTaskInput, len
 	const stored = lens.budget as LensBudget | number;
 	const budget = typeof stored === "number" ? { findings: stored } : stored;
 	await configure(tx, created.id, {
-		model: lens.route[0],
-		thinkingLevel: lens.thinking,
+		...modelAt(lens.route[0]!, lens.thinking),
 		instructions: lens.instructions,
 		tools,
 		extensions: [lensExtension],
@@ -504,8 +607,7 @@ async function spawnProber(
 	const probe = lens.probe!;
 	const created = await tx.createConversation({ ownership: { kind: "task", taskId } });
 	await configure(tx, created.id, {
-		model: probe.route[0],
-		thinkingLevel: probe.thinking,
+		...modelAt(probe.route[0]!, probe.thinking),
 		instructions: probe.instructions,
 		tools: [...lens.tools.map((tool) => lensListedTools[tool]), reportFinding, runProbe, skipAttack],
 		extensions: [lensExtension],
@@ -592,8 +694,16 @@ const LensTask = defineTask<StoredLensTaskInput, LensCheckpoint, LensResult>({
 	// prober's conversation in the checkpoint under `<key>/prober` and what it did in the outcome's `probing`; an older
 	// task's runs probe nothing. Version 7 keys each run by its request and lets the input name the lenses it copies, in
 	// `reused`, with each copied outcome naming the task that asked it and each copy that task's nonce; an older task's
-	// runs have no request key, so no later task copies them, and it copies none.
-	version: 7,
+	// runs have no request key, so no later task copies them, and it copies none. Version 8 answers an attack only with a
+	// skip or a probe that showed something, or, once a probe of it failed, with a finding on such a probe, and lists the
+	// skipped attacks in the outcome's `probing.skipped`, which an older task stored as a count; an older task's input and
+	// checkpoint are unchanged. Version 9 names the build that created the task, in `code` and `packages`; an older input
+	// names none, so it ends aborted rather than run under another build's key. Version 10 lets each model of a run's route
+	// name the thinking level it runs at; an older route names none, so each of its fallbacks runs at the run's level.
+	// Version 11 lets a probing environment name the pinned tools its probes run, in `tools`; an older environment names
+	// none, and its probes run as they did. The bump keeps an older build, which would run them without the tools, from
+	// resuming such a task.
+	version: 11,
 	initial: () => ({ phase: "spawn" }),
 	migrate: (input, checkpoint, from) => ({
 		input: LensTaskInput.upgrade(input, from),
@@ -611,80 +721,144 @@ const LensTask = defineTask<StoredLensTaskInput, LensCheckpoint, LensResult>({
 			}, context);
 		},
 		review: async (task, runtime, context) => {
+			// A task another build created ends aborted, so a review on this build asks again under its own key.
+			if (!builtHere("lens", task.input)) {
+				await runtime.commit(() => ({ status: "terminal", outcome: { status: "aborted" } }), context);
+				return;
+			}
 			const started = task.state.checkpoint as ReviewCheckpoint;
 			const { input } = task;
 			const rule = input.escalateAt === undefined ? undefined : new EscalationRule(input.escalateAt);
 			const revision = Revision.key(input.revision);
 			// One conversation of a run on `route`, from the attempt a crash left it at under `key`. A request ID per
-			// attempt: a rerun after a crash finds the attempt it had reached, settled or not.
+			// attempt: a rerun after a crash finds the attempt it had reached, settled or not. A reminder starts on the model
+			// that answered, at `from`, under its own request ID and attempt count, and carries the refusals before it.
 			const converse = async (
 				key: string,
-				route: readonly ModelReference[],
+				route: readonly RoutedModel[],
+				thinking: ModelRoute["thinking"],
 				id: ConversationId,
 				prompt: string,
-			): Promise<{ readonly status: "done"; readonly model: string } | Exclude<LensOutcome, { status: "done" }>> => {
+				reminder?: { readonly requestId: string; readonly from: number; readonly refused?: readonly string[] },
+			): Promise<Conversed> => {
 				const child = (await runtime.conversation(id, context))!;
-				for (let attempt = started.attempts[key] ?? 0; ; attempt++) {
+				const first = reminder?.from ?? 0;
+				const requestOf = (attempt: number) =>
+					reminder === undefined
+						? `lens:${key}:${attempt}`
+						: attempt === first
+							? reminder.requestId
+							: `${reminder.requestId}:${attempt}`;
+				const counter = reminder?.requestId ?? key;
+				// The models before `attempt` whose content filter refused this conversation, read from each attempt's settled
+				// submission, so a resume after a crash names the refusals of attempts it did not see.
+				const refusedBefore = async (attempt: number) => {
+					const refused = [...(reminder?.refused ?? [])];
+					await runtime.commit(async (tx) => {
+						for (let at = first; at < attempt; at++) {
+							const settled = await tx.submissionByRequest(id, requestOf(at));
+							if (settled?.reason === "model_error" && isContentRefusal(unsettled(settled)))
+								refused.push(modelName(route[at]!));
+						}
+						return undefined;
+					}, context);
+					return refused.length === 0 ? {} : { refused };
+				};
+				for (let attempt = started.attempts[counter] ?? first; ; attempt++) {
 					// A task a later review replaced asks no model again, even when a resume restarts it.
 					if (await superseded(runtime, input, runtime.taskId, context)) {
 						return { status: "unanswered", reason: "a later review of this revision replaced this run" };
 					}
 					const content =
-						attempt === 0
+						attempt === first
 							? prompt
 							: (await holdsWork(runtime, id, context))
 								? handoverWording.continue
 								: handoverWording.fresh;
-					const request = { type: "input", content, requestId: `lens:${key}:${attempt}` } as const;
+					const request = { type: "input", content, requestId: requestOf(attempt) } as const;
 					const settled = await (await child.submit(request, context)).wait(context);
-					if (settled.status === "done") return { status: "done", model: modelName(route[attempt]!) };
+					if (settled.status === "done")
+						return {
+							status: "done",
+							model: modelName(route[attempt]!),
+							attempt,
+							...(await refusedBefore(attempt)),
+						};
 					const reason = unsettled(settled);
 					const failover =
 						settled.reason === "no_model" || (settled.reason === "model_error" && isFailoverError(reason));
-					if (!failover) return { status: "unanswered", reason };
+					if (!failover) return { status: "unanswered", reason, ...(await refusedBefore(attempt)) };
 					const next = route[attempt + 1];
 					if (next === undefined) {
 						const tried = route.slice(0, attempt + 1).map(modelName);
-						return { status: "exhausted", tried, reason };
+						return { status: "exhausted", tried, reason, ...(await refusedBefore(attempt + 1)) };
 					}
 					await runtime.commit(async (tx, current) => {
-						await configure(tx, id, { model: next });
+						await configure(tx, id, modelAt(next, thinking));
 						const checkpoint = current.state.checkpoint as ReviewCheckpoint;
 						return {
 							status: "running",
-							checkpoint: { ...checkpoint, attempts: { ...checkpoint.attempts, [key]: attempt + 1 } },
+							checkpoint: { ...checkpoint, attempts: { ...checkpoint.attempts, [counter]: attempt + 1 } },
 						};
 					}, context);
 				}
 			};
-			// One more input to a conversation that finished without what its role owes, under a request ID of its own. A
-			// reminder that does not finish ends the lens, so what its conversation did before it failed never stands as done.
-			// One already submitted is waited on even when no longer owed, since before a crash it may have recorded what was.
+			// One more input to a conversation that `answered`, without what its role owes, under a request ID of its own. It
+			// moves along the route as the conversation did. A reminder that does not finish ends the lens, so what its
+			// conversation did before it failed never stands as done. One already submitted is waited on even when no longer
+			// owed, since before a crash it may have recorded what was.
 			const remind = async (
+				key: string,
+				route: readonly RoutedModel[],
+				thinking: ModelRoute["thinking"],
 				id: ConversationId,
 				content: string,
 				requestId: string,
 				which: string,
 				owed: boolean,
-			): Promise<Exclude<LensOutcome, { status: "done" }> | undefined> => {
+				answered: Extract<Conversed, { status: "done" }>,
+			): Promise<Conversed> => {
 				let submitted = false;
 				await runtime.commit(async (tx) => {
 					submitted = (await tx.submissionByRequest(id, requestId)) !== undefined;
 					return undefined;
 				}, context);
-				if (!owed && !submitted) return undefined;
-				const child = (await runtime.conversation(id, context))!;
-				const settled = await (await child.submit({ type: "input", content, requestId }, context)).wait(context);
-				if (settled.status === "done") return undefined;
-				return { status: "unanswered", reason: `${which} did not finish: ${unsettled(settled)}` };
+				if (!owed && !submitted) return answered;
+				const { attempt: from, refused } = answered;
+				const reminded = await converse(key, route, thinking, id, content, { requestId, from, refused });
+				if (reminded.status !== "unanswered") return reminded;
+				return { ...reminded, reason: `${which} did not finish: ${reminded.reason}` };
 			};
-			// The attack numbers the prober answered with neither a probe nor a skip.
-			const unanswered = async (prober: ConversationId, attacks: number): Promise<number[]> => {
+			// What the prober left unanswered: every open attack's number, and each failed probe behind one. A probe that failed
+			// showed its attack's defect, so only a finding resting on one answers that attack, or closing every failed probe of
+			// it as one that never exercised it; otherwise a probe that showed anything, or a skip, does.
+			const unanswered = async (
+				prober: ConversationId,
+				attacks: number,
+			): Promise<{ attacks: number[]; left: OpenProbe[] }> => {
 				const state = (await runtime.snapshot(ProbingDocument, prober, context)) ?? {};
-				const probed = new Set(Object.values(state.probes ?? {}).map((probe) => probe.attack));
-				return Array.from({ length: attacks }, (_, index) => index + 1).filter(
-					(attack) => !probed.has(attack) && state.skips?.[String(attack)] === undefined,
+				const probes = Object.entries(state.probes ?? {});
+				const reported = new Set(state.answered);
+				const left = probes.flatMap(([id, probe]): OpenProbe[] => {
+					if (!probeFailed(probe.result) || state.closed?.[id] !== undefined || reported.has(probe.attack))
+						return [];
+					const passed = probes.findLast(
+						([, other]) =>
+							other.attack === probe.attack && probeConclusive(other.result) && !probeFailed(other.result),
+					)?.[0];
+					return [{ probe: id, attack: probe.attack, ...(passed === undefined ? {} : { passed }) }];
+				});
+				const failed = new Set(left.map((each) => each.attack));
+				const probed = new Set(
+					probes.filter(([, probe]) => probeConclusive(probe.result)).map(([, probe]) => probe.attack),
 				);
+				return {
+					attacks: Array.from({ length: attacks }, (_, index) => index + 1).filter(
+						(attack) =>
+							failed.has(attack) || (!probed.has(attack) && state.skips?.[String(attack)] === undefined),
+					),
+					left,
+				};
 			};
 			// A probing run after its planner finished: the plan it recorded, then the prober's answer to it.
 			// `carried` lists the findings a quick run carried, which the prober may refute with a probe that passes.
@@ -693,18 +867,27 @@ const LensTask = defineTask<StoredLensTaskInput, LensCheckpoint, LensResult>({
 				planner: ConversationId,
 				carried: string | undefined,
 			): Promise<ProbingOutcome | Exclude<LensOutcome, { status: "done" }>> => {
-				const planOf = async () => (await runtime.snapshot(ProbingDocument, planner, context))?.plan;
-				let plan = await planOf();
-				const failed = await remind(
-					planner,
-					recordPlanPrompt(lens.probe?.probesAs ?? lens.name),
-					`lens:${lens.key}:plan`,
-					"the planner's reminder",
-					plan === undefined && (await budgetEnded(runtime, planner, context)) === undefined,
-				);
-				if (failed !== undefined) return failed;
-				plan = await planOf();
-				if (plan === undefined) return { status: "unanswered", reason: "the planner recorded no attack plan" };
+				let plan = (await runtime.snapshot(ProbingDocument, planner, context))?.plan;
+				if (plan === undefined) {
+					// A budget is a cost control, so a planner it stopped before any plan counts with what it found, by the
+					// maintainer's ruling of 2026-12-04; one that was reminded, wherever its budget then ended, did not do its job.
+					let reminded = false;
+					await runtime.commit(async (tx) => {
+						reminded = (await tx.submissionByRequest(planner, `lens:${lens.key}:plan`)) !== undefined;
+						return undefined;
+					}, context);
+					if (!reminded && (await budgetEnded(runtime, planner, context)) !== undefined)
+						return {
+							attacks: 0,
+							probes: 0,
+							milliseconds: 0,
+							skipped: [],
+							unanswered: [],
+							left: [],
+							unplanned: true,
+						};
+					return { status: "unanswered", reason: "the planner recorded no attack plan" };
+				}
 				const key = `${lens.key}/prober`;
 				let prober = started.children[key];
 				if (prober === undefined) {
@@ -729,38 +912,59 @@ const LensTask = defineTask<StoredLensTaskInput, LensCheckpoint, LensResult>({
 						};
 					}, context);
 				}
-				if (plan.length === 0) return { attacks: 0, probes: 0, milliseconds: 0, skipped: 0, unanswered: [] };
+				if (plan.length === 0)
+					return { attacks: 0, probes: 0, milliseconds: 0, skipped: [], unanswered: [], left: [] };
 				const plain = renderPlan(plan, input.revision.nonce);
-				const answered = await converse(
+				let answered = await converse(
 					key,
 					lens.probe!.route,
+					lens.probe!.thinking,
 					prober!,
 					carried === undefined ? plain : `${plain}\n\n${carried}`,
 				);
 				if (answered.status !== "done") return answered;
 				let open = await unanswered(prober!, plan.length);
-				const unfinished = await remind(
+				answered = await remind(
+					key,
+					lens.probe!.route,
+					lens.probe!.thinking,
 					prober!,
-					answerPrompt(open),
+					answerPrompt(
+						open.left,
+						open.attacks.filter((attack) => !open.left.some((each) => each.attack === attack)),
+					),
 					`lens:${key}:answer`,
 					"the prober's reminder",
-					open.length > 0 && (await budgetEnded(runtime, prober!, context)) === undefined,
+					open.attacks.length > 0 && (await budgetEnded(runtime, prober!, context)) === undefined,
+					answered,
 				);
-				if (unfinished !== undefined) return unfinished;
+				if (answered.status !== "done") return answered;
 				open = await unanswered(prober!, plan.length);
+				const spent = await budgetEnded(runtime, prober!, context);
 				const state = (await runtime.snapshot(ProbingDocument, prober!, context)) ?? {};
 				const probes = Object.values(state.probes ?? {});
 				return {
 					prober: prober!,
 					model: answered.model,
+					...(answered.refused === undefined ? {} : { refused: answered.refused }),
 					attacks: plan.length,
 					probes: probes.length,
 					milliseconds: probes.reduce((sum, each) => sum + each.milliseconds, 0),
-					// An attack skipped and then probed was probed.
-					skipped: Object.keys(state.skips ?? {}).filter(
-						(attack) => !probes.some((probe) => probe.attack === Number(attack)),
-					).length,
-					unanswered: open,
+					// An attack skipped and then probed by a probe that showed something was probed. Integer keys list in order.
+					skipped: Object.keys(state.skips ?? {})
+						.map(Number)
+						.filter(
+							(attack) => !probes.some((probe) => probe.attack === attack && probeConclusive(probe.result)),
+						),
+					unanswered: open.attacks,
+					left: open.left,
+					...(spent === undefined ? {} : { budgetEnded: spent }),
+					// skip_attack closes only a probe it read from this document, so every closed ID names a stored probe.
+					closed: Object.entries(state.closed ?? {}).map(([id, reason]) => ({
+						attack: state.probes![id]!.attack,
+						probe: id,
+						reason,
+					})),
 				};
 			};
 			// One run: its conversation, and for a level that probes, its planner's then its prober's.
@@ -770,17 +974,46 @@ const LensTask = defineTask<StoredLensTaskInput, LensCheckpoint, LensResult>({
 				prompt: string,
 				carried?: string,
 			): Promise<LensOutcome> => {
-				const planned = await converse(lens.key, lens.route, id, prompt);
+				let planned = await converse(lens.key, lens.route, lens.thinking, id, prompt);
 				if (planned.status !== "done") return planned;
+				if (lens.probe !== undefined) {
+					const plan = (await runtime.snapshot(ProbingDocument, id, context))?.plan;
+					planned = await remind(
+						lens.key,
+						lens.route,
+						lens.thinking,
+						id,
+						recordPlanPrompt(lens.probe.probesAs ?? lens.name),
+						`lens:${lens.key}:plan`,
+						"the planner's reminder",
+						plan === undefined && (await budgetEnded(runtime, id, context)) === undefined,
+						planned,
+					);
+					if (planned.status !== "done") return planned;
+				}
 				const probed = lens.probe === undefined ? undefined : await probe(lens, id, carried);
-				if (probed !== undefined && "status" in probed) return probed;
+				if (probed !== undefined && "status" in probed)
+					return planned.refused === undefined
+						? probed
+						: { ...probed, planner: { refused: planned.refused, model: planned.model } };
+				// Each finding this run reported that no probe of its prober backs: the planner's, from reading.
+				const backed =
+					probed?.prober === undefined
+						? {}
+						: ((await runtime.snapshot(ProbingDocument, probed.prober, context))?.findings ?? {});
+				const unprobed =
+					probed === undefined
+						? 0
+						: (await sighted(lens)).filter((finding) => backed[finding.id] === undefined).length;
 				const conversations = [id, ...(probed?.prober === undefined ? [] : [probed.prober])];
 				let ended: StoredBudgetEnd | undefined;
 				let refused: number | undefined;
+				const unread = new Set<string>();
 				const spends: (readonly [string, { totalTokens: number; cost: { total: number } }])[] = [];
 				for (const conversation of conversations) {
 					ended ??= await budgetEnded(runtime, conversation, context);
 					refused ??= await findingsCapped(runtime, conversation, context);
+					for (const key of await dependenciesUnread(runtime, conversation, context)) unread.add(key);
 					spends.push(...Object.entries((await runtime.snapshot(UsageDoc, conversation, context))?.models ?? {}));
 				}
 				// A refused report is the evidence a lens wanted more, and a lens told its budget stops at it without
@@ -795,16 +1028,17 @@ const LensTask = defineTask<StoredLensTaskInput, LensCheckpoint, LensResult>({
 				return {
 					status: "done",
 					model: planned.model,
+					...(planned.refused === undefined ? {} : { refused: planned.refused }),
 					usage,
 					...(ended === undefined ? {} : { budgetEnded: ended }),
 					...(capped === undefined ? {} : { capped }),
-					...(probed === undefined ? {} : { probing: probed }),
+					...(probed === undefined ? {} : { probing: unprobed === 0 ? probed : { ...probed, unprobed } }),
+					...(unread.size === 0 ? {} : { unread: [...unread].sort() }),
 				};
 			};
-			const sighted = async (lens: LensRun) => {
+			const sighted = async (lens: LensRun, sources = lensSources(lens.name, lens.version, lens.level)) => {
 				const findings = await runtime.snapshot(FindingsDocument, input.root, context);
-				const source = lensSource(lens.name, lens.version, lens.level);
-				return findings === undefined ? [] : sightedBy(findings, revision, source);
+				return findings === undefined ? [] : sightedBy(findings, revision, sources);
 			};
 			// Why a finished run escalates, and the findings it carries to the next run, from what it reported at this
 			// revision and the budget that ended it, read from durable state, so a rerun after a crash decides alike.
@@ -820,7 +1054,10 @@ const LensTask = defineTask<StoredLensTaskInput, LensCheckpoint, LensResult>({
 					...(budget === undefined ? {} : { budgetEnded: budget }),
 				});
 				if (trigger === undefined) return undefined;
-				const carried = reported.filter((finding) => rule.reaches(finding.severity)).map((finding) => finding.id);
+				// A budget's end carries every finding, since the lens counts with all it reported, whatever triggered the escalation.
+				const carried = reported
+					.filter((finding) => budget !== undefined || rule.reaches(finding.severity))
+					.map((finding) => finding.id);
 				return { trigger: { ...trigger }, carried };
 			};
 			// A lens's first run, then the run the escalation rule moves it to. The escalated run is asked to confirm or
@@ -856,18 +1093,18 @@ const LensTask = defineTask<StoredLensTaskInput, LensCheckpoint, LensResult>({
 				const listed = carried.length === 0 ? undefined : carriedFindings(carried, input.revision.nonce);
 				const prompt = listed === undefined ? next.prompt : `${next.prompt}\n\n${listed}`;
 				const rerun = await run(next, child!, prompt, listed);
-				const prober = rerun.status === "done" ? rerun.probing?.prober : undefined;
+				// The checkpoint names the prober however the run ended, so a prober that reported and then failed still counts.
+				let prober: ConversationId | undefined;
+				await runtime.commit(async (_tx, current) => {
+					prober = (current.state.checkpoint as ReviewCheckpoint).children[`${next.key}/prober`];
+					return undefined;
+				}, context);
 				// A probing level's planner may neither restate nor refute a carried finding: only what its prober reported
-				// stands for one. Each conversation's lens document names the findings it reported.
-				const reportedIn = async (conversation: ConversationId) =>
-					Object.keys((await runtime.snapshot(LensDocument, conversation, context))?.spend?.reports ?? {});
-				const planned = next.probe === undefined ? [] : await reportedIn(child!);
-				const probed = prober === undefined ? [] : await reportedIn(prober);
-				// A restatement is the same finding by its ID, or by its file, rule, and overlapping lines, since a run that
-				// reported other lines of one defect hashes another snippet.
-				const higher = (await sighted(next)).filter(
-					(each) => !planned.includes(each.id) || probed.includes(each.id),
-				);
+				// stands for one, so a planner's reading never lowers a carried finding. The planner reports under a source of
+				// its own, so the run's own source holds the prober's reports alone. A restatement is the same finding by its ID,
+				// or by its file, rule, and overlapping lines, since a run that reported other lines of one defect hashes
+				// another snippet.
+				const higher = await sighted(next, lensSources(next.name, next.version, next.level).slice(0, 1));
 				const restates = (finding: SightedFinding) =>
 					higher.some((each) => each.id === finding.id || overlapsSite(each, finding));
 				const restated = new Set(carried.filter(restates).map((finding) => finding.id));
@@ -933,20 +1170,32 @@ const LensTask = defineTask<StoredLensTaskInput, LensCheckpoint, LensResult>({
  * lens tools, `report_finding`, the probing level's tools, the hook that holds each lens to its policy, and the
  * verification and adjudication tasks.
  */
-export function createLensExtension(sandbox?: ProbeSandbox) {
+export function createLensExtension(
+	sandbox?: ProbeSandbox,
+	dependencies?: readonly DependencySource[],
+	tools?: ProbeToolSource,
+	toolEnvironment?: NodeJS.ProcessEnv,
+) {
+	const listed =
+		dependencies === undefined
+			? lensListedTools
+			: { ...lensListedTools, ...lensReadToolsFor(new DependencyReads(dependencies)) };
 	return defineExtension({
 		name: "melian.lenses",
 		tools: [
-			...Object.values(lensListedTools),
+			...Object.values(listed),
+			readDiff,
 			reportFinding,
 			reportVerdict,
 			recordPlan,
-			sandbox === undefined ? runProbe : runProbeTool(sandbox),
+			sandbox === undefined && tools === undefined && toolEnvironment === undefined
+				? runProbe
+				: runProbeTool(sandbox, tools, toolEnvironment),
 			skipAttack,
 		],
 		sections: [injectionPolicySection],
 		hooks: [lensPolicyHook],
-		tasks: [LensTask, VerificationTask, AdjudicationTask, probeRerunTask(sandbox)],
+		tasks: [LensTask, VerificationTask, AdjudicationTask, probeRerunTask(sandbox, tools, toolEnvironment)],
 	});
 }
 
@@ -964,9 +1213,18 @@ export function createReviewRegistry(): Registry {
 	return reviewRegistry();
 }
 
-function reviewRegistry(sandbox?: ProbeSandbox): Registry {
+function reviewRegistry(
+	sandbox?: ProbeSandbox,
+	dependencies?: readonly DependencySource[],
+	tools?: ProbeToolSource,
+	toolEnvironment?: NodeJS.ProcessEnv,
+): Registry {
 	const registry = createRegistry();
-	registry.install(sandbox === undefined ? lensExtension : createLensExtension(sandbox));
+	registry.install(
+		sandbox === undefined && dependencies === undefined && tools === undefined && toolEnvironment === undefined
+			? lensExtension
+			: createLensExtension(sandbox, dependencies, tools, toolEnvironment),
+	);
 	registry.install(summarizeExtension);
 	return registry;
 }
@@ -979,8 +1237,17 @@ export interface ReviewHarnessOptions {
 	readonly environment?: NodeJS.ProcessEnv;
 	/** The decider triage asks, installed as `decisionExtension`; without it, every lens runs at its default level. */
 	readonly decider?: Decider;
+	/**
+	 * Every provider `decider` may ask, which {@link ReviewHarness.resumedProviders} names for a live decision task this
+	 * decider runs. Without it, a decision task names the provider of the model its decider's name ends with.
+	 */
+	readonly deciderProviders?: readonly string[];
 	/** The sandbox probes run under, sandbox-runtime when absent; a test passes its own. */
 	readonly probeSandbox?: ProbeSandbox;
+	/** Where probes read the pinned tools the base policy names, Melian's own tool cache when absent; a test passes its own. */
+	readonly probeTools?: ProbeToolSource;
+	/** The sources lens tools read dependencies through, none when absent; the CLI passes npm's. */
+	readonly dependencySources?: readonly DependencySource[];
 }
 
 /**
@@ -995,11 +1262,33 @@ export class ReviewHarness {
 	readonly checksAvailable: boolean;
 	/** The sandbox its probes run under, when it is not sandbox-runtime. */
 	readonly probeSandbox: ProbeSandbox | undefined;
+	/** Where its probes read pinned tools, when it is not Melian's own tool cache. */
+	readonly probeTools: ProbeToolSource | undefined;
+	readonly #decider: { readonly name: string; readonly providers: readonly string[] } | undefined;
+	readonly #toolEnvironment: NodeJS.ProcessEnv | undefined;
 
-	private constructor(harness: Harness, checksAvailable: boolean, probeSandbox: ProbeSandbox | undefined) {
+	private constructor(
+		harness: Harness,
+		checksAvailable: boolean,
+		probeSandbox: ProbeSandbox | undefined,
+		probeTools: ProbeToolSource | undefined,
+		decider: { readonly name: string; readonly providers: readonly string[] } | undefined,
+		toolEnvironment: NodeJS.ProcessEnv | undefined,
+	) {
 		this.harness = harness;
 		this.checksAvailable = checksAvailable;
 		this.probeSandbox = probeSandbox;
+		this.probeTools = probeTools;
+		this.#decider = decider;
+		this.#toolEnvironment = toolEnvironment;
+	}
+
+	/**
+	 * Where its probes read pinned tools for a review of `repoRoot`: the source it was given, or Melian's own tool cache,
+	 * which downloads with the host's GitHub token and sees nothing else of its environment.
+	 */
+	async probeToolSource(repoRoot: string): Promise<ProbeToolSource> {
+		return this.probeTools ?? (await ToolProvisioning.open(repoRoot, { env: this.#toolEnvironment }));
 	}
 
 	/**
@@ -1016,8 +1305,13 @@ export class ReviewHarness {
 		context: Context = backgroundContext,
 	): Promise<ReviewHarness> {
 		const settings = options.retry === false ? { settings: { retry: { enabled: false } } } : {};
-		const { checkout, decider, probeSandbox } = options;
-		const registry = reviewRegistry(probeSandbox);
+		const { checkout, decider, probeSandbox, probeTools, dependencySources, environment } = options;
+		// Only the variables the tool cache downloads with, so no other host variable can reach a probe or a record.
+		const toolEnvironment =
+			environment === undefined
+				? undefined
+				: { GITHUB_TOKEN: environment.GITHUB_TOKEN, GH_TOKEN: environment.GH_TOKEN };
+		const registry = reviewRegistry(probeSandbox, dependencySources, probeTools, toolEnvironment);
 		if (checkout !== undefined) registry.install(checksExtensionFor(options.environment ?? {}));
 		if (decider !== undefined) registry.install(decisionExtension(decider));
 		const env = checkout === undefined ? {} : { env: () => createNodeExecutionEnv(checkout) };
@@ -1037,7 +1331,11 @@ export class ReviewHarness {
 		// would resume one on the old route. The summariser creates its own task.
 		for (const { record } of (await harness.inspect(context)).tasks)
 			if (record.kind === SummaryTask.definition.name) await harness.abortTask(record.id, context);
-		return new ReviewHarness(harness, checkout !== undefined, probeSandbox);
+		const asks =
+			decider === undefined || options.deciderProviders === undefined
+				? undefined
+				: { name: decider.name, providers: options.deciderProviders };
+		return new ReviewHarness(harness, checkout !== undefined, probeSandbox, probeTools, asks, toolEnvironment);
 	}
 
 	/**
@@ -1048,6 +1346,7 @@ export class ReviewHarness {
 	async resumedProviders(context: Context = backgroundContext): Promise<string[]> {
 		const { tasks } = await this.harness.inspect(context);
 		const providers = tasks.flatMap(({ record }) => {
+			if (!resumesHere(record)) return [];
 			const checkpoint = (record.state as { checkpoint?: unknown }).checkpoint;
 			if (record.kind === LensTask.definition.name) {
 				const input = record.input as unknown as StoredLensTaskInput;
@@ -1055,10 +1354,13 @@ export class ReviewHarness {
 					(checkpoint as LensCheckpoint | undefined)?.phase === "review"
 						? (checkpoint as ReviewCheckpoint)
 						: undefined;
-				// A probing run's prober counts too, from its own attempt.
+				// A probing run's prober counts too, from its own attempt. A reminder's counter, once it has one, is where its
+				// conversation is, since the conversation it follows has finished.
+				const from = (key: string, reminder: string) =>
+					started?.attempts[`lens:${key}:${reminder}`] ?? started?.attempts[key] ?? 0;
 				const remaining = (run: LensRun) => [
-					...run.route.slice(started?.attempts[run.key] ?? 0),
-					...(run.probe?.route.slice(started?.attempts[`${run.key}/prober`] ?? 0) ?? []),
+					...run.route.slice(from(run.key, "plan")),
+					...(run.probe?.route.slice(from(`${run.key}/prober`, "answer")) ?? []),
 				];
 				// A copied lens asks no model.
 				return input.lenses.flatMap((first) => {
@@ -1081,6 +1383,8 @@ export class ReviewHarness {
 			}
 			if (record.kind === decisionTaskName) {
 				const { name } = deciderOf(record.input as unknown as DecisionTaskInput);
+				// The task asks this harness's decider only when it names it, and then may reach any model of its route.
+				if (name === this.#decider?.name) return this.#decider.providers;
 				return /^llm-fallback:([^/]+)\//.exec(name)?.slice(1) ?? [];
 			}
 			return [];
@@ -1091,15 +1395,24 @@ export class ReviewHarness {
 	/** Whether a live task may ask a model when the harness resumes. */
 	async resumesModels(context: Context = backgroundContext): Promise<boolean> {
 		const { tasks } = await this.harness.inspect(context);
-		return tasks.some(({ record }) =>
-			[LensTask.definition.name, VerificationTask.definition.name, decisionTaskName].includes(record.kind),
-		);
+		return tasks.some(({ record }) => resumesHere(record));
 	}
 
 	/** Closes the harness and its storage. Idempotent. */
 	close(context: Context = backgroundContext): Promise<void> {
 		return this.harness.close(context);
 	}
+}
+
+// A model task resumes only on the build that created it; any other ends aborted before it asks a model, so its route
+// unlocks no credential.
+function resumesHere(record: { kind: string; input: unknown }): boolean {
+	const producer = {
+		[LensTask.definition.name]: "lens",
+		[VerificationTask.definition.name]: "verifier",
+		[decisionTaskName]: "triage",
+	}[record.kind];
+	return producer !== undefined && builtHere(producer, record.input as BuiltBy);
 }
 
 /** Opens a {@link ReviewHarness} over `storage`, as {@link ReviewHarness.open} does. */
@@ -1131,7 +1444,8 @@ export class ChangePrompt {
 
 	/**
 	 * The prompt, limited to the files `only` names when given, matching a renamed file by its old path or its new one.
-	 * With `tools: false`, for a reader with no tools such as a decider, it does not tell the reader to read the head.
+	 * For a reader with tools it lists the files with their counts and quotes no diff, which the reader reads with
+	 * `read_diff`. With `tools: false`, for a reader with no tools such as a decider, it quotes the diff.
 	 */
 	render(
 		only?: readonly string[],
@@ -1142,7 +1456,7 @@ export class ChangePrompt {
 
 	/**
 	 * The bounded prompt, whether its size limit omitted any file's diff, and the head path of each file whose diff it
-	 * carried whole.
+	 * carried whole: none for a reader with tools, whose prompt quotes no diff.
 	 */
 	renderInput(
 		only?: readonly string[],
@@ -1158,29 +1472,63 @@ export class ChangePrompt {
 		);
 		const named = (file: (typeof files)[number]) =>
 			`${file.oldPath === undefined ? "" : `${visibleText(file.oldPath)} -> `}${visibleText(file.path)}`;
+		const functions = () =>
+			options.functions === undefined
+				? []
+				: options.functions.blocks(
+						files.map((file) => file.path),
+						nonce,
+					);
+		// A file on one side alone shows its mode only when it is not a plain file's, so an empty executable is told apart.
+		const mode = ({ oldMode, newMode }: (typeof files)[number]) =>
+			oldMode === newMode
+				? ""
+				: oldMode === undefined || newMode === undefined
+					? (oldMode ?? newMode) === "100644"
+						? ""
+						: ` mode ${oldMode ?? newMode}`
+					: ` mode ${oldMode} -> ${newMode}`;
+		const listed = (file: (typeof files)[number]) => `${file.status} ${named(file)}${mode(file)}`;
+		if (options.tools !== false) {
+			const counted = (file: (typeof files)[number]) => {
+				const rows = file.hunks.flatMap((hunk) => hunk.text.split("\n"));
+				const added = rows.filter((row) => row.startsWith("+")).length;
+				const removed = rows.filter((row) => row.startsWith("-")).length;
+				return `${listed(file)} +${added} -${removed}`;
+			};
+			const text = [
+				`Review the change from ${base.slice(0, 12)} to ${head.slice(0, 12)}.`,
+				"",
+				"Files changed, each with its count of added and removed lines, and its modes when they changed:",
+				quoteUntrusted("listing", files.map(counted).join("\n"), nonce),
+				"",
+				"This prompt quotes no diff. Read each file's diff with read_diff before judging it, naming several files a call: a file counts as read only once its whole diff has been returned, and a file whose diff you have not read counts as not reviewed by you. The diff has no context lines; read the head revision with read_file for the code around each hunk.",
+			].join("\n");
+			return { text: [text, ...functions()].join("\n\n"), cut: false, shown: [] };
+		}
 		const header = [
 			`Review the change from ${base.slice(0, 12)} to ${head.slice(0, 12)}.`,
 			"",
 			"Files changed:",
-			quoteUntrusted("listing", files.map((file) => `${file.status} ${named(file)}`).join("\n"), nonce),
+			quoteUntrusted("listing", files.map(listed).join("\n"), nonce),
 			"",
-			`Each file's diff follows in its own block, whose first line names the file. The diff has no context lines.${options.tools === false ? "" : " Read the head revision with read_file for the code around each hunk."}`,
+			"Each file's diff follows in its own block, whose first line names the file. The diff has no context lines.",
 		].join("\n");
 		const parts = [header];
 		let size = Buffer.byteLength(header);
 		let cut = false;
 		const shown: string[] = [];
 		for (const file of files) {
-			const hunks = file.binary ? ["(binary)"] : file.hunks.map((hunk) => `${hunk.header}\n${hunk.text}`);
+			const hunks = file.binary
+				? ["(binary)"]
+				: file.hunks.length === 0
+					? [noChangedLines[file.status]]
+					: file.hunks.map((hunk) => `${hunk.header}\n${hunk.text}`);
 			const part = quoteUntrusted("diff", [`${named(file)} (${file.status})`, ...hunks].join("\n"), nonce);
 			size += Buffer.byteLength(part);
 			if (size > maxPromptBytes) {
 				cut = true;
-				parts.push(
-					options.tools === false
-						? "[The diff continues; the remaining files are omitted.]"
-						: "[The diff continues; read the remaining files with read_file.]",
-				);
+				parts.push("[The diff continues; the remaining files are omitted.]");
 				break;
 			}
 			parts.push(part);
@@ -1188,20 +1536,16 @@ export class ChangePrompt {
 		}
 		// The functions follow the diff, past its limit, so a cut diff never costs a function, and a function never a hunk.
 		if (cut && options.functions !== undefined) parts.push(cutDiffNote);
-		if (!cut && options.functions !== undefined)
-			parts.push(
-				...options.functions.blocks(
-					files.map((file) => file.path),
-					nonce,
-				),
-			);
+		if (!cut) parts.push(...functions());
 		return { text: parts.join("\n\n"), cut, shown };
 	}
 }
 
 // A model tier's route as a review can run it: the tier's model and fallbacks that the collection knows and holds
-// credentials for, in routing order, or why there are none.
-type TierRoute = { readonly route: ModelReference[] } | { readonly unrouted: string };
+// credentials for, in routing order, at the level they run at, or why there are none.
+type TierRoute =
+	| { readonly route: RoutedModel[]; readonly thinking?: ModelRoute["thinking"] }
+	| { readonly unrouted: string };
 
 async function routeOf(level: LevelRoute, review: ReviewModels): Promise<TierRoute> {
 	const models = modelsOf(review);
@@ -1212,12 +1556,12 @@ async function routeOf(level: LevelRoute, review: ReviewModels): Promise<TierRou
 		if (error instanceof ModelRoutingError) return { unrouted: error.message };
 		throw error;
 	}
-	const available: ModelReference[] = [];
+	const available: RoutedModel[] = [];
 	for (const candidate of [route.model, ...route.fallbacks]) {
 		if (models.getModel(candidate.provider, candidate.modelId) === undefined) continue;
 		if (await hasCredentials(review, candidate.provider)) available.push(candidate);
 	}
-	if (available.length > 0) return { route: available };
+	if (available.length > 0) return routeInOrder(available, level.route?.thinking);
 	const tried = [route.model, ...route.fallbacks].map(modelName).join(", ");
 	return { unrouted: `none of ${tried} is known with credentials` };
 }
@@ -1248,18 +1592,14 @@ class LevelRoute {
 		const at = `lenses.${lens.name}.route`;
 		const planned = plan?.lensRoute(lens.name, lens.scope, level);
 		if (plan !== undefined && planned !== undefined) {
-			const [first, ...rest] =
-				planned.status === "routed" || planned.status === "uncredentialed" ? planned.models : [];
+			const models = planned.status === "routed" || planned.status === "uncredentialed" ? planned.models : [];
 			return new LevelRoute({
 				key: `${at} ${lens.scope} ${level}`,
 				on: at,
 				tier: at,
 				at,
 				noun: at,
-				route: {
-					...(planned.thinking === undefined ? {} : { thinking: planned.thinking }),
-					...(first === undefined ? {} : { model: first.model, fallbacks: rest.map(({ model }) => model) }),
-				},
+				route: writtenRoute(routeInOrder(models, planned.thinking)),
 				refused: plan.judge(lens.name, level, undefined, lens.scope).refusal !== undefined,
 			});
 		}
@@ -1336,9 +1676,14 @@ export function runStands(
 	refused: (key: string, model: string) => boolean,
 	tried: ProbesTried | undefined,
 ): boolean {
-	if (lensRecord(run, outcome, true, [], []).status !== "ran" || !probesConclusive(tried)) return false;
+	const record = lensRecord(run, outcome, true, [], []);
+	if (record.status !== "ran" || !probesConclusive(tried)) return false;
+	// A run that stopped short counts for its own review but never for a later one. An attack its prober never reached
+	// is one its own budget stopped, which the record carries as `budgetEnded`.
+	if (record.budgetEnded !== undefined || record.capped !== undefined) return false;
 	// Only a done outcome's record reads ran.
 	const done = outcome as Extract<LensOutcome, { status: "done" }>;
+	if (done.unread !== undefined && done.unread.length > 0) return false;
 	return !judgedModels(done, run.probe).some((model) => refused(run.key, model));
 }
 
@@ -1442,6 +1787,12 @@ interface ReviewSettings {
 	 */
 	readonly walkthroughWait?: number;
 	/**
+	 * The key of the walkthrough request the host's {@link ReviewOptions.lensesStarted} asked, or `undefined` when it
+	 * asked none. A review that called it waits for this, or for what that call returned to settle, before it decides,
+	 * and records the key with its verdict, so publication posts that request's walkthrough.
+	 */
+	readonly walkthroughKey?: () => Promise<string | undefined>;
+	/**
 	 * Where the revision came from, recorded with the verdict. Only a `pull-request` review whose policy came from a
 	 * revision can be published. A range by default.
 	 */
@@ -1476,7 +1827,12 @@ export interface Review {
 	readonly verdict: Verdict;
 	/** The long-log warning for the decision index this review gave its design lens or verifier; absent when it gave none or the index is short. */
 	readonly decisionIndexWarning?: string;
+	/** Each dismissal the review's record export left out, and the code that says why; empty when it left none out. */
+	readonly unshared: readonly UnsharedDismissal[];
 }
+
+/** A dismissal a review's record export left out: the finding's ID and the {@link DismissError} code that refused it. */
+export type UnsharedDismissal = { readonly finding: string; readonly code: UnsharedCode };
 
 // Why a conversation's request ended without finishing: the model's own message where it gave one.
 function unsettled(settled: { readonly detail?: unknown; readonly reason?: string }): string {
@@ -1484,17 +1840,74 @@ function unsettled(settled: { readonly detail?: unknown; readonly reason?: strin
 }
 
 // The sandbox a review's probes run under: its harness's, or the one a probe uses when none is named.
+// The base policy's probe conditions, absent when it names none, so the probing environment keeps its earlier key.
+function probeConditionsOf(config: MelianConfig): { conditions?: string[] } {
+	return config.probe.conditions.length === 0 ? {} : { conditions: [...config.probe.conditions] };
+}
+
+// The pinned tools probes may run, absent when the base policy names none, so the probing environment keeps its key.
+function probeToolsOf(allowed: ProbeGapReason | { readonly tools: ProbeTool[] }): { tools?: ProbeTool[] } {
+	return "tools" in allowed && allowed.tools.length > 0 ? { tools: structuredClone(allowed.tools) } : {};
+}
+
 function probeSandboxOf(request: ReviewOptions): ProbeSandbox {
 	return (request.harness instanceof ReviewHarness ? request.harness.probeSandbox : undefined) ?? Probe.sandbox;
 }
 
-// Why probes cannot run for this review, or `undefined` when they can: the host has not allowed the head's code to run
-// here, the base policy does not trust writers, or the sandbox cannot run on this machine.
+// A name the base policy's `probe.tools` holds that Melian's manifest does not pin is a configuration error, checked
+// against the manifest alone wherever the review has loaded that policy strictly, and nowhere else.
+async function checkProbeToolNames(request: ReviewOptions, config: MelianConfig, policy: string): Promise<void> {
+	const names = config.probe.tools;
+	if (names.length === 0) return;
+	const given = request.harness instanceof ReviewHarness ? request.harness.probeTools : undefined;
+	const pinned = given === undefined ? (await ToolProvisioning.manifest()).toJSON().tools : undefined;
+	const unknown = names.findIndex((name) => !(given === undefined ? Object.hasOwn(pinned!, name) : given.has(name)));
+	if (unknown !== -1)
+		throw new ConfigError(
+			"invalidValue",
+			`${policy}:melian.yaml`,
+			`"probe.tools.${unknown}" names ${names[unknown]}, which Melian's tool manifest does not pin`,
+			{ key: `probe.tools.${unknown}` },
+		);
+}
+
+// The pinned tools the base policy's `probe.tools` names, each read once from Melian's cache with its digest, or why
+// they could not be.
+async function provisionProbeTools(
+	request: ReviewOptions,
+	config: MelianConfig,
+	revision: { readonly repoRoot: string },
+): Promise<ProbeTool[] | ProbeGapReason> {
+	const names = config.probe.tools;
+	if (names.length === 0) return [];
+	const unavailable = (cause: unknown): ProbeGapReason => ({
+		cause: "tool-unavailable",
+		reason: `a pinned tool the base policy names could not be provisioned: ${cause instanceof Error ? cause.message : String(cause)}`,
+	});
+	let source: ProbeToolSource;
+	try {
+		source =
+			request.harness instanceof ReviewHarness
+				? await request.harness.probeToolSource(revision.repoRoot)
+				: await ToolProvisioning.open(revision.repoRoot);
+	} catch (cause) {
+		return unavailable(cause);
+	}
+	try {
+		return [...(await ProbeTools.provision(names, source)).tools];
+	} catch (cause) {
+		return unavailable(cause);
+	}
+}
+
+// Why probes cannot run for this review, or the pinned tools they run with when they can: the host has not allowed the
+// head's code to run here, the base policy does not trust writers, the sandbox cannot run on this machine, a pinned tool
+// cannot be provisioned, or the head refuses a probe's tree.
 async function probeRefusal(
 	request: ReviewOptions,
 	config: MelianConfig,
 	revision: { readonly repoRoot: string; readonly head: string },
-): Promise<ProbeGapReason | undefined> {
+): Promise<ProbeGapReason | { readonly tools: ProbeTool[] }> {
 	const { writer } = request;
 	if (writer === undefined) return { cause: "no-writer", reason: "the host did not say whose head this is" };
 	if (!writer.trusted) return { cause: "untrusted-writer", reason: writer.detail };
@@ -1503,17 +1916,20 @@ async function probeRefusal(
 	const sandbox = probeSandboxOf(request);
 	const available = await Probe.availability(sandbox);
 	if (!available.available) return { cause: "sandbox-unavailable", reason: available.reason };
+	const tools = await provisionProbeTools(request, config, revision);
+	if (!Array.isArray(tools)) return tools;
 	const refused = await headRefusal(
 		revision,
 		{
 			writer,
 			trustWriters: config.trust.writers,
 			read: [...config.probe.read],
-			host: probingHost(sandbox),
+			...probeConditionsOf(config),
+			host: await probingHost(sandbox),
 		},
 		sandbox,
 	);
-	return refused === undefined ? undefined : { cause: "head-refuses", reason: `the head refuses probes: ${refused}` };
+	return refused === undefined ? { tools } : { cause: "head-refuses", reason: `the head refuses probes: ${refused}` };
 }
 
 // The probe each claim of a probing run rests on, read from its planner's and its prober's conversations, with what its
@@ -1528,8 +1944,9 @@ async function claimProbes(
 	const probes: Record<string, ClaimProbe> = {};
 	for (const claim of claims) {
 		const run = runs.find((each) => {
-			const source = lensSource(each.name, each.version, each.level);
-			return source.check === claim.source.check && source.version === claim.source.version;
+			// A probe attaches only to the prober's claim, under the run's own source, never to its planner's.
+			const [source] = lensSources(each.name, each.version, each.level);
+			return source!.check === claim.source.check && source!.version === claim.source.version;
 		});
 		const outcome = run === undefined ? undefined : result?.[run.key];
 		const prober = outcome?.prober;
@@ -1565,11 +1982,17 @@ type ProbeRerunInput = {
  * {@link ProbeReruns} names for the revision writes: a later review whose claims rest on other probes takes the
  * revision over, and the task it replaced stops.
  */
-export function probeRerunTask(sandbox?: ProbeSandbox) {
+export function probeRerunTask(sandbox?: ProbeSandbox, tools?: ProbeToolSource, toolEnvironment?: NodeJS.ProcessEnv) {
 	return defineTask<ProbeRerunInput, { phase: "run" }, Record<string, never>>({
 		name: "melian.probe-reruns",
-		version: 1,
+		// Version 2 lets each probe's environment name pinned tools, as the lens task's version 11 does; a version-1
+		// input names none, and its probes run as they did.
+		version: 2,
 		initial: () => ({ phase: "run" }),
+		migrate: (input, checkpoint) => ({
+			input: input as ProbeRerunInput,
+			checkpoint: checkpoint as { phase: "run" },
+		}),
 		phases: {
 			run: async (task, runtime, context) => {
 				const { root, revision, lensTask, probes } = task.input;
@@ -1592,6 +2015,9 @@ export function probeRerunTask(sandbox?: ProbeSandbox) {
 						revision,
 						probe.environment,
 						sandbox,
+						undefined,
+						tools,
+						toolEnvironment,
 					);
 					let replaced = false;
 					await runtime.commit(async (tx) => {
@@ -1800,6 +2226,8 @@ async function runLenses(
 	harness: Harness,
 	input: StoredLensTaskInput,
 	rerun: boolean,
+	// False when an install the runs are keyed by is unidentified, so its key may stand for another install's runs.
+	reusable: boolean,
 	context: Context,
 	refused: (key: string, model: string) => boolean = () => false,
 	unlockModels: ((providers: readonly string[]) => Promise<void>) | undefined,
@@ -1819,6 +2247,7 @@ async function runLenses(
 		const known = (await harness.snapshot(ReviewIndex, root.id, context))?.reviews[revision];
 		const record = known?.task === undefined ? undefined : await harness.getTask(known.task as TaskId, context);
 		const attaches =
+			reusable &&
 			known !== undefined &&
 			known.lenses.join("\n") === selection.join("\n") &&
 			record !== undefined &&
@@ -1826,9 +2255,11 @@ async function runLenses(
 			!(await lensFailed(record!, refused, (id) => harness.snapshot(ProbingDocument, id, context), !rerun));
 		if (attaches) attachesTo = known.task;
 		else {
-			const copied = await copiesFrom(record, input.lenses, input.callers, refused, (id) =>
-				harness.snapshot(ProbingDocument, id, context),
-			);
+			const copied = reusable
+				? await copiesFrom(record, input.lenses, input.callers, refused, (id) =>
+						harness.snapshot(ProbingDocument, id, context),
+					)
+				: {};
 			await unlockModels(providersOf(input.lenses.filter((lens) => copied[lens.key] === undefined)));
 			unlockedFor = Object.keys(copied).join("\n");
 		}
@@ -1842,6 +2273,7 @@ async function runLenses(
 		const known = index.reviews[revision];
 		const same = known !== undefined && known.lenses.join("\n") === selection.join("\n");
 		const attach =
+			reusable &&
 			same &&
 			(await attachable(tx, known.task, undecided)) &&
 			!(await anyLensFailed(tx, known.task, refused, !rerun));
@@ -1849,11 +2281,10 @@ async function runLenses(
 		if (attach) return checked && known.task !== attachesTo ? undefined : (known.task as TaskId<LensResult>);
 		// A lens whose request a completed task of this revision answered in full is copied from it, findings and all.
 		const previous = known?.task === undefined ? undefined : await tx.task(known.task as TaskId);
-		const reused = await copiesFrom(previous, input.lenses, input.callers, refused, (id) =>
-			tx.doc(ProbingDocument, id),
-		);
+		const reused = reusable
+			? await copiesFrom(previous, input.lenses, input.callers, refused, (id) => tx.doc(ProbingDocument, id))
+			: {};
 		if (checked && Object.keys(reused).join("\n") !== unlockedFor) return undefined;
-		await recordRevision(tx, root.id, revision);
 		// A copied lens keeps the caller notes of the task it came from, which say what its model was shown.
 		const copiedNotes = new Set(
 			input.lenses.filter((lens) => reused[lens.key] !== undefined).map((lens) => `${lens.name}@${lens.version}`),
@@ -1874,10 +2305,10 @@ async function runLenses(
 					};
 		// The new run reports afresh, so any earlier run's sightings of the lenses it asks leave the revision in the same
 		// commit, whether or not the index still names that run: a review that selected no lens rewrites the entry without
-		// one. Each run names its producer with its level, and a run an older Melian stored named the bare version.
+		// one. A run names its producers, its own and a probing planner's, with its level, and a run an older Melian stored named the bare version.
 		const asked = input.lenses.filter((lens) => reused[lens.key] === undefined);
 		const sources = runsOf(asked).flatMap((run) => [
-			lensSource(run.name, run.version, run.level),
+			...lensSources(run.name, run.version, run.level),
 			{ check: `lens.${run.name}`, version: run.version },
 		]);
 		await clearSightings(tx, root.id, revision, sources);
@@ -1885,6 +2316,7 @@ async function runLenses(
 			input.root,
 			input.revision,
 			input.lenses,
+			builtBy("lens"),
 			input.escalateAt,
 			callers,
 			reused,
@@ -1927,9 +2359,9 @@ async function runLenses(
 }
 
 // Whether a finished lens task holds a run that may not stand, by `runStands`, so a repeat review replaces the task
-// rather than attach to it. Under `--rerun` every run is asked. Otherwise, with `probingOnly`, only a run that probes:
-// a repeat review attaches to a task whose other lenses failed and shows what it stored, as it always has, and only
-// a probing run is new to reuse.
+// rather than attach to it. Under `--rerun` every run is asked. Otherwise, with `probingOnly`, only a run that probes
+// or could not read a dependency: a repeat review attaches to a task whose other lenses failed and shows what it
+// stored, as it always has, and only those runs are new to reuse.
 async function anyLensFailed(
 	tx: Tx,
 	id: number | undefined,
@@ -1941,6 +2373,11 @@ async function anyLensFailed(
 		record !== undefined &&
 		(await lensFailed(record, refused, (prober) => tx.doc(ProbingDocument, prober), probingOnly))
 	);
+}
+
+// A run that finished without a dependency it asked for, which a later review may read.
+function missedDependency(outcome: LensOutcome | undefined): boolean {
+	return outcome?.status === "done" && (outcome.unread?.length ?? 0) > 0;
 }
 
 async function lensFailed(
@@ -1963,7 +2400,7 @@ async function lensFailed(
 	return runsOf((record.input as StoredLensTaskInput).lenses).some(
 		(run) =>
 			result[run.key] !== undefined &&
-			!(probingOnly && run.probe === undefined) &&
+			!(probingOnly && run.probe === undefined && !missedDependency(result[run.key])) &&
 			!runStands(run, result[run.key], refused, tried[run.key]),
 	);
 }
@@ -2042,6 +2479,7 @@ async function startAdjudication(
 		const retry = [...undecided, "failed"];
 		const rounds = new RoundWriter(tx, root.id);
 		if (
+			melianInstall().identified &&
 			known?.adjudication?.input === key &&
 			(await rounds.checkRun(known.adjudication.task, checkRun)) === checkRun &&
 			(await attachable(tx, known.adjudication.task, retry))
@@ -2065,7 +2503,7 @@ type SettledLens = {
 	readonly run: LensRun;
 	readonly outcome: LensOutcome | undefined;
 	readonly notes: string[];
-	readonly kept?: Producer;
+	readonly kept?: readonly Producer[];
 	// The run that escalated to this one, which `--require-probes` must still read.
 	readonly escalatedFrom?: { readonly level: ScrutinyLevel; readonly outcome: LensOutcome | undefined };
 };
@@ -2090,15 +2528,15 @@ function settle(first: LensRun, result: LensResult | undefined, rule: Escalation
 		notes.push(`${next.level} refuted ${plural(refuted.length, "finding")} ${first.level} carried`);
 	if (kept.length > 0) {
 		notes.push(
-			`${plural(kept.length, "finding")} ${first.level} carried at or above ${rule.escalateAt}, which ${next.level} neither restated nor refuted, still ${kept.length === 1 ? "counts" : "count"} as ${first.level} reported ${kept.length === 1 ? "it" : "them"}`,
+			`${plural(kept.length, "finding")} ${first.level} carried${outcome?.status === "done" && outcome.budgetEnded !== undefined ? "" : ` at or above ${rule.escalateAt}`}, which ${next.level} neither restated nor refuted, still ${kept.length === 1 ? "counts" : "count"} as ${first.level} reported ${kept.length === 1 ? "it" : "them"}`,
 		);
 	}
-	const source = lensSource(first.name, first.version, first.level);
+	const sources = lensSources(first.name, first.version, first.level);
 	return {
 		run: next,
 		outcome: result?.[next.key],
 		notes,
-		...(kept.length === 0 ? {} : { kept: { ...source, ids: [...kept] } }),
+		...(kept.length === 0 ? {} : { kept: sources.map((source) => ({ ...source, ids: [...kept] })) }),
 		escalatedFrom: { level: first.level, outcome },
 	};
 }
@@ -2106,26 +2544,59 @@ function settle(first: LensRun, result: LensResult | undefined, rule: Escalation
 // `notes` say why the lens ran where it did: hand-offs its instructions left out for size, a triage that failed, and
 // each escalation. A record of a lens that did not finish carries them after the reason it did not, and an `ended`
 // record carries them as its reason, which renders after the budget's description, so neither ever replaces it.
-function lensCheck(
-	lens: LensRun,
-	outcome: LensOutcome | undefined,
-	completed: boolean,
-	notes: string[],
-	handedBy: readonly string[],
-	caveats: readonly string[],
-): CheckRecord {
-	const record = lensRecord(lens, outcome, completed, notes, handedBy);
-	return { ...record, version: lens.version, ...(caveats.length === 0 ? {} : { caveats: [...caveats] }) };
-}
-
 // What a probing run did, for its record: the plan's size, the probes and their time, and the attacks it skipped.
-function probingNote(probing: ProbingOutcome): string {
-	if (probing.attacks === 0) return "its planner found no attack to probe";
+export function probingNote(probing: ProbingOutcome): string {
+	const unprobed =
+		(probing.unprobed ?? 0) === 0
+			? ""
+			: `; ${probing.unprobed} of its findings ${probing.unprobed === 1 ? "rests" : "rest"} on no probe`;
+	if (probing.unplanned === true)
+		return `its planner recorded no attack plan before its budget ended, so nothing was probed${unprobed}`;
+	if (probing.attacks === 0) return `its planner found no attack to probe${unprobed}`;
 	// A probe that ran took some time, however fast the machine: never "0.0 s".
 	const seconds = (probing.milliseconds / 1000).toFixed(1);
 	const time = probing.probes > 0 && seconds === "0.0" ? "under 0.1" : seconds;
-	const skipped = probing.skipped === 0 ? "" : `, and skipped ${plural(probing.skipped, "attack")}`;
-	return `it planned ${plural(probing.attacks, "attack")} and ran ${plural(probing.probes, "probe")} in ${time} s${skipped}`;
+	const { skipped: listed } = probing;
+	const count = typeof listed === "number" ? listed : listed.length;
+	const which =
+		typeof listed === "number"
+			? plural(count, "attack")
+			: `${count === 1 ? "attack" : "attacks"} ${listed.join(", ")}`;
+	const skipped = count === 0 ? "" : `, and skipped ${which}`;
+	const closed = (probing.closed ?? [])
+		.map(
+			({ attack, probe, reason }) =>
+				`, and closed attack ${attack} with no finding, since probe ${probe} never exercised it: "${visibleText(reason)}"`,
+		)
+		.join("");
+	return `it planned ${plural(probing.attacks, "attack")} and ran ${plural(probing.probes, "probe")} in ${time} s${skipped}${closed}${unprobed}`;
+}
+
+// Why a probing run's open attacks are open: each failed probe the prober left, with a probe of its attack that passed,
+// then the attacks no probe showed anything for.
+function unansweredNote(open: readonly number[], left: readonly OpenProbe[]): string {
+	const probes = left.map(
+		({ probe, attack, passed }) =>
+			`its prober left probe ${probe} of attack ${attack} unanswered: it failed, and the prober neither reported a finding on it nor closed it${passed === undefined ? "" : `, though probe ${passed} of that attack passed`}`,
+	);
+	const unprobed = open.filter((attack) => !left.some((each) => each.attack === attack));
+	return [
+		...probes,
+		...(unprobed.length === 0
+			? []
+			: [
+					`its prober left ${unprobed.length === 1 ? "attack" : "attacks"} ${unprobed.join(", ")} with no probe that showed anything, nor a skip`,
+				]),
+	].join("; ");
+}
+
+// How the attacks a prober left open decide its lens, by the table in docs/decisions/2026-11-29-a-budget-end-counts-with-a-note.md.
+// An open attack is excused only when the prober's own budget stopped it: a budget of the planner's, or the findings
+// cap, leaves the prober free to answer it, and a failed probe is evidence whatever stopped the prober.
+function openAttacks(probing: ProbingOutcome | undefined): "none" | "unreached" | "ends" {
+	if ((probing?.left ?? []).length > 0) return "ends";
+	if ((probing?.unanswered ?? []).length === 0) return "none";
+	return probing!.budgetEnded === undefined ? "ends" : "unreached";
 }
 
 function lensRecord(
@@ -2138,54 +2609,97 @@ function lensRecord(
 	const name = `lens.${lens.name}`;
 	const { level } = lens;
 	const probing = outcome?.status === "done" ? outcome.probing : undefined;
-	const notes = probing === undefined ? given : [...given, probingNote(probing)];
+	const refusals =
+		outcome?.status === "done"
+			? [
+					...refusalNote("", outcome.refused, outcome.model),
+					...refusalNote("for its prober, ", probing?.refused, probing?.model),
+				]
+			: refusalNote("for its planner, ", outcome?.planner?.refused, outcome?.planner?.model);
+	const notes = [...given, ...refusals, ...(probing === undefined ? [] : [probingNote(probing)])];
 	const noted = notes.length === 0 ? {} : { reason: notes.join("; ") };
 	const failed = (why: string) => [why, ...notes].join("; ");
 	if (!completed) return { name, status: "failed", level, reason: failed("the lens task did not complete") };
 	if (outcome?.status === "done") {
-		const { budgetEnded } = outcome;
-		// An attack with neither a probe nor a skip is one the review never tried.
+		const { budgetEnded, capped } = outcome;
+		// An attack with neither a skip nor a probe that showed anything is one the review never answered.
 		const open = probing?.unanswered ?? [];
-		if (open.length > 0) {
-			const attacks = `${open.length === 1 ? "attack" : "attacks"} ${open.join(", ")}`;
-			return {
-				name,
-				status: "ended",
-				level,
-				...(budgetEnded === undefined ? {} : { budgetEnded }),
-				reason: failed(`its prober left ${attacks} with neither a probe nor a skip`),
-			};
-		}
-		if (outcome.capped !== undefined) {
-			const lost =
-				handedBy.length === 0
-					? `its findings budget of ${outcome.capped} ran out, so defects may be unreported`
-					: `its findings budget of ${outcome.capped} ran out while ${handedBy.map((name) => `\`${name}\``).join(", ")} could have handed it defects, so one may be unreported`;
-			return {
-				name,
-				status: "ended",
-				level,
-				...(budgetEnded === undefined ? {} : { budgetEnded }),
-				reason: [lost, ...notes].join("; "),
-			};
-		}
-		if (lens.standardsOmitted)
-			return { name, status: "ended", level, ...(budgetEnded === undefined ? {} : { budgetEnded }), ...noted };
-		if (budgetEnded === undefined) return { name, status: "ran", level, ...noted };
-		// A budget's end is reduced coverage, so it leaves the review not reviewed unless the level counts it.
-		if (lens.budget.ended === "count") return { name, status: "ran", level, budgetEnded, ...noted };
-		return { name, status: "ended", level, budgetEnded, ...noted };
+		const lost =
+			capped === undefined
+				? []
+				: handedBy.length === 0
+					? [`its findings budget of ${capped} ran out, so defects may be unreported`]
+					: [
+							`its findings budget of ${capped} ran out while ${handedBy.map((name) => `\`${name}\``).join(", ")} could have handed it defects, so one may be unreported`,
+						];
+		const left = open.length === 0 ? [] : [unansweredNote(open, probing?.left ?? [])];
+		const ended = budgetEnded === undefined ? {} : { budgetEnded };
+		const said = [...lost, ...left, ...notes];
+		const reason = said.length === 0 ? {} : { reason: said.join("; ") };
+		// A budget is a cost control: its end says the lens stopped short, never that the change went unreviewed, so the
+		// lens counts with what it found, and its record says what it did not reach.
+		const stopped = budgetEnded !== undefined || capped !== undefined;
+		if (lens.standardsOmitted || openAttacks(probing) === "ends")
+			return { name, status: "ended", level, ...ended, ...reason };
+		if (!stopped) return { name, status: "ran", level, ...noted };
+		return {
+			name,
+			status: "ran",
+			level,
+			...ended,
+			...(capped === undefined ? {} : { capped }),
+			...(open.length === 0 ? {} : { unreached: [...open] }),
+			...reason,
+		};
 	}
 	if (outcome?.status === "exhausted") {
 		const error = `tried ${outcome.tried.join(", ")}; the last said: ${outcome.reason}`;
-		return { name, status: "failed", level, reason: failed("every model of its tier failed"), error };
+		const refused = outcome.refused ?? [];
+		const why =
+			refused.length === outcome.tried.length
+				? `every model of its tier refused the content: ${refused.join(", ")}`
+				: ["every model of its tier failed", ...refusedNote(refused)].join("; ");
+		return { name, status: "failed", level, reason: failed(why), error };
 	}
 	const error = outcome?.reason ?? "no outcome";
-	return { name, status: "failed", level, reason: failed("the lens did not finish"), error };
+	const why = ["the lens did not finish", ...refusedNote(outcome?.refused ?? [])].join("; ");
+	return { name, status: "failed", level, reason: failed(why), error };
+}
+
+// What a failed lens's record says of the models whose content filter refused it.
+function refusedNote(refused: readonly string[]): string[] {
+	return refused.length === 0 ? [] : [`${refused.join(", ")} refused the content`];
+}
+
+// What a lens record says of the models whose content filter refused a conversation, `whose` naming the conversation.
+function refusalNote(whose: string, refused: readonly string[] | undefined, model: string | undefined): string[] {
+	return refused === undefined || model === undefined
+		? []
+		: [`${whose}${refused.join(", ")} refused the content, so ${model} answered`];
+}
+
+// The IDs of the held rounds a round of `reviewed` follows: those of `previous`, the revision this host reviewed
+// before, and every held round of another revision that no such round names, so a round keeps the store's chain,
+// another host's rounds since this host's own included.
+function predecessors(held: readonly RecordEnvelope[], reviewed: string, previous: string | undefined): string[] {
+	const rounds = held
+		.filter((each) => each.kind === "round" && each.revision !== reviewed)
+		.map((each) => SharedRecord.parse(each, reviewPayloads));
+	const named = new Set(rounds.flatMap((each) => each.manifest()!.before));
+	return rounds
+		.filter(({ id, revision }) => revision === previous || !named.has(id))
+		.map(({ id }) => id)
+		.sort();
+}
+
+// The report IDs a candidate's verifier was sent: what the verify phase recorded, or the candidate alone for an outcome
+// an older Melian stored. The review's `asked` and its verification record both take them from here.
+function sentAbout(candidate: string, outcome: VerificationResult[string]): string[] {
+	return outcome.members ?? [candidate];
 }
 
 // A verification outcome as its record holds it, with the budget's end's fields alone.
-function verificationOutcome(outcome: VerificationResult[string]): VerificationPayload["outcomes"][number]["outcome"] {
+function verificationOutcome(outcome: VerificationResult[string]): VerificationOutcome {
 	if (outcome.status === "done") return { status: "done", model: outcome.model };
 	if (outcome.status === "ended") {
 		const { budget, limit, tokens, tools } = outcome.budgetEnded;
@@ -2204,8 +2718,9 @@ function suppliedChecks(options: Pick<ReviewOptions, "checks">): CheckRecord[] {
 	);
 }
 
-// The sources whose findings the review counts: each lens at the level of the run that stands for it, and every other
-// check the tier names or the host recorded, at the tool version its record names.
+// The sources whose findings the review counts: each lens at the level of the run that stands for it, under both of a
+// probing run's sources, and every other check the tier names or the host recorded, at the tool version its record
+// names.
 function producersOf(
 	checks: readonly string[],
 	settled: readonly SettledLens[],
@@ -2217,10 +2732,7 @@ function producersOf(
 		(name) => !name.startsWith("lens."),
 	);
 	return [
-		...settled.flatMap(({ run, kept }) => [
-			lensSource(run.name, run.version, run.level),
-			...(kept === undefined ? [] : [kept]),
-		]),
+		...settled.flatMap(({ run, kept }) => [...lensSources(run.name, run.version, run.level), ...(kept ?? [])]),
 		...others.map((check) => {
 			const version = versions.get(check);
 			return version === undefined ? { check } : { check, version };
@@ -2279,6 +2791,8 @@ async function triage(
 	const { inputCut } = asked.request;
 	const set = request.questionSet.name;
 	const { key } = asked;
+	// A request keyed by an install Melian cannot identify stands for no other request's decision.
+	const reusable = asked.request.identified;
 	const input: DecisionTaskInput = {
 		root: root.id,
 		revision,
@@ -2286,6 +2800,7 @@ async function triage(
 		decider: { name: decider.name, ...(decider.version === undefined ? {} : { version: decider.version }) },
 		request: structuredClone(request) as DecisionTaskInput["request"],
 		...(inputCut ? { inputCut: true } : {}),
+		...builtBy("triage"),
 	};
 	// The finished decision the read below found to attach to without unlocking. The commit acts on that alone: any
 	// other outcome writes nothing, and the commit runs again with the decider's providers unlocked, since another
@@ -2296,7 +2811,8 @@ async function triage(
 		// without asking a model, and a rerun asks again after one that recorded none.
 		const entry = (await harness.snapshot(DecisionDocument, root.id, context))?.decisions[revision]?.[set];
 		const record = entry === undefined ? undefined : await harness.getTask(entry.task as TaskId, context);
-		const attaches = entry?.key === key && !(rerun && entry.decision === undefined) && finished(record, undecided);
+		const attaches =
+			reusable && entry?.key === key && !(rerun && entry.decision === undefined) && finished(record, undecided);
 		if (attaches) attachesTo = entry.task;
 		else await unlockModels(providers);
 	}
@@ -2306,7 +2822,7 @@ async function triage(
 		const known = document.decisions[revision]?.[set];
 		// A rerun asks again after any decision that did not complete: one that failed, and one a crash left undecided.
 		const retry = rerun && known?.decision === undefined;
-		const attach = known?.key === key && !retry && (await attachable(tx, known.task, undecided));
+		const attach = reusable && known?.key === key && !retry && (await attachable(tx, known.task, undecided));
 		if (attachesTo !== undefined && !(attach && known.task === attachesTo)) return undefined;
 		const index = await tx.doc(ReviewIndex, root.id);
 		const previous = index.reviews[revision];
@@ -2382,7 +2898,7 @@ async function triage(
  * decision task that stores the whole distribution; without one, or when it gives no usable answer, every lens runs at
  * its default level, `careful`. Either way the level stays within the band policy sets for the files the lens reviews,
  * `lenses.<name>.level`, `quick` to `deep` by default. Only a floor of `skip` and complete triage input let triage skip a lens. A lens at
- * `quick` that reports a finding at or above `triage.escalateAt`, or that a budget ended before it reported anything,
+ * `quick` that reports a finding at or above `triage.escalateAt`, or that a budget ended,
  * runs again at its next level the band allows, in a conversation of its own, and that run's record and findings stand
  * for the lens. Each lens starts on its tier's first configured model that has credentials, moves to the next when a
  * provider failure outlasts pi-ai's retries or authentication fails, and becomes a check named `lens.<name>` beside
@@ -2397,9 +2913,12 @@ async function triage(
  * a decider, `adjudicationFailed` when no verdict was recorded, `foreignCheckRun` when a check run handed in names another base, head or tier than the review's, `superseded` when a later review replaced this one's lens run,
  * `allModelsFailed` when every model of a lens's route
  * failed, naming them, and `lensFailed` when a lens did not finish for another reason. The last two carry the findings
- * reported so far and the `not-reviewed` verdict already recorded.
+ * reported so far and the `not-reviewed` verdict already recorded. Throws `ChangesetError` `unsafePath`, before any
+ * task, check or record is stored, for a changeset with a path {@link Revision.refuseUnsafePaths} refuses.
  */
 export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
+	// A library caller can build a changeset without `Changeset.resolve`.
+	request.changeset.revision.refuseUnsafePaths();
 	const supplied = request.checkRun?.records ?? request.checks;
 	if (supplied === undefined && !(request.harness instanceof ReviewHarness)) {
 		throw new ReviewError(
@@ -2450,6 +2969,9 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 	const run = checked ?? request.checkRun;
 	const options = planned({ ...request, checkRun: undefined, checks: run?.records ?? supplied ?? [] });
 	const { changeset, config, standards, models } = options;
+	// The one listing the review fills each dismissal's `supersedes` from, in verification and export alike; a store
+	// that cannot be listed fails the review, as a failed export does.
+	const held = request.records === undefined ? [] : await request.records.list(changeset.id);
 	// A host that keeps no spans gets a recorder nobody stores, on a clock that reads nothing.
 	const spans = options.spans ?? PrepareSpans.start("review", 0, () => 0);
 	spans.step("standards.trust");
@@ -2461,12 +2983,28 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 	const root = (await harness.root(context)).id;
 	const manifest = checksOfTier(config, tier);
 	const nonce = reviewNonce();
+	// Only a head the reviewer vouches for has its own package configuration applied as written.
+	const tree: TreeConfiguration =
+		options.writer?.trusted === true && options.writer.by === "reviewer" ? "asWritten" : "sanitised";
 	let headFunctions: Promise<EnclosingFunctions> | undefined;
 	const enclosing = () => (headFunctions ??= spans.time("functions", () => EnclosingFunctions.read(changeset)));
 	const { unlockModels } = options;
 	const { repoRoot, revision } = changeset;
 	const { base, head } = revision;
 	const reviewed = Revision.key(revision);
+	let basePolicy: Promise<MelianConfig> | undefined;
+	// The base is the policy revision the host named, as a pull request's base tip, or the merge base; never a worktree.
+	const policyBase = options.policy?.kind === "revision" ? options.policy.commit : base;
+	// Every strict load of the base checks its probe.tools names, so a level that probes meets a typo.
+	const baseConfig = () =>
+		(basePolicy ??= loadConfig(repoRoot, { kind: "revision", commit: policyBase }, ".").then(
+			async ({ config: policy }) => {
+				await checkProbeToolNames(request, policy, policyBase);
+				return policy;
+			},
+		));
+	// The host loaded a policy revision as `config`, so its names are checked here, whether or not a lens comes to probe.
+	if (options.policy?.kind === "revision") await checkProbeToolNames(request, config, policyBase);
 	let decisionIndexWarning: string | undefined;
 	const loadDecisions = async () => {
 		const index = await DecisionFiles.load(repoRoot, base);
@@ -2474,18 +3012,13 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		return index;
 	};
 	spans.step("bands");
-	// A head the host does not trust writes the change triage reads, so until a calibrated decision model answers, its
-	// default floor is careful: an uncalibrated model the head can steer never sends every lens to a quick look. The host
-	// says it does not trust the head the way the CLI does for policy: a pull request, or a range whose policy it reads
-	// from a revision rather than the working tree.
-	const untrusted = options.origin?.kind === "pull-request" || options.policy?.kind === "revision";
 	const changeLenses = await ChangeLenses.read({
 		changeset,
 		lenses: options.lenses,
 		config,
 		tier,
 		...(options.policy === undefined ? {} : { policy: options.policy }),
-		floor: untrusted && options.decider?.calibrated !== true ? "careful" : "quick",
+		floor: triageFloor(options),
 	});
 	const { covering } = changeLenses;
 	const bands = new Map(covering.map(({ lens }) => [lens, changeLenses.band(lens)] as const));
@@ -2572,24 +3105,25 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 	// allows, under trusting policy, on a sandbox that runs here.
 	// What a probe may read and whether policy trusts writers come from the base, never from the change, whoever vouches
 	// for it: the allowlist decides what of the reviewer's machine a probe reads, by the maintainer's ruling of 2026-11-10.
-	let basePolicy: Promise<MelianConfig> | undefined;
-	// The base is the policy revision the host named, as a pull request's base tip, or the merge base; never a worktree.
-	const policyBase = options.policy?.kind === "revision" ? options.policy.commit : base;
-	const baseConfig = () =>
-		(basePolicy ??= loadConfig(repoRoot, { kind: "revision", commit: policyBase }, ".").then(
-			({ config: policy }) => policy,
-		));
 	// The instrumenter list_mutants asks, resolved as the tool resolves it, once and only for a lens offered the tool.
 	let lister: Promise<MutantLister> | undefined;
 	const mutantLister = () =>
 		(lister ??= TypeScriptMutationAdapter.open(repoRoot).then(
-			(adapter): MutantLister => ({ version: adapter.identity.toolVersion, source: adapter.source }),
+			(adapter): MutantLister => {
+				const install = adapter.install();
+				return {
+					version: adapter.identity.toolVersion,
+					source: adapter.source,
+					packages: install.digest,
+					identified: install.identified,
+				};
+			},
 			(error: unknown): MutantLister => {
 				if (error instanceof MutationEnumerationError && error.code === "instrumenter") return "unavailable";
 				throw error;
 			},
 		));
-	let probesAsked: Promise<ProbeGapReason | undefined> | undefined;
+	let probesAsked: Promise<ProbeGapReason | { readonly tools: ProbeTool[] }> | undefined;
 	const probeRefused = () =>
 		(probesAsked ??= baseConfig().then((policy) => probeRefusal(request, policy, { repoRoot, head })));
 	// Why a level that probes runs without them here: probes may not run, or its prober's tier reaches no model, or the
@@ -2600,7 +3134,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		settings: LensLevel,
 	): Promise<ProbeGapReason | undefined> => {
 		const refused = await probeRefused();
-		if (refused !== undefined)
+		if ("cause" in refused)
 			return {
 				cause: refused.cause,
 				reason: `${level} ran without probes, which cannot run here: ${refused.reason}`,
@@ -2677,7 +3211,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 			status: "failed",
 			level,
 			reason,
-			...(lineage === undefined ? {} : { lineage }),
+			...(lineage === undefined ? {} : { lineage: unanswered(lineage) }),
 		});
 	}
 	// A lens triage skipped or the plan refused is not running, so no lens hands it a defect.
@@ -2754,10 +3288,14 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		}
 		notes.set(`${lens.name}@${lens.version}`, noted);
 		leading.set(`${lens.name}@${lens.version}`, unrunnable.get(lens)?.length ?? 0);
-		// Every lens may report an injection attempt, so the policy section never names a rule the hook refuses.
-		const rules = lens.rules.some((rule) => rule.id === injectionAttemptRule.id)
-			? lens.rules
-			: [...lens.rules, injectionAttemptRule];
+		// Every lens may report an injection attempt and a defect none of its rules fits, so the policy section never
+		// names a rule the hook refuses.
+		const rules = [
+			...lens.rules,
+			...[otherDefectRule, injectionAttemptRule].filter(
+				(melian) => !lens.rules.some((rule) => rule.id === melian.id),
+			),
+		];
 		const ruled = Lens.from({ ...lens.toJSON(), rules });
 		const decisions = lens.name === "design" ? await spans.time("design.decisions", loadDecisions) : undefined;
 		const designSections =
@@ -2773,22 +3311,34 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		const probingAt = async (settings: LensLevel, level: ScrutinyLevel) => {
 			const prober = proberAt(lens, level);
 			const timeout = settings.probe!.timeout ?? probeLimits.timeout.default;
-			const thinking = prober.route!.thinking;
+			const routed = resolved.get(prober.key) as { route: RoutedModel[]; thinking?: ModelRoute["thinking"] };
+			const { thinking } = routed;
 			const { decisions: atBase, earlier } = await probingContext();
 			const wording = lens.probesAs ?? lens.name;
+			const provisioned = await probeRefused();
+			const tools = "tools" in provisioned ? provisioned.tools.map((tool) => tool.name) : [];
 			return {
 				run: {
-					route: [...(resolved.get(prober.key) as { route: ModelReference[] }).route],
+					route: [...routed.route],
 					...(thinking === undefined ? {} : { thinking }),
 					...(settings.probe!.prober === undefined ? { onLevelTier: true as const } : {}),
-					instructions: proberInstructions(lens.name, ruled.renderPolicy(level), timeout, wording),
+					instructions: proberInstructions(
+						lens.name,
+						ruled.renderPolicy(level),
+						timeout,
+						wording,
+						ruled.prober,
+						tools,
+					),
 					// Only a level whose probes may run reaches here, so the host has said whose head this is.
 					environment: {
 						writer: options.writer!,
 						trustWriters: (await baseConfig()).trust.writers,
 						timeout,
 						read: [...(await baseConfig()).probe.read],
-						host: probingHost(probeSandboxOf(options)),
+						...probeConditionsOf(await baseConfig()),
+						...probeToolsOf(provisioned),
+						host: await probingHost(probeSandboxOf(options)),
 					},
 					...(lens.probesAs === undefined ? {} : { probesAs: lens.probesAs }),
 				},
@@ -2811,9 +3361,11 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 				probing === undefined
 					? ""
 					: `\n\n${plannerInstructions(lens.probesAs ?? lens.name, probing.context(boundary))}`;
-			const thinking = routeAt(lens, level).route?.thinking;
-			const route = [...(routeFor(lens, level) as { route: ModelReference[] }).route];
-			const rendering = functions === undefined ? {} : { functions };
+			const routed = routeFor(lens, level) as { route: RoutedModel[]; thinking?: ModelRoute["thinking"] };
+			const { thinking } = routed;
+			const route = [...routed.route];
+			// A lens with tools reads each diff with read_diff; one that lists none is shown the diff quoted.
+			const rendering = { tools: lens.tools.length > 0, ...(functions === undefined ? {} : { functions }) };
 			const keyed = lensRequest({
 				run: (boundary, callers): Omit<LensRun, "request" | "escalation" | "shown"> => ({
 					key: `${lens.name}@${lens.version}@${level}`,
@@ -2832,6 +3384,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 							(text, label = "listing") => quoteUntrusted(label, text, boundary),
 							standardsSource,
 							callers ? options.callers?.render(covers, boundary) : undefined,
+							skipped === undefined,
 						) +
 						baseline(boundary) +
 						planning(boundary),
@@ -2849,6 +3402,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 				nonce,
 				base,
 				head,
+				tree,
 				standards: quoted,
 				...(lens.tools.includes("list_mutants") ? { mutants: await mutantLister() } : {}),
 				...(config.triage.escalateAt === undefined ? {} : { escalateAt: config.triage.escalateAt }),
@@ -2918,6 +3472,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		base: revision.base,
 		head,
 		files: reviewFiles(revision.files),
+		tree,
 	};
 	const { escalateAt } = config.triage;
 	const coverageSource = options.callers?.coverageSource();
@@ -2932,10 +3487,27 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		: undefined;
 	// The verification candidates of what `producers` sighted, each with the finder its lens run and outcome name. A
 	// wave asks for the lenses that have ended, and the final step for every lens.
+	const readDismissed = async () => {
+		const failed = (what: string) => (error: unknown) => {
+			throw new ReviewError(
+				"adjudicationFailed",
+				`${what}: ${error instanceof Error ? error.message : String(error)}`,
+				{ lenses: lenses.map((lens) => lens.name) },
+			);
+		};
+		const state = await harness
+			.snapshot(FindingsDocument, root, context)
+			.catch(failed("Melian could not read the findings whose dismissals this review tests"));
+		return DismissedFindings.read(repoRoot, changeset.revision, state ?? FindingsDocument.definition.initial()).catch(
+			failed("git could not read the code a dismissed finding rests on"),
+		);
+	};
+	// `dismissed` is what the review read before its reopen commit; an earlier wave reads its own.
 	const candidatesFor = async (
 		producers: Producer[],
 		lensResult: LensResult | undefined,
 		runs: readonly LensRun[],
+		dismissed?: DismissedFindings,
 	) => {
 		// As the lenses reported them: a lowering stored by a verification this review attaches to must not change which
 		// finding speaks for a defect, or the candidates would read as new input and the stored judgements be cleared.
@@ -2952,6 +3524,13 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 					});
 		const configFor: ConfigFor = policies ?? (() => config);
 		const allRuns = runsOf(runs);
+		// The run behind a claim, whichever of its sources, a probing planner's included, the claim names.
+		const runOfClaim = (source: FindingSource) =>
+			allRuns.find((each) =>
+				lensSources(each.name, each.version, each.level).some(
+					(own) => own.check === source.check && own.version === source.version,
+				),
+			);
 		const candidates: VerificationCandidate[] = [];
 		const designRules = new Set(
 			(await Lens.builtins())
@@ -2960,17 +3539,21 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		);
 		let decisionsAtBase: string | undefined;
 		let designAtBase: VerificationCandidate["designAtBase"];
-		const predecessors = await Predecessors.open(harness, root, reviewed, state, context);
+		const predecessors = await Predecessors.open(
+			harness,
+			root,
+			reviewed,
+			state,
+			dismissed ?? (await readDismissed()),
+			context,
+		);
 		const restating = new Map<string, Restating>();
 		for (const defect of new Merge(storedFindings, configFor, changeset.revision).defects()) {
 			if (defect.speaker.properties.status === "dismissed") continue;
 			const candidateState = VerificationState.from(defect.speaker).toJSON();
 			if (
 				!candidateState.claims.some((claim) => {
-					const run = allRuns.find((each) => {
-						const source = lensSource(each.name, each.version, each.level);
-						return source.check === claim.source.check && source.version === claim.source.version;
-					});
+					const run = runOfClaim(claim.source);
 					return (
 						run !== undefined &&
 						((run.verify ??
@@ -2994,18 +3577,24 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 						claim.source.check === defect.speaker.properties.source.check &&
 						claim.source.version === defect.speaker.properties.source.version,
 				) ?? candidateState.claims[0]!;
-			const run = allRuns.find((each) => {
-				const source = lensSource(each.name, each.version, each.level);
-				return source.check === finderClaim.source.check && source.version === finderClaim.source.version;
-			})!;
+			const run = runOfClaim(finderClaim.source)!;
 			const outcome = lensResult?.[run.key];
-			// A probing run's findings come from its prober, so the verifier is chosen against the prober's model, and against
-			// its route when the run failed before naming the model it finished on.
-			const finder =
-				outcome?.status === "done" && (outcome.probing?.model ?? outcome.model) !== undefined
-					? (outcome.probing?.model ?? outcome.model)!
-					: modelName((run.probe?.route ?? run.route)[0]!);
-			let route = request.plan?.verifierRoute(finder).map(({ model }) => parseModelReference(model, "verifier"));
+			// The verifier is chosen against the model that wrote the speaker's claim: a probing planner's, whose source
+			// differs from the run's by its version alone, or else the prober's, and against that role's route's first model
+			// when the record names none it finished on.
+			const fromPlanner = lensSources(run.name, run.version, run.level)[1]?.version === finderClaim.source.version;
+			const answered = fromPlanner
+				? outcome?.status === "done"
+					? outcome.model
+					: outcome?.planner?.model
+				: outcome?.status === "done"
+					? (outcome.probing?.model ?? outcome.model)
+					: undefined;
+			const finder = answered ?? modelName((fromPlanner ? run.route : (run.probe?.route ?? run.route))[0]!);
+			let route: RoutedModel[] | undefined = request.plan?.verifierRoute(finder).map(({ model, thinking }) => ({
+				...parseModelReference(model, "verifier"),
+				...(thinking === undefined ? {} : { thinking }),
+			}));
 			if (route === undefined) {
 				const configured = config.models.verifier;
 				if (
@@ -3014,9 +3603,12 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 				) {
 					const resolved = resolveModelForTier("verifier", config.models);
 					route = [resolved.model, ...resolved.fallbacks];
-				} else route = [...(run.probe?.route ?? run.route)];
+				} else {
+					// A borrowed lens route runs at the verifier's level, not at a lens fallback's own.
+					route = (run.probe?.route ?? run.route).map(({ provider, modelId }) => ({ provider, modelId }));
+				}
 			}
-			const available: ModelReference[] = [];
+			const available: RoutedModel[] = [];
 			const collection = modelsOf(models);
 			for (const model of route)
 				if (
@@ -3044,8 +3636,11 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 				key: defect.speaker.id,
 				state: candidateState,
 				finder,
-				route: available,
-				...(config.models.verifier?.thinking === undefined ? {} : { thinking: config.models.verifier.thinking }),
+				// The plan's own level for the verifier, since its route may put a model the plan's routes did not first.
+				...routeInOrder(
+					available,
+					request.plan === undefined ? config.models.verifier?.thinking : request.plan.tier("verifier").thinking,
+				),
 				budget: { ...verificationBudget },
 				fence: {
 					coReported: !defect.lensOnly(),
@@ -3063,7 +3658,10 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 				...(restatement === undefined
 					? {}
 					: {
-							dismissed: restatement.dismissed,
+							dismissed: restatement.dismissed.map((each) => ({
+								...each,
+								record: predecessors.recordOf(changeset.id, each.id, held),
+							})),
 							dismissals: Object.fromEntries(
 								restatement.restating.dismissed.map(({ id, dismissal }) => [id, dismissal]),
 							),
@@ -3151,6 +3749,66 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 			await watch.stop();
 		}
 	};
+	// What the change is at this revision, read once for every lens record: its merge bases, each changed file's entries,
+	// and the committed policy of each file, absent when the review's policy is not a revision.
+	let changeFacts: Promise<[string[], TreePairs, FilePolicies | undefined]> | undefined;
+	// Standards the policy does not vouch for leave every file owed: the digest would hash them as if it did.
+	const filePolicies = async () =>
+		options.policy?.kind === "revision" && standards instanceof Standards && standardsSource === "revision"
+			? FilePolicies.read({
+					changeset,
+					policy: options.policy,
+					lenses: changeLenses,
+					standards,
+					floor: triageFloor(options),
+					// The review's own routes: the plan's drop each tier's `accept`, which a file's digest hashes.
+					config: request.config,
+				})
+			: undefined;
+	// A failed git leaves a record unwritten; any other failure is a defect and ends the review.
+	const unlessGitFailed = (error: unknown): undefined => {
+		if (error instanceof ChangesetError) return undefined;
+		throw error;
+	};
+	const changeFactsOnce = () =>
+		(changeFacts ??= Promise.all([changeset.mergeBases(), TreePairs.ofChange(changeset), filePolicies()]).catch(
+			(error: unknown) => {
+				// A later export reads again, so a passing git failure in an early one costs no record.
+				changeFacts = undefined;
+				throw error;
+			},
+		));
+	const changedFiles = new Map(reviewFiles(revision.files).map((file) => [file.path, file]));
+	// What `run` was shown: each file its prompt carried whole, and each file `read_diff` delivered any row of to its
+	// conversations. `null` for a run an older Melian created, which kept no record of its prompt.
+	const deliveryOf = async (
+		run: LensRun,
+		outcome: LensResult[string] | undefined,
+		mergeBases: readonly string[],
+		pairs: TreePairs,
+		policies: FilePolicies | undefined,
+	): Promise<LensDelivery | null> => {
+		if (run.shown === undefined) return null;
+		const reads = DiffReads.of([]);
+		// A prober reads the plan alone and is offered no read_diff, so only the lens's own conversation reads diffs.
+		const conversation = outcome?.conversation;
+		if (conversation !== undefined)
+			for (const { path, rows, covered } of (await harness.snapshot(LensDocument, conversation, context))
+				?.diffRead ?? [])
+				for (const [first, last] of covered.length === 0 ? [[1, 0]] : covered) reads.add(path, rows, first, last);
+		const whole = new Set([...run.shown, ...reads.whole().map(({ path }) => path)]);
+		const shown = [...new Set([...run.shown, ...reads.shown()])];
+		return {
+			coverageVersion,
+			mergeBases: mergeBases.length,
+			shown: shown.map((key) => ({
+				...pairs.entries(key),
+				rows: diffRowsDigest(changedFiles.get(key)!),
+				whole: whole.has(key),
+				policy: policies?.stamp(key, run)?.value ?? null,
+			})),
+		};
+	};
 	// The record of each run with an outcome and a request key, with the findings it reported at this revision and the
 	// check `decided` holds for it once adjudication has decided. A run an older Melian created has no request key, and so
 	// no record.
@@ -3159,13 +3817,41 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		outcomes: LensResult,
 		decided: ReadonlyMap<string, CheckRecord> = new Map(),
 		read?: FindingsState,
-	): Promise<{ name: string; record: SharedRecord; check?: CheckRecord }[]> => {
+	): Promise<{ name: string; record: SharedRecord; check?: CheckRecord }[] | undefined> => {
 		const state = read ?? (await harness.snapshot(FindingsDocument, root, context));
 		const records = ReviewRecords.of(changeset.id, { base, head });
+		const sighted = new Map(
+			runsOf(runs).map((run) => [
+				run.key,
+				state === undefined
+					? []
+					: lensSources(run.name, run.version, run.level).flatMap((source) =>
+							producerSightings(state, reviewed, source).map((finding) => ({
+								finding,
+								paths: Finding.from(finding).cited(),
+							})),
+						),
+			]),
+		);
+		// Without the entries no sighting can state what it rests on, so a failed git writes no lens record.
+		const facts = await Promise.all([
+			TreePairs.ofPaths(changeset.repoRoot, base, head, [
+				...new Set([...sighted.values()].flatMap((each) => each.flatMap(({ paths }) => paths))),
+			]),
+			changeFactsOnce(),
+		]).catch(unlessGitFailed);
+		if (facts === undefined) return undefined;
+		const [entries, [mergeBases, pairs, policies]] = facts;
+		const delivered = new Map(
+			await Promise.all(
+				runsOf(runs).map(
+					async (run) => [run.key, await deliveryOf(run, outcomes[run.key], mergeBases, pairs, policies)] as const,
+				),
+			),
+		);
 		return runsOf(runs).flatMap((run) => {
 			const outcome = outcomes[run.key];
 			if (outcome === undefined || run.request === undefined) return [];
-			const source = lensSource(run.name, run.version, run.level);
 			const identity = { name: run.name, version: run.version, level: run.level, request: run.request };
 			const check = decided.get(run.key);
 			return [
@@ -3174,8 +3860,12 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 					record: records.lens(
 						{ ...identity, probe: run.probe !== undefined },
 						outcome,
-						state === undefined ? [] : producerSightings(state, reviewed, source),
+						sighted.get(run.key)!.map(({ finding, paths }) => ({
+							finding,
+							cited: paths.map((path) => entries.entries(path)),
+						})),
 						check,
+						delivered.get(run.key)!,
 					),
 					...(check === undefined ? {} : { check }),
 				},
@@ -3192,7 +3882,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		checks: readonly CheckRecord[],
 		adjudicated: readonly CheckRecord[],
 		decided: ReadonlyMap<string, CheckRecord>,
-		verification: SharedRecord | undefined,
+		verify: ((shown: readonly SharedRecord[]) => SharedRecord) | undefined,
 		accounted: Manifest,
 		producers: readonly Producer[],
 		walkthrough: SharedRecord | undefined,
@@ -3246,25 +3936,31 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 			} as unknown as CheckRunRecord;
 			return [{ name: check.name, record: records.check(request, result, sightings) }];
 		});
-		const lenses = await lensRecords(ran.lenses, lensResult ?? {}, decided, state);
+		const written = await lensRecords(ran.lenses, lensResult ?? {}, decided, state);
+		const lenses = written ?? [];
+		// A claim names the lens texts its verifier was shown, so a round writes no verification record when a lens that
+		// reported may have written none: a failed git writes none, nor does a lens task that ended with no result, nor a run
+		// an older Melian stored with no request key. A run escalation planned and never started has no outcome and no
+		// findings, so it decides nothing here.
+		const unwritten =
+			written === undefined ||
+			lensResult === undefined ||
+			runsOf(ran.lenses).some((run) => run.request === undefined);
+		const verification = unwritten ? undefined : verify?.(lenses.map(({ record }) => record));
 		const counted = [
 			...exported,
 			...lenses,
 			...(verification === undefined ? [] : [{ name: "verifier", record: verification }]),
 		];
-		const covered = new Set(exported.map(({ name }) => name));
-		// A lens check is carried only by a record that holds it, so a refused variant beside one that ran is filled.
-		const same = (check: CheckRecord) => JSON.stringify(Object.entries(check).sort(([a], [b]) => (a < b ? -1 : 1)));
-		const carried = new Map<string, number>();
-		for (const { check } of lenses)
-			if (check !== undefined) carried.set(same(check), (carried.get(same(check)) ?? 0) + 1);
+		// A lens check is covered only by a record that holds it, so a refused variant beside one that ran is filled.
+		const covered = new Set([
+			...exported.map(({ name }) => checkIdentity({ name })),
+			...lenses.flatMap(({ check }) => (check === undefined ? [] : [checkIdentity(check)])),
+		]);
 		const filled = adjudicated.filter((record): record is CheckRecord & { status: "skipped" | "failed" } => {
 			if (record.status !== "skipped" && record.status !== "failed") return false;
 			if (record.name === "verifier") return verification === undefined;
-			if (!record.name.startsWith("lens.")) return !covered.has(record.name);
-			const left = carried.get(same(record)) ?? 0;
-			if (left > 0) carried.set(same(record), left - 1);
-			return left === 0;
+			return !covered.has(checkIdentity(record));
 		});
 		// Triage's record, when it asked, so a reader can check a skip it allowed.
 		const triageRecord =
@@ -3284,25 +3980,34 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 			allowSkip: accounted.skippable(),
 			producers,
 			resolutionPolicy,
+			// A round reads no answer until --owed-from is built, so no covered skip leans on a basis.
+			basis: null,
 		});
+		const dismissals: SharedRecord[] = [];
+		const unsharedDismissals: UnsharedDismissal[] = [];
+		// A dismissal's record is written once: a store that holds it already gets nothing again.
+		const stored = new Set(held.map((each) => SharedRecord.parseEnvelope(each).id));
+		for (const id of state === undefined ? [] : Object.keys(state.items)) {
+			try {
+				const record = records.dismissalOf(state!, id, held, proof);
+				if (record !== undefined && !stored.has(record.id)) dismissals.push(record);
+			} catch (error) {
+				if (!(error instanceof DismissError) || (error.code !== "unprovenRun" && error.code !== "madeWithoutStore"))
+					throw error;
+				unsharedDismissals.push({ finding: id, code: error.code });
+			}
+		}
 		const read = [...counted.map(({ record }) => record), ...triageRecord, account];
-		const stored = await store.list(changeset.id);
 		const previous = state?.revisions.filter((each) => each !== reviewed).at(-1);
 		// A round replaces none: records are immutable, and a list naming rounds this writer never read would hand
-		// issue #395 data it had to distrust.
-		const round = records.round(
-			read,
-			walkthrough,
-			[],
-			previous === undefined
-				? []
-				: stored
-						.filter((each) => each.kind === "round" && each.revision === previous)
-						.map((each) => SharedRecord.parseEnvelope(each).id),
-		);
+		// issue #395 data it had to distrust. `before` names only rounds of the one listing `held`, which this writer read.
+		const round = records.round(read, walkthrough, [], predecessors(held, reviewed, previous));
 		await store.add(
-			[...read, ...(walkthrough === undefined ? [] : [walkthrough]), round].map((record) => record.toJSON()),
+			[...read, ...(walkthrough === undefined ? [] : [walkthrough]), round, ...dismissals].map((record) =>
+				record.toJSON(),
+			),
 		);
+		return unsharedDismissals;
 	};
 	// Exports each lens run's record as its lens ends, from the outcomes the lens task writes at each end, with no check:
 	// only adjudication decides what a run stands for. The final export writes each record again with its check, and the
@@ -3326,6 +4031,8 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		const exported = new Set<string>();
 		try {
 			for (;;) {
+				// The task can end while a pass reads, so the pass that starts after it ends is the last.
+				const last = finished;
 				const changed = new Promise<void>((resolve) => {
 					wake = resolve;
 				});
@@ -3335,10 +4042,10 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 					task,
 				).ended() as unknown as LensResult;
 				const fresh = Object.fromEntries(Object.entries(ended).filter(([key]) => !exported.has(key)));
-				const made = await lensRecords(runs, fresh);
+				const made = (await lensRecords(runs, fresh)) ?? [];
 				if (made.length > 0) await store.add(made.map(({ record }) => record.toJSON()));
 				for (const key of Object.keys(fresh)) exported.add(key);
-				if (finished) return;
+				if (last) return;
 				await changed;
 			}
 		} catch {
@@ -3357,8 +4064,15 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 					const done = Promise.resolve(request.lensesStarted!()).catch(() => undefined);
 					walkthrough = { at, done };
 				};
-	const lensInput = new LensTaskInput(root, state, lenses, escalateAt, callersInput).toJSON();
+	const lensInput = new LensTaskInput(root, state, lenses, builtBy("lens"), escalateAt, callersInput).toJSON();
+	// A run keyed by an install Melian cannot identify stands for no other run, nor any other run for it.
+	const listed = lister === undefined ? undefined : await lister;
+	const reusable =
+		melianInstall().identified && (listed === undefined || listed === "unavailable" || listed.identified);
 	spans.end();
+	// A review takes its place in the changeset's order before its lenses run, in a commit of its own, so one that
+	// started earlier stays older however late it finishes, whether its lenses attach, copy or run afresh.
+	await (await harness.root(context)).commit((tx) => recordRevision(tx, root, reviewed), context);
 	if (lenses.length === 0) startWalkthrough?.();
 	const {
 		result: lensResult,
@@ -3370,6 +4084,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 				harness,
 				lensInput,
 				options.rerun === true,
+				reusable,
 				context,
 				(key, model) => {
 					const run = runsOf(lenses).find((each) => each.key === key);
@@ -3401,6 +4116,8 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		settling.every(({ run }) => run.level === "quick")
 			? [lightTriage]
 			: [];
+	// Its note names why on each lens; the caveat tells a reader of the verdict.
+	const untriaged = triaged.failure === undefined ? [] : [noTriage];
 	spans.step("callers.coverage");
 	// The task's own input says what its lenses read, so a call that attached to another's task records that call's.
 	const rendered = ran.callers;
@@ -3457,53 +4174,74 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 			],
 		};
 	});
-	const caveats = [...(callers.caveat === undefined ? [] : [callers.caveat]), ...light];
+	const caveats = [...(callers.caveat === undefined ? [] : [callers.caveat]), ...light, ...untriaged];
+	// A review-wide caveat holds for every lens record, one triage skipped or the plan refused included.
 	const records = [
-		...settled.map(({ run, outcome, notes: noted }) =>
-			lensCheck(run, outcome, lensResult !== undefined, noted, handedBy.get(run.name) ?? [], caveats),
+		...settled.map(
+			({ run, outcome, notes: noted }): CheckRecord => ({
+				...lensRecord(run, outcome, lensResult !== undefined, noted, handedBy.get(run.name) ?? []),
+				version: run.version,
+			}),
 		),
 		...skipped.map(
 			(name): CheckRecord => ({
 				name: `lens.${name}`,
 				status: "skipped",
 				reason: "triage skipped it, as its floor allows",
+				cause: "triage",
 			}),
 		),
 		...refusals.values(),
-	];
+	].map((record) => (caveats.length === 0 ? record : { ...record, caveats: [...caveats] }));
 	// A probe the prober asked for that could not run leaves an attempt with no probe, which nothing else records. An
-	// attack whose every probe showed nothing, and that the prober did not skip, has no answer.
+	// attack whose every probe showed nothing, and that the prober did not skip, has no answer. A planner whose budget
+	// ended before any plan probed nothing, which fails the level here by the maintainer's ruling of 2026-12-05.
 	if (options.requireProbes === true)
 		for (let index = 0; index < settled.length; index++) {
 			const { run, outcome, escalatedFrom } = settled[index]!;
 			for (const ran of [...(escalatedFrom === undefined ? [] : [escalatedFrom]), { level: run.level, outcome }]) {
-				const prober = ran.outcome?.status === "done" ? ran.outcome.probing?.prober : undefined;
-				if (prober === undefined) continue;
-				const state = (await harness.snapshot(ProbingDocument, prober, context)) ?? {};
-				const refused = (state.attempts ?? []).filter((id) => state.probes?.[id] === undefined).length;
-				const probes = Object.values(state.probes ?? {});
-				const answered = new Set([
-					...Object.keys(state.skips ?? {}).map(Number),
-					...probes.filter((probe) => probeConclusive(probe.result)).map((probe) => probe.attack),
-				]);
-				const inconclusive = new Set(probes.map((probe) => probe.attack).filter((attack) => !answered.has(attack)))
-					.size;
-				if (refused === 0 && inconclusive === 0) continue;
+				const probing = ran.outcome?.status === "done" ? ran.outcome.probing : undefined;
+				let gap: ProbeGapReason | undefined;
+				if (probing?.unplanned === true)
+					gap = {
+						cause: "no-plan",
+						reason: `probes are required, and the ${ran.level} level ran no probe`,
+					};
+				else if (probing?.prober !== undefined) {
+					const state = (await harness.snapshot(ProbingDocument, probing.prober, context)) ?? {};
+					const refused = (state.attempts ?? []).filter((id) => state.probes?.[id] === undefined).length;
+					const probes = Object.values(state.probes ?? {});
+					const answered = new Set([
+						...Object.keys(state.skips ?? {}).map(Number),
+						...probes.filter((probe) => probeConclusive(probe.result)).map((probe) => probe.attack),
+					]);
+					const inconclusive = new Set(
+						probes.map((probe) => probe.attack).filter((attack) => !answered.has(attack)),
+					).size;
+					if (state.unverified !== undefined)
+						gap = {
+							cause: "tool-unverified",
+							reason: `probes are required, and a pinned tool failed its check, so the ${ran.level} prober's probes could not run`,
+						};
+					else if (refused > 0)
+						gap = {
+							cause: "probe-refused",
+							reason: `probes are required, and ${plural(refused, "probe")} the ${ran.level} prober asked for could not run`,
+						};
+					else if (inconclusive > 0)
+						gap = {
+							cause: "probe-inconclusive",
+							reason: `probes are required, and every probe the ${ran.level} prober ran for ${plural(inconclusive, "attack")} showed nothing`,
+						};
+				}
+				if (gap === undefined) continue;
 				const record = records[index]!;
-				const why =
-					refused > 0
-						? `probes are required, and ${plural(refused, "probe")} the ${ran.level} prober asked for could not run`
-						: `probes are required, and every probe the ${ran.level} prober ran for ${plural(inconclusive, "attack")} showed nothing`;
 				records[index] = {
 					...record,
 					status: "failed",
-					reason: [why, ...(record.reason ? [record.reason] : [])].join("; "),
+					reason: [gap.reason, ...(record.reason ? [record.reason] : [])].join("; "),
 				};
-				options.probeGap?.({
-					check: record.name,
-					level: ran.level,
-					cause: refused > 0 ? "probe-refused" : "probe-inconclusive",
-				});
+				options.probeGap?.({ check: record.name, level: ran.level, cause: gap.cause });
 				break;
 			}
 		}
@@ -3532,26 +4270,60 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		options,
 	);
 	const producers = producersOf(manifest, settled, options);
-	await (await harness.root(context)).commit(
-		(tx) =>
-			reopenDismissals(
-				tx,
-				root,
-				reviewed,
-				state.files.flatMap((file) => file.hunks.map(provingHunk)),
-			),
-		context,
-	);
-	const { storedFindings, policies, candidates, restating } = await candidatesFor(producers, lensResult, ran.lenses);
 	const replaced = () =>
 		new ReviewError(
 			"superseded",
 			`a later review of ${reviewed} replaced this one's lens run or verification, so this review records no verdict`,
 			{ lenses: lenses.map((lens) => lens.name) },
 		);
+	// Git cannot run inside a commit, so the code each dismissal rests on is read first, and a dismissal made after this
+	// read leaves the review not reviewed rather than escape the rule.
+	const dismissed = await readDismissed();
+	// A review another attempt replaced reopens nothing on its sightings, which the replacing review may not make.
+	const reopened = await (await harness.root(context)).commit(
+		async (tx) =>
+			stillOwns((await tx.doc(ReviewIndex, root)).reviews[reviewed], lensTask)
+				? reopenDismissals(
+						tx,
+						root,
+						reviewed,
+						state.files.flatMap((file) => file.hunks.map(provingHunk)),
+						dismissed,
+						producers,
+					)
+				: undefined,
+		context,
+	);
+	if (reopened === undefined) throw replaced();
+	const { unread, newer } = reopened;
+	if (newer !== undefined)
+		throw new ReviewError(
+			"superseded",
+			`a review of ${newer} started after this review of ${reviewed}, so this one records no verdict; run melian review again for one`,
+			{ lenses: lenses.map((lens) => lens.name) },
+		);
+	if (unread.length > 0)
+		throw new ReviewError(
+			"adjudicationFailed",
+			`${unread.join(", ")} was dismissed while this review read the code dismissals rest on, so this review records no verdict; run melian review again`,
+			{ lenses: lenses.map((lens) => lens.name) },
+		);
+	const { storedFindings, policies, candidates, restating } = await candidatesFor(
+		producers,
+		lensResult,
+		ran.lenses,
+		dismissed,
+	);
 	let verificationCheck: CheckRecord | undefined;
 	// The verification task's request key and the outcomes it reached, which its record carries.
-	let verified: { key: string; result: VerificationResult } | undefined;
+	let verified:
+		| {
+				key: string;
+				result: VerificationResult;
+				dismissals: { finding: string; record: string }[];
+				probed: ReadonlySet<string>;
+		  }
+		| undefined;
 	let verificationRefused = false;
 	let verifying: TaskId<VerificationResult> | undefined;
 	if (candidates.length === 0) {
@@ -3579,7 +4351,9 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 				status: "failed",
 				version: verifierVersion,
 				reason: refusal ?? "the verifier has no model with credentials",
-				...(request.plan?.lineage("verifier") === undefined ? {} : { lineage: request.plan.lineage("verifier")! }),
+				...(request.plan?.lineage("verifier") === undefined
+					? {}
+					: { lineage: unanswered(request.plan.lineage("verifier")!) }),
 			};
 		} else {
 			if (!(await rerunProbes(harness, root, state, candidates, lensTask, context))) throw replaced();
@@ -3601,6 +4375,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 				if (outcome === undefined) continue;
 				// A rerun asks again for what a wave left unanswered, as it would of a final task.
 				if (options.rerun === true && (outcome.status !== "done" || verifierRefuses(outcome.model))) continue;
+				if (verifierMissedDependency(outcome)) continue;
 				reused[candidate.key] = outcome;
 				const shown = (record!.input as unknown as VerificationInput).candidates.find(
 					(each) => each.key === candidate.key,
@@ -3663,7 +4438,24 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 				const results = finished.status === "completed" ? (finished.result as VerificationResult) : {};
 				// The index names the request key the task attached under, which its record is keyed by.
 				const attachedAs = (await harness.snapshot(ReviewIndex, root, context))?.reviews[reviewed]?.verification;
-				if (attachedAs?.task === verifying) verified = { key: attachedAs.input, result: results };
+				if (attachedAs?.task === verifying) {
+					const asked = ((await harness.getTask(verifying, context))!.input as unknown as VerificationInput)
+						.candidates;
+					// The dismissals the task's verifier was shown, each once; a task version 4 stored names no record.
+					const shown = new Map(
+						asked.flatMap((candidate) =>
+							(candidate.dismissed ?? []).flatMap(({ id, record }) =>
+								record === undefined ? [] : [[id, record] as const],
+							),
+						),
+					);
+					verified = {
+						key: attachedAs.input,
+						result: results,
+						dismissals: [...shown].map(([finding, record]) => ({ finding, record })),
+						probed: new Set(asked.flatMap((candidate) => Object.keys(candidate.probes ?? {}))),
+					};
+				}
 				const ended = Object.values(results).find((result) => result.status === "ended");
 				const failed = candidates
 					.map((candidate) => results[candidate.key])
@@ -3680,6 +4472,9 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 										failed !== undefined && "reason" in failed
 											? failed.reason
 											: "the verification task did not complete",
+									...(failed !== undefined && "reason" in failed && failed.reason === leftUnjudged
+										? { cause: "unjudged" as const }
+										: {}),
 								}
 							: { name: "verifier", status: "ran", version: verifierVersion };
 				const completed = Object.values(results).filter((result) => result.status === "done");
@@ -3689,9 +4484,12 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 							request.plan?.tier("verifier").acceptOverridden === false &&
 							request.plan.verifierLineage(result.model)?.outside === true,
 					) ?? completed[0];
-				const lineage = request.plan?.verifierLineage(
+				const planned = request.plan?.verifierLineage(
 					model?.status === "done" ? model.model : modelName(candidates[0]!.route[0]!),
 				);
+				// No model answered, so the first candidate's model names none it answered at.
+				const lineage =
+					planned === undefined || model !== undefined ? planned : (({ answeredAt: _, ...rest }) => rest)(planned);
 				if (lineage !== undefined) {
 					verificationCheck = { ...verificationCheck, lineage };
 					if (lineage.outside && request.plan?.tier("verifier").acceptOverridden === false)
@@ -3734,6 +4532,11 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 	};
 	const lineageOf = (name: string, level: ScrutinyLevel) =>
 		checks.find((check) => check.name === `lens.${name}` && check.level === level)?.lineage;
+	// A host whose walkthrough settled without naming a request asked none.
+	const walkthroughKey =
+		walkthrough === undefined || request.walkthroughKey === undefined
+			? undefined
+			: await Promise.race([request.walkthroughKey(), walkthrough.done.then(() => undefined)]);
 	const input = adjudicationInput({
 		root,
 		repoRoot,
@@ -3745,7 +4548,8 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		manifest: verificationCheck === undefined ? manifest : [...manifest, "verifier"],
 		checks: verificationCheck === undefined ? checks : [...checks, verificationCheck],
 		verifierVersion,
-		verificationRan: true,
+		// None when the verifier never started.
+		asked: [...new Set(Object.entries(verified?.result ?? {}).flatMap(([key, outcome]) => sentAbout(key, outcome)))],
 		findingsVersion: await findingsVersion(harness, root, reviewed, context),
 		allowSkip: accounted.skippable(),
 		producers,
@@ -3755,6 +4559,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		// Only the files the findings name: the review index stores this input for every revision.
 		files: changeset.revision.outline(storedFindings),
 		run: run === undefined ? null : { identity: run.identity, request: run.request },
+		walkthrough: walkthroughKey,
 	});
 	// Recorded with the verdict by the adjudication task, so a run that a later review replaced leaves none behind.
 	input.details = {
@@ -3808,6 +4613,13 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 	const findings = await readFindings(harness, root, reviewed, context, { producers });
 	const verdict = await readVerdict(harness, root, reviewed, context);
 	const superseded = adjudicated.status === "completed" && adjudicated.result === "superseded";
+	const newest = superseded ? (await harness.snapshot(FindingsDocument, root, context))!.revisions.at(-1) : reviewed;
+	if (newest !== reviewed)
+		throw new ReviewError(
+			"superseded",
+			`a review of ${newest} started after this review of ${reviewed}, so this one records no verdict; run melian review again for one`,
+			{ lenses: [], findings },
+		);
 	if (adjudicated.status !== "completed" || superseded || verdict === undefined) {
 		const why =
 			adjudicated.status === "failed"
@@ -3827,21 +4639,43 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 	// adjudication reached; so this review exports none, and the review that replaced it exports its own.
 	const owned =
 		decision?.task === adjudication && decision.findingsVersion === (findingsDecided?.versions[reviewed] ?? 0);
+	let unshared: readonly UnsharedDismissal[] = [];
 	if (request.records !== undefined && owned) {
 		const findings = findingsDecided;
-		const claims = findings === undefined ? [] : verificationClaims(findings, reviewed, producers);
+		const shown = new Set(verified?.dismissals.map(({ finding }) => finding));
+		const claims = findings === undefined ? [] : verificationClaims(findings, reviewed, producers, shown);
+		// A claim rests on every file its merged finding cites, which holds each member's evidence; the verdict holds a
+		// merged finding for every report its adjudication decided from.
+		const judged = [...Object.values(verdict.findings).flat(), ...verdict.dismissed, ...(verdict.refuted ?? [])];
+		const citing = new Map<string, Set<string>>();
+		const cite = (id: string, paths: readonly string[]) =>
+			citing.set(id, new Set([...(citing.get(id) ?? []), ...paths]));
+		for (const merged of judged)
+			for (const id of [merged.id, ...(merged.properties.otherClaims ?? []).map((member) => member.id)])
+				cite(id, merged.cited());
+		// Without the entries no claim can state what it rests on, so a failed git writes no verification record.
+		const entries = await TreePairs.ofPaths(changeset.repoRoot, base, head, [
+			...new Set([...citing.values()].flatMap((paths) => [...paths])),
+		]).catch(unlessGitFailed);
 		const verification =
-			verified === undefined || verificationCheck === undefined
+			verified === undefined || verificationCheck === undefined || entries === undefined
 				? undefined
-				: ReviewRecords.of(changeset.id, { base, head }).verification(verified.key, {
-						claims,
-						dismissals: [],
-						outcomes: Object.entries(verified.result).map(([candidate, outcome]) => ({
-							candidate,
-							outcome: verificationOutcome(outcome),
-						})),
-						check: verificationCheck,
-					});
+				: (shown: readonly SharedRecord[]) =>
+						ReviewRecords.of(changeset.id, { base, head }).verification(verified.key, {
+							claims: claims.map((claim) => ({
+								...claim,
+								cited: [...citing.get(claim.id)!].sort().map((path) => entries.entries(path)),
+							})),
+							dismissals: verified.dismissals,
+							outcomes: Object.entries(verified.result).map(([candidate, outcome]) => ({
+								candidate,
+								members: sentAbout(candidate, outcome),
+								outcome: verificationOutcome(outcome),
+							})),
+							check: verificationCheck,
+							shown,
+							probed: verified.probed,
+						});
 		// The round waits for the walkthrough for what is left of the wait, and a walkthrough that has not settled by then,
 		// or that failed or is not the one publication posts, leaves it with none.
 		const written =
@@ -3857,8 +4691,9 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 							resolve(true);
 						});
 					});
-		const summary = written === true ? await exportedWalkthrough(harness, root, reviewed, context) : undefined;
-		await exportRound(
+		const summary =
+			written === true ? await exportedWalkthrough(harness, root, reviewed, context, walkthroughKey) : undefined;
+		unshared = await exportRound(
 			request.records,
 			run,
 			options.checks ?? [],
@@ -3891,6 +4726,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 			findings,
 			verdict,
 			...(decisionIndexWarning === undefined ? {} : { decisionIndexWarning }),
+			unshared,
 		});
 	}
 	const failed = settled.filter(({ outcome }) => outcome?.status !== "done").map(({ run }) => run.name);
@@ -3900,6 +4736,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 			findings,
 			verdict,
 			...(decisionIndexWarning === undefined ? {} : { decisionIndexWarning }),
+			unshared,
 		});
 	}
 	if (verificationCheck !== undefined && verificationCheck.status !== "ran")
@@ -3908,6 +4745,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 			findings,
 			verdict,
 			...(decisionIndexWarning === undefined ? {} : { decisionIndexWarning }),
+			unshared,
 		});
-	return { findings, verdict, ...(decisionIndexWarning === undefined ? {} : { decisionIndexWarning }) };
+	return { findings, verdict, ...(decisionIndexWarning === undefined ? {} : { decisionIndexWarning }), unshared };
 }

@@ -1,6 +1,7 @@
 import { createHash, createHmac } from "node:crypto";
 import {
 	describeInheritance,
+	describeKind,
 	type LedgerDraft,
 	type LedgerHistory,
 	type LedgerRound,
@@ -251,7 +252,7 @@ export class Ledger {
 						.dismissals()
 						.map(
 							({ id, ruleId, dismissal }) =>
-								`- ${prose(id)} ${code(visibleText(ruleId))}${describeInheritance(dismissal ?? {}, code)}: ${prose(dismissal?.reason ?? "No reason stored.")}`,
+								`- ${prose(id)} ${code(visibleText(ruleId))}${describeInheritance(dismissal ?? {}, code)}${describeKind(dismissal ?? {}, code)}: ${prose(dismissal?.reason ?? "No reason stored.")}`,
 						),
 				].join("\n\n"),
 			);

@@ -1,5 +1,6 @@
 import {
 	Adjudication,
+	type CheckRecord,
 	defaultConfig,
 	Finding,
 	Lowering,
@@ -100,12 +101,23 @@ describe("adjudicating verification", () => {
 			expect(Verdict.from(result.toJSON())).toEqual(result);
 		}
 	});
-	it("caps an unjudged claim beside a refutation, but keeps one another verifier upheld", () => {
+	it("leaves an unjudged claim beside a refutation unreviewed, and keeps one another verifier upheld", () => {
 		const refuted = finding("lens.a", { ...verification, verdict: "refuted" });
 		const unjudged = finding("lens.b");
 		const result = decide([refuted, unjudged]);
-		expect(result.findings.advisory).toHaveLength(1);
+		expect(result.status).toBe("not-reviewed");
+		expect(result.findings.block).toHaveLength(1);
 		expect(result.refuted).toBeUndefined();
+		const unverified = new Adjudication({
+			findings: [refuted, unjudged],
+			manifest: [],
+			checks: [],
+			config: defaultConfig,
+			verificationRan: true,
+			unverifiedLevel: true,
+		}).adjudicate();
+		expect(unverified.findings.advisory).toHaveLength(1);
+		expect(unverified.status).toBe("findings");
 		const confirmed = finding("lens.b", verification);
 		const upheld = decide([refuted, confirmed]);
 		expect(upheld.findings.block).toHaveLength(1);
@@ -114,8 +126,9 @@ describe("adjudicating verification", () => {
 	});
 	it("preserves deterministic co-reports and old reviews, and never raises a silent resolution", () => {
 		const plain = finding("lens.a");
-		expect(decide([plain]).findings.advisory).toHaveLength(1);
+		expect(decide([plain]).findings.block).toHaveLength(1);
 		expect(decide([plain], false).findings.block).toHaveLength(1);
+		expect(decide([plain], false).status).toBe("findings");
 		const staticReport = Finding.create({ ...evalInput, source: { check: "static.tsc" } });
 		expect(decide([plain, staticReport]).findings.block).toHaveLength(1);
 		expect(
@@ -123,6 +136,149 @@ describe("adjudicating verification", () => {
 		).toBeUndefined();
 		const quiet = Finding.create({ ...evalInput, severity: "nit", source: { check: "lens.a" } });
 		expect(decide([quiet]).findings.silent).toHaveLength(1);
+	});
+	it("reads not reviewed when the verifier ran and left a lens report unjudged, and says which", () => {
+		const plain = finding("lens.a");
+		const result = new Adjudication({
+			findings: [plain],
+			manifest: ["verifier"],
+			checks: [{ name: "verifier", status: "ran" }],
+			config: defaultConfig,
+			verificationRan: true,
+		}).adjudicate();
+		expect(result.status).toBe("not-reviewed");
+		expect(result.findings.block.map((each) => each.id)).toEqual([plain.id]);
+		expect(result.notRun).toEqual([
+			{
+				name: "verifier",
+				status: "failed",
+				reason: `the verifier left finding ${plain.id} unjudged`,
+				cause: "unjudged",
+			},
+		]);
+		expect(result.ran).toEqual([]);
+		expect(Verdict.from(result.toJSON())).toEqual(result);
+	});
+	it("reads not reviewed when the verifier left a silent nit unjudged, whatever its severity", () => {
+		const nit = Finding.create({
+			...evalInput,
+			severity: "nit",
+			resolution: undefined,
+			source: { check: "lens.a", version: "v1@careful" },
+		});
+		const result = new Adjudication({
+			findings: [nit],
+			manifest: ["verifier"],
+			checks: [{ name: "verifier", status: "ran" }],
+			config: defaultConfig,
+			verificationRan: true,
+		}).adjudicate();
+		expect(result.status).toBe("not-reviewed");
+		expect(result.findings.silent.map((each) => each.id)).toEqual([nit.id]);
+		expect(result.notRun).toEqual([
+			{
+				name: "verifier",
+				status: "failed",
+				reason: `the verifier left finding ${nit.id} unjudged`,
+				cause: "unjudged",
+			},
+		]);
+	});
+	it("keeps the verifier's version, and a reason it already failed with, when it left a report unjudged", () => {
+		const plain = finding("lens.a");
+		const decide = (check: CheckRecord) =>
+			new Adjudication({
+				findings: [plain],
+				manifest: ["verifier"],
+				checks: [check],
+				config: defaultConfig,
+				verificationRan: true,
+			}).adjudicate().notRun;
+		expect(decide({ name: "verifier", status: "ran", version: "v9" })).toEqual([
+			{
+				name: "verifier",
+				status: "failed",
+				version: "v9",
+				reason: `the verifier left finding ${plain.id} unjudged`,
+				cause: "unjudged",
+			},
+		]);
+		expect(decide({ name: "verifier", status: "failed", reason: "no model with credentials" })).toEqual([
+			{ name: "verifier", status: "failed", reason: "no model with credentials" },
+		]);
+		expect(decide({ name: "verifier", status: "ended", reason: "its budget ran out" })).toEqual([
+			{ name: "verifier", status: "ended", reason: "its budget ran out" },
+		]);
+	});
+	it("asks no judgement of a report whose level does not verify, and caps it at advisory", () => {
+		const plain = finding("lens.a");
+		const result = new Adjudication({
+			findings: [plain],
+			manifest: [],
+			checks: [],
+			config: defaultConfig,
+			verificationRan: true,
+			unverifiedLevel: (report) => report.id === plain.id,
+		}).adjudicate();
+		expect(result.status).toBe("findings");
+		expect(result.notRun).toEqual([]);
+		expect(result.findings.advisory[0]?.properties.decidedBy).toMatchObject({ cap: "unverified" });
+	});
+	it("asks judgement only of the reports the verifier owed, and none of a dismissed one", () => {
+		const owed = finding("lens.a");
+		const other = Finding.create({
+			...evalInput,
+			rule: "other",
+			file: "src/other.ts",
+			source: { check: "lens.b", version: "v1@careful" },
+			failureScenario: "Another input fails.",
+		});
+		const result = new Adjudication({
+			findings: [owed, other],
+			manifest: [],
+			checks: [],
+			config: defaultConfig,
+			verificationRan: (report) => report.properties.source.check === "lens.b",
+		}).adjudicate();
+		expect(result.notRun).toEqual([
+			{
+				name: "verifier",
+				status: "failed",
+				reason: `the verifier left finding ${other.id} unjudged`,
+				cause: "unjudged",
+			},
+		]);
+		const dismissed = Finding.from({
+			...other.toJSON(),
+			properties: { ...other.properties, status: "dismissed" },
+		});
+		expect(decide([dismissed]).status).toBe("passed");
+	});
+	it("names every finding the verifier left unjudged, and fails only the verifier's check", () => {
+		const first = finding("lens.a");
+		const second = Finding.create({
+			...evalInput,
+			rule: "other",
+			file: "src/other.ts",
+			source: { check: "lens.a", version: "v1@careful" },
+			failureScenario: "Another input fails.",
+		});
+		const result = new Adjudication({
+			findings: [first, second],
+			manifest: ["lens.a"],
+			checks: [{ name: "lens.a", status: "ran" }],
+			config: defaultConfig,
+			verificationRan: true,
+		}).adjudicate();
+		expect(result.notRun).toEqual([
+			{
+				name: "verifier",
+				status: "failed",
+				reason: `the verifier left findings ${[first.id, second.id].join(", ")} unjudged`,
+				cause: "unjudged",
+			},
+		]);
+		expect(result.ran).toEqual([{ name: "lens.a", status: "ran" }]);
 	});
 });
 
@@ -216,54 +372,268 @@ describe("reports of one claim", () => {
 		reason: "Narrow.",
 		lowered: { from: "P1", to: "P2", reason: "One caller." },
 	} as const;
-	const after = (stored: Verification | undefined, report: Verification) =>
-		new VerificationRecord(stored).after(report);
+	const plausible = { ...verification, verdict: "plausible", reason: "Needs a run." } as const;
+	const refuted = { ...verification, verdict: "refuted", reason: "A guard." } as const;
+	const refusal = (stored: Verification | undefined, report: Verification) =>
+		new VerificationRecord(stored).refusal(report);
 
-	it("takes the first report, and lets the stronger verdict win whole in either order", () => {
-		expect(after(undefined, lowered)).toEqual(lowered);
-		const plausible = { ...verification, verdict: "plausible" } as const;
-		expect(after(plausible, lowered)).toEqual(lowered);
-		expect(after(lowered, plausible)).toEqual(lowered);
-		const refuted = { ...verification, verdict: "refuted" } as const;
-		expect(after(refuted, plausible)).toEqual(plausible);
-		expect(after(plausible, refuted)).toEqual(plausible);
+	it("takes the first report, and the same report again, as a replay sends it", () => {
+		expect(refusal(undefined, lowered)).toBeUndefined();
+		expect(refusal(lowered, { ...lowered })).toBeUndefined();
 	});
 
-	it("keeps the higher severity on equal verdicts, in either order", () => {
-		expect(after(lowered, verification)).toEqual(verification);
-		expect(after(verification, lowered)).toEqual(verification);
+	it("takes a later report only at a stronger verdict", () => {
+		expect(refusal(plausible, lowered)).toBeUndefined();
+		expect(refusal(refuted, plausible)).toBeUndefined();
+		expect(refusal(refuted, verification)).toBeUndefined();
 	});
 
-	it("keeps the winning report whole, with its own reason and evidence and none of the other's", () => {
+	it.each([
+		["an equal verdict with another reason", verification, { ...verification, reason: "Duplicate placeholder." }],
+		["an equal verdict that drops the lowering", lowered, verification],
+		["an equal verdict that adds a lowering", verification, lowered],
+		[
+			"an equal verdict with other sameness answers",
+			verification,
+			{ ...verification, matches: { "0123456789abcdef": "same" } },
+		],
+		["a weaker verdict", lowered, plausible],
+		["a refutation of a plausible claim", plausible, refuted],
+	] as const)("refuses %s, so the first report stands", (_, stored, report) => {
+		expect(refusal(stored, report)).toContain(`this claim is already judged ${stored.verdict}`);
+	});
+
+	// Issue #688: a report that states no choice of severity leaves one later report at its verdict to state it.
+	describe("a stated choice of severity", () => {
 		const at = (startLine: number) => [
 			{ file: "src/run.ts", startLine, role: "context" as const, revision: "head" as const, snippet: "run()" },
 		];
-		const plain = { ...verification, reason: "Other callers may come.", evidence: at(3) };
-		const narrowed = { ...lowered, evidence: at(9) };
-		expect(after(narrowed, plain)).toEqual(plain);
-		expect(after(plain, narrowed)).toEqual(plain);
-		const bare = { ...verification, reason: "No evidence cited." };
-		expect(after(narrowed, bare)).toEqual(bare);
-		expect(after(bare, narrowed)).not.toHaveProperty("evidence");
-		const stronger = { ...narrowed, verdict: "confirmed" } as const;
-		const weaker = { ...plain, verdict: "plausible" } as const;
-		expect(after(weaker, stronger)).toEqual(stronger);
-		expect(after(stronger, weaker)).toEqual(stronger);
+		const first = { ...verification, evidence: at(3), answers: { code: "yes", guard: "no", base: "no" } } as const;
+		const lowering = { ...lowered, reason: "Placeholder.", evidence: at(9), choice: "lowered" } as const;
+		const kept = { ...verification, reason: "Placeholder.", choice: "none" } as const;
+		const record = (stored: Verification | undefined) => new VerificationRecord(stored);
+
+		it("takes a choice after a report that stated none, keeping the first report's reason, answers and evidence", () => {
+			expect(record(first).chooses(lowering)).toBe(true);
+			expect(refusal(first, lowering)).toBeUndefined();
+			expect(record(first).whole(lowering)).toBe(false);
+			expect(record(first).after(lowering)).toEqual({
+				...first,
+				lowered: lowering.lowered,
+				evidence: lowering.evidence,
+				choice: "lowered",
+			});
+			expect(record(first).after(kept)).toEqual({ ...first, choice: "none" });
+			expect(record(first).after({ ...kept, choice: "refused" })).toEqual({ ...first, choice: "refused" });
+		});
+
+		it("takes a replay of the report that stated the choice, which changes nothing", () => {
+			const chosen = record(first).after(lowering);
+			expect(record(chosen).chooses(lowering)).toBe(true);
+			expect(refusal(chosen, lowering)).toBeUndefined();
+			expect(record(chosen).after(lowering)).toEqual(chosen);
+			const none = record(first).after(kept);
+			expect(record(none).chooses({ ...kept })).toBe(true);
+			expect(record(none).after(kept)).toEqual(none);
+		});
+
+		it.each([
+			["no stored report", undefined, lowering],
+			["a report that states no choice", first, { ...lowered, evidence: at(9) }],
+			["a choice at a weaker verdict", first, { ...lowering, verdict: "plausible" }],
+			["a choice at another verdict than a stored plausible one", { ...first, verdict: "plausible" }, lowering],
+			["another choice after a stated one", { ...first, choice: "none" }, lowering],
+			[
+				"another lowering after a stored one",
+				{ ...first, ...lowering },
+				{ ...lowering, lowered: { ...lowered.lowered, to: "P3" } },
+			],
+			["the same lowering on other evidence", { ...first, ...lowering }, { ...lowering, evidence: at(4) }],
+			["a lowering after a refused one", { ...first, choice: "refused" }, { ...lowering, choice: "refused" }],
+			["a refused lowering after a stated none", { ...first, choice: "none" }, { ...kept, choice: "refused" }],
+		] as const)("does not take %s as stating the choice", (_, stored, report) => {
+			expect(record(stored).chooses(report as Verification)).toBe(false);
+		});
+
+		it.each([
+			["a choice after a stated none", { ...first, choice: "none" }, lowering],
+			["a lowering after a refused one", { ...first, choice: "refused" }, lowering],
+			[
+				"a lowering after a stored one",
+				{ ...first, ...lowering },
+				{ ...lowering, lowered: { ...lowered.lowered, to: "P3" } },
+			],
+			["a choice at a weaker verdict", first, { ...lowering, verdict: "plausible" }],
+		] as const)("refuses %s, so the first report stands", (_, stored, report) => {
+			expect(refusal(stored as Verification, report as Verification)).toContain("this claim is already judged");
+			expect(record(stored as Verification).after(report as Verification)).toEqual(stored);
+		});
+
+		it("stores each choice of severity, and no other", () => {
+			for (const choice of ["none", "lowered", "refused"])
+				expect(Value.Check(verificationSchema, { ...verification, choice })).toBe(true);
+			expect(Value.Check(verificationSchema, { ...verification, choice: "" })).toBe(false);
+			expect(Value.Check(verificationSchema, { ...verification, choice: "kept" })).toBe(false);
+		});
+
+		it("keeps a stated none on a replay that states it with no lowering", () => {
+			const none = { ...first, choice: "none" } as const;
+			expect(record(none).chooses({ ...kept, lowered: lowered.lowered })).toBe(false);
+		});
+
+		it.each(["confirmed", "plausible"] as const)(
+			"takes a choice, and its replay, after a %s report that stated none",
+			(verdict) => {
+				const stored = { ...first, verdict };
+				const late = { ...lowering, verdict };
+				expect(refusal(stored, late)).toBeUndefined();
+				const chosen = record(stored).after(late);
+				expect(chosen).toEqual({
+					...stored,
+					lowered: lowering.lowered,
+					evidence: lowering.evidence,
+					choice: "lowered",
+				});
+				expect(refusal(chosen, late)).toBeUndefined();
+				expect(record(chosen).after(late)).toEqual(chosen);
+			},
+		);
+
+		it("leaves no choice on a stronger report that states none, so a later report at its verdict may state it", () => {
+			const plausibleNone = { ...first, verdict: "plausible", choice: "none" } as const;
+			const stronger = { ...first, reason: "Ran it." };
+			expect(refusal(plausibleNone, stronger)).toBeUndefined();
+			const middle = record(plausibleNone).after(stronger);
+			expect(middle).toEqual(stronger);
+			expect(refusal(middle, lowering)).toBeUndefined();
+			expect(record(middle).after(lowering)).toEqual({
+				...stronger,
+				lowered: lowering.lowered,
+				evidence: lowering.evidence,
+				choice: "lowered",
+			});
+		});
+
+		it("keeps the first report's answers and correction when the late report gives others", () => {
+			const judged = { ...first, correction: "The caller is run()." } as const;
+			const late = {
+				...lowering,
+				correction: "The caller is main().",
+				answers: { code: "unknown", guard: "yes", base: "yes" },
+			} as const;
+			expect(record(judged).after(late)).toEqual({
+				...judged,
+				lowered: lowering.lowered,
+				evidence: lowering.evidence,
+				choice: "lowered",
+			});
+		});
+
+		it("keeps a stored different answer when the late choice answers same, on replay too", () => {
+			const id = "0123456789abcdef";
+			const stored = { ...first, matches: { [id]: "different" } } as const;
+			const late = { ...kept, matches: { [id]: "same" } } as const;
+			expect(refusal(stored, late)).toBeUndefined();
+			expect(record(stored).chooses(late)).toBe(true);
+			const chosen = record(stored).after(late);
+			expect(chosen).toEqual({ ...stored, choice: "none" });
+			expect(refusal(chosen, late)).toBeUndefined();
+			expect(record(chosen).after(late)).toEqual(chosen);
+		});
 	});
 
-	it("takes a later report's sameness answers, whichever verdict wins", () => {
-		const root = "0123456789abcdef";
-		const first = { ...verification, matches: { [root]: "same" } } as const;
-		const later = { ...verification, verdict: "plausible", matches: { [root]: "different" } } as const;
-		expect(after(first, later)).toEqual({ ...first, matches: { [root]: "different" } });
-		expect(after(first, verification)).toStrictEqual(verification);
+	describe("sameness answers", () => {
+		const id = "0123456789abcdef";
+		const other = "fedcba9876543210";
+		const after = (stored: Verification | undefined, report: Verification) =>
+			new VerificationRecord(stored).after(report);
+		const whole = (stored: Verification | undefined, report: Verification) =>
+			new VerificationRecord(stored).whole(report);
+
+		it("keeps the first report whole, and only a later different answer, at an equal or weaker verdict", () => {
+			const stored = { ...lowered, matches: { [id]: "same", [other]: "same" } } as const;
+			const reports: Verification[] = [
+				{ ...verification, reason: "Another path.", matches: { [id]: "different", [other]: "same" } },
+				{ ...refuted, matches: { [id]: "different" } },
+			];
+			for (const report of reports) {
+				expect(refusal(stored, report)).toBeUndefined();
+				expect(whole(stored, report)).toBe(false);
+				expect(after(stored, report)).toEqual({ ...lowered, matches: { [id]: "different", [other]: "same" } });
+			}
+		});
+
+		it("records a different answer the first report did not give", () => {
+			expect(refusal(verification, { ...plausible, matches: { [id]: "different" } })).toBeUndefined();
+			expect(after(verification, { ...plausible, matches: { [id]: "different" } })).toEqual({
+				...verification,
+				matches: { [id]: "different" },
+			});
+		});
+
+		it("keeps a stored different answer under a stronger report that answers same", () => {
+			const stored = { ...plausible, matches: { [id]: "different", [other]: "same" } } as const;
+			const report = { ...verification, matches: { [id]: "same", [other]: "same" } } as const;
+			expect(whole(stored, report)).toBe(true);
+			const kept = after(stored, report);
+			expect(kept).toEqual({ ...verification, matches: { [id]: "different", [other]: "same" } });
+			expect(refusal(kept, report)).toBeUndefined();
+			expect(whole(kept, report)).toBe(true);
+			expect(after(kept, report)).toEqual(kept);
+		});
+
+		it("takes a stronger or first report as it is when no different answer is stored", () => {
+			expect(after(undefined, lowered)).toEqual(lowered);
+			expect(after(plausible, lowered)).toEqual(lowered);
+			expect(after({ ...plausible, matches: { [id]: "same" } }, lowered)).toEqual(lowered);
+			expect(after(lowered, { ...lowered })).toEqual(lowered);
+		});
+
+		it("keeps the standing report's own reason and evidence, and none of the other's", () => {
+			const at = (startLine: number) => [
+				{ file: "src/run.ts", startLine, role: "context" as const, revision: "head" as const, snippet: "run()" },
+			];
+			const weaker = { ...plausible, evidence: at(3) };
+			const stronger = { ...lowered, evidence: at(9) };
+			expect(after(weaker, stronger)).toEqual(stronger);
+			expect(after(stronger, weaker)).toEqual(stronger);
+			expect(after({ ...weaker, matches: { [id]: "different" } }, stronger)).toEqual({
+				...stronger,
+				matches: { [id]: "different" },
+			});
+			expect(after(weaker, lowered)).not.toHaveProperty("evidence");
+		});
+
+		it("says a refused report's different answers are recorded when the stored report holds them all", () => {
+			const stored = { ...verification, matches: { [id]: "different", [other]: "same" } } as const;
+			const prefix =
+				"this claim is already judged confirmed, and a later report of it is taken only at a stronger verdict, to state a choice of severity no earlier report stated, or for a different sameness answer it lacks, so the first report stands with its reason";
+			expect(refusal(stored, { ...plausible, matches: { [id]: "different", [other]: "same" } })).toBe(
+				`${prefix}; its different sameness answers are recorded`,
+			);
+			expect(refusal(stored, { ...plausible, matches: { [id]: "same", [other]: "same" } })).toBe(prefix);
+			expect(refusal(stored, plausible)).toBe(prefix);
+		});
+
+		it.each([
+			["a same answer over a stored different", { [id]: "different" }, { [id]: "same" }],
+			["a different answer already stored", { [id]: "different" }, { [id]: "different" }],
+			["a new same answer", undefined, { [id]: "same" }],
+		] as const)("refuses %s at an equal verdict", (_, stored, report) => {
+			const first = stored === undefined ? verification : { ...verification, matches: stored };
+			expect(refusal(first, { ...verification, reason: "Again.", matches: report })).toContain(
+				"this claim is already judged confirmed",
+			);
+		});
 	});
 
-	it("lets a later equal report that weakens nothing replace the reason", () => {
-		const again = { ...lowered, reason: "Narrow, again." };
-		expect(after(lowered, again)).toEqual(again);
-		const plain = { ...verification, reason: "Traced again." };
-		expect(after(verification, plain)).toEqual(plain);
+	it("names the stored lowering in the refusal", () => {
+		expect(refusal(lowered, verification)).toBe(
+			"this claim is already judged confirmed, lowered P1 to P2, and a later report of it is taken only at a stronger verdict, to state a choice of severity no earlier report stated, or for a different sameness answer it lacks, so the first report stands with its reason",
+		);
+		expect(refusal(verification, lowered)).toBe(
+			"this claim is already judged confirmed, and a later report of it is taken only at a stronger verdict, to state a choice of severity no earlier report stated, or for a different sameness answer it lacks, so the first report stands with its reason",
+		);
 	});
 });
 

@@ -46,8 +46,9 @@ const verifier = "verifier";
  * How a review accounts for the checks its tier names: the record it makes for each one no record holds, and the
  * skips that still let the review pass. A skip passes when `checks.allowSkip` names it; when it is a lens of the tier
  * that no selected lens covers; when it is a `decisions.*` question and no decision provider is configured; when it is
- * `static.mutation`, skipped because the change has no production lines; or when triage chose to skip a selected lens
- * whose band's floor is `skip`, from input that was not cut. A lens configuration disables is skipped without leave.
+ * `static.mutation`, skipped because the change has no production lines; when triage chose to skip a selected lens
+ * whose band's floor is `skip`, from input that was not cut; or when a verified plan says a selected lens owes nothing
+ * and its record skipped it with cause `covered`. A lens configuration disables is skipped without leave.
  * Each fact comes from the round's own records or from the caller's selection, so a missing one never allows a skip.
  */
 export class TierAccount {
@@ -102,10 +103,11 @@ export class TierAccount {
 
 	/**
 	 * The checks whose skip lets the review pass, given what the round recorded: those `checks.allowSkip` names, then each
-	 * lens triage skipped, then a mutation check with leave, then the tier's lenses and questions that may skip, in tier
-	 * order.
+	 * lens triage skipped, then each lens `covered` names whose record skipped it with cause `covered`, then a mutation
+	 * check with leave, then the tier's lenses and questions that may skip, in tier order. `covered` names the lenses a
+	 * verified plan says owe nothing; the caller passes it only from a plan whose hash it checked.
 	 */
-	allowSkip(facts: RoundFacts): string[] {
+	allowSkip(facts: RoundFacts, covered: readonly string[] = []): string[] {
 		const { triage } = facts;
 		const triaged =
 			triage === undefined || triage.inputCut
@@ -118,30 +120,43 @@ export class TierAccount {
 								triage.answers.find((answer) => answer.question === name)?.chosen === "skip",
 						)
 						.map(({ name }) => `lens.${name}`);
+		// Leave by cause holds only when every record of the check grants it, so a record an account adds can only take it away.
+		const skipped = facts.records.filter((check) => check.status === "skipped");
+		const skippedAsCovered = new Set(
+			skipped
+				.map((check) => check.name)
+				.filter((name) => skipped.every((check) => check.name !== name || check.cause === "covered")),
+		);
+		const owedNothing = this.#lenses.selected
+			.filter(({ name }) => !this.#disabled(name) && covered.includes(name) && skippedAsCovered.has(`lens.${name}`))
+			.map(({ name }) => `lens.${name}`);
 		// Mutation testing is advisory, so a change it has nothing to mutate passes with the reason recorded. Any other skip
 		// of it still leaves the review not reviewed.
-		const mutation = facts.records
-			.filter((check) => check.name === "static.mutation" && mutationSkipHasLeave(check.cause))
-			.map((check) => check.name);
+		const mutations = facts.records.filter((check) => check.name === "static.mutation");
+		const mutation =
+			mutations.length > 0 && mutations.every((check) => mutationSkipHasLeave(check.cause))
+				? ["static.mutation"]
+				: [];
 		const tier = this.checks.filter((name) => {
 			if (name.startsWith("decisions.")) return this.#config.decisions.provider === undefined;
 			if (!name.startsWith("lens.")) return false;
 			const lens = name.slice("lens.".length);
 			return this.#lenses.loaded.includes(lens) && !this.#disabled(lens) && !this.#covered(lens);
 		});
-		return [...this.#config.checks.allowSkip, ...triaged, ...mutation, ...tier];
+		return [...this.#config.checks.allowSkip, ...triaged, ...owedNothing, ...mutation, ...tier];
 	}
 
 	/**
 	 * `undefined` when `account` names the tier's checks, with the verifier's beside them at most, `facts` holds a record
-	 * for each, and it allows exactly the skips {@link TierAccount.allowSkip} gives; otherwise the first way it differs.
+	 * for each, and it allows exactly the skips {@link TierAccount.allowSkip} gives under `covered`; otherwise the first
+	 * way it differs.
 	 */
-	refusal(account: AccountClaim, facts: RoundFacts): TierAccountRefusal | undefined {
+	refusal(account: AccountClaim, facts: RoundFacts, covered: readonly string[] = []): TierAccountRefusal | undefined {
 		const named = account.checks.filter((name) => name !== verifier);
 		if (account.checks.length - named.length > 1 || !sameSet(named, this.checks)) return "otherChecks";
 		const recorded = new Set(facts.records.map((check) => check.name));
 		if (account.checks.some((name) => !recorded.has(name))) return "missingRecord";
-		if (!sameSet([...new Set(account.allowSkip)], [...new Set(this.allowSkip(facts))])) return "otherSkips";
+		if (!sameSet([...new Set(account.allowSkip)], [...new Set(this.allowSkip(facts, covered))])) return "otherSkips";
 		return undefined;
 	}
 

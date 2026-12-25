@@ -1,34 +1,44 @@
 import { execFile } from "node:child_process";
 import { existsSync, realpathSync } from "node:fs";
 import { mkdir, rm, writeFile } from "node:fs/promises";
-import { dirname, join, resolve, sep } from "node:path";
+import { dirname, join, sep } from "node:path";
 import {
 	checksOfTier,
 	Lens,
 	type LoadedSecrets,
 	loadConfig,
 	loadSecrets,
+	type MelianConfig,
 	melianPaths,
+	nodeSupported,
 	resolutionOverrides,
 	StandardsInventory,
 	type StaticTool,
 	standardsLimits,
+	supportedNode,
 	userFiles,
 	visibleText,
 } from "@melian-agent/core";
 import { DecisionFiles, decisionIndexWarning } from "@melian-agent/decisions";
 import { createGitHubProvider, parseGitHubRemote, resolveGitHubToken } from "@melian-agent/github";
 import {
+	ContainerAdapter,
+	containerSettings,
 	createReviewModels,
+	melianInstall,
 	Probe,
 	piAuthPath,
 	providersWithCredentials,
+	SandboxAdapter,
 	staticToolSource,
+	Workspace,
 } from "@melian-agent/pipeline";
 import { GitRecordStore, type Sweep, sweepBound } from "@melian-agent/state-git";
 import type { Io } from "./commands.ts";
+import { CloneEvidence } from "./evidence.ts";
 import { decisionProviderRefusal, reviewModels } from "./models.ts";
-import { git, stateDirectory, stateDirectoryVariable } from "./repository.ts";
+import { fromCheckout, git, stateDirectory, stateDirectoryVariable } from "./repository.ts";
+import { size } from "./store.ts";
 import { ToolInventory } from "./tools.ts";
 
 type Check = { readonly name: string; readonly state: "ok" | "warn" | "fail"; readonly detail: string };
@@ -118,6 +128,7 @@ async function secretsCheck(cwd: string, env: NodeJS.ProcessEnv): Promise<{ chec
 
 // The review plan doctor would resolve now: each tier's model, credential, and file, each lens's levels, and every
 // warning, such as a tier a stage's lenses run on that no file routes, which would stop a review before that lens ran.
+// The plan reads the preference files, and a pull request's review never does, so each one doctor read is named.
 async function planChecks(cwd: string, env: NodeJS.ProcessEnv, secrets: LoadedSecrets): Promise<Check[]> {
 	const root = await git(cwd, ["rev-parse", "--show-toplevel"]).catch(() => undefined);
 	if (root === undefined) return [];
@@ -143,6 +154,21 @@ async function planChecks(cwd: string, env: NodeJS.ProcessEnv, secrets: LoadedSe
 			},
 			...(refusal === undefined ? [] : [{ name: "decisions", state: "fail", detail: refusal } satisfies Check]),
 			...plan.lines().map(({ state, text }): Check => ({ name: "plan", state, detail: text })),
+			...loaded.preferences.flatMap(({ file, keys }): Check[] => {
+				// Every review renders with `output` from the preference files, through `terminalEmoji` in commands.ts.
+				const ignored = keys.filter((key) => key.split(".")[0] !== "output");
+				return ignored.length === 0
+					? []
+					: [
+							{
+								name: "plan",
+								state: "warn",
+								detail: visibleText(
+									`${file} sets ${ignored.join(", ")}, which a pull request's review ignores: it reads its policy and lenses from its base`,
+								),
+							},
+						];
+			}),
 		];
 	} catch (error) {
 		return [{ name: "plan", state: "warn", detail: error instanceof Error ? error.message : String(error) }];
@@ -213,6 +239,31 @@ async function staticCheck(cwd: string): Promise<Check | undefined> {
 		state: sources.some((source) => source.from === "missing") ? "warn" : "ok",
 		detail: sources.map((source) => `${source.tool} from ${where[source.from]}`).join(", "),
 	};
+}
+
+// A package Melian runs that a link takes out of its install, as `npm link` does, or a layout other than npm's, such as
+// Yarn's Plug'n'Play, leaves the install unidentified: the review still runs, and reuses no run.
+function packagesCheck(): Check {
+	let install: ReturnType<typeof melianInstall>;
+	try {
+		install = melianInstall();
+	} catch (error) {
+		return { name: "packages", state: "fail", detail: visibleText((error as Error).message) };
+	}
+	const { outside, unrecognised } = install;
+	const reasons = [
+		...(outside.length === 0
+			? []
+			: [`${visibleText(outside.join(", "))} ${outside.length === 1 ? "links" : "link"} outside Melian's install`]),
+		...(unrecognised.length === 0
+			? []
+			: [
+					`${visibleText(unrecognised.join(", "))} ${unrecognised.length === 1 ? "is" : "are"} not laid out as npm lays out an install`,
+				]),
+	];
+	return reasons.length === 0
+		? { name: "packages", state: "ok", detail: "nothing in Melian's install links outside it" }
+		: { name: "packages", state: "warn", detail: `${reasons.join("; ")}, so no review reuses a run` };
 }
 
 // Mutation testing runs only the checkout's own Stryker: Melian carries none, and without one the check records a skip
@@ -368,6 +419,27 @@ async function stateCheck(cwd: string, env: NodeJS.ProcessEnv): Promise<Check | 
 	}
 }
 
+async function evidenceCheck(io: Io): Promise<Check | undefined> {
+	const root = await git(io.cwd, ["rev-parse", "--show-toplevel"]).catch(() => undefined);
+	if (root === undefined) return undefined;
+	let store: CloneEvidence["store"];
+	let held: number;
+	try {
+		({ store } = await CloneEvidence.open(io, root));
+		held = await store.size();
+	} catch (error) {
+		return { name: "evidence", state: "warn", detail: `unreadable: ${visibleText((error as Error).message)}` };
+	}
+	const detail = `${visibleText(store.directory)}, ${size(held)} of its budget of ${size(store.budget)}`;
+	return held < store.budget
+		? { name: "evidence", state: "ok", detail }
+		: {
+				name: "evidence",
+				state: "warn",
+				detail: `${detail}; a valid miss keeps no more evidence until evidence.budget is raised in your configuration, since melian store prune keeps evidence until issue #633 lands`,
+			};
+}
+
 async function repositoryCheck(cwd: string): Promise<Check> {
 	const root = await git(cwd, ["rev-parse", "--show-toplevel"]).catch(() => undefined);
 	if (root === undefined) return { name: "repository", state: "warn", detail: "not inside a git repository" };
@@ -453,11 +525,11 @@ async function trustCheck(
 	}
 }
 
-// The committed root policy's `trust.writers`, from the first base ref that resolves. Doctor never fetches the refs.
-// Local main may lag the remote, and HEAD is the branch's own policy, so either carries a caveat.
-async function committedTrust(
+// The committed root policy, from the first base ref that resolves. Doctor never fetches the refs. Local main may lag
+// the remote, and HEAD is the branch's own policy, so either carries a caveat.
+async function committedPolicy(
 	root: string,
-): Promise<{ base: { ref: string; commit: string }; writers: boolean; caveat?: string } | { unknown: string }> {
+): Promise<{ base: { ref: string; commit: string }; config: MelianConfig; caveat?: string } | { unknown: string }> {
 	let base: { ref: string; commit: string } | undefined;
 	for (const ref of ["origin/HEAD", "origin/main", "main", "HEAD"]) {
 		const commit = await git(root, ["rev-parse", "--verify", `${ref}^{commit}`]).catch(() => undefined);
@@ -470,13 +542,23 @@ async function committedTrust(
 	try {
 		return {
 			base,
-			writers: (await loadConfig(root, { kind: "revision", commit: base.commit }, ".")).config.trust.writers,
+			config: (await loadConfig(root, { kind: "revision", commit: base.commit }, ".")).config,
 			...(base.ref === "HEAD" && { caveat: "base policy is unknown; using committed HEAD" }),
 			...(base.ref === "main" && { caveat: "base policy may be stale; using local main" }),
 		};
 	} catch (error) {
 		return { unknown: visibleText(error instanceof Error ? error.message : String(error)) };
 	}
+}
+
+// The committed root policy's `trust.writers`.
+async function committedTrust(
+	root: string,
+): Promise<{ base: { ref: string; commit: string }; writers: boolean; caveat?: string } | { unknown: string }> {
+	const policy = await committedPolicy(root);
+	if ("unknown" in policy) return policy;
+	const { config, ...rest } = policy;
+	return { ...rest, writers: config.trust.writers };
 }
 
 // Whoever can push to the record branch can add, rewind or remove what a review and the merge gate read, so the line
@@ -580,24 +662,117 @@ function sweepNotes(sweep: Sweep): string[] {
 	return notes;
 }
 
-// Git reads a remote with no colon, or a slash before its first colon, as a path relative to the checkout, by
-// url_is_local_not_ssh in its connect.c, which no command answers; the store runs git in its own repository instead.
-function fromCheckout(root: string, url: string): string {
-	const colon = url.indexOf(":");
-	const slash = url.indexOf("/");
-	return colon === -1 || (slash !== -1 && slash < colon) ? resolve(root, url) : url;
-}
-
 // Runs an empty probe, so the line says whether one runs here, not only whether the parts are installed.
 async function probeCheck(): Promise<Check> {
 	const availability = await Probe.availability();
-	return availability.available
-		? { name: "probes", state: "ok", detail: "run under sandbox-runtime" }
+	if (!availability.available)
+		return {
+			name: "probes",
+			state: "warn",
+			detail: `cannot run here, so every probe is refused: ${visibleText(availability.reason)}`,
+		};
+	const git = await Probe.gitAvailability();
+	return git.available
+		? { name: "probes", state: "ok", detail: "run under sandbox-runtime, git included" }
 		: {
 				name: "probes",
 				state: "warn",
-				detail: `cannot run here, so every probe is refused: ${visibleText(availability.reason)}`,
+				detail: `run under sandbox-runtime, but git cannot run in one, so a probe that calls it fails: ${visibleText(git.reason)}`,
 			};
+}
+
+// Opens an empty workspace under the committed policy's image and runs `true` in it, so the line says whether one opens
+// here, not only whether the tool is installed. A policy that names no image opens none, which is no fault.
+async function workspaceCheck(cwd: string, container: ContainerAdapter): Promise<Check> {
+	const name = "workspace";
+	const root = await git(cwd, ["rev-parse", "--show-toplevel"]).catch(() => undefined);
+	if (root === undefined) return { name, state: "warn", detail: "not inside a git repository; its policy is unknown" };
+	const policy = await committedPolicy(root);
+	if ("unknown" in policy) return { name, state: "warn", detail: policy.unknown };
+	const { image, prepare, read } = policy.config.workspace;
+	// A recipe from local main or the branch's own HEAD is not settled base policy, so the line warns and says so.
+	const caveat = policy.caveat === undefined ? "" : `; ${policy.caveat}`;
+	const settled = policy.caveat === undefined ? "ok" : "warn";
+	const source = `policy ${policy.base.ref} (${policy.base.commit.slice(0, 7)})`;
+	if (image === undefined)
+		return { name, state: settled, detail: `none opens: ${source} names no workspace.image${caveat}` };
+	let adapter: SandboxAdapter | ContainerAdapter;
+	if (process.platform === "linux") {
+		const common = await git(root, ["rev-parse", "--path-format=absolute", "--git-common-dir"]).catch(
+			(error: Error) => ({ refused: error.message }),
+		);
+		if (typeof common !== "string")
+			return {
+				name,
+				state: "warn",
+				detail: `none can open here: Melian could not read the checkout's git directory: ${visibleText(common.refused)}${caveat}`,
+			};
+		// On Linux no workspace may read the checkout or its git directory, wherever the policy's opened directories lie.
+		adapter = SandboxAdapter.find(read, { listed: [root, common], checkout: root });
+	} else adapter = container;
+	const availability = await Workspace.availability({ image, prepare }, adapter);
+	if (!availability.available)
+		return { name, state: "warn", detail: `none can open here: ${visibleText(availability.reason)}${caveat}` };
+	// By the maintainer's ruling of 2026-12-13, prepare may reach the host on macOS; the reviewer is told.
+	const reach =
+		prepare.length > 0 && adapter.reach === "internet-and-host"
+			? "; its prepare commands run with a network that can reach this Mac and its local network"
+			: "";
+	return {
+		name,
+		state: reach === "" ? settled : "warn",
+		detail: `opens under ${visibleText(adapter.kind)} with ${visibleText(image)}, by ${source}${reach}${caveat}`,
+	};
+}
+
+// What a prepare left, whatever repository doctor runs in, since the tool's machines belong to the Mac. By the
+// maintainer's ruling of 2026-12-13, a crash mid-prepare may leave a machine running with
+// the host in reach until someone removes it, so doctor shows them and says how. It creates and deletes nothing.
+async function leftoverCheck(adapter: ContainerAdapter): Promise<Check[]> {
+	// Short enough that the name column keeps its width on a Mac with the tool, where the line always prints.
+	const name = "leftovers";
+	let found: Awaited<ReturnType<ContainerAdapter["leftovers"]>>;
+	try {
+		found = await adapter.leftovers();
+	} catch (error) {
+		return [
+			{
+				name,
+				state: "warn",
+				detail: `could not look: ${visibleText(error instanceof Error ? error.message : String(error))}`,
+			},
+		];
+	}
+	if (found === undefined) return [];
+	if (found.length === 0) return [{ name, state: "ok", detail: "no prepare network or machine left" }];
+	// The names come from the tool's listing and go into commands meant for pasting, so only a name of the exact form
+	// Melian makes gets one; any other is shown quoted.
+	const { made } = containerSettings;
+	const foreign = (each: string) => `${JSON.stringify(each)}, a name Melian did not make`;
+	const machines = found.flatMap((each) => each.machines).filter((each) => made.machine.test(each));
+	const networks = found.map((each) => each.network).filter((each) => made.network.test(each));
+	const unmade = machines.length + networks.length < found.reduce((sum, each) => sum + 1 + each.machines.length, 0);
+	const listing = found
+		.map((each) => {
+			const network = made.network.test(each.network) ? each.network : `${foreign(each.network)},`;
+			const on = each.machines.map((machine) => (made.machine.test(machine) ? machine : foreign(machine)));
+			return `${network} with ${on.length === 0 ? "no machine" : on.join(", ")}`;
+		})
+		.join("; ");
+	const remove = [
+		...(machines.length === 0 ? [] : [`\`container delete --force ${machines.join(" ")}\``]),
+		...(networks.length === 0 ? [] : [`\`container network delete ${networks.join(" ")}\``]),
+	].join(" then ");
+	const commands = remove === "" ? "" : `; remove ${unmade ? "the ones Melian named" : "them"} with ${remove}`;
+	return [
+		{
+			name,
+			state: "warn",
+			detail: visibleText(
+				`${listing}; a prepare that did not finish, or one still running, left them${commands}${unmade ? "; doctor prints no command for a name Melian did not make" : ""}`,
+			),
+		},
+	];
 }
 
 // Names credentials by provider and source, never by value.
@@ -607,11 +782,12 @@ export async function doctor(io: Io, options: { readonly fetch?: typeof globalTh
 	const authPath = piAuthPath(io.env);
 	const token = await resolveGitHubToken(io.env);
 	const gh = await run("gh", ["--version"], io.cwd);
+	const container = await ContainerAdapter.find();
 	const checks: Check[] = [
 		{
 			name: "node",
-			state: atLeast(nodeVersion, [22, 19]) ? "ok" : "fail",
-			detail: `${nodeVersion}; Melian needs 22.19.0 or later`,
+			state: nodeSupported(nodeVersion) ? "ok" : "fail",
+			detail: `${nodeVersion}; Melian needs Node ${supportedNode}`,
 		},
 		await gitCheck(io.cwd),
 		existsSync(authPath)
@@ -632,11 +808,15 @@ export async function doctor(io: Io, options: { readonly fetch?: typeof globalTh
 			await executableCheck(io.cwd, io.executable),
 			await cloneCheck(io.executable),
 			await stateCheck(io.cwd, io.env),
+			await evidenceCheck(io),
 			await recordStoreCheck(io.cwd, io.env),
 			await levelsCheck(io.cwd, io.env),
 			await staticCheck(io.cwd),
+			packagesCheck(),
 			await mutationCheck(io.cwd, io.env),
 			await probeCheck(),
+			await workspaceCheck(io.cwd, container),
+			...(await leftoverCheck(container)),
 			await standardsCheck(io.cwd),
 			await decisionIndexCheck(io.cwd),
 		].filter((check) => check !== undefined),

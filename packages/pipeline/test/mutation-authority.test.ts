@@ -29,6 +29,16 @@ import { fakeMutationProcesses } from "./fixtures/mutation-process.ts";
 import { commit, createRepository, fakeTool, lines, removeRepository, writeFiles } from "./fixtures/repo.ts";
 import { emptyVitestInstall } from "./fixtures/vitest-listing.ts";
 
+// A check input the test names as another build's, as an older or newer Melian's task would read here.
+const builds = vi.hoisted(() => ({ other: (_input: object): boolean => false }));
+vi.mock("../src/built-by.ts", async (importOriginal) => {
+	const actual: { builtHere: (producer: string, built: object) => boolean } = await importOriginal();
+	return {
+		...actual,
+		builtHere: (producer: string, built: object) => !builds.other(built) && actual.builtHere(producer, built),
+	};
+});
+
 let repo: string;
 let artifacts: string;
 let opened: Harness[];
@@ -44,6 +54,7 @@ beforeEach(() => {
 
 afterEach(async () => {
 	vi.restoreAllMocks();
+	builds.other = () => false;
 	await Promise.all(opened.map((harness) => harness.close(context)));
 	removeRepository(repo);
 	rmSync(artifacts, { recursive: true, force: true });
@@ -551,6 +562,23 @@ echo '{"version":"2.1.0","runs":[{"tool":{"driver":{"name":"Biome","version":"2.
 		expect(run.records).toMatchObject([
 			{ status: "failed", error: "no environment to terminate a mutation process tree" },
 		]);
+	});
+
+	it("ends the recorded processes before ending aborted a crashed mutation task another build created", async () => {
+		const { base, head } = scenario();
+		const database = await crashed(base, head);
+		const { harness, root } = await openOn(await openSqliteStorage(database));
+		const [pending] = await liveChecks(harness);
+		await recordTree(root, pending!.record.id);
+		const kills = fakeProcesses(alive.map((entry) => ({ ...entry })));
+		builds.other = (built) => "check" in built;
+		await runChecks(harness, await input(base, head, root.id, trusted), context);
+		expect(await outcomeOf(harness, pending!.record.id)).toEqual({ status: "aborted" });
+		expect(kills).toEqual([
+			[4242, "SIGTERM"],
+			[4243, "SIGTERM"],
+		]);
+		expect((await harness.snapshot(MutationProcesses, root.id, context))!.trees).toEqual({});
 	});
 
 	it("ends the recorded processes before retiring a crashed mutation task", async () => {

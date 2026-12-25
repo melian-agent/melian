@@ -1,0 +1,1340 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "dd8667c5649637590398a6d3a04d1fb87b921ae2",
+		"head": "52d79b6dff332eda3e62474ad4bd6dda8933a0b3"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/dismissed-code.ts",
+		"packages/core/src/line-map.ts",
+		"packages/pipeline/src/dismiss.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "889815dbc411ef48e0448956f77f1baf18c27b6d038a6145e3794865414a9654",
+	"mutants": [
+		{
+			"file": "packages/core/src/line-map.ts",
+			"line": 59,
+			"column": 79,
+			"endLine": 62,
+			"endColumn": 3,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "35dc7beff3bbb4487f7e3067050bb8b10edf8c9aed2bc572cbd9eaed06cb147f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/line-map.test.ts",
+					"path": [
+						"LineMap",
+						"fails, rather than leave the map unmapped, when git cannot be started"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/line-map.ts",
+			"line": 60,
+			"column": 7,
+			"endLine": 60,
+			"endColumn": 73,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "fb3515a1a6fe1f2e31ad5900cb32a5a92673d8dde02304966a4a67c02e3cbf65",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/line-map-failures.test.ts",
+					"path": [
+						"LineMap.between, when git's call rejects",
+						"leaves the map unmapped when git's output is too large to read"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/core/src/line-map.ts",
+			"line": 60,
+			"column": 7,
+			"endLine": 60,
+			"endColumn": 73,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "cef254246343226e7c9a40ea6facc829eb894df937a4825112694aba2f818df7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/line-map.test.ts",
+					"path": [
+						"LineMap",
+						"fails, rather than leave the map unmapped, when git cannot be started"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/line-map.ts",
+			"line": 60,
+			"column": 7,
+			"endLine": 60,
+			"endColumn": 73,
+			"mutatorName": "LogicalOperator",
+			"replacement": "error instanceof ChangesetError || error.code === \"gitUnavailable\"",
+			"status": "generated",
+			"id": "1e2dd6d52d8a383861e27ef18fc26c83d5a05bd619eabd8c35de4dc003f3659a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/line-map-failures.test.ts",
+					"path": [
+						"LineMap.between, when git's call rejects",
+						"leaves the map unmapped when git's output is too large to read"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/core/src/line-map.ts",
+			"line": 60,
+			"column": 42,
+			"endLine": 60,
+			"endColumn": 73,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "7bfaf9712bb242e9446386e6c10d9f0a2dabdbb24456e13e8d6f9642661f910d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/line-map-failures.test.ts",
+					"path": [
+						"LineMap.between, when git's call rejects",
+						"leaves the map unmapped when git's output is too large to read"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/core/src/line-map.ts",
+			"line": 60,
+			"column": 42,
+			"endLine": 60,
+			"endColumn": 73,
+			"mutatorName": "EqualityOperator",
+			"replacement": "error.code !== \"gitUnavailable\"",
+			"status": "generated",
+			"id": "e5f05997c4fa1261cb3e3cfc14a6ca912dcc4b20babd1fe1b57064e5de71a7cb",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/line-map.test.ts",
+					"path": [
+						"LineMap",
+						"fails, rather than leave the map unmapped, when git cannot be started"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/line-map.ts",
+			"line": 60,
+			"column": 57,
+			"endLine": 60,
+			"endColumn": 73,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "6e16adb421a7a100da9e40bffe7551630d0a0cfea3b4927106c27e0048c444fa"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 65,
+			"column": 34,
+			"endLine": 65,
+			"endColumn": 100,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "217a5eb59639a788628898a2d56d68059c9f435c14e4e90dfa5ac7570ff4367e"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 179,
+			"column": 44,
+			"endLine": 179,
+			"endColumn": 110,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "d13e6399454b90820057c34fed8eb5fc2bc2391d999a9222a5978d17cef9cad2"
+		},
+		{
+			"file": "packages/pipeline/src/dismiss.ts",
+			"line": 246,
+			"column": 6,
+			"endLine": 246,
+			"endColumn": 68,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "e0dd1e2ce9d7ae9a9161680fafaa7ebcad6bf356d61253f3996d2ebdca529e4b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismiss.test.ts",
+					"path": [
+						"recording a dismissal",
+						"with a kind",
+						"shares a version 2 record holding the entries of the files its finding cites and those mitigating it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismiss.ts",
+			"line": 246,
+			"column": 6,
+			"endLine": 246,
+			"endColumn": 68,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "e2535f02e43250b0f219e9879e410064fdaecb465ded01ba1323714dc081862d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismiss.test.ts",
+					"path": [
+						"recording a dismissal",
+						"refuses, saying why, when the revision reviewed is not listed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismiss.ts",
+			"line": 246,
+			"column": 6,
+			"endLine": 246,
+			"endColumn": 68,
+			"mutatorName": "LogicalOperator",
+			"replacement": "newest !== undefined || !findings.revisions.includes(revision)",
+			"status": "generated",
+			"id": "87dc1ac9fbff75a501516c628da222881537b6577781b4221307aca17514d8c9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismiss.test.ts",
+					"path": [
+						"recording a dismissal",
+						"with a kind",
+						"shares a version 2 record holding the entries of the files its finding cites and those mitigating it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismiss.ts",
+			"line": 246,
+			"column": 6,
+			"endLine": 246,
+			"endColumn": 26,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "a821e0b5e0d305ba206174d43387c0c753e358736f0bea1e8639280fef1c7d24",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismiss.test.ts",
+					"path": [
+						"recording a dismissal",
+						"dismisses the finding when no revision is listed, as no other review is known"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismiss.ts",
+			"line": 246,
+			"column": 6,
+			"endLine": 246,
+			"endColumn": 26,
+			"mutatorName": "EqualityOperator",
+			"replacement": "newest === undefined",
+			"status": "generated",
+			"id": "c4600de3f792d9676eac09899e55a5c8ff926c9a5d508129a56cf1853fbaf78d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismiss.test.ts",
+					"path": [
+						"recording a dismissal",
+						"dismisses the finding when no revision is listed, as no other review is known"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismiss.ts",
+			"line": 246,
+			"column": 30,
+			"endLine": 246,
+			"endColumn": 68,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "findings.revisions.includes(revision)",
+			"status": "generated",
+			"id": "fe335dce204dd82877114882fe5b9c66cdf2f0b9f68d401cb15bf982dc3594a7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismiss.test.ts",
+					"path": [
+						"recording a dismissal",
+						"with a kind",
+						"shares a version 2 record holding the entries of the files its finding cites and those mitigating it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismiss.ts",
+			"line": 246,
+			"column": 70,
+			"endLine": 252,
+			"endColumn": 3,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "80b74bcc401b570b0d968df2a468053a07ba12d7ae28a5ef4494418159b75bfd",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismiss.test.ts",
+					"path": [
+						"recording a dismissal",
+						"refuses, saying why, when the revision reviewed is not listed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismiss.ts",
+			"line": 247,
+			"column": 3,
+			"endLine": 251,
+			"endColumn": 5,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "cfdbbc3a54ee25d5e8b2ea0e85b50248b1727d8fe3ebc095d14f25c221c8ad85",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismiss.test.ts",
+					"path": [
+						"recording a dismissal",
+						"refuses, saying why, when the revision reviewed is not listed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismiss.ts",
+			"line": 248,
+			"column": 4,
+			"endLine": 248,
+			"endColumn": 15,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "eadb9e1978a2b91a3b3875c963d3790c90e690e604c80dd16af260577686e56b"
+		},
+		{
+			"file": "packages/pipeline/src/dismiss.ts",
+			"line": 249,
+			"column": 4,
+			"endLine": 249,
+			"endColumn": 214,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "a7fdfd5b02929d1db819fc28c4eddefaf9a9dd55975db9b9526ef3c145a4f74c"
+		},
+		{
+			"file": "packages/pipeline/src/dismiss.ts",
+			"line": 253,
+			"column": 6,
+			"endLine": 253,
+			"endColumn": 49,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "7d5e704a103cf2534d44359d553e2d54f91fd9966836eee956ad1747814c07fa",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismiss.test.ts",
+					"path": [
+						"recording a dismissal",
+						"with a kind",
+						"shares a version 2 record holding the entries of the files its finding cites and those mitigating it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismiss.ts",
+			"line": 253,
+			"column": 6,
+			"endLine": 253,
+			"endColumn": 49,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "716da2a46560053e08b3fc47ab12d05ec9627ef192c20ccc9de0f548969db3d2",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismiss.test.ts",
+					"path": [
+						"recording a dismissal",
+						"refuses a dismissal at a revision older than the newest reviewed, and takes one at the newest"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismiss.ts",
+			"line": 253,
+			"column": 6,
+			"endLine": 253,
+			"endColumn": 49,
+			"mutatorName": "LogicalOperator",
+			"replacement": "newest !== undefined || newest !== revision",
+			"status": "generated",
+			"id": "2712e05ac175ac6a4f0b7ce602b32ee8be8c109cb8e0491adcb97ef4d82b3a98",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismiss.test.ts",
+					"path": [
+						"recording a dismissal",
+						"with a kind",
+						"shares a version 2 record holding the entries of the files its finding cites and those mitigating it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismiss.ts",
+			"line": 253,
+			"column": 6,
+			"endLine": 253,
+			"endColumn": 26,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "a6c9049d7c8bf0100d0efc5874d2bbd289505a41fb077292845f306dc18e945c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismiss.test.ts",
+					"path": [
+						"recording a dismissal",
+						"dismisses the finding when no revision is listed, as no other review is known"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismiss.ts",
+			"line": 253,
+			"column": 6,
+			"endLine": 253,
+			"endColumn": 26,
+			"mutatorName": "EqualityOperator",
+			"replacement": "newest === undefined",
+			"status": "generated",
+			"id": "893022ed5e2f9c098de25fda00119806e8d3307f285b30295e75946c89a25db0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismiss.test.ts",
+					"path": [
+						"recording a dismissal",
+						"refuses a dismissal at a revision older than the newest reviewed, and takes one at the newest"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismiss.ts",
+			"line": 253,
+			"column": 30,
+			"endLine": 253,
+			"endColumn": 49,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "479c424b97464841e980253be7fe7421dd475081e1a2f0138c69ba3f8be874d8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismiss.test.ts",
+					"path": [
+						"recording a dismissal",
+						"with a kind",
+						"shares a version 2 record holding the entries of the files its finding cites and those mitigating it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismiss.ts",
+			"line": 253,
+			"column": 30,
+			"endLine": 253,
+			"endColumn": 49,
+			"mutatorName": "EqualityOperator",
+			"replacement": "newest === revision",
+			"status": "generated",
+			"id": "a79c03b258ccc2e434831c220bca2ae27fc444ed89144e19efe53d96b8db69cf",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismiss.test.ts",
+					"path": [
+						"recording a dismissal",
+						"with a kind",
+						"shares a version 2 record holding the entries of the files its finding cites and those mitigating it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismissed-code.ts",
+			"line": 23,
+			"column": 23,
+			"endLine": 23,
+			"endColumn": 73,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "470f60d0648a18968645453787d147f3e0473c59fdcdff8a26fb62b211f1ecd8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissed-code.test.ts",
+					"path": [
+						"DismissedCode",
+						"a path git cannot diff as text",
+						"never holds on a symlink, whether or not its target changes"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismissed-code.ts",
+			"line": 23,
+			"column": 60,
+			"endLine": 23,
+			"endColumn": 71,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "99d3e92e5d3cb74e4c933e2e6bf19b3f7d10ea016cd7bdb97109dfb7b6578952",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "The touched stand-in maps every span to undefined, so covers refuses the region and untouched() reads only map, whatever untouchedAt answers."
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismissed-code.ts",
+			"line": 23,
+			"column": 66,
+			"endLine": 23,
+			"endColumn": 71,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "true",
+			"status": "generated",
+			"id": "1fc51b527c06379ed578dc2a5db8179872126d87afe25de02c6e78cde32aeeb9",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "The touched stand-in maps every span to undefined, so covers refuses the region and untouched() reads only map, whatever untouchedAt answers."
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismissed-code.ts",
+			"line": 69,
+			"column": 33,
+			"endLine": 69,
+			"endColumn": 57,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "80a2c0d01faec84e830e52f1c098bc712338488fac239df40852bbe4e4ab885f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissed-code.test.ts",
+					"path": [
+						"DismissedCode",
+						"holds, and covers a sighting inside its moved regions, past an edit above them"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismissed-code.ts",
+			"line": 69,
+			"column": 85,
+			"endLine": 72,
+			"endColumn": 3,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "8c645ebfeeea68bda982d6bcb328940ccaa497722bd260ecef8cb1e18f819987",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissed-code.test.ts",
+					"path": [
+						"DismissedCode",
+						"fails, rather than read the code as changed, when git cannot be started"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismissed-code.ts",
+			"line": 70,
+			"column": 7,
+			"endLine": 70,
+			"endColumn": 73,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "23b292e45c925871ba895b0fe2bc59986acd37f44d7654054c3ab4a7e2f93977",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissed-code.test.ts",
+					"path": [
+						"DismissedCode",
+						"holds nowhere when its revision cannot be read, or names commits git does not hold"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismissed-code.ts",
+			"line": 70,
+			"column": 7,
+			"endLine": 70,
+			"endColumn": 73,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "3ed61e2203f5986783bde59bba3dc7089368b9fe885344170d4658c76e79b791",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissed-code.test.ts",
+					"path": [
+						"DismissedCode",
+						"fails, rather than read the code as changed, when git cannot be started"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismissed-code.ts",
+			"line": 70,
+			"column": 7,
+			"endLine": 70,
+			"endColumn": 73,
+			"mutatorName": "LogicalOperator",
+			"replacement": "error instanceof ChangesetError || error.code === \"gitUnavailable\"",
+			"status": "generated",
+			"id": "5d3f5b7ea97ad0ab85d6e12f0783608f4e2adb842cca1d7eb05031cbd7212a4c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissed-code.test.ts",
+					"path": [
+						"DismissedCode",
+						"holds nowhere when its revision cannot be read, or names commits git does not hold"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismissed-code.ts",
+			"line": 70,
+			"column": 42,
+			"endLine": 70,
+			"endColumn": 73,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "cc6df1ae976e7e08bfdf09f748ad60da66ea950df198e93c77044df1176361f4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissed-code.test.ts",
+					"path": [
+						"DismissedCode",
+						"holds nowhere when its revision cannot be read, or names commits git does not hold"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismissed-code.ts",
+			"line": 70,
+			"column": 42,
+			"endLine": 70,
+			"endColumn": 73,
+			"mutatorName": "EqualityOperator",
+			"replacement": "error.code !== \"gitUnavailable\"",
+			"status": "generated",
+			"id": "319ba6921584dcdd3550e784dbd1ff04764ec3ca1fceb7c31c8460d7b28643b7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissed-code.test.ts",
+					"path": [
+						"DismissedCode",
+						"holds nowhere when its revision cannot be read, or names commits git does not hold"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismissed-code.ts",
+			"line": 70,
+			"column": 57,
+			"endLine": 70,
+			"endColumn": 73,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "c83a6e0bf0c52da4dc1a0bf597347bfc3651233c83d443d18ee7a9a5a92f3954"
+		},
+		{
+			"file": "packages/pipeline/src/dismissed-code.ts",
+			"line": 73,
+			"column": 6,
+			"endLine": 73,
+			"endColumn": 24,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "3198eed431575687e0eb36325dc9486acace629e9c419a5030419ccaf1edddab",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissed-code.test.ts",
+					"path": [
+						"DismissedCode",
+						"holds, and covers a sighting inside its moved regions, past an edit above them"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismissed-code.ts",
+			"line": 73,
+			"column": 6,
+			"endLine": 73,
+			"endColumn": 24,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "3fc2e85f7ae644834539f5ed15c6e9624faf4cdc16730f1a3926c6106a1a0799",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissed-code.test.ts",
+					"path": [
+						"DismissedCode",
+						"holds nowhere when its revision cannot be read, or names commits git does not hold"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismissed-code.ts",
+			"line": 73,
+			"column": 6,
+			"endLine": 73,
+			"endColumn": 24,
+			"mutatorName": "EqualityOperator",
+			"replacement": "read !== undefined",
+			"status": "generated",
+			"id": "e14e759b766d82066431953af44805fe62aba4524f8c5c5487150383af7e7c25",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissed-code.test.ts",
+					"path": [
+						"DismissedCode",
+						"holds, and covers a sighting inside its moved regions, past an edit above them"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismissed-code.ts",
+			"line": 75,
+			"column": 18,
+			"endLine": 75,
+			"endColumn": 107,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "ec205d937fb7aaaa1d663333ef8f7ca94b6946caf201ca245d8fa11c85d968d1",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissed-code.test.ts",
+					"path": [
+						"DismissedCode",
+						"holds, and covers a sighting inside its moved regions, past an edit above them"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismissed-code.ts",
+			"line": 75,
+			"column": 42,
+			"endLine": 75,
+			"endColumn": 107,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "f27455eca9f3846f7118e7f028d9a4afcb92fcb03d43ec3050232be243f9ee73",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissed-code.test.ts",
+					"path": [
+						"DismissedCode",
+						"a path git cannot diff as text",
+						"never holds on a symlink, whether or not its target changes"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismissed-code.ts",
+			"line": 75,
+			"column": 42,
+			"endLine": 75,
+			"endColumn": 107,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "4c027a0403b83fbfa25d73cdf31b7d8203cd82ae3d7b56f86c0aa03d6380d4b5",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissed-code.test.ts",
+					"path": [
+						"DismissedCode",
+						"holds, and covers a sighting inside its moved regions, past an edit above them"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismissed-code.ts",
+			"line": 75,
+			"column": 42,
+			"endLine": 75,
+			"endColumn": 107,
+			"mutatorName": "LogicalOperator",
+			"replacement": "(each === null || each.mode === \"100644\") && each.mode === \"100755\"",
+			"status": "generated",
+			"id": "98f93f64761728b2c2997643a067ea680dd9f6b006bfc1743dfc2be61babf244",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissed-code.test.ts",
+					"path": [
+						"DismissedCode",
+						"holds, and covers a sighting inside its moved regions, past an edit above them"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismissed-code.ts",
+			"line": 75,
+			"column": 42,
+			"endLine": 75,
+			"endColumn": 81,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "fb2df602669e031b0895d1729321bcc778925e9a75e6f6c052135c68a92e41c4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissed-code.test.ts",
+					"path": [
+						"DismissedCode",
+						"holds, and covers a sighting inside its moved regions, past an edit above them"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismissed-code.ts",
+			"line": 75,
+			"column": 42,
+			"endLine": 75,
+			"endColumn": 81,
+			"mutatorName": "LogicalOperator",
+			"replacement": "each === null && each.mode === \"100644\"",
+			"status": "generated",
+			"id": "7698d0190027b63f2a182ff40598262baaf460ff22b2eea84030bdeb792daa1d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissed-code.test.ts",
+					"path": [
+						"DismissedCode",
+						"holds, and covers a sighting inside its moved regions, past an edit above them"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismissed-code.ts",
+			"line": 75,
+			"column": 42,
+			"endLine": 75,
+			"endColumn": 55,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "033d2d31230a344e0df4eddb6cb8df7db5bfe4bffeaa7c66e0444385de37a3ff",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissed-code.test.ts",
+					"path": [
+						"DismissedCode",
+						"ends when the file a region names is renamed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismissed-code.ts",
+			"line": 75,
+			"column": 42,
+			"endLine": 75,
+			"endColumn": 55,
+			"mutatorName": "EqualityOperator",
+			"replacement": "each !== null",
+			"status": "generated",
+			"id": "94fc811548d4b1075b5b439514e2d4eb89f3f907dced16cf338f44e350bba2ec",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissed-code.test.ts",
+					"path": [
+						"DismissedCode",
+						"ends when the file a region names is renamed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismissed-code.ts",
+			"line": 75,
+			"column": 59,
+			"endLine": 75,
+			"endColumn": 81,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "6f7a1de16162d73ffd00568e778c7e60738cbe806051b3423edd9543600f2633",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissed-code.test.ts",
+					"path": [
+						"DismissedCode",
+						"holds, and covers a sighting inside its moved regions, past an edit above them"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismissed-code.ts",
+			"line": 75,
+			"column": 59,
+			"endLine": 75,
+			"endColumn": 81,
+			"mutatorName": "EqualityOperator",
+			"replacement": "each.mode !== \"100644\"",
+			"status": "generated",
+			"id": "c01ca95d834c627e8476008d059dacb0a925588a0cd01f3edd4e27341fdf5dca",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissed-code.test.ts",
+					"path": [
+						"DismissedCode",
+						"holds, and covers a sighting inside its moved regions, past an edit above them"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismissed-code.ts",
+			"line": 75,
+			"column": 73,
+			"endLine": 75,
+			"endColumn": 81,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "14ea1c175825880e39529f5f8d39c361199ebaed1098a8a748970d3ac5b53f68"
+		},
+		{
+			"file": "packages/pipeline/src/dismissed-code.ts",
+			"line": 75,
+			"column": 85,
+			"endLine": 75,
+			"endColumn": 107,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "a2d29d1d3f37e76d24ce551d37ee53eaf1cbdb11d490eb6256156c117af3c42e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissed-code.test.ts",
+					"path": [
+						"DismissedFindings, by the entries and modes it compares",
+						"ends a dismissal whose cited file becomes a symlink to the text it held, though its blob stays the same"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismissed-code.ts",
+			"line": 75,
+			"column": 85,
+			"endLine": 75,
+			"endColumn": 107,
+			"mutatorName": "EqualityOperator",
+			"replacement": "each.mode !== \"100755\"",
+			"status": "generated",
+			"id": "e9356013013360d7c7887036c6a8200647c3c12497e482dbb766d6ec9318bca5",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissed-code.test.ts",
+					"path": [
+						"DismissedCode",
+						"a path git cannot diff as text",
+						"never holds on a symlink, whether or not its target changes"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismissed-code.ts",
+			"line": 75,
+			"column": 99,
+			"endLine": 75,
+			"endColumn": 107,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "0c1e3dc759c213459b2308cc07f84b921c7d0c2340da41dc567110ec8c536c78"
+		},
+		{
+			"file": "packages/pipeline/src/dismissed-code.ts",
+			"line": 76,
+			"column": 6,
+			"endLine": 76,
+			"endColumn": 40,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "e99523ca5df9694137be12796eaa154b8a4f85e95deab6d2bccfad1911028182",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissed-code.test.ts",
+					"path": [
+						"DismissedCode",
+						"holds, and covers a sighting inside its moved regions, past an edit above them"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismissed-code.ts",
+			"line": 76,
+			"column": 6,
+			"endLine": 76,
+			"endColumn": 40,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "1fd7dcb74d19babc2d4b07d9c18789ec5e2767abc7066d6fe67c2614bf5851de",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissed-code.test.ts",
+					"path": [
+						"DismissedCode",
+						"a path git cannot diff as text",
+						"never holds on a symlink, whether or not its target changes"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismissed-code.ts",
+			"line": 76,
+			"column": 6,
+			"endLine": 76,
+			"endColumn": 40,
+			"mutatorName": "LogicalOperator",
+			"replacement": "!regular(older) && !regular(newer)",
+			"status": "generated",
+			"id": "86abe86337460d02ee1fbfac5a4ea46617d04e9e71ad701f9c600f404fcd5f58",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "With one side not a regular file the two entries differ, and LineMap.between leaves any path that is not a regular file at both commits unmapped, so the pair reads touched either way."
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismissed-code.ts",
+			"line": 76,
+			"column": 6,
+			"endLine": 76,
+			"endColumn": 21,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "regular(older)",
+			"status": "generated",
+			"id": "5dc6242075b5615150219fef94b78df4b86d87ca57179d4097a702cfddd663a1",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissed-code.test.ts",
+					"path": [
+						"DismissedCode",
+						"holds, and covers a sighting inside its moved regions, past an edit above them"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismissed-code.ts",
+			"line": 76,
+			"column": 25,
+			"endLine": 76,
+			"endColumn": 40,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "regular(newer)",
+			"status": "generated",
+			"id": "d7744960747f2a4f22b5dbaa9854b38832daabe80b307b01a88c6a140f8fbe25",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissed-code.test.ts",
+					"path": [
+						"DismissedCode",
+						"holds, and covers a sighting inside its moved regions, past an edit above them"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismissed-code.ts",
+			"line": 77,
+			"column": 6,
+			"endLine": 77,
+			"endColumn": 51,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "3d2156dbe42de9a47671fe23089a41dfcd058e0c5b5fe3232563a44a8255df6f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissed-code.test.ts",
+					"path": [
+						"DismissedCode",
+						"holds, and covers a sighting inside its moved regions, past an edit above them"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismissed-code.ts",
+			"line": 77,
+			"column": 6,
+			"endLine": 77,
+			"endColumn": 51,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "2f125f260259e9cb009f9f7062272ccd480777cc17ed29460f87317e533d24db",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissed-code.test.ts",
+					"path": [
+						"DismissedCode",
+						"a path git cannot diff as text",
+						"holds while a path absent at the dismissed head stays absent, and ends once it appears"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismissed-code.ts",
+			"line": 77,
+			"column": 6,
+			"endLine": 77,
+			"endColumn": 51,
+			"mutatorName": "EqualityOperator",
+			"replacement": "canonicalJson(older) !== canonicalJson(newer)",
+			"status": "generated",
+			"id": "9661459727c1eb5af472143cef9f18aa9de4407bd326624074ea3a39e1fd8ddf",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissed-code.test.ts",
+					"path": [
+						"DismissedCode",
+						"holds, and covers a sighting inside its moved regions, past an edit above them"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismissed-code.ts",
+			"line": 78,
+			"column": 41,
+			"endLine": 78,
+			"endColumn": 95,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "472f03d70da136ba6c65aeaa25a54970f7e30ce280cb0448a9ac8bc4d0e2054c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissed-code.test.ts",
+					"path": [
+						"DismissedCode",
+						"holds, and covers a sighting inside its moved regions, past an edit above them"
+					]
+				}
+			},
+			"survivorClasses": []
+		}
+	],
+	"total": 63,
+	"omitted": 0,
+	"unmutated": []
+}

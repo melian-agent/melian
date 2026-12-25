@@ -1,0 +1,354 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "92785b6004ebe8d51752f88b87ced9e71e27aabf",
+		"head": "02a3674093c1cb90a6d7728434656bafc8079d5d"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/lens-tools.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "b7da372566ca8eb5d3cb7616621fa003ca7e6a4c5dc3cdf8c3a0a12cca53b7c3",
+	"mutants": [
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 191,
+			"column": 40,
+			"endLine": 191,
+			"endColumn": 106,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "4b4b2ea4c088b56ba6fda096efc21a9e58f0bf26ba79d7c828ddebea65035268"
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1639,
+			"column": 13,
+			"endLine": 1639,
+			"endColumn": 58,
+			"mutatorName": "OptionalChaining",
+			"replacement": "sightingIn(state, at, id, source).properties",
+			"status": "generated",
+			"id": "c55de98e17cca4a2ba9a4425f73e497a5e7924cd6a6bf50f2295b5cab2264215",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review.test.ts",
+					"path": [
+						"reviewChangeset",
+						"says a report replaced the lens's earlier finding only when its explanation's what differs"
+					]
+				}
+			},
+			"survivorClasses": [
+				"optional-chain"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1715,
+			"column": 3,
+			"endLine": 1723,
+			"endColumn": 4,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "8eb29f71346b12d8c2db540f5e510be08055867dc2118eca78d87d4e798fbae1",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review.test.ts",
+					"path": [
+						"reviewChangeset",
+						"holds a lens to its severities and rules, and stores a repeated finding once"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1716,
+			"column": 4,
+			"endLine": 1716,
+			"endColumn": 145,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "6e43cd8d5de7a4408b22b4390a2c74d4d5d3b01e395431c2e478b3f69a47503e"
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1716,
+			"column": 112,
+			"endLine": 1716,
+			"endColumn": 122,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "ba383823f5cbda886648a38659524ec14e0cc0c732616231a0acbf097b134b58"
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1718,
+			"column": 8,
+			"endLine": 1718,
+			"endColumn": 82,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "971794b9ccee1a3436fc87741f13f395a1a4c43138a9008e8431b166683b17af",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review.test.ts",
+					"path": [
+						"reviewChangeset",
+						"says a report replaced the lens's earlier finding only when its explanation's what differs"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1718,
+			"column": 8,
+			"endLine": 1718,
+			"endColumn": 82,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "259f49d4cdccd6c74d892e54dac93e86ff009f75eb751ac4f429f396fcdb9db6",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review.test.ts",
+					"path": [
+						"reviewChangeset",
+						"says a report replaced the lens's earlier finding only when its explanation's what differs"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1718,
+			"column": 8,
+			"endLine": 1718,
+			"endColumn": 82,
+			"mutatorName": "LogicalOperator",
+			"replacement": "replaced === undefined && replaced === finding.properties.explanation.what",
+			"status": "generated",
+			"id": "06ccd851567ac90e860004d4eff72f80a76662c5ecf9a6eda73ab2fccd50567e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review.test.ts",
+					"path": [
+						"reviewChangeset",
+						"says a report replaced the lens's earlier finding only when its explanation's what differs"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition",
+				"nullish-logical"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1718,
+			"column": 8,
+			"endLine": 1718,
+			"endColumn": 30,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "0eaf14db91c60ed5b09d311a7190c8a9606703e2ee8f960086c99a2dfa99a845",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review.test.ts",
+					"path": [
+						"reviewChangeset",
+						"says a report replaced the lens's earlier finding only when its explanation's what differs"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1718,
+			"column": 8,
+			"endLine": 1718,
+			"endColumn": 30,
+			"mutatorName": "EqualityOperator",
+			"replacement": "replaced !== undefined",
+			"status": "generated",
+			"id": "e24ee70c6b80cabca0c23a6ea7febad52b9f7645e0dd04e6b8efd113d7053b12",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review.test.ts",
+					"path": [
+						"reviewChangeset",
+						"says a report replaced the lens's earlier finding only when its explanation's what differs"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1718,
+			"column": 34,
+			"endLine": 1718,
+			"endColumn": 82,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "ecedf01b1cc4f503b2b6ad8206aa4f2de130badf75fee753906865c0ff17f83b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review.test.ts",
+					"path": [
+						"reviewChangeset",
+						"says a report replaced the lens's earlier finding only when its explanation's what differs"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1718,
+			"column": 34,
+			"endLine": 1718,
+			"endColumn": 82,
+			"mutatorName": "EqualityOperator",
+			"replacement": "replaced !== finding.properties.explanation.what",
+			"status": "generated",
+			"id": "b44b52265dd97ef90df04cbe777d974eb9d7c87b81d17c7463485b3eb1250eb2",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review.test.ts",
+					"path": [
+						"reviewChangeset",
+						"says a report replaced the lens's earlier finding only when its explanation's what differs"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1719,
+			"column": 7,
+			"endLine": 1719,
+			"endColumn": 9,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "ea6d88433b978a7835b72b94947bafdd0feab6af0cdcf1437781161b28c7075a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review.test.ts",
+					"path": [
+						"reviewChangeset",
+						"holds a lens to its severities and rules, and stores a repeated finding once"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1720,
+			"column": 7,
+			"endLine": 1722,
+			"endColumn": 7,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "b440901abacc752b42bd5f9a342ad79488a116ca820be532627146018c9da154",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review.test.ts",
+					"path": [
+						"reviewChangeset",
+						"says a report replaced the lens's earlier finding only when its explanation's what differs"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1721,
+			"column": 7,
+			"endLine": 1721,
+			"endColumn": 146,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "5fc7dcb6b6ee94874078f36c54ee15c8758a0ec64d33ec8e7827fe57120161a3"
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1723,
+			"column": 10,
+			"endLine": 1723,
+			"endColumn": 14,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "a6e7125d2ebcb514d01e859f6358eb2786f98db80cecfc0654a00b049da6f577"
+		}
+	],
+	"total": 16,
+	"omitted": 0,
+	"unmutated": []
+}

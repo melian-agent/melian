@@ -1,0 +1,2500 @@
+[
+	{
+		"file": "packages/pipeline/src/adjudication.ts",
+		"line": 162,
+		"column": 16,
+		"endLine": 162,
+		"endColumn": 61,
+		"mutatorName": "ConditionalExpression",
+		"replacement": "false",
+		"test": {
+			"file": "packages/pipeline/test/verdicts-v17-reopen.test.ts",
+			"path": [
+				"moves a version-15 document's walkthroughs aside, still publishes its walkthrough, and a version-15 reader refuses it once this build writes it"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/adjudication.ts",
+		"line": 162,
+		"column": 16,
+		"endLine": 162,
+		"endColumn": 25,
+		"mutatorName": "EqualityOperator",
+		"replacement": "from >= 17",
+		"test": {
+			"file": "packages/pipeline/test/verdicts-v17-reopen.test.ts",
+			"path": [
+				"moves a version-15 document's walkthroughs aside, still publishes its walkthrough, and a version-15 reader refuses it once this build writes it"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/adjudication.ts",
+		"line": 162,
+		"column": 29,
+		"endLine": 162,
+		"endColumn": 61,
+		"mutatorName": "EqualityOperator",
+		"replacement": "routedWalkthroughs === undefined",
+		"test": {
+			"file": "packages/pipeline/test/verdicts-v17-reopen.test.ts",
+			"path": [
+				"moves a version-15 document's walkthroughs aside, still publishes its walkthrough, and a version-15 reader refuses it once this build writes it"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/adjudication.ts",
+		"line": 166,
+		"column": 6,
+		"endLine": 166,
+		"endColumn": 46,
+		"mutatorName": "ObjectLiteral",
+		"replacement": "{}",
+		"test": {
+			"file": "packages/pipeline/test/verdicts-v17-reopen.test.ts",
+			"path": [
+				"moves a version-15 document's walkthroughs aside, still publishes its walkthrough, and a version-15 reader refuses it once this build writes it"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/adjudication.ts",
+		"line": 424,
+		"column": 6,
+		"endLine": 424,
+		"endColumn": 39,
+		"mutatorName": "ConditionalExpression",
+		"replacement": "true",
+		"test": {
+			"file": "packages/pipeline/test/review-records-export.test.ts",
+			"path": [
+				"a review that names a record store and writes a walkthrough",
+				"exports the walkthrough publication would post, and the round names it"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/adjudication.ts",
+		"line": 424,
+		"column": 6,
+		"endLine": 424,
+		"endColumn": 39,
+		"mutatorName": "EqualityOperator",
+		"replacement": "options.walkthrough !== undefined",
+		"test": {
+			"file": "packages/pipeline/test/review-records-export.test.ts",
+			"path": [
+				"a review that names a record store and writes a walkthrough",
+				"exports the walkthrough publication would post, and the round names it"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/adjudication.ts",
+		"line": 424,
+		"column": 47,
+		"endLine": 424,
+		"endColumn": 83,
+		"mutatorName": "ObjectLiteral",
+		"replacement": "{}",
+		"test": {
+			"file": "packages/pipeline/test/review-records-export.test.ts",
+			"path": [
+				"a review that names a record store and writes a walkthrough",
+				"exports the walkthrough publication would post, and the round names it"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/review.ts",
+		"line": 4074,
+		"column": 2,
+		"endLine": 4074,
+		"endColumn": 67,
+		"mutatorName": "ConditionalExpression",
+		"replacement": "true",
+		"test": {
+			"file": "packages/pipeline/test/review-records-export.test.ts",
+			"path": [
+				"a review that names a record store and writes a walkthrough",
+				"exports the walkthrough publication would post, and the round names it"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/review.ts",
+		"line": 4074,
+		"column": 2,
+		"endLine": 4074,
+		"endColumn": 67,
+		"mutatorName": "ConditionalExpression",
+		"replacement": "false",
+		"test": {
+			"file": "packages/pipeline/test/review-records-export.test.ts",
+			"path": [
+				"a review that names a record store",
+				"exports each check, lens run and verification, the account, and a round that names them all"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/review.ts",
+		"line": 4074,
+		"column": 2,
+		"endLine": 4074,
+		"endColumn": 27,
+		"mutatorName": "EqualityOperator",
+		"replacement": "walkthrough !== undefined",
+		"test": {
+			"file": "packages/pipeline/test/review-records-export.test.ts",
+			"path": [
+				"a review that names a record store and writes a walkthrough",
+				"exports the walkthrough publication would post, and the round names it"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/review.ts",
+		"line": 4074,
+		"column": 31,
+		"endLine": 4074,
+		"endColumn": 67,
+		"mutatorName": "EqualityOperator",
+		"replacement": "request.walkthroughKey !== undefined",
+		"test": {
+			"file": "packages/pipeline/test/review-records-export.test.ts",
+			"path": [
+				"a review that names a record store and writes a walkthrough",
+				"exports the walkthrough publication would post, and the round names it"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/review.ts",
+		"line": 4076,
+		"column": 24,
+		"endLine": 4076,
+		"endColumn": 90,
+		"mutatorName": "ArrayDeclaration",
+		"replacement": "[]",
+		"test": {
+			"file": "packages/pipeline/test/review-records-export.test.ts",
+			"path": [
+				"a review that names a record store and writes a walkthrough",
+				"exports the walkthrough publication would post, and the round names it"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/review.ts",
+		"line": 4203,
+		"column": 3,
+		"endLine": 4203,
+		"endColumn": 19,
+		"mutatorName": "ConditionalExpression",
+		"replacement": "true",
+		"test": {
+			"file": "packages/pipeline/test/review-records-export.test.ts",
+			"path": [
+				"a review that names a record store and writes a walkthrough",
+				"writes the round with no walkthrough once the wait has passed, though the walkthrough was stored"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/review.ts",
+		"line": 4203,
+		"column": 3,
+		"endLine": 4203,
+		"endColumn": 19,
+		"mutatorName": "ConditionalExpression",
+		"replacement": "false",
+		"test": {
+			"file": "packages/pipeline/test/review-records-export.test.ts",
+			"path": [
+				"a review that names a record store and writes a walkthrough",
+				"exports the walkthrough publication would post, and the round names it"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/review.ts",
+		"line": 4203,
+		"column": 3,
+		"endLine": 4203,
+		"endColumn": 19,
+		"mutatorName": "EqualityOperator",
+		"replacement": "written !== true",
+		"test": {
+			"file": "packages/pipeline/test/review-records-export.test.ts",
+			"path": [
+				"a review that names a record store and writes a walkthrough",
+				"exports the walkthrough publication would post, and the round names it"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/review.ts",
+		"line": 4203,
+		"column": 15,
+		"endLine": 4203,
+		"endColumn": 19,
+		"mutatorName": "BooleanLiteral",
+		"replacement": "false",
+		"test": {
+			"file": "packages/pipeline/test/review-records-export.test.ts",
+			"path": [
+				"a review that names a record store and writes a walkthrough",
+				"exports the walkthrough publication would post, and the round names it"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 137,
+		"column": 13,
+		"endLine": 137,
+		"endColumn": 55,
+		"mutatorName": "OptionalChaining",
+		"replacement": "state?.provenance?.[revision].walkthrough",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"the walkthrough publication posts",
+				"is the stored one when only another revision has a provenance"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 137,
+		"column": 13,
+		"endLine": 137,
+		"endColumn": 42,
+		"mutatorName": "OptionalChaining",
+		"replacement": "state?.provenance[revision]",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"the walkthrough publication posts",
+				"is none when nothing is stored"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 137,
+		"column": 13,
+		"endLine": 137,
+		"endColumn": 30,
+		"mutatorName": "OptionalChaining",
+		"replacement": "state.provenance",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"the walkthrough publication posts",
+				"is none when nothing is stored"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 138,
+		"column": 5,
+		"endLine": 138,
+		"endColumn": 22,
+		"mutatorName": "ConditionalExpression",
+		"replacement": "true",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"the walkthrough publication posts",
+				"is the stored one when the round's plan routes its light tier to the model that wrote it"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 138,
+		"column": 5,
+		"endLine": 138,
+		"endColumn": 22,
+		"mutatorName": "ConditionalExpression",
+		"replacement": "false",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"walkthrough summaries",
+				"on a light route whose first model refuses",
+				"keeps the walkthrough each request wrote, so a rerun that fails over never replaces another plan's on the same model"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 138,
+		"column": 5,
+		"endLine": 138,
+		"endColumn": 22,
+		"mutatorName": "EqualityOperator",
+		"replacement": "key === undefined",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"walkthrough summaries",
+				"on a light route whose first model refuses",
+				"keeps the walkthrough each request wrote, so a rerun that fails over never replaces another plan's on the same model"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 138,
+		"column": 31,
+		"endLine": 138,
+		"endColumn": 98,
+		"mutatorName": "LogicalOperator",
+		"replacement": "state?.routedWalkthroughs?.[revision]?.[key]?.walkthrough && legacy",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"walkthrough summaries",
+				"on a light route whose first model refuses",
+				"keeps the walkthrough each request wrote, so a rerun that fails over never replaces another plan's on the same model"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 138,
+		"column": 31,
+		"endLine": 138,
+		"endColumn": 88,
+		"mutatorName": "OptionalChaining",
+		"replacement": "state?.routedWalkthroughs?.[revision]?.[key].walkthrough",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"the walkthrough publication posts",
+				"is the one stored without a route when the request the verdict names wrote none, and never a moved one"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 139,
+		"column": 16,
+		"endLine": 139,
+		"endColumn": 57,
+		"mutatorName": "LogicalOperator",
+		"replacement": "state?.slotWalkthroughs?.[revision] && {}",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"the walkthrough publication posts",
+				"is none for a verdict that names no request, though a request wrote one on its plan's model"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 139,
+		"column": 16,
+		"endLine": 139,
+		"endColumn": 51,
+		"mutatorName": "OptionalChaining",
+		"replacement": "state?.slotWalkthroughs[revision]",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"the walkthrough publication posts",
+				"is none for a verdict that names no request, though a request wrote one on its plan's model"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 139,
+		"column": 16,
+		"endLine": 139,
+		"endColumn": 39,
+		"mutatorName": "OptionalChaining",
+		"replacement": "state.slotWalkthroughs",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"the walkthrough publication posts",
+				"is none when nothing is stored"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 166,
+		"column": 8,
+		"endLine": 166,
+		"endColumn": 116,
+		"mutatorName": "ConditionalExpression",
+		"replacement": "true",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"the walkthrough publication posts",
+				"posts no state as its note"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 166,
+		"column": 8,
+		"endLine": 166,
+		"endColumn": 116,
+		"mutatorName": "ConditionalExpression",
+		"replacement": "false",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"the walkthrough publication posts",
+				"is the one stored without a route when the request the verdict names wrote none, and never a moved one"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 166,
+		"column": 8,
+		"endLine": 166,
+		"endColumn": 116,
+		"mutatorName": "EqualityOperator",
+		"replacement": "Object.keys({\n  ...state?.routedWalkthroughs?.[revision],\n  ...state?.slotWalkthroughs?.[revision]\n}).length >= 0",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"the walkthrough publication posts",
+				"posts no state as its note"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 166,
+		"column": 8,
+		"endLine": 166,
+		"endColumn": 116,
+		"mutatorName": "EqualityOperator",
+		"replacement": "Object.keys({\n  ...state?.routedWalkthroughs?.[revision],\n  ...state?.slotWalkthroughs?.[revision]\n}).length <= 0",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"the walkthrough publication posts",
+				"is the one stored without a route when the request the verdict names wrote none, and never a moved one"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 166,
+		"column": 20,
+		"endLine": 166,
+		"endColumn": 104,
+		"mutatorName": "ObjectLiteral",
+		"replacement": "{}",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"the walkthrough publication posts",
+				"is the one stored without a route when the request the verdict names wrote none, and never a moved one"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 166,
+		"column": 25,
+		"endLine": 166,
+		"endColumn": 62,
+		"mutatorName": "OptionalChaining",
+		"replacement": "state?.routedWalkthroughs[revision]",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"the walkthrough publication posts",
+				"posts no walkthrough and no note as its note"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 166,
+		"column": 25,
+		"endLine": 166,
+		"endColumn": 50,
+		"mutatorName": "OptionalChaining",
+		"replacement": "state.routedWalkthroughs",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"the walkthrough publication posts",
+				"posts no state as its note"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 166,
+		"column": 67,
+		"endLine": 166,
+		"endColumn": 102,
+		"mutatorName": "OptionalChaining",
+		"replacement": "state?.slotWalkthroughs[revision]",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"the walkthrough publication posts",
+				"posts no walkthrough and no note as its note"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 166,
+		"column": 67,
+		"endLine": 166,
+		"endColumn": 90,
+		"mutatorName": "OptionalChaining",
+		"replacement": "state.slotWalkthroughs",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"the walkthrough publication posts",
+				"posts no state as its note"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 179,
+		"column": 5,
+		"endLine": 179,
+		"endColumn": 22,
+		"mutatorName": "ConditionalExpression",
+		"replacement": "true",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"walkthrough summaries",
+				"on a light route whose first model refuses",
+				"exports nothing for a rerun every model refuses, and keeps the walkthrough an earlier request wrote"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 179,
+		"column": 5,
+		"endLine": 179,
+		"endColumn": 22,
+		"mutatorName": "EqualityOperator",
+		"replacement": "key !== undefined",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"walkthrough summaries",
+				"on a light route whose first model refuses",
+				"exports nothing for a rerun every model refuses, and keeps the walkthrough an earlier request wrote"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 181,
+		"column": 17,
+		"endLine": 181,
+		"endColumn": 54,
+		"mutatorName": "OptionalChaining",
+		"replacement": "state?.routedWalkthroughs[revision]",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"the walkthrough a round exports",
+				"is none when the summariser recorded no walkthrough"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 182,
+		"column": 5,
+		"endLine": 182,
+		"endColumn": 91,
+		"mutatorName": "ConditionalExpression",
+		"replacement": "true",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"walkthrough summaries",
+				"on a light route whose first model refuses",
+				"exports nothing for a rerun every model refuses, and keeps the walkthrough an earlier request wrote"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 182,
+		"column": 5,
+		"endLine": 182,
+		"endColumn": 91,
+		"mutatorName": "ConditionalExpression",
+		"replacement": "false",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"walkthrough summaries",
+				"on a light route whose first model refuses",
+				"exports nothing for a rerun every model refuses, and keeps the walkthrough an earlier request wrote"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 182,
+		"column": 5,
+		"endLine": 182,
+		"endColumn": 91,
+		"mutatorName": "LogicalOperator",
+		"replacement": "written === undefined && written.walkthrough !== publishedWalkthrough(state, revision)",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"walkthrough summaries",
+				"on a light route whose first model refuses",
+				"exports nothing for a rerun every model refuses, and keeps the walkthrough an earlier request wrote"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 182,
+		"column": 5,
+		"endLine": 182,
+		"endColumn": 26,
+		"mutatorName": "ConditionalExpression",
+		"replacement": "false",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"walkthrough summaries",
+				"on a light route whose first model refuses",
+				"exports nothing for a rerun every model refuses, and keeps the walkthrough an earlier request wrote"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 182,
+		"column": 5,
+		"endLine": 182,
+		"endColumn": 26,
+		"mutatorName": "EqualityOperator",
+		"replacement": "written !== undefined",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"walkthrough summaries",
+				"on a light route whose first model refuses",
+				"exports nothing for a rerun every model refuses, and keeps the walkthrough an earlier request wrote"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 182,
+		"column": 30,
+		"endLine": 182,
+		"endColumn": 91,
+		"mutatorName": "ConditionalExpression",
+		"replacement": "false",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"the walkthrough a round exports",
+				"is none when the verdict names another request, whose walkthrough publication posts"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 182,
+		"column": 30,
+		"endLine": 182,
+		"endColumn": 91,
+		"mutatorName": "EqualityOperator",
+		"replacement": "written.walkthrough === publishedWalkthrough(state, revision)",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"walkthrough summaries",
+				"on a light route whose first model refuses",
+				"exports nothing for a rerun every model refuses, and keeps the walkthrough an earlier request wrote"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 183,
+		"column": 8,
+		"endLine": 183,
+		"endColumn": 68,
+		"mutatorName": "ObjectLiteral",
+		"replacement": "{}",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"walkthrough summaries",
+				"on a light route whose first model refuses",
+				"exports nothing for a rerun every model refuses, and keeps the walkthrough an earlier request wrote"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 215,
+		"column": 7,
+		"endLine": 215,
+		"endColumn": 76,
+		"mutatorName": "ConditionalExpression",
+		"replacement": "true",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"walkthrough summaries",
+				"writes nothing from a walkthrough task the index no longer names"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 215,
+		"column": 7,
+		"endLine": 215,
+		"endColumn": 76,
+		"mutatorName": "ConditionalExpression",
+		"replacement": "false",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"the walkthrough a round exports",
+				"is none, asking no model, from a task with no key, as an older Melian created"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 215,
+		"column": 7,
+		"endLine": 215,
+		"endColumn": 76,
+		"mutatorName": "LogicalOperator",
+		"replacement": "!builtHere(\"walkthrough\", task.input) && task.input.key === undefined",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"the walkthrough a round exports",
+				"is none, asking no model, from a task with no key, as an older Melian created"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 215,
+		"column": 7,
+		"endLine": 215,
+		"endColumn": 44,
+		"mutatorName": "BooleanLiteral",
+		"replacement": "builtHere(\"walkthrough\", task.input)",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"walkthrough summaries",
+				"writes nothing from a walkthrough task the index no longer names"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 215,
+		"column": 48,
+		"endLine": 215,
+		"endColumn": 76,
+		"mutatorName": "ConditionalExpression",
+		"replacement": "false",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"the walkthrough a round exports",
+				"is none, asking no model, from a task with no key, as an older Melian created"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 215,
+		"column": 48,
+		"endLine": 215,
+		"endColumn": 76,
+		"mutatorName": "EqualityOperator",
+		"replacement": "task.input.key !== undefined",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"walkthrough summaries",
+				"writes nothing from a walkthrough task the index no longer names"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 261,
+		"column": 39,
+		"endLine": 261,
+		"endColumn": 95,
+		"mutatorName": "LogicalOperator",
+		"replacement": "document.routedWalkthroughs?.[task.input.revision] && {}",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"walkthrough summaries",
+				"keeps a stored walkthrough and its route, writing only the note, when a rerun ends in a note because no light model is configured"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 261,
+		"column": 39,
+		"endLine": 261,
+		"endColumn": 89,
+		"mutatorName": "OptionalChaining",
+		"replacement": "document.routedWalkthroughs[task.input.revision]",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"walkthrough summaries",
+				"keeps a stored walkthrough and its route, writing only the note, when a rerun ends in a note because no light model is configured"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 263,
+		"column": 24,
+		"endLine": 263,
+		"endColumn": 81,
+		"mutatorName": "ObjectLiteral",
+		"replacement": "{}",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"walkthrough summaries",
+				"keeps a stored walkthrough and its route, writing only the note, when a rerun ends in a note because no light model is configured"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 266,
+		"column": 29,
+		"endLine": 266,
+		"endColumn": 96,
+		"mutatorName": "ObjectLiteral",
+		"replacement": "{}",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"walkthrough summaries",
+				"keeps a stored walkthrough and its route, writing only the note, when a rerun ends in a note because no light model is configured"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 266,
+		"column": 49,
+		"endLine": 266,
+		"endColumn": 94,
+		"mutatorName": "ObjectLiteral",
+		"replacement": "{}",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"walkthrough summaries",
+				"keeps a stored walkthrough and its route, writing only the note, when a rerun ends in a note because no light model is configured"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 273,
+		"column": 10,
+		"endLine": 273,
+		"endColumn": 40,
+		"mutatorName": "ConditionalExpression",
+		"replacement": "true",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"walkthrough summaries",
+				"removes a walkthrough's route with the walkthrough when a rerun fails"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 273,
+		"column": 10,
+		"endLine": 273,
+		"endColumn": 40,
+		"mutatorName": "ConditionalExpression",
+		"replacement": "false",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"walkthrough summaries",
+				"on a light route whose first model refuses",
+				"exports nothing for a rerun every model refuses, and keeps the walkthrough an earlier request wrote"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 273,
+		"column": 10,
+		"endLine": 273,
+		"endColumn": 40,
+		"mutatorName": "EqualityOperator",
+		"replacement": "Object.keys(others).length >= 0",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"walkthrough summaries",
+				"removes a walkthrough's route with the walkthrough when a rerun fails"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 273,
+		"column": 10,
+		"endLine": 273,
+		"endColumn": 40,
+		"mutatorName": "EqualityOperator",
+		"replacement": "Object.keys(others).length <= 0",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"walkthrough summaries",
+				"removes a walkthrough's route with the walkthrough when a rerun fails"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 456,
+		"column": 42,
+		"endLine": 459,
+		"endColumn": 2,
+		"mutatorName": "BlockStatement",
+		"replacement": "{}",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"walkthrough summaries",
+				"on a light route whose first model refuses",
+				"keeps the walkthrough each request wrote, so a rerun that fails over never replaces another plan's on the same model"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 457,
+		"column": 2,
+		"endLine": 457,
+		"endColumn": 14,
+		"mutatorName": "OptionalChaining",
+		"replacement": "asked(key)",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"walkthrough summaries",
+				"keeps a stored walkthrough and its route, writing only the note, when a rerun ends in a note because no light model is configured"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 460,
+		"column": 5,
+		"endLine": 462,
+		"endColumn": 2,
+		"mutatorName": "BlockStatement",
+		"replacement": "{}",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"walkthrough summaries",
+				"keeps a stored walkthrough and its route, writing only the note, when a rerun ends in a note because no light model is configured"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 509,
+		"column": 17,
+		"endLine": 509,
+		"endColumn": 63,
+		"mutatorName": "ConditionalExpression",
+		"replacement": "true",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"walkthrough summaries",
+				"keeps a stored walkthrough and its route, writing only the note, when a rerun ends in a note because no light model is configured"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 509,
+		"column": 17,
+		"endLine": 509,
+		"endColumn": 63,
+		"mutatorName": "ConditionalExpression",
+		"replacement": "false",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"walkthrough summaries",
+				"started alongside the review, before its verdict records a provenance",
+				"keeps a walkthrough an older Melian stored without its route, and asks no model"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 509,
+		"column": 17,
+		"endLine": 509,
+		"endColumn": 63,
+		"mutatorName": "EqualityOperator",
+		"replacement": "stored?.walkthroughs?.[revision] === undefined",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"walkthrough summaries",
+				"keeps a stored walkthrough and its route, writing only the note, when a rerun ends in a note because no light model is configured"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 509,
+		"column": 17,
+		"endLine": 509,
+		"endColumn": 49,
+		"mutatorName": "OptionalChaining",
+		"replacement": "stored?.walkthroughs[revision]",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"walkthrough summaries",
+				"keeps a stored walkthrough and its route, writing only the note, when a rerun ends in a note because no light model is configured"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 509,
+		"column": 17,
+		"endLine": 509,
+		"endColumn": 37,
+		"mutatorName": "OptionalChaining",
+		"replacement": "stored.walkthroughs",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"walkthrough summaries",
+				"started alongside the review, before its verdict records a provenance",
+				"summarises a pull request from its origin before any verdict document exists"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 512,
+		"column": 18,
+		"endLine": 512,
+		"endColumn": 104,
+		"mutatorName": "ObjectLiteral",
+		"replacement": "{}",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"walkthrough summaries",
+				"started alongside the review, before its verdict records a provenance",
+				"keeps a walkthrough another route wrote while no light model has credentials"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 512,
+		"column": 23,
+		"endLine": 512,
+		"endColumn": 61,
+		"mutatorName": "OptionalChaining",
+		"replacement": "stored?.routedWalkthroughs[revision]",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"walkthrough summaries",
+				"distinguishes a thinking-only light route from an empty legacy route"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 512,
+		"column": 66,
+		"endLine": 512,
+		"endColumn": 102,
+		"mutatorName": "OptionalChaining",
+		"replacement": "stored?.slotWalkthroughs[revision]",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"walkthrough summaries",
+				"distinguishes a thinking-only light route from an empty legacy route"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 513,
+		"column": 7,
+		"endLine": 513,
+		"endColumn": 59,
+		"mutatorName": "ConditionalExpression",
+		"replacement": "true",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"walkthrough summaries",
+				"keeps a stored walkthrough and its route, writing only the note, when a rerun ends in a note because no light model is configured"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 513,
+		"column": 7,
+		"endLine": 513,
+		"endColumn": 59,
+		"mutatorName": "ConditionalExpression",
+		"replacement": "false",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"walkthrough summaries",
+				"started alongside the review, before its verdict records a provenance",
+				"keeps a walkthrough another route wrote while no light model has credentials"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 513,
+		"column": 7,
+		"endLine": 513,
+		"endColumn": 59,
+		"mutatorName": "LogicalOperator",
+		"replacement": "!rerun || legacy || Object.keys(routed).length > 0",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"walkthrough summaries",
+				"keeps a stored walkthrough and its route, writing only the note, when a rerun ends in a note because no light model is configured"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 513,
+		"column": 7,
+		"endLine": 513,
+		"endColumn": 13,
+		"mutatorName": "BooleanLiteral",
+		"replacement": "rerun",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"walkthrough summaries",
+				"keeps a stored walkthrough and its route, writing only the note, when a rerun ends in a note because no light model is configured"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 513,
+		"column": 18,
+		"endLine": 513,
+		"endColumn": 58,
+		"mutatorName": "ConditionalExpression",
+		"replacement": "true",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"walkthrough summaries",
+				"distinguishes a thinking-only light route from an empty legacy route"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 513,
+		"column": 18,
+		"endLine": 513,
+		"endColumn": 58,
+		"mutatorName": "LogicalOperator",
+		"replacement": "legacy && Object.keys(routed).length > 0",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"walkthrough summaries",
+				"started alongside the review, before its verdict records a provenance",
+				"keeps a walkthrough another route wrote while no light model has credentials"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 513,
+		"column": 28,
+		"endLine": 513,
+		"endColumn": 58,
+		"mutatorName": "ConditionalExpression",
+		"replacement": "false",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"walkthrough summaries",
+				"started alongside the review, before its verdict records a provenance",
+				"keeps a walkthrough another route wrote while no light model has credentials"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 513,
+		"column": 28,
+		"endLine": 513,
+		"endColumn": 58,
+		"mutatorName": "EqualityOperator",
+		"replacement": "Object.keys(routed).length >= 0",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"walkthrough summaries",
+				"distinguishes a thinking-only light route from an empty legacy route"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 513,
+		"column": 28,
+		"endLine": 513,
+		"endColumn": 58,
+		"mutatorName": "EqualityOperator",
+		"replacement": "Object.keys(routed).length <= 0",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"walkthrough summaries",
+				"distinguishes a thinking-only light route from an empty legacy route"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 535,
+		"column": 2,
+		"endLine": 535,
+		"endColumn": 19,
+		"mutatorName": "CallExpression",
+		"replacement": ";",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"walkthrough summaries",
+				"on a light route whose first model refuses",
+				"keeps the walkthrough each request wrote, so a rerun that fails over never replaces another plan's on the same model"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 536,
+		"column": 6,
+		"endLine": 536,
+		"endColumn": 95,
+		"mutatorName": "ConditionalExpression",
+		"replacement": "true",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"walkthrough summaries",
+				"keeps a stored walkthrough and its route, writing only the note, when a rerun ends in a note because no light model is configured"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 536,
+		"column": 6,
+		"endLine": 536,
+		"endColumn": 95,
+		"mutatorName": "ConditionalExpression",
+		"replacement": "false",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"walkthrough summaries",
+				"on a light route whose first model refuses",
+				"keeps the fallback's walkthrough on a later review whose head is back, and asks no model"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 536,
+		"column": 6,
+		"endLine": 536,
+		"endColumn": 95,
+		"mutatorName": "LogicalOperator",
+		"replacement": "!rerun || legacy || stored?.routedWalkthroughs?.[revision]?.[request.key] !== undefined",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"walkthrough summaries",
+				"keeps a stored walkthrough and its route, writing only the note, when a rerun ends in a note because no light model is configured"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 536,
+		"column": 6,
+		"endLine": 536,
+		"endColumn": 12,
+		"mutatorName": "BooleanLiteral",
+		"replacement": "rerun",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"walkthrough summaries",
+				"keeps a stored walkthrough and its route, writing only the note, when a rerun ends in a note because the light model's credential fails to unlock"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 536,
+		"column": 17,
+		"endLine": 536,
+		"endColumn": 94,
+		"mutatorName": "ConditionalExpression",
+		"replacement": "true",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"walkthrough summaries",
+				"keeps a stored walkthrough and its route, writing only the note, when a rerun ends in a note because no light model is configured"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 536,
+		"column": 17,
+		"endLine": 536,
+		"endColumn": 94,
+		"mutatorName": "LogicalOperator",
+		"replacement": "legacy && stored?.routedWalkthroughs?.[revision]?.[request.key] !== undefined",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"walkthrough summaries",
+				"on a light route whose first model refuses",
+				"keeps the fallback's walkthrough on a later review whose head is back, and asks no model"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 536,
+		"column": 27,
+		"endLine": 536,
+		"endColumn": 94,
+		"mutatorName": "ConditionalExpression",
+		"replacement": "false",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"walkthrough summaries",
+				"on a light route whose first model refuses",
+				"keeps the fallback's walkthrough on a later review whose head is back, and asks no model"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 536,
+		"column": 27,
+		"endLine": 536,
+		"endColumn": 94,
+		"mutatorName": "EqualityOperator",
+		"replacement": "stored?.routedWalkthroughs?.[revision]?.[request.key] === undefined",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"walkthrough summaries",
+				"keeps a stored walkthrough and its route, writing only the note, when a rerun ends in a note because no light model is configured"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 536,
+		"column": 27,
+		"endLine": 536,
+		"endColumn": 80,
+		"mutatorName": "OptionalChaining",
+		"replacement": "stored?.routedWalkthroughs?.[revision][request.key]",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"walkthrough summaries",
+				"writes its own walkthrough beside another revision's"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 536,
+		"column": 27,
+		"endLine": 536,
+		"endColumn": 65,
+		"mutatorName": "OptionalChaining",
+		"replacement": "stored?.routedWalkthroughs[revision]",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"walkthrough summaries",
+				"keeps a stored walkthrough and its route, writing only the note, when a rerun ends in a note because no light model is configured"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 536,
+		"column": 27,
+		"endLine": 536,
+		"endColumn": 53,
+		"mutatorName": "OptionalChaining",
+		"replacement": "stored.routedWalkthroughs",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"walkthrough summaries",
+				"started alongside the review, before its verdict records a provenance",
+				"summarises a pull request from its origin before any verdict document exists"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 547,
+		"column": 3,
+		"endLine": 547,
+		"endColumn": 64,
+		"mutatorName": "ConditionalExpression",
+		"replacement": "true",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"walkthrough summaries",
+				"started alongside the review, before its verdict records a provenance",
+				"unlocks nothing for a pending task on another route once the attempts are spent"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 547,
+		"column": 3,
+		"endLine": 547,
+		"endColumn": 64,
+		"mutatorName": "EqualityOperator",
+		"replacement": "(record.input as unknown as SummaryInput).key !== request.key",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"walkthrough summaries",
+				"resumes an indexed pending task even when the old start counter reached the limit"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 578,
+		"column": 5,
+		"endLine": 578,
+		"endColumn": 73,
+		"mutatorName": "ConditionalExpression",
+		"replacement": "false",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"walkthrough summaries",
+				"on a light route whose first model refuses",
+				"keeps a fallback's walkthrough of the same request stored between its reads and its commit, and asks no model"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 578,
+		"column": 5,
+		"endLine": 578,
+		"endColumn": 73,
+		"mutatorName": "EqualityOperator",
+		"replacement": "document.routedWalkthroughs?.[revision]?.[request.key] === undefined",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"walkthrough summaries",
+				"keeps a stored walkthrough and its route, writing only the note, when a rerun ends in a note because no light model is configured"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 578,
+		"column": 5,
+		"endLine": 578,
+		"endColumn": 59,
+		"mutatorName": "OptionalChaining",
+		"replacement": "document.routedWalkthroughs?.[revision][request.key]",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"walkthrough summaries",
+				"writes its own walkthrough beside another revision's"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 578,
+		"column": 5,
+		"endLine": 578,
+		"endColumn": 44,
+		"mutatorName": "OptionalChaining",
+		"replacement": "document.routedWalkthroughs[revision]",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"walkthrough summaries",
+				"keeps a stored walkthrough and its route, writing only the note, when a rerun ends in a note because no light model is configured"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 586,
+		"column": 4,
+		"endLine": 586,
+		"endColumn": 67,
+		"mutatorName": "ConditionalExpression",
+		"replacement": "true",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"walkthrough summaries",
+				"creates its own task when another call indexes a task on another route between its reads and its commit"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 586,
+		"column": 4,
+		"endLine": 586,
+		"endColumn": 67,
+		"mutatorName": "EqualityOperator",
+		"replacement": "(previous.input as unknown as SummaryInput).key !== request.key",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"walkthrough summaries",
+				"creates its own task when another call indexes a task on another route between its reads and its commit"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/adjudication.ts",
+		"line": 162,
+		"column": 16,
+		"endLine": 162,
+		"endColumn": 61,
+		"mutatorName": "ConditionalExpression",
+		"replacement": "true",
+		"test": {
+			"file": "packages/pipeline/test/lens-routes-reopen.test.ts",
+			"path": [
+				"reopens main's verdicts and rounds twice, reading each stored plan as it did"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/adjudication.ts",
+		"line": 162,
+		"column": 16,
+		"endLine": 162,
+		"endColumn": 61,
+		"mutatorName": "LogicalOperator",
+		"replacement": "from < 17 || routedWalkthroughs !== undefined",
+		"test": {
+			"file": "packages/pipeline/test/lens-routes-reopen.test.ts",
+			"path": [
+				"reopens main's verdicts and rounds twice, reading each stored plan as it did"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/adjudication.ts",
+		"line": 162,
+		"column": 16,
+		"endLine": 162,
+		"endColumn": 25,
+		"mutatorName": "ConditionalExpression",
+		"replacement": "true",
+		"test": {
+			"file": "packages/pipeline/test/lens-routes-reopen.test.ts",
+			"path": [
+				"reopens main's verdicts and rounds twice, reading each stored plan as it did"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "passed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/adjudication.ts",
+		"line": 162,
+		"column": 16,
+		"endLine": 162,
+		"endColumn": 25,
+		"mutatorName": "EqualityOperator",
+		"replacement": "from <= 17",
+		"test": {
+			"file": "packages/pipeline/test/lens-routes-reopen.test.ts",
+			"path": [
+				"reopens main's verdicts and rounds twice, reading each stored plan as it did"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "passed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/adjudication.ts",
+		"line": 162,
+		"column": 29,
+		"endLine": 162,
+		"endColumn": 61,
+		"mutatorName": "ConditionalExpression",
+		"replacement": "true",
+		"test": {
+			"file": "packages/pipeline/test/lens-routes-reopen.test.ts",
+			"path": [
+				"reopens main's verdicts and rounds twice, reading each stored plan as it did"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/adjudication.ts",
+		"line": 167,
+		"column": 6,
+		"endLine": 167,
+		"endColumn": 38,
+		"mutatorName": "ConditionalExpression",
+		"replacement": "true",
+		"test": {
+			"file": "packages/pipeline/test/lens-routes-reopen.test.ts",
+			"path": [
+				"reopens main's verdicts and rounds twice, reading each stored plan as it did"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "passed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/adjudication.ts",
+		"line": 167,
+		"column": 6,
+		"endLine": 167,
+		"endColumn": 38,
+		"mutatorName": "ConditionalExpression",
+		"replacement": "false",
+		"test": {
+			"file": "packages/pipeline/test/lens-routes-reopen.test.ts",
+			"path": [
+				"reopens main's verdicts and rounds twice, reading each stored plan as it did"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/adjudication.ts",
+		"line": 167,
+		"column": 6,
+		"endLine": 167,
+		"endColumn": 38,
+		"mutatorName": "EqualityOperator",
+		"replacement": "routedWalkthroughs !== undefined",
+		"test": {
+			"file": "packages/pipeline/test/lens-routes-reopen.test.ts",
+			"path": [
+				"reopens main's verdicts and rounds twice, reading each stored plan as it did"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/adjudication.ts",
+		"line": 169,
+		"column": 7,
+		"endLine": 169,
+		"endColumn": 29,
+		"mutatorName": "ObjectLiteral",
+		"replacement": "{}",
+		"test": {
+			"file": "packages/pipeline/test/lens-routes-reopen.test.ts",
+			"path": [
+				"reopens main's verdicts and rounds twice, reading each stored plan as it did"
+			]
+		},
+		"head": "cdad611d4a70e267ca0ae10d409035b73892f68f",
+		"unmutated": "passed, 1 collected",
+		"mutated": "passed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/review.ts",
+		"line": 4074,
+		"column": 2,
+		"endLine": 4074,
+		"endColumn": 67,
+		"mutatorName": "LogicalOperator",
+		"replacement": "walkthrough === undefined && request.walkthroughKey === undefined",
+		"test": {
+			"file": "packages/pipeline/test/triage.test.ts",
+			"path": [
+				"triage",
+				"records no walkthrough request, and waits for none, when the host started no walkthrough"
+			]
+		},
+		"head": "6d1f83e01f82a070a23ee0f1966915c5bfbea720",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/review.ts",
+		"line": 4074,
+		"column": 2,
+		"endLine": 4074,
+		"endColumn": 27,
+		"mutatorName": "ConditionalExpression",
+		"replacement": "false",
+		"test": {
+			"file": "packages/pipeline/test/triage.test.ts",
+			"path": [
+				"triage",
+				"records no walkthrough request, and waits for none, when the host started no walkthrough"
+			]
+		},
+		"head": "6d1f83e01f82a070a23ee0f1966915c5bfbea720",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 138,
+		"column": 31,
+		"endLine": 138,
+		"endColumn": 75,
+		"mutatorName": "OptionalChaining",
+		"replacement": "state?.routedWalkthroughs?.[revision][key]",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"the walkthrough publication posts",
+				"is the one stored without a route when the request the verdict names finds none stored for its revision"
+			]
+		},
+		"head": "6d1f83e01f82a070a23ee0f1966915c5bfbea720",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 138,
+		"column": 31,
+		"endLine": 138,
+		"endColumn": 68,
+		"mutatorName": "OptionalChaining",
+		"replacement": "state?.routedWalkthroughs[revision]",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"the walkthrough publication posts",
+				"is the one stored without a route when the request the verdict names finds none stored for its revision"
+			]
+		},
+		"head": "6d1f83e01f82a070a23ee0f1966915c5bfbea720",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 181,
+		"column": 17,
+		"endLine": 181,
+		"endColumn": 61,
+		"mutatorName": "OptionalChaining",
+		"replacement": "state?.routedWalkthroughs?.[revision][key]",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"the walkthrough a round exports",
+				"is none when the store holds walkthroughs of another revision alone, or no verdict document"
+			]
+		},
+		"head": "6d1f83e01f82a070a23ee0f1966915c5bfbea720",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 181,
+		"column": 17,
+		"endLine": 181,
+		"endColumn": 42,
+		"mutatorName": "OptionalChaining",
+		"replacement": "state.routedWalkthroughs",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"the walkthrough a round exports",
+				"is none when the store holds walkthroughs of another revision alone, or no verdict document"
+			]
+		},
+		"head": "6d1f83e01f82a070a23ee0f1966915c5bfbea720",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 462,
+		"column": 11,
+		"endLine": 464,
+		"endColumn": 2,
+		"mutatorName": "BlockStatement",
+		"replacement": "{}",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"walkthrough summaries",
+				"tells the host it asked no request when the walkthrough is disabled"
+			]
+		},
+		"head": "6d1f83e01f82a070a23ee0f1966915c5bfbea720",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 463,
+		"column": 2,
+		"endLine": 463,
+		"endColumn": 17,
+		"mutatorName": "CallExpression",
+		"replacement": ";",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"walkthrough summaries",
+				"tells the host it asked no request when the walkthrough is disabled"
+			]
+		},
+		"head": "6d1f83e01f82a070a23ee0f1966915c5bfbea720",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/adjudication.ts",
+		"line": 419,
+		"column": 6,
+		"endLine": 419,
+		"endColumn": 39,
+		"mutatorName": "ConditionalExpression",
+		"replacement": "false",
+		"test": {
+			"file": "packages/pipeline/test/triage.test.ts",
+			"path": [
+				"triage",
+				"records no walkthrough request, and waits for none, when the host started no walkthrough"
+			]
+		},
+		"head": "6d1f83e01f82a070a23ee0f1966915c5bfbea720",
+		"unmutated": "passed, 1 collected",
+		"mutated": "passed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/review.ts",
+		"line": 4074,
+		"column": 31,
+		"endLine": 4074,
+		"endColumn": 67,
+		"mutatorName": "ConditionalExpression",
+		"replacement": "false",
+		"test": {
+			"file": "packages/pipeline/test/triage.test.ts",
+			"path": [
+				"triage",
+				"tells the host once without a decider, before any lens asks a model"
+			]
+		},
+		"head": "cf332af917d04ca06e9c360601fab8b88a3f57de",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 512,
+		"column": 23,
+		"endLine": 512,
+		"endColumn": 49,
+		"mutatorName": "OptionalChaining",
+		"replacement": "stored.routedWalkthroughs",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"walkthrough summaries",
+				"notes no light model for a pull request whose verdict document does not exist yet"
+			]
+		},
+		"head": "cf332af917d04ca06e9c360601fab8b88a3f57de",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 512,
+		"column": 66,
+		"endLine": 512,
+		"endColumn": 90,
+		"mutatorName": "OptionalChaining",
+		"replacement": "stored.slotWalkthroughs",
+		"test": {
+			"file": "packages/pipeline/test/summarize.test.ts",
+			"path": [
+				"walkthrough summaries",
+				"notes no light model for a pull request whose verdict document does not exist yet"
+			]
+		},
+		"head": "cf332af917d04ca06e9c360601fab8b88a3f57de",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/adjudication.ts",
+		"line": 162,
+		"column": 26,
+		"endLine": 168,
+		"endColumn": 3,
+		"mutatorName": "ObjectLiteral",
+		"replacement": "{}",
+		"test": {
+			"file": "packages/pipeline/test/verdicts-v17-reopen.test.ts",
+			"path": [
+				"moves a version-15 document's walkthroughs aside, still publishes its walkthrough, and a version-15 reader refuses it once this build writes it"
+			]
+		},
+		"head": "de8a9bda8638b7e36844de94afb952a0b9963437",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/adjudication.ts",
+		"line": 164,
+		"column": 7,
+		"endLine": 164,
+		"endColumn": 39,
+		"mutatorName": "ConditionalExpression",
+		"replacement": "true",
+		"test": {
+			"file": "packages/pipeline/test/verdicts-v17-reopen.test.ts",
+			"path": [
+				"moves a version-15 document's walkthroughs aside, still publishes its walkthrough, and a version-15 reader refuses it once this build writes it"
+			]
+		},
+		"head": "de8a9bda8638b7e36844de94afb952a0b9963437",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/adjudication.ts",
+		"line": 164,
+		"column": 7,
+		"endLine": 164,
+		"endColumn": 39,
+		"mutatorName": "ConditionalExpression",
+		"replacement": "false",
+		"test": {
+			"file": "packages/pipeline/test/lens-routes-reopen.test.ts",
+			"path": [
+				"reopens main's verdicts and rounds twice, reading each stored plan as it did"
+			]
+		},
+		"head": "de8a9bda8638b7e36844de94afb952a0b9963437",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/adjudication.ts",
+		"line": 164,
+		"column": 7,
+		"endLine": 164,
+		"endColumn": 39,
+		"mutatorName": "EqualityOperator",
+		"replacement": "routedWalkthroughs !== undefined",
+		"test": {
+			"file": "packages/pipeline/test/verdicts-v17-reopen.test.ts",
+			"path": [
+				"moves a version-15 document's walkthroughs aside, still publishes its walkthrough, and a version-15 reader refuses it once this build writes it"
+			]
+		},
+		"head": "de8a9bda8638b7e36844de94afb952a0b9963437",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/adjudication.ts",
+		"line": 164,
+		"column": 47,
+		"endLine": 164,
+		"endColumn": 87,
+		"mutatorName": "ObjectLiteral",
+		"replacement": "{}",
+		"test": {
+			"file": "packages/pipeline/test/verdicts-v17-reopen.test.ts",
+			"path": [
+				"moves a version-15 document's walkthroughs aside, still publishes its walkthrough, and a version-15 reader refuses it once this build writes it"
+			]
+		},
+		"head": "de8a9bda8638b7e36844de94afb952a0b9963437",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 411,
+		"column": 10,
+		"endLine": 411,
+		"endColumn": 51,
+		"mutatorName": "ArrayDeclaration",
+		"replacement": "[]",
+		"test": {
+			"file": "packages/pipeline/test/walkthrough-request.test.ts",
+			"path": [
+				"walkthroughRequest",
+				"keys the route in order, so one that drops, adds or reorders a fallback asks again"
+			]
+		},
+		"head": "cf332af917d04ca06e9c360601fab8b88a3f57de",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 411,
+		"column": 28,
+		"endLine": 411,
+		"endColumn": 49,
+		"mutatorName": "LogicalOperator",
+		"replacement": "input.fallbacks && []",
+		"test": {
+			"file": "packages/pipeline/test/walkthrough-request.test.ts",
+			"path": [
+				"walkthroughRequest",
+				"keys the route in order, so one that drops, adds or reorders a fallback asks again"
+			]
+		},
+		"head": "cf332af917d04ca06e9c360601fab8b88a3f57de",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/summarize.ts",
+		"line": 411,
+		"column": 47,
+		"endLine": 411,
+		"endColumn": 49,
+		"mutatorName": "ArrayDeclaration",
+		"replacement": "[\"Stryker was here\"]",
+		"test": {
+			"file": "packages/pipeline/test/walkthrough-request.test.ts",
+			"path": [
+				"walkthroughRequest",
+				"keys the route in order, so one that drops, adds or reorders a fallback asks again"
+			]
+		},
+		"head": "cf332af917d04ca06e9c360601fab8b88a3f57de",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	}
+]

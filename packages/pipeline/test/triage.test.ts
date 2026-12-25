@@ -2,18 +2,23 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
+	type AccountPayload,
 	Changeset,
 	type CheckRecord,
 	type Decider,
 	defaultConfig,
 	describeLineage,
+	everyRecordCounts,
 	Finding,
 	Lens,
 	type MelianConfig,
+	MemoryRecordStore,
 	Rendering,
 	ReviewPlan,
 	Revision,
+	reviewPayloads,
 	type ScrutinyLevel,
+	SharedRecord,
 } from "@melian-agent/core";
 import { FallbackDecider, RecordedDecider } from "@melian-agent/decisions";
 import {
@@ -28,6 +33,7 @@ import {
 	openHarness,
 	openSqliteStorage,
 	planInputs,
+	RecordedRound,
 	type Review,
 	type ReviewError,
 	ReviewHarness,
@@ -58,8 +64,16 @@ import { LensDocument } from "../src/lens-tools.ts";
 import { ReviewIndex } from "../src/review-index.ts";
 import { VerificationTask } from "../src/verification.ts";
 import { VerificationWaves, VerificationWavesDocument } from "../src/verification-waves.ts";
+import { readExported, reviewedTier } from "./fixtures/read-exported.ts";
 import { gitIn, isolatedGitEnv, lines, writeFiles } from "./fixtures/repo.ts";
 import { crashFinding, crashRepository } from "./fixtures/review-scenario.ts";
+
+// The triage code's version and whether the install is identified, which a test moves to stand for another build.
+const build = vi.hoisted(() => ({ triage: "recorded", identified: true }));
+vi.mock("../src/code-version.ts", () => ({
+	codeVersion: (producer: string) => (producer === "triage" ? build.triage : "recorded"),
+	melianInstall: () => ({ digest: "installed", identified: build.identified, outside: [], entries: [] }),
+}));
 
 const correctness = "You are the correctness reviewer";
 const fallback = "You answer typed questions about a code change";
@@ -90,6 +104,8 @@ afterEach(async () => {
 	reviewHarness = undefined;
 	vi.unstubAllEnvs();
 	rmSync(repo, { recursive: true, force: true });
+	build.triage = "recorded";
+	build.identified = true;
 });
 
 // Opens a review harness holding `decider`'s decision extension, or none.
@@ -119,6 +135,7 @@ async function review(
 		rerun?: boolean;
 		unlockModels?: (providers: readonly string[]) => Promise<void>;
 		lensesStarted?: () => void;
+		walkthroughKey?: () => Promise<string | undefined>;
 	} = {},
 ): Promise<Review> {
 	return reviewChangeset({
@@ -142,6 +159,7 @@ async function review(
 		...(options.rerun === undefined ? {} : { rerun: options.rerun }),
 		...(options.unlockModels === undefined ? {} : { unlockModels: options.unlockModels }),
 		...(options.lensesStarted === undefined ? {} : { lensesStarted: options.lensesStarted }),
+		...(options.walkthroughKey === undefined ? {} : { walkthroughKey: options.walkthroughKey }),
 	});
 }
 
@@ -216,9 +234,9 @@ function carriedId(messages: readonly Message[]): string {
 
 // The budget a level states in a lens's instructions.
 const statedBudget: Record<ScrutinyLevel, string> = {
-	quick: "at most 3 findings",
-	careful: "at most 8 findings",
-	deep: "at most 12 findings",
+	quick: "at most 50 findings, 10 tool calls",
+	careful: "at most 50 findings, 30 tool calls",
+	deep: "at most 50 findings, 60 tool calls",
 };
 
 function lensRecord(review: Review): CheckRecord | undefined {
@@ -325,7 +343,12 @@ describe("triage", () => {
 			expect(lensRecord(reviewed)).toMatchObject({ status: "ran", level: "quick" });
 			expect(reviewed.verdict.notRun).toContainEqual(
 				other === "skipped"
-					? { name: "lens.contracts", status: "skipped", reason: "triage skipped it, as its floor allows" }
+					? {
+							name: "lens.contracts",
+							status: "skipped",
+							reason: "triage skipped it, as its floor allows",
+							cause: "triage",
+						}
 					: {
 							name: "lens.contracts",
 							version: lenses.find(({ name }) => name === "contracts")!.version,
@@ -467,6 +490,17 @@ describe("triage", () => {
 
 		expect(seen).toEqual([{ asked: 1, requests: 0 }]);
 		expect(fake.provider.state.callCount).toBeGreaterThan(0);
+	});
+
+	it("records no walkthrough request, and waits for none, when the host started no walkthrough", async () => {
+		await open();
+		scriptConversations(fake, [{ match: correctness, replies: [done] }]);
+
+		await review({ walkthroughKey: () => new Promise(() => {}) });
+
+		const root = await harness.root(context);
+		const provenance = (await harness.snapshot(VerdictDocument, root.id, context))!.provenance![revision()]!;
+		expect(provenance).not.toHaveProperty("walkthrough");
 	});
 
 	it("tells the host once without a decider, before any lens asks a model", async () => {
@@ -634,7 +668,24 @@ describe("triage", () => {
 			name: "lens.correctness",
 			status: "skipped",
 			reason: "triage skipped it, as its floor allows",
+			cause: "triage",
 		});
+	});
+
+	it("states a changed mode, and a file with no changed lines, in the change triage reads", async () => {
+		gitIn(repo, "update-index", "--chmod=+x", "src/user.ts");
+		writeFiles(repo, { "src/empty.ts": "" });
+		gitIn(repo, "add", "src/empty.ts");
+		gitIn(repo, "commit", "--quiet", "-m", "a mode and an empty file");
+		const decider = choosing("careful");
+		await open(decider);
+		scriptConversations(fake, [{ match: correctness, replies: [done] }]);
+
+		await review({ decider });
+
+		const [request] = decider.requests;
+		expect(request!.state).toContain("\nmodified src/user.ts mode 100644 -> 100755\n");
+		expect(request!.state).toContain("src/empty.ts (added)\n(no changed lines: the file was added empty)\n");
 	});
 
 	it("runs a lens at its runnable floor when triage chooses skip from a cut change prompt", async () => {
@@ -707,6 +758,7 @@ describe("triage", () => {
 			name: "lens.contracts",
 			status: "skipped",
 			reason: "triage skipped it, as its floor allows",
+			cause: "triage",
 		});
 		expect(skipped[correctness]).toHaveLength(1);
 		expect(skipped[contracts]).toHaveLength(0);
@@ -835,6 +887,78 @@ describe("triage", () => {
 		expect(
 			reviewed.verdict.ran?.filter((check) => check.name === "lens.correctness").map((check) => check.level),
 		).toEqual(["careful", "deep"]);
+	});
+
+	it("exports a round whose triage skipped one folder variant and ran the other, which each reader takes", async () => {
+		writeFiles(repo, {
+			"services/.melian/lenses/correctness/LENS.md": lines(
+				"---",
+				"name: correctness",
+				"extends: correctness",
+				"---",
+				"Check the payments too.",
+			),
+			"services/pay.ts": lines("export const pay = 1;"),
+		});
+		gitIn(repo, "add", "--all");
+		gitIn(repo, "commit", "--quiet", "-m", "a payments service");
+		writeFiles(repo, {
+			"src/melian.yaml": lines("lenses:", "  correctness:", "    level: { floor: skip }"),
+			"services/melian.yaml": lines("lenses:", "  correctness:", "    level: { floor: quick }"),
+		});
+		const variants = await Lens.load(repo, { kind: "worktree" }, ["src/user.ts", "services/pay.ts"]);
+		const decider = choosing("skip");
+		await open(decider);
+		scriptConversations(fake, [{ match: correctness, replies: [done] }]);
+		const store = new MemoryRecordStore({ payloads: reviewPayloads });
+		const changeset = await Changeset.resolve(repo, "main...feature");
+
+		const reviewed = await reviewChangeset({
+			harness,
+			changeset,
+			config,
+			lenses: variants,
+			standards: [],
+			models: fake.review,
+			checks: ran,
+			policy: { kind: "worktree" },
+			decider,
+			records: store,
+		});
+
+		expect(
+			[...(reviewed.verdict.ran ?? []), ...reviewed.verdict.notRun]
+				.filter((check) => check.name === "lens.correctness")
+				.map((check) => check.status)
+				.sort(),
+		).toEqual(["ran", "skipped"]);
+		const stored = await store.list(changeset.id);
+		const account = stored.find(({ kind }) => kind === "account")!.payload as AccountPayload;
+		const lensFilled = account.filled.filter(({ name }) => name === "lens.correctness");
+		expect(
+			lensFilled.map((entry) => ({
+				name: entry.name,
+				status: entry.status,
+				cause: "cause" in entry ? entry.cause : undefined,
+			})),
+		).toEqual([{ name: "lens.correctness", status: "skipped", cause: "triage" }]);
+		expect(await readExported(stored, { changeset, config, lenses: variants, policy: { kind: "worktree" } })).toEqual(
+			{
+				recorded: undefined,
+				relayed: undefined,
+			},
+		);
+		const round = SharedRecord.parseEnvelope(stored.filter(({ kind }) => kind === "round").at(-1)!).id;
+		const read = await RecordedRound.of(stored, round, everyRecordCounts).verdict({
+			revision: changeset.revision,
+			config,
+			repoRoot: repo,
+			policy: { kind: "worktree" },
+			tier: await reviewedTier({ changeset, config, lenses: variants, policy: { kind: "worktree" } }),
+		});
+		expect(read.notRun.filter(({ name }) => name === "lens.correctness").map(({ cause }) => cause)).toEqual([
+			"triage",
+		]);
 	});
 
 	it("records a decision that failed, and runs every lens at its default level with a note", async () => {
@@ -1003,6 +1127,30 @@ describe("triage", () => {
 
 			expect(asked.calls).toBe(2);
 			expect(lensRecord(changed)).toMatchObject({ level: "quick" });
+		});
+
+		it("asks again when the build's triage code differs", async () => {
+			const decider = flaky(0);
+			await open(decider);
+			scriptConversations(fake, [{ match: correctness, replies: [done, done] }]);
+			await review({ decider });
+			build.triage = "changed";
+
+			await review({ decider });
+
+			expect(decider.calls).toBe(2);
+		});
+
+		it("asks again on an install Melian cannot identify, though the key is the same", async () => {
+			build.identified = false;
+			const decider = flaky(0);
+			await open(decider);
+			scriptConversations(fake, [{ match: correctness, replies: [done, done] }]);
+			await review({ decider });
+
+			await review({ decider });
+
+			expect(decider.calls).toBe(2);
 		});
 
 		it("asks a changed question again rather than attach", async () => {
@@ -1399,6 +1547,24 @@ describe("triage under a review plan", () => {
 		});
 	}
 
+	it("says in the verdict that triage gave no decision when the plan refuses every lens", async () => {
+		const decider: Decider = {
+			name: "failing",
+			calibrated: false,
+			decide: async () => {
+				throw new Error("no model answered");
+			},
+		};
+		await open(decider);
+		const { planned, plan } = await refusingHeavy();
+
+		const reviewed = await reviewUnder(decider, planned, plan);
+
+		const noTriage = "triage gave no decision, so every lens was left at its default level";
+		expect(lensRecord(reviewed)).toMatchObject({ status: "failed", level: "careful", caveats: [noTriage] });
+		expect(reviewed.verdict.render(new Rendering())).toContain(`\n\nReach: ${noTriage}.\n\n`);
+	});
+
 	it("records a lens triaged to a level whose tier the plan refuses as failed, with the plan's reason", async () => {
 		const decider = choosing("careful");
 		await open(decider);
@@ -1604,6 +1770,19 @@ describe("escalation", () => {
 		expect((await readProvenance(harness, (await harness.root(context)).id, revision(), context))!.lenses).toEqual([
 			`correctness@${version()}@careful`,
 		]);
+	});
+
+	it("lists a carried catch-all finding under the rule the escalated run may report it under", async () => {
+		const decider = choosing("quick");
+		await open(decider);
+		const other = call("report_finding", { ...crashFinding, rule: "melian/other-defect" });
+		const requests = scriptConversations(fake, [{ match: correctness, replies: [other, done, done] }]);
+
+		await review({ decider });
+
+		const input = textOf(requests[correctness]![2]!.find((message) => message.role === "user")!);
+		expect(input).toMatch(/\n[0-9a-f]{16} P1 melian\/other-defect at src\/user\.ts:7-7: /);
+		expect(input).not.toContain("melian/other-defect:correctness");
 	});
 
 	it.each([
@@ -2005,12 +2184,121 @@ describe("escalation", () => {
 			version: lenses.find(({ name }) => name === "correctness")!.version,
 			status: "ran",
 			level: "careful",
-			reason: "escalated from quick to careful: at quick its tools budget ended it before it reported anything",
+			reason: "escalated from quick to careful: at quick its tools budget ended it before it finished",
 		});
 		expect(reviewed.verdict.status).toBe("passed");
 	});
 
-	it("leaves a lens a budget ended at quick ended when its ceiling is quick", async () => {
+	it("runs a lens again when a budget ended it at quick after it reported a finding below escalateAt", async () => {
+		const decider = choosing("quick");
+		await open(decider);
+		const tight = lenses.map((lens) => {
+			if (lens.name !== "correctness") return lens;
+			const settings = lens.level("quick");
+			return Lens.from({
+				...lens.toJSON(),
+				levels: { ...lens.levels, quick: { ...settings, budget: { ...settings.budget, tools: 1 } } },
+			});
+		});
+		const minor = call("report_finding", { ...crashFinding, severity: "P2" });
+		const reads = fauxAssistantMessage(
+			[
+				fauxToolCall("read_file", { path: "src/user.ts" }),
+				fauxToolCall("read_file", { path: "src/user.ts", startLine: 5 }),
+			],
+			{ stopReason: "toolUse" },
+		);
+		const requests = scriptConversations(fake, [{ match: correctness, replies: [minor, reads, done, done] }]);
+
+		const reviewed = await review({ decider, lenses: tight });
+
+		// A budget's end keeps every finding the quick run reported, below escalateAt too: careful is asked about it, and
+		// it still counts, since careful neither restated nor refuted it.
+		const careful = requests[correctness]!.at(-1)!;
+		expect(textOf(careful.find((message) => message.role === "user")!)).toMatch(
+			/\n[0-9a-f]{16} P2 null-dereference at src\/user\.ts:7-7: /,
+		);
+		expect(reviewed.findings.map(({ properties }) => [properties.severity, properties.source])).toEqual([
+			["P2", { check: "lens.correctness", version: `${version()}@quick` }],
+		]);
+		expect(lensRecord(reviewed)).toEqual({
+			name: "lens.correctness",
+			version: lenses.find(({ name }) => name === "correctness")!.version,
+			status: "ran",
+			level: "careful",
+			reason:
+				"escalated from quick to careful: at quick its tools budget ended it before it finished; 1 finding quick carried, which careful neither restated nor refuted, still counts as quick reported it",
+		});
+	});
+
+	it("counts both findings a quick lens reported when a budget ended it, and says they count", async () => {
+		const decider = choosing("quick");
+		await open(decider);
+		const tight = lenses.map((lens) => {
+			if (lens.name !== "correctness") return lens;
+			const settings = lens.level("quick");
+			return Lens.from({
+				...lens.toJSON(),
+				levels: { ...lens.levels, quick: { ...settings, budget: { ...settings.budget, tools: 2 } } },
+			});
+		});
+		const minor = call("report_finding", { ...crashFinding, severity: "P2" });
+		const other = call("report_finding", { ...crashFinding, rule: "wrong-result", severity: "P2" });
+		const reads = fauxAssistantMessage(
+			[
+				fauxToolCall("read_file", { path: "src/user.ts" }),
+				fauxToolCall("read_file", { path: "src/user.ts", startLine: 5 }),
+			],
+			{ stopReason: "toolUse" },
+		);
+		scriptConversations(fake, [{ match: correctness, replies: [minor, other, reads, done, done] }]);
+
+		const reviewed = await review({ decider, lenses: tight });
+
+		expect(lensRecord(reviewed)).toMatchObject({
+			status: "ran",
+			level: "careful",
+			reason:
+				"escalated from quick to careful: at quick its tools budget ended it before it finished; 2 findings quick carried, which careful neither restated nor refuted, still count as quick reported them",
+		});
+	});
+
+	it("carries every finding of a quick run a budget ended, when a severe one triggered its escalation", async () => {
+		const decider = choosing("quick");
+		await open(decider);
+		const tight = lenses.map((lens) => {
+			if (lens.name !== "correctness") return lens;
+			const settings = lens.level("quick");
+			return Lens.from({
+				...lens.toJSON(),
+				levels: { ...lens.levels, quick: { ...settings, budget: { ...settings.budget, tools: 2 } } },
+			});
+		});
+		const severe = call("report_finding", crashFinding);
+		const minor = call("report_finding", { ...crashFinding, rule: "wrong-result", severity: "P2" });
+		const reads = fauxAssistantMessage(
+			[
+				fauxToolCall("read_file", { path: "src/user.ts" }),
+				fauxToolCall("read_file", { path: "src/user.ts", startLine: 5 }),
+			],
+			{ stopReason: "toolUse" },
+		);
+		const requests = scriptConversations(fake, [{ match: correctness, replies: [severe, minor, reads, done, done] }]);
+
+		const reviewed = await review({ decider, lenses: tight });
+
+		const careful = textOf(requests[correctness]!.at(-1)!.find((message) => message.role === "user")!);
+		expect(careful).toMatch(/\n[0-9a-f]{16} P2 wrong-result at src\/user\.ts:7-7: /);
+		expect(reviewed.findings.map(({ properties }) => properties.severity).sort()).toEqual(["P1", "P2"]);
+		expect(lensRecord(reviewed)).toMatchObject({
+			status: "ran",
+			level: "careful",
+			reason:
+				"escalated from quick to careful: at quick it reported a P1 finding, at or above P1; 2 findings quick carried, which careful neither restated nor refuted, still count as quick reported them",
+		});
+	});
+
+	it("counts a lens a budget ended at quick as run, with the capped escalation noted, when its ceiling is quick", async () => {
 		const decider = choosing("quick");
 		await open(decider);
 		const tight = lenses.map((lens) => {
@@ -2033,14 +2321,13 @@ describe("escalation", () => {
 
 		const reviewed = await review({ decider, lenses: tight, config: capped });
 
-		expect(lensRecord(reviewed)).toMatchObject({ status: "ended", level: "quick" });
-		expect(reviewed.verdict.status).toBe("not-reviewed");
-		// The note goes on the ended record too, and renders after the budget's description, never in its place.
-		const capping =
-			"escalation capped at quick, its ceiling: at quick its tools budget ended it before it reported anything";
+		expect(lensRecord(reviewed)).toMatchObject({ status: "ran", level: "quick", budgetEnded: { budget: "tools" } });
+		expect(reviewed.verdict.status).toBe("passed");
+		// The note goes on the record beside the budget's end, which the lens's line describes.
+		const capping = "escalation capped at quick, its ceiling: at quick its tools budget ended it before it finished";
 		expect(lensRecord(reviewed)!.reason).toBe(`${capping}; ${lightly}`);
 		expect(reviewed.verdict.render(new Rendering())).toMatch(
-			new RegExp(`lens\\.correctness {2}ended at quick: its tool call budget of 1 ran out .*; ${capping}`),
+			/lens\.correctness {2}quick, stopped short: its tool call budget of 1 ran out/,
 		);
 	});
 
@@ -2259,22 +2546,138 @@ describe("the LLM fallback", () => {
 		});
 	});
 
+	describe("on a route whose first model refuses", () => {
+		const limit = "You have hit your ChatGPT usage limit (plus plan). Try again in ~5 min.";
+		const filtered = "The model refused to complete the request";
+		const noTriage = "triage gave no decision, so every lens was left at its default level";
+		const failed = (errorMessage: string) => fauxAssistantMessage("", { stopReason: "error", errorMessage });
+		const answer = call("answer", {
+			answers: [{ question: "correctness", probabilities: [{ option: "deep", probability: 1 }] }],
+		});
+		const light = () => `${fake.ref("light").provider}/light`;
+		const medium = () => `${fake.ref("medium").provider}/medium`;
+
+		// Triage on light, then medium; each reply records the model the request reached.
+		async function triageOn(replies: readonly (() => ReturnType<typeof fauxAssistantMessage>)[]) {
+			const decider = new FallbackDecider(
+				(await RouteTextModel.create(fake.review, [fake.ref("light"), fake.ref("medium")]))!,
+			);
+			await open(decider);
+			const reached: string[] = [];
+			scriptConversations(fake, [
+				{
+					match: fallback,
+					replies: replies.map((reply) => (_messages: readonly Message[], model: string) => {
+						reached.push(model);
+						return reply();
+					}),
+				},
+				{ match: correctness, replies: [done] },
+			]);
+			const reviewed = await review({ decider });
+			const root = (await harness.root(context)).id;
+			const stored = await readRecordedDecision(harness, root, revision(), "triage", context);
+			return { decider, reviewed, reached, stored };
+		}
+
+		it.each([
+			["a usage limit", limit],
+			["a content filter", filtered],
+		])("moves to the next model on %s, and records which refused and which answered", async (_, message) => {
+			const { decider, reviewed, reached, stored } = await triageOn([() => failed(message), () => answer]);
+
+			expect(reached).toEqual(["light", "medium"]);
+			expect(lensRecord(reviewed)).toMatchObject({ status: "ran", level: "deep" });
+			expect(stored!.failure).toBeUndefined();
+			expect(stored!.decision!.toJSON()).toEqual({
+				questionSet: expect.any(Object),
+				decider: `llm-fallback:${light()}, ${medium()}`,
+				calibrated: false,
+				model: medium(),
+				refused: [{ model: light(), reason: message }],
+				answers: [{ question: "correctness", distribution: { quick: 0, careful: 0, deep: 1 }, chosen: "deep" }],
+			});
+			// The whole route names the question, so a failover keeps the decider, and so the decision's key.
+			expect(decider.name).toBe(`llm-fallback:${light()}, ${medium()}`);
+		});
+
+		it("stops at the first model on a failure that is no reason to move", async () => {
+			const { reached, stored, reviewed } = await triageOn([
+				() => failed("400 invalid_request_error"),
+				() => answer,
+			]);
+
+			expect(reached).toEqual(["light"]);
+			expect(stored!.decision).toBeUndefined();
+			expect(stored!.failure).toBe(`${light()} failed: 400 invalid_request_error`);
+			expect(lensRecord(reviewed)).toMatchObject({ status: "ran", level: "careful", caveats: [noTriage] });
+		});
+
+		it("says triage gave no decision when a fallback answers with an option the question lacks", async () => {
+			const unknown = call("answer", {
+				answers: [{ question: "correctness", probabilities: [{ option: "deepest", probability: 1 }] }],
+			});
+			const { reached, stored, reviewed } = await triageOn([() => failed(limit), () => unknown]);
+
+			expect(reached).toEqual(["light", "medium"]);
+			expect(stored!.decision).toBeUndefined();
+			expect(stored!.failure).toEqual(expect.any(String));
+			expect(lensRecord(reviewed)).toMatchObject({ status: "ran", level: "careful", caveats: [noTriage] });
+			expect(reviewed.verdict.render(new Rendering())).toContain(`\n\nReach: ${noTriage}.\n\n`);
+		});
+
+		it("says in the verdict that triage gave no decision when every model refuses", async () => {
+			const { reached, stored, reviewed } = await triageOn([() => failed(limit), () => failed(filtered)]);
+
+			expect(reached).toEqual(["light", "medium"]);
+			expect(stored!.decision).toBeUndefined();
+			expect(stored!.failure).toBe(
+				`every model of the route refused: ${light()} failed: ${limit}; ${medium()} failed: ${filtered}`,
+			);
+			expect(lensRecord(reviewed)).toMatchObject({ status: "ran", level: "careful", caveats: [noTriage] });
+			expect(reviewed.verdict.render(new Rendering())).toContain(`\n\nReach: ${noTriage}.\n\n`);
+		});
+
+		it("adds no such line when triage answered", async () => {
+			const { reviewed } = await triageOn([() => failed(limit), () => answer]);
+
+			expect(lensRecord(reviewed)?.caveats ?? []).not.toContain(noTriage);
+			expect(reviewed.verdict.render(new Rendering())).not.toContain(noTriage);
+		});
+	});
+
 	describe("across reviews", () => {
 		const answer = call("answer", {
 			answers: [{ question: "correctness", probabilities: [{ option: "careful", probability: 1 }] }],
 		});
 
-		// Two reviews of one revision on one storage, the second with a fallback on `second`; how often triage asked.
-		async function asked(first: string, second: string): Promise<number> {
+		// Two reviews of one revision on one storage, triage routed to `first` and then `second`; the models triage asked.
+		async function asked(
+			first: readonly string[],
+			second: readonly string[],
+			replies: readonly ReturnType<typeof fauxAssistantMessage>[] = [answer, answer, answer],
+		): Promise<string[]> {
 			const dir = mkdtempSync(join(tmpdir(), "melian-triage-"));
 			try {
-				const requests = scriptConversations(fake, [
-					{ match: fallback, replies: [answer, answer, answer] },
+				const reached: string[] = [];
+				scriptConversations(fake, [
+					{
+						match: fallback,
+						replies: replies.map((reply) => (_messages: readonly Message[], model: string) => {
+							reached.push(model);
+							return reply;
+						}),
+					},
 					{ match: correctness, replies: [done, done, done] },
 				]);
-				for (const id of [first, second]) {
+				for (const route of [first, second]) {
 					await reviewHarness?.close(context);
-					const decider = new FallbackDecider((await RouteTextModel.create(fake.review, [fake.ref(id)]))!);
+					const decider = new FallbackDecider(
+						(await RouteTextModel.create(
+							fake.review,
+							route.map((id) => fake.ref(id)),
+						))!,
+					);
 					reviewHarness = await ReviewHarness.open(await openSqliteStorage(join(dir, "db.sqlite")), fake.review, {
 						retry: false,
 						decider,
@@ -2283,18 +2686,37 @@ describe("the LLM fallback", () => {
 					await harness.root(context, { agent: { model: fake.ref("orchestrator") } });
 					await review({ decider });
 				}
-				return requests[fallback]!.length;
+				return reached;
 			} finally {
 				rmSync(dir, { recursive: true, force: true });
 			}
 		}
 
 		it("asks again when a later review routes triage to another model", async () => {
-			expect(await asked("light", "medium")).toBe(2);
+			expect(await asked(["light"], ["medium"])).toEqual(["light", "medium"]);
 		});
 
 		it("asks once when a later review routes triage to the same model", async () => {
-			expect(await asked("light", "light")).toBe(1);
+			expect(await asked(["light"], ["light"])).toEqual(["light"]);
+		});
+
+		it("asks again when a later review drops the fallback that answered", async () => {
+			const limit = fauxAssistantMessage("", { stopReason: "error", errorMessage: "Monthly usage limit reached" });
+
+			expect(await asked(["light", "medium"], ["light"], [limit, answer, answer])).toEqual([
+				"light",
+				"medium",
+				"light",
+			]);
+		});
+
+		it("asks once when a later review keeps the route whose fallback answered", async () => {
+			const limit = fauxAssistantMessage("", { stopReason: "error", errorMessage: "Monthly usage limit reached" });
+
+			expect(await asked(["light", "medium"], ["light", "medium"], [limit, answer, answer])).toEqual([
+				"light",
+				"medium",
+			]);
 		});
 	});
 
@@ -2462,7 +2884,7 @@ describe("reviews recorded before levels joined the keys", () => {
 
 		const upgraded = migrate(input, checkpoint, 1);
 
-		expect(definition.version).toBe(7);
+		expect(definition.version).toBe(11);
 		expect(upgraded.input).toMatchObject({
 			root: input.root,
 			revision: input.revision,
@@ -2477,7 +2899,7 @@ describe("reviews recorded before levels joined the keys", () => {
 	});
 
 	it.each([1, 2])(
-		"resumes a lens task an older Melian created, at version %i, under the current definition",
+		"reads a lens task an older Melian created, at version %i, under the current definition, and ends it aborted",
 		async (version) => {
 			const path = join(dir, "review.sqlite");
 			// The definition as an older Melian registered it; only its name and version reach storage.
@@ -2522,8 +2944,6 @@ describe("reviews recorded before levels joined the keys", () => {
 				context,
 			);
 			await legacy.close(context);
-			scriptConversations(fake, [{ match: correctness, replies: [call("report_finding", crashFinding), done] }]);
-
 			const current = await openHarness(await openSqliteStorage(path), {
 				models: fake.models,
 				registry: createReviewRegistry(),
@@ -2532,18 +2952,17 @@ describe("reviews recorded before levels joined the keys", () => {
 			try {
 				current.resume();
 				const settled = await current.waitForTask(taskId as TaskId<Record<string, { status: string }>>, context);
-				expect(settled.state.outcome).toMatchObject({
-					status: "completed",
-					result: { [key]: { status: "done" } },
-				});
-				if (version === 2) {
+				// It names no build, so it asks no model and records nothing; the next review creates its own task.
+				expect(settled.state.outcome).toEqual({ status: "aborted" });
+				if (version === 1) {
+					expect(settled.input).toMatchObject({ root: input.root, revision: input.revision });
+					expect(settled.input).not.toHaveProperty("lenses.0.level");
+				} else {
 					expect(settled.input).toEqual(input);
 					expect(settled.input).not.toHaveProperty("lenses.0.standards");
 				}
-				const findings = await readFindings(current, root.id, Revision.key({ base, head }), context);
-				expect(findings.map((finding) => finding.properties.source)).toEqual([
-					{ check: "lens.correctness", version: `${lens.version}${version === 1 ? "" : "@careful"}` },
-				]);
+				expect(fake.provider.state.callCount).toBe(0);
+				expect(await readFindings(current, root.id, Revision.key({ base, head }), context)).toEqual([]);
 			} finally {
 				await current.close(context);
 			}

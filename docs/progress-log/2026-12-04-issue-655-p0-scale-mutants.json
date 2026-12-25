@@ -1,0 +1,353 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "61848c50397c612df1118e2e649b754fc2e4480e",
+		"head": "0dc2e3ae8087f62bc4fcb5275ac8f11c85ca0153"
+	},
+	"claimsIn": [
+		"packages/core/src/lens.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "b7da372566ca8eb5d3cb7616621fa003ca7e6a4c5dc3cdf8c3a0a12cca53b7c3",
+	"mutants": [
+		{
+			"file": "packages/core/src/lens.ts",
+			"line": 1241,
+			"column": 16,
+			"endLine": 1241,
+			"endColumn": 88,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "731df71a3327c47cbe2251f53e57ddc42287151aee3427ce68562ea6a7e9a23b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/lens.test.ts",
+					"path": [
+						"Lens.renderInstructions",
+						"shows the levels below a lens's lowest severity only when that is P1 or P2 and it holds no nit"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/core/src/lens.ts",
+			"line": 1241,
+			"column": 16,
+			"endLine": 1241,
+			"endColumn": 88,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "9d2fd9a13b288e941acd062f7dadb9f27f7a4c67de3a84eb26119116203e9d78",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/lens.test.ts",
+					"path": [
+						"Lens.renderInstructions",
+						"shows the levels below a lens's lowest severity only when that is P1 or P2 and it holds no nit"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/core/src/lens.ts",
+			"line": 1241,
+			"column": 16,
+			"endLine": 1241,
+			"endColumn": 88,
+			"mutatorName": "LogicalOperator",
+			"replacement": "lowest === \"P1\" || lowest === \"P2\" || !this.severities.includes(\"nit\")",
+			"status": "generated",
+			"id": "52c761ae42a6e8d7fd629187fedcc749499f27408c421f7dcd48b7f66847993c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/lens.test.ts",
+					"path": [
+						"Lens.renderInstructions",
+						"shows the levels below a lens's lowest severity only when that is P1 or P2 and it holds no nit"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/core/src/lens.ts",
+			"line": 1241,
+			"column": 17,
+			"endLine": 1241,
+			"endColumn": 51,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "b551713f95bd03fd4f93150d6445b1ff2469515b800d720c1223388bb93a8a13",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/lens.test.ts",
+					"path": [
+						"Lens.renderInstructions",
+						"shows the levels below a lens's lowest severity only when that is P1 or P2 and it holds no nit"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/core/src/lens.ts",
+			"line": 1241,
+			"column": 17,
+			"endLine": 1241,
+			"endColumn": 51,
+			"mutatorName": "LogicalOperator",
+			"replacement": "lowest === \"P1\" && lowest === \"P2\"",
+			"status": "generated",
+			"id": "8d94fd937852e929c0bebabba77b9dc77ff9c344950b190c439e8942264456b9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/lens.test.ts",
+					"path": [
+						"Lens.renderInstructions",
+						"shows the levels below a lens's lowest severity only when that is P1 or P2 and it holds no nit"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/core/src/lens.ts",
+			"line": 1241,
+			"column": 17,
+			"endLine": 1241,
+			"endColumn": 32,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "099f21d87cba353cddd73494c1e56da38464ad4ec70cd7ad31407921d256465a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/lens.test.ts",
+					"path": [
+						"Lens.renderInstructions",
+						"shows the levels below a lens's lowest severity only when that is P1 or P2 and it holds no nit"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/core/src/lens.ts",
+			"line": 1241,
+			"column": 17,
+			"endLine": 1241,
+			"endColumn": 32,
+			"mutatorName": "EqualityOperator",
+			"replacement": "lowest !== \"P1\"",
+			"status": "generated",
+			"id": "92b2f3833d6f41edcd515f584bc366d7213b27824ea9e7d110d57952b1ed2891",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/lens.test.ts",
+					"path": [
+						"Lens.renderInstructions",
+						"shows the levels below a lens's lowest severity only when that is P1 or P2 and it holds no nit"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/core/src/lens.ts",
+			"line": 1241,
+			"column": 28,
+			"endLine": 1241,
+			"endColumn": 32,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "086b2ca6b27232da81fc5368a795c56061e4d475731802369061bf5d0f37a00a"
+		},
+		{
+			"file": "packages/core/src/lens.ts",
+			"line": 1241,
+			"column": 36,
+			"endLine": 1241,
+			"endColumn": 51,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "c77055d207418d915c82c582b94e611902e9b4f3a1caac53c84337a18b7516e4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/lens.test.ts",
+					"path": [
+						"Lens.renderInstructions",
+						"shows the levels below a lens's lowest severity only when that is P1 or P2 and it holds no nit"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/core/src/lens.ts",
+			"line": 1241,
+			"column": 36,
+			"endLine": 1241,
+			"endColumn": 51,
+			"mutatorName": "EqualityOperator",
+			"replacement": "lowest !== \"P2\"",
+			"status": "generated",
+			"id": "2ecf658f10cb0d64ae9e68204a947add1caa8fa7bbb3510e7ebcfac96b5e9741",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/lens.test.ts",
+					"path": [
+						"Lens.renderInstructions",
+						"shows the levels below a lens's lowest severity only when that is P1 or P2 and it holds no nit"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/core/src/lens.ts",
+			"line": 1241,
+			"column": 47,
+			"endLine": 1241,
+			"endColumn": 51,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "a58577a3473fdfd55bd522b12ab7459edecf034122cd49be4280224a0d155a01"
+		},
+		{
+			"file": "packages/core/src/lens.ts",
+			"line": 1241,
+			"column": 56,
+			"endLine": 1241,
+			"endColumn": 88,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "this.severities.includes(\"nit\")",
+			"status": "generated",
+			"id": "2f6a909118f964efe32bd541dcbcfdc29a16a081810cc646ccbba89cb3f5dc70",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/lens.test.ts",
+					"path": [
+						"Lens.renderInstructions",
+						"shows the levels below a lens's lowest severity only when that is P1 or P2 and it holds no nit"
+					]
+				}
+			},
+			"survivorClasses": [
+				"negative-test"
+			]
+		},
+		{
+			"file": "packages/core/src/lens.ts",
+			"line": 1241,
+			"column": 82,
+			"endLine": 1241,
+			"endColumn": 87,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "91ea831dc0b3210eb6ead7de00f2328e9ccdf745f52467f80503215391234342"
+		},
+		{
+			"file": "packages/core/src/lens.ts",
+			"line": 1254,
+			"column": 6,
+			"endLine": 1256,
+			"endColumn": 6,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "535a03c316b11628f59709be52e96cb5f9b8543e665c0604072d2338756d42e7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/lens.test.ts",
+					"path": [
+						"Lens.renderInstructions",
+						"shows the levels below a lens's lowest severity only when that is P1 or P2 and it holds no nit"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/core/src/lens.ts",
+			"line": 1255,
+			"column": 6,
+			"endLine": 1255,
+			"endColumn": 122,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "ad4bf2d68e486659f7be2b9b8e9e474fc69ea1978522ba56adb89d00e492e4f8"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 61,
+			"column": 30,
+			"endLine": 61,
+			"endColumn": 96,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "70f3d26cb1d6edbc19473b0dc61822603c68b881e6c004d15305f2e4e9c23064"
+		}
+	],
+	"total": 16,
+	"omitted": 0,
+	"unmutated": []
+}

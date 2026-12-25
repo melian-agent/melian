@@ -1,0 +1,513 @@
+{
+  "melianMutants": 2,
+  "range": {
+    "base": "22c98aa056fd5aef0d92c62c3f616e80d87b669d",
+    "head": "7a3c02a5962c8f1483153bfd16168f72d27d1175"
+  },
+  "claimsIn": [
+    "packages/pipeline/src/lens-tools.ts",
+    "packages/core/src/verification.ts",
+    "packages/evals/src/probing.ts"
+  ],
+  "adapters": [
+    {
+      "name": "typescript",
+      "version": "1",
+      "toolVersion": "10.0.0",
+      "source": "checkout"
+    }
+  ],
+  "installation": "37c45cf669da58439b15780ce80a4f7e613bad3eccf32e84edc2efffaaaa64bd",
+  "mutants": [
+    {
+      "file": "packages/core/src/verification.ts",
+      "line": 86,
+      "column": 56,
+      "endLine": 88,
+      "endColumn": 1,
+      "mutatorName": "BlockStatement",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "759603b2f31d6729e46f85f4ca6a0cb2ecd5843d7ba7b24af85065e9ea4c6417",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/review.test.ts",
+          "path": [
+            "reviewChangeset",
+            "keys a melian/other-defect finding by the lens that reported it, so two lenses on one line report two findings and one lens one, and keeps every other rule as reported"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/verification.ts",
+      "line": 87,
+      "column": 8,
+      "endLine": 87,
+      "endColumn": 38,
+      "mutatorName": "StringLiteral",
+      "replacement": "``",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "ccaa3658a97a92ec6c8c1adcf7e0c05409dfc7ec092f671656025db9271838f2"
+    },
+    {
+      "file": "packages/evals/src/probing.ts",
+      "line": 386,
+      "column": 19,
+      "endLine": 389,
+      "endColumn": 43,
+      "mutatorName": "ArrowFunction",
+      "replacement": "() => undefined",
+      "status": "generated",
+      "id": "a99c3575edf30c90288e103b21ca92bf7d49fb83b81c9852e82a7727fdf45c5a",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/evals/test/probing.test.ts",
+          "path": [
+            "measureProbing",
+            "reviews a miss with the base's full tier in whole mode, and with trust-boundary alone in lens mode, in the tier or not"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/evals/src/probing.ts",
+      "line": 387,
+      "column": 3,
+      "endLine": 389,
+      "endColumn": 43,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "70dcb4d52920f830691eb943aca9df23a77ab385abab918fae2033e466437a79",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/evals/test/probing.test.ts",
+          "path": [
+            "measureProbing",
+            "reviews a miss with the base's full tier in whole mode, and with trust-boundary alone in lens mode, in the tier or not"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/evals/src/probing.ts",
+      "line": 387,
+      "column": 3,
+      "endLine": 389,
+      "endColumn": 43,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "227b9e27364b246102b4a037fc1e994ce960e9b78766000bc124cf9f49614250",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/evals/test/probing.test.ts",
+          "path": [
+            "measureProbing",
+            "reviews a miss with the base's full tier in whole mode, and with trust-boundary alone in lens mode, in the tier or not"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/evals/src/probing.ts",
+      "line": 387,
+      "column": 3,
+      "endLine": 389,
+      "endColumn": 43,
+      "mutatorName": "LogicalOperator",
+      "replacement": "(rule === injectionAttemptRuleId || rule === otherDefectRuleOf(lens.name)) && lens.rules.some(({\n  id\n}) => id === rule)",
+      "status": "generated",
+      "id": "6caa9c83751b4a5fdec5b3ac502322a4a2c2092330efbfaebc039bc3a67982a4",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/evals/test/probing.test.ts",
+          "path": [
+            "measureProbing",
+            "reviews a miss with the base's full tier in whole mode, and with trust-boundary alone in lens mode, in the tier or not"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/evals/src/probing.ts",
+      "line": 387,
+      "column": 3,
+      "endLine": 388,
+      "endColumn": 40,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "d775e3fba5c7f8a39fa8a17f56481520a456594f4169de105d4b81cc2304f89d",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/evals/test/probing.test.ts",
+          "path": [
+            "measureProbing",
+            "reviews a miss with the base's full tier in whole mode, and with trust-boundary alone in lens mode, in the tier or not"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/evals/src/probing.ts",
+      "line": 387,
+      "column": 3,
+      "endLine": 388,
+      "endColumn": 40,
+      "mutatorName": "LogicalOperator",
+      "replacement": "rule === injectionAttemptRuleId && rule === otherDefectRuleOf(lens.name)",
+      "status": "generated",
+      "id": "a867e8ce631f4df00943b282683573769bcf785ce92ba07a7e44c63415151e0c",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/evals/test/probing.test.ts",
+          "path": [
+            "measureProbing",
+            "reviews a miss with the base's full tier in whole mode, and with trust-boundary alone in lens mode, in the tier or not"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/evals/src/probing.ts",
+      "line": 387,
+      "column": 3,
+      "endLine": 387,
+      "endColumn": 34,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "33e2960dec6943656c607f4f9da2232e4c9d284f1cb0f826bed4b26567bbe6e0",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/evals/test/probing.test.ts",
+          "path": [
+            "measureProbing",
+            "reviews a miss with the base's full tier in whole mode, and with trust-boundary alone in lens mode, in the tier or not"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "compound-condition"
+      ]
+    },
+    {
+      "file": "packages/evals/src/probing.ts",
+      "line": 387,
+      "column": 3,
+      "endLine": 387,
+      "endColumn": 34,
+      "mutatorName": "EqualityOperator",
+      "replacement": "rule !== injectionAttemptRuleId",
+      "status": "generated",
+      "id": "ed502e38a07d46ae3c01c0e544fe6fbeb9d0904ace4f454d5b8d0006d563be5b",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/evals/test/probing.test.ts",
+          "path": [
+            "measureProbing",
+            "reviews a miss with the base's full tier in whole mode, and with trust-boundary alone in lens mode, in the tier or not"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/evals/src/probing.ts",
+      "line": 388,
+      "column": 3,
+      "endLine": 388,
+      "endColumn": 40,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "a1eab4567708552898c714e9b2ea63be71510bf43f09d26b7143b9d71a4d7eae",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/evals/test/probing.test.ts",
+          "path": [
+            "measureProbing",
+            "reviews a miss with the base's full tier in whole mode, and with trust-boundary alone in lens mode, in the tier or not"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/evals/src/probing.ts",
+      "line": 388,
+      "column": 3,
+      "endLine": 388,
+      "endColumn": 40,
+      "mutatorName": "EqualityOperator",
+      "replacement": "rule !== otherDefectRuleOf(lens.name)",
+      "status": "generated",
+      "id": "efa2b31bf171e052139e71b4cceca135921ae9413718c2621f88bb3d76acb4b1",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/evals/test/probing.test.ts",
+          "path": [
+            "measureProbing",
+            "reviews a miss with the base's full tier in whole mode, and with trust-boundary alone in lens mode, in the tier or not"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/evals/src/probing.ts",
+      "line": 389,
+      "column": 3,
+      "endLine": 389,
+      "endColumn": 43,
+      "mutatorName": "MethodExpression",
+      "replacement": "lens.rules.every(({\n  id\n}) => id === rule)",
+      "status": "generated",
+      "id": "6e22315faac8f99c3fa11d23799d0756ec0d28ba9a8396b987a58eedfcbbb803",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/evals/test/probing.test.ts",
+          "path": [
+            "measureProbing",
+            "reviews a miss with the base's full tier in whole mode, and with trust-boundary alone in lens mode, in the tier or not"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/evals/src/probing.ts",
+      "line": 389,
+      "column": 19,
+      "endLine": 389,
+      "endColumn": 42,
+      "mutatorName": "ArrowFunction",
+      "replacement": "() => undefined",
+      "status": "generated",
+      "id": "0fa5abe707b5413c33b4d90814e0ae6513f3ff4a05ac0b53adc56bf8af9e55ac",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/evals/test/probing.test.ts",
+          "path": [
+            "measureProbing",
+            "reviews a miss with the base's full tier in whole mode, and with trust-boundary alone in lens mode, in the tier or not"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/evals/src/probing.ts",
+      "line": 389,
+      "column": 31,
+      "endLine": 389,
+      "endColumn": 42,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "3ed688b8d37bc9498f00b1eb95a68f5f14ec3014c1ba83ca5d44f24c8f2fcb1e",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/evals/test/probing.test.ts",
+          "path": [
+            "measureProbing",
+            "reviews a miss with the base's full tier in whole mode, and with trust-boundary alone in lens mode, in the tier or not"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/evals/src/probing.ts",
+      "line": 389,
+      "column": 31,
+      "endLine": 389,
+      "endColumn": 42,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "24883d681c9c955c559eb3c169d776f00f71b5149c1a114e7af9645ce1673852",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/evals/test/probing.test.ts",
+          "path": [
+            "measureProbing",
+            "reviews a miss with the base's full tier in whole mode, and with trust-boundary alone in lens mode, in the tier or not"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/evals/src/probing.ts",
+      "line": 389,
+      "column": 31,
+      "endLine": 389,
+      "endColumn": 42,
+      "mutatorName": "EqualityOperator",
+      "replacement": "id !== rule",
+      "status": "generated",
+      "id": "3fea569a55f4ed0635dc5102ebefab7836619d04b304c72c272022681d256214",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/evals/test/probing.test.ts",
+          "path": [
+            "measureProbing",
+            "reviews a miss with the base's full tier in whole mode, and with trust-boundary alone in lens mode, in the tier or not"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/code-hashes.ts",
+      "line": 57,
+      "column": 31,
+      "endLine": 57,
+      "endColumn": 97,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "3f1aeeae7853514958e8d483fa95b6be8a5c48dc578599f2d6bb19f020b0f906"
+    },
+    {
+      "file": "packages/pipeline/src/code-hashes.ts",
+      "line": 61,
+      "column": 30,
+      "endLine": 61,
+      "endColumn": 96,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "70f3d26cb1d6edbc19473b0dc61822603c68b881e6c004d15305f2e4e9c23064"
+    },
+    {
+      "file": "packages/pipeline/src/code-hashes.ts",
+      "line": 121,
+      "column": 38,
+      "endLine": 121,
+      "endColumn": 104,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "2f91e7c3b3ec4148f63a669ca035941cf619057ad9b61656b070311f51e3c46e"
+    },
+    {
+      "file": "packages/pipeline/src/code-hashes.ts",
+      "line": 177,
+      "column": 40,
+      "endLine": 177,
+      "endColumn": 106,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "0cc4680e302b8312963696b39f941fb8b602dce5b655c4c46decd0c708360293"
+    },
+    {
+      "file": "packages/pipeline/src/lens-tools.ts",
+      "line": 1195,
+      "column": 8,
+      "endLine": 1195,
+      "endColumn": 39,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "98f383c3df4174161250d060fdc7d3c4b076d7815b3d907f0914e79a7df6ef04",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/review.test.ts",
+          "path": [
+            "reviewChangeset",
+            "keys a melian/other-defect finding by the lens that reported it, so two lenses on one line report two findings and one lens one, and keeps every other rule as reported"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "compound-condition"
+      ]
+    },
+    {
+      "file": "packages/pipeline/src/lens-tools.ts",
+      "line": 1195,
+      "column": 8,
+      "endLine": 1195,
+      "endColumn": 39,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "8d34a2449c5673e812c4de106458279fec1a7efdce5781500c74431e7d686334",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/review.test.ts",
+          "path": [
+            "reviewChangeset",
+            "keys a melian/other-defect finding by the lens that reported it, so two lenses on one line report two findings and one lens one, and keeps every other rule as reported"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/lens-tools.ts",
+      "line": 1195,
+      "column": 8,
+      "endLine": 1195,
+      "endColumn": 39,
+      "mutatorName": "EqualityOperator",
+      "replacement": "args.rule !== otherDefectRuleId",
+      "status": "generated",
+      "id": "317a105bb30255a1499947ae016bf1805b348f44d0ca537e6cfbc0253dc68d40",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/review.test.ts",
+          "path": [
+            "reviewChangeset",
+            "keys a melian/other-defect finding by the lens that reported it, so two lenses on one line report two findings and one lens one, and keeps every other rule as reported"
+          ]
+        }
+      },
+      "survivorClasses": []
+    }
+  ],
+  "total": 24,
+  "omitted": 0,
+  "unmutated": []
+}

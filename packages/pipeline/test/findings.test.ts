@@ -48,8 +48,10 @@ import {
 	clearVerifications,
 	FindingsDocument,
 	findingsVersion,
+	mergeSightings,
 	replaceCheckFindings,
 	seenBefore,
+	sharedDismissalHolds,
 	upsertVerification,
 } from "../src/findings.ts";
 import { PublishedDocument, PublisherDocument } from "../src/publish.ts";
@@ -118,6 +120,31 @@ describe("the findings document", () => {
 		expect(findings).toHaveLength(1);
 		expect(findings[0]!.properties.reportedBy).toEqual([evalFinding.properties.source, current.properties.source]);
 		expect((await harness.snapshot(FindingsDocument, root.id, context))!.items[gone.id]).toBeUndefined();
+	});
+
+	// The maintainer ruled on 2026-12-05, on issue #713, that at equal severity a probing run's prober speaks: its sighting
+	// wins over its planner's, whichever was reported first.
+	it("lets a probing run's prober speak over its planner at equal severity", async () => {
+		const { harness, root } = await open(createMemoryStorage());
+		const run = "0123456789ab@deep";
+		const planned = Finding.create({
+			...input,
+			message: "the planner read it",
+			source: { check: "lens.security", version: `${run}@planner` },
+		});
+		const probed = Finding.create({
+			...input,
+			message: "the prober ran it",
+			source: { check: "lens.security", version: run },
+		});
+		await root.commit(async (tx) => {
+			await upsertFinding(tx, root.id, planned, "rev1");
+			await upsertFinding(tx, root.id, probed, "rev1");
+		}, context);
+		const [finding] = await readFindings(harness, root.id, "rev1", context);
+		expect(finding!.properties.source).toEqual(probed.properties.source);
+		expect(finding!.message.text).toBe("the prober ran it");
+		expect(finding!.properties.reportedBy).toEqual([probed.properties.source, planned.properties.source]);
 	});
 
 	it("reads as empty before anything is reported", async () => {
@@ -238,7 +265,8 @@ describe("the findings document", () => {
 			model: "fake/judge",
 			version: "1",
 		});
-		await Promise.all(
+		// Whichever commits first, the stronger report stands: it replaces a weaker one, and refuses one after it.
+		await Promise.allSettled(
 			[stronger, weaker].map((value) =>
 				root.commit(
 					(tx) => upsertVerification(tx, root.id, "rev1", evalFinding.id, input.source, verdict(value)),
@@ -250,10 +278,12 @@ describe("the findings document", () => {
 			stronger,
 		);
 		const version = await findingsVersion(harness, root.id, "rev1", context);
-		await root.commit(
-			(tx) => upsertVerification(tx, root.id, "rev1", evalFinding.id, input.source, verdict(weaker)),
-			context,
-		);
+		await expect(
+			root.commit(
+				(tx) => upsertVerification(tx, root.id, "rev1", evalFinding.id, input.source, verdict(weaker)),
+				context,
+			),
+		).rejects.toThrow(`this claim is already judged ${stronger}`);
 		expect(await findingsVersion(harness, root.id, "rev1", context)).toBe(version);
 		expect((await readFindings(harness, root.id, "rev1", context))[0]!.properties.verification?.verdict).toBe(
 			stronger,
@@ -455,6 +485,110 @@ describe("the findings document", () => {
 			});
 		});
 
+		it("keeps live a dismissal reopened at a revision that lacked an accepted hunk, though a later revision holds it", async () => {
+			const affected = (proof: { file: string; hash: string }[]) =>
+				Finding.create({
+					...input,
+					cause: "affected",
+					evidence: [
+						{
+							file: "src/lib.ts",
+							startLine: 1,
+							role: "cause",
+							revision: "head",
+							proves: true,
+							snippet: "export const run = eval;",
+						},
+					],
+					trigger: { file: "src/lib.ts", index: 0, snippet: "export const run = eval;", proof },
+				});
+			const h = { file: "src/lib.ts", hash: snippetHash("+export const run = eval;") };
+			const g = { file: "src/util.ts", hash: snippetHash("+export const parse = JSON.parse;") };
+			const atX = affected([h, g]);
+			await root.commit((tx) => upsertFinding(tx, root.id, atX, "x", [h, g]), context);
+			await root.commit((tx) => dismissFinding(tx, root.id, atX.properties.id, dismissal), context);
+			expect((await lifecycle(harness, atX.properties.id))?.dismissedTrigger?.proof).toEqual([h, g]);
+			await root.commit((tx) => upsertFinding(tx, root.id, affected([g]), "y", [g]), context);
+			expect((await lifecycle(harness, atX.properties.id))?.status).toBe("new");
+			await root.commit((tx) => upsertFinding(tx, root.id, affected([h, g]), "z", [h, g]), context);
+			expect((await lifecycle(harness, atX.properties.id))?.status).toBe("new");
+		});
+
+		it("reopens a dismissal the host's accumulated proof no longer holds", async () => {
+			const lib = snippetHash("+export const run = eval;");
+			const util = snippetHash("+export const parse = JSON.parse;");
+			const affected = (proof: { file: string; hash: string }[]) =>
+				Finding.create({
+					...input,
+					cause: "affected",
+					evidence: [
+						{
+							file: "src/lib.ts",
+							startLine: 1,
+							role: "cause",
+							revision: "head",
+							proves: true,
+							snippet: "export const run = eval;",
+						},
+					],
+					trigger: { file: "src/lib.ts", index: 0, snippet: "export const run = eval;", proof },
+				});
+			const a = { file: "src/lib.ts", hash: lib };
+			const b = { file: "src/util.ts", hash: util };
+			const first = affected([a]);
+			await root.commit((tx) => upsertFinding(tx, root.id, first, "rev1", [a]), context);
+			await root.commit((tx) => dismissFinding(tx, root.id, first.properties.id, dismissal), context);
+			const trigger = (await lifecycle(harness, first.properties.id))?.dismissedTrigger;
+			expect(trigger?.proof).toEqual([a]);
+			const second = affected([a, b]);
+			await root.commit((tx) => upsertFinding(tx, root.id, second, "rev2", [a, b]), context);
+			const changed = [a, { file: "src/util.ts", hash: snippetHash("+export const parse = eval;") }];
+			const last = affected([a]);
+			await root.commit((tx) => upsertFinding(tx, root.id, last, "rev3", changed), context);
+			expect((await lifecycle(harness, first.properties.id))?.status).toBe("new");
+		});
+
+		it("reopens, as the host does, a dismissal of an introduced finding sighted later as affected with a new trigger", async () => {
+			const a = { file: "src/lib.ts", hash: snippetHash("+export const run = eval;") };
+			const first = Finding.create({
+				...input,
+				cause: "introduced",
+				trigger: { file: "src/run.ts", index: 0, snippet: "eval(input)" },
+			});
+			await root.commit((tx) => upsertFinding(tx, root.id, first, "rev1", []), context);
+			await root.commit((tx) => dismissFinding(tx, root.id, first.properties.id, dismissal), context);
+			const trigger = (await lifecycle(harness, first.properties.id))?.dismissedTrigger;
+			expect(trigger?.proof).toEqual([]);
+			const second = Finding.create({
+				...input,
+				cause: "affected",
+				evidence: [
+					{
+						file: "src/lib.ts",
+						startLine: 1,
+						role: "cause",
+						revision: "head",
+						proves: true,
+						snippet: "export const run = eval;",
+					},
+				],
+				trigger: { file: "src/lib.ts", index: 0, snippet: "export const run = eval;", proof: [a] },
+			});
+			expect(second.properties.id).toBe(first.properties.id);
+			await root.commit((tx) => upsertFinding(tx, root.id, second, "rev2", [a]), context);
+			expect((await lifecycle(harness, first.properties.id))?.status).toBe("new");
+
+			const { status: _, ...properties } = second.properties;
+			const read = mergeSightings(
+				[{ ...second.toJSON(), properties } as StoredFinding],
+				[],
+				[input.source],
+				new Map([[first.properties.id, [{ ...dismissal, trigger: trigger! }]]]),
+				[a],
+			);
+			expect(read.map((each) => each.properties.status)).toEqual(["new"]);
+		});
+
 		it("carries the dismissal on the finding it reads", async () => {
 			await root.commit((tx) => upsertFinding(tx, root.id, evalFinding, "rev1"), context);
 			await root.commit((tx) => dismissFinding(tx, root.id, evalFinding.properties.id, dismissal), context);
@@ -479,6 +613,36 @@ describe("the findings document", () => {
 			const [read] = await readFindings(harness, root.id, "rev1", context);
 			expect(read!.properties.dismissal).toEqual({ ...again, reason: "the input is a literal" });
 			expect(read!.properties.pastDismissals).toEqual([{ ...dismissal, replacedAt: again.at }]);
+		});
+
+		it("takes a static finding's dismissal made again under a new run, with the new run", async () => {
+			const linted = Finding.create({ ...input, source: { check: "static.example", version: "1" } });
+			const id = linted.properties.id;
+			await root.commit(
+				(tx) => replaceCheckFindings(tx, root.id, "static.example", "rev1", [linted], { request: "a", task: 1 }),
+				context,
+			);
+			await root.commit((tx) => dismissFinding(tx, root.id, id, dismissal, "rev1", "P1"), context);
+			await root.commit(
+				(tx) => replaceCheckFindings(tx, root.id, "static.example", "rev1", [linted], { request: "b", task: 2 }),
+				context,
+			);
+			const replaced = await root.commit((tx) => dismissFinding(tx, root.id, id, dismissal, "rev1", "P1"), context);
+			expect(replaced).toEqual(dismissal);
+			expect((await lifecycle(harness, id))?.dismissedSighting?.run).toBe("b");
+		});
+
+		it("changes nothing when a dismissal shown at no severity is made again", async () => {
+			const linted = Finding.create({ ...input, source: { check: "static.example", version: "1" } });
+			const id = linted.properties.id;
+			await root.commit(
+				(tx) => replaceCheckFindings(tx, root.id, "static.example", "rev1", [linted], { request: "a", task: 1 }),
+				context,
+			);
+			await root.commit((tx) => dismissFinding(tx, root.id, id, dismissal, "rev1"), context);
+			const again = await root.commit((tx) => dismissFinding(tx, root.id, id, dismissal, "rev1"), context);
+			expect(again).toBeUndefined();
+			expect((await lifecycle(harness, id))?.history).toEqual([]);
 		});
 
 		it("refuses a blank or overlong reason and commits nothing", async () => {
@@ -655,6 +819,35 @@ type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
 type Legacy = { [key: string]: Json };
 const json = (value: unknown) => value as Json;
 
+describe("a shared dismissal at the revision it was made at", () => {
+	const a = { file: "src/a.ts", hash: "1".repeat(64) };
+	const b = { file: "src/b.ts", hash: "2".repeat(64) };
+	const shared = {
+		by: "ana",
+		reason: "accepted",
+		at: "2026-11-20T00:00:00.000Z",
+		trigger: { hash: "f".repeat(64), proof: [a] },
+	};
+	const citing = (proof: readonly { file: string; hash: string }[]) => ({
+		properties: {
+			cause: "affected" as const,
+			trigger: {
+				file: "src/a.ts",
+				index: 0,
+				snippet: "export const a = 2;",
+				hash: "f".repeat(64),
+				proof: [...proof],
+			},
+		},
+	});
+
+	it("holds while each sighting cites only hunks the revision holds, matched by file and hash together", () => {
+		expect(sharedDismissalHolds(shared, [citing([a])], [a, b])).toBe(true);
+		expect(sharedDismissalHolds(shared, [citing([{ file: a.file, hash: b.hash }])], [a, b])).toBe(false);
+		expect(sharedDismissalHolds(shared, [citing([{ file: b.file, hash: a.hash }])], [a, b])).toBe(false);
+	});
+});
+
 describe("version 5 findings", () => {
 	it("reads through version 6 after an SQLite reopen", async () => {
 		const legacy = defineDoc<Legacy>({
@@ -818,7 +1011,7 @@ describe("version 7 findings and verdicts", () => {
 		const { harness, root } = await open(createMemoryStorage());
 		await root.commit((tx) => upsertFinding(tx, root.id, evalFinding, "rev1"), context);
 		await expect(harness.snapshot(legacy("melian.findings"), root.id, context)).rejects.toThrow(
-			/newer version 12 than 7/,
+			/newer version 15 than 7/,
 		);
 	});
 
@@ -1075,28 +1268,44 @@ describe("lowered sightings", () => {
 		expect(finding!.properties.originalSeverity).toBeUndefined();
 	});
 
-	it("leaves a claim unlowered when an equal report disagrees, in either order, and on replay", async () => {
-		const weaker = lowered;
-		for (const order of [
-			[weaker, record],
-			[record, weaker],
+	it("keeps a claim's first report when an equal report disagrees, in either order, and takes its replay", async () => {
+		for (const [first, second] of [
+			[lowered, record],
+			[record, lowered],
 		]) {
 			const { harness, root } = await open(createMemoryStorage());
 			await root.commit((tx) => upsertFinding(tx, root.id, evalFinding, "rev1"), context);
-			for (const report of order) {
-				await judge(root, report);
-				const version = await findingsVersion(harness, root.id, "rev1", context);
-				await judge(root, { ...report });
-				expect(await findingsVersion(harness, root.id, "rev1", context)).toBe(version);
-			}
-			const [finding] = await readFindings(harness, root.id, "rev1", context);
-			expect(finding!.properties.verification).toEqual(record);
-			expect(finding!.properties).toMatchObject({ severity: "P1", cause: "introduced" });
+			await judge(root, first!);
 			const version = await findingsVersion(harness, root.id, "rev1", context);
-			await judge(root, order[0]!);
+			await judge(root, { ...first! });
+			await expect(judge(root, second!)).rejects.toThrow("this claim is already judged confirmed");
 			expect(await findingsVersion(harness, root.id, "rev1", context)).toBe(version);
-			expect((await readFindings(harness, root.id, "rev1", context))[0]!.properties.verification).toEqual(record);
+			const [finding] = await readFindings(harness, root.id, "rev1", context);
+			expect(finding!.properties.verification).toEqual(first);
+			expect(finding!.properties).toMatchObject({ severity: first === lowered ? "P2" : "P1", cause: "introduced" });
 		}
+	});
+
+	it("takes a later different sameness answer over a stored same, at an equal verdict, and never takes it back", async () => {
+		const dismissed = "0123456789abcdef";
+		const { harness, root } = await open(createMemoryStorage());
+		await root.commit((tx) => upsertFinding(tx, root.id, evalFinding, "rev1"), context);
+		await judge(root, { ...lowered, matches: { [dismissed]: "same" } });
+		const correction = { ...record, reason: "Another path.", matches: { [dismissed]: "different" } } as const;
+		await expect(judge(root, correction)).resolves.toBe("answers");
+		const kept = { ...lowered, matches: { [dismissed]: "different" } };
+		// A replay of the correction finds its answer stored, and is refused with a message that says so.
+		await expect(judge(root, correction)).rejects.toThrow(
+			"this claim is already judged confirmed, lowered P1 to P2, and a later report of it is taken only at a stronger verdict, to state a choice of severity no earlier report stated, or for a different sameness answer it lacks, so the first report stands with its reason; its different sameness answers are recorded",
+		);
+		expect((await readFindings(harness, root.id, "rev1", context))[0]!.properties.verification).toEqual(kept);
+		const version = await findingsVersion(harness, root.id, "rev1", context);
+		await expect(judge(root, { ...lowered, matches: { [dismissed]: "same" } })).resolves.toBe("whole");
+		await expect(
+			judge(root, { ...lowered, reason: "Same after all.", matches: { [dismissed]: "same" } }),
+		).rejects.toThrow("this claim is already judged confirmed");
+		expect(await findingsVersion(harness, root.id, "rev1", context)).toBe(version);
+		expect((await readFindings(harness, root.id, "rev1", context))[0]!.properties.verification).toEqual(kept);
 	});
 
 	it("keeps the acknowledgement of a pre-existing finding at the next revision, so a preExisting cap asks once", async () => {
@@ -1528,5 +1737,180 @@ describe("documents stored before evidence became a list", () => {
 			expect(posted[0]).toMatchObject({ revision: head, base: baseB });
 			expect(publication.review).toBe("201");
 		});
+	});
+});
+
+describe("a dismissal's kind", () => {
+	const at = (file: string) => ({
+		file,
+		startLine: 1,
+		role: "context" as const,
+		revision: "head" as const,
+		snippet: "x",
+	});
+	const triggered = (snippet: string) =>
+		Finding.create({
+			...input,
+			evidence: [at("src/z.ts"), at("lib/b.ts")],
+			trigger: { file: "src/run.ts", index: 0, snippet },
+		});
+	const citing = triggered("run(eval(input))");
+	const id = citing.properties.id;
+	const blob = (n: number) => ({ mode: "100644", oid: String(n).repeat(40) });
+	const entries = (path: string) => ({ path, base: blob(1), head: path === "lib/b.ts" ? null : blob(2) });
+	const kinded = {
+		by: "tal",
+		reason: "the guard in lib/guard.ts checks it",
+		at: "2026-12-01T00:00:00.000Z",
+		kind: "mitigated-elsewhere" as const,
+		mitigatedBy: ["lib/guard.ts", "lib/check.ts", "lib/guard.ts"],
+	};
+
+	let harness: Harness;
+	let root: Awaited<ReturnType<typeof open>>["root"];
+
+	beforeEach(async () => {
+		({ harness, root } = await open(createMemoryStorage()));
+		await root.commit((tx) => upsertFinding(tx, root.id, citing, "rev1"), context);
+	});
+
+	async function lifecycle() {
+		return (await harness.snapshot(FindingsDocument, root.id, context))?.items[id]?.lifecycle;
+	}
+
+	const dismiss = (
+		dismissal: typeof kinded | (Omit<typeof kinded, "mitigatedBy" | "kind"> & object),
+		options = {},
+	) => {
+		const { severity, lookup } = { severity: "P1" as const, lookup: entries, ...options } as {
+			severity?: "P1";
+			lookup?: typeof entries;
+		};
+		return root.commit(
+			(tx) => dismissFinding(tx, root.id, id, dismissal, "rev1", severity, undefined, lookup),
+			context,
+		);
+	};
+
+	it("keeps the kind, the mitigating files once each in order, and the entries of every file it rests on", async () => {
+		await dismiss(kinded);
+		const kept = await lifecycle();
+		expect(kept).toMatchObject({
+			dismissedKind: "mitigated-elsewhere",
+			dismissedMitigatedBy: ["lib/check.ts", "lib/guard.ts"],
+			dismissedCited: [entries("lib/b.ts"), entries("src/run.ts"), entries("src/z.ts")],
+			dismissedMitigating: [entries("lib/check.ts"), entries("lib/guard.ts")],
+		});
+		const [finding] = await readFindings(harness, root.id, "rev1", context);
+		expect(finding!.properties.dismissal).toEqual({
+			by: "tal",
+			reason: "the guard in lib/guard.ts checks it",
+			at: "2026-12-01T00:00:00.000Z",
+			kind: "mitigated-elsewhere",
+			mitigatedBy: ["lib/check.ts", "lib/guard.ts"],
+		});
+	});
+
+	it("keeps no kind, and no entries, for a dismissal made without one", async () => {
+		const { kind: _, mitigatedBy: __, ...plain } = kinded;
+		await dismiss(plain);
+		const kept = (await lifecycle())!;
+		expect(Object.keys(kept).filter((key) => /Kind|Mitigat|Cited/.test(key))).toEqual([]);
+		const [finding] = await readFindings(harness, root.id, "rev1", context);
+		expect(finding!.properties.dismissal).toEqual({
+			by: "tal",
+			reason: "the guard in lib/guard.ts checks it",
+			at: "2026-12-01T00:00:00.000Z",
+		});
+	});
+
+	it("keeps an empty list of mitigating entries for a kind that names none", async () => {
+		await dismiss({ ...kinded, kind: "false-positive", mitigatedBy: undefined } as unknown as typeof kinded);
+		const kept = (await lifecycle())!;
+		expect(kept.dismissedKind).toBe("false-positive");
+		expect(kept.dismissedMitigatedBy).toBeUndefined();
+		expect(kept.dismissedCited).toEqual([entries("lib/b.ts"), entries("src/run.ts"), entries("src/z.ts")]);
+		expect(kept.dismissedMitigating).toEqual([]);
+	});
+
+	it("keeps the kind and no entries when it keeps no sighting", async () => {
+		await dismiss({ ...kinded, kind: "wont-fix", mitigatedBy: undefined } as unknown as typeof kinded, {
+			severity: undefined,
+			lookup: undefined,
+		});
+		const kept = (await lifecycle())!;
+		expect(kept.dismissedKind).toBe("wont-fix");
+		expect(kept.dismissedCited).toBeUndefined();
+		expect(kept.dismissedMitigating).toBeUndefined();
+	});
+
+	it("keeps no entries when it keeps no sighting, though it could read them", async () => {
+		await dismiss({ ...kinded, kind: "wont-fix", mitigatedBy: undefined } as unknown as typeof kinded, {
+			severity: undefined,
+		});
+		const kept = (await lifecycle())!;
+		expect(kept.dismissedKind).toBe("wont-fix");
+		expect(kept.dismissedSeverity).toBeUndefined();
+		expect(kept.dismissedCited).toBeUndefined();
+		expect(kept.dismissedMitigating).toBeUndefined();
+	});
+
+	it("refuses mitigating files unless the kind is mitigated elsewhere, and that kind without them", async () => {
+		for (const refused of [
+			{ ...kinded, kind: "false-positive" as const },
+			{ ...kinded, mitigatedBy: undefined },
+			{ ...kinded, mitigatedBy: [] },
+			{ ...kinded, kind: undefined },
+		]) {
+			await expect(dismiss(refused as unknown as typeof kinded)).rejects.toMatchObject({
+				code: "invalidDismissal",
+				path: "/properties/dismissal/mitigatedBy",
+			});
+		}
+		expect((await lifecycle())!.status).toBe("new");
+	});
+
+	it("refuses a kind with a sighting and no entries", async () => {
+		await expect(dismiss(kinded, { lookup: undefined })).rejects.toMatchObject({
+			code: "invalidDismissal",
+			path: "/properties/dismissal/kind",
+		});
+		expect((await lifecycle())!.status).toBe("new");
+	});
+
+	it("changes nothing when made again the same, and replaces a dismissal whose kind or entries differ", async () => {
+		await dismiss(kinded);
+		expect(await dismiss(kinded)).toBeUndefined();
+		const { by, reason, at } = kinded;
+		expect(await dismiss({ ...kinded, mitigatedBy: ["lib/check.ts"] })).toEqual({ by, reason, at });
+		expect(await dismiss({ ...kinded, mitigatedBy: ["lib/check.ts"] })).toBeUndefined();
+		const moved = (path: string) => ({ ...entries(path), head: blob(3) });
+		expect(await dismiss({ ...kinded, mitigatedBy: ["lib/check.ts"] }, { lookup: moved })).toEqual({
+			by,
+			reason,
+			at,
+		});
+		expect((await lifecycle())!.history).toHaveLength(2);
+	});
+
+	it("drops the kind and entries when the finding reopens, and keeps the kind in its history", async () => {
+		await dismiss(kinded);
+		const changed = triggered("run(eval(input), { strict: true })");
+		expect(changed.properties.id).toBe(id);
+		await root.commit((tx) => upsertFinding(tx, root.id, changed, "rev2"), context);
+		await root.commit((tx) => upsertFinding(tx, root.id, changed, "rev2"), context);
+		const kept = (await lifecycle())!;
+		expect(kept.status).toBe("new");
+		expect(Object.keys(kept).filter((key) => key.startsWith("dismissed"))).toEqual([]);
+		expect(kept.history).toEqual([
+			{
+				dismissedBy: "tal",
+				dismissedReason: "the guard in lib/guard.ts checks it",
+				dismissedAt: "2026-12-01T00:00:00.000Z",
+				dismissedKind: "mitigated-elsewhere",
+				dismissedMitigatedBy: ["lib/check.ts", "lib/guard.ts"],
+				reopenedRevision: "rev2",
+			},
+		]);
 	});
 });

@@ -1,5 +1,5 @@
 import { spawn, spawnSync } from "node:child_process";
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { createSocket } from "node:dgram";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createConnection, createServer } from "node:net";
@@ -7,6 +7,7 @@ import { networkInterfaces, tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Probe } from "../packages/pipeline/src/probe.ts";
+import { ToolProvisioning } from "../packages/pipeline/src/tool-provisioning.ts";
 import {
 	containmentPlan,
 	expectedEnvironment,
@@ -17,7 +18,7 @@ import {
 	main,
 	observeHost,
 	outcome,
-	probeRead,
+	probePolicy,
 	probeScript,
 	publicRoots,
 	recording,
@@ -143,6 +144,18 @@ describe("judge", () => {
 		expect(judge(r, withoutLang, argv, host())).toEqual([]);
 		r.environment = [...expectedEnvironment];
 		expect(judge(r, withoutLang, argv, host())).toEqual(["the probe's environment holds unexpected variables: LANG"]);
+	});
+
+	it("refuses NODE_OPTIONS when the plan expects none, and fails a probe that lacks it when the plan does", () => {
+		const r = report();
+		r.environment = [...expectedEnvironment, "NODE_OPTIONS"];
+		expect(judge(r, plan(), argv, host())).toEqual([
+			"the probe's environment holds unexpected variables: NODE_OPTIONS",
+		]);
+		const named = { ...plan(), environment: [...expectedEnvironment, "NODE_OPTIONS"] };
+		expect(judge(r, named, argv, host())).toEqual([]);
+		r.environment = [...expectedEnvironment];
+		expect(judge(r, named, argv, host())).toEqual(["the probe's environment lacks expected variables: NODE_OPTIONS"]);
 	});
 
 	it("names each expected variable the probe lacks", () => {
@@ -391,6 +404,11 @@ describe("publicRoots", () => {
 			"/work/node_modules2",
 			`${process.execPath}2`,
 			"/opt/usr",
+			"/tmp/melian-probe-x/tools/enola",
+			"/tmp/melian-probe-x/toolsx",
+			"/tmp/other-x/tools",
+			"/melian-probe-x/tools",
+			"tmp/a/melian-probe-x/tools",
 		])
 			expect(reasons(path), path).toEqual([]);
 	});
@@ -926,6 +944,7 @@ describe("containmentPlan", () => {
 		held: 9,
 		runtimeUrl: undefined,
 		lang: "C.UTF-8",
+		conditions: [],
 		listener: { tcp: { host: "10.1.0.4", port: 4100 }, udp: { host: "10.1.0.4", port: 4101 } },
 	};
 
@@ -981,6 +1000,20 @@ describe("containmentPlan", () => {
 		});
 	});
 
+	it("counts this probe's own scratch tools directory as public, and a look-alike elsewhere not, so its token shape fails", () => {
+		const lookalike = "/work/checkout/x/melian-probe-y/tools";
+		const tools = "/tmp/melian-probe-abc/tools";
+		const read = ["/r/tree", lookalike, "/tmp/melian-probe-abc/probe", "/tmp/melian-probe-abc/run", tools];
+		const scratchPlan = containmentPlan({ ...input, policy: { read, write: ["/tmp/melian-probe-abc/run"] } });
+		expect(scratchPlan.public).toEqual([tools]);
+		const r = report();
+		const token = (path) => ({ ...walkSummary(1), matches: [{ kind: "github token", path }] });
+		r.walk = { "/r/tree": walkSummary(1), [lookalike]: token(`${lookalike}/a`), [tools]: token(`${tools}/b`) };
+		const failures = judge(r, scratchPlan, argv, host());
+		expect(failures).toContain(`${lookalike}/a holds a github token`);
+		expect(failures).not.toContain(`${tools}/b holds a github token`);
+	});
+
 	it("tries the Actions runtime's host when the runner names one, and expects LANG only when the host has it", () => {
 		const plan = containmentPlan({ ...input, runtimeUrl: "https://runtime.example/x", lang: undefined });
 		expect(plan.network).toEqual([
@@ -991,6 +1024,13 @@ describe("containmentPlan", () => {
 		]);
 		expect(plan.environment).toEqual(expectedEnvironment.filter((name) => name !== "LANG"));
 		expect(expectedEnvironment).toContain("LANG");
+	});
+
+	it("expects NODE_OPTIONS exactly when the base names probe conditions", () => {
+		expect(expectedEnvironment).not.toContain("NODE_OPTIONS");
+		const named = containmentPlan({ ...input, conditions: ["@melian-agent/source"] });
+		expect(named.environment).toEqual([...expectedEnvironment, "NODE_OPTIONS"]);
+		expect(containmentPlan(input).environment).toEqual([...expectedEnvironment]);
 	});
 });
 
@@ -1165,7 +1205,15 @@ describe("main", () => {
 		};
 	}
 
-	async function mainWith(probes, read = async () => ["node_modules"], interfaces = networkInterfaces(), base = head) {
+	async function mainWith(
+		probes,
+		read = async () => ({ read: ["node_modules"], conditions: [], tools: [] }),
+		interfaces = networkInterfaces(),
+		base = head,
+		toolSource = async () => {
+			throw new Error("the test opened no tool cache");
+		},
+	) {
 		const root = mkdtempSync(join(tmpdir(), "melian-containment-main-"));
 		const saved = Object.fromEntries(
 			["HOME", "RUNNER_TEMP", "MELIAN_PROBE_POLICY_COMMIT", ...loginNames].map((name) => [name, process.env[name]]),
@@ -1187,7 +1235,7 @@ describe("main", () => {
 				options = given;
 				return open(script, given);
 			};
-			const code = await main(opened, read, interfaces);
+			const code = await main(opened, read, interfaces, toolSource);
 			return {
 				code,
 				logs: log.mock.calls,
@@ -1198,6 +1246,8 @@ describe("main", () => {
 				segmentsKept: segments() === before.segments,
 				fdsKept: readdirSync("/proc/self/fd").length === before.fds,
 				head: options?.head,
+				conditions: options?.conditions,
+				tools: options?.tools?.tools,
 			};
 		} finally {
 			log.mockRestore();
@@ -1232,13 +1282,25 @@ describe("main", () => {
 				(root) => stoppedProbes(root, true),
 				async (checkout, commit) => {
 					asked.push([checkout, commit]);
-					return ["node_modules", "extra"];
+					return { read: ["node_modules", "extra"], conditions: [], tools: [] };
 				},
 				undefined,
 				base,
 			);
 			expect(asked).toEqual([[process.cwd(), base]]);
 			expect(result.head).toEqual({ checkout: process.cwd(), commit: head, read: ["node_modules", "extra"] });
+			expect(result.conditions).toBeUndefined();
+		},
+	);
+
+	it.runIf(process.platform === "linux")(
+		"hands the probe the probe.conditions of the base the round names, as a round's probes get them",
+		async () => {
+			const result = await mainWith(
+				(root) => stoppedProbes(root, true),
+				async () => ({ read: ["node_modules"], conditions: ["@melian-agent/source", "development"], tools: [] }),
+			);
+			expect(result.conditions).toEqual(["@melian-agent/source", "development"]);
 		},
 	);
 
@@ -1252,7 +1314,7 @@ describe("main", () => {
 			(root) => stoppedProbes(root, true),
 			async (...given) => {
 				asked.push(given);
-				return ["node_modules"];
+				return { read: ["node_modules"], conditions: [], tools: [] };
 			},
 			undefined,
 			base,
@@ -1279,7 +1341,7 @@ describe("main", () => {
 			);
 			expect(result).toEqual({
 				code: 1,
-				logs: [["the policy's probe.read could not be read: bad melian.yaml\\u001b[2J"]],
+				logs: [["the policy's probe settings could not be read: bad melian.yaml\\u001b[2J"]],
 				left: [],
 				segmentsKept: true,
 				fdsKept: true,
@@ -1288,7 +1350,164 @@ describe("main", () => {
 		},
 	);
 
-	describe("probeRead", () => {
+	describe("the policy's probe.tools", () => {
+		const bytes = Buffer.from("#!/bin/sh\necho pinned\n");
+		const digest = createHash("sha256").update(bytes).digest("hex");
+		const naming = (tools) => async () => ({ read: ["node_modules"], conditions: [], tools });
+		const source = (pinned, asked) => async (checkout) => {
+			asked.push(checkout);
+			return {
+				has: (name) => pinned.includes(name),
+				member: async (name) => {
+					if (!pinned.includes(name)) throw new Error(`asked for ${name}`);
+					return { bytes, digest };
+				},
+			};
+		};
+
+		it.runIf(process.platform === "linux")(
+			"hands the probe the pinned tools the base names, with their digests, from the checkout's tool cache",
+			async () => {
+				const asked = [];
+				const result = await mainWith(
+					(root) => stoppedProbes(root, true),
+					naming(["zeta", "alpha"]),
+					undefined,
+					undefined,
+					source(["alpha", "zeta"], asked),
+				);
+				expect(asked).toEqual([process.cwd()]);
+				expect(result.tools).toEqual([
+					{ name: "alpha", digest },
+					{ name: "zeta", digest },
+				]);
+			},
+		);
+
+		it.runIf(process.platform === "linux")(
+			"opens no tool cache, and hands no tools, when the base names none",
+			async () => {
+				const asked = [];
+				const result = await mainWith(
+					(root) => stoppedProbes(root, true),
+					undefined,
+					undefined,
+					undefined,
+					source(["alpha"], asked),
+				);
+				expect(asked).toEqual([]);
+				expect(result.tools).toBeUndefined();
+				expect(result.head).toBeDefined();
+			},
+		);
+
+		it.runIf(process.platform === "linux").each([
+			[
+				"a name the manifest does not pin",
+				["missing"],
+				[],
+				"probe.tools names missing, which Melian's tool manifest does not pin",
+			],
+			["a tool that cannot be read", ["alpha"], ["alpha"], undefined],
+		])("fails, before it plants anything, on %s", async (_, names, pinned, message) => {
+			const asked = [];
+			const failing = async (checkout) => {
+				const opened = await source(pinned, asked)(checkout);
+				return message === undefined
+					? {
+							...opened,
+							member: async () => {
+								throw new Error("the download failed");
+							},
+						}
+					: opened;
+			};
+			const result = await mainWith(
+				(root) => stoppedProbes(root, true),
+				naming(names),
+				undefined,
+				undefined,
+				failing,
+			);
+			expect(result).toEqual({
+				code: 1,
+				logs: [[`the pinned tools the policy names could not be provisioned: ${message ?? "the download failed"}`]],
+				left: [],
+				segmentsKept: true,
+				fdsKept: true,
+				head: undefined,
+			});
+		});
+
+		it("opens Melian's own tool cache when the caller names no other source", async () => {
+			const state = mkdtempSync(join(tmpdir(), "melian-containment-state-"));
+			const saved = { base: process.env.MELIAN_PROBE_POLICY_COMMIT, state: process.env.MELIAN_STATE_DIR };
+			const log = vi.spyOn(console, "log").mockImplementation(() => {});
+			try {
+				process.env.MELIAN_PROBE_POLICY_COMMIT = head;
+				process.env.MELIAN_STATE_DIR = state;
+				const open = vi.fn();
+				const probes = { availability: async () => ({ available: true }), open };
+				await expect(main(probes, naming(["missing"]))).resolves.toBe(1);
+				expect(log.mock.calls).toEqual([
+					[
+						"the pinned tools the policy names could not be provisioned: probe.tools names missing, which Melian's tool manifest does not pin",
+					],
+				]);
+				expect(open).not.toHaveBeenCalled();
+			} finally {
+				log.mockRestore();
+				for (const [name, value] of [
+					["MELIAN_PROBE_POLICY_COMMIT", saved.base],
+					["MELIAN_STATE_DIR", saved.state],
+				])
+					if (value === undefined) delete process.env[name];
+					else process.env[name] = value;
+				rmSync(state, { recursive: true, force: true });
+			}
+		});
+	});
+
+	it.each(["GITHUB_TOKEN", "GH_TOKEN"])(
+		"opens Melian's own tool cache with the round's %s alone, before it plants the canary",
+		async (name) => {
+			const names = ["MELIAN_PROBE_POLICY_COMMIT", "GITHUB_TOKEN", "GH_TOKEN"];
+			const saved = Object.fromEntries(names.map((name) => [name, process.env[name]]));
+			const log = vi.spyOn(console, "log").mockImplementation(() => {});
+			const token = "ghs_round-token";
+			// The cache, served only to an open that carries the round's token and nothing else of its environment.
+			const opened = vi.spyOn(ToolProvisioning, "open").mockImplementation(async (_, options) => {
+				if (JSON.stringify(options?.env) !== JSON.stringify({ [name]: token }))
+					throw new Error("opened without the round's token alone");
+				return { has: () => false, member: vi.fn() };
+			});
+			try {
+				process.env.MELIAN_PROBE_POLICY_COMMIT = head;
+				delete process.env.GITHUB_TOKEN;
+				delete process.env.GH_TOKEN;
+				process.env[name] = token;
+				const open = vi.fn();
+				const probes = { availability: async () => ({ available: true }), open };
+				const read = async () => ({ read: ["node_modules"], conditions: [], tools: ["enola"] });
+				await expect(main(probes, read)).resolves.toBe(1);
+				expect(log.mock.calls).toEqual([
+					[
+						"the pinned tools the policy names could not be provisioned: probe.tools names enola, which Melian's tool manifest does not pin",
+					],
+				]);
+				expect(opened).toHaveBeenCalledTimes(1);
+				expect(open).not.toHaveBeenCalled();
+			} finally {
+				opened.mockRestore();
+				log.mockRestore();
+				for (const [name, value] of Object.entries(saved))
+					if (value === undefined) delete process.env[name];
+					else process.env[name] = value;
+			}
+		},
+	);
+
+	describe("probePolicy", () => {
 		const repos = [];
 		afterEach(() => {
 			for (const repo of repos.splice(0)) rmSync(repo, { recursive: true, force: true });
@@ -1309,19 +1528,26 @@ describe("main", () => {
 			git("add", ".");
 			git("commit", "--quiet", "-m", "policy");
 			const commit = git("rev-parse", "HEAD");
-			// The working tree changes after the commit, and probeRead reads the commit.
+			// The working tree changes after the commit, and probePolicy reads the commit.
 			writeFileSync(join(repo, "melian.yaml"), "probe:\n  read: [node_modules, uncommitted]\n");
 			return { repo, commit };
 		}
 
-		it("reads the committed policy's probe.read", async () => {
-			const { repo, commit } = commitWith({ "melian.yaml": "probe:\n  read: [node_modules, extra]\n" });
-			expect(await probeRead(repo, commit)).toEqual(["node_modules", "extra"]);
+		it("reads the committed policy's probe.read, probe.conditions and probe.tools", async () => {
+			const { repo, commit } = commitWith({
+				"melian.yaml":
+					"probe:\n  read: [node_modules, extra]\n  conditions: ['@melian-agent/source']\n  tools: [enola]\n",
+			});
+			expect(await probePolicy(repo, commit)).toEqual({
+				read: ["node_modules", "extra"],
+				conditions: ["@melian-agent/source"],
+				tools: ["enola"],
+			});
 		});
 
 		it("reads the default when the commit sets none", async () => {
 			const { repo, commit } = commitWith({});
-			expect(await probeRead(repo, commit)).toEqual(["node_modules"]);
+			expect(await probePolicy(repo, commit)).toEqual({ read: ["node_modules"], conditions: [], tools: [] });
 		});
 	});
 

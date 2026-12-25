@@ -1,0 +1,4035 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "93662f08cf442eb9d056a01b66703f051a5063b7",
+		"head": "d671e09471b71880b687b5ebf8d9728287964ae2"
+	},
+	"claimsIn": [
+		"packages/core/src/config.ts",
+		"packages/core/src/models.ts",
+		"packages/core/src/plan.ts",
+		"packages/pipeline/src/review.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "b7da372566ca8eb5d3cb7616621fa003ca7e6a4c5dc3cdf8c3a0a12cca53b7c3",
+	"total": 196,
+	"omitted": 0,
+	"unmutated": [],
+	"mutants": [
+		{
+			"file": "packages/core/src/config.ts",
+			"line": 1182,
+			"column": 114,
+			"endLine": 1196,
+			"endColumn": 1,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "ce59f787d86585a0586dec751aca2d318edb6c240c4bb0aee8125d2190047d88",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-duplicates.test.ts",
+					"path": [
+						"a route that names one model twice",
+						"is refused when it names its model as a fallback"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/config.ts",
+			"line": 1183,
+			"column": 45,
+			"endLine": 1195,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "3773413bd9ba5f651023ac487c375079061f2d6b1c333efc5ab1148e009d028c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-duplicates.test.ts",
+					"path": [
+						"a route that names one model twice",
+						"is refused when it names its model as a fallback"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/config.ts",
+			"line": 1184,
+			"column": 16,
+			"endLine": 1187,
+			"endColumn": 3,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "aa145fb3db17c4b7f0e2dbbb4bb1ca6f5a597d3a3837b9e7505108bf0b8e1868",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-duplicates.test.ts",
+					"path": [
+						"a route that names one model twice",
+						"is refused when it names its model as a fallback"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/config.ts",
+			"line": 1185,
+			"column": 7,
+			"endLine": 1185,
+			"endColumn": 33,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "362dc735dbeb44ca894f25973d8e8f215d2f0a4c538facc8e919ddf3e2ed3c2b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-duplicates.test.ts",
+					"path": [
+						"a route that names one model twice",
+						"is refused when it names its model as a fallback"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/config.ts",
+			"line": 1185,
+			"column": 7,
+			"endLine": 1185,
+			"endColumn": 33,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "4d8df5b78edeb3d60208d43c575a1a52f6143e20a8160a3da58143f69714f5ec",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/fallback-thinking.test.ts",
+					"path": [
+						"a fallback's own thinking level",
+						"loads a fallback entry with its own level from melian.yaml"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/config.ts",
+			"line": 1185,
+			"column": 7,
+			"endLine": 1185,
+			"endColumn": 33,
+			"mutatorName": "EqualityOperator",
+			"replacement": "route?.model !== undefined",
+			"status": "generated",
+			"id": "9dbd7364494c3fc7976c1779a3ab8ad060b36208e1bd7997f984763694fccbf2",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/fallback-thinking.test.ts",
+					"path": [
+						"a fallback's own thinking level",
+						"loads a fallback entry with its own level from melian.yaml"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/config.ts",
+			"line": 1185,
+			"column": 7,
+			"endLine": 1185,
+			"endColumn": 19,
+			"mutatorName": "OptionalChaining",
+			"replacement": "route.model",
+			"status": "generated",
+			"id": "f784155f7cd0a3d3df80bc0a2e669b796c8a93f906f4e91785fc9be29a4a2a69",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/fallback-thinking.test.ts",
+					"path": [
+						"a fallback's own thinking level",
+						"loads a fallback entry with its own level from melian.yaml"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/config.ts",
+			"line": 1185,
+			"column": 36,
+			"endLine": 1185,
+			"endColumn": 38,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "d76ed0bf1c46647c99472b5094d98f0ebdec2f3745869e181102aebfaefd5414",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "A list of one name cannot name it twice."
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/config.ts",
+			"line": 1185,
+			"column": 41,
+			"endLine": 1185,
+			"endColumn": 54,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "4b734ed83c74a899366417bd5082e487f53670cb2de71d25fcda1fa82e442f5e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-duplicates.test.ts",
+					"path": [
+						"a route that names one model twice",
+						"is refused when it names its model as a fallback"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/config.ts",
+			"line": 1186,
+			"column": 7,
+			"endLine": 1186,
+			"endColumn": 29,
+			"mutatorName": "LogicalOperator",
+			"replacement": "route?.fallbacks && []",
+			"status": "generated",
+			"id": "cd9a3a88fb854e7627e2158a03c310ffed6f01b6dee98397c7288897021cac54",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/fallback-thinking.test.ts",
+					"path": [
+						"a fallback's own thinking level",
+						"loads a fallback entry with its own level from melian.yaml"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/config.ts",
+			"line": 1186,
+			"column": 7,
+			"endLine": 1186,
+			"endColumn": 23,
+			"mutatorName": "OptionalChaining",
+			"replacement": "route.fallbacks",
+			"status": "generated",
+			"id": "eb14b68b0b028fd601bf18367070ab74e0d5eb113d70dfb1998a3efed18c9679",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/fallback-thinking.test.ts",
+					"path": [
+						"a fallback's own thinking level",
+						"loads a fallback entry with its own level from melian.yaml"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/config.ts",
+			"line": 1186,
+			"column": 27,
+			"endLine": 1186,
+			"endColumn": 29,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "f6abe84445a1c2f5b07d1d87312cdedad050e2693324e8fa824fc1e5b98150bb",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "A list of one name cannot name it twice."
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/config.ts",
+			"line": 1186,
+			"column": 35,
+			"endLine": 1186,
+			"endColumn": 91,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "66d132194ebdc9e5c8d4590209f8f3120981742f2e7c752ad9f7a54ab6e5336c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-duplicates.test.ts",
+					"path": [
+						"a route that names one model twice",
+						"is refused when it names its model as a fallback"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/config.ts",
+			"line": 1186,
+			"column": 46,
+			"endLine": 1186,
+			"endColumn": 70,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "3f8c9c7ee0f91f60519db2f7780e67e13a3eb6a19784715b5e272def8dae41cf",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-duplicates.test.ts",
+					"path": [
+						"a route that names one model twice",
+						"is refused when it names its model as a fallback"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/config.ts",
+			"line": 1186,
+			"column": 46,
+			"endLine": 1186,
+			"endColumn": 70,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "234e10d495d2eb7f3fcbaecbea056cefeae61770b86ca452f11fdcd41ab81017",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-duplicates.test.ts",
+					"path": [
+						"a route that names one model twice",
+						"is refused when it names its model as a bare fallback"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/config.ts",
+			"line": 1186,
+			"column": 46,
+			"endLine": 1186,
+			"endColumn": 70,
+			"mutatorName": "EqualityOperator",
+			"replacement": "typeof each !== \"string\"",
+			"status": "generated",
+			"id": "e3194ce8b04103cf1c8ebb4da7c205b42b43c8fe1c3892678284c2404e60329e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-duplicates.test.ts",
+					"path": [
+						"a route that names one model twice",
+						"is refused when it names its model as a fallback"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/config.ts",
+			"line": 1186,
+			"column": 62,
+			"endLine": 1186,
+			"endColumn": 70,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "7097ed0628857b1964b0605b8f588ef187f093a93a9f537ce7b024c69efe50f9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-duplicates.test.ts",
+					"path": [
+						"a route that names one model twice",
+						"is refused when it names its model as a bare fallback"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/config.ts",
+			"line": 1188,
+			"column": 27,
+			"endLine": 1188,
+			"endColumn": 73,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "e8f2477374a90d13754e3bd29e59dcb3cfa0c28d57630df80705200ae8acfe14",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-duplicates.test.ts",
+					"path": [
+						"a route that names one model twice",
+						"is refused when it names its model as a fallback"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/config.ts",
+			"line": 1188,
+			"column": 44,
+			"endLine": 1188,
+			"endColumn": 73,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "a21d7528b4c678b6e04247951e3c358620465afa7247645e55a21caf9bc34b69",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/fallback-thinking.test.ts",
+					"path": [
+						"a fallback's own thinking level",
+						"loads a fallback entry with its own level from melian.yaml"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/config.ts",
+			"line": 1188,
+			"column": 44,
+			"endLine": 1188,
+			"endColumn": 73,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "3a00fc015371dbafb149b67c504ea2d8958aa2f3380cd50b8716c7c010443be9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-duplicates.test.ts",
+					"path": [
+						"a route that names one model twice",
+						"is refused when it names its model as a fallback"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/config.ts",
+			"line": 1188,
+			"column": 44,
+			"endLine": 1188,
+			"endColumn": 73,
+			"mutatorName": "EqualityOperator",
+			"replacement": "names.indexOf(name) === index",
+			"status": "generated",
+			"id": "f255f1065d22717d5fbfe02354e66c79bcb86604ed84caf3b6efcefbd876c376",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/fallback-thinking.test.ts",
+					"path": [
+						"a fallback's own thinking level",
+						"loads a fallback entry with its own level from melian.yaml"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/config.ts",
+			"line": 1189,
+			"column": 6,
+			"endLine": 1189,
+			"endColumn": 25,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "384cd682aea986e86a2ad3940464013f7b75f527aa48f22cd7455151460ca524",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-duplicates.test.ts",
+					"path": [
+						"a route that names one model twice",
+						"is refused when it names its model as a fallback"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/config.ts",
+			"line": 1189,
+			"column": 6,
+			"endLine": 1189,
+			"endColumn": 25,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "6edcf6dac3e0ed9c401ae366abd1ff50ba00cb5f2d7815469a2754cfaa847c85",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/fallback-thinking.test.ts",
+					"path": [
+						"a fallback's own thinking level",
+						"loads a fallback entry with its own level from melian.yaml"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/config.ts",
+			"line": 1189,
+			"column": 6,
+			"endLine": 1189,
+			"endColumn": 25,
+			"mutatorName": "EqualityOperator",
+			"replacement": "twice !== undefined",
+			"status": "generated",
+			"id": "db482fc4b927962d3205669368f60eb7574a85bac1b8563bcc990fbea9f1f0b7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/fallback-thinking.test.ts",
+					"path": [
+						"a fallback's own thinking level",
+						"loads a fallback entry with its own level from melian.yaml"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/config.ts",
+			"line": 1190,
+			"column": 27,
+			"endLine": 1190,
+			"endColumn": 76,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "1e64820ce5f989e3c1b4b18892f3dfaf0975128286fb0e074e7abe1589c41d18",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-duplicates.test.ts",
+					"path": [
+						"a route that names one model twice",
+						"is refused when it names its model as a fallback"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/config.ts",
+			"line": 1190,
+			"column": 42,
+			"endLine": 1190,
+			"endColumn": 76,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "7df175cea413f953f0cb9255fe930983c89a18038b03951e5d39229180d1e391",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-duplicates.test.ts",
+					"path": [
+						"a route that names one model twice",
+						"names the file and key that set the repeated fallback"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/config.ts",
+			"line": 1190,
+			"column": 42,
+			"endLine": 1190,
+			"endColumn": 76,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "482b8b09f20e5c33f503bb2e497c9d546b04022af9ddc78f6cf7db9cc49a5a47",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-duplicates.test.ts",
+					"path": [
+						"a route that names one model twice",
+						"is refused when it names its model as a fallback"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/config.ts",
+			"line": 1190,
+			"column": 42,
+			"endLine": 1190,
+			"endColumn": 76,
+			"mutatorName": "EqualityOperator",
+			"replacement": "of(layer)?.fallbacks === undefined",
+			"status": "generated",
+			"id": "c05a572e3f7beba3d3d811421feee805254eb533be229aab4368035c3db5682b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-duplicates.test.ts",
+					"path": [
+						"a route that names one model twice",
+						"is refused when it names its model as a fallback"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/config.ts",
+			"line": 1190,
+			"column": 42,
+			"endLine": 1190,
+			"endColumn": 62,
+			"mutatorName": "OptionalChaining",
+			"replacement": "of(layer).fallbacks",
+			"status": "generated",
+			"id": "53738e76178c7bb40bf311dafbf6c84b2f3a91c6c19372b5b1870474edb25d86",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-duplicates.test.ts",
+					"path": [
+						"a route that names one model twice",
+						"names the file and key that set the repeated fallback"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/config.ts",
+			"line": 1191,
+			"column": 14,
+			"endLine": 1191,
+			"endColumn": 31,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "5fa076ce5592653cdaffa827688503cf6b139fdeabfe622a881ffd7db117e748",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-duplicates.test.ts",
+					"path": [
+						"a route that names one model twice",
+						"is refused when it names its model as a fallback"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/config.ts",
+			"line": 1192,
+			"column": 20,
+			"endLine": 1192,
+			"endColumn": 34,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "c53947232128e93302e440bd0b28e46379936c22b88e8fc224a9490404b6cc2e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-duplicates.test.ts",
+					"path": [
+						"a route that names one model twice",
+						"names the file and key that set the repeated fallback"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/config.ts",
+			"line": 1192,
+			"column": 42,
+			"endLine": 1192,
+			"endColumn": 108,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "0e7757a607fc9c22859f602bcbc11690d51c6e3a09564cfdfca9251c62dcf8fe",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-duplicates.test.ts",
+					"path": [
+						"a route that names one model twice",
+						"is refused when it names its model as a fallback"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/config.ts",
+			"line": 1192,
+			"column": 110,
+			"endLine": 1194,
+			"endColumn": 3,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "0a1034cb497a0e5f40e7c5e73ebfcef901491b16a7dcc8cee2a40384135ada17",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-duplicates.test.ts",
+					"path": [
+						"a route that names one model twice",
+						"names the file and key that set the repeated fallback"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/config.ts",
+			"line": 1436,
+			"column": 1,
+			"endLine": 1436,
+			"endColumn": 45,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "7aadd1a138b194e0279f333eb16ae33d2bae906c24b105a44971ff436ece1733",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-duplicates.test.ts",
+					"path": [
+						"a route that names one model twice",
+						"is refused when it names its model as a fallback"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/models.ts",
+			"line": 93,
+			"column": 74,
+			"endLine": 104,
+			"endColumn": 1,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "3cc2f80ab0e513c02344bc9136fc93c7917b7afa93d05471239d7b6cb31b828b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/fallback-thinking.test.ts",
+					"path": [
+						"a fallback's own thinking level",
+						"resolves each fallback with the level its entry names, and none for a bare model"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/models.ts",
+			"line": 94,
+			"column": 19,
+			"endLine": 94,
+			"endColumn": 41,
+			"mutatorName": "LogicalOperator",
+			"replacement": "route?.fallbacks && []",
+			"status": "generated",
+			"id": "500107f31f082d8345706b2e3d265f5b7ad14bb6e0228339f67067ede0a91013",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/fallback-thinking.test.ts",
+					"path": [
+						"a fallback's own thinking level",
+						"resolves each fallback with the level its entry names, and none for a bare model"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/models.ts",
+			"line": 94,
+			"column": 19,
+			"endLine": 94,
+			"endColumn": 35,
+			"mutatorName": "OptionalChaining",
+			"replacement": "route.fallbacks",
+			"status": "generated",
+			"id": "c137da2689f4ac3aef92b205654a3f9a9f2b0bedbaf5a58f7326b24467a3585e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/fallback-thinking.test.ts",
+					"path": [
+						"a fallback's own thinking level",
+						"plans each model with its own level, and the route's elsewhere"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/models.ts",
+			"line": 94,
+			"column": 39,
+			"endLine": 94,
+			"endColumn": 41,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "b6e49202ea2faf9935615753e2eb53a7eacc986763f9020d51addf60a3c7fc3f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/fallback-thinking.test.ts",
+					"path": [
+						"a fallback's own thinking level",
+						"plans each model with its own level, and the route's elsewhere"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/models.ts",
+			"line": 96,
+			"column": 2,
+			"endLine": 96,
+			"endColumn": 28,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "6d1d59ae7c6c78a02975c34361f91577cd012aa806542b5e21ab603764ea9750",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/fallback-thinking.test.ts",
+					"path": [
+						"a fallback's own thinking level",
+						"resolves each fallback with the level its entry names, and none for a bare model"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/models.ts",
+			"line": 96,
+			"column": 2,
+			"endLine": 96,
+			"endColumn": 28,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "1b752134e6eefdb7f2a743f2423c6cd312149b09f8dbba5f02b379354e2a5325",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/fallback-thinking.test.ts",
+					"path": [
+						"a fallback's own thinking level",
+						"plans each model with its own level, and the route's elsewhere"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/models.ts",
+			"line": 96,
+			"column": 2,
+			"endLine": 96,
+			"endColumn": 28,
+			"mutatorName": "EqualityOperator",
+			"replacement": "route?.model !== undefined",
+			"status": "generated",
+			"id": "22b92b60e3baea3b0738e5dd2aad90abb7d54336012fcce730285491e6141aed",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/fallback-thinking.test.ts",
+					"path": [
+						"a fallback's own thinking level",
+						"resolves each fallback with the level its entry names, and none for a bare model"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/models.ts",
+			"line": 96,
+			"column": 2,
+			"endLine": 96,
+			"endColumn": 14,
+			"mutatorName": "OptionalChaining",
+			"replacement": "route.model",
+			"status": "generated",
+			"id": "57ab39f21a46c72d9f9543bc120d13b4bc9ce1b90debf2244274c6619c0cbe78",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/fallback-thinking.test.ts",
+					"path": [
+						"a fallback's own thinking level",
+						"plans each model with its own level, and the route's elsewhere"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/models.ts",
+			"line": 97,
+			"column": 5,
+			"endLine": 97,
+			"endColumn": 78,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "891f37505e00ca9b15326690be7d269aa45614cf9b6b2e337ef2616b9f85a752",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/fallback-thinking.test.ts",
+					"path": [
+						"a preference that changes a fallback's level",
+						"judges a guarded route that names no model in accept's order, not its fallbacks'"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/models.ts",
+			"line": 97,
+			"column": 17,
+			"endLine": 97,
+			"endColumn": 76,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "e1d8a49de60dbfcc4c843692519cce0e813a7c4988cc6b3b93daabb4bd039477",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/fallback-thinking.test.ts",
+					"path": [
+						"a preference that changes a fallback's level",
+						"judges a guarded route that names no model in accept's order, not its fallbacks'"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/models.ts",
+			"line": 97,
+			"column": 22,
+			"endLine": 97,
+			"endColumn": 41,
+			"mutatorName": "LogicalOperator",
+			"replacement": "route?.accept && []",
+			"status": "generated",
+			"id": "c52d1e38e0eec9fb9f67d23a6e3a962e5409bb65e79a9d07219b8a4644f85413",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/fallback-thinking.test.ts",
+					"path": [
+						"a fallback's own thinking level",
+						"plans each model with its own level, and the route's elsewhere"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/models.ts",
+			"line": 97,
+			"column": 22,
+			"endLine": 97,
+			"endColumn": 35,
+			"mutatorName": "OptionalChaining",
+			"replacement": "route.accept",
+			"status": "generated",
+			"id": "222c73ddcc66145c2340ebed48b8f23deeb96169d0c379e8ad0090130c40346c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/fallback-thinking.test.ts",
+					"path": [
+						"a fallback's own thinking level",
+						"plans each model with its own level, and the route's elsewhere"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/models.ts",
+			"line": 97,
+			"column": 39,
+			"endLine": 97,
+			"endColumn": 41,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "b32ab09dc6e99eecfed76ebcaeab0554065abf1304dddd503c6024d3e076e439",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/fallback-thinking.test.ts",
+					"path": [
+						"a fallback's own thinking level",
+						"plans each model with its own level, and the route's elsewhere"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/models.ts",
+			"line": 98,
+			"column": 5,
+			"endLine": 98,
+			"endColumn": 51,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "d774cf48e6f80846c8205d59ea311d8c0d7e03d535e355c8c11142cd7b409b36",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/fallback-thinking.test.ts",
+					"path": [
+						"a fallback's own thinking level",
+						"resolves each fallback with the level its entry names, and none for a bare model"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/models.ts",
+			"line": 99,
+			"column": 29,
+			"endLine": 103,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "a886cc4ceda829072f9d91a42b7c7088819448715f4da0353028f79168682046",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/fallback-thinking.test.ts",
+					"path": [
+						"a fallback's own thinking level",
+						"resolves each fallback with the level its entry names, and none for a bare model"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/models.ts",
+			"line": 100,
+			"column": 16,
+			"endLine": 100,
+			"endColumn": 38,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "749ce5326e1a4577e33590eb02dac0c578ca9033a206f3c9c3948f2cc35d758e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/fallback-thinking.test.ts",
+					"path": [
+						"a fallback's own thinking level",
+						"resolves each fallback with the level its entry names, and none for a bare model"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/models.ts",
+			"line": 100,
+			"column": 16,
+			"endLine": 100,
+			"endColumn": 38,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "6706e687d76388c849e775ee0dfaf2a3810c8853850926632dce704d3e5e14c8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/fallback-thinking.test.ts",
+					"path": [
+						"a fallback's own thinking level",
+						"gives the route's own model no level of its own, though a fallback entry names it too"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/models.ts",
+			"line": 100,
+			"column": 16,
+			"endLine": 100,
+			"endColumn": 38,
+			"mutatorName": "EqualityOperator",
+			"replacement": "model !== route?.model",
+			"status": "generated",
+			"id": "93b3bea5cebaf0855bd6bb1be0c75487ad4e3ae9bdd0adacd56bb1ea7404e774",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/fallback-thinking.test.ts",
+					"path": [
+						"a fallback's own thinking level",
+						"resolves each fallback with the level its entry names, and none for a bare model"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/models.ts",
+			"line": 100,
+			"column": 26,
+			"endLine": 100,
+			"endColumn": 38,
+			"mutatorName": "OptionalChaining",
+			"replacement": "route.model",
+			"status": "generated",
+			"id": "fa4565f11df9311419d9182dc2e9caa9df8efe9893ae6ac3b8d04eb752b78e42",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "With no route the names are empty, so the callback never runs."
+			},
+			"survivorClasses": [
+				"optional-chain"
+			]
+		},
+		{
+			"file": "packages/core/src/models.ts",
+			"line": 100,
+			"column": 68,
+			"endLine": 100,
+			"endColumn": 107,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "7396188718dd40f45ebd68b96312088dc302bb9632d595776464ad1d9abff834",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/fallback-thinking.test.ts",
+					"path": [
+						"a fallback's own thinking level",
+						"resolves each fallback with the level its entry names, and none for a bare model"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/models.ts",
+			"line": 100,
+			"column": 78,
+			"endLine": 100,
+			"endColumn": 107,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "3f2a9a8cc6053d408da8eb9a590db3cf5e472f209cb601fd64f8d0ee82d7a405",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/fallback-thinking.test.ts",
+					"path": [
+						"a fallback's own thinking level",
+						"resolves each fallback with the level its entry names, and none for a bare model"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/models.ts",
+			"line": 100,
+			"column": 78,
+			"endLine": 100,
+			"endColumn": 107,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "b689ce177cc1cc80605fdf3a112a67483cdb5a1dbe65259c3c25587676741588",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/fallback-thinking.test.ts",
+					"path": [
+						"a fallback's own thinking level",
+						"resolves each fallback with the level its entry names, and none for a bare model"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/models.ts",
+			"line": 100,
+			"column": 78,
+			"endLine": 100,
+			"endColumn": 107,
+			"mutatorName": "EqualityOperator",
+			"replacement": "fallbackModel(each) !== model",
+			"status": "generated",
+			"id": "96297446e2c5a5d6274a48acd721f76af6fe7a950f92b31ff09066e718049bd5",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/fallback-thinking.test.ts",
+					"path": [
+						"a fallback's own thinking level",
+						"resolves each fallback with the level its entry names, and none for a bare model"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/models.ts",
+			"line": 101,
+			"column": 19,
+			"endLine": 101,
+			"endColumn": 38,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "bd2def33ca4543b0fedb68c7197a6519df645828d6461e709fe0bd6846b929a1",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/fallback-thinking.test.ts",
+					"path": [
+						"a fallback's own thinking level",
+						"resolves each fallback with the level its entry names, and none for a bare model"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/models.ts",
+			"line": 101,
+			"column": 19,
+			"endLine": 101,
+			"endColumn": 38,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "8a1338bbb123f9723764a7c5c18f5f0abd82ea5a2bd637dec11557bb128fe682",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/fallback-thinking.test.ts",
+					"path": [
+						"a fallback's own thinking level",
+						"resolves each fallback with the level its entry names, and none for a bare model"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/models.ts",
+			"line": 101,
+			"column": 19,
+			"endLine": 101,
+			"endColumn": 38,
+			"mutatorName": "EqualityOperator",
+			"replacement": "entry !== undefined",
+			"status": "generated",
+			"id": "20023d705883a1bf9ecc7be5069bab000b751e295a44f33f070baf3154cc325f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/fallback-thinking.test.ts",
+					"path": [
+						"a fallback's own thinking level",
+						"resolves each fallback with the level its entry names, and none for a bare model"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/models.ts",
+			"line": 102,
+			"column": 9,
+			"endLine": 102,
+			"endColumn": 31,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "93ee433bbfe5a3e8decd21399ed3a301eb3ed1af4403924bb61d89ed42832e9b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/fallback-thinking.test.ts",
+					"path": [
+						"a fallback's own thinking level",
+						"resolves each fallback with the level its entry names, and none for a bare model"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/models.ts",
+			"line": 102,
+			"column": 9,
+			"endLine": 102,
+			"endColumn": 31,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "12c80ceb5f12353f5b001f3ed173cd4f1a95ea26dfa597f4914859d14a543726",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "An entry then carries thinking undefined, and every reader checks for undefined again."
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/models.ts",
+			"line": 102,
+			"column": 9,
+			"endLine": 102,
+			"endColumn": 31,
+			"mutatorName": "EqualityOperator",
+			"replacement": "thinking !== undefined",
+			"status": "generated",
+			"id": "008a46932a30f2dc76c6ac4d51a792f3848ba025603d54269bac8a6d611d7153",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/fallback-thinking.test.ts",
+					"path": [
+						"a fallback's own thinking level",
+						"resolves each fallback with the level its entry names, and none for a bare model"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/models.ts",
+			"line": 102,
+			"column": 34,
+			"endLine": 102,
+			"endColumn": 43,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "9948a8fda0e13290e4687e59530c093286a9ac0aeb5a509b4898e4c5f6e5b5d9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/fallback-thinking.test.ts",
+					"path": [
+						"a fallback's own thinking level",
+						"resolves each fallback with the level its entry names, and none for a bare model"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/models.ts",
+			"line": 102,
+			"column": 46,
+			"endLine": 102,
+			"endColumn": 65,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "38d637aa3f060735ec53fab9aba1fe920589f24a5cbcf0c75de77cb20691bda4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/fallback-thinking.test.ts",
+					"path": [
+						"a fallback's own thinking level",
+						"resolves each fallback with the level its entry names, and none for a bare model"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/models.ts",
+			"line": 144,
+			"column": 50,
+			"endLine": 147,
+			"endColumn": 3,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "522da61a602efdba62b3a973a29905ace9e653843096c16cdb94b98fef399edc",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/fallback-thinking.test.ts",
+					"path": [
+						"a fallback's own thinking level",
+						"resolves each fallback with the level its entry names, and none for a bare model"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/models.ts",
+			"line": 144,
+			"column": 76,
+			"endLine": 147,
+			"endColumn": 2,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "ac082ea0bb9466345fcb7fffc52d49ec9c2db112b58a92a12e9925a6e794f630",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/fallback-thinking.test.ts",
+					"path": [
+						"a fallback's own thinking level",
+						"resolves each fallback with the level its entry names, and none for a bare model"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/models.ts",
+			"line": 146,
+			"column": 6,
+			"endLine": 146,
+			"endColumn": 28,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "d3120a774958d101aa49ca7774563ec94f87bd0b33dbeb5d5273d4573db6226d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/fallback-thinking.test.ts",
+					"path": [
+						"a fallback's own thinking level",
+						"resolves each fallback with the level its entry names, and none for a bare model"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/models.ts",
+			"line": 146,
+			"column": 6,
+			"endLine": 146,
+			"endColumn": 28,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "5cdeb51c3f5342741d88324018f3003b39fd4f68ed2ba4f4c5fdd6dc9c139f2c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-entries.test.ts",
+					"path": [
+						"the level each entry of a route runs at",
+						"leaves no level on an entry that names none"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/models.ts",
+			"line": 146,
+			"column": 6,
+			"endLine": 146,
+			"endColumn": 28,
+			"mutatorName": "EqualityOperator",
+			"replacement": "thinking !== undefined",
+			"status": "generated",
+			"id": "30e55e2919712d78e82057652270c3a1bbac387dde85288e64c41621a7768ac9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/fallback-thinking.test.ts",
+					"path": [
+						"a fallback's own thinking level",
+						"resolves each fallback with the level its entry names, and none for a bare model"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/models.ts",
+			"line": 146,
+			"column": 36,
+			"endLine": 146,
+			"endColumn": 48,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "618eda694da724aed368bb778d42cfd3ad4d530d709c8b877e349f07c1546a4e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/fallback-thinking.test.ts",
+					"path": [
+						"a fallback's own thinking level",
+						"resolves each fallback with the level its entry names, and none for a bare model"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/models.ts",
+			"line": 157,
+			"column": 8,
+			"endLine": 157,
+			"endColumn": 41,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "eb61ed47e2bc32dcbf88d7130c96de81cc51b80d56ff2f8504fa85e9174a2e2f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/fallback-thinking.test.ts",
+					"path": [
+						"a fallback's own thinking level",
+						"resolves each fallback with the level its entry names, and none for a bare model"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 322,
+			"column": 3,
+			"endLine": 322,
+			"endColumn": 104,
+			"mutatorName": "LogicalOperator",
+			"replacement": "policy?.accept && (policy?.model === undefined ? [] : routeEntries(policy).map(({\n  model\n}) => model))",
+			"status": "generated",
+			"id": "6c3e31147b44ccbfc14b99306a9951eb06d7a11a9d7314c4d5c7b06195e83eec",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/fallback-thinking.test.ts",
+					"path": [
+						"a fallback's own thinking level",
+						"plans each model with its own level, and the route's elsewhere"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 322,
+			"column": 3,
+			"endLine": 322,
+			"endColumn": 17,
+			"mutatorName": "OptionalChaining",
+			"replacement": "policy.accept",
+			"status": "generated",
+			"id": "8e596813ee37087fe2287a3f16ccb5072e808b15afee058258148343bb42d539",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/fallback-thinking.test.ts",
+					"path": [
+						"a fallback's own thinking level",
+						"plans each model with its own level, and the route's elsewhere"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 322,
+			"column": 22,
+			"endLine": 322,
+			"endColumn": 49,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "cd5129a29b420fb7b7cd923bab1ef12dbde6bf463d0563cbb0b72f40a44d2b8f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/fallback-thinking.test.ts",
+					"path": [
+						"the lineage of a fallback a preference file relevelled",
+						"records no level when the fallback keeps its committed one"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 322,
+			"column": 22,
+			"endLine": 322,
+			"endColumn": 49,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "ed63b583a462bd141a19ebb9b159243ad538e26311ad5c6b08deb3cf98febb62",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "Loading refuses fallbacks with no model and no accept, and this branch runs only when accept is absent."
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 322,
+			"column": 22,
+			"endLine": 322,
+			"endColumn": 49,
+			"mutatorName": "EqualityOperator",
+			"replacement": "policy?.model !== undefined",
+			"status": "generated",
+			"id": "7cb6e4c6d124828a7b68894837b0ca88628e11e8dcf65051888a74d2ec044e41",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/fallback-thinking.test.ts",
+					"path": [
+						"the lineage of a fallback a preference file relevelled",
+						"records no level when the fallback keeps its committed one"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 322,
+			"column": 22,
+			"endLine": 322,
+			"endColumn": 35,
+			"mutatorName": "OptionalChaining",
+			"replacement": "policy.model",
+			"status": "generated",
+			"id": "0e93cbe1d1a26b3c3686b004de92b22bdf220c1321c89e8690e83d11647ad961",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/fallback-thinking.test.ts",
+					"path": [
+						"a fallback's own thinking level",
+						"plans each model with its own level, and the route's elsewhere"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 322,
+			"column": 52,
+			"endLine": 322,
+			"endColumn": 54,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "ab64308d9883e28d2054ffda19290aff807597d64f99a916e5f99c5c935d772c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/fallback-thinking.test.ts",
+					"path": [
+						"a fallback's own thinking level",
+						"plans each model with its own level, and the route's elsewhere"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 322,
+			"column": 82,
+			"endLine": 322,
+			"endColumn": 102,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "e1ce1e0366ca0640d9d978bee9a2b9a8bde46a77945ddb5f99b0b4c7ab29c037",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/fallback-thinking.test.ts",
+					"path": [
+						"a fallback's own thinking level",
+						"plans each model with its own level, and the route's elsewhere"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 330,
+			"column": 39,
+			"endLine": 330,
+			"endColumn": 59,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "2af5f4909b9e5c8b645fc2da95a4878ea7cfb046a36c550ad79de6797120212a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/fallback-thinking.test.ts",
+					"path": [
+						"a fallback's own thinking level",
+						"plans each model with its own level, and the route's elsewhere"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 446,
+			"column": 26,
+			"endLine": 446,
+			"endColumn": 52,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "dce41e47b9d99952d6a44ff80f9ed796b2e979c55cd371660305b4f2a234699e",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "runsAt does not depend on order, and accepted() keeps the same set either way."
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 446,
+			"column": 26,
+			"endLine": 446,
+			"endColumn": 52,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "35639db92820194ae267566e1c0bf1b633620189f8a0c499ec7db8517c6e5f00",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "runsAt does not depend on order, and accepted() keeps the same set either way."
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 446,
+			"column": 26,
+			"endLine": 446,
+			"endColumn": 52,
+			"mutatorName": "EqualityOperator",
+			"replacement": "policy.model !== undefined",
+			"status": "generated",
+			"id": "af6ff725acc4a0562263ff811a4787b0eeded0ebcc26cae9d4694f1517225c1c",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "runsAt does not depend on order, and accepted() keeps the same set either way."
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 446,
+			"column": 55,
+			"endLine": 446,
+			"endColumn": 57,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "f0e1105504d2ba18dcec3cbaf011602083270eb3c7bfff5ca00af6aa2ac99a80",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/fallback-thinking.test.ts",
+					"path": [
+						"a preference that changes a fallback's level",
+						"judges a guarded route that names no model in accept's order, not its fallbacks'"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 446,
+			"column": 85,
+			"endLine": 446,
+			"endColumn": 105,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "d949fbc201506225bee8b1dd1756ed46b59b8d6fb767189b374288337c3f63b6",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/fallback-thinking.test.ts",
+					"path": [
+						"a preference that changes a fallback's level",
+						"drops a fallback a preference relevels under acceptOverridden false, and keeps the rest"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 486,
+			"column": 9,
+			"endLine": 486,
+			"endColumn": 75,
+			"mutatorName": "OptionalChaining",
+			"replacement": "routeEntries(route).find(each => each.model === model).thinking",
+			"status": "generated",
+			"id": "6c3e53eda6303637bad41d101bb76eec81ffa52ebd64b34f638a388ce18b34ad",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/fallback-thinking.test.ts",
+					"path": [
+						"a fallback's own thinking level",
+						"runs --model at the route's level, though a fallback entry names that model's own"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 486,
+			"column": 34,
+			"endLine": 486,
+			"endColumn": 64,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "c57f4a292621374f474005503f25a08fa3fb9b54170852dfa11da71c4ecc45be",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/fallback-thinking.test.ts",
+					"path": [
+						"a fallback's own thinking level",
+						"plans each model with its own level, and the route's elsewhere"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 486,
+			"column": 44,
+			"endLine": 486,
+			"endColumn": 64,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "65fcbc528d6c207ec711dd1d109dfb8540f13ff5a223ef12d6869d96ac22f50c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/fallback-thinking.test.ts",
+					"path": [
+						"a fallback's own thinking level",
+						"plans each model with its own level, and the route's elsewhere"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 486,
+			"column": 44,
+			"endLine": 486,
+			"endColumn": 64,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "7cddbc5ba3323913a78e7002d528f71cc8f1cd76eb878c554691166313995b6a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/fallback-thinking.test.ts",
+					"path": [
+						"a fallback's own thinking level",
+						"plans each model with its own level, and the route's elsewhere"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 486,
+			"column": 44,
+			"endLine": 486,
+			"endColumn": 64,
+			"mutatorName": "EqualityOperator",
+			"replacement": "each.model !== model",
+			"status": "generated",
+			"id": "3f6fe691020e260e1d674dc8417d73ea52d7f0fa6771429b8c12dc1034e46fe7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/fallback-thinking.test.ts",
+					"path": [
+						"a fallback's own thinking level",
+						"plans each model with its own level, and the route's elsewhere"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 559,
+			"column": 9,
+			"endLine": 559,
+			"endColumn": 82,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "566b7060929483b8557c4677104f4f4075d7ec500f57e3cc12c71057b2865199",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/plan.test.ts",
+					"path": [
+						"a resolved plan",
+						"judges each lens record on the model it finished on, and fails one that finished outside a guarded accept"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 559,
+			"column": 9,
+			"endLine": 559,
+			"endColumn": 82,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "b2a4cbe7ae769ef2ce099628bd9c78ef92720a3cc081d0b18c906d3d7f99d41b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/plan.test.ts",
+					"path": [
+						"a retiered lens under a guarded tier whose fallback names a level",
+						"refuses a tier at the same level that runs the guarded fallback at another level than its committed entry"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 559,
+			"column": 9,
+			"endLine": 559,
+			"endColumn": 82,
+			"mutatorName": "EqualityOperator",
+			"replacement": "ReviewPlan.runsAt(route, model) === ReviewPlan.committedAt(policy, model)",
+			"status": "generated",
+			"id": "f01c0645e928b9b092a3b078a7475d29fa2ffb88076729f4384bbc6f7eb1f70b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/plan.test.ts",
+					"path": [
+						"a resolved plan",
+						"judges each lens record on the model it finished on, and fails one that finished outside a guarded accept"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 563,
+			"column": 73,
+			"endLine": 565,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "6dccc824727ed920a028d9fd0ff929c3cd92d951ee0764bb33fb94529ac7bb42",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/fallback-thinking.test.ts",
+					"path": [
+						"a fallback's own thinking level",
+						"names the route's level, not a promoted fallback's, as the one a later bare fallback answered at"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 564,
+			"column": 9,
+			"endLine": 564,
+			"endColumn": 97,
+			"mutatorName": "LogicalOperator",
+			"replacement": "(route.models.find(each => each.model === model)?.thinking ?? route.thinking) && \"unset\"",
+			"status": "generated",
+			"id": "3e533cd231e21aa9f7ac81527eaa2883810307d07b70b61880b6d91a0c1f1851",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/fallback-thinking.test.ts",
+					"path": [
+						"a fallback's own thinking level",
+						"names the route's level, not a promoted fallback's, as the one a later bare fallback answered at"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 564,
+			"column": 9,
+			"endLine": 564,
+			"endColumn": 86,
+			"mutatorName": "LogicalOperator",
+			"replacement": "route.models.find(each => each.model === model)?.thinking && route.thinking",
+			"status": "generated",
+			"id": "557eb970496787be71735428b2e4fb86125e39b53ec96fa96e143bdcd9626f16",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/fallback-thinking.test.ts",
+					"path": [
+						"a fallback's own thinking level",
+						"names the route's level, not a promoted fallback's, as the one a later bare fallback answered at"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 564,
+			"column": 9,
+			"endLine": 564,
+			"endColumn": 68,
+			"mutatorName": "OptionalChaining",
+			"replacement": "route.models.find(each => each.model === model).thinking",
+			"status": "generated",
+			"id": "298120aaeb3a0e3407fee12c686107d74f9cce424ad4b64abb68b323aa3a95ec",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/plan.test.ts",
+					"path": [
+						"a tier's refusal",
+						"names the committed route a guarded lens left, on a model its route does not list"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 564,
+			"column": 27,
+			"endLine": 564,
+			"endColumn": 57,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "0116f159bbd37618ecf72dabb9078260c0e9788aeda8fedf5a7ca620c07944ee",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/fallback-thinking.test.ts",
+					"path": [
+						"the lineage of a fallback with its own level",
+						"names the level a fallback outside accept answered at, from its own entry"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 564,
+			"column": 37,
+			"endLine": 564,
+			"endColumn": 57,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "747ad4d02884f4dbe6b3627b10f1ea0d2534d5d18fc0fc7bcf6584b220918c00",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/fallback-thinking.test.ts",
+					"path": [
+						"a fallback's own thinking level",
+						"names the route's level, not a promoted fallback's, as the one a later bare fallback answered at"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 564,
+			"column": 37,
+			"endLine": 564,
+			"endColumn": 57,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "dd854684c852dd238ac53ff2068ac7cebbd3f2efcd55bd2441b261b052afc8ea",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/fallback-thinking.test.ts",
+					"path": [
+						"the lineage of a fallback with its own level",
+						"names the level a fallback outside accept answered at, from its own entry"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 564,
+			"column": 37,
+			"endLine": 564,
+			"endColumn": 57,
+			"mutatorName": "EqualityOperator",
+			"replacement": "each.model !== model",
+			"status": "generated",
+			"id": "698ecc0335dc1ccdd6748a7dc58295c1996fbde43d9c1a2474df6707bda3dfdc",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/fallback-thinking.test.ts",
+					"path": [
+						"a fallback's own thinking level",
+						"names the route's level, not a promoted fallback's, as the one a later bare fallback answered at"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 564,
+			"column": 90,
+			"endLine": 564,
+			"endColumn": 97,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "6f53f4d88d32af5a5341a04799d4573d05588056c568f124409f4143f43d79c3",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/plan.test.ts",
+					"path": [
+						"ReviewPlan.resolve",
+						"routes the committed route, keeping only the models the catalogue holds and some credential covers"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 571,
+			"column": 35,
+			"endLine": 571,
+			"endColumn": 65,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "a6721f7bea0b86fdc84866ccf613596b800ecf69add94172d5adde96edcdb30f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/fallback-thinking.test.ts",
+					"path": [
+						"the lineage of a fallback with its own level",
+						"names the level a fallback outside accept answered at, from its own entry"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 571,
+			"column": 45,
+			"endLine": 571,
+			"endColumn": 65,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "77eb2a2165b692e4954cf4c62adf9aeeddcc4e977d56b6bba208de0c64ebad7e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/fallback-thinking.test.ts",
+					"path": [
+						"a fallback's own thinking level",
+						"names the route's level, not a promoted fallback's, as the one a later bare fallback answered at"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 571,
+			"column": 45,
+			"endLine": 571,
+			"endColumn": 65,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "14a2f4f74c0bd4b43472608b7b4b90a3728b7fac671738454f1738d4b04a45e8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/fallback-thinking.test.ts",
+					"path": [
+						"the lineage of a fallback with its own level",
+						"names the level a fallback outside accept answered at, from its own entry"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 571,
+			"column": 45,
+			"endLine": 571,
+			"endColumn": 65,
+			"mutatorName": "EqualityOperator",
+			"replacement": "each.model !== model",
+			"status": "generated",
+			"id": "7078ca84a451de06f3a5752b17962a02d1b134ba017fd79b37f9d7437267f883",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/fallback-thinking.test.ts",
+					"path": [
+						"a fallback's own thinking level",
+						"names the route's level, not a promoted fallback's, as the one a later bare fallback answered at"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 572,
+			"column": 20,
+			"endLine": 572,
+			"endColumn": 84,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "10efb2ccd8c4b34d5a398ceb26e8923361d7e90e0e5753ac216494e925849aa5",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/plan.test.ts",
+					"path": [
+						"a fallback's level in melian doctor",
+						"does not warn for a route no committed route names, when a fallback promoted to first names its own level"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 572,
+			"column": 20,
+			"endLine": 572,
+			"endColumn": 84,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "92d11dd983b8e43453a350e3ecfe90d17625cc3710d165b7a05fbedbf0fdd394",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/fallback-thinking.test.ts",
+					"path": [
+						"the lineage of a fallback with its own level",
+						"names the level a fallback outside accept answered at, from its own entry"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 572,
+			"column": 20,
+			"endLine": 572,
+			"endColumn": 84,
+			"mutatorName": "LogicalOperator",
+			"replacement": "policy.by === undefined && (policy.accept ?? []).includes(model)",
+			"status": "generated",
+			"id": "c25241be54b7bfb4f7125e94e956f4a64c4d5e0c8fd01bb2ef63218d99a2e080",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/fallback-thinking.test.ts",
+					"path": [
+						"the lineage of a fallback with its own level",
+						"names the level a fallback outside accept answered at, from its own entry"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 572,
+			"column": 20,
+			"endLine": 572,
+			"endColumn": 43,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "d687dc82ef84780e2b3bf4b347cf876b1e74fd7716b88f05584bc149457da3a0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/fallback-thinking.test.ts",
+					"path": [
+						"the lineage of a fallback with its own level",
+						"names the level a fallback outside accept answered at, from its own entry"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 572,
+			"column": 20,
+			"endLine": 572,
+			"endColumn": 43,
+			"mutatorName": "EqualityOperator",
+			"replacement": "policy.by !== undefined",
+			"status": "generated",
+			"id": "7d92068f38ed99c073929d075d8f9aca481cdc6c98a7c9440899145f8dd44537",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/fallback-thinking.test.ts",
+					"path": [
+						"the lineage of a fallback with its own level",
+						"names the level a fallback outside accept answered at, from its own entry"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 572,
+			"column": 48,
+			"endLine": 572,
+			"endColumn": 67,
+			"mutatorName": "LogicalOperator",
+			"replacement": "policy.accept && []",
+			"status": "generated",
+			"id": "08adf4db2178bc33e51bf63e2964455e51aa715bfabb78a3b458b81c81da6082",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/fallback-thinking.test.ts",
+					"path": [
+						"the lineage of a fallback a preference file relevelled",
+						"records no level when the fallback keeps its committed one"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 572,
+			"column": 65,
+			"endLine": 572,
+			"endColumn": 67,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "8076adae5d28368de8e56ae077aefad2d9464d4d91bad86480ea9c9242ba6696",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "A sentinel no model is named."
+			},
+			"survivorClasses": [
+				"seeded-default"
+			]
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 574,
+			"column": 3,
+			"endLine": 578,
+			"endColumn": 10,
+			"mutatorName": "LogicalOperator",
+			"replacement": "(entry?.thinkingOverride?.wanted ?? (committed ? entry?.thinking : undefined) ?? policy.thinkingOverride?.wanted ?? policy.thinking) && \"unset\"",
+			"status": "generated",
+			"id": "d43add48579a4a880f05b466f68d3b12558475d0a76c2040bb90d42cf796494f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/fallback-thinking.test.ts",
+					"path": [
+						"a fallback's own thinking level",
+						"names the route's level, not a promoted fallback's, as the one a later bare fallback answered at"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 574,
+			"column": 3,
+			"endLine": 577,
+			"endColumn": 18,
+			"mutatorName": "LogicalOperator",
+			"replacement": "(entry?.thinkingOverride?.wanted ?? (committed ? entry?.thinking : undefined) ?? policy.thinkingOverride?.wanted) && policy.thinking",
+			"status": "generated",
+			"id": "c46eb3b12d5b291e74f85a2f16dbdcd2e99756677f09245d3eb3c46dddfefc04",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/fallback-thinking.test.ts",
+					"path": [
+						"a fallback's own thinking level",
+						"names the route's level, not a promoted fallback's, as the one a later bare fallback answered at"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 574,
+			"column": 3,
+			"endLine": 576,
+			"endColumn": 34,
+			"mutatorName": "LogicalOperator",
+			"replacement": "(entry?.thinkingOverride?.wanted ?? (committed ? entry?.thinking : undefined)) && policy.thinkingOverride?.wanted",
+			"status": "generated",
+			"id": "556ab15cec0c39a6cdfbfd674b2393df999aa8ef916e08d239d8e68348e94fad",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/fallback-thinking.test.ts",
+					"path": [
+						"the lineage of a fallback with its own level",
+						"names the level a fallback outside accept answered at, from its own entry"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 574,
+			"column": 3,
+			"endLine": 575,
+			"endColumn": 44,
+			"mutatorName": "LogicalOperator",
+			"replacement": "entry?.thinkingOverride?.wanted && (committed ? entry?.thinking : undefined)",
+			"status": "generated",
+			"id": "3ece66923bb13a946006b0009aabec5a80df9563240449599121adc3dfc97fb5",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/fallback-thinking.test.ts",
+					"path": [
+						"the lineage of a fallback with its own level",
+						"names the level a fallback outside accept answered at, from its own entry"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 574,
+			"column": 3,
+			"endLine": 574,
+			"endColumn": 34,
+			"mutatorName": "OptionalChaining",
+			"replacement": "entry?.thinkingOverride.wanted",
+			"status": "generated",
+			"id": "901c2f8abce3ff6ef15925846ae6e049d2b0f6a32535af00413d8dd3f4e00b00",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/fallback-thinking.test.ts",
+					"path": [
+						"a fallback's own thinking level",
+						"names the route's level, not a promoted fallback's, as the one a later bare fallback answered at"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 574,
+			"column": 3,
+			"endLine": 574,
+			"endColumn": 26,
+			"mutatorName": "OptionalChaining",
+			"replacement": "entry.thinkingOverride",
+			"status": "generated",
+			"id": "885b1dedcf83ba4c2bb55a8a900005752b11139e441742d3b478bbfb1a48cd3e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/plan.test.ts",
+					"path": [
+						"ReviewPlan.resolve",
+						"judges a lens a preference file moved to another tier by its committed tier's policy"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 575,
+			"column": 16,
+			"endLine": 575,
+			"endColumn": 31,
+			"mutatorName": "OptionalChaining",
+			"replacement": "entry.thinking",
+			"status": "generated",
+			"id": "663b56b8381466d49534fe66770e236bd14da66533bf55b835615bbe07682bb1",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/plan.test.ts",
+					"path": [
+						"ReviewPlan.resolve",
+						"judges a lens a preference file moved to another tier by its committed tier's policy"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 576,
+			"column": 3,
+			"endLine": 576,
+			"endColumn": 34,
+			"mutatorName": "OptionalChaining",
+			"replacement": "policy.thinkingOverride.wanted",
+			"status": "generated",
+			"id": "50c8727da385cadbc77df2773db2fec26e629c0512dfff7b1afbf324b880f7d7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/fallback-thinking.test.ts",
+					"path": [
+						"a fallback's own thinking level",
+						"names the route's level, not a promoted fallback's, as the one a later bare fallback answered at"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 578,
+			"column": 3,
+			"endLine": 578,
+			"endColumn": 10,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "7fb097b59f1b0b37e556c1ec56d926050682ddc37519c58ebfafc363d725f15f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/plan.test.ts",
+					"path": [
+						"ReviewPlan.resolve",
+						"routes the committed route, keeping only the models the catalogue holds and some credential covers"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 684,
+			"column": 7,
+			"endLine": 684,
+			"endColumn": 40,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "45ab2cc42572a86e31a105410650d2e4b1ea82a7119a807875fc0a4b77316bd4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/plan.test.ts",
+					"path": [
+						"a lens route",
+						"a guarded tier's moved lens route",
+						"refuses a fallback that answers at its own entry's level, naming both levels"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 684,
+			"column": 7,
+			"endLine": 684,
+			"endColumn": 40,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "474c038cc874e2db7ccb4ffcf5b8b714fb9dcc103157c4c60716c13816bfa852",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/thinking-plan.test.ts",
+					"path": [
+						"guards thinking preferences with acceptOverridden=false"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 684,
+			"column": 7,
+			"endLine": 684,
+			"endColumn": 40,
+			"mutatorName": "EqualityOperator",
+			"replacement": "answering?.thinking !== undefined",
+			"status": "generated",
+			"id": "2e2873cf24a4b9c07d2dcb4fbd10ed9c9dc65b466dc62594bfb7a00ab9f8bcbd",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/plan.test.ts",
+					"path": [
+						"a lens route",
+						"a guarded tier's moved lens route",
+						"refuses a fallback that answers at its own entry's level, naming both levels"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 684,
+			"column": 7,
+			"endLine": 684,
+			"endColumn": 26,
+			"mutatorName": "OptionalChaining",
+			"replacement": "answering.thinking",
+			"status": "generated",
+			"id": "695a7a5843da82bf239d9206438fdaaade2634e3c185f899165fb46050cfeb90",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-entries.test.ts",
+					"path": [
+						"the level each entry of a route runs at",
+						"records the level a verifier ran a lens tier's model at when a preference relevels the verifier"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 685,
+			"column": 11,
+			"endLine": 685,
+			"endColumn": 78,
+			"mutatorName": "LogicalOperator",
+			"replacement": "(planned.thinkingOverride?.by ?? planned.thinkingBy) && \"melian.yaml\"",
+			"status": "generated",
+			"id": "ca1e96a79e5c79fc2e217a800234fa6867d7a1cccec6dee0b8fbe5cba7823025",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/plan.test.ts",
+					"path": [
+						"a lens route",
+						"refuses a moved route whose thinking differs from a guarded committed tier's"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 685,
+			"column": 11,
+			"endLine": 685,
+			"endColumn": 61,
+			"mutatorName": "LogicalOperator",
+			"replacement": "planned.thinkingOverride?.by && planned.thinkingBy",
+			"status": "generated",
+			"id": "aa5b934ff3b02269af7ab64a386898da2fa56f2ce6e92e06ebbfecc81b696c79",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/thinking-plan.test.ts",
+					"path": [
+						"judges committed thinking high against effective undefined (moved=false)"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 685,
+			"column": 11,
+			"endLine": 685,
+			"endColumn": 39,
+			"mutatorName": "OptionalChaining",
+			"replacement": "planned.thinkingOverride.by",
+			"status": "generated",
+			"id": "8f61c1d11b453936bca3ed7b596fd0123e975f10c150e3ba3bac08d4b4ed8ccd",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/plan.test.ts",
+					"path": [
+						"a retiered lens under a guarded tier whose fallback names a level",
+						"refuses a tier at the same level that runs the guarded fallback at another level than its committed entry"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 685,
+			"column": 65,
+			"endLine": 685,
+			"endColumn": 78,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "eb3f6464a24064ea2f67d41a4e8cbfb10906eb5f2b3cd1e6be7c41c5580f5f8a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/thinking-plan.test.ts",
+					"path": [
+						"judges committed thinking high against effective undefined (moved=true)"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 686,
+			"column": 11,
+			"endLine": 686,
+			"endColumn": 38,
+			"mutatorName": "LogicalOperator",
+			"replacement": "planned.by && \"melian.yaml\"",
+			"status": "generated",
+			"id": "a5faf43efac9a0a11e2e58dfe96f7a6ac15188a4dc237500180bb5a97bb2e26d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/plan.test.ts",
+					"path": [
+						"a lens route",
+						"a guarded tier's moved lens route",
+						"refuses a fallback that answers at its own entry's level, naming both levels"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 686,
+			"column": 25,
+			"endLine": 686,
+			"endColumn": 38,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "704e52f931010109959a6d107f50eef88860f1c1e98071dff1de26a30b2ae010",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-entries.test.ts",
+					"path": [
+						"the level each entry of a route runs at",
+						"records the level a moved lens's answering model ran at when its committed tier runs that model at another"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 757,
+			"column": 6,
+			"endLine": 760,
+			"endColumn": 104,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "71d5e19e890f123c44ac8f952982b205e83e8c0b28b4a30051f5df280d106051",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/plan.test.ts",
+					"path": [
+						"ReviewPlan.resolve",
+						"judges a lens a preference file moved to another tier by its committed tier's policy"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 757,
+			"column": 6,
+			"endLine": 760,
+			"endColumn": 104,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "5c8fda94ca476d1d43f3ab7aee41a037e1863e0bae478243221ffa40e637f720",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/plan.test.ts",
+					"path": [
+						"a retiered lens under a guarded tier whose fallback names a level",
+						"refuses a tier at the same level that runs the guarded fallback at another level than its committed entry"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 757,
+			"column": 6,
+			"endLine": 760,
+			"endColumn": 104,
+			"mutatorName": "LogicalOperator",
+			"replacement": "lineage?.outside !== true && relevelled || lineage?.thinking === undefined || (planned.thinking ?? \"unset\") === (policy.thinkingOverride?.wanted ?? policy.thinking ?? \"unset\")",
+			"status": "generated",
+			"id": "c2100578dec7003abc8ca4a6edadcbe9dcc4570a04fda58fdace48fe010e03c2",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/plan.test.ts",
+					"path": [
+						"ReviewPlan.resolve",
+						"judges a lens a preference file moved to another tier by its committed tier's policy"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 757,
+			"column": 6,
+			"endLine": 758,
+			"endColumn": 15,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "b9a69442e75b83cc2eb08ddf7439d84c3fcbb9162d9e6373e117a7a8e645b704",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/plan.test.ts",
+					"path": [
+						"ReviewPlan.resolve",
+						"judges a lens a preference file moved to another tier by its committed tier's policy"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 757,
+			"column": 6,
+			"endLine": 758,
+			"endColumn": 15,
+			"mutatorName": "LogicalOperator",
+			"replacement": "lineage?.outside !== true || relevelled",
+			"status": "generated",
+			"id": "cd33788715c29d23db398c6f8c9fc56eea15fc99ed8f17011f0de00c1b139d86",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/plan.test.ts",
+					"path": [
+						"a lens route",
+						"a guarded tier's moved lens route",
+						"names the model outside accept, not a level, for a run outside a rerouted tier's accept"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 757,
+			"column": 6,
+			"endLine": 757,
+			"endColumn": 31,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "3b9201f1d672cdb8ca66d5e89685f494397bb017ef3538634afc8dba3a0e39e4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/plan.test.ts",
+					"path": [
+						"a lens route",
+						"a guarded tier's moved lens route",
+						"names the model outside accept, not a level, for a run outside a rerouted tier's accept"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 757,
+			"column": 6,
+			"endLine": 757,
+			"endColumn": 31,
+			"mutatorName": "EqualityOperator",
+			"replacement": "lineage?.outside === true",
+			"status": "generated",
+			"id": "bf0fda97c464e2010257c3ea368050dff261ce1e985995e7bfb064e181391d38",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/plan.test.ts",
+					"path": [
+						"a retiered lens under a guarded tier whose fallback names a level",
+						"refuses a tier at the same level that runs the guarded fallback at another level than its committed entry"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 757,
+			"column": 6,
+			"endLine": 757,
+			"endColumn": 22,
+			"mutatorName": "OptionalChaining",
+			"replacement": "lineage.outside",
+			"status": "generated",
+			"id": "c8694eb76a3328e73cdc47dd071609dd02e789e4bd81b33e4fb37c28d36e630e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/plan.test.ts",
+					"path": [
+						"a lens route",
+						"a guarded tier's moved lens route",
+						"fails closed on a model of a rerouted tier that holds no committed level for it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 757,
+			"column": 27,
+			"endLine": 757,
+			"endColumn": 31,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "false",
+			"status": "generated",
+			"id": "bbbe8ba2d09ab34acd2b1b5e1749a030497cde926b34f550bc48d755f160fb8c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/plan.test.ts",
+					"path": [
+						"a retiered lens under a guarded tier whose fallback names a level",
+						"refuses a tier at the same level that runs the guarded fallback at another level than its committed entry"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 759,
+			"column": 6,
+			"endLine": 760,
+			"endColumn": 103,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "d3072979fc3ab3db041ca5ec4859db2b8d84a6b4d3a9327dd1a8a853eb539123",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/plan.test.ts",
+					"path": [
+						"a lens route",
+						"refuses a moved route whose thinking differs from a guarded committed tier's"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 759,
+			"column": 6,
+			"endLine": 760,
+			"endColumn": 103,
+			"mutatorName": "LogicalOperator",
+			"replacement": "lineage?.thinking === undefined && (planned.thinking ?? \"unset\") === (policy.thinkingOverride?.wanted ?? policy.thinking ?? \"unset\")",
+			"status": "generated",
+			"id": "99ce1f1be16c200f01b61d33830b8a91203717057352fa5d5d009b778f5d669b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/plan.test.ts",
+					"path": [
+						"a retiered lens under a guarded tier whose fallback names a level",
+						"refuses a tier at the same level that runs the guarded fallback at another level than its committed entry"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 759,
+			"column": 6,
+			"endLine": 759,
+			"endColumn": 37,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "382d4bd56a8bfde410ea2cb3485fbb49d5121ca1d3380d0eaf792726c056a7d7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/route-entries.test.ts",
+					"path": [
+						"the level each entry of a route runs at",
+						"says a guarded tier refuses a model off its rerouted route at the level the lens route runs it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 759,
+			"column": 6,
+			"endLine": 759,
+			"endColumn": 37,
+			"mutatorName": "EqualityOperator",
+			"replacement": "lineage?.thinking !== undefined",
+			"status": "generated",
+			"id": "3327c46fbb6d4e32023468f24f777dc0760acbc8c467ec1824227ef3567c8870",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/plan.test.ts",
+					"path": [
+						"a lens route",
+						"refuses a moved route whose thinking differs from a guarded committed tier's"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 759,
+			"column": 6,
+			"endLine": 759,
+			"endColumn": 23,
+			"mutatorName": "OptionalChaining",
+			"replacement": "lineage.thinking",
+			"status": "generated",
+			"id": "ca4c08622eb7b49e0439f9dc65dda5990b8491d31bde2925d6bd4f2cb837bc0f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/plan.test.ts",
+					"path": [
+						"a lens route",
+						"a guarded tier's moved lens route",
+						"fails closed on a model of a rerouted tier that holds no committed level for it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 760,
+			"column": 6,
+			"endLine": 760,
+			"endColumn": 103,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "d49357a453a06a0f23689a8b926abfc4cb70ac9e70c5f8f94a7804d1cade3faa",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/plan.test.ts",
+					"path": [
+						"a retiered lens under a guarded tier whose fallback names a level",
+						"refuses a tier at the same level that runs the guarded fallback at another level than its committed entry"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 760,
+			"column": 6,
+			"endLine": 760,
+			"endColumn": 103,
+			"mutatorName": "EqualityOperator",
+			"replacement": "(planned.thinking ?? \"unset\") !== (policy.thinkingOverride?.wanted ?? policy.thinking ?? \"unset\")",
+			"status": "generated",
+			"id": "52b1479898470ce50c805511ab1eaf2e38cb420b22f1de2c898abc14c644d1bf",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/plan.test.ts",
+					"path": [
+						"a retiered lens under a guarded tier whose fallback names a level",
+						"refuses a tier at the same level that runs the guarded fallback at another level than its committed entry"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 760,
+			"column": 7,
+			"endLine": 760,
+			"endColumn": 34,
+			"mutatorName": "LogicalOperator",
+			"replacement": "planned.thinking && \"unset\"",
+			"status": "generated",
+			"id": "a9456f77a54b2e8ebca8acc29c713b89060e9a9c2e34ce1e694d21f16fbe82e2",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/plan.test.ts",
+					"path": [
+						"a retiered lens under a guarded tier whose fallback names a level",
+						"refuses a tier at the same level that runs the guarded fallback at another level than its committed entry"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 760,
+			"column": 27,
+			"endLine": 760,
+			"endColumn": 34,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "da63a53bec9f8bb9594bf15ef446e03274d0479376df3defa34b16da3def4e14",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/plan.test.ts",
+					"path": [
+						"a lens route",
+						"a guarded tier's moved lens route",
+						"refuses a fallback that answers at its own entry's level, naming both levels"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 760,
+			"column": 41,
+			"endLine": 760,
+			"endColumn": 102,
+			"mutatorName": "LogicalOperator",
+			"replacement": "(policy.thinkingOverride?.wanted ?? policy.thinking) && \"unset\"",
+			"status": "generated",
+			"id": "9ddae7b1e4314ce81ca6c68ba96f0082fe870906cbb94a0b9e06b8a261edb026",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/plan.test.ts",
+					"path": [
+						"a retiered lens under a guarded tier whose fallback names a level",
+						"refuses a tier at the same level that runs the guarded fallback at another level than its committed entry"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 760,
+			"column": 41,
+			"endLine": 760,
+			"endColumn": 91,
+			"mutatorName": "LogicalOperator",
+			"replacement": "policy.thinkingOverride?.wanted && policy.thinking",
+			"status": "generated",
+			"id": "d334afb1828aa9fb915907c6c83636689cca171ab86eb51b441237b0b4888fb5",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/plan.test.ts",
+					"path": [
+						"a retiered lens under a guarded tier whose fallback names a level",
+						"refuses a tier at the same level that runs the guarded fallback at another level than its committed entry"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 760,
+			"column": 41,
+			"endLine": 760,
+			"endColumn": 72,
+			"mutatorName": "OptionalChaining",
+			"replacement": "policy.thinkingOverride.wanted",
+			"status": "generated",
+			"id": "4c6b46166efc494e0da3ee3ba2976cd26409233a540ddcc0ce995abe76f20665",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/plan.test.ts",
+					"path": [
+						"a retiered lens under a guarded tier whose fallback names a level",
+						"refuses a tier at the same level that runs the guarded fallback at another level than its committed entry"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 760,
+			"column": 95,
+			"endLine": 760,
+			"endColumn": 102,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "fb04b8e7431c4be59e8e84dc1fb9078ce9f4a864f56dc75749c76086a9ff0c6d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/plan.test.ts",
+					"path": [
+						"a lens route",
+						"a guarded tier's moved lens route",
+						"refuses a fallback that answers at its own entry's level, naming both levels"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 761,
+			"column": 7,
+			"endLine": 761,
+			"endColumn": 192,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "a742fde6e158feed2ce7a9aead5ee9253e7ee5ac9b9f9bd3cc1993c0188d8c72",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/plan.test.ts",
+					"path": [
+						"a retiered lens under a guarded tier whose fallback names a level",
+						"refuses a tier at the same level that runs the guarded fallback at another level than its committed entry"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 762,
+			"column": 7,
+			"endLine": 762,
+			"endColumn": 38,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "368442306882a13935deeff84c92d406c18cf2382315323a41532fe1f05db4ce",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/plan.test.ts",
+					"path": [
+						"ReviewPlan.resolve",
+						"judges a lens a preference file moved to another tier by its committed tier's policy"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 762,
+			"column": 7,
+			"endLine": 762,
+			"endColumn": 38,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "cb81f8acd63c820d1f1316e22ebe363bef4fa8702d7663fbf4b442d900b086ac",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/plan.test.ts",
+					"path": [
+						"a lens route",
+						"refuses a moved route whose thinking differs from a guarded committed tier's"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 762,
+			"column": 7,
+			"endLine": 762,
+			"endColumn": 38,
+			"mutatorName": "EqualityOperator",
+			"replacement": "lineage?.thinking === undefined",
+			"status": "generated",
+			"id": "2f1200237e0a0a53f419cd4fc467b9b24e8845f12d49d3c2de2a3e82948062d6",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/plan.test.ts",
+					"path": [
+						"ReviewPlan.resolve",
+						"judges a lens a preference file moved to another tier by its committed tier's policy"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 762,
+			"column": 7,
+			"endLine": 762,
+			"endColumn": 24,
+			"mutatorName": "OptionalChaining",
+			"replacement": "lineage.thinking",
+			"status": "generated",
+			"id": "158bb41f035bcf1b40ec2049dade17c770b3a8b2730679fb5382c765b9a4ef00",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "Reached only outside a guarded route when the first wording did not apply; a model outside accept always records a lineage, and a relevelled model with none takes the first wording."
+			},
+			"survivorClasses": [
+				"optional-chain"
+			]
+		},
+		{
+			"file": "packages/core/src/plan.ts",
+			"line": 763,
+			"column": 8,
+			"endLine": 763,
+			"endColumn": 160,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "e001ee48c0e2a0578f1f62aaaff0b4ed9b4e705c24d245bb14d7b717a7bfae2c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/plan.test.ts",
+					"path": [
+						"a lens route",
+						"refuses a moved route whose thinking differs from a guarded committed tier's"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/evals/src/thinking.ts",
+			"line": 62,
+			"column": 31,
+			"endLine": 62,
+			"endColumn": 34,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "219cb2ea4a7de2ff6b00a95a7709467dd097004af411e0e1a146699a162584ef"
+		},
+		{
+			"file": "packages/evals/src/thinking.ts",
+			"line": 63,
+			"column": 17,
+			"endLine": 63,
+			"endColumn": 43,
+			"mutatorName": "MethodExpression",
+			"replacement": "entry.slice(at + 1)",
+			"status": "generated",
+			"id": "dc8a65f04c1489af023415e0a1ee077c5570d669f3dacf148cea1bd880b2cdbe"
+		},
+		{
+			"file": "packages/evals/src/thinking.ts",
+			"line": 63,
+			"column": 17,
+			"endLine": 63,
+			"endColumn": 36,
+			"mutatorName": "MethodExpression",
+			"replacement": "entry",
+			"status": "generated",
+			"id": "57cfd6a9ed4de1c5f9c4ac2463e58daf575a5e05f41ef4eada16144cf7e7a877"
+		},
+		{
+			"file": "packages/evals/src/thinking.ts",
+			"line": 63,
+			"column": 29,
+			"endLine": 63,
+			"endColumn": 35,
+			"mutatorName": "ArithmeticOperator",
+			"replacement": "at - 1",
+			"status": "generated",
+			"id": "0be65c01418aed0011718e178759fae0d8f9c207d8d9e1c7db64d0b4706d769b"
+		},
+		{
+			"file": "packages/evals/src/thinking.ts",
+			"line": 64,
+			"column": 16,
+			"endLine": 64,
+			"endColumn": 67,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "61233e67d1db1cd0dcde63821c384803b89da5e50427a3c51755f3997dec5068"
+		},
+		{
+			"file": "packages/evals/src/thinking.ts",
+			"line": 64,
+			"column": 16,
+			"endLine": 64,
+			"endColumn": 67,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "5866f2894d8d5a29ec095e3603d0579c64d088dd9eee7cf529c48378d9d017af"
+		},
+		{
+			"file": "packages/evals/src/thinking.ts",
+			"line": 64,
+			"column": 16,
+			"endLine": 64,
+			"endColumn": 67,
+			"mutatorName": "LogicalOperator",
+			"replacement": "at >= 0 || Value.Check(thinkingLevelSchema, suffix)",
+			"status": "generated",
+			"id": "687e567a3b85f70f359fde9e7662b8ce09762d4840299d76777e04f34125c121"
+		},
+		{
+			"file": "packages/evals/src/thinking.ts",
+			"line": 64,
+			"column": 16,
+			"endLine": 64,
+			"endColumn": 23,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "042aadd9f5c3f788e323c7efee4eab28d5eb96e06bdda07d85b30428805b43f0"
+		},
+		{
+			"file": "packages/evals/src/thinking.ts",
+			"line": 64,
+			"column": 16,
+			"endLine": 64,
+			"endColumn": 23,
+			"mutatorName": "EqualityOperator",
+			"replacement": "at > 0",
+			"status": "generated",
+			"id": "ee1fb00acde34f50f8b1132626acf342c8bd5058698d12ec7ce602f16495057d"
+		},
+		{
+			"file": "packages/evals/src/thinking.ts",
+			"line": 64,
+			"column": 16,
+			"endLine": 64,
+			"endColumn": 23,
+			"mutatorName": "EqualityOperator",
+			"replacement": "at < 0",
+			"status": "generated",
+			"id": "075f8afb9ffea89c7cd6f76e3aae18ef75c57c11b9c29b2936ecfdb2d08996a1"
+		},
+		{
+			"file": "packages/evals/src/thinking.ts",
+			"line": 65,
+			"column": 16,
+			"endLine": 65,
+			"endColumn": 73,
+			"mutatorName": "MethodExpression",
+			"replacement": "level === undefined ? entry : entry.slice(0, at)",
+			"status": "generated",
+			"id": "bb7ea7db19995ce880fb3421f09e43694455835fd48dbad70e3577b42b6c5c00"
+		},
+		{
+			"file": "packages/evals/src/thinking.ts",
+			"line": 65,
+			"column": 17,
+			"endLine": 65,
+			"endColumn": 36,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "30b6d2df4db55bb8dd1ca4598382524fdde15bad46cd7de93d4e8b72144e324a"
+		},
+		{
+			"file": "packages/evals/src/thinking.ts",
+			"line": 65,
+			"column": 17,
+			"endLine": 65,
+			"endColumn": 36,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "f9674e1d497e17bfcac7acbb9c3f08dbeffe95bf83aa207ed31bfd860dc2f64b"
+		},
+		{
+			"file": "packages/evals/src/thinking.ts",
+			"line": 65,
+			"column": 17,
+			"endLine": 65,
+			"endColumn": 36,
+			"mutatorName": "EqualityOperator",
+			"replacement": "level !== undefined",
+			"status": "generated",
+			"id": "f96edd4a5911fa3ef1dc4a739defc67609cc6ef23d0a853221dc22a26968350d"
+		},
+		{
+			"file": "packages/evals/src/thinking.ts",
+			"line": 65,
+			"column": 47,
+			"endLine": 65,
+			"endColumn": 65,
+			"mutatorName": "MethodExpression",
+			"replacement": "entry",
+			"status": "generated",
+			"id": "354d768708625634a24ce5e9adbf6f50a01df65264da9a42c524344e5da9e138"
+		},
+		{
+			"file": "packages/evals/src/thinking.ts",
+			"line": 67,
+			"column": 3,
+			"endLine": 67,
+			"endColumn": 42,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "a312146cc2a3961d309a195827ac0df27172b37e987f44042a53edbeeec13da0"
+		},
+		{
+			"file": "packages/evals/src/thinking.ts",
+			"line": 67,
+			"column": 30,
+			"endLine": 67,
+			"endColumn": 40,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "dc7ccb15eb89949a43604f14f7220feb41734a1b5144a0e3c33a889904688d61"
+		},
+		{
+			"file": "packages/evals/src/thinking.ts",
+			"line": 71,
+			"column": 6,
+			"endLine": 71,
+			"endColumn": 30,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "2d69195bf6afe6c98c111a15d78237c34e3446bf86b979c982d527eaae5ae82b"
+		},
+		{
+			"file": "packages/evals/src/thinking.ts",
+			"line": 71,
+			"column": 6,
+			"endLine": 71,
+			"endColumn": 30,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "0224c4e1e96ba7fcaebf7d85299b6035a1bfe42caba5a7e1e195bb636112a488"
+		},
+		{
+			"file": "packages/evals/src/thinking.ts",
+			"line": 71,
+			"column": 6,
+			"endLine": 71,
+			"endColumn": 30,
+			"mutatorName": "LogicalOperator",
+			"replacement": "at >= 0 || suffix === \"\"",
+			"status": "generated",
+			"id": "28b2b2b295c8059d294248bd7be84027a87959e5906629a356479907b83ca8e4"
+		},
+		{
+			"file": "packages/evals/src/thinking.ts",
+			"line": 71,
+			"column": 6,
+			"endLine": 71,
+			"endColumn": 13,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "7330265ff083c830be435c69e57c5524f852ced51633d0787910de683353a2dc"
+		},
+		{
+			"file": "packages/evals/src/thinking.ts",
+			"line": 71,
+			"column": 6,
+			"endLine": 71,
+			"endColumn": 13,
+			"mutatorName": "EqualityOperator",
+			"replacement": "at > 0",
+			"status": "generated",
+			"id": "6d79be877ee71a85d0a4658e2f23bbab93b492e5a53a05f683e231cfb4e34173"
+		},
+		{
+			"file": "packages/evals/src/thinking.ts",
+			"line": 71,
+			"column": 6,
+			"endLine": 71,
+			"endColumn": 13,
+			"mutatorName": "EqualityOperator",
+			"replacement": "at < 0",
+			"status": "generated",
+			"id": "fb0ea70ee7b0eabe0942f176400a409fcca89a52ef90257c22b95e7144d2d408"
+		},
+		{
+			"file": "packages/evals/src/thinking.ts",
+			"line": 71,
+			"column": 17,
+			"endLine": 71,
+			"endColumn": 30,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "9ab18abe22fe4f8a9143cff0f200c93fd321175b24c5872eb32f94e9cf858997"
+		},
+		{
+			"file": "packages/evals/src/thinking.ts",
+			"line": 71,
+			"column": 17,
+			"endLine": 71,
+			"endColumn": 30,
+			"mutatorName": "EqualityOperator",
+			"replacement": "suffix !== \"\"",
+			"status": "generated",
+			"id": "855247798679598b3ecb6a9e685774cbd8725bb4e127949cb8d94ab46a95477c"
+		},
+		{
+			"file": "packages/evals/src/thinking.ts",
+			"line": 71,
+			"column": 28,
+			"endLine": 71,
+			"endColumn": 30,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"Stryker was here!\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "983b6ab9aacdd5e5e68339094befa0840956eaa28d87c415f5eac720ad1d31ae"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4037,
+			"column": 20,
+			"endLine": 4037,
+			"endColumn": 49,
+			"mutatorName": "OptionalChaining",
+			"replacement": "request.plan.verifierLineage",
+			"status": "generated",
+			"id": "6a47dbd2c6b3973bae2b4a8057d15702ea47929ba8527142001db2be81c7eb19",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"the verifier",
+						"shows the verifier its own injection policy, naming the boundary its claims sit in"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4042,
+			"column": 5,
+			"endLine": 4042,
+			"endColumn": 49,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "47a5eda57bc4a7db63d6df61084c09e7cce201a125d5418c5b7ea5b8368772d3",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"the verifier",
+						"records no answering level for a verifier no model answered"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4042,
+			"column": 5,
+			"endLine": 4042,
+			"endColumn": 49,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "7fc701b76525f32dce591a198ddf2452170f3d18c63c326f6eff817b11ddd9f4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"finder family notices",
+						"routes the verifier in the plan's family order, not the order the configuration lists"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4042,
+			"column": 5,
+			"endLine": 4042,
+			"endColumn": 49,
+			"mutatorName": "LogicalOperator",
+			"replacement": "planned === undefined && model !== undefined",
+			"status": "generated",
+			"id": "d58a952d76bc41cd1e45e36b194e1b0395c644c20a690acf473b64edf25ea372",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"the verifier",
+						"carries the warning on the error of a review whose verifier left a claim unjudged"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4042,
+			"column": 5,
+			"endLine": 4042,
+			"endColumn": 26,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "ca28775cc6681684f2a0947b147fd96deab55168a93198512506b0c775da96dd",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"the verifier",
+						"carries the warning on the error of a review whose verifier left a claim unjudged"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4042,
+			"column": 5,
+			"endLine": 4042,
+			"endColumn": 26,
+			"mutatorName": "EqualityOperator",
+			"replacement": "planned !== undefined",
+			"status": "generated",
+			"id": "cc29ddbd93a58331d11823433a930d3733d4eca6bcae508e695ed755510ad3e7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"the verifier",
+						"carries the warning on the error of a review whose verifier left a claim unjudged"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4042,
+			"column": 30,
+			"endLine": 4042,
+			"endColumn": 49,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "30a3c322fb55a8c3482ebcd62f55d142fb1cd03d64f4ed7099964379deb162d6",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"the verifier",
+						"records the level a verifier's fallback answered at"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4042,
+			"column": 30,
+			"endLine": 4042,
+			"endColumn": 49,
+			"mutatorName": "EqualityOperator",
+			"replacement": "model === undefined",
+			"status": "generated",
+			"id": "cbea17769e1a01582b55b4e4a606624cf18f50e7a2184b4d011f6e6b0c303044",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"the verifier",
+						"records no answering level for a verifier no model answered"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4042,
+			"column": 63,
+			"endLine": 4042,
+			"endColumn": 99,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "86f61fda41d06ba809328aa7103ce5ccf4212f4929605bce20d79e539d02e93f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"the verifier",
+						"records no answering level for a verifier no model answered"
+					]
+				}
+			},
+			"survivorClasses": []
+		}
+	]
+}

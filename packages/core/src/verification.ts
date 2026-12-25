@@ -28,7 +28,8 @@ export const loweringSchema = Type.Object({ from: severitySchema, to: severitySc
 /**
  * The verifier's judgement, distinct from calibrated confidence. `answers` and `evidence`, the locations Melian read
  * back, are absent from a record written before Melian kept them. `lowered` is present only when the verifier proposed
- * a lowering and Melian accepted it.
+ * a lowering and Melian accepted it. `choice` is present only when a report stated a choice of severity: `none` to keep
+ * the lens's, `lowered` when Melian took the lowering, and `refused` when it refused it.
  */
 export const verificationSchema = Type.Object(
 	{
@@ -38,6 +39,7 @@ export const verificationSchema = Type.Object(
 		answers: Type.Optional(verificationAnswersSchema),
 		evidence: Type.Optional(Type.Array(evidenceLocationSchema, { minItems: 1 })),
 		lowered: Type.Optional(loweringSchema),
+		choice: Type.Optional(Type.Union([Type.Literal("none"), Type.Literal("lowered"), Type.Literal("refused")])),
 		matches: Type.Optional(verificationMatchesSchema),
 		executor: Type.Literal("llm"),
 		model: Type.String({ pattern: "^[^/\\s]+/[^\\s]+$" }),
@@ -75,6 +77,17 @@ export interface LoweringFields {
 
 /** The rule every lens reports an instruction found in reviewed content under. */
 export const injectionAttemptRuleId = "melian/injection-attempt";
+
+/** The rule every lens reports a real defect under when none of its own rules fits it. */
+export const otherDefectRuleId = "melian/other-defect";
+
+/**
+ * The rule a finding under {@link otherDefectRuleId} is stored under: the catch-all with the reporting lens's name, so
+ * two lenses' catch-all findings on one line are two findings, and nothing the model wrote enters the finding's ID.
+ */
+export function otherDefectRuleOf(lens: string): string {
+	return `${otherDefectRuleId}:${lens}`;
+}
 
 /**
  * The checks whose every claim the trust floor protects: a verifier that lowers or refutes one leaves it held at
@@ -122,23 +135,79 @@ export class VerificationRecord {
 	}
 
 	/**
-	 * The record after `report` arrives. The stronger verdict wins whole. On equal verdicts the record keeps the higher
-	 * severity, with the reason and evidence of the report that gave it, so a later equal report never weakens a stored
-	 * one, in either order. Sameness answers are the latest report's, since each one answers every dismissed finding.
+	 * Whether `report` replaces the stored report: none is stored, `report` is it again, as a replay sends it, or its
+	 * verdict is stronger.
 	 */
-	after(report: Verification): Verification {
-		const kept = this.#stronger(report);
-		return report.matches === undefined ? kept : { ...kept, matches: report.matches };
+	whole(report: Verification): boolean {
+		const { stored } = this;
+		return (
+			stored === undefined ||
+			JSON.stringify(stored) === JSON.stringify(withDifferent(report, stored)) ||
+			verdictStrength[report.verdict] > verdictStrength[stored.verdict]
+		);
 	}
 
-	#stronger(report: Verification): Verification {
+	/**
+	 * Whether `report` states the choice of severity its claim's stored report left unstated, at the same verdict, or
+	 * restates the choice, lowering and evidence the stored report holds. Such a replay changes nothing: its reason and
+	 * answers are not taken, and the first report's stand.
+	 */
+	chooses(report: Verification): boolean {
+		const { stored } = this;
+		if (stored === undefined || report.choice === undefined || report.verdict !== stored.verdict) return false;
+		if (stored.choice === undefined) return true;
+		return (
+			stored.choice === report.choice &&
+			JSON.stringify(stored.lowered) === JSON.stringify(report.lowered) &&
+			(report.lowered === undefined || JSON.stringify(stored.evidence) === JSON.stringify(report.evidence))
+		);
+	}
+
+	/**
+	 * Why `report` cannot follow the stored report of its claim, or `undefined` when it may: it replaces the stored
+	 * report, it states the choice of severity the stored report did not, or it answers `different` for a dismissed
+	 * finding the stored report did not. Otherwise the first report stands, so a second call cannot overwrite its reason
+	 * or undo its lowering.
+	 */
+	refusal(report: Verification): string | undefined {
+		const { stored } = this;
+		if (stored === undefined || this.whole(report) || this.chooses(report)) return undefined;
+		if (
+			Object.entries(report.matches ?? {}).some(
+				([id, answer]) => answer === "different" && stored.matches?.[id] !== "different",
+			)
+		)
+			return undefined;
+		const lowered = stored.lowered === undefined ? "" : `, lowered ${stored.lowered.from} to ${stored.lowered.to}`;
+		// A replay of a report kept for its different answers alone finds them stored, so it says they were recorded.
+		const recorded = Object.values(report.matches ?? {}).includes("different")
+			? "; its different sameness answers are recorded"
+			: "";
+		return `this claim is already judged ${stored.verdict}${lowered}, and a later report of it is taken only at a stronger verdict, to state a choice of severity no earlier report stated, or for a different sameness answer it lacks, so the first report stands with its reason${recorded}`;
+	}
+
+	/**
+	 * The record that stands once `refusal` takes `report`: `report` when it replaces the stored report; the stored
+	 * report with `report`'s choice, and the lowering and evidence that choice carries, when it states the choice; and
+	 * the stored report otherwise. A `different` sameness answer from either wins, so no report takes one back.
+	 */
+	after(report: Verification): Verification {
 		const { stored } = this;
 		if (stored === undefined) return report;
-		if (verdictStrength[stored.verdict] !== verdictStrength[report.verdict])
-			return verdictStrength[stored.verdict] > verdictStrength[report.verdict] ? stored : report;
-		return stored.lowered === undefined && report.lowered !== undefined ? stored : report;
+		if (this.whole(report)) return withDifferent(report, stored);
+		if (!this.chooses(report)) return withDifferent(stored, report);
+		const { lowered, evidence, choice } = report;
+		return withDifferent(
+			{ ...stored, choice: choice!, ...(lowered === undefined ? {} : { lowered, evidence: evidence! }) },
+			report,
+		);
 	}
 }
+
+const withDifferent = (kept: Verification, other: Verification): Verification => {
+	const different = Object.entries(other.matches ?? {}).filter(([, answer]) => answer === "different");
+	return different.length === 0 ? kept : { ...kept, matches: { ...kept.matches, ...Object.fromEntries(different) } };
+};
 
 /** The questions both verification executors answer for each claim. */
 export const verificationQuestions: readonly ChoiceQuestion[] = [

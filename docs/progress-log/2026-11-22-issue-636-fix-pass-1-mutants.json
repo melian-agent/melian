@@ -1,0 +1,856 @@
+{
+  "melianMutants": 2,
+  "range": {
+    "base": "f3ddf8da366f4e65550cdf7895e2d43974d2f6cf",
+    "head": "8215fbe1c187aba2a733838d567a34bc87ba8ef7"
+  },
+  "claimsIn": [
+    "packages/cli/src/models.ts",
+    "packages/pipeline/src/models.ts",
+    "packages/pipeline/src/review.ts"
+  ],
+  "adapters": [
+    {
+      "name": "typescript",
+      "version": "1",
+      "toolVersion": "10.0.0",
+      "source": "checkout"
+    }
+  ],
+  "installation": "6cbefebedd4847ccbec473193b98eff7aa6373d4bad44f6e562e23e2c45904e1",
+  "mutants": [
+    {
+      "file": "packages/cli/src/models.ts",
+      "line": 71,
+      "column": 6,
+      "endLine": 71,
+      "endColumn": 24,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "bd6341d5be55baaa24c0154ec1712d143f88241e18485d2b7627ef5005f373d1",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/models.test.ts",
+          "path": [
+            "the triage model",
+            "triages on the cheapest routed tier with credentials, passing over unrouted and uncredentialed ones"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/cli/src/models.ts",
+      "line": 71,
+      "column": 6,
+      "endLine": 71,
+      "endColumn": 24,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "01b59db20ca85d3d8141362f263acdbaeeeb0167bf77788a2f19625d0e099d53",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/models.test.ts",
+          "path": [
+            "uses the chosen fallback tier's thinking for triage"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/cli/src/models.ts",
+      "line": 71,
+      "column": 6,
+      "endLine": 71,
+      "endColumn": 24,
+      "mutatorName": "EqualityOperator",
+      "replacement": "text === undefined",
+      "status": "generated",
+      "id": "4f7b37ad90d38641ab0d7b4e731b5b4fb957a6a85983e5922b40025bb4dcf02a",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/models.test.ts",
+          "path": [
+            "uses the chosen fallback tier's thinking for triage"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/cli/src/models.ts",
+      "line": 72,
+      "column": 10,
+      "endLine": 72,
+      "endColumn": 93,
+      "mutatorName": "ObjectLiteral",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "9a6604d1a2c484892cafb06f8f9de582cea6c685d003af170a267ddd070bd8f4",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/models.test.ts",
+          "path": [
+            "uses the chosen fallback tier's thinking for triage"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/cli/src/models.ts",
+      "line": 112,
+      "column": 5,
+      "endLine": 112,
+      "endColumn": 72,
+      "mutatorName": "LogicalOperator",
+      "replacement": "(chosen.providers ?? /^([^/]+)\\//.exec(chosen.model)?.slice(1)) && []",
+      "status": "generated",
+      "id": "86439abdc070a801864e53e5b236ea456b52c84829cd46af870d601437eb8865",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/models.test.ts",
+          "path": [
+            "Triage",
+            "unlocks every provider the decider's route may ask, for the review and a resumed decision"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/cli/src/models.ts",
+      "line": 112,
+      "column": 5,
+      "endLine": 112,
+      "endColumn": 66,
+      "mutatorName": "LogicalOperator",
+      "replacement": "chosen.providers && /^([^/]+)\\//.exec(chosen.model)?.slice(1)",
+      "status": "generated",
+      "id": "e30461dd01536b11d3292fcc2832b707e9496b6c6141bf72aa954d98dfd9bfd3",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/models.test.ts",
+          "path": [
+            "Triage",
+            "unlocks every provider the decider's route may ask, for the review and a resumed decision"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "nullish-logical"
+      ]
+    },
+    {
+      "file": "packages/cli/src/models.ts",
+      "line": 112,
+      "column": 25,
+      "endLine": 112,
+      "endColumn": 66,
+      "mutatorName": "MethodExpression",
+      "replacement": "/^([^/]+)\\//.exec(chosen.model)",
+      "status": "generated",
+      "id": "479a59da77d120c57a53e1bd1db9c3742218beca116cf002b766d740cf61ffc6",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/models.test.ts",
+          "path": [
+            "Triage",
+            "hands the decider to the harness and the review, and unlocks the providers triage may ask on demand"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/cli/src/models.ts",
+      "line": 112,
+      "column": 25,
+      "endLine": 112,
+      "endColumn": 63,
+      "mutatorName": "OptionalChaining",
+      "replacement": "/^([^/]+)\\//.exec(chosen.model).slice",
+      "status": "generated",
+      "id": "40686498abf099cdb7f12b415e5832d159ce09620492d72b411057aca33443f3",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/models.test.ts",
+          "path": [
+            "Triage",
+            "unlocks no provider for a custom decider without a model reference"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/cli/src/models.ts",
+      "line": 112,
+      "column": 25,
+      "endLine": 112,
+      "endColumn": 37,
+      "mutatorName": "Regex",
+      "replacement": "/([^/]+)\\//",
+      "status": "generated",
+      "id": "d056a5384b6152c485c26d0052b93fb08740eb8d347265a649d9811fd20fea60",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/models.test.ts",
+          "path": [
+            "Triage",
+            "unlocks no provider for a model reference with nothing before its slash"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/cli/src/models.ts",
+      "line": 112,
+      "column": 25,
+      "endLine": 112,
+      "endColumn": 37,
+      "mutatorName": "Regex",
+      "replacement": "/^([^/])\\//",
+      "status": "generated",
+      "id": "dc0e33382265f5fc25c8b429c42c598e2fae4b4e6f1f34121ff4386f2814b6d6",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/models.test.ts",
+          "path": [
+            "Triage",
+            "hands the decider to the harness and the review, and unlocks the providers triage may ask on demand"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/cli/src/models.ts",
+      "line": 112,
+      "column": 25,
+      "endLine": 112,
+      "endColumn": 37,
+      "mutatorName": "Regex",
+      "replacement": "/^([/]+)\\//",
+      "status": "generated",
+      "id": "83ef3d0efe4e7395dc4d9746112908737b99968090b9c68c514644f97fe1c501",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/models.test.ts",
+          "path": [
+            "Triage",
+            "hands the decider to the harness and the review, and unlocks the providers triage may ask on demand"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/cli/src/models.ts",
+      "line": 112,
+      "column": 70,
+      "endLine": 112,
+      "endColumn": 72,
+      "mutatorName": "ArrayDeclaration",
+      "replacement": "[\"Stryker was here\"]",
+      "status": "generated",
+      "id": "233f85611792680e3ad111c402d6fe04443fec28f1a612798319efeff8b6aad5",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/models.test.ts",
+          "path": [
+            "Triage",
+            "unlocks no provider for a custom decider without a model reference"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/cli/src/models.ts",
+      "line": 123,
+      "column": 9,
+      "endLine": 123,
+      "endColumn": 35,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "e8978c91d123865eab3f1f85225f0889c2fe81b3c6df1672abb6e26087d26338",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/models.test.ts",
+          "path": [
+            "Triage",
+            "unlocks every provider the decider's route may ask, for the review and a resumed decision"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/cli/src/models.ts",
+      "line": 123,
+      "column": 9,
+      "endLine": 123,
+      "endColumn": 35,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "d3329f4dda60bd3b6b260c6ac707cda173ae844ed8384488e881a67763d635f9",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/models.test.ts",
+          "path": [
+            "Triage",
+            "says why triage did not run to the review, and gives the harness no decider"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/cli/src/models.ts",
+      "line": 123,
+      "column": 9,
+      "endLine": 123,
+      "endColumn": 35,
+      "mutatorName": "EqualityOperator",
+      "replacement": "this.decider !== undefined",
+      "status": "generated",
+      "id": "a5018eb1ceeb21a65af0fff43bee2a2b83608d585810bf3452df6daadb192ead",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/models.test.ts",
+          "path": [
+            "Triage",
+            "unlocks every provider the decider's route may ask, for the review and a resumed decision"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/cli/src/models.ts",
+      "line": 123,
+      "column": 43,
+      "endLine": 123,
+      "endColumn": 103,
+      "mutatorName": "ObjectLiteral",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "6d192bef926ad358b3994710e81d1d19b8a4f846d58e64e353054be30b6f3ca8",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/models.test.ts",
+          "path": [
+            "Triage",
+            "unlocks every provider the decider's route may ask, for the review and a resumed decision"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/cli/src/models.ts",
+      "line": 135,
+      "column": 7,
+      "endLine": 135,
+      "endColumn": 33,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "183e35e628e03264d5a9bfb5931ed6fb19e3f9b84676b94f98b3de0f7908689a",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/models.test.ts",
+          "path": [
+            "Triage",
+            "hands the decider to the harness and the review, and unlocks the providers triage may ask on demand"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/cli/src/models.ts",
+      "line": 135,
+      "column": 7,
+      "endLine": 135,
+      "endColumn": 33,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "3769a855d0fe7c17039dc223fce3fc4d83eabdb19116498abadea145dee81e9c",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/models.test.ts",
+          "path": [
+            "Triage",
+            "says why triage did not run to the review, and gives the harness no decider"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "dropped-value"
+      ]
+    },
+    {
+      "file": "packages/cli/src/models.ts",
+      "line": 135,
+      "column": 7,
+      "endLine": 135,
+      "endColumn": 33,
+      "mutatorName": "EqualityOperator",
+      "replacement": "this.decider !== undefined",
+      "status": "generated",
+      "id": "09e2bc3ad0b5a6c1187b730dc6990dcd00af7f0d20224ffa322dfb923be8e17a",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/models.test.ts",
+          "path": [
+            "Triage",
+            "hands the decider to the harness and the review, and unlocks the providers triage may ask on demand"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/cli/src/models.ts",
+      "line": 135,
+      "column": 41,
+      "endLine": 135,
+      "endColumn": 66,
+      "mutatorName": "ObjectLiteral",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "9b1174ab98bd6ad18cdd789152d6c5c6188020516347cd5b213b738953ddb92d",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/models.test.ts",
+          "path": [
+            "Triage",
+            "hands the decider to the harness and the review, and unlocks the providers triage may ask on demand"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/code-hashes.ts",
+      "line": 177,
+      "column": 36,
+      "endLine": 177,
+      "endColumn": 102,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "21a56cee9deb31115a9c3011424f61d47429d3bb76f65f3281de04514503c2a8"
+    },
+    {
+      "file": "packages/pipeline/src/models.ts",
+      "line": 146,
+      "column": 19,
+      "endLine": 146,
+      "endColumn": 70,
+      "mutatorName": "ArrayDeclaration",
+      "replacement": "[]",
+      "status": "generated",
+      "id": "5eec207a441580a36b3c505ee893a68537eabe1b5d60236cf2614c17d72065de",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/models.test.ts",
+          "path": [
+            "the triage model",
+            "names every provider its route may ask, the fallbacks' too"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/models.ts",
+      "line": 146,
+      "column": 41,
+      "endLine": 146,
+      "endColumn": 67,
+      "mutatorName": "ArrowFunction",
+      "replacement": "() => undefined",
+      "status": "generated",
+      "id": "8829783a4a7530e1d77a2e091d367d687484421e531c0bef6f112da7a5ee5b6d",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/models.test.ts",
+          "path": [
+            "the triage model",
+            "names every provider its route may ask, the fallbacks' too"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 1161,
+      "column": 3,
+      "endLine": 1161,
+      "endColumn": 66,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "6eb8bdaacf1726ae765602e152f9ae390f388b06263fe6af8de0fec6be989da9",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/review-crash.test.ts",
+          "path": [
+            "report_finding across a crash",
+            "names every provider of the route for a live decision task the decider this harness runs will run"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 1161,
+      "column": 3,
+      "endLine": 1161,
+      "endColumn": 66,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "0a7d642d8006e7df626d068d04ac16b70b156e77b8b2eccee5b6ea20459a7f8a",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/review-crash.test.ts",
+          "path": [
+            "report_finding across a crash",
+            "says a crashed lens task resumes a model, before anything resumes it, and a finished review none"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 1161,
+      "column": 3,
+      "endLine": 1161,
+      "endColumn": 66,
+      "mutatorName": "LogicalOperator",
+      "replacement": "decider === undefined && options.deciderProviders === undefined",
+      "status": "generated",
+      "id": "3bd2107f8be1fa9d659a50f950c6e58822165d0a594df5b4ccda8bb58f93014d",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/review-crash.test.ts",
+          "path": [
+            "report_finding across a crash",
+            "says a crashed a triage decision resumes a model"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 1161,
+      "column": 3,
+      "endLine": 1161,
+      "endColumn": 24,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "1749b6504a43d7fa5316e402195d3bdd6d31ac9b1db950669eb1bc1cfc12a34f",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/review-crash.test.ts",
+          "path": [
+            "report_finding across a crash",
+            "names a decision task's provider from its name when the harness has providers but no decider"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "compound-condition"
+      ]
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 1161,
+      "column": 3,
+      "endLine": 1161,
+      "endColumn": 24,
+      "mutatorName": "EqualityOperator",
+      "replacement": "decider !== undefined",
+      "status": "generated",
+      "id": "7753f2e3ccf055ee06367ef4dbfb1045a10ac5312e685991a99c49d3edfcf0a3",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/review-crash.test.ts",
+          "path": [
+            "report_finding across a crash",
+            "names every provider of the route for a live decision task the decider this harness runs will run"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 1161,
+      "column": 28,
+      "endLine": 1161,
+      "endColumn": 66,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "3d78d0c55a62f047ba7bd737d0199fbdb0f5b971de398bdf21580d7f6554e392",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/review-crash.test.ts",
+          "path": [
+            "report_finding across a crash",
+            "says a crashed a triage decision resumes a model"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 1161,
+      "column": 28,
+      "endLine": 1161,
+      "endColumn": 66,
+      "mutatorName": "EqualityOperator",
+      "replacement": "options.deciderProviders !== undefined",
+      "status": "generated",
+      "id": "38a4568793cc0b88564c8f104ab48cb328f7107890f71c40d7cdfe8dd2a42d2a",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/review-crash.test.ts",
+          "path": [
+            "report_finding across a crash",
+            "says a crashed a triage decision resumes a model"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 1163,
+      "column": 6,
+      "endLine": 1163,
+      "endColumn": 65,
+      "mutatorName": "ObjectLiteral",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "fc70495f57c0cba5ec810a6dfb9b7f821c253ecb1c66563a4e42afc2ce6aa41a",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/review-crash.test.ts",
+          "path": [
+            "report_finding across a crash",
+            "names every provider of the route for a live decision task the decider this harness runs will run"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 1164,
+      "column": 36,
+      "endLine": 1164,
+      "endColumn": 58,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "c51af43c3368a7a9abc78ecad0b2225177510df9a8836c71dd9887cccf697625",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/review-checks.test.ts",
+          "path": [
+            "review drives checks",
+            "an environment-less harness leaves missing records not reviewed"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 1164,
+      "column": 36,
+      "endLine": 1164,
+      "endColumn": 58,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "b156dc0377391ed2a41f38e254970718282078f397da41946f899cd6f65b37c7",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/review-checks.test.ts",
+          "path": [
+            "review drives checks",
+            "mints for a new cold check run even when its records are identical"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 1164,
+      "column": 36,
+      "endLine": 1164,
+      "endColumn": 58,
+      "mutatorName": "EqualityOperator",
+      "replacement": "checkout === undefined",
+      "status": "generated",
+      "id": "02362468117378b4347320ff182364790ef3826944d06e479aa14a33e42a21eb",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/review-checks.test.ts",
+          "path": [
+            "review drives checks",
+            "mints for a new cold check run even when its records are identical"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 1212,
+      "column": 8,
+      "endLine": 1212,
+      "endColumn": 36,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "417ae5d266baf921143410cc054fb9ffc14350f2fc13b143fcbcb733b1571e55",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/review-crash.test.ts",
+          "path": [
+            "report_finding across a crash",
+            "says a crashed a triage decision resumes a model"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 1212,
+      "column": 8,
+      "endLine": 1212,
+      "endColumn": 36,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "d193e0e617c3688da41e16791ad86b5f52259238b31ecb344593bcbcdc1df401",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/review-crash.test.ts",
+          "path": [
+            "report_finding across a crash",
+            "names every provider of the route for a live decision task the decider this harness runs will run"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 1212,
+      "column": 8,
+      "endLine": 1212,
+      "endColumn": 36,
+      "mutatorName": "EqualityOperator",
+      "replacement": "name !== this.#decider?.name",
+      "status": "generated",
+      "id": "181ce503e9b9fa5be6e3be0cafca3ee2a62c42ee42831fbe63ef599104064f90",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/review-crash.test.ts",
+          "path": [
+            "report_finding across a crash",
+            "says a crashed a triage decision resumes a model"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 1212,
+      "column": 17,
+      "endLine": 1212,
+      "endColumn": 36,
+      "mutatorName": "OptionalChaining",
+      "replacement": "this.#decider.name",
+      "status": "generated",
+      "id": "2a812f965a4feaa570eeb1924d17722a7055807bf91bc97f664364f2b2ac8c02",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/review-crash.test.ts",
+          "path": [
+            "report_finding across a crash",
+            "says a crashed a triage decision resumes a model"
+          ]
+        }
+      },
+      "survivorClasses": []
+    }
+  ],
+  "total": 38,
+  "omitted": 0,
+  "unmutated": []
+}

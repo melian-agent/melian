@@ -290,7 +290,7 @@ describe("unresolved acknowledge status", () => {
 		);
 		expect(body).toContain("melian/review: failure (2 findings, 0 blocking, 1 unresolved acknowledgement).");
 		expect(body).toContain("Dismiss unresolved acknowledgements with a reason, then publish.");
-		expect(body).toContain('`melian dismiss "#7" <id> --reason <text>`');
+		expect(body).toContain('`melian dismiss "#7" <id> --kind <kind> --reason <text>`');
 	});
 
 	it("explains the failed status and dismissal in the review body without calling it blocking", () => {
@@ -319,7 +319,7 @@ describe("unresolved acknowledge status", () => {
 		expect(body).toContain("**findings**.");
 		expect(body).toContain("melian/review: failure (1 finding, 0 blocking, 1 unresolved acknowledgement).");
 		expect(body).toContain("Dismiss unresolved acknowledgements with a reason, then publish.");
-		expect(body).toContain('`melian dismiss "#7" <id> --reason <text>`');
+		expect(body).toContain('`melian dismiss "#7" <id> --kind <kind> --reason <text>`');
 	});
 });
 
@@ -501,7 +501,7 @@ describe("markers", () => {
 		expect(summary(2)).toBe("2 findings need attention: 2 acknowledge.");
 	});
 
-	it("names each lens its budget ended, whether that left the review not reviewed or its level counted the lens", () => {
+	it("names each lens its budget ended, whether a stored record left the review not reviewed or the lens stopped short and counted", () => {
 		const ended = { budget: "tokens", limit: 50_000, tokens: 51_200, tools: 4 } as const;
 		const counted = { budget: "tools", limit: 10, tokens: 48_120, tools: 10 } as const;
 		const body = renderReviewBody(
@@ -516,7 +516,8 @@ describe("markers", () => {
 					manifest: [],
 					checks: [
 						{ name: "lens.correctness", status: "ended", level: "careful", budgetEnded: ended },
-						{ name: "lens.contracts", status: "ran", level: "quick", budgetEnded: counted },
+						{ name: "lens.contracts", status: "ran", level: "quick", budgetEnded: counted, unreached: [1, 3] },
+						{ name: "lens.tests", status: "ran", level: "careful", capped: 50 },
 					],
 					config: defaultConfig,
 				}).adjudicate(),
@@ -533,7 +534,7 @@ describe("markers", () => {
 			"Checks that did not run:\n\n- `lens.correctness` ended: its token budget of 50,000 ran out after 4 tool calls and 51,200 tokens",
 		);
 		expect(body).toContain(
-			"Lenses a budget ended, counted with the findings they reported:\n\n- `lens.contracts`: its tool call budget of 10 ran out after 10 tool calls and 48,120 tokens",
+			"Lenses that stopped short, counted with the findings they reported:\n\n- `lens.contracts`: its tool call budget of 10 ran out after 10 tool calls and 48,120 tokens; its prober left attacks 1, 3 with no probe that showed anything, nor a skip\n- `lens.tests`: its findings budget of 50 ran out, so any defect past it is unreported",
 		);
 	});
 

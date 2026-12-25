@@ -33,9 +33,11 @@ import { createFakeModels, fauxAssistantMessage, scriptConversations } from "@me
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CheckSources, ChecksDocument, identityKey } from "../src/checks.ts";
 import { DismissError } from "../src/errors.ts";
+import { TreePairs } from "../src/file-coverage.ts";
 import { FindingsDocument, replaceCheckFindings, stampOf } from "../src/findings.ts";
 import { type DismissalFacts, ReviewRecords } from "../src/review-records.ts";
 import { StaticProof } from "../src/static-proof.ts";
+import { reviewedTier } from "./fixtures/read-exported.ts";
 import { commit, createRepository, lines, removeRepository } from "./fixtures/repo.ts";
 
 // Text an earlier build stored from Biome's output, such as a login it led Biome to read.
@@ -113,18 +115,20 @@ async function round(
 	const quiet = () => fauxAssistantMessage("No findings.");
 	scriptConversations(fake, [{ match: "You are the correctness reviewer", replies: [quiet, quiet] }]);
 	const store = new MemoryRecordStore({ payloads: reviewPayloads });
+	const lenses = (await Lens.builtins()).filter(({ name }) => name === "correctness");
 	const { verdict } = await reviewChangeset({
 		harness,
 		changeset,
 		config,
-		lenses: (await Lens.builtins()).filter(({ name }) => name === "correctness"),
+		lenses,
 		standards: [],
 		models: fake.review,
 		checkRun: handed,
 		policy: { kind: "worktree" },
 		records: store,
 	});
-	return { changeset, verdict, root, store, handed, stored: await store.list(changeset.id) };
+	const tier = await reviewedTier({ changeset, config, lenses, policy: { kind: "worktree" } });
+	return { changeset, tier, verdict, root, store, handed, stored: await store.list(changeset.id) };
 }
 
 const biome = (stored: readonly RecordEnvelope[]) =>
@@ -142,6 +146,13 @@ describe("a static check's sightings, beside the run a host made of the same rev
 	});
 
 	it("are withheld when a sighting an older build stored sits beside them", async () => {
+		// tsc's shared sighting on the same file lets the reader fingerprint the policy as the host did, so only the
+		// withheld record can leave the round not reviewed.
+		config = { ...config, tiers: { ...config.tiers, full: ["static.biome", "static.tsc", "lens.correctness"] } };
+		commit(repo, {
+			"tsconfig.json": '{ "compilerOptions": { "strict": true, "noEmit": true }, "include": ["src"] }\n',
+			"src/a.ts": lines("debugger;", 'export const a: number = "two";'),
+		});
 		const reviewed = await round(async (root, revision) => {
 			await root.commit((tx) => upsertFinding(tx, root.id, planted, revision), context);
 		});
@@ -160,8 +171,13 @@ describe("a static check's sightings, beside the run a host made of the same rev
 			config,
 			repoRoot: repo,
 			policy: { kind: "worktree" },
+			tier: reviewed.tier,
 		});
 		expect(read.status).toBe("not-reviewed");
+		expect(read.ran?.map(({ name }) => name)).toEqual(["static.tsc", "lens.correctness"]);
+		expect(read.notRun).toEqual([
+			{ name: "static.biome", status: "failed", reason: "withheld", error: expect.any(String) },
+		]);
 	});
 
 	// A caller can pair one run's records with another request, or a request can share a run's 16-character task key.
@@ -331,15 +347,29 @@ describe("a dismissal of a static finding whose sighting its run stamped", { tim
 		const revision = Revision.key(changeset.revision);
 		const before = await harness.snapshot(FindingsDocument, root.id, context);
 		const [id] = Object.keys(before!.items);
+		const { base, head, files } = changeset.revision;
+		const pairs = await TreePairs.ofPaths(
+			repo,
+			base,
+			head,
+			files.map((file) => file.path),
+		);
 		await root.commit(
 			(tx) =>
 				dismissFinding(
 					tx,
 					root.id,
 					id!,
-					{ by: "maintainer", reason: "Intended.", at: "2026-11-16T00:00:00.000Z" },
+					{
+						by: "maintainer",
+						reason: "Intended.",
+						at: "2026-11-16T00:00:00.000Z",
+						kind: "false-positive" as const,
+					},
 					revision,
 					"P1",
+					undefined,
+					(path) => pairs.entries(path),
 				),
 			context,
 		);
@@ -361,6 +391,9 @@ describe("a dismissal of a static finding whose sighting its run stamped", { tim
 			},
 			rounds: [],
 			trigger: lifecycle.dismissedTrigger!,
+			kind: lifecycle.dismissedKind!,
+			cited: lifecycle.dismissedCited!,
+			mitigating: lifecycle.dismissedMitigating ?? [],
 		};
 	}
 
@@ -368,7 +401,8 @@ describe("a dismissal of a static finding whose sighting its run stamped", { tim
 		const reviewed = await round(async () => {});
 		const facts = await dismissed(reviewed);
 		const proof = await StaticProof.read(harness, reviewed.root.id, context);
-		const record = ReviewRecords.of(reviewed.changeset.id, reviewed.changeset.revision).dismissal(facts, proof);
+		const listing = await reviewed.store.list(reviewed.changeset.id);
+		const record = ReviewRecords.of(reviewed.changeset.id, reviewed.changeset.revision).made(facts, listing, proof);
 
 		expect(facts.sighting.run).toMatch(/^[0-9a-f]{64}$/);
 		expect(record.kind).toBe("dismissal");
@@ -382,9 +416,9 @@ describe("a dismissal of a static finding whose sighting its run stamped", { tim
 			config,
 			repoRoot: repo,
 			policy: { kind: "worktree" },
+			tier: reviewed.tier,
 		});
-		// Today's reader reads no dismissal record, so the finding still blocks there; issue #481 reads it as dismissed.
-		expect(read.status).toBe("findings");
+		expect(read.dismissed.map(({ properties }) => properties.id)).toEqual([facts.finding]);
 	});
 
 	it("is refused when the stamp it kept names no request the store holds as code that stores no tool text", async () => {
@@ -399,7 +433,7 @@ describe("a dismissal of a static finding whose sighting its run stamped", { tim
 			[{ ...facts, sighting: unstamped }, proof],
 			[{ ...facts, sighting: { ...facts.sighting, run: "d".repeat(64) } }, proof],
 		] as const)
-			expect(() => records.dismissal(given, by)).toThrow(
+			expect(() => records.made(given, [], by)).toThrow(
 				expect.objectContaining({ constructor: DismissError, code: "unprovenRun", finding: facts.finding }),
 			);
 	});

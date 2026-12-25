@@ -1,0 +1,286 @@
+import { createHash } from "node:crypto";
+import {
+	type ChangedFile,
+	type Changeset,
+	canonicalJson,
+	configLookup,
+	type Lens,
+	LevelBand,
+	type MelianConfig,
+	type ModelRoute,
+	modelTiers,
+	type RepositorySource,
+	type ScrutinyLevel,
+	type Standards,
+	StandardsReading,
+	type TriageChoice,
+} from "@melian-agent/core";
+import type { ChangeLenses } from "./change-lenses.ts";
+
+type Fallback = NonNullable<ModelRoute["fallbacks"]>[number];
+
+const fallbackModel = (fallback: Fallback) => (typeof fallback === "string" ? fallback : fallback.model);
+
+function routeInput(route: ModelRoute | undefined) {
+	if (route === undefined) return null;
+	const fallbacks = (route.fallbacks ?? []).map((each) =>
+		typeof each === "string" ? { model: each } : { model: each.model, thinking: each.thinking ?? null },
+	);
+	return {
+		model: route.model ?? null,
+		thinking: route.thinking ?? null,
+		fallbacks: fallbacks.map((each) => canonicalJson(each)).sort(),
+	};
+}
+
+/**
+ * The committed policy a lens reviews one changed file under, as a sha256, with the level the band requires and the
+ * models the route accepts. A record of coverage holds only while the file's digest is unchanged.
+ */
+export class PolicyDigest {
+	/** The sha256, in hex. */
+	readonly value: string;
+	/** The floor of the file's band for the lens; at `skip` the lens owes the file nothing, whatever triage chooses. */
+	readonly required: ScrutinyLevel | "skip";
+	readonly #accepted: ReadonlyMap<ScrutinyLevel, ReadonlySet<string>>;
+
+	private constructor(
+		value: string,
+		required: ScrutinyLevel | "skip",
+		accepted: ReadonlyMap<ScrutinyLevel, ReadonlySet<string>>,
+	) {
+		this.value = value;
+		this.required = required;
+		this.#accepted = accepted;
+	}
+
+	/**
+	 * The digest of what `lens` reviews `file` under: the lens's name and scope, which name its variant; the file's band
+	 * for the lens; the lenses that apply to the file, by
+	 * name; the standards the lens reads for it; the lens's committed route at each level the band holds, its fallbacks
+	 * as a set; the route of each held level's prober tier, its fallbacks as a set; and each model tier's accepted models,
+	 * `acceptOverridden` and thinking. The decision index is not hashed, by the maintainer's ruling of 2026-12-07 in the
+	 * coordinator's session.
+	 */
+	static of(input: {
+		readonly lens: Lens;
+		readonly band: LevelBand;
+		readonly applying: readonly string[];
+		readonly standards: StandardsReading;
+		readonly lensRoute: ModelRoute | undefined;
+		readonly models: Readonly<Partial<Record<string, ModelRoute>>>;
+	}): PolicyDigest {
+		const { lens, band, standards, lensRoute, models } = input;
+		const levels = band.holds(lens.declaredLevels());
+		const routes = new Map(
+			lens.declaredLevels().map((level) => [level, lensRoute ?? models[lens.level(level).tier]] as const),
+		);
+		// Each prober tier's accepted models are hashed with every tier's below. A lens that never probes adds nothing,
+		// so the digests already recorded for it hold.
+		const probers = levels.flatMap((level) => {
+			const tier = lens.level(level).probe?.prober;
+			return tier === undefined ? [] : [{ level, tier, route: routeInput(models[tier]) }];
+		});
+		const digested = {
+			lens: { name: lens.name, scope: lens.scope },
+			band: { floor: band.floor, ceiling: band.ceiling },
+			applying: [...new Set(input.applying)].sort(),
+			standards: {
+				sections: standards.sections.map(({ path, content, importedBy }) => ({
+					path,
+					content,
+					importedBy: importedBy ?? null,
+				})),
+				omitted: [...standards.omitted].sort(),
+				refused: [...standards.refused].sort(),
+				oversized: [...standards.oversized].sort(),
+			},
+			routes: levels.map((level) => ({ level, route: routeInput(routes.get(level)) })),
+			...(probers.length === 0 ? {} : { probers }),
+			tiers: modelTiers.map((tier) => {
+				const route = models[tier];
+				return {
+					tier,
+					accept: route?.accept === undefined ? null : [...route.accept].sort(),
+					acceptOverridden: route?.acceptOverridden ?? null,
+					thinking: route?.thinking ?? null,
+				};
+			}),
+		};
+		const value = createHash("sha256")
+			.update(canonicalJson(JSON.parse(JSON.stringify(digested))))
+			.digest("hex");
+		const accepted = new Map(
+			[...routes].map(([level, route]) => {
+				const listed = route?.accept ?? [
+					...(route?.model === undefined ? [] : [route.model]),
+					...(route?.fallbacks ?? []).map(fallbackModel),
+				];
+				return [level, new Set(listed)] as const;
+			}),
+		);
+		return new PolicyDigest(value, band.floor, accepted);
+	}
+
+	/**
+	 * Whether the committed route at `level` accepts `model`: one its `accept` names, or, without one, its model or a
+	 * fallback. A level the lens does not declare accepts none.
+	 */
+	accepts(level: ScrutinyLevel, model: string): boolean {
+		return this.#accepted.get(level)?.has(model) ?? false;
+	}
+}
+
+/**
+ * The committed policy of each changed file of a changeset, read once: which of the review's lenses cover each file,
+ * and each lens's {@link PolicyDigest} for it. The lenses are the review's own {@link ChangeLenses}, so a file's rows and
+ * digests name the lens objects the review runs. Policy comes from a revision, so no preference file reaches it.
+ */
+export class FilePolicies {
+	readonly #applying: ReadonlyMap<string, readonly Lens[]>;
+	readonly #digests: ReadonlyMap<string, FileDigest>;
+	readonly #verifier: ReadonlySet<string | undefined>;
+	readonly #unchanged: ReadonlyMap<string, readonly string[]>;
+
+	private constructor(
+		applying: ReadonlyMap<string, readonly Lens[]>,
+		digests: ReadonlyMap<string, FileDigest>,
+		verifier: ReadonlySet<string | undefined>,
+		unchanged: ReadonlyMap<string, readonly string[]>,
+	) {
+		this.#applying = applying;
+		this.#digests = digests;
+		this.#verifier = verifier;
+		this.#unchanged = unchanged;
+	}
+
+	/**
+	 * Reads each changed file's policy from `policy`, a revision. A file's lenses are those of `lenses` that cover its
+	 * path or its old path. Its band is taken across both paths, each end at `floor` where no file sets it, from the
+	 * `melian.yaml` nearest each. `config` is the configuration the review routes its lenses with.
+	 * `unchanged` gives the names of the lenses that cover each file outside the change a reader asks about.
+	 */
+	static async read(options: {
+		readonly changeset: Changeset;
+		readonly policy: Extract<RepositorySource, { kind: "revision" }>;
+		readonly lenses: ChangeLenses;
+		readonly standards: Standards;
+		readonly floor: TriageChoice;
+		readonly config: MelianConfig;
+		readonly unchanged?: ReadonlyMap<string, readonly string[]>;
+	}): Promise<FilePolicies> {
+		const { changeset, policy, lenses } = options;
+		const lookup = configLookup(changeset.repoRoot, policy);
+		const applying = new Map<string, readonly Lens[]>();
+		const digests = new Map<string, FileDigest>();
+		for (const file of changeset.revision.files) {
+			const paths = coveragePaths(file);
+			const covering = lenses.covering
+				.filter(({ covers }) => paths.some((path) => covers.includes(path)))
+				.map(({ lens }) => lens);
+			const configs = await Promise.all(paths.map((path) => lookup(path)));
+			const own = selection({ ...options, lenses: covering, paths, configs });
+			const run = new Map(
+				selection({ ...options, lenses: covering, paths, configs: [options.config] }).map(({ lens, digest }) => [
+					digestKey(file.path, lens),
+					digest,
+				]),
+			);
+			applying.set(file.path, covering);
+			for (const { lens, digest } of own) {
+				const key = digestKey(file.path, lens);
+				digests.set(key, { digest, reviewedAlike: run.get(key)?.value === digest.value });
+			}
+		}
+		// The verifier's route is the committed root melian.yaml's, never the review's, which a preference file can widen. With
+		// no model or accept list of its own, the verifier borrows the lens tiers, as `ReviewPlan.verifierRoute` does.
+		const { models } = await lookup("melian.yaml");
+		const own = models.verifier;
+		const routes = (
+			own?.model !== undefined || own?.accept !== undefined ? [own] : [models.heavy, models.medium, models.light]
+		).filter((route) => route !== undefined);
+		const accepted = routes.flatMap(
+			(route) => route.accept ?? [route.model, ...(route.fallbacks ?? []).map(fallbackModel)],
+		);
+		return new FilePolicies(applying, digests, new Set(accepted), options.unchanged ?? new Map());
+	}
+
+	/**
+	 * Whether the committed verifier route accepts `model`: one its `accept` names, or, without one, its model or a
+	 * fallback, as {@link PolicyDigest.accepts} reads a lens's route.
+	 */
+	verifierAccepts(model: string): boolean {
+		return this.#verifier.has(model);
+	}
+
+	/** The lenses that cover the changed file keyed `key`, in selection order; none for a file outside the change. */
+	lenses(key: string): readonly Lens[] {
+		return this.#applying.get(key) ?? [];
+	}
+
+	/**
+	 * The names of the lenses that cover `path`, a file outside the change. A file the policy was not read for has none,
+	 * so a reader takes its lens as gone and leaves the finding open.
+	 */
+	unchanged(path: string): readonly string[] {
+		return this.#unchanged.get(path) ?? [];
+	}
+
+	/**
+	 * The digest of `lens` for the changed file keyed `key`, or `undefined` when no lens that covers the file has its
+	 * name and version. A file renamed across folders can be covered by two variants of one name, and each has its own
+	 * digest.
+	 */
+	digest(key: string, lens: Pick<Lens, "name" | "version">): PolicyDigest | undefined {
+		return this.#digests.get(digestKey(key, lens))?.digest;
+	}
+
+	/**
+	 * The digest a run of `lens` reviewed the changed file keyed `key` under: its {@link digest}, while the file's band
+	 * under the review's configuration alone gives the same digest; otherwise `undefined`, so the file stays owed. A file
+	 * under a nearer band is never stamped.
+	 */
+	stamp(key: string, lens: Pick<Lens, "name" | "version">): PolicyDigest | undefined {
+		const entry = this.#digests.get(digestKey(key, lens));
+		return entry?.reviewedAlike === true ? entry.digest : undefined;
+	}
+}
+
+type FileDigest = { readonly digest: PolicyDigest; readonly reviewedAlike: boolean };
+
+// Each of `lenses` with its digest for a file's `paths`, its band from `configs`, and its route from the review's
+// `config`. The file's own policy and the review's both come from here, so the stamp compares every field the digest
+// hashes.
+function selection(options: {
+	readonly lenses: readonly Lens[];
+	readonly standards: Standards;
+	readonly floor: TriageChoice;
+	readonly paths: readonly string[];
+	readonly configs: readonly MelianConfig[];
+	readonly config: MelianConfig;
+}): { readonly lens: Lens; readonly digest: PolicyDigest }[] {
+	const { lenses, paths, configs, config, floor, standards } = options;
+	return lenses.map((lens) => ({
+		lens,
+		digest: PolicyDigest.of({
+			lens,
+			band: LevelBand.across(
+				configs.map((each) =>
+					LevelBand.of(Object.hasOwn(each.lenses, lens.name) ? each.lenses[lens.name]!.level : undefined, floor),
+				),
+			),
+			applying: lenses.map(({ name }) => name),
+			standards: lens.standards ? standards.forFiles(paths) : StandardsReading.from([]),
+			lensRoute: Object.hasOwn(config.lenses, lens.name) ? config.lenses[lens.name]!.route : undefined,
+			models: config.models,
+		}),
+	}));
+}
+
+// A lens's version hashes its scope, so two variants a renamed file's two paths select keep an entry each.
+const digestKey = (key: string, lens: Pick<Lens, "name" | "version">) => JSON.stringify([key, lens.name, lens.version]);
+
+/** A changed file's paths, its old path first: the paths whose policy it is reviewed under. */
+function coveragePaths(file: ChangedFile): string[] {
+	return file.oldPath === undefined ? [file.path] : [file.oldPath, file.path];
+}

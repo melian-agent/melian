@@ -21,6 +21,7 @@ import {
 } from "typescript/unstable/ast";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HeadProgram } from "../src/compiler-graph.ts";
+import { runProbe } from "../src/lens-tools.ts";
 import { Probe, probeLimits } from "../src/probe.ts";
 import {
 	type Attack,
@@ -36,6 +37,7 @@ import {
 	proberInstructions,
 	probingHost,
 	probingLimits,
+	probingWording,
 	probingWordingOf,
 	renderEarlierFindings,
 	renderPlan,
@@ -44,6 +46,7 @@ import {
 	runHeadProbe,
 	type StoredProbeResult,
 } from "../src/probing.ts";
+import { ToolProvisioning } from "../src/tool-provisioning.ts";
 import { commit, createRepository, gitIn, removeRepository } from "./fixtures/repo.ts";
 
 // Each test's scratch in a directory of its own, so the trees other test files write never count as this one's.
@@ -68,7 +71,7 @@ const reviewer: ProbingEnvironment = {
 	writer: { trusted: true, by: "reviewer" },
 	trustWriters: true,
 	read: ["node_modules"],
-	host: probingHost(unconfinedSandbox()),
+	host: await probingHost(unconfinedSandbox()),
 };
 // What a probe left in this test's temporary directory, which nothing else writes.
 const left = () => readdirSync(tmpdir()).length;
@@ -142,6 +145,8 @@ describe("a head's bound", () => {
 		["sandbox release", { sandboxVersion: "0.0.1" }],
 		["CPU architecture", { arch: "elsewhere" }],
 		["Node version", { node: "0.0.1" }],
+		["git lookup", { git: "linked" }],
+		["git release", { gitVersion: "git version 0.0.1" }],
 	])(
 		"refuses a probe planned under another %s than the one it would run under, and runs nothing",
 		async (_, other) => {
@@ -158,16 +163,41 @@ describe("a head's bound", () => {
 		},
 	);
 
-	it("names the host a probe runs on by its sandbox, the installed sandbox-runtime, and this process's Node", () => {
+	it("names the host a probe runs on by its sandbox, the installed sandbox-runtime, and this process's Node", async () => {
 		const sandbox = unconfinedSandbox();
 		const pins = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).dependencies;
-		expect(probingHost(sandbox)).toEqual({
+		expect(await probingHost(sandbox)).toEqual({
 			platform: sandbox.platform,
 			sandbox: sandbox.kind,
 			sandboxVersion: pins["@anthropic-ai/sandbox-runtime"],
 			arch: process.arch,
 			node: process.versions.node,
 		});
+	});
+
+	it.each([
+		[
+			"linked",
+			{ program: "/d/usr/bin/git", version: "git version 2.39.5", reads: ["/d/usr/bin/git"] },
+			{ git: "linked", gitVersion: "git version 2.39.5" },
+		],
+		[
+			"linked-no-system",
+			{
+				program: "/d/usr/bin/git",
+				version: "git version 2.39.5",
+				reads: ["/d/usr/bin/git"],
+				noSystem: true as const,
+			},
+			{ git: "linked-no-system", gitVersion: "git version 2.39.5" },
+		],
+		["absent where git is unavailable", { unavailable: "no developer tools" }, {}],
+		["absent on Linux, which reads git among the system's programs", { reads: [] }, {}],
+	])("names the kind of git a probe runs, never its paths: %s", async (_, git, kind) => {
+		const sandbox = { ...unconfinedSandbox(), git: async () => git };
+		const { git: _kind, gitVersion: _version, ...plain } = await probingHost(sandbox);
+		expect(await probingHost(sandbox)).toEqual({ ...plain, ...kind });
+		expect(plain).toEqual(await probingHost(unconfinedSandbox()));
 	});
 
 	it("refuses a head whose tree git cannot list, saying what git said", async () => {
@@ -280,6 +310,58 @@ describe("runHeadProbe", () => {
 		}
 	});
 
+	it("refuses a probe out of bounds without marking any pinned tool unverified", async () => {
+		commit(repo, { "a.txt": "a\n" });
+		expect(
+			await runHeadProbe(
+				{ script: "process.exit(0);\n", files: [{ path: "../escape", text: "" }] },
+				{ repoRoot: repo, head: gitIn(repo, "rev-parse", "HEAD") },
+				reviewer,
+				unconfinedSandbox(),
+			),
+		).toEqual({
+			refused: `a probe file's path is relative, at most ${probeLimits.path} characters, of letters, digits, '.', '_' and '-', and no segment starts with '.' or '-': "../escape"`,
+		});
+	});
+
+	it("refuses a probe whose pinned tools cannot be read again, as unverified, when Melian's tool cache will not open", async () => {
+		commit(repo, { "a.txt": "a\n" });
+		const open = vi.spyOn(ToolProvisioning, "open").mockRejectedValue(new Error("no cache here"));
+		try {
+			expect(
+				await runHeadProbe(
+					{ script: "process.exit(0);\n" },
+					{ repoRoot: repo, head: gitIn(repo, "rev-parse", "HEAD") },
+					{ ...reviewer, tools: [{ name: "fake-tool", digest: "0".repeat(64) }] },
+					unconfinedSandbox(),
+				),
+			).toEqual({
+				refused: "Melian's tool cache could not be opened to read the pinned tools again: no cache here",
+				unverified: true,
+			});
+		} finally {
+			open.mockRestore();
+		}
+	});
+
+	it("opens no tool cache for an environment whose tool list is empty", async () => {
+		commit(repo, { "a.txt": "a\n" });
+		const open = vi.spyOn(ToolProvisioning, "open").mockRejectedValue(new Error("no cache here"));
+		try {
+			expect(
+				await runHeadProbe(
+					{ script: "process.exit(0);\n" },
+					{ repoRoot: repo, head: gitIn(repo, "rev-parse", "HEAD") },
+					{ ...reviewer, tools: [] },
+					unconfinedSandbox(),
+				),
+			).toMatchObject({ result: { exitCode: 0 } });
+			expect(open).not.toHaveBeenCalled();
+		} finally {
+			open.mockRestore();
+		}
+	});
+
 	it("keeps a probe's output to the probing limit, and cuts one past it", async () => {
 		commit(repo, { "a.txt": "a\n" });
 		const head = gitIn(repo, "rev-parse", "HEAD");
@@ -356,6 +438,10 @@ describe("probeFailed", () => {
 		expect(probeFailed(result({ timedOut: true }))).toBe(false);
 		expect(probeFailed(result({ truncated: true }))).toBe(false);
 	});
+
+	it("reads only 125 as a probe that could not test, beside 124 and 126", () => {
+		expect([124, 125, 126].map((exitCode) => probeFailed(result({ exitCode })))).toEqual([true, false, true]);
+	});
 });
 
 describe("probeConclusive", () => {
@@ -365,6 +451,19 @@ describe("probeConclusive", () => {
 		expect(probeConclusive(result({ exitCode: null, signal: "SIGTERM" }))).toBe(false);
 		expect(probeConclusive(result({ exitCode: 0, timedOut: true }))).toBe(false);
 		expect(probeConclusive(result({ exitCode: 0, truncated: true }))).toBe(false);
+	});
+
+	it("reads only 125 as inconclusive, beside 124 and 126", () => {
+		expect([124, 125, 126].map((exitCode) => probeConclusive(result({ exitCode })))).toEqual([true, false, true]);
+	});
+});
+
+// Exit 125 means inconclusive only if the prober knows to use it, and the tool's description is where it learns that.
+describe("run_probe's description", () => {
+	it("tells the prober to exit 125 when its probe cannot test the attack", () => {
+		expect(runProbe.description).toContain(
+			"Exit 0 for the attack's passing outcome, 125 when the probe cannot test its attack, and any other non-zero code when it shows the defect.",
+		);
 	});
 });
 
@@ -380,9 +479,35 @@ describe("the plan as a prober and a verifier read it", () => {
 		expect(renderPlan([attack], "n0nce")).toContain("follows, 1 attack.");
 	});
 
-	it("names the attacks a prober left unanswered", () => {
-		expect(answerPrompt([2])).toMatch(/^Attack 2 has neither/);
-		expect(answerPrompt([1, 3])).toMatch(/^Attacks 1, 3 have neither/);
+	it("names each failed probe a prober left open, with a probe of its attack that passed, then the attacks it left unprobed", () => {
+		const answer = probingWording.unansweredProbes;
+		const end = probingWording.unansweredEnd;
+		expect(answerPrompt([], [2])).toBe(
+			`Attack 2 has no probe that showed anything, nor a skip. Run a probe for it with run_probe, or record it skipped with skip_attack and the reason.\n${end}`,
+		);
+		expect(answerPrompt([], [1, 3])).toBe(
+			`Attacks 1, 3 have no probe that showed anything, nor a skip. Run a probe for each with run_probe, or record it skipped with skip_attack and the reason.\n${end}`,
+		);
+		expect(answerPrompt([{ probe: "p4", attack: 1 }], [])).toBe(
+			`Probe p4 of attack 1 failed, and you neither reported a finding on it nor closed it.\n${answer}\n${end}`,
+		);
+		expect(
+			answerPrompt(
+				[
+					{ probe: "p4", attack: 1, passed: "p9" },
+					{ probe: "p5", attack: 2 },
+				],
+				[3],
+			),
+		).toBe(
+			[
+				"Probe p4 of attack 1 failed, and you neither reported a finding on it nor closed it. Probe p9 of that attack passed, which does not answer the probe that failed.",
+				"Probe p5 of attack 2 failed, and you neither reported a finding on it nor closed it.",
+				answer,
+				"Attack 3 has no probe that showed anything, nor a skip. Run a probe for it with run_probe, or record it skipped with skip_attack and the reason.",
+				end,
+			].join("\n"),
+		);
 	});
 
 	it("keys a claim by its finding and its producer, an absent version as empty", () => {
@@ -430,6 +555,8 @@ describe("the plan as a prober and a verifier read it", () => {
 			[result({ timedOut: true }), "timed out"],
 			[result({ truncated: true }), "printed past its output limit and was ended"],
 			[result({ exitCode: null, signal: "SIGKILL" }), "was ended by SIGKILL"],
+			[result({ exitCode: null, signal: null }), "ended with no record of how"],
+			[result({ exitCode: 125 }), "exited 125 to say it could not test its attack, which shows nothing"],
 		] as const)
 			expect(
 				renderProbeEvidence(
@@ -597,6 +724,41 @@ describe("the prober's instructions", () => {
 		expect(thirty.endsWith("POLICY")).toBe(true);
 		expect(proberInstructions("trust-boundary", "POLICY", 1000)).toContain("It has 1 second and 16 KiB of output.");
 	});
+
+	it("give the lens files' section for the prober after Melian's wording and before the policy, and no heading without one", () => {
+		const given = proberInstructions("trust-boundary", "POLICY", 30_000, "trust-boundary", "Run it this way.");
+		expect(
+			given.endsWith(
+				`${probingWordingOf("trust-boundary").findings}\n\n${probingWording.repositoryHeading}\n\nRun it this way.\n\nPOLICY`,
+			),
+		).toBe(true);
+		expect(
+			proberInstructions("trust-boundary", "POLICY", 30_000).endsWith(
+				`${probingWordingOf("trust-boundary").findings}\n\nPOLICY`,
+			),
+		).toBe(true);
+	});
+
+	it("name the pinned tools on PATH after the sandbox's wording, and say nothing of tools when there are none", () => {
+		const sandboxed = probingWordingOf("trust-boundary").probesSandbox;
+		expect(
+			proberInstructions("trust-boundary", "POLICY", 30_000, "trust-boundary", undefined, ["enola", "jq"]),
+		).toContain(
+			`${sandboxed}\n\nThese pinned tools are on the probe's PATH by name: enola, jq.\n\n${probingWordingOf("trust-boundary").probesAnswer}`,
+		);
+		const untooled = `${sandboxed}\n\n${probingWordingOf("trust-boundary").probesAnswer}`;
+		expect(proberInstructions("trust-boundary", "POLICY", 30_000, "trust-boundary", undefined, [])).toContain(
+			untooled,
+		);
+		expect(proberInstructions("trust-boundary", "POLICY", 30_000)).toContain(untooled);
+	});
+
+	// A range the reviewer has checked out reads its lens files from the worktree, so the heading names no revision.
+	it("head the section without saying which revision wrote it", () => {
+		expect(probingWording.repositoryHeading).toBe(
+			"## From this repository's lens files\nThe repository's lens files give you this, as its writers wrote it.",
+		);
+	});
 });
 
 describe("the evidence a verifier reads, exactly", () => {
@@ -681,6 +843,8 @@ describe("the fixed wording each role reads", () => {
 			probeEvidenceRenderings: "renders the probe evidence over fixed samples for the verifier's version",
 			openHeadProbe: "opens a probe on the head and says why it cannot",
 			sandboxVersion: "names the package whose installed release the probing host holds",
+			probingHost: "names the kind and version of git a probe runs, which key the run and render no prompt",
+			probeToolsOf: "opens Melian's tool cache for a probe's pinned tools and says why it cannot",
 		};
 		const path = fileURLToPath(new URL("../src/probing.ts", import.meta.url));
 		const program = HeadProgram.open(new Map([["probing.ts", readFileSync(path, "utf8")]]));

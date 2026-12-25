@@ -35,7 +35,7 @@ const recorded = JSON.parse(readFileSync(new URL("recorded.json", fixture), "utf
 };
 
 it.each([
-	["melian.lenses", 4, 7],
+	["melian.lenses", 4, 11],
 	["melian.adjudication", 5, 9],
 ] as const)("reopens main's version-%s %s input, reading its caller note as a caveat", async (kind, from, to) => {
 	const repo = crashRepository();
@@ -95,6 +95,8 @@ it.each([
 			if (expected.callers !== undefined) expected.callers = { ...expected.callers, caveat: blindHost };
 			expect(JSON.stringify(input)).not.toContain("caveat");
 			expect(migrated).toMatchObject({ version: to, input: expected });
+			if (kind === "melian.lenses")
+				expect(migrated!.state).toEqual({ status: "terminal", outcome: { status: "aborted" } });
 		} finally {
 			await second.close(context);
 		}
@@ -106,7 +108,7 @@ it.each([
 
 it.each([
 	["melian.reviews", 3, 4],
-	["melian.verdicts", 12, 15],
+	["melian.verdicts", 12, 18],
 ] as const)(
 	"reopens main's version-%s %s document twice, reading its caller note as a caveat",
 	async (kind, from, to) => {

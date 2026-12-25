@@ -79,6 +79,45 @@ describe("a decision", () => {
 		expect(decision.chosen("contracts")).toBeUndefined();
 	});
 
+	describe("the models that refused before one answered", () => {
+		const answers = [
+			{ question: "correctness", distribution: { careful: 1 } },
+			{ question: "tests", distribution: { careful: 1 } },
+		];
+
+		it("keeps each, its reason held to 200 characters, and reads back as it was kept", () => {
+			const refused = [
+				{ model: "faux/a", reason: "x".repeat(200) },
+				{ model: "faux/b", reason: "y".repeat(201) },
+			];
+			const decision = Decision.parse(request, { answers, model: "faux/c", refused }, triager);
+
+			expect(decision.toJSON().refused).toEqual([
+				{ model: "faux/a", reason: "x".repeat(200) },
+				{ model: "faux/b", reason: `${"y".repeat(199)}…` },
+			]);
+			expect(Decision.from(decision.toJSON()).toJSON()).toEqual(decision.toJSON());
+		});
+
+		it("stores none when no model refused", () => {
+			for (const refused of [undefined, []]) {
+				const decision = Decision.parse(
+					request,
+					{ answers, model: "faux/a", ...(refused === undefined ? {} : { refused }) },
+					triager,
+				);
+				expect(decision.toJSON()).not.toHaveProperty("refused");
+				expect(decision.refused).toBeUndefined();
+			}
+		});
+
+		it("reads a decision stored before Melian kept them as having none", () => {
+			const stored = Decision.parse(request, { answers, model: "faux/a" }, triager).toJSON();
+
+			expect(Decision.from(structuredClone(stored)).toJSON()).toEqual(stored);
+		});
+	});
+
 	it("normalises finite weights whose sum would overflow", () => {
 		const decision = Decision.parse(
 			request,
@@ -325,14 +364,22 @@ describe("the escalation rule", () => {
 		});
 	});
 
-	it("escalates a quick lens a budget ended before it reported anything", () => {
+	it("escalates a quick lens a budget ended, whatever it reported first", () => {
 		expect(rule.trigger({ level: "quick", severities: [], budgetEnded: "tools" })).toEqual({
 			kind: "budget",
 			budget: "tools",
 		});
-		// It reported something before the budget ended it, so it did look.
-		expect(rule.trigger({ level: "quick", severities: ["P3"], budgetEnded: "tokens" })).toBeUndefined();
+		// A finding below escalateAt does not say the quick look reached the rest of the change.
+		expect(rule.trigger({ level: "quick", severities: ["P3"], budgetEnded: "tokens" })).toEqual({
+			kind: "budget",
+			budget: "tokens",
+		});
+		expect(rule.trigger({ level: "quick", severities: ["P0"], budgetEnded: "tools" })).toEqual({
+			kind: "severity",
+			severity: "P0",
+		});
 		expect(rule.trigger({ level: "quick", severities: [] })).toBeUndefined();
+		expect(rule.trigger({ level: "quick", severities: ["P3"] })).toBeUndefined();
 	});
 
 	it("says which severities reach escalateAt", () => {
@@ -355,7 +402,7 @@ describe("the escalation rule", () => {
 			"escalated from quick to careful: at quick it reported a P0 finding, at or above P1",
 		);
 		expect(rule.describe({ kind: "budget", budget: "tools" }, "quick", undefined)).toBe(
-			"escalation capped at quick, its ceiling: at quick its tools budget ended it before it reported anything",
+			"escalation capped at quick, its ceiling: at quick its tools budget ended it before it finished",
 		);
 		expect(
 			rule.describe({ kind: "severity", severity: "P1" }, "quick", undefined, "since careful's tier has no model"),

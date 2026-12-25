@@ -1,0 +1,854 @@
+import {
+	existsSync,
+	mkdtempSync,
+	readdirSync,
+	readFileSync,
+	realpathSync,
+	rmSync,
+	symlinkSync,
+	writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join, relative } from "node:path";
+import {
+	type AccountPayloadV4,
+	Changeset,
+	canonicalJson,
+	DirectoryRecordStore,
+	Finding,
+	Lens,
+	loadConfig,
+	RecordError,
+	Revision,
+	reviewPayloads,
+	SharedRecord,
+	Standards,
+} from "@melian-agent/core";
+import { ChangeLenses, FilePolicies, TreePairs } from "@melian-agent/pipeline";
+import { GitRecordStore } from "@melian-agent/state-git";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { configsFor } from "../../pipeline/src/configurations.ts";
+import { diffRowsDigest, reviewFiles } from "../../pipeline/src/lens-tools.ts";
+import { ReviewRecords } from "../../pipeline/src/review-records.ts";
+import { commit, createRepository, gitIn, removeRepository } from "../../pipeline/test/fixtures/repo.ts";
+import { RecordRepository } from "../../state-git/src/repository.ts";
+import { type Io, ReviewSource } from "../src/commands.ts";
+import { main } from "../src/main.ts";
+
+const policy =
+	"tiers:\n  full: [lens.correctness]\nmodels:\n  medium: { model: fake/medium }\n  heavy: { model: fake/heavy }\n";
+
+let repo: string;
+// A plan is written outside the checkout, which holds the head's files and so the head's links.
+let outside: string;
+let planPath: string;
+let io: Io & {
+	stdout: ReturnType<typeof vi.fn<(text: string) => void>>;
+	stderr: ReturnType<typeof vi.fn<(text: string) => void>>;
+};
+
+beforeEach(() => {
+	repo = createRepository();
+	outside = realpathSync(mkdtempSync(join(tmpdir(), "melian-plan-")));
+	planPath = join(outside, "plan.json");
+	commit(repo, { "melian.yaml": policy, "a.ts": "a\n", "b.ts": "b\n" });
+	gitIn(repo, "checkout", "--quiet", "-b", "feature");
+	commit(repo, { "a.ts": "a2\n", "b.ts": "b2\n" });
+	io = {
+		cwd: repo,
+		env: { XDG_CONFIG_HOME: join(repo, "config"), PI_CODING_AGENT_DIR: join(repo, "pi") },
+		color: false,
+		stdout: vi.fn<(text: string) => void>(),
+		stderr: vi.fn<(text: string) => void>(),
+	};
+});
+
+afterEach(() => {
+	vi.restoreAllMocks();
+	removeRepository(repo);
+	rmSync(outside, { recursive: true, force: true });
+});
+
+// The version of the built-in lens `name`, which every row it covers names; no test here gives a folder variant.
+const versionOf = async (name: string) =>
+	(await Lens.load(repo, { kind: "revision", commit: "main" }, ["a.ts"])).find((lens) => lens.name === name)!.version;
+
+// A counted correctness run that read `key` whole at careful under the digest a band of `floor` gives it, with its round.
+async function stage(store: string, floor: "quick" | "careful", key: string) {
+	const changeset = await Changeset.resolve(repo, "main...feature");
+	const { revision } = changeset;
+	const policy = { kind: "revision", commit: revision.base } as const;
+	const { config } = await loadConfig(repo, policy, ".");
+	const lenses = await Lens.load(repo, policy, revision.paths());
+	const policies = await FilePolicies.read({
+		changeset,
+		policy,
+		lenses: await ChangeLenses.read({
+			changeset,
+			lenses,
+			config,
+			tier: "full",
+			policy,
+			floor,
+		}),
+		config,
+		standards: await Standards.load(repo, policy, revision.paths()),
+		floor,
+	});
+	const lens = policies.lenses(key).find(({ name }) => name === "correctness")!;
+	const records = ReviewRecords.of(changeset.id, revision);
+	const file = reviewFiles(revision.files).find(({ path }) => path === key)!;
+	const run = records.lens(
+		{ name: lens.name, version: lens.version, level: "careful", request: key[0]!.repeat(64), probe: false },
+		{ status: "done", model: "fake/heavy" },
+		[],
+		{
+			name: "lens.correctness",
+			status: "ran",
+			version: lens.version,
+			level: "careful",
+			lineage: { model: "fake/heavy", by: "melian.yaml", outside: false },
+		},
+		{
+			coverageVersion: 1,
+			mergeBases: 1,
+			shown: [
+				{
+					...(await TreePairs.ofChange(changeset)).entries(key),
+					rows: diffRowsDigest(file),
+					whole: true,
+					policy: policies.digest(key, lens)!.value,
+				},
+			],
+		},
+	);
+	const writer = await DirectoryRecordStore.open(store, reviewPayloads);
+	await writer.add([run, records.round([run], undefined, [], [])].map((record) => record.toJSON()));
+	await writer.close();
+	return run.id;
+}
+
+const printed = () => io.stdout.mock.calls.map(([text]) => text).join("");
+const errors = () => io.stderr.mock.calls.map(([text]) => text).join("");
+
+describe("melian coverage", { timeout: 60_000 }, () => {
+	it("owes every file to every lens when no record store is named", async () => {
+		expect(await main(["coverage", "main...feature"], io)).toBe(0);
+
+		expect(printed()).toBe(
+			`a.ts  correctness ${await versionOf("correctness")}  owed: noRecord\nb.ts  correctness ${await versionOf("correctness")}  owed: noRecord\n0 covered reads came from runs their budget ended.\n`,
+		);
+	});
+
+	it("owes each file to the lenses of the tier the pull-request stage names", async () => {
+		commit(repo, {
+			"melian.yaml":
+				"tiers:\n  full: [lens.correctness]\n  light: [lens.conventions]\nstages:\n  pull-request: light\nmodels:\n  medium: { model: fake/medium }\n  heavy: { model: fake/heavy }\n",
+		});
+		gitIn(repo, "checkout", "--quiet", "main");
+		gitIn(repo, "merge", "--quiet", "--ff-only", "feature");
+		gitIn(repo, "checkout", "--quiet", "-b", "next");
+		commit(repo, { "a.ts": "a3\n" });
+
+		expect(await main(["coverage", "main...next", "--json"], io)).toBe(0);
+
+		expect(JSON.parse(printed()).rows).toEqual([
+			{
+				key: "a.ts",
+				lens: "conventions",
+				version: await versionOf("conventions"),
+				level: "quick",
+				owed: true,
+				reasons: ["noRecord"],
+				records: { noRecord: [] },
+				coveredBy: [],
+			},
+		]);
+	});
+
+	it("refuses a policy read from a working tree, which no coverage answer can rest on", async () => {
+		const changeset = await Changeset.resolve(repo, "main...feature");
+		const source = ReviewSource.of(changeset, { kind: "worktree", preferences: undefined });
+
+		await expect(source.filePolicies("careful", [])).rejects.toThrow("coverage reads only a committed policy");
+	});
+
+	it("reads a pull request's policy from its base branch's tip, not from the diff's merge base", async () => {
+		gitIn(repo, "checkout", "--quiet", "main");
+		commit(repo, {
+			"melian.yaml":
+				"tiers:\n  full: [lens.correctness]\n  light: [lens.conventions]\nstages:\n  pull-request: light\nmodels:\n  medium: { model: fake/medium }\n  heavy: { model: fake/heavy }\n",
+		});
+		const tip = gitIn(repo, "rev-parse", "HEAD");
+		gitIn(repo, "checkout", "--quiet", "feature");
+		// Stands in for a stored review of a pull request, whose policy is its base branch's tip as last fetched.
+		vi.spyOn(ReviewSource, "ofStored").mockImplementation(async (stored) =>
+			ReviewSource.of(stored.changeset, { kind: "revision", commit: tip }),
+		);
+
+		expect(await main(["coverage", "main...feature"], io)).toBe(0);
+
+		expect(printed()).toBe(
+			`a.ts  conventions ${await versionOf("conventions")}  owed: noRecord\nb.ts  conventions ${await versionOf("conventions")}  owed: noRecord\n0 covered reads came from runs their budget ended.\n`,
+		);
+	});
+
+	it("names in the plan the policy's commit, tier and floor, where the policy is the base branch's tip", async () => {
+		gitIn(repo, "checkout", "--quiet", "main");
+		commit(repo, {
+			"melian.yaml":
+				"tiers:\n  full: [lens.correctness]\n  light: [lens.conventions]\nstages:\n  pull-request: light\nmodels:\n  medium: { model: fake/medium }\n  heavy: { model: fake/heavy }\n",
+		});
+		const tip = gitIn(repo, "rev-parse", "HEAD");
+		gitIn(repo, "checkout", "--quiet", "feature");
+		vi.spyOn(ReviewSource, "ofStored").mockImplementation(async (stored) =>
+			ReviewSource.of(stored.changeset, { kind: "revision", commit: tip }),
+		);
+
+		expect(await main(["coverage", "main...feature", "--plan", planPath], io)).toBe(0);
+
+		const plan = JSON.parse(readFileSync(planPath, "utf8"));
+		expect(plan.policy).toEqual({ commit: tip, tier: "light", floor: "careful" });
+		expect(plan.mergeBases).not.toContain(tip);
+	});
+
+	it("refuses a record store when the base does not trust writers, since no record in it counts", async () => {
+		expect(await main(["coverage", "main...feature", "--records", `dir:${join(repo, "store")}`], io)).toBe(1);
+
+		expect(printed()).toBe("");
+		expect(errors()).toContain("does not set trust.writers: true");
+	});
+
+	it.each([
+		["leaves trust.writers unset", undefined],
+		["sets trust.writers: false", "trust:\n  writers: false\n"],
+	])("refuses a git: store, opening none and writing no plan, when the base %s", async (_, trust) => {
+		if (trust !== undefined) {
+			gitIn(repo, "checkout", "--quiet", "main");
+			commit(repo, { "melian.yaml": `${policy}${trust}` });
+			gitIn(repo, "checkout", "--quiet", "feature");
+		}
+		const opened = vi.spyOn(GitRecordStore, "open");
+
+		expect(await main(["coverage", "main...feature", "--records", "git:shared", "--plan", planPath], io)).toBe(1);
+
+		expect(errors()).toContain("does not set trust.writers: true");
+		expect(opened).not.toHaveBeenCalled();
+		expect(existsSync(planPath)).toBe(false);
+	});
+
+	it("refuses a record store that does not exist, rather than reading it as empty", async () => {
+		gitIn(repo, "checkout", "--quiet", "main");
+		commit(repo, { "melian.yaml": `${policy}trust:\n  writers: true\n` });
+		gitIn(repo, "checkout", "--quiet", "feature");
+		gitIn(repo, "merge", "--quiet", "--no-edit", "main");
+
+		expect(await main(["coverage", "main...feature", "--records", "dir:missing"], io)).toBe(1);
+
+		expect(printed()).toBe("");
+		expect(errors()).toContain(`no record store at ${join(repo, "missing")}`);
+	});
+
+	it("fails on a record store it cannot list, rather than reading it as empty", async () => {
+		gitIn(repo, "checkout", "--quiet", "main");
+		commit(repo, { "melian.yaml": `${policy}trust:\n  writers: true\n` });
+		gitIn(repo, "checkout", "--quiet", "feature");
+		gitIn(repo, "merge", "--quiet", "--no-edit", "main");
+		const store = join(repo, "store");
+		const covering = await stage(store, "quick", "a.ts");
+		const [file] = readdirSync(store, { recursive: true, encoding: "utf8" }).filter((path) =>
+			path.endsWith(`${covering}.json`),
+		);
+		writeFileSync(join(store, file!), "not a record");
+
+		expect(await main(["coverage", "main...feature", "--records", `dir:${store}`], io)).toBe(1);
+
+		expect(printed()).toBe("");
+		expect(errors()).not.toBe("");
+	});
+
+	it.each([
+		["asks the verifier about", "still applies there", '["**"]', true],
+		["leaves open, with no candidate,", "has left the policy there", '["*.ts"]', false],
+	])("e0417a07: %s a finding in a file outside the change whose lens %s", async (_, _policy, paths, candidate) => {
+		gitIn(repo, "checkout", "--quiet", "main");
+		commit(repo, {
+			"melian.yaml": `${policy}trust:\n  writers: true\nlenses:\n  correctness: { paths: ${paths} }\n`,
+			"src/session.ts": "x\n",
+		});
+		gitIn(repo, "checkout", "--quiet", "feature");
+		gitIn(repo, "merge", "--quiet", "--no-edit", "main");
+		const changeset = await Changeset.resolve(repo, "main...feature");
+		const { base, head } = changeset.revision;
+		const version = await versionOf("correctness");
+		const finding = Finding.create({
+			rule: "wrong-result",
+			message: "Wrong result",
+			file: "src/session.ts",
+			startLine: 1,
+			snippet: "x",
+			occurrence: 0,
+			severity: "P1",
+			cause: "introduced",
+			source: { check: "lens.correctness", version: `${version}@careful` },
+			explanation: { what: "Wrong", whyHere: "Here", whatToDo: "Fix it" },
+		}).toJSON();
+		const records = ReviewRecords.of(changeset.id, changeset.revision);
+		const run = records.lens(
+			{ name: "correctness", version, level: "careful", request: "a".repeat(64), probe: false },
+			{ status: "done", model: "fake/heavy" },
+			[
+				{
+					finding,
+					cited: [(await TreePairs.ofPaths(repo, base, head, ["src/session.ts"])).entries("src/session.ts")],
+				},
+			],
+		);
+		const store = join(repo, "store");
+		const writer = await DirectoryRecordStore.open(store, reviewPayloads);
+		await writer.add([run, records.round([run], undefined, [], [])].map((record) => record.toJSON()));
+		await writer.close();
+
+		expect(await main(["coverage", "main...feature", "--records", `dir:${store}`, "--json"], io)).toBe(0);
+
+		const answer = JSON.parse(printed());
+		expect(answer.findings).toMatchObject([
+			{ id: finding.properties.id, standing: true, candidate, open: [{ record: run.id }] },
+		]);
+		expect(answer.candidates).toHaveLength(candidate ? 1 : 0);
+	});
+
+	// A review of a range whose head is checked out holds bands to quick, and with the head elsewhere to careful, while
+	// both read policy from the base. The floor is hashed, so coverage must read the review's.
+	it.each([
+		{ head: "checked out", floor: "quick", other: "careful" },
+		{ head: "not checked out", floor: "careful", other: "quick" },
+	] as const)(
+		"reads a file covered under the floor a review takes with the head $head",
+		async ({ head, floor, other }) => {
+			gitIn(repo, "checkout", "--quiet", "main");
+			commit(repo, { "melian.yaml": `${policy}trust:\n  writers: true\n` });
+			gitIn(repo, "checkout", "--quiet", "feature");
+			gitIn(repo, "merge", "--quiet", "--no-edit", "main");
+			// The checked-out tree's own policy is the reviewer's, never the base's.
+			writeFileSync(join(repo, "melian.yaml"), "tiers:\n  full: [lens.conventions]\n");
+			if (head === "not checked out") gitIn(repo, "checkout", "--quiet", "--detach", "main");
+			const store = join(repo, "store");
+			const covering = await stage(store, floor, "a.ts");
+			const elsewhere = await stage(store, other, "b.ts");
+
+			expect(await main(["coverage", "main...feature", "--records", `dir:${store}`, "--json"], io)).toBe(0);
+
+			expect(printed()).toBe(`${JSON.stringify(JSON.parse(printed()), null, 2)}\n`);
+			expect(JSON.parse(printed()).rows).toEqual([
+				{
+					key: "a.ts",
+					lens: "correctness",
+					version: await versionOf("correctness"),
+					level: floor,
+					owed: false,
+					reasons: [],
+					records: {},
+					coveredBy: [covering],
+				},
+				{
+					key: "b.ts",
+					lens: "correctness",
+					version: await versionOf("correctness"),
+					level: floor,
+					owed: true,
+					reasons: ["digest"],
+					records: { digest: [elsewhere] },
+					coveredBy: [],
+				},
+			]);
+		},
+	);
+
+	it("refuses a change whose file names hold control or separator characters, naming each as git quotes it", async () => {
+		const names = ["\u001b", "‮", "\u0085", " "].map((char) => `x${char}.ts`);
+		commit(repo, Object.fromEntries(names.map((name) => [name, "x\n"])));
+
+		expect(await main(["coverage", "main...feature", "--json"], io)).toBe(1);
+
+		expect(printed()).toBe("");
+		expect(/[\u001b\u202e\u0085\u2028]/.test(errors())).toBe(false);
+		for (const quoted of ['"x\\033.ts"', '"x\\342\\200\\256.ts"', '"x\\302\\205.ts"', '"x\\342\\200\\250.ts"'])
+			expect(errors()).toContain(quoted);
+	});
+
+	it("exits 2 with no rows when the head now shares no history with its base", async () => {
+		vi.spyOn(Changeset.prototype, "mergeBases").mockResolvedValue([]);
+
+		expect(await main(["coverage", "main...feature"], io)).toBe(2);
+
+		expect(printed()).toBe(
+			"No merge base: the head shares no history with its base. Fetch the history or fix the base.\n0 covered reads came from runs their budget ended.\n",
+		);
+	});
+
+	it("exits 2 with no rows for a range whose head never shared history with its base", async () => {
+		gitIn(repo, "checkout", "--quiet", "--orphan", "lonely");
+		commit(repo, { "c.ts": "c\n" });
+
+		expect(await main(["coverage", "main...lonely"], io)).toBe(2);
+
+		expect(printed()).toBe(
+			"No merge base: the head shares no history with its base. Fetch the history or fix the base.\n0 covered reads came from runs their budget ended.\n",
+		);
+	});
+
+	it("answers a range with no merge base in JSON with no rows, findings or candidates", async () => {
+		gitIn(repo, "checkout", "--quiet", "--orphan", "lonely");
+		commit(repo, { "c.ts": "c\n" });
+
+		expect(await main(["coverage", "main...lonely", "--json"], io)).toBe(2);
+
+		expect(JSON.parse(printed())).toEqual({
+			revision: "main...lonely",
+			mergeBases: "none",
+			rows: [],
+			findings: [],
+			candidates: [],
+			stoppedShort: 0,
+			legacyDismissals: 0,
+		});
+	});
+
+	it("writes a plan in canonical JSON that names what it was computed from", async () => {
+		const changeset = await Changeset.resolve(repo, "main...feature");
+		const [base, head] = [gitIn(repo, "rev-parse", "main"), gitIn(repo, "rev-parse", "feature")];
+
+		expect(await main(["coverage", "main...feature", "--plan", planPath], io)).toBe(0);
+
+		const bytes = readFileSync(planPath, "utf8");
+		expect(bytes).toBe(canonicalJson(JSON.parse(bytes)));
+		const version = await versionOf("correctness");
+		const row = (key: string) => ({
+			key,
+			lens: "correctness",
+			version,
+			level: "quick",
+			owed: true,
+			reasons: ["noRecord"],
+			records: { noRecord: [] },
+			coveredBy: [],
+		});
+		expect(JSON.parse(bytes)).toEqual({
+			v: 2,
+			changeset: changeset.id,
+			revision: Revision.key(changeset.revision),
+			base,
+			head,
+			mergeBases: [base],
+			policy: { commit: base, tier: "full", floor: "quick" },
+			records: { store: null, commit: null, read: [] },
+			rows: [row("a.ts"), row("b.ts")],
+			findings: [],
+			candidates: [],
+		});
+		expect(printed()).toContain(`a.ts  correctness ${await versionOf("correctness")}  owed: noRecord\n`);
+	});
+
+	it("names a directory store and every record it read in the plan, with no commit", async () => {
+		gitIn(repo, "checkout", "--quiet", "main");
+		commit(repo, { "melian.yaml": `${policy}trust:\n  writers: true\n` });
+		gitIn(repo, "checkout", "--quiet", "feature");
+		gitIn(repo, "merge", "--quiet", "--no-edit", "main");
+		const store = join(repo, "store");
+		await stage(store, "quick", "a.ts");
+		const listed = await DirectoryRecordStore.open(store, reviewPayloads);
+		const ids = (await listed.list((await Changeset.resolve(repo, "main...feature")).id))
+			.map((record) => SharedRecord.parseEnvelope(record).id)
+			.sort();
+		await listed.close();
+
+		expect(await main(["coverage", "main...feature", "--records", `dir:${store}`, "--plan", planPath], io)).toBe(0);
+
+		expect(JSON.parse(readFileSync(planPath, "utf8")).records).toEqual({
+			store: `dir:${store}`,
+			commit: null,
+			read: ids,
+		});
+		expect(ids).toHaveLength(2);
+	});
+
+	it("names in the plan every merge base of a criss-cross history", async () => {
+		gitIn(repo, "checkout", "--quiet", "main");
+		commit(repo, { "m.ts": "m\n" });
+		gitIn(repo, "merge", "--quiet", "--no-edit", "feature~0");
+		gitIn(repo, "checkout", "--quiet", "feature");
+		gitIn(repo, "merge", "--quiet", "--no-edit", "main~1");
+		commit(repo, { "a.ts": "a3\n" });
+		const bases = gitIn(repo, "merge-base", "--all", "main", "feature").split("\n").sort();
+		expect(bases).toHaveLength(2);
+
+		expect(await main(["coverage", "main...feature", "--plan", planPath], io)).toBe(0);
+
+		expect(JSON.parse(readFileSync(planPath, "utf8")).mergeBases).toEqual(bases);
+	});
+
+	it("refuses a plan path inside the checkout, which holds the head's files, and writes nothing", async () => {
+		expect(await main(["coverage", "main...feature", "--plan", "plan.json"], io)).toBe(1);
+
+		expect(existsSync(join(repo, "plan.json"))).toBe(false);
+		expect(errors()).toBe(
+			`melian: --plan names ${join(repo, "plan.json")}, inside the checkout ${repo}; write the plan outside it\n`,
+		);
+	});
+
+	it("refuses the checkout's own root as a plan path", async () => {
+		expect(await main(["coverage", "main...feature", "--plan", "."], io)).toBe(1);
+
+		expect(errors()).toBe(`melian: --plan names ${repo}, inside the checkout ${repo}; write the plan outside it\n`);
+	});
+
+	it("refuses a plan path inside the checkout in a folder that does not exist yet, by its spelling", async () => {
+		expect(await main(["coverage", "main...feature", "--plan", join("missing", "plan.json")], io)).toBe(1);
+
+		expect(errors()).toBe(
+			`melian: --plan names ${join(repo, "missing", "plan.json")}, inside the checkout ${repo}; write the plan outside it\n`,
+		);
+	});
+
+	it("takes the checkout's parent as a path outside it, and then refuses it as a file that exists", async () => {
+		expect(await main(["coverage", "main...feature", "--plan", ".."], io)).toBe(1);
+
+		expect(errors()).toContain(`a file already exists at ${join(repo, "..")}`);
+	});
+
+	it("takes a plan path that leaves the checkout, named relative to the working directory", async () => {
+		expect(await main(["coverage", "main...feature", "--plan", relative(repo, planPath)], io)).toBe(0);
+
+		expect(existsSync(planPath)).toBe(true);
+	});
+
+	it("refuses a plan path through a link the head commits, though the link leads outside the checkout", async () => {
+		symlinkSync(outside, join(repo, "out"));
+		commit(repo, { "c.ts": "c\n" });
+
+		expect(await main(["coverage", "main...feature", "--plan", join("out", "plan.json")], io)).toBe(1);
+
+		expect(existsSync(planPath)).toBe(false);
+		expect(errors()).toContain("inside the checkout");
+	});
+
+	it("refuses a plan path through the caller's own link to the checkout", async () => {
+		const alias = join(outside, "alias");
+		symlinkSync(repo, alias);
+
+		expect(await main(["coverage", "main...feature", "--plan", join(alias, "plan.json")], io)).toBe(1);
+
+		expect(existsSync(join(repo, "plan.json"))).toBe(false);
+		expect(errors()).toBe(
+			`melian: --plan names ${join(alias, "plan.json")}, inside the checkout ${repo}; write the plan outside it\n`,
+		);
+	});
+
+	it.each([
+		["refuses a two-dot range", "main..feature", 1],
+		["writes the plan for a three-dot range", "main...feature", 0],
+	])("takes --plan only on a three-dot range: it %s", async (_, range, code) => {
+		expect(await main(["coverage", range, "--plan", planPath], io)).toBe(code);
+
+		expect(existsSync(planPath)).toBe(code === 0);
+		expect(errors()).toBe(
+			code === 0
+				? ""
+				: "melian: --plan takes a three-dot range, such as main...feature, since a two-dot range names no merge base to check\n",
+		);
+	});
+
+	it("refuses to write a plan over a file that exists", async () => {
+		writeFileSync(planPath, "kept");
+
+		expect(await main(["coverage", "main...feature", "--plan", planPath], io)).toBe(1);
+
+		expect(readFileSync(planPath, "utf8")).toBe("kept");
+		expect(errors()).toContain(
+			`a file already exists at ${planPath}; delete it, or name another path, and run the command again`,
+		);
+	});
+
+	it("fails with the file system's error, not a refusal, when the plan's directory does not exist", async () => {
+		expect(await main(["coverage", "main...feature", "--plan", join(outside, "absent", "plan.json")], io)).toBe(1);
+
+		expect(errors()).toContain("ENOENT");
+		expect(errors()).not.toContain("a file already exists");
+	});
+
+	it("writes no plan when the head shares no history with its base", async () => {
+		vi.spyOn(Changeset.prototype, "mergeBases").mockResolvedValue([]);
+
+		expect(await main(["coverage", "main...feature", "--plan", planPath], io)).toBe(2);
+
+		expect(existsSync(planPath)).toBe(false);
+	});
+
+	it("writes no plan for a range whose head never shared history with its base", async () => {
+		gitIn(repo, "checkout", "--quiet", "--orphan", "lonely");
+		commit(repo, { "c.ts": "c\n" });
+
+		expect(await main(["coverage", "main...lonely", "--plan", planPath], io)).toBe(2);
+
+		expect(existsSync(planPath)).toBe(false);
+	});
+
+	it("takes --plan for coverage alone", async () => {
+		expect(await main(["findings", "main...feature", "--plan", planPath], io)).toBe(64);
+
+		expect(errors()).toContain("--plan is only available for coverage");
+	});
+
+	it("takes one range or pull request", async () => {
+		expect(await main(["coverage"], io)).toBe(64);
+		expect(await main(["coverage", "main", "feature"], io)).toBe(64);
+	});
+});
+
+describe("melian coverage --records git:<remote>", { timeout: 60_000 }, () => {
+	let remote: string;
+
+	beforeEach(() => {
+		gitIn(repo, "checkout", "--quiet", "main");
+		commit(repo, { "melian.yaml": `${policy}trust:\n  writers: true\n` });
+		gitIn(repo, "checkout", "--quiet", "feature");
+		gitIn(repo, "merge", "--quiet", "--no-edit", "main");
+		remote = join(repo, "remote.git");
+		gitIn(repo, "init", "--quiet", "--bare", remote);
+		// Newer git detaches automatic maintenance after a push, which can still be writing into the remote as it is removed.
+		gitIn(repo, "--git-dir", remote, "config", "maintenance.auto", "false");
+		gitIn(repo, "remote", "add", "shared", remote);
+	});
+
+	// Puts what `stage` wrote to a directory store on the remote's melian/state, as a relay would.
+	async function share(directory: string) {
+		const listed = await DirectoryRecordStore.open(directory, reviewPayloads);
+		const changeset = await Changeset.resolve(repo, "main...feature");
+		const records = await listed.list(changeset.id);
+		await listed.close();
+		const store = await GitRecordStore.open({
+			directory: join(repo, "writer"),
+			remote,
+			payloads: reviewPayloads,
+		});
+		await store.add(records);
+		await store.close();
+	}
+
+	it("reads the records melian/state holds on that remote, and pushes nothing", async () => {
+		const covering = await stage(join(repo, "store"), "quick", "a.ts");
+		await share(join(repo, "store"));
+		const tip = gitIn(repo, "--git-dir", remote, "rev-parse", "refs/heads/melian/state");
+		// A push of the tip it read would leave the tip in place, so the test watches for the attempt itself.
+		const pushes = vi.spyOn(RecordRepository.prototype, "push");
+
+		expect(await main(["coverage", "main...feature", "--records", "git:shared", "--json"], io)).toBe(0);
+
+		expect(pushes).not.toHaveBeenCalled();
+
+		expect(
+			JSON.parse(printed()).rows.map(({ key, coveredBy }: { key: string; coveredBy: string[] }) => [key, coveredBy]),
+		).toEqual([
+			["a.ts", [covering]],
+			["b.ts", []],
+		]);
+		expect(gitIn(repo, "--git-dir", remote, "for-each-ref", "--format=%(refname) %(objectname)")).toBe(
+			`refs/heads/melian/state ${tip}`,
+		);
+	});
+
+	it("names the melian/state commit and every record it read in the plan", async () => {
+		const store = join(repo, "store");
+		await stage(store, "quick", "a.ts");
+		await share(store);
+		const listed = await DirectoryRecordStore.open(store, reviewPayloads);
+		const ids = (await listed.list((await Changeset.resolve(repo, "main...feature")).id))
+			.map((record) => SharedRecord.parseEnvelope(record).id)
+			.sort();
+		await listed.close();
+
+		expect(await main(["coverage", "main...feature", "--records", "git:shared", "--plan", planPath], io)).toBe(0);
+
+		expect(JSON.parse(readFileSync(planPath, "utf8")).records).toEqual({
+			store: "git:shared",
+			commit: gitIn(repo, "--git-dir", remote, "rev-parse", "refs/heads/melian/state"),
+			read: ids,
+		});
+		expect(ids).toHaveLength(2);
+	});
+
+	it("owes every file when the remote has no melian/state", async () => {
+		expect(await main(["coverage", "main...feature", "--records", "git:shared"], io)).toBe(0);
+
+		expect(printed()).toBe(
+			`a.ts  correctness ${await versionOf("correctness")}  owed: noRecord\nb.ts  correctness ${await versionOf("correctness")}  owed: noRecord\n0 covered reads came from runs their budget ended.\n`,
+		);
+	});
+
+	it("fails when the remote cannot be read, rather than owing everything", async () => {
+		gitIn(repo, "remote", "set-url", "shared", join(repo, "absent.git"));
+
+		expect(await main(["coverage", "main...feature", "--records", "git:shared"], io)).toBe(1);
+
+		expect(printed()).toBe("");
+		expect(errors()).toContain("melian/state could not be read from shared (unreachable)");
+	});
+
+	it("reads the records of a remote the clone names by a path relative to the checkout", async () => {
+		const covering = await stage(join(repo, "store"), "quick", "a.ts");
+		await share(join(repo, "store"));
+		gitIn(repo, "remote", "set-url", "shared", "./remote.git");
+
+		expect(await main(["coverage", "main...feature", "--records", "git:shared", "--json"], io)).toBe(0);
+
+		expect(
+			JSON.parse(printed()).rows.map(({ key, coveredBy }: { key: string; coveredBy: string[] }) => [key, coveredBy]),
+		).toEqual([
+			["a.ts", [covering]],
+			["b.ts", []],
+		]);
+	});
+
+	it("names only the store's error code when it cannot read the store, never the store's own words", async () => {
+		vi.spyOn(GitRecordStore, "open").mockRejectedValue(new RecordError("unreachable", "credential-marker-123"));
+
+		expect(await main(["coverage", "main...feature", "--records", "git:shared"], io)).toBe(1);
+
+		expect(printed()).toBe("");
+		expect(errors()).toBe("melian: melian/state could not be read from shared (unreachable)\n");
+	});
+
+	it("passes on an error that is not the store's own, rather than naming it unread", async () => {
+		vi.spyOn(GitRecordStore, "open").mockRejectedValue(new Error("the disk went away"));
+
+		expect(await main(["coverage", "main...feature", "--records", "git:shared"], io)).toBe(1);
+
+		expect(printed()).toBe("");
+		expect(errors()).toContain("the disk went away");
+		expect(errors()).not.toContain("melian/state could not be read");
+	});
+
+	it("fails for a remote the clone does not have", async () => {
+		expect(await main(["coverage", "main...feature", "--records", "git:elsewhere"], io)).toBe(1);
+
+		expect(printed()).toBe("");
+		expect(errors()).toContain("git remote failed");
+	});
+
+	it.each([
+		["a slash, as git allows", "team/shared"],
+		["the spelling of an option, which git reads only as a name", "--upload-pack=x"],
+	])("reads a remote whose name holds %s", async (_, name) => {
+		const covering = await stage(join(repo, "store"), "quick", "a.ts");
+		await share(join(repo, "store"));
+		// `shared` holds no records, so a read of the name's last part, or of any remote but this one, covers nothing.
+		gitIn(repo, "init", "--quiet", "--bare", join(repo, "empty.git"));
+		gitIn(repo, "remote", "set-url", "shared", join(repo, "empty.git"));
+		gitIn(repo, "remote", "add", "--", name, remote);
+
+		expect(await main(["coverage", "main...feature", "--records", `git:${name}`, "--json"], io)).toBe(0);
+
+		expect(errors()).toBe("");
+		expect(
+			JSON.parse(printed()).rows.map(({ key, coveredBy }: { key: string; coveredBy: string[] }) => [key, coveredBy]),
+		).toEqual([
+			["a.ts", [covering]],
+			["b.ts", []],
+		]);
+	});
+
+	it.each([
+		["coverage", "git:", 'coverage --records git: takes a remote of the clone, such as "git:origin"'],
+		["findings", "git:origin", '--records takes a store such as "dir:<path>"'],
+		["findings", "xdir:a", '--records takes a store such as "dir:<path>"'],
+		["coverage", "store", '--records takes a store such as "dir:<path>" or "git:origin"'],
+	])("refuses %s --records %s", async (command, store, message) => {
+		expect(await main([command, "main...feature", "--records", store], io)).toBe(64);
+
+		expect(errors()).toContain(`${message}\n`);
+	});
+
+	it("reads a store named dir:git:… as a directory, not a remote", async () => {
+		expect(await main(["coverage", "main...feature", "--records", "dir:git:origin"], io)).toBe(1);
+
+		expect(errors()).toContain(`no record store at ${join(repo, "git:origin")}`);
+	});
+});
+
+// The owed-only round decision's policy commit section: a reader of one directory store decides a round's skip as
+// covered from the records its account's basis lists, alone, when that store holds them all.
+describe("melian findings --records, with a lens skipped as covered", { timeout: 60_000 }, () => {
+	// No reader of a round's records reads a store at a basis yet, issue #877, so every such round reads not reviewed.
+	// A round that skips correctness as covered, resting on `store` for the records of the store when it is written.
+	async function skipping(store: string, basis: (listed: string[], base: string) => AccountPayloadV4["basis"]) {
+		const changeset = await Changeset.resolve(repo, "main...feature");
+		const { revision } = changeset;
+		const reader = await DirectoryRecordStore.open(store, reviewPayloads);
+		const listed = (await reader.list(changeset.id)).map((each) => SharedRecord.parseEnvelope(each).id);
+		const records = ReviewRecords.of(changeset.id, revision);
+		const policy = { kind: "revision", commit: revision.base } as const;
+		const account = records.account({
+			basis: basis(listed, revision.base),
+			checks: ["lens.correctness"],
+			records: [],
+			filled: [{ name: "lens.correctness", status: "skipped", reason: "owes nothing", cause: "covered" }],
+			allowSkip: ["lens.correctness"],
+			producers: [],
+			resolutionPolicy: (await configsFor(repo, policy, [])).fingerprint,
+		});
+		const round = records.round([account], undefined, [], []);
+		await reader.add([account, round].map((record) => record.toJSON()));
+		await reader.close();
+		return round.id;
+	}
+
+	// The verdict `melian findings` prints for `round`, with the head elsewhere, so policy is read from the base.
+	async function verdictOf(store: string, round: string) {
+		gitIn(repo, "checkout", "--quiet", "--detach", "main");
+		expect(await main(["findings", "main...feature", "--records", `dir:${store}`, "--json"], io)).toBe(0);
+		const decided = JSON.parse(printed()) as { round: string; verdict: { status: string; notRun: unknown[] } }[];
+		return decided.find((each) => each.round === round)!.verdict;
+	}
+
+	beforeEach(() => {
+		gitIn(repo, "checkout", "--quiet", "main");
+		commit(repo, { "melian.yaml": `${policy}trust:\n  writers: true\n` });
+		gitIn(repo, "checkout", "--quiet", "feature");
+		gitIn(repo, "merge", "--quiet", "--no-edit", "main");
+	});
+
+	it.each([
+		[
+			"lists every record the store holds",
+			(listed: string[], base: string) => ({ policy: base, store: { dir: listed } }),
+		],
+		[
+			"lists a record the store does not hold",
+			(listed: string[], base: string) => ({ policy: base, store: { dir: [...listed, "f".repeat(64)].sort() } }),
+		],
+		[
+			"names a melian/state commit",
+			(_: string[], base: string) => ({ policy: base, store: { git: "e".repeat(40) } }),
+		],
+	])("reads a round whose basis %s not reviewed", async (_, basis) => {
+		const store = join(repo, "store");
+		await stage(store, "careful", "a.ts");
+		await stage(store, "careful", "b.ts");
+		const round = await skipping(store, basis);
+
+		const verdict = await verdictOf(store, round);
+		expect([verdict.status, JSON.stringify(verdict.notRun)]).toEqual([
+			"not-reviewed",
+			expect.stringContaining("names a basis, and no reader of a round's records reads a store at one yet"),
+		]);
+	});
+
+	it("reads a round whose basis leaves out a record that owes a file not reviewed", async () => {
+		const store = join(repo, "store");
+		await stage(store, "careful", "a.ts");
+		const round = await skipping(store, (listed, base) => ({ policy: base, store: { dir: listed } }));
+
+		expect((await verdictOf(store, round)).status).toBe("not-reviewed");
+	});
+});

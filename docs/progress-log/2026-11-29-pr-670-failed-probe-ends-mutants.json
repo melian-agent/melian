@@ -1,0 +1,433 @@
+{
+  "melianMutants": 2,
+  "range": {
+    "base": "56cfe83648e0e6a9d39a870b305d5ad3285cbfd1",
+    "head": "0af3da3d8a202136bc171e42f41941f93ffb13f2"
+  },
+  "claimsIn": [
+    "packages/pipeline/src/review.ts"
+  ],
+  "adapters": [
+    {
+      "name": "typescript",
+      "version": "1",
+      "toolVersion": "10.0.0",
+      "source": "checkout"
+    }
+  ],
+  "installation": "699b038a2ae5c4b93c7c931c3bc812dac0354a60bddc869a73b767216eafcd77",
+  "mutants": [
+    {
+      "file": "packages/pipeline/src/code-hashes.ts",
+      "line": 235,
+      "column": 36,
+      "endLine": 235,
+      "endColumn": 102,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "ca312ed67c5e5bb50738943526d99100ad3265cc9588f8068b5c404f098465cc"
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 2378,
+      "column": 18,
+      "endLine": 2378,
+      "endColumn": 50,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "ae551462ba65bf14938a036f8746a5fb0cd987b6c2cbe662785b55bcc6bc9dae",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/run-stands.test.ts",
+          "path": [
+            "runStands",
+            "lets a run stand that its findings budget capped"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 2378,
+      "column": 18,
+      "endLine": 2378,
+      "endColumn": 50,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "9d06a5a0140a069a7fa99919bf17327c4a5427028489ef2771d4d2b410fa1f58",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/run-stands.test.ts",
+          "path": [
+            "runStands",
+            "never lets a run stand whose budget ended it with a failed probe its prober left unanswered"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 2378,
+      "column": 18,
+      "endLine": 2378,
+      "endColumn": 50,
+      "mutatorName": "EqualityOperator",
+      "replacement": "(probing?.left ?? []).length >= 0",
+      "status": "generated",
+      "id": "ddb1997eade9705cb96a868b9d7de90226b72146c6a4bccfa5b2215df4ae725e",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/run-stands.test.ts",
+          "path": [
+            "runStands",
+            "lets a run stand that its findings budget capped"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 2378,
+      "column": 18,
+      "endLine": 2378,
+      "endColumn": 50,
+      "mutatorName": "EqualityOperator",
+      "replacement": "(probing?.left ?? []).length <= 0",
+      "status": "generated",
+      "id": "ef9c3989952f81f5b6ff2b90bac52a33a81deb6d8f3e0967420e788fbdbd0123",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/run-stands.test.ts",
+          "path": [
+            "runStands",
+            "never lets a run stand whose budget ended it with a failed probe its prober left unanswered"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 2378,
+      "column": 19,
+      "endLine": 2378,
+      "endColumn": 38,
+      "mutatorName": "LogicalOperator",
+      "replacement": "probing?.left && []",
+      "status": "generated",
+      "id": "04822995a97a7bb3cb010fb571e0f9f4e4f636e4d120187ca638e9680b17e872",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/run-stands.test.ts",
+          "path": [
+            "runStands",
+            "never lets a run stand whose prober left an attack unanswered"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 2378,
+      "column": 19,
+      "endLine": 2378,
+      "endColumn": 32,
+      "mutatorName": "OptionalChaining",
+      "replacement": "probing.left",
+      "status": "generated",
+      "id": "93b7c112fea3b8d41201dc4d32dd5f3d8aec525538aaaf80432bab0c192f6da4",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/run-stands.test.ts",
+          "path": [
+            "runStands",
+            "never lets a run stand that lost its standards"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 2378,
+      "column": 36,
+      "endLine": 2378,
+      "endColumn": 38,
+      "mutatorName": "ArrayDeclaration",
+      "replacement": "[\"Stryker was here\"]",
+      "status": "generated",
+      "id": "1e083536be8526db0ed4bfabdd718208d64da11bd5cdf2743815109b22c8a33d",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/run-stands.test.ts",
+          "path": [
+            "runStands",
+            "lets a run stand that its findings budget capped"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 2379,
+      "column": 6,
+      "endLine": 2379,
+      "endColumn": 71,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "2d3cbb4bd265e17c6a6fbd280a3526983d221a460ff6bd18315625bedddaf14d",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/run-stands.test.ts",
+          "path": [
+            "runStands",
+            "lets a run stand that its findings budget capped"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 2379,
+      "column": 6,
+      "endLine": 2379,
+      "endColumn": 71,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "961edb31c4d9a064ee6c190a5c96403f577916b45bce6dcb9d6017ce40a5ff43",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/run-stands.test.ts",
+          "path": [
+            "runStands",
+            "never lets a run stand whose prober left an attack unanswered"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 2379,
+      "column": 6,
+      "endLine": 2379,
+      "endColumn": 71,
+      "mutatorName": "LogicalOperator",
+      "replacement": "(lens.standardsOmitted || failing) && left.length > 0 && !stopped",
+      "status": "generated",
+      "id": "b4f547792593d63440a5d916bbeed03e1bd32403daebaa3345cea9693d437439",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/run-stands.test.ts",
+          "path": [
+            "runStands",
+            "never lets a run stand whose prober left an attack unanswered"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 2379,
+      "column": 6,
+      "endLine": 2379,
+      "endColumn": 38,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "c876c789eeb412380183a06d8ffb7cfaaf10120f626767dd88a1efc8d0788b00",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/run-stands.test.ts",
+          "path": [
+            "runStands",
+            "never lets a run stand whose budget ended it with a failed probe its prober left unanswered"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 2379,
+      "column": 6,
+      "endLine": 2379,
+      "endColumn": 38,
+      "mutatorName": "LogicalOperator",
+      "replacement": "lens.standardsOmitted && failing",
+      "status": "generated",
+      "id": "1281e8a6dea1dc4298ef04c4ca2f9706fa89a4cf31c2c7a08d21ade346895cc5",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/run-stands.test.ts",
+          "path": [
+            "runStands",
+            "never lets a run stand whose budget ended it with a failed probe its prober left unanswered"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 2379,
+      "column": 43,
+      "endLine": 2379,
+      "endColumn": 70,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "52d6f216bf271ebf965f23c08ac36bb843585526f6e6c17a1f72666ccab43d53",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/run-stands.test.ts",
+          "path": [
+            "runStands",
+            "never lets a run stand whose prober left an attack unanswered"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 2379,
+      "column": 43,
+      "endLine": 2379,
+      "endColumn": 70,
+      "mutatorName": "LogicalOperator",
+      "replacement": "left.length > 0 || !stopped",
+      "status": "generated",
+      "id": "2e0ad37c96d65671724c1195edcfb603c745a349c08ecc0a6ec49e96a36cfa1b",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/run-stands.test.ts",
+          "path": [
+            "runStands",
+            "lets a probing run stand when a budget ended it before its prober reached an attack"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 2379,
+      "column": 43,
+      "endLine": 2379,
+      "endColumn": 58,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "13488a2cbac433a198ce4348b21da30e5e425418bdb84a048cc820d3f79b4b6a",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/run-stands.test.ts",
+          "path": [
+            "runStands",
+            "lets a probing run stand when every probe it tried passed or failed"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 2379,
+      "column": 43,
+      "endLine": 2379,
+      "endColumn": 58,
+      "mutatorName": "EqualityOperator",
+      "replacement": "left.length >= 0",
+      "status": "generated",
+      "id": "25d9cd51642482dcdfe304bcee16a2a94ba7620facacbbfda6cddd817937f6f5",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/run-stands.test.ts",
+          "path": [
+            "runStands",
+            "lets a probing run stand when every probe it tried passed or failed"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 2379,
+      "column": 43,
+      "endLine": 2379,
+      "endColumn": 58,
+      "mutatorName": "EqualityOperator",
+      "replacement": "left.length <= 0",
+      "status": "generated",
+      "id": "2600decbce9f6d318c6e217a6703b0150579a1eb5af82556ed4e0c6ed83885b1",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/run-stands.test.ts",
+          "path": [
+            "runStands",
+            "never lets a run stand whose prober left an attack unanswered"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 2379,
+      "column": 62,
+      "endLine": 2379,
+      "endColumn": 70,
+      "mutatorName": "BooleanLiteral",
+      "replacement": "stopped",
+      "status": "generated",
+      "id": "4a49f64bc6e35118f72b12b1ce1508d3c671c8aa2ff4106043a4ac28eff3295b",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/run-stands.test.ts",
+          "path": [
+            "runStands",
+            "never lets a run stand whose prober left an attack unanswered"
+          ]
+        }
+      },
+      "survivorClasses": []
+    }
+  ],
+  "total": 19,
+  "omitted": 0,
+  "unmutated": []
+}

@@ -13,4 +13,8 @@ describe("parseBand", () => {
 	it("refuses a drop above the accept", () => {
 		expect(() => parseBand({ drop: 0.9 })).toThrow(BandError);
 	});
+
+	it("accepts a band whose drop equals its accept", () => {
+		expect(parseBand({ drop: 0.5, accept: 0.5 })).toEqual({ drop: 0.5, accept: 0.5 });
+	});
 });

@@ -325,7 +325,7 @@ describe("mutant enumeration", { timeout: 60_000 }, () => {
 		]);
 	});
 
-	it("reports a binary production file and one whose name is not UTF-8 as unmutated", async () => {
+	it("reports a binary production file as unmutated", async () => {
 		write(".gitattributes", "src/a.ts -diff\n");
 		write("src/a.ts", "export const a = (x: number) => x > 0;\n");
 		git("add", ".gitattributes", "src/a.ts");
@@ -333,22 +333,28 @@ describe("mutant enumeration", { timeout: 60_000 }, () => {
 		git("update-ref", "refs/remotes/origin/main", "HEAD");
 		write("src/a.ts", "export const a = (x: number) => x >= 0;\n");
 		git("add", "src/a.ts");
+		git("commit", "-m", "binary");
+		expect(await enumerateMutants({ cwd: root })).toEqual({
+			mutants: [],
+			total: 0,
+			omitted: 0,
+			unmutated: [{ file: "src/a.ts", reason: mutationUnmutated.binary.why }],
+		});
+	});
+
+	it("refuses a change holding a file whose name is not UTF-8, naming it as git quotes it", async () => {
+		write("src/a.ts", "export const a = (x: number) => x > 0;\n");
+		git("add", "src/a.ts");
+		git("commit", "-m", "base");
+		git("update-ref", "refs/remotes/origin/main", "HEAD");
 		const blob = git("rev-parse", "HEAD:src/a.ts");
 		const name = Buffer.concat([Buffer.from("src/caf"), Buffer.from([0xe9]), Buffer.from(".ts")]);
 		execFileSync("git", ["update-index", "--index-info"], {
 			cwd: root,
 			input: Buffer.concat([Buffer.from(`100644 ${blob}\t`), name, Buffer.from("\n")]),
 		});
-		git("commit", "-m", "binary");
-		expect(await enumerateMutants({ cwd: root })).toEqual({
-			mutants: [],
-			total: 0,
-			omitted: 0,
-			unmutated: [
-				{ file: "src/a.ts", reason: mutationUnmutated.binary.why },
-				{ file: "src/caf%E9.ts", reason: mutationUnmutated.binary.why },
-			],
-		});
+		git("commit", "-m", "not UTF-8");
+		await expect(enumerateMutants({ cwd: root })).rejects.toThrow('rename "src/caf\\351.ts"');
 	});
 
 	it("enumerates an executable regular file", async () => {

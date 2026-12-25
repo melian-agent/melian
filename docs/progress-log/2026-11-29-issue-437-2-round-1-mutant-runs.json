@@ -1,0 +1,135 @@
+[
+	{
+		"file": "packages/pipeline/src/checks.ts",
+		"line": 441,
+		"column": 8,
+		"endLine": 441,
+		"endColumn": 40,
+		"mutatorName": "BooleanLiteral",
+		"replacement": "builtHere(\"checks\", task.input)",
+		"test": {
+			"file": "packages/pipeline/test/checks.test.ts",
+			"path": [
+				"runChecks",
+				"ends aborted, recording nothing, a check task another build's check code created"
+			]
+		},
+		"head": "35c3584aedf1c3de17a0491f5d70ac609435df1d",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/checks.ts",
+		"line": 441,
+		"column": 8,
+		"endLine": 441,
+		"endColumn": 40,
+		"mutatorName": "ConditionalExpression",
+		"replacement": "true",
+		"test": {
+			"file": "packages/pipeline/test/checks.test.ts",
+			"path": [
+				"runChecks",
+				"preserves guardrail notes about binary files it cannot scan"
+			]
+		},
+		"head": "35c3584aedf1c3de17a0491f5d70ac609435df1d",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/checks.ts",
+		"line": 441,
+		"column": 8,
+		"endLine": 441,
+		"endColumn": 40,
+		"mutatorName": "ConditionalExpression",
+		"replacement": "false",
+		"test": {
+			"file": "packages/pipeline/test/checks.test.ts",
+			"path": [
+				"runChecks",
+				"ends aborted, recording nothing, a check task another build's check code created"
+			]
+		},
+		"head": "35c3584aedf1c3de17a0491f5d70ac609435df1d",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/checks.ts",
+		"line": 441,
+		"column": 42,
+		"endLine": 447,
+		"endColumn": 5,
+		"mutatorName": "BlockStatement",
+		"replacement": "{}",
+		"test": {
+			"file": "packages/pipeline/test/checks.test.ts",
+			"path": [
+				"runChecks",
+				"ends aborted, recording nothing, a check task another build's check code created"
+			]
+		},
+		"head": "35c3584aedf1c3de17a0491f5d70ac609435df1d",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/checks.ts",
+		"line": 442,
+		"column": 40,
+		"endLine": 445,
+		"endColumn": 6,
+		"mutatorName": "BlockStatement",
+		"replacement": "{}",
+		"test": {
+			"file": "packages/pipeline/test/checks.test.ts",
+			"path": [
+				"runChecks",
+				"ends aborted, recording nothing, a check task another build's check code created"
+			]
+		},
+		"head": "35c3584aedf1c3de17a0491f5d70ac609435df1d",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/checks.ts",
+		"line": 444,
+		"column": 13,
+		"endLine": 444,
+		"endColumn": 67,
+		"mutatorName": "ObjectLiteral",
+		"replacement": "{}",
+		"test": {
+			"file": "packages/pipeline/test/checks.test.ts",
+			"path": [
+				"runChecks",
+				"ends aborted, recording nothing, a check task another build's check code created"
+			]
+		},
+		"head": "35c3584aedf1c3de17a0491f5d70ac609435df1d",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	},
+	{
+		"file": "packages/pipeline/src/checks.ts",
+		"line": 444,
+		"column": 44,
+		"endLine": 444,
+		"endColumn": 65,
+		"mutatorName": "ObjectLiteral",
+		"replacement": "{}",
+		"test": {
+			"file": "packages/pipeline/test/checks.test.ts",
+			"path": [
+				"runChecks",
+				"ends aborted, recording nothing, a check task another build's check code created"
+			]
+		},
+		"head": "35c3584aedf1c3de17a0491f5d70ac609435df1d",
+		"unmutated": "passed, 1 collected",
+		"mutated": "failed, 1 collected"
+	}
+]

@@ -33,10 +33,10 @@
 		"test": "vitest --run --root ../.. --passWithNoTests packages/decisions/"
 	},
 	"engines": {
-		"node": ">=22.19.0"
+		"node": "^22.22.2 || ^24.15.0 || >=26.0.0"
 	},
 	"dependencies": {
-		"@melian-agent/core": "*",
+		"@melian-agent/core": "0.0.0",
 		"@types/mdast": "4.0.4",
 		"github-slugger": "2.0.0",
 		"mdast-util-definitions": "6.0.0",

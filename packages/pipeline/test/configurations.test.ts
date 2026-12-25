@@ -160,7 +160,7 @@ describe("configsFor", { timeout: 60_000 }, () => {
 			"acknowledge",
 		]);
 		const listed = Object.keys(at.lensVariants ?? {}).filter((key) => /^(cleanup|tuned|bare)@/.test(key));
-		expect(listed.every((key) => /@[0-9a-f]{12}(@(quick|careful|deep))?$/.test(key))).toBe(true);
+		expect(listed.every((key) => /@[0-9a-f]{12}(@(quick|careful|deep)(@planner)?)?$/.test(key))).toBe(true);
 	});
 
 	describe("the fingerprint's lens entries", () => {
@@ -246,6 +246,23 @@ describe("configsFor", { timeout: 60_000 }, () => {
 			expect(await fingerprintOf(swapped, await reports(swapped))).not.toBe(
 				await fingerprintOf(before, await reports(before)),
 			);
+		});
+
+		it("is the same for a probing planner's report of a moved file as for its run's, and resolves alike", async () => {
+			// A file moved out of services/payments/ keeps that folder's lens, which no path default above it names.
+			const sha = commit(repo, {
+				"services/payments/.melian/lenses/cleanup/LENS.md": lensFile("cleanup", "resolution: { P2: block }"),
+			});
+			const policy = { kind: "revision", commit: sha } as const;
+			const loaded = (await Lens.everywhere(repo, policy)).find((lens) => lens.name === "cleanup")!;
+			const at = (version: string) => finding({ file: "src/ledger.ts", source: { check: "lens.cleanup", version } });
+			const run = at(`${loaded.version}@careful`);
+			const planner = at(`${loaded.version}@careful@planner`);
+			const forRun = await configsFor(repo, policy, [run]);
+			const forPlanner = await configsFor(repo, policy, [planner]);
+			expect(forPlanner.fingerprint).toBe(forRun.fingerprint);
+			expect(planner.resolve(forPlanner("src/ledger.ts", "reuse"))).toBe("block");
+			expect(run.resolve(forRun("src/ledger.ts", "reuse"))).toBe("block");
 		});
 
 		it("changes when two folder variants of one lens swap their declared resolutions, neither above the path", async () => {

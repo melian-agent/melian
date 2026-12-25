@@ -1,0 +1,792 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "2bd3394c5142baf9cdcb661e63531bc4809976df",
+		"head": "99daf9b1dc358b9ea8be9de91d6282474eef30fb"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/summarize.ts",
+		"packages/pipeline/src/review.ts",
+		"packages/core/src/record-payloads.ts",
+		"packages/pipeline/src/code-hashes.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "b7da372566ca8eb5d3cb7616621fa003ca7e6a4c5dc3cdf8c3a0a12cca53b7c3",
+	"mutants": [
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 24,
+			"column": 24,
+			"endLine": 24,
+			"endColumn": 94,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "985971cc5decb60f835be8aa871a69caf5b689b0f2e765c3cd4d86c2b358325a"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 89,
+			"column": 41,
+			"endLine": 89,
+			"endColumn": 107,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "0ba148f08102d27af768aa929a7c5498c98af6abd9e67deebd36196db4f1e9b1"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 235,
+			"column": 36,
+			"endLine": 235,
+			"endColumn": 102,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "ca312ed67c5e5bb50738943526d99100ad3265cc9588f8068b5c404f098465cc"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 245,
+			"column": 39,
+			"endLine": 245,
+			"endColumn": 105,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "560572705fde5a4f55fd5d4d1c42e50827e0f56b50ecb245f34ea296b397f259"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3808,
+			"column": 3,
+			"endLine": 3811,
+			"endColumn": 5,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "5453393fe97f3d37edd090d277735512bb10f4d2c1d1d9137d9a341aa21b7d69",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/triage.test.ts",
+					"path": [
+						"the LLM fallback",
+						"on a route whose first model refuses",
+						"says in the verdict that triage gave no decision when every model refuses"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3808,
+			"column": 53,
+			"endLine": 3811,
+			"endColumn": 4,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "f2d01a594ddc1b861026958fea485ee77ddd6a3bc0a429f710f1424b683c8b53",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/triage.test.ts",
+					"path": [
+						"the LLM fallback",
+						"on a route whose first model refuses",
+						"says in the verdict that triage gave no decision when every model refuses"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3809,
+			"column": 32,
+			"endLine": 3809,
+			"endColumn": 56,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "fcfa405eb70201a5906a354ceae56d0fa50c32ba0b40837061167d02e726a26a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-wording.test.ts",
+					"path": [
+						"the tests lens at a level that probes",
+						"when its probing wording is gone by the time it resumes",
+						"ends the lens failed, and the review not reviewed, once its planner finishes"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3809,
+			"column": 32,
+			"endLine": 3809,
+			"endColumn": 56,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "c631e060f8180a365d49ecc55c140f7c65b6a8228d462dced6acb91174a00856",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/triage.test.ts",
+					"path": [
+						"the LLM fallback",
+						"on a route whose first model refuses",
+						"says in the verdict that triage gave no decision when every model refuses"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3809,
+			"column": 32,
+			"endLine": 3809,
+			"endColumn": 56,
+			"mutatorName": "EqualityOperator",
+			"replacement": "lensResult === undefined",
+			"status": "generated",
+			"id": "af84cb21bcc97b8aeb535e3bf0ccaafaab79c224ea1a8d860d521794e56a768a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/triage.test.ts",
+					"path": [
+						"the LLM fallback",
+						"on a route whose first model refuses",
+						"says in the verdict that triage gave no decision when every model refuses"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3809,
+			"column": 65,
+			"endLine": 3809,
+			"endColumn": 93,
+			"mutatorName": "LogicalOperator",
+			"replacement": "handedBy.get(run.name) && []",
+			"status": "generated",
+			"id": "7ffb775a8dba92940ffeb09e48fa0184aa7375034ab6412cafea2c578b0e5686",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review.test.ts",
+					"path": [
+						"reviewChangeset",
+						"a neighbour that ran out of findings budget",
+						"counts a lens at its budget as run when nothing could have handed it a defect, saying defects may be unreported"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3809,
+			"column": 91,
+			"endLine": 3809,
+			"endColumn": 93,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "58e883356769361655ceed3256f28efb9aadae0b0e259e974a5454380df60306",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review.test.ts",
+					"path": [
+						"reviewChangeset",
+						"a neighbour that ran out of findings budget",
+						"counts a lens at its budget as run when nothing could have handed it a defect, saying defects may be unreported"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3821,
+			"column": 7,
+			"endLine": 3821,
+			"endColumn": 89,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "0c2edc99d909d357a1b12bdbc8fb67529b660c795fa23ccbc56b9261d4b40df4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/triage.test.ts",
+					"path": [
+						"triage under a review plan",
+						"says in the verdict that triage gave no decision when the plan refuses every lens"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3821,
+			"column": 20,
+			"endLine": 3821,
+			"endColumn": 40,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "39ea8c4ba08b33a53327205056606cd228a443333e1f529d10f5b43348153c07",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/triage.test.ts",
+					"path": [
+						"triage under a review plan",
+						"says in the verdict that triage gave no decision when the plan refuses every lens"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3821,
+			"column": 20,
+			"endLine": 3821,
+			"endColumn": 40,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "67ee6f1319f7198bc137d079e8cdfaf3769a66d903bef733cbe1d7582ed1e66e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/triage.test.ts",
+					"path": [
+						"triage",
+						"omits the whole-review quick caveat when another selected lens is skipped"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3821,
+			"column": 20,
+			"endLine": 3821,
+			"endColumn": 40,
+			"mutatorName": "EqualityOperator",
+			"replacement": "caveats.length !== 0",
+			"status": "generated",
+			"id": "b4d3ff8dc89f3c2f4f9d423f5a25e1664c90d013b497fd5a3bcfbf23ac8e4127",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/triage.test.ts",
+					"path": [
+						"triage under a review plan",
+						"says in the verdict that triage gave no decision when the plan refuses every lens"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3821,
+			"column": 52,
+			"endLine": 3821,
+			"endColumn": 88,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "50ab459555c63a0feefe0e10dbc5a7f51ce0fe0830460170a3779a442fc6479b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/triage.test.ts",
+					"path": [
+						"triage under a review plan",
+						"says in the verdict that triage gave no decision when the plan refuses every lens"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3821,
+			"column": 74,
+			"endLine": 3821,
+			"endColumn": 86,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "0f0a767a2f5b5cbbcc390b92975b3da8086381e3dd62198b328b6bfe50a5036e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/triage.test.ts",
+					"path": [
+						"triage under a review plan",
+						"says in the verdict that triage gave no decision when the plan refuses every lens"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 471,
+			"column": 41,
+			"endLine": 473,
+			"endColumn": 3,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "7a487928449cb309eafe598a9c2bf89991c5963047affdfe1b314f7aa3517f48",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/summarize.test.ts",
+					"path": [
+						"walkthrough summaries",
+						"with a walkthrough stored under the key the revision's verdict names",
+						"reports that key when no light model has credentials"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 475,
+			"column": 2,
+			"endLine": 475,
+			"endColumn": 12,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "6ab49700d0d160b03854580d4743587e263f8dc6000748cdf519c0bda4c8a846",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/summarize.test.ts",
+					"path": [
+						"walkthrough summaries",
+						"with a walkthrough stored under the key the revision's verdict names",
+						"reports that key when no light model has credentials"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 496,
+			"column": 16,
+			"endLine": 496,
+			"endColumn": 39,
+			"mutatorName": "OptionalChaining",
+			"replacement": "provenance.walkthrough",
+			"status": "generated",
+			"id": "30f0ab0418bc32381c8ee662e2863eccb5f0744c3f44d42e3c726deaad495468",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/summarize.test.ts",
+					"path": [
+						"walkthrough summaries",
+						"notes no light model for a pull request whose verdict document does not exist yet"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 498,
+			"column": 3,
+			"endLine": 500,
+			"endColumn": 64,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "3f3904430e438d6952b5ef25b3c7ec0b0522069f795a443266d9e88e487b6939",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/summarize.test.ts",
+					"path": [
+						"walkthrough summaries",
+						"with a walkthrough stored under the key the revision's verdict names",
+						"reports no key on a rerun with no credentialed light model, which keeps no walkthrough"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 498,
+			"column": 3,
+			"endLine": 500,
+			"endColumn": 64,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "88374cabf534731d3fbfcfc2bb21d9832e1b01287f3e4df1c6a22c6e9a1b612c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/summarize.test.ts",
+					"path": [
+						"walkthrough summaries",
+						"with a walkthrough stored under the key the revision's verdict names",
+						"reports that key when no light model has credentials"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 498,
+			"column": 3,
+			"endLine": 500,
+			"endColumn": 64,
+			"mutatorName": "LogicalOperator",
+			"replacement": "options.rerun !== true && named !== undefined || stored?.routedWalkthroughs?.[revision]?.[named] !== undefined",
+			"status": "generated",
+			"id": "e50a117f005dfc032acae74d1c8ae7ee976a7ca55ff7f2342982c8fe22ad01e4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/summarize.test.ts",
+					"path": [
+						"walkthrough summaries",
+						"with a walkthrough stored under the key the revision's verdict names",
+						"reports no key on a rerun with no credentialed light model, which keeps no walkthrough"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 498,
+			"column": 3,
+			"endLine": 499,
+			"endColumn": 22,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "8f9075504c666c4cafa8ddf8c2437d856ddb56db7f42d5fa1a3ca8e9e478dfe1",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/summarize.test.ts",
+					"path": [
+						"walkthrough summaries",
+						"with a walkthrough stored under the key the revision's verdict names",
+						"reports no key on a rerun with no credentialed light model, which keeps no walkthrough"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 498,
+			"column": 3,
+			"endLine": 499,
+			"endColumn": 22,
+			"mutatorName": "LogicalOperator",
+			"replacement": "options.rerun !== true || named !== undefined",
+			"status": "generated",
+			"id": "8708dc1e3bcba50fe05a19472a430f74530bdeef2265f0a967404efcba3e7a20",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/summarize.test.ts",
+					"path": [
+						"walkthrough summaries",
+						"with a walkthrough stored under the key the revision's verdict names",
+						"reports no key on a rerun with no credentialed light model, which keeps no walkthrough"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 498,
+			"column": 3,
+			"endLine": 498,
+			"endColumn": 25,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "a5761fa7992ea579638953db8221ea3c3fa7f853f3f68c691bbd20ab78d41021",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/summarize.test.ts",
+					"path": [
+						"walkthrough summaries",
+						"with a walkthrough stored under the key the revision's verdict names",
+						"reports no key on a rerun with no credentialed light model, which keeps no walkthrough"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 498,
+			"column": 3,
+			"endLine": 498,
+			"endColumn": 25,
+			"mutatorName": "EqualityOperator",
+			"replacement": "options.rerun === true",
+			"status": "generated",
+			"id": "f7722898f347e46c7850972d52fea86387e689c1951990c7179dc6e57a25b3d0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/summarize.test.ts",
+					"path": [
+						"walkthrough summaries",
+						"with a walkthrough stored under the key the revision's verdict names",
+						"reports no key on a rerun with no credentialed light model, which keeps no walkthrough"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 498,
+			"column": 21,
+			"endLine": 498,
+			"endColumn": 25,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "false",
+			"status": "generated",
+			"id": "cfe27b44c05b4e3a3a6511f6798f67e8470023cfd7d7413454bb9ff1fb643527",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/summarize.test.ts",
+					"path": [
+						"walkthrough summaries",
+						"with a walkthrough stored under the key the revision's verdict names",
+						"reports no key on a rerun with no credentialed light model, which keeps no walkthrough"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 499,
+			"column": 3,
+			"endLine": 499,
+			"endColumn": 22,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "e22a2c864ba8e0f1882e4c0411e6cf5a1f8cf53f77982f6331dd07a61030db20",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "`named` undefined reaches `routedWalkthroughs[revision][undefined]`, and no walkthrough is stored under the key \"undefined\": request keys are hashes, so nothing is kept either way"
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 499,
+			"column": 3,
+			"endLine": 499,
+			"endColumn": 22,
+			"mutatorName": "EqualityOperator",
+			"replacement": "named === undefined",
+			"status": "generated",
+			"id": "3752e8dea0b4ca3ad0e84377efa2841c81a4885f50d465ae5493e36f425a8723",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/summarize.test.ts",
+					"path": [
+						"walkthrough summaries",
+						"with a walkthrough stored under the key the revision's verdict names",
+						"reports that key when no light model has credentials"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 500,
+			"column": 3,
+			"endLine": 500,
+			"endColumn": 64,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "6ab4fac075429740d648565d85f7071e8f512d753e7a5c0c1341a60d43317e16",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/summarize.test.ts",
+					"path": [
+						"walkthrough summaries",
+						"with a walkthrough stored under the key the revision's verdict names",
+						"reports no key the verdict names when no walkthrough is stored under it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 500,
+			"column": 3,
+			"endLine": 500,
+			"endColumn": 64,
+			"mutatorName": "EqualityOperator",
+			"replacement": "stored?.routedWalkthroughs?.[revision]?.[named] === undefined",
+			"status": "generated",
+			"id": "c8995f0cf73dbf3066277503eccbebf7d906e7405547845db7187617f7fdedcf",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/summarize.test.ts",
+					"path": [
+						"walkthrough summaries",
+						"with a walkthrough stored under the key the revision's verdict names",
+						"reports that key when no light model has credentials"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 500,
+			"column": 3,
+			"endLine": 500,
+			"endColumn": 50,
+			"mutatorName": "OptionalChaining",
+			"replacement": "stored?.routedWalkthroughs?.[revision][named]",
+			"status": "generated",
+			"id": "d63f66845daffcfe927fb481f6ee06549b8b0001610881fcb46d7caf2f889007",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/summarize.test.ts",
+					"path": [
+						"walkthrough summaries",
+						"asks for a walkthrough when the verdict names a key and only another revision's is stored"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 500,
+			"column": 3,
+			"endLine": 500,
+			"endColumn": 41,
+			"mutatorName": "OptionalChaining",
+			"replacement": "stored?.routedWalkthroughs[revision]",
+			"status": "generated",
+			"id": "610af87cf7d8f12810bff09f6a65a4b55e362abd362b0c54ed6dfdc04f6e5cab",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/summarize.test.ts",
+					"path": [
+						"walkthrough summaries",
+						"asks for a walkthrough when the verdict names a key and no walkthrough is stored"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 500,
+			"column": 3,
+			"endLine": 500,
+			"endColumn": 29,
+			"mutatorName": "OptionalChaining",
+			"replacement": "stored.routedWalkthroughs",
+			"status": "generated",
+			"id": "aa87bda5c6fa9bad9e1902d0a301782c82a0c265bb7cc5e25440c5366dd6729c",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "`stored` is defined whenever `named` is, since `named` is read from `stored`'s provenance; the `&&` before it never reaches this operand otherwise"
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 502,
+			"column": 3,
+			"endLine": 502,
+			"endColumn": 15,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "e152c31730ccbad37713c2124c85698cb27ed828e701528ab57e97f60f933528",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/summarize.test.ts",
+					"path": [
+						"walkthrough summaries",
+						"with a walkthrough stored under the key the revision's verdict names",
+						"reports that key when no light model has credentials"
+					]
+				}
+			},
+			"survivorClasses": []
+		}
+	],
+	"total": 36,
+	"omitted": 0,
+	"unmutated": []
+}

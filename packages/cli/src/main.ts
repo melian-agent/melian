@@ -2,7 +2,11 @@ import { parseArgs } from "node:util";
 import {
 	ComparisonAdjudication,
 	ComparisonError,
+	type DismissalKind,
+	dismissalKinds,
 	dismissalReason,
+	type ExportedMissReason,
+	exportedMissReasons,
 	FindingError,
 	type StoredComparisonAdjudication,
 	visibleText,
@@ -13,16 +17,20 @@ import {
 	adjudicateComparison,
 	compare,
 	comparisonBacklog,
+	comparisonEvidence,
 	comparisonStats,
 	exportComparison,
+	exportMisses,
 	matchByHand,
 	parseImportSource,
 } from "./compare.ts";
+import { coverage } from "./coverage.ts";
 import { doctor } from "./doctor.ts";
 import { MergeGroupStatus } from "./merge-group.ts";
 import { listMutants, sampleMutants } from "./mutants.ts";
 import { probe } from "./probe.ts";
 import { PullRequestComparison } from "./pull-request-comparison.ts";
+import { relayRecords } from "./relay.ts";
 import { storePrune } from "./store.ts";
 import { parseTarget } from "./target.ts";
 import { tools } from "./tools.ts";
@@ -44,12 +52,33 @@ Commands:
   findings <range|#pr> --records dir:<path>
                          Decide each round a record store holds at the target's revision from its records alone,
                          under the base's policy, when that policy sets trust.writers: true.
+  records relay <#pr> --from dir:<path> --expect-base <sha> --expect-head <sha> [--check]
+                         Add the records a round of the pull request left in a directory store to melian/state,
+                         refusing the whole batch unless the head's job may hand over every record in it. --check
+                         checks the batch the same way and writes nothing.
   telemetry <range|#pr>  Read durable stage timings without running tasks. --json prints JSON.
-  dismiss <range|#pr> <id> --reason <text> [--only]
-                         Dismiss a finding of the stored review, with a reason, and decide its verdict again. It
+  coverage <range|#pr> [--records dir:<path>|git:<remote>] [--plan <file>]
+                         List each changed file and each lens of the review, as covered by the store's records or owed
+                         a read, with why, then each finding and what judges it. Without --records every file is owed.
+                         git:<remote> reads melian/state from that remote of the clone, and never pushes.
+                         --plan <file> also writes the answer as a plan for a round, naming what it was computed
+                         from. It takes a three-dot range or a pull request, and a path outside any checkout,
+                         reached through no link a checkout holds. It refuses the plain cases of a path inside the
+                         checkout, and promises nothing more. It refuses a file that exists, and writes none when
+                         the head shares no history.
+                         It runs nothing. --json prints JSON. Exits 0, or 2 when the head shares no history with
+                         its base.
+  dismiss <range|#pr> <id> --kind <kind> --reason <text> [--mitigated-by <path>]... [--only]
+          [--records dir:<path>]
+                         Dismiss a finding of the stored review, with a reason, and decide its verdict again. The
+                         kind says why: false-positive, wont-fix, or mitigated-elsewhere, which names each file
+                         that handles it with --mitigated-by. The dismissal keeps the tree entries of the files
+                         the finding cites and of those, at the review's base and head. It
                          dismisses the reports merged into the finding by snippet unless --only names one report
                          alone; a report merged only through a hunk stays live, and the ID of a merged report
-                         dismisses that report alone.
+                         dismisses that report alone. --records writes the dismissal's record to the store now,
+                         superseding the dismissals of the finding that stand there, when the base's policy sets
+                         trust.writers: true; without it, the dismissal is never shared.
                          Exits 0 when recorded, 1 when the review or the finding is not found, or when the
                          dismissal was recorded but the verdict could not be decided again.
   compare <range|#pr> [--from <source>]... [--round <id|unattributed>]
@@ -63,12 +92,22 @@ Commands:
                          Match an external finding with a Melian finding by hand, or keep them apart.
   compare adjudicate <range|#pr> <finding-id> --verdict valid|noise|duplicate [--round <id|unattributed>]
                          Record a local judgement, with --severity, --reason, --golden, --rule, --note, and --of.
+  compare evidence <range|#pr> <external-id> [--round <id>] [--json]
+                         Print the conversations kept when compare adjudicate judged a miss valid: each lens run whose
+                         coverage held its file, and each verifier that judged a lens sighting on its lines. Kept in
+                         the clone alone, never published or exported. When keeping it would pass evidence.budget,
+                         adjudicate writes no evidence file and loses none already kept; melian store prune keeps
+                         <state>/evidence/<changeset>/, so raise evidence.budget until issue #633 lets it remove any.
   compare stats [--since <date>|--last <n>]
                          Show recall, precision, pending findings, miss reasons, candidate checks, and drain due.
   compare backlog [--markdown]
                          List owed goldens by lens; --markdown prints BACKLOG.md's generated section.
   compare export <range|#pr> [--out <path>] [--json]
                          Write the local comparison record as markdown, or its whole document as JSON.
+  compare misses <range|#pr> [--reason <reason>]... [--out <path>]
+                         Write each valid miss with a reason --reason names, needs-execution by default, as a
+                         misses file for MELIAN_EVAL_MISSES: needs-execution for the probing measurement,
+                         owned-missed for lens parity or a lens's goldens, no-owner for a new rule or lens.
   tools [fetch <name>]   List pinned tool readiness, or fetch and verify one tool. Exits 0 success, 1 failure.
   mutants list <range|#pr> [<file>...] [--claims-in <file>]... [--json] [--limit N|--all]
                          Enumerate changed production lines without running tests or head code. --claims-in records a
@@ -83,11 +122,13 @@ Commands:
                          Node and the system alone. Exits 0 when it exits 0, 1 when it fails, times out or floods its output,
                          2 when it cannot run here.
   store prune [--apply]  Print the rebuildable cache Melian's state directory holds past its retention, and the space
-                         removing it frees; --apply removes it. Changeset files are never removed. Exits 0, or 1
+                         removing it frees; --apply removes it. Changeset files are never removed. It lists each
+                         round's evidence nothing wrote for more than 90 days; the maintainer agreed on 2026-11-21
+                         to its removal under --apply, which waits for an exclusion, issue #633. Exits 0, or 1
                          when a static check is running, which stops prune removing anything, or when the state
                          directory is a link, which prune does not follow.
-  doctor                 Check Node, git, credentials, model routes, tool readiness, the probe sandbox, and GitHub
-                         access.
+  doctor                 Check Node, git, credentials, model routes, tool readiness, the probe sandbox, GitHub
+                         access, and the evidence directory's size against evidence.budget.
 
 Options:
   --head, --base <sha>   Confirm the merge_group event SHAs (status merge-group).
@@ -97,7 +138,9 @@ Options:
   --model <provider/id>  Route every tier to this model, over any route melian.yaml sets (review).
   --records dir:<path>   Export the review's records to a directory store as its tasks finish, when the base's
                          melian.yaml sets trust.writers: true; otherwise say so and export nothing (review). Read
-                         the rounds a directory store holds (findings).
+                         the rounds a directory store holds (findings). Read a directory store, or melian/state
+                         from a remote of the clone as git:<remote> (coverage).
+  --plan <file>          Write the answer as a plan for a round to that new file (coverage).
   --rerun                Run again the checks and lenses that failed in the last review of this base and head,
                          and ask triage again if its decision did not complete, rather than print what it
                          stored; a completed triage decision is never asked again (review).
@@ -108,15 +151,23 @@ Options:
   --probe-gaps <file>    Write each level --require-probes failed, by check, level and cause, to <file> as JSON (review).
   --cold                 Run the mutation check without an earlier head's results; only a cold run can pass the
                          review, so run it before the queue (review).
-  --open, --all, --json  For findings; --json also applies to review, telemetry and probe.
+  --open, --all, --json  For findings; --json also applies to review, telemetry, coverage, probe and compare
+                         evidence.
   --notes                Show each distinct lens note once (review, findings).
   --round <id>          Read a stored verdict; select a range comparison by ID or unattributed.
   --accept              Accept rejected members (compare refresh only).
   --apply               Remove what the dry run lists (store prune).
   --rounds              List a target's stored rounds (findings).
   --reason <text>        Dismissal reason, or owned-missed, no-owner, needs-execution, out-of-scope (adjudicate).
+                         compare misses takes it again for each miss reason to write. It keeps each round's
+                         misses from a reviewer's file, so a withdrawn one stays and a repeated one appears once
+                         per round; only a GitHub thread a later round compares replaces its earlier miss. Read
+                         the misses and enter each one's lines by hand before a measurement uses them.
   --only                 Dismiss the report the ID names alone, leaving the reports merged with it live (dismiss).
-  --from <source>        Where to import external findings from; repeat it for several (compare).
+  --kind <kind>          Why a finding does not stand: false-positive, wont-fix, or mitigated-elsewhere (dismiss).
+  --mitigated-by <path>  A file at the head that handles the finding; repeat it for several (dismiss).
+  --from <source>        Where to import external findings from; repeat it for several (compare). records relay
+                         takes one, the directory store its round wrote.
   --verdict <value>     valid, noise, or duplicate (compare adjudicate).
   --severity <value>    P0, P1, P2, P3, or nit (compare adjudicate).
   --of <finding-id>    The finding duplicated (compare adjudicate).
@@ -126,7 +177,7 @@ Options:
   --since <date>        Comparisons recorded since this ISO date (compare stats).
   --last <n>            The last n changesets compared (compare stats).
   --markdown            Print BACKLOG.md's generated section (compare backlog).
-  --out <path>          Write the export to this path (compare export).
+  --out <path>          Write the export to this path (compare export, compare misses).
   --limit <N>           List at most N mutants (default 200); --all lists every mutant (mutants list).
   --timeout <seconds>    End the probe after this many seconds, at most 600 (default 30) (probe).
   --no-walkthrough       Omit the walkthrough (review, publish).
@@ -138,6 +189,16 @@ Quote a pull request number: an unquoted # starts a comment in most shells.
 
 class UsageError extends Error {}
 
+function dismissalKind(kind: string | undefined): DismissalKind {
+	if (kind === undefined)
+		throw new UsageError(
+			`dismiss needs --kind, one of ${dismissalKinds.join(", ")}, to say why the finding does not stand`,
+		);
+	if (!(dismissalKinds as readonly string[]).includes(kind))
+		throw new UsageError(`${kind} is not a kind of dismissal; --kind takes ${dismissalKinds.join(", ")}`);
+	return kind as DismissalKind;
+}
+
 // A reason Melian refuses, blank or too long, is a command line it cannot read.
 function readableReason(reason: string): string {
 	try {
@@ -146,6 +207,24 @@ function readableReason(reason: string): string {
 		if (error instanceof FindingError) throw new UsageError(error.message);
 		throw error;
 	}
+}
+
+function single(values: readonly string[] | undefined, command: string): string | undefined {
+	if (values !== undefined && values.length > 1) throw new UsageError(`${command} takes one --reason`);
+	return values?.[0];
+}
+
+function missesReasons(values: readonly string[] | undefined): ExportedMissReason[] {
+	if (values === undefined) return ["needs-execution"];
+	for (const value of values) {
+		if (value === "out-of-scope")
+			throw new UsageError("compare misses never writes an out-of-scope miss, since no lens owed it");
+		if (!(exportedMissReasons as readonly string[]).includes(value))
+			throw new UsageError(
+				`${value} is not a miss reason; compare misses takes owned-missed, no-owner or needs-execution`,
+			);
+	}
+	return [...new Set(values as ExportedMissReason[])];
 }
 
 function one(positionals: readonly string[], command: string, what: string): string {
@@ -183,12 +262,14 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
 				"require-probes": { type: "boolean", default: false },
 				"probe-gaps": { type: "string" },
 				records: { type: "string" },
+				plan: { type: "string" },
+				check: { type: "boolean", default: false },
 				cold: { type: "boolean", default: false },
 				all: { type: "boolean", default: false },
 				limit: { type: "string" },
 				timeout: { type: "string" },
 				notes: { type: "boolean", default: false },
-				reason: { type: "string" },
+				reason: { type: "string", multiple: true },
 				verdict: { type: "string" },
 				severity: { type: "string" },
 				out: { type: "string" },
@@ -200,6 +281,8 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
 				rule: { type: "string" },
 				note: { type: "string" },
 				only: { type: "boolean", default: false },
+				kind: { type: "string" },
+				"mitigated-by": { type: "string", multiple: true },
 				from: { type: "string", multiple: true, default: [] },
 				"claims-in": { type: "string", multiple: true },
 				color: { type: "boolean", default: true },
@@ -233,16 +316,29 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
 			throw new UsageError("--claims-in is only available for mutants list");
 		if (name !== "probe" && values.timeout !== undefined)
 			throw new UsageError("--timeout is only available for probe");
-		if (name !== "review" && name !== "findings" && values.records !== undefined)
-			throw new UsageError("--records is only available for review and findings");
-		if (values.records !== undefined && !/^dir:./.test(values.records))
-			throw new UsageError('--records takes a store such as "dir:<path>"');
+		if (name !== "dismiss" && (values.kind !== undefined || values["mitigated-by"] !== undefined))
+			throw new UsageError("--kind and --mitigated-by are only available for dismiss");
+		if (name !== "coverage" && values.plan !== undefined)
+			throw new UsageError("--plan is only available for coverage");
+		if (!["review", "findings", "dismiss", "coverage"].includes(name) && values.records !== undefined)
+			throw new UsageError("--records is only available for review, findings, dismiss and coverage");
+		// Git decides which names a remote may have, so only an empty one is refused here.
+		if (values.records !== undefined && name === "coverage" && values.records.startsWith("git:")) {
+			if (values.records === "git:")
+				throw new UsageError('coverage --records git: takes a remote of the clone, such as "git:origin"');
+		} else if (values.records !== undefined && !/^dir:./.test(values.records))
+			throw new UsageError(
+				name === "coverage"
+					? '--records takes a store such as "dir:<path>" or "git:origin"'
+					: '--records takes a store such as "dir:<path>"',
+			);
 		const expectBase = values["expect-base"];
 		const expectHead = values["expect-head"];
-		if (name !== "review" && (expectBase !== undefined || expectHead !== undefined))
-			throw new UsageError("--expect-base and --expect-head are only available for review");
+		if (name !== "records" && values.check) throw new UsageError("--check is only available for records relay");
+		if (name !== "review" && name !== "records" && (expectBase !== undefined || expectHead !== undefined))
+			throw new UsageError("--expect-base and --expect-head are only available for review and records relay");
 		if ((expectBase === undefined) !== (expectHead === undefined))
-			throw new UsageError("review takes --expect-base and --expect-head together");
+			throw new UsageError(`${name} takes --expect-base and --expect-head together`);
 		const expected =
 			expectBase === undefined || expectHead === undefined ? undefined : { base: expectBase, head: expectHead };
 		switch (name) {
@@ -304,6 +400,21 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
 					},
 				);
 			}
+			case "records": {
+				const [subcommand, ...targets] = rest;
+				if (subcommand !== "relay") throw new UsageError("records takes a subcommand: relay");
+				const target = one(targets, "records relay", "pull request");
+				if (parseTarget(target).kind !== "pullRequest")
+					throw new UsageError('records relay takes a pull request such as "#12", not a range');
+				const [from, ...more] = values.from;
+				if (from === undefined || more.length > 0 || !/^dir:./.test(from))
+					throw new UsageError('records relay takes one --from, a store such as "dir:<path>"');
+				if (expected === undefined)
+					throw new UsageError(
+						"records relay takes --expect-base and --expect-head, the base and head its round reviewed",
+					);
+				return await relayRecords(scoped, target, { from, expect: expected, check: values.check });
+			}
 			case "status":
 				if (one(rest, name, "subcommand") !== "merge-group") throw new UsageError("status takes merge-group");
 				return await (
@@ -333,20 +444,39 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
 				});
 			case "telemetry":
 				return await telemetry(scoped, one(rest, name, "range or pull request"), { json: values.json });
+			case "coverage":
+				return await coverage(scoped, one(rest, name, "range or pull request"), {
+					json: values.json,
+					...(values.records === undefined ? {} : { records: values.records }),
+					...(values.plan === undefined ? {} : { plan: values.plan }),
+				});
 			case "dismiss": {
 				if (rest.length !== 2) throw new UsageError("dismiss takes a range or pull request and a finding ID");
 				const [target, id] = rest as [string, string];
 				if (!/^[0-9a-f]{16}$/.test(id)) {
 					throw new UsageError(`${id} is not a finding ID; an ID is 16 hex digits, as melian findings prints it`);
 				}
-				if (values.reason === undefined) throw new UsageError("dismiss needs --reason <text>");
-				return await dismiss(scoped, target, id, readableReason(values.reason), { only: values.only });
+				const reason = single(values.reason, "dismiss");
+				if (reason === undefined) throw new UsageError("dismiss needs --reason <text>");
+				const kind = dismissalKind(values.kind);
+				const mitigatedBy = values["mitigated-by"] ?? [];
+				if ((kind === "mitigated-elsewhere") !== mitigatedBy.length > 0)
+					throw new UsageError(
+						"dismiss takes --mitigated-by <path> with --kind mitigated-elsewhere, and only then",
+					);
+				return await dismiss(scoped, target, id, readableReason(reason), {
+					kind,
+					...(mitigatedBy.length === 0 ? {} : { mitigatedBy }),
+					only: values.only,
+					...(values.records === undefined ? {} : { records: values.records }),
+				});
 			}
 			case "compare": {
 				const [first, ...others] = rest;
 				if (
 					values.round !== undefined &&
-					(["export", "stats", "backlog"].includes(first ?? "") || rest.some((target) => /^#\d+$/.test(target)))
+					(["export", "misses", "stats", "backlog"].includes(first ?? "") ||
+						rest.some((target) => /^#\d+$/.test(target)))
 				)
 					throw new UsageError("--round is available for range comparison writes only");
 				if (first === "refresh") {
@@ -360,6 +490,13 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
 				if (first === "export") {
 					return await exportComparison(scoped, one(others, "compare export", "range or pull request"), {
 						json: values.json,
+						...(values.out === undefined ? {} : { out: values.out }),
+					});
+				}
+				if (first === "misses") {
+					if (values.json) throw new UsageError("compare misses always writes JSON; it takes no --json");
+					return await exportMisses(scoped, one(others, "compare misses", "range or pull request"), {
+						reasons: missesReasons(values.reason),
 						...(values.out === undefined ? {} : { out: values.out }),
 					});
 				}
@@ -399,7 +536,7 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
 						fields = ComparisonAdjudication.create({
 							verdict: values.verdict,
 							severity: values.severity,
-							reason: values.reason,
+							reason: single(values.reason, "compare adjudicate"),
 							golden: values.golden,
 							of: values.of,
 							rule: values.rule,
@@ -412,6 +549,16 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
 						throw error;
 					}
 					return await adjudicateComparison(scoped, target, id, fields, values.round);
+				}
+				if (first === "evidence") {
+					if (others.length !== 2)
+						throw new UsageError("compare evidence takes a range or pull request and an external finding ID");
+					const [target, id] = others as [string, string];
+					if (!/^[0-9a-f]{16}$/.test(id)) throw new UsageError("a finding ID is 16 hex digits");
+					return await comparisonEvidence(scoped, target, id, {
+						json: values.json,
+						...(values.round === undefined ? {} : { round: values.round }),
+					});
 				}
 				if (first === "match" || first === "unmatch") {
 					if (others.length !== 3) {

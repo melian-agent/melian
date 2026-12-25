@@ -1,0 +1,88 @@
+{
+	"changeset": "range-8fb67dfe2bac6ead",
+	"sequence": 1,
+	"pending": {},
+	"epochs": {
+		"a.ts": {
+			"pair": {
+				"base": {
+					"path": "a.ts",
+					"mode": "100644",
+					"oid": "ee6df6514c641ba2a940b00952da6e4c7c2253fb"
+				},
+				"head": {
+					"path": "a.ts",
+					"mode": "100644",
+					"oid": "296d65103e2f8ca435104d30f232a01804085fa8"
+				}
+			},
+			"since": 1,
+			"round": "r1"
+		}
+	},
+	"records": {
+		"conventions": {
+			"a.ts": {
+				"level": "quick",
+				"digest": "ca7f3f29d4c8b59bf40ed963c9c4847cb96af9a6f0909c967fba0bf94a7187ff",
+				"model": "fake/medium",
+				"pair": {
+					"base": {
+						"path": "a.ts",
+						"mode": "100644",
+						"oid": "ee6df6514c641ba2a940b00952da6e4c7c2253fb"
+					},
+					"head": {
+						"path": "a.ts",
+						"mode": "100644",
+						"oid": "296d65103e2f8ca435104d30f232a01804085fa8"
+					}
+				},
+				"coverageVersion": 1,
+				"round": "r1",
+				"seq": 1
+			}
+		},
+		"correctness": {
+			"a.ts": {
+				"level": "quick",
+				"digest": "478b94e9081b98b0f41d3c6a074391e783dcee64d89b452e4d29d1a37a2502d8",
+				"model": "fake/medium",
+				"pair": {
+					"base": {
+						"path": "a.ts",
+						"mode": "100644",
+						"oid": "ee6df6514c641ba2a940b00952da6e4c7c2253fb"
+					},
+					"head": {
+						"path": "a.ts",
+						"mode": "100644",
+						"oid": "296d65103e2f8ca435104d30f232a01804085fa8"
+					}
+				},
+				"coverageVersion": 1,
+				"round": "r1",
+				"seq": 1
+			}
+		}
+	},
+	"findings": {
+		"e5e5c38024b43ede": {
+			"round": "r1",
+			"cites": {
+				"a.ts": {
+					"base": {
+						"path": "a.ts",
+						"mode": "100644",
+						"oid": "ee6df6514c641ba2a940b00952da6e4c7c2253fb"
+					},
+					"head": {
+						"path": "a.ts",
+						"mode": "100644",
+						"oid": "296d65103e2f8ca435104d30f232a01804085fa8"
+					}
+				}
+			}
+		}
+	}
+}

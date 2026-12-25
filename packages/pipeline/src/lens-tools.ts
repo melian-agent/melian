@@ -1,6 +1,9 @@
+import { createHash } from "node:crypto";
 import {
 	type ChangedFile,
+	canonicalJson,
 	capSnippet,
+	dependencyReasons,
 	type EnolaFact,
 	EnolaFacts,
 	type EvidenceLocation,
@@ -17,6 +20,8 @@ import {
 	maxEvidenceLines,
 	maxEvidenceLocations,
 	maxFailureScenarioLength,
+	otherDefectRuleId,
+	otherDefectRuleOf,
 	type ProvingHunk,
 	type ReportFindingInput,
 	Revision,
@@ -34,10 +39,21 @@ import {
 	searchRevisionFiles,
 	snippetHash,
 	snippetOccurrence,
+	type TreeConfiguration,
 	visibleText,
 } from "@melian-agent/core";
 import type { TSchema } from "typebox";
 import Value from "typebox/value";
+import {
+	DependencyReads,
+	DependencyRefusal,
+	defaultDependencySources,
+	dependencyHeading,
+	dependencyKey,
+	maxDependenciesPerLens,
+	type ReadableDependency,
+} from "./dependency-reads.ts";
+import { DiffReads, type StoredDiffRead } from "./diff-reads.ts";
 import {
 	FindingsDocument,
 	hasSighting,
@@ -73,7 +89,8 @@ import {
 } from "./harness.ts";
 import { describeMutant, MutantListing, maxListedMutants, maxReplacementChars } from "./mutant-listing.ts";
 import { enumerable, MutationEnumeration } from "./mutation-enumeration.ts";
-import { type ProbeSandbox, probeLimits } from "./probe.ts";
+import { type ProbeSandbox, probeLimits, validFiles } from "./probe.ts";
+import type { ProbeToolSource } from "./probe-tools.ts";
 import {
 	type ProbeRecord,
 	ProbingDocument,
@@ -84,13 +101,20 @@ import {
 	runHeadProbe,
 } from "./probing.ts";
 import { ReviewIndex } from "./review-index.ts";
-import { injectionAttemptRule, injectionPolicy, injectionSeverity, quoteUntrusted } from "./untrusted.ts";
+import {
+	injectionAttemptRule,
+	injectionPolicy,
+	injectionSeverity,
+	quoteUntrusted,
+	type UntrustedLabel,
+} from "./untrusted.ts";
 import { type ReportVerdictInput, reportVerdictSchema } from "./verification-instructions.ts";
 import { VerificationWaves, VerificationWavesDocument } from "./verification-waves.ts";
 
 // `added` is the hunk's new lines, the code a dismissal of an introduced finding is tied to. `changes` is its added and
 // removed lines in diff order, each keeping its `+` or `-`, the code a dismissal of an affected finding is tied to;
-// absent from a lens an older Melian created.
+// absent from a lens an older Melian created. `rows` is `changes` with git's `\ No newline at end of file` notes, which
+// `read_diff` shows, present only when the hunk has one, since `changes` is part of a dismissal's key.
 type ReviewHunk = {
 	file: string;
 	index: number;
@@ -100,6 +124,7 @@ type ReviewHunk = {
 	newLines: number;
 	added: string;
 	changes?: string;
+	rows?: string;
 };
 
 // A changed file as the review document keeps it: enough to classify cause, without the hunks' text. `oldPath` names a
@@ -120,11 +145,21 @@ export type ReviewState = {
 	base: string;
 	head: string;
 	files: ReviewFile[];
+	/** How the head's package configuration applies to a dependency read, fixed when the task was made; absent reads as sanitised. */
+	tree?: TreeConfiguration;
 };
 
 // A lens's findings name its version with the level it ran at, so one lens at two levels of a revision is two producers.
-export function lensSource(name: string, version: string, level: ScrutinyLevel | undefined): FindingSource {
+// Private, so a reader lists a run's sources through `lensSources` and never names one of them alone.
+function lensSource(name: string, version: string, level: ScrutinyLevel | undefined): FindingSource {
 	return { check: `lens.${name}`, version: level === undefined ? version : `${version}@${level}` };
+}
+
+// Every source a run at `level` reports under: its own and, at a level, its probing planner's, which core's record
+// checks accept as `<version>@<level>@planner`.
+export function lensSources(name: string, version: string, level: ScrutinyLevel | undefined): FindingSource[] {
+	const run = lensSource(name, version, level);
+	return level === undefined ? [run] : [run, { ...run, version: `${run.version}@planner` }];
 }
 
 // The fields of `files` that the review document keeps.
@@ -135,7 +170,8 @@ export function reviewFiles(files: readonly ChangedFile[]): ReviewFile[] {
 		status,
 		binary,
 		hunks: hunks.map(({ file, index, oldStart, oldLines, newStart, newLines, text }) => {
-			const changes = text.split("\n").filter((line) => line.startsWith("+") || line.startsWith("-"));
+			const rows = text.split("\n").filter((line) => /^[-+\\]/.test(line));
+			const changes = rows.filter((line) => !line.startsWith("\\"));
 			return {
 				file,
 				index,
@@ -148,6 +184,7 @@ export function reviewFiles(files: readonly ChangedFile[]): ReviewFile[] {
 					.map((line) => line.slice(1))
 					.join("\n"),
 				changes: changes.join("\n"),
+				...(rows.length === changes.length ? {} : { rows: rows.join("\n") }),
 			};
 		}),
 	}));
@@ -218,15 +255,26 @@ type LensSpend = {
 	capped?: number;
 	reports?: Record<string, number[]>;
 	refuted?: string[];
+	// The dependencies the lens has asked to read, by ecosystem, name and version, which the per-lens bound counts.
+	dependencies?: string[];
+	// Those it asked for and could not read for a reason of the host's, such as no network: a later review asks again.
+	unread?: string[];
+	// What an older Melian recorded when a prober's report replaced or kept its planner's. Since issue #713 a planner
+	// reports under a source of its own, so nothing writes or reads it; a stored document may still carry it.
+	found?: Record<string, "kept" | "replaced">;
 };
 
-export const LensDocument = defineDoc<{ lens?: LensPolicy; spend?: LensSpend }>({
+// Version 2 lets a prober's `probing` name the pinned tools its probes run; a version-1 document names none.
+// `diffRead` records what `read_diff` delivered of each file, inside each call's commit, so a replay records it too;
+// absent until the lens reads a diff, and from a lens an older Melian created.
+export const LensDocument = defineDoc<{ lens?: LensPolicy; spend?: LensSpend; diffRead?: StoredDiffRead[] }>({
 	kind: "melian.lens",
-	version: 1,
+	version: 2,
 	scope: "conversation",
 	history: "latest",
 	fork: "current",
 	initial: () => ({}),
+	migrate: (value) => value as { lens?: LensPolicy; spend?: LensSpend; diffRead?: StoredDiffRead[] },
 });
 
 // What one read_file call returns, at most. The file itself is read whole, so any line can be reached by startLine.
@@ -334,7 +382,11 @@ function roundOf(
 	reaches: (slot: Slot) => boolean,
 ) {
 	// A probe reads the head as a read does, so it is refused past the tools budget; the plan and a skip report.
-	const reads: readonly string[] = lens.role === "prober" ? [...lens.tools, "run_probe"] : lens.tools;
+	const reads: readonly string[] = [
+		...lens.tools,
+		...(readsDiff(lens) ? ["read_diff"] : []),
+		...(lens.role === "prober" ? ["run_probe"] : []),
+	];
 	const reports = ["report_finding", "report_verdict", "record_plan", "skip_attack"];
 	const counted = slots.filter((slot) => (reads.includes(slot.name) || reports.includes(slot.name)) && reaches(slot));
 	const round = counted.map((slot) => slot.taskId);
@@ -480,8 +532,17 @@ const roleTools: Readonly<Record<NonNullable<LensPolicy["role"]> | "lens", reado
 	prober: ["run_probe", "skip_attack", "report_finding"],
 };
 
+// A lens or planner that reads the change has `read_diff`, since its prompt lists the files and quotes no diff.
+function readsDiff(lens: LensPolicy): boolean {
+	return lens.tools.length > 0 && (lens.role === undefined || lens.role === "planner");
+}
+
 function refusal(lens: LensPolicy, call: { name: string; arguments: unknown }): string | undefined {
-	const allowed: readonly string[] = [...lens.tools, ...roleTools[lens.role ?? "lens"]];
+	const allowed: readonly string[] = [
+		...lens.tools,
+		...(readsDiff(lens) ? ["read_diff"] : []),
+		...roleTools[lens.role ?? "lens"],
+	];
 	if (!allowed.includes(call.name)) return `lens ${lens.name} may call only ${allowed.join(", ")}`;
 	if (call.name !== "report_finding") return undefined;
 	const { severity, rule, probe, refuted } = (call.arguments ?? {}) as {
@@ -491,8 +552,8 @@ function refusal(lens: LensPolicy, call: { name: string; arguments: unknown }): 
 		refuted?: unknown;
 	};
 	const injection = rule === injectionAttemptRule.id && severity === injectionSeverity;
-	if (lens.role === "planner" && (rule !== injectionAttemptRule.id || refuted !== undefined))
-		return "the planner writes the attack plan and reports no finding but an injection attempt, and refutes none; record the plan with record_plan";
+	if (lens.role === "planner" && refuted !== undefined)
+		return "the planner refutes no finding: only the prober's probe that passed can refute one. Report what you find by reading, and record the plan with record_plan";
 	// Only a new injection attempt stands without a probe; a refutation, or a lower one, would drop a carried finding.
 	if (lens.role === "prober" && probe === undefined && (!injection || refuted !== undefined))
 		return "a finding of a probing level needs the probe that shows it: pass probe, the ID run_probe returned for a probe that failed, or for a refutation one that passed";
@@ -512,7 +573,7 @@ function refusal(lens: LensPolicy, call: { name: string; arguments: unknown }): 
 async function budgeted(
 	api: ToolExecutionApi,
 	context: Context,
-	name: LensToolName | "run_probe",
+	name: LensToolName | "run_probe" | "read_diff",
 	read: (review: ReviewState, lens: LensPolicy) => Promise<ToolResult>,
 ) {
 	const lens = await lensOf(api, api.conversationId, context);
@@ -563,100 +624,269 @@ export async function findingsCapped(
 // Core's BudgetEnd as a JSON type, for task results and stored check records.
 export type StoredBudgetEnd = { budget: "tokens" | "tools"; limit: number; tokens: number; tools: number };
 
-const readFile = defineLensTool({
-	name: "read_file",
-	description:
-		'Read a file as it is at the head revision under review, or at the base with revision "base", with line numbers: up to maxLines lines, at most 2000, from startLine. Any line of the file can be reached by startLine.',
-	parameters: Type.Object({
-		path: Type.String({ minLength: 1, description: "Repository-relative path at the named revision" }),
-		startLine: Type.Optional(Type.Integer({ minimum: 1, description: "First line to read; 1 when absent" })),
-		maxLines: Type.Optional(Type.Integer({ minimum: 1, maximum: maxReadLines, description: "At most 2000" })),
-		revision: Type.Optional(
-			Type.Union([Type.Literal("head"), Type.Literal("base")], {
-				description:
-					"head by default; base to read code this change deleted, numbered as evidence with revision base is, naming a renamed file by its old path",
-			}),
-		),
-	}),
-	replay: "safe",
-	outputLimits,
-	execute: (args, api, context) =>
-		budgeted(api, context, "read_file", async (review) => {
-			const commit = args.revision === "base" ? review.base : review.head;
-			const file = await readRevisionFile(review.repoRoot, commit, args.path);
-			const lines = file.content.split("\n");
-			if (lines.at(-1) === "" && !file.truncated) lines.pop();
-			const start = args.startLine ?? 1;
-			const last = Math.min(start + (args.maxLines ?? maxReadLines) - 1, lines.length);
-			const width = String(last).length;
-			const window = lines
-				.slice(start - 1, last)
-				.map((line, index) => `${String(start + index).padStart(width)}\t${line}`);
-			return text(window, (body, count) => {
-				const end = start - 1 + count;
-				const notes = [
-					end < lines.length
-						? `[lines ${end + 1} onward not shown; read again with startLine ${end + 1}]`
-						: undefined,
-					file.truncated ? `[the file is ${file.size} bytes; only the first part was read]` : undefined,
-					start > lines.length ? `[the file has ${lines.length} lines]` : undefined,
-				].filter((note) => note !== undefined);
-				return [quoteUntrusted("file", body, review.nonce), ...notes].join("\n");
-			});
-		}),
-});
+// The empty tree: a dependency's own attributes never decide what search skips as binary.
+const emptyTree = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
 
-const search = defineLensTool({
-	name: "search",
-	description:
-		"Search files at head by default, or at base with revision base, like git grep. Returns path:line: text for each matching line. To search a set of files in one call, such as every design file, name them in paths: each file gets an equal share of the 200 matches, so a term common in one cannot hide the others.",
-	parameters: Type.Object({
-		pattern: Type.String({ minLength: 1 }),
-		revision: Type.Optional(
-			Type.Union([Type.Literal("head"), Type.Literal("base")], {
-				description: "head by default; base to discover candidates independently of head terminology",
+const dependencyArgument = Type.Optional(
+	Type.Object(
+		{
+			name: Type.String({ minLength: 1, description: "The name the head's lockfile gives the package" }),
+			ecosystem: Type.Optional(
+				Type.String({ minLength: 1, description: "The ecosystem, when two of the head's lockfiles pin the name" }),
+			),
+			version: Type.Optional(
+				Type.String({ minLength: 1, description: "The exact version, when the head's lockfile pins two" }),
+			),
+		},
+		{
+			description:
+				"Read inside this dependency, at the version the head's lockfile pins, in place of the repository; paths are then inside the package. list_files with dependencies lists what the head pins.",
+		},
+	),
+);
+
+type DependencyArgs = { dependency?: { name: string; ecosystem?: string; version?: string }; revision?: string };
+
+// Counts the dependency against the lens's bound before fetching it, so a refused fetch counts too, and records a read
+// that failed for a reason of the host's, so the lens run is not reused as if it had read it.
+async function dependencyAt(
+	reads: DependencyReads,
+	api: ToolExecutionApi,
+	review: ReviewState,
+	args: DependencyArgs,
+	context: Context,
+): Promise<ReadableDependency | undefined> {
+	const query = args.dependency;
+	if (query === undefined) return undefined;
+	if (args.revision === "base")
+		throw new Error("a dependency is read as the head's lockfile pins it; drop revision base");
+	const pin = await reads.pin(review.repoRoot, review.head, query).catch(async (error: unknown) => {
+		if (error instanceof DependencyRefusal && error.transient) await markUnread(api, context, lockfileKey);
+		throw error;
+	});
+	const key = dependencyKey(pin);
+	const admitted = await api.commit(async (tx) => {
+		const document = await tx.doc(LensDocument, api.conversationId);
+		document.spend ??= { calls: [] };
+		document.spend.dependencies ??= [];
+		const read = document.spend.dependencies;
+		if (read.includes(key)) return true;
+		if (read.length >= maxDependenciesPerLens) return false;
+		read.push(key);
+		return true;
+	}, context);
+	if (!admitted) throw new DependencyRefusal(`${key}: ${dependencyReasons.tooMany}`, "tooMany");
+	return reads.fetch(pin, review.repoRoot, review.head, review.tree ?? "sanitised").catch(async (error: unknown) => {
+		if (error instanceof DependencyRefusal && error.transient) await markUnread(api, context, key);
+		throw error;
+	});
+}
+
+// What a run records as unread when git could not read the head's lockfile, so it names no pin.
+const lockfileKey = "lockfile";
+
+async function markUnread(api: ToolExecutionApi, context: Context, key: string): Promise<void> {
+	await api.commit(async (tx) => {
+		const document = await tx.doc(LensDocument, api.conversationId);
+		document.spend ??= { calls: [] };
+		document.spend.unread ??= [];
+		if (!document.spend.unread.includes(key)) document.spend.unread.push(key);
+	}, context);
+}
+
+// The dependencies a lens asked to read and could not, for a reason a later review may not meet; empty when none.
+export async function dependenciesUnread(
+	reader: DocumentReader,
+	conversationId: ConversationId,
+	context: Context,
+): Promise<string[]> {
+	return (await reader.snapshot(LensDocument, conversationId, context))?.spend?.unread ?? [];
+}
+
+function where(review: ReviewState, dependency: ReadableDependency | undefined, commit: string) {
+	if (dependency === undefined) return { repoRoot: review.repoRoot, commit, label: "file" as const, heading: [] };
+	return {
+		repoRoot: dependency.repoRoot,
+		commit: dependency.commit,
+		label: "dependency" as const,
+		heading: dependencyHeading(dependency, review.nonce),
+	};
+}
+
+/** The read-only tools over the repository, which read a dependency through `reads`. */
+export function lensReadToolsFor(reads: DependencyReads) {
+	const readFile = defineLensTool({
+		name: "read_file",
+		description:
+			'Read a file as it is at the head revision under review, or at the base with revision "base", with line numbers: up to maxLines lines, at most 2000, from startLine. Any line of the file can be reached by startLine. With dependency, read a file of that dependency instead.',
+		parameters: Type.Object({
+			path: Type.String({
+				minLength: 1,
+				description: "Repository-relative path at the named revision, or a path inside the dependency",
 			}),
-		),
-		regex: Type.Optional(Type.Boolean({ description: "Read pattern as an extended regular expression" })),
-		ignoreCase: Type.Optional(Type.Boolean()),
-		path: Type.Optional(Type.String({ description: "Search only this file or directory" })),
-		paths: Type.Optional(
-			Type.Array(Type.String({ minLength: 1 }), {
-				minItems: 1,
-				maxItems: revisionLimits.searchFiles,
-				description: `Search exactly these files, at most ${revisionLimits.searchFiles}, in place of path`,
-			}),
-		),
-	}),
-	replay: "safe",
-	outputLimits,
-	execute: (args, api, context) =>
-		budgeted(api, context, "search", async (review) => {
-			// The base's attributes decide what is binary, as they do for the diff, so a head cannot hide its files.
-			const { revision = "head", paths, ...query } = args;
-			const commit = revision === "base" ? review.base : review.head;
-			const search = { ...query, attributesFrom: review.base };
-			if (paths !== undefined) {
-				if (query.path !== undefined) throw new Error("search takes path or paths, not both");
-				return searchFiles(review, commit, search, paths);
-			}
-			const { matches, truncated } = await searchRevision(review.repoRoot, commit, search);
-			// A single matching line longer than the output bound leaves nothing whole to show; that is not "no matches".
-			if (matches.length === 0 && truncated)
-				return text("[matches found, but their lines are too long to show; narrow the search with path]");
-			if (matches.length === 0) return text("No matches.");
-			const lines = matches.map((match) => `${visibleText(match.path)}:${match.line}: ${match.text}`);
-			return text(lines, (body, count) => {
-				const notes = truncated || count < lines.length ? ["[more matches not shown; narrow the search]"] : [];
-				return [quoteUntrusted("search", body, review.nonce), ...notes].join("\n");
-			});
+			startLine: Type.Optional(Type.Integer({ minimum: 1, description: "First line to read; 1 when absent" })),
+			maxLines: Type.Optional(Type.Integer({ minimum: 1, maximum: maxReadLines, description: "At most 2000" })),
+			revision: Type.Optional(
+				Type.Union([Type.Literal("head"), Type.Literal("base")], {
+					description:
+						"head by default; base to read code this change deleted, numbered as evidence with revision base is, naming a renamed file by its old path",
+				}),
+			),
+			dependency: dependencyArgument,
 		}),
-});
+		replay: "safe",
+		outputLimits,
+		execute: (args, api, context) =>
+			budgeted(api, context, "read_file", async (review) => {
+				const dependency = await dependencyAt(reads, api, review, args, context);
+				const at = where(review, dependency, args.revision === "base" ? review.base : review.head);
+				const file = await readRevisionFile(at.repoRoot, at.commit, args.path);
+				const lines = file.content.split("\n");
+				if (lines.at(-1) === "" && !file.truncated) lines.pop();
+				const start = args.startLine ?? 1;
+				const last = Math.min(start + (args.maxLines ?? maxReadLines) - 1, lines.length);
+				const width = String(last).length;
+				const window = lines
+					.slice(start - 1, last)
+					.map((line, index) => `${String(start + index).padStart(width)}\t${line}`);
+				return text(window, (body, count) => {
+					const end = start - 1 + count;
+					const notes = [
+						end < lines.length
+							? `[lines ${end + 1} onward not shown; read again with startLine ${end + 1}]`
+							: undefined,
+						file.truncated ? `[the file is ${file.size} bytes; only the first part was read]` : undefined,
+						start > lines.length ? `[the file has ${lines.length} lines]` : undefined,
+					].filter((note) => note !== undefined);
+					return [...at.heading, quoteUntrusted(at.label, body, review.nonce), ...notes].join("\n");
+				});
+			}),
+	});
+
+	const search = defineLensTool({
+		name: "search",
+		description:
+			"Search files at head by default, or at base with revision base, like git grep. Returns path:line: text for each matching line. To search a set of files in one call, such as every design file, name them in paths: each file gets an equal share of the 200 matches, so a term common in one cannot hide the others. With dependency, search that dependency instead.",
+		parameters: Type.Object({
+			pattern: Type.String({ minLength: 1 }),
+			revision: Type.Optional(
+				Type.Union([Type.Literal("head"), Type.Literal("base")], {
+					description: "head by default; base to discover candidates independently of head terminology",
+				}),
+			),
+			regex: Type.Optional(Type.Boolean({ description: "Read pattern as an extended regular expression" })),
+			ignoreCase: Type.Optional(Type.Boolean()),
+			path: Type.Optional(Type.String({ description: "Search only this file or directory" })),
+			paths: Type.Optional(
+				Type.Array(Type.String({ minLength: 1 }), {
+					minItems: 1,
+					maxItems: revisionLimits.searchFiles,
+					description: `Search exactly these files, at most ${revisionLimits.searchFiles}, in place of path`,
+				}),
+			),
+			dependency: dependencyArgument,
+		}),
+		replay: "safe",
+		outputLimits,
+		execute: (args, api, context) =>
+			budgeted(api, context, "search", async (review) => {
+				const { revision = "head", paths, dependency: _, ...query } = args;
+				if (paths !== undefined && query.path !== undefined)
+					throw new Error("search takes path or paths, not both");
+				const dependency = await dependencyAt(reads, api, review, args, context);
+				const at = where(review, dependency, revision === "base" ? review.base : review.head);
+				const label = dependency === undefined ? ("search" as const) : at.label;
+				// The base's attributes decide what is binary, as they do for the diff, so a head cannot hide its files.
+				const search = { ...query, attributesFrom: dependency === undefined ? review.base : emptyTree };
+				if (paths !== undefined) return searchFiles(at, label, review.nonce, search, paths);
+				const { matches, truncated } = await searchRevision(at.repoRoot, at.commit, search);
+				// A single matching line longer than the output bound leaves nothing whole to show; that is not "no matches".
+				if (matches.length === 0 && truncated)
+					return text([
+						...at.heading,
+						"[matches found, but their lines are too long to show; narrow the search with path]",
+					]);
+				if (matches.length === 0) return text([...at.heading, "No matches."]);
+				const lines = matches.map((match) => `${visibleText(match.path)}:${match.line}: ${match.text}`);
+				return text(lines, (body, count) => {
+					const notes = truncated || count < lines.length ? ["[more matches not shown; narrow the search]"] : [];
+					return [...at.heading, quoteUntrusted(label, body, review.nonce), ...notes].join("\n");
+				});
+			}),
+	});
+
+	const listFiles = defineLensTool({
+		name: "list_files",
+		description:
+			"List a directory at the head revision under review, or every file beneath it with recursive. With dependency, list that dependency's files instead; with dependencies, list every dependency the head's lockfiles pin.",
+		parameters: Type.Object({
+			path: Type.Optional(Type.String({ description: "Repository-relative directory; the root when absent" })),
+			recursive: Type.Optional(Type.Boolean()),
+			dependency: dependencyArgument,
+			dependencies: Type.Optional(
+				Type.Boolean({
+					description: "List the dependencies the head's lockfiles pin, by ecosystem, name and version",
+				}),
+			),
+		}),
+		replay: "safe",
+		outputLimits,
+		execute: (args, api, context) =>
+			budgeted(api, context, "list_files", async (review) => {
+				const { dependency: _, dependencies, ...listing } = args;
+				if (dependencies === true) {
+					if (args.dependency !== undefined)
+						throw new Error("list_files takes dependency or dependencies, not both");
+					return listPins(reads, review, api, context);
+				}
+				const dependency = await dependencyAt(reads, api, review, args, context);
+				const at = where(review, dependency, review.head);
+				const { entries, truncated } = await listRevisionFiles(at.repoRoot, at.commit, listing);
+				if (entries.length === 0) return text([...at.heading, "Empty."]);
+				return text(entries.map(describeEntry), (body, count) =>
+					[
+						...at.heading,
+						quoteUntrusted(dependency === undefined ? "listing" : at.label, body, review.nonce),
+						...(truncated || count < entries.length ? ["[more entries not shown]"] : []),
+					].join("\n"),
+				);
+			}),
+	});
+
+	return { read_file: readFile, search, list_files: listFiles } as const;
+}
+
+async function listPins(reads: DependencyReads, review: ReviewState, api: ToolExecutionApi, context: Context) {
+	const dependencies = await reads.dependencies(review.repoRoot, review.head);
+	const unreadable = dependencies.unreadable();
+	if (unreadable !== undefined) {
+		if (dependencies.transient() !== undefined) await markUnread(api, context, lockfileKey);
+		return text(`[dependencies cannot be read here: ${unreadable}]`);
+	}
+	const rows = dependencies
+		.pins()
+		.map(
+			(pin) =>
+				`${pin.ecosystem} ${visibleText(pin.name)} ${visibleText(pin.version)}${pin.refused === undefined ? "" : ` [not readable: ${dependencyReasons[pin.refused]}]`}`,
+		);
+	return text(rows, (body, count) =>
+		[
+			quoteUntrusted("dependency", body, review.nonce),
+			...(count < rows.length ? [`[${rows.length - count} more dependencies not shown]`] : []),
+		].join("\n"),
+	);
+}
 
 // Each file's status first, then its matches in turn, its first match, then each file's second, so the output bound
 // cuts the deepest matches of every file before it drops any file or any file's status.
-async function searchFiles(review: ReviewState, commit: string, search: RevisionSearch, paths: readonly string[]) {
-	const files = await searchRevisionFiles(review.repoRoot, commit, search, paths);
+async function searchFiles(
+	at: { repoRoot: string; commit: string; heading: string[] },
+	label: UntrustedLabel,
+	nonce: string,
+	search: RevisionSearch,
+	paths: readonly string[],
+) {
+	const files = await searchRevisionFiles(at.repoRoot, at.commit, search, paths);
 	const rows: string[] = [];
 	for (const file of files) {
 		if (file.missing) rows.push(`${visibleText(file.path)}: [no file at this revision]`);
@@ -671,10 +901,10 @@ async function searchFiles(review: ReviewState, commit: string, search: Revision
 			if (match !== undefined) rows.push(`${visibleText(match.path)}:${match.line}: ${match.text}`);
 		}
 	// A missing file has a row of its own, so no rows means every file was searched.
-	if (rows.length === 0) return text(`No matches in ${files.length} files.`);
+	if (rows.length === 0) return text([...at.heading, `No matches in ${files.length} files.`]);
 	return text(rows, (body, count) => {
 		const notes = count < rows.length ? [`[${rows.length - count} more lines not shown; search fewer files]`] : [];
-		return [quoteUntrusted("search", body, review.nonce), ...notes].join("\n");
+		return [...at.heading, quoteUntrusted(label, body, nonce), ...notes].join("\n");
 	});
 }
 
@@ -684,28 +914,6 @@ function describeEntry(entry: RevisionEntry): string {
 	if (entry.kind === "file") return `${path} (${entry.size} bytes)`;
 	return `${path} (${entry.kind})`;
 }
-
-const listFiles = defineLensTool({
-	name: "list_files",
-	description: "List a directory at the head revision under review, or every file beneath it with recursive.",
-	parameters: Type.Object({
-		path: Type.Optional(Type.String({ description: "Repository-relative directory; the root when absent" })),
-		recursive: Type.Optional(Type.Boolean()),
-	}),
-	replay: "safe",
-	outputLimits,
-	execute: (args, api, context) =>
-		budgeted(api, context, "list_files", async (review) => {
-			const { entries, truncated } = await listRevisionFiles(review.repoRoot, review.head, args);
-			if (entries.length === 0) return text("Empty.");
-			return text(entries.map(describeEntry), (body, count) =>
-				[
-					quoteUntrusted("listing", body, review.nonce),
-					...(truncated || count < entries.length ? ["[more entries not shown]"] : []),
-				].join("\n"),
-			);
-		}),
-});
 
 // The facts of the head's Enola snapshot this lens's review recorded, read and verified through the graph cache.
 async function graphOf(lens: LensPolicy): Promise<EnolaFacts> {
@@ -1008,8 +1216,178 @@ const listMutants = defineLensTool({
 		}),
 });
 
+// A changed file's diff as rows: each hunk's header, then its removed and added lines in diff order. The header is built
+// from the hunk's ranges in git's form, without the function name git may append.
+/** The sha256, in hex, of the rows of `file`'s diff as `read_diff` serves them, so a record can state what a lens was shown. */
+export function diffRowsDigest(file: ReviewState["files"][number]): string {
+	return createHash("sha256")
+		.update(canonicalJson(diffRows(file)))
+		.digest("hex");
+}
+
+function diffRows(file: ReviewState["files"][number]): string[] {
+	if (file.binary) return ["(binary)"];
+	const range = (start: number, count: number) => (count === 1 ? `${start}` : `${start},${count}`);
+	const rows = file.hunks.flatMap((hunk) => [
+		`@@ -${range(hunk.oldStart, hunk.oldLines)} +${range(hunk.newStart, hunk.newLines)} @@`,
+		...((hunk.rows ?? hunk.changes)?.split("\n") ?? []),
+	]);
+	return rows.length > 0 ? rows : [noChangedLines[file.status]];
+}
+
+// git writes a hunk for any change of content, so a file without one changed in nothing but what its status says.
+export const noChangedLines = {
+	added: "(no changed lines: the file was added empty)",
+	deleted: "(no changed lines: the file was deleted empty)",
+	renamed: "(no changed lines: the file moved, its content unchanged)",
+	modified: "(no changed lines: only the file's mode or type changed; the file list shows its modes)",
+} as const;
+
+// What one read_diff call may name, and the argument bound that list needs: a hundred paths of up to about 600 bytes.
+export const maxDiffPaths = 100;
+const diffArgumentBytes = 64 * 1024;
+// The quoted listing of paths a call did not read keeps to this, and each path in it to `listedPathBytes`.
+const maxListingBytes = 16 * 1024;
+const listedPathBytes = 1024;
+
+// A path cut to `bytes`, marked when cut.
+function cutPath(path: string, bytes: number): string {
+	return Buffer.byteLength(path) <= bytes
+		? path
+		: `${new TextDecoder().decode(Buffer.from(path).subarray(0, bytes - 16), { stream: true })} [path cut]`;
+}
+
+/**
+ * Returns the diffs of the changed files a call names, in order, each whole, in parts past the bound every lens tool
+ * shares, and records in its own commit the rows it delivered whole of each, which decide whether the lens read it.
+ */
+export const readDiff = defineLensTool(
+	{
+		name: "read_diff",
+		description: `Read the diffs of changed files, naming each by its path in the change's file list, its head path for a renamed file: each hunk's @@ header and its removed and added lines, with no context lines. Name several files a call, up to ${maxDiffPaths}: they return in the order named, each whole, up to ${maxReadLines} rows a call, fewer when they are long. A file that does not fit whole is left for the next call, and the result names it. The first file named may return in part: read the rest of a long diff from startLine, which counts its rows from 1, naming that file alone. A file counts as read only once every row of its diff has been returned whole.`,
+		parameters: Type.Object({
+			paths: Type.Array(
+				Type.String({
+					minLength: 1,
+					description:
+						"A changed file's path as the change's file list names it: its head path, or its base path when deleted",
+				}),
+				{ minItems: 1, maxItems: maxDiffPaths, description: "The files to read, in order" },
+			),
+			startLine: Type.Optional(
+				Type.Integer({
+					minimum: 1,
+					description: "First row of the diff to return, when paths names one file; 1 when absent",
+				}),
+			),
+		}),
+		replay: "safe",
+		// Above the shared limits by what a call of many files adds: a boundary tag pair per file and the listing.
+		outputLimits: {
+			maxBytes: outputLimits.maxBytes + 32 * 1024,
+			maxLines: outputLimits.maxLines + 3 * maxDiffPaths + 10,
+		},
+		execute: (args, api, context) =>
+			budgeted(api, context, "read_diff", async (review) => {
+				if (args.startLine !== undefined && args.paths.length > 1)
+					return text("startLine reads one file in parts: name that file alone, or leave startLine out.");
+				// A file's key is its path: the head path, or the base path of a deletion. The file list prints it as
+				// `visibleText` does, so a lens may name it by that form; a key as stored wins over another's printed form.
+				const named = (path: string, form: (path: string) => string) =>
+					review.files.find((each) => form(each.path) === path);
+				const wanted: ReviewState["files"] = [];
+				const skipped: { path: string; why: string }[] = [];
+				for (const path of args.paths) {
+					const file = named(path, (each) => each) ?? named(path, visibleText);
+					if (file !== undefined) {
+						if (!wanted.includes(file)) wanted.push(file);
+						continue;
+					}
+					const renamed = review.files.find((each) => each.oldPath !== undefined && path === each.oldPath);
+					skipped.push({
+						path,
+						why:
+							renamed === undefined
+								? "not in the change"
+								: `renamed to ${cutPath(visibleText(renamed.path), listedPathBytes)}`,
+					});
+				}
+				const paths = (file: ReviewState["files"][number]) =>
+					`${file.oldPath === undefined ? "" : `${visibleText(file.oldPath)} -> `}${visibleText(file.path)}`;
+				const blocks: string[] = [];
+				const delivered: { path: string; rows: number; first: number; last: number }[] = [];
+				const notes: string[] = [];
+				const [first, ...rest] = wanted;
+				let rows = 0;
+				let bytes = 0;
+				let reached = 0;
+				if (first !== undefined) {
+					const all = diffRows(first);
+					const start = args.startLine ?? 1;
+					if (start > all.length) return text(`[the diff of that file has ${all.length} rows]`);
+					const { body, count, lineCut } = fitting(all.slice(start - 1));
+					const end = start - 1 + count;
+					delivered.push({ path: first.path, rows: all.length, first: start, last: lineCut ? start - 1 : end });
+					// The body fills the shown bound, so the first file's paths keep to 8 KiB of what remains below Pi's output limit.
+					blocks.push(
+						quoteUntrusted("diff", `${cutPath(paths(first), 8192)} (${first.status})\n${body}`, review.nonce),
+					);
+					if (lineCut)
+						notes.push(
+							`[diff row ${start} is too long to show whole and was cut; this file does not count as read]`,
+						);
+					if (end < all.length)
+						notes.push(`[diff rows ${end + 1} onward not shown; call read_diff again with startLine ${end + 1}]`);
+					rows = count;
+					bytes = Buffer.byteLength(body);
+					reached = 1;
+					// Each later file joins only whole, and only while the shared bound holds it with what came before.
+					for (const file of rest) {
+						const all = diffRows(file);
+						const block = `${paths(file)} (${file.status})\n${all.join("\n")}`;
+						const size = Buffer.byteLength(block) + 1;
+						if (rows + 1 + all.length > maxReadLines || bytes + size > maxShownBytes) break;
+						blocks.push(quoteUntrusted("diff", block, review.nonce));
+						delivered.push({ path: file.path, rows: all.length, first: 1, last: all.length });
+						rows += 1 + all.length;
+						bytes += size;
+						reached++;
+					}
+				}
+				if (delivered.length > 0)
+					await api.commit(async (tx) => {
+						const document = await tx.doc(LensDocument, api.conversationId);
+						document.diffRead ??= [];
+						const reads = DiffReads.of(document.diffRead);
+						for (const each of delivered) reads.add(each.path, each.rows, each.first, each.last);
+					}, context);
+				const left = [
+					...wanted
+						.slice(reached)
+						.map((file) => `${cutPath(visibleText(file.path), listedPathBytes)}: not reached`),
+					...skipped.map(({ path, why }) => `${cutPath(visibleText(path), listedPathBytes)}: ${why}`),
+				];
+				if (left.length > 0) {
+					const listed: string[] = [];
+					let size = 0;
+					for (const line of left) {
+						size += Buffer.byteLength(line) + 1;
+						if (size > maxListingBytes) break;
+						listed.push(line);
+					}
+					notes.push(
+						`[these paths you named were not read, as quoted below: name each file not reached again in the next call, a renamed file by its head path${listed.length < left.length ? `; ${left.length - listed.length} more are not listed, so name fewer files a call` : ""}]`,
+						quoteUntrusted("listing", listed.join("\n"), review.nonce),
+					);
+				}
+				return { content: [{ type: "text" as const, text: [...blocks, ...notes].join("\n") }] };
+			}),
+	},
+	diffArgumentBytes,
+);
+
 // The read-only tools a lens may be offered, by the names `LENS.md` lists them under.
-export const lensReadTools = { read_file: readFile, search, list_files: listFiles } as const;
+export const lensReadTools = lensReadToolsFor(new DependencyReads(defaultDependencySources));
 
 export const lensListedTools = {
 	...lensReadTools,
@@ -1190,7 +1568,7 @@ async function findingFromCall(args: ReportFindingInput, lens: LensPolicy, revie
 				};
 	const { severity } = args;
 	return Finding.create({
-		rule: args.rule,
+		rule: args.rule === otherDefectRuleId ? otherDefectRuleOf(lens.name) : args.rule,
 		message: args.explanation.what,
 		file: path,
 		startLine: args.line,
@@ -1207,7 +1585,9 @@ async function findingFromCall(args: ReportFindingInput, lens: LensPolicy, revie
 			whyHere: args.explanation.why,
 			whatToDo: args.explanation.fix,
 		},
-		source: lensSource(lens.name, lens.version, lens.level),
+		// A probing level's planner reports under a source of its own, so the prober's report of the same finding stands
+		// beside it rather than replacing it.
+		source: lensSources(lens.name, lens.version, lens.level)[lens.role === "planner" ? 1 : 0]!,
 	});
 }
 
@@ -1243,14 +1623,14 @@ export const reportVerdict = defineTool({
 	name: "report_verdict",
 	executionMode: "sequential",
 	description:
-		"Judge one labelled claim with code, guard and base answers, a verdict, reason, optional correction, and evidence locations required for a refutation or a lowering. Optionally lower the severity one step.",
+		'Judge one labelled claim with code, guard and base answers, a verdict, reason, optional correction, and evidence locations required for a refutation or a lowering. On a confirmed or plausible verdict, state lower: one step down, or "none" to keep the severity.',
 	parameters: reportVerdictSchema,
 	outputLimits,
 	prepareArguments: (args) => {
 		const error = [...Value.Errors(reportVerdictSchema, args)][0];
 		if (error !== undefined)
 			throw new Error(
-				`report_verdict needs claim c1 (or another supplied label), answers { code, guard, base } each yes, no or unknown, verdict confirmed, plausible or refuted, reason (1–2000 characters), optional correction (1–2000 characters), and evidence locations { file, line, endLine?, role, revision? }, and matches { <dismissed finding ID>: same or different } for each dismissed finding listed. It takes an optional lower { severity, reason }: ${error.instancePath} ${error.message}`,
+				`report_verdict needs claim c1 (or another supplied label), answers { code, guard, base } each yes, no or unknown, verdict confirmed, plausible or refuted, reason (1–2000 characters), optional correction (1–2000 characters), and evidence locations { file, line, endLine?, role, revision? }, and matches { <dismissed finding ID>: same or different } for each dismissed finding listed. It takes an optional lower, { severity, reason } to lower one step or "none" to keep the severity: ${error.instancePath} ${error.message}`,
 			);
 		const prepared = args as ReportVerdictInput;
 		if (prepared.verdict === "refuted" && (prepared.evidence?.length ?? 0) === 0)
@@ -1313,12 +1693,13 @@ export const reportVerdict = defineTool({
 				const sighting = sightingIn(await tx.doc(FindingsDocument, lens.review), at, claim.id, claim.source);
 				if (sighting === undefined) throw new Error("the claim no longer has a sighting");
 				const { severity } = sighting.properties;
+				const lower = args.lower === "none" ? undefined : args.lower;
 				const refusedLowering =
-					args.lower === undefined
+					lower === undefined
 						? undefined
 						: new Lowering({
 								from: severity,
-								to: args.lower.severity,
+								to: lower.severity,
 								verdict: args.verdict,
 								rule: sighting.ruleId,
 								coReported: claim.fence?.coReported ?? false,
@@ -1327,34 +1708,59 @@ export const reportVerdict = defineTool({
 								evidence: evidence.filter((location) => location.revision === "head").length,
 								executor: "llm",
 							}).refusal();
-				const lowers = args.lower !== undefined && refusedLowering === undefined;
-				const kept = await upsertVerification(tx, lens.review, at, claim.id, claim.source, {
+				const choice =
+					args.lower === undefined
+						? undefined
+						: lower === undefined
+							? "none"
+							: refusedLowering === undefined
+								? "lowered"
+								: "refused";
+				const taken = await upsertVerification(tx, lens.review, at, claim.id, claim.source, {
 					verdict: args.verdict,
 					reason: args.reason,
 					...(args.correction === undefined ? {} : { correction: args.correction }),
 					answers: { ...args.answers },
 					...(evidence.length === 0 ? {} : { evidence }),
-					...(lowers ? { lowered: { from: severity, to: args.lower!.severity, reason: args.lower!.reason } } : {}),
+					...(choice === "lowered"
+						? { lowered: { from: severity, to: lower!.severity, reason: lower!.reason } }
+						: {}),
+					...(choice === undefined ? {} : { choice }),
 					...(listed.length === 0 ? {} : { matches: { ...args.matches } }),
 					executor: "llm",
 					model: lens.model!,
 					version: lens.version,
 				});
-				if (args.lower === undefined) return [];
-				// The record decides where the claim stands: a stored report may hold it lowered, or at the lens's severity.
-				const stands = kept.lowered?.to ?? severity;
-				if (refusedLowering !== undefined)
+				if (taken === "answers")
 					return [
-						`lowering refused, and the claim stands at ${stands}: ${refusedLowering}. No further lowering of this claim will be taken at this verdict.`,
+						`recorded verdict for ${args.claim}`,
+						'only its "different" sameness answers were kept: this claim is already judged at an equal or stronger verdict, so the first report stands with its reason',
 					];
-				return [
-					kept.lowered === undefined
-						? `lowering not kept, and the claim stands at ${stands}: the stored report of this claim holds it there`
-						: `lowered ${severity} to ${stands}`,
-				];
+				if (taken === "chosen")
+					return [
+						`the choice of severity for ${args.claim} is already recorded, so the first report stands with its reason`,
+					];
+				const heading =
+					taken === "choice"
+						? `recorded the choice of severity for ${args.claim}`
+						: `recorded verdict for ${args.claim}`;
+				if (choice === undefined)
+					return args.verdict === "refuted"
+						? [heading]
+						: [
+								heading,
+								`no choice of severity was stated, so the claim stands at ${severity}; one later report at this verdict may state it, with lower or "none"`,
+							];
+				if (choice === "none") return [heading];
+				if (choice === "refused")
+					return [
+						heading,
+						`lowering refused, and the claim stands at ${severity}: ${refusedLowering}. No further lowering of this claim will be taken at this verdict.`,
+					];
+				return [heading, `lowered ${severity} to ${lower!.severity}`];
 			}, context);
 			return text(JSON.stringify(evidence), (body) =>
-				[`recorded verdict for ${args.claim}`, ...notes, quoteUntrusted("evidence", body, review.nonce)].join("\n"),
+				[...notes, quoteUntrusted("evidence", body, review.nonce)].join("\n"),
 			);
 		})().catch((error: unknown) => failed(error, context, lens.revision.nonce));
 		return ending(result, lens, spent);
@@ -1439,11 +1845,21 @@ export const skipAttack = defineLensTool(
 	{
 		name: "skip_attack",
 		description:
-			"Record that an attack of the plan cannot be probed, by its number, with the reason: what a probe would need that a probe here cannot have.",
+			"Record that an attack of the plan cannot be probed, by its number, with the reason: what a probe would need that a probe here cannot have. Or, naming as probe a probe of the attack that failed only because you wrote it wrongly, such as a syntax error in its script, record why it never exercised the attack; that probe then answers nothing.",
 		parameters: Type.Object(
 			{
 				attack: Type.Integer({ minimum: 1, description: "The attack's number in the plan" }),
-				reason: Type.String({ ...bounded(probingLimits.skipReason), description: "Why no probe can show it" }),
+				probe: Type.Optional(
+					Type.String({
+						pattern: "^p[0-9]+$",
+						maxLength: 32,
+						description: "The ID run_probe returned for a probe of this attack that failed without exercising it",
+					}),
+				),
+				reason: Type.String({
+					...bounded(probingLimits.skipReason),
+					description: "Why no probe can show it, or why the named probe never exercised it",
+				}),
 			},
 			{ additionalProperties: false },
 		),
@@ -1456,11 +1872,27 @@ export const skipAttack = defineLensTool(
 				const plan = (await probingOf(api, context)).plan ?? [];
 				if (args.attack > plan.length)
 					throw new Error(`attack ${args.attack} is not in the plan, which has ${plan.length}`);
+				if (args.probe === undefined) {
+					await api.commit(async (tx) => {
+						const document = await tx.doc(ProbingDocument, api.conversationId);
+						document.skips = { ...document.skips, [String(args.attack)]: args.reason };
+					}, context);
+					return text(`recorded attack ${args.attack} as skipped`);
+				}
+				const id = args.probe;
 				await api.commit(async (tx) => {
 					const document = await tx.doc(ProbingDocument, api.conversationId);
-					document.skips = { ...document.skips, [String(args.attack)]: args.reason };
+					const probe = document.probes?.[id];
+					if (probe === undefined) throw new Error(`no probe ${id} ran in this conversation`);
+					if (probe.attack !== args.attack)
+						throw new Error(`probe ${id} probed attack ${probe.attack}, not attack ${args.attack}`);
+					if (!probeFailed(probe.result))
+						throw new Error(
+							`probe ${id} did not fail, so it needs no closing: skip the attack without naming a probe, or probe it again`,
+						);
+					document.closed = { ...document.closed, [id]: args.reason };
 				}, context);
-				return text(`recorded attack ${args.attack} as skipped`);
+				return text(`recorded attack ${args.attack} as closed: probe ${id} never exercised it`);
 			}),
 	},
 	probingLimits.arguments,
@@ -1472,8 +1904,13 @@ function describeProbe(id: string, result: ProbeRecord["result"], timeout: numbe
 		return `probe ${id} timed out after ${seconds} second${seconds === 1 ? "" : "s"}, which shows nothing`;
 	if (result.truncated)
 		return `probe ${id}'s output passed its limit, so it was cut and the probe ended, which shows nothing`;
-	if (result.exitCode === null) return `probe ${id} was ended by ${result.signal}, which shows nothing`;
+	if (result.exitCode === null)
+		return result.signal === null
+			? `probe ${id} ended with no record of how, which shows nothing`
+			: `probe ${id} was ended by ${result.signal}, which shows nothing`;
 	if (result.exitCode === 0) return `probe ${id} passed: it exited 0, so it showed no defect`;
+	if (result.exitCode === 125)
+		return `probe ${id} exited 125, which says it could not test its attack, so it shows nothing`;
 	return `probe ${id} failed: it exited ${result.exitCode}, so it shows the defect if it exercises the attack. Report a finding it shows with probe "${id}"`;
 }
 
@@ -1481,14 +1918,14 @@ function describeProbe(id: string, result: ProbeRecord["result"], timeout: numbe
  * `run_probe` over `sandbox`, sandbox-runtime when absent: runs a probe the prober wrote against a tree of the head,
  * records it under its tool task's ID, and returns its result. A replay returns the recorded result.
  */
-export function runProbeTool(sandbox?: ProbeSandbox) {
+export function runProbeTool(sandbox?: ProbeSandbox, tools?: ProbeToolSource, toolEnvironment?: NodeJS.ProcessEnv) {
 	return defineLensTool(
 		{
 			name: "run_probe",
 			// Each probe writes its head's tree before its sandbox starts, so one at a time bounds a lens's scratch to one tree.
 			executionMode: "sequential",
 			description:
-				"Run a probe for one attack of the plan: a Node ES module, run as probe.mjs with your files beside it, in a read-only checkout of the head with no network. Exit 0 for the attack's passing outcome and non-zero when the probe shows the defect. Returns the probe's ID, its exit, and its output.",
+				"Run a probe for one attack of the plan: a Node ES module, run as probe.mjs with your files beside it, in a read-only checkout of the head with no network. Exit 0 for the attack's passing outcome, 125 when the probe cannot test its attack, and any other non-zero code when it shows the defect. Returns the probe's ID, its exit, and its output.",
 			parameters: Type.Object(
 				{
 					attack: Type.Integer({ minimum: 1, description: "The attack's number in the plan" }),
@@ -1521,6 +1958,8 @@ export function runProbeTool(sandbox?: ProbeSandbox) {
 					const bytes = files.reduce((sum, file) => sum + Buffer.byteLength(file.text), 0);
 					if (bytes > probingLimits.fileBytes)
 						throw new Error(`a probe's files hold at most ${probingLimits.fileBytes} bytes; these hold ${bytes}`);
+					// An argument error is the prober's to correct, so it must fail before an attempt is recorded and counted.
+					validFiles({ script: args.script, files });
 					const state = await probingOf(api, context);
 					const plan = state.plan ?? [];
 					if (args.attack > plan.length)
@@ -1528,6 +1967,8 @@ export function runProbeTool(sandbox?: ProbeSandbox) {
 					const id = `p${api.taskId}`;
 					let record = state.probes?.[id];
 					if (record === undefined) {
+						// A pinned tool that failed its check once is not trusted for any later probe of this level.
+						if (state.unverified !== undefined) throw new Error(`the probe did not run: ${state.unverified}`);
 						const attempts = state.attempts ?? [];
 						if (!attempts.includes(id) && attempts.length >= probingLimits.probes)
 							throw new Error(
@@ -1537,8 +1978,23 @@ export function runProbeTool(sandbox?: ProbeSandbox) {
 							const document = await tx.doc(ProbingDocument, api.conversationId);
 							document.attempts = [...new Set([...(document.attempts ?? []), id])];
 						}, context);
-						const run = await runHeadProbe({ script: args.script, files }, review, lens.probing, sandbox);
-						if ("refused" in run) throw new Error(`the probe did not run: ${run.refused}`);
+						const run = await runHeadProbe(
+							{ script: args.script, files },
+							review,
+							lens.probing,
+							sandbox,
+							undefined,
+							tools,
+							toolEnvironment,
+						);
+						if ("refused" in run) {
+							if (run.unverified === true)
+								await api.commit(async (tx) => {
+									const document = await tx.doc(ProbingDocument, api.conversationId);
+									document.unverified ??= run.refused;
+								}, context);
+							throw new Error(`the probe did not run: ${run.refused}`);
+						}
 						const ran: ProbeRecord = {
 							attack: args.attack,
 							script: args.script,
@@ -1571,6 +2027,7 @@ export const runProbe = runProbeTool();
 // Every tool a lens may be offered, which `reaches` checks a call against as Pi would.
 const lensTools: readonly ToolRegistration[] = [
 	...Object.values(lensListedTools),
+	readDiff,
 	reportFinding,
 	reportVerdict,
 	recordPlan,
@@ -1588,6 +2045,8 @@ async function recordFinding(args: ReportFindingInput, api: ToolExecutionApi, le
 	const finding = await findingFromCall(args, lens, review);
 	const id = finding.properties.id;
 	const { refuted } = args;
+	// The prose of the finding this report replaces, when the lens already reported its ID at this head.
+	let replaced: string | undefined;
 	const recorded = await api.commit(async (tx) => {
 		// One storage holds every review of a changeset, so the budget counts this lens's sightings at its own revision.
 		// The lens task that runs this conversation: its policy names it, and for a conversation an older Melian spawned,
@@ -1602,11 +2061,15 @@ async function recordFinding(args: ReportFindingInput, api: ToolExecutionApi, le
 		if (runner !== undefined && entry !== undefined && entry.task !== runner) {
 			throw new Error("superseded: a later review of this revision replaced this run; stop reporting and finish");
 		}
-		const own = hasSighting(state, id, at, source);
+		// The run's sources, its planner's included, share the budget: a finding either has reported counts once.
+		const run = lensSources(lens.name, lens.version, lens.level);
+		const own = run.some((each) => hasSighting(state, id, at, each));
+		const earlier = sightingIn(state, at, id, source);
+		replaced = earlier?.properties.explanation.what;
 		// A finding of a probing level rests on a probe this prober ran that failed; read before any write.
 		const probing = args.probe === undefined ? undefined : await tx.doc(ProbingDocument, api.conversationId);
+		const probe = probing?.probes?.[args.probe!];
 		if (args.probe !== undefined) {
-			const probe = probing?.probes?.[args.probe];
 			if (probe === undefined) throw new Error(`no probe ${args.probe} ran in this conversation`);
 			if (refuted !== undefined) {
 				if (!probeConclusive(probe.result) || probe.result.exitCode !== 0)
@@ -1620,16 +2083,19 @@ async function recordFinding(args: ReportFindingInput, api: ToolExecutionApi, le
 		}
 		const document = await tx.doc(LensDocument, api.conversationId);
 		document.spend ??= { calls: [] };
-		if (refuted === undefined && !own && sightingCount(state, at, source) >= lens.budget) {
+		if (refuted === undefined && !own && sightingCount(state, at, run) >= lens.budget) {
 			// Recorded in this commit, which a throw would roll back, and refused after it.
 			document.spend.capped = lens.budget;
 			return "capped";
 		}
-		// Each report reads the code at every location it cites, and quotes it back, so corrections are capped.
+		// Each report reads the code at every location it cites, and quotes it back, so corrections are capped. A report
+		// that answers an attack no finding has is no correction: the plan bounds those, and without it the attack ends
+		// the lens unanswered.
+		const answers = probe !== undefined && refuted === undefined && !probing!.answered?.includes(probe.attack);
 		document.spend.reports ??= {};
 		const calls = document.spend.reports[id] ?? [];
 		if (!calls.includes(api.taskId)) {
-			if (calls.length > maxCorrections) return false;
+			if (calls.length > maxCorrections && !answers) return false;
 			document.spend.reports[id] = [...calls, api.taskId];
 		}
 		// A refutation stores no sighting: the lens says the finding an earlier run reported, by the ID it was given, is
@@ -1646,8 +2112,12 @@ async function recordFinding(args: ReportFindingInput, api: ToolExecutionApi, le
 			at,
 			review.files.flatMap((file) => file.hunks.map(provingHunk)),
 		);
-		if (probing !== undefined && args.probe !== undefined)
-			probing.findings = { ...probing.findings, [id]: args.probe };
+		if (probe !== undefined) {
+			// A finding rests on the probe that first showed it; issue #545 would keep every one.
+			if (probing!.findings?.[id] === undefined) probing!.findings = { ...probing!.findings, [id]: args.probe! };
+			const answered = probing!.answered ?? [];
+			if (!answered.includes(probe.attack)) probing!.answered = [...answered, probe.attack];
+		}
 		return true;
 	}, context);
 	if (recorded === "capped") {
@@ -1659,7 +2129,8 @@ async function recordFinding(args: ReportFindingInput, api: ToolExecutionApi, le
 			`[not recorded: this lens has corrected finding ${id} ${maxCorrections} times, the most it may; report another finding or finish]`,
 		);
 	}
-	const { cause, evidence = [] } = finding.properties;
+	const { evidence = [] } = finding.properties;
+	const { cause } = finding.properties;
 	const unproven =
 		cause === "pre-existing"
 			? ": it is outside the change, and no cause location overlaps lines the change added, modified, or deleted, or names a file it only renamed while the finding's own file is one it edited or left alone"
@@ -1671,7 +2142,15 @@ async function recordFinding(args: ReportFindingInput, api: ToolExecutionApi, le
 				`${role} ${visibleText(file)}:${startLine}${revision === "base" ? " at base" : ""}: ${snippet.split("\n")[0]}`,
 		),
 		(body) =>
-			`recorded finding ${id} as ${cause}${unproven}\nThe first line of each evidence location:\n${quoteUntrusted("evidence", body, review.nonce)}`,
+			[
+				`recorded finding ${id} as ${cause}${unproven}\nThe first line of each evidence location:\n${quoteUntrusted("evidence", body, review.nonce)}`,
+				// Issue #676: one ID cannot tell a correction from a second defect on the same code.
+				...(replaced === undefined || replaced === finding.properties.explanation.what
+					? []
+					: [
+							`This replaced your earlier finding ${id}. If that was a different defect, report it again at different lines or with a different snippet.`,
+						]),
+			].join("\n"),
 	);
 }
 

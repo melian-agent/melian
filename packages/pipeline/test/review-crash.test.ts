@@ -4,7 +4,15 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
-import { Changeset, type Decider, defaultConfig, Lens, type ReviewProvider, Revision } from "@melian-agent/core";
+import {
+	Changeset,
+	type Decider,
+	defaultConfig,
+	Lens,
+	type ReviewProvider,
+	Revision,
+	verificationBudget,
+} from "@melian-agent/core";
 import { RecordedDecider } from "@melian-agent/decisions";
 import {
 	type ConversationId,
@@ -36,6 +44,7 @@ import {
 } from "@melian-agent/pipeline/testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { VerdictDocument } from "../src/adjudication.ts";
+import { builtBy } from "../src/built-by.ts";
 import { CallerContext } from "../src/callers.ts";
 import { DecisionDocument, decisionExtension, decisionTask } from "../src/decisions.ts";
 import { EnclosingFunctions } from "../src/enclosing-functions.ts";
@@ -45,7 +54,7 @@ import { LensDocument } from "../src/lens-tools.ts";
 import { lensExtension } from "../src/review.ts";
 import { ReviewIndex } from "../src/review-index.ts";
 import { SummaryIndex, SummaryTask } from "../src/summarize.ts";
-import { VerificationTask } from "../src/verification.ts";
+import { type VerificationResult, VerificationTask } from "../src/verification.ts";
 import { gitIn } from "./fixtures/repo.ts";
 import {
 	budgetLenses,
@@ -96,7 +105,8 @@ async function killWhen(
 		| "replacement"
 		| "lens-failover"
 		| "verifier-failover"
-		| "wave",
+		| "wave"
+		| "again-verdict",
 	reached: (events: ReturnType<typeof readEvents>) => boolean,
 	database: string,
 	log: string,
@@ -174,7 +184,10 @@ describe("report_finding across a crash", { timeout: 30_000 }, () => {
 		const [replayed, correction] = requests["You are the correctness reviewer"]!;
 		const [first] = toolResults(replayed!);
 		expect(first).toMatch(/^recorded finding [0-9a-f]{16} as introduced\n/);
-		expect(toolResults(correction!).at(-1)).toBe(first);
+		const id = /^recorded finding ([0-9a-f]{16})/.exec(first!)![1];
+		expect(toolResults(correction!).at(-1)).toBe(
+			`${first}\nThis replaced your earlier finding ${id}. If that was a different defect, report it again at different lines or with a different snippet.`,
+		);
 		const root = await harness.root(context);
 		const findings = await readFindings(harness, root.id, reviewedRevision(), context);
 		expect(findings.map((finding) => finding.message.text)).toEqual(["Corrected."]);
@@ -439,6 +452,7 @@ describe("report_finding across a crash", { timeout: 30_000 }, () => {
 					revision: "r",
 					key: JSON.stringify({ decider: decider.name }),
 					request: { questionSet: { name: "triage", version: "1" }, state: "", questions: [] },
+					...builtBy("triage"),
 				},
 				{ ownership: { kind: "conversation" } },
 			);
@@ -465,11 +479,107 @@ describe("report_finding across a crash", { timeout: 30_000 }, () => {
 					key: "0".repeat(64),
 					decider: { name: decider.name },
 					request: { questionSet: { name: "triage", version: "1" }, state: "", questions: [] },
+					...builtBy("triage"),
 				},
 				{ ownership: { kind: "conversation" } },
 			);
 		}, context);
 		expect(await reopened.resumedProviders(context)).toEqual(["triage-provider"]);
+	});
+
+	it.each([
+		["the decider this harness runs", "llm-fallback:triage-provider/model", ["triage-provider", "triage-fallback"]],
+		["another decider", "llm-fallback:other-provider/model", ["other-provider"]],
+	])("names every provider of the route for a live decision task %s will run", async (_label, named, expected) => {
+		const fake = createFakeModels();
+		const decider: Decider = {
+			name: "llm-fallback:triage-provider/model",
+			calibrated: false,
+			decide: async () => ({ answers: [] }),
+		};
+		const reopened = await ReviewHarness.open(createMemoryStorage(), fake.review, {
+			retry: false,
+			decider,
+			deciderProviders: ["triage-provider", "triage-fallback"],
+		});
+		harness = reopened.harness;
+		const root = await harness.root(context);
+		await root.commit(async (tx) => {
+			await tx.createTask(
+				decisionTask(decider),
+				{
+					root: root.id,
+					revision: "r",
+					key: "0".repeat(64),
+					decider: { name: named },
+					request: { questionSet: { name: "triage", version: "1" }, state: "", questions: [] },
+					...builtBy("triage"),
+				},
+				{ ownership: { kind: "conversation" } },
+			);
+		}, context);
+		expect(await reopened.resumedProviders(context)).toEqual(expected);
+	});
+
+	it("names a decision task's provider from its name when the harness has providers but no decider", async () => {
+		const fake = createFakeModels();
+		const reopened = await ReviewHarness.open(createMemoryStorage(), fake.review, {
+			retry: false,
+			deciderProviders: ["unused-provider"],
+		});
+		harness = reopened.harness;
+		const decider: Decider = {
+			name: "llm-fallback:triage-provider/model",
+			calibrated: false,
+			decide: async () => ({ answers: [] }),
+		};
+		const root = await harness.root(context);
+		await root.commit(async (tx) => {
+			await tx.createTask(
+				decisionTask(decider),
+				{
+					root: root.id,
+					revision: "r",
+					key: "0".repeat(64),
+					decider: { name: decider.name },
+					request: { questionSet: { name: "triage", version: "1" }, state: "", questions: [] },
+					...builtBy("triage"),
+				},
+				{ ownership: { kind: "conversation" } },
+			);
+		}, context);
+		expect(await reopened.resumedProviders(context)).toEqual(["triage-provider"]);
+	});
+
+	it("unlocks no provider for a live fallback decider's task another build created", async () => {
+		const decider: Decider = {
+			name: "llm-fallback:triage-provider/model",
+			calibrated: false,
+			decide: async () => ({ answers: [] }),
+		};
+		const reopened = await ReviewHarness.open(createMemoryStorage(), createFakeModels().review, {
+			retry: false,
+			decider,
+		});
+		harness = reopened.harness;
+		const root = await harness.root(context);
+		await root.commit(async (tx) => {
+			await tx.createTask(
+				decisionTask(decider),
+				{
+					root: root.id,
+					revision: "r",
+					key: "0".repeat(64),
+					decider: { name: decider.name },
+					request: { questionSet: { name: "triage", version: "1" }, state: "", questions: [] },
+					...builtBy("triage"),
+					code: "another build",
+				},
+				{ ownership: { kind: "conversation" } },
+			);
+		}, context);
+		expect(await reopened.resumedProviders(context)).toEqual([]);
+		expect(await reopened.resumesModels(context)).toBe(false);
 	});
 
 	it("unlocks no provider for a decider whose name only contains the fallback's prefix", async () => {
@@ -493,6 +603,7 @@ describe("report_finding across a crash", { timeout: 30_000 }, () => {
 					key: "0".repeat(64),
 					decider: { name: decider.name },
 					request: { questionSet: { name: "triage", version: "1" }, state: "", questions: [] },
+					...builtBy("triage"),
 				},
 				{ ownership: { kind: "conversation" } },
 			);
@@ -518,6 +629,7 @@ describe("report_finding across a crash", { timeout: 30_000 }, () => {
 						revision: "r",
 						key: JSON.stringify({ decider: decider.name }),
 						request: { questionSet: { name: "triage", version: "1" }, state: "", questions: [] },
+						...builtBy("triage"),
 					},
 					{ ownership: { kind: "conversation" } },
 				),
@@ -556,7 +668,10 @@ describe("report_finding across a crash", { timeout: 30_000 }, () => {
 				initial: () => checkpoint,
 			} as never) as unknown as typeof SummaryTask;
 			await root.commit(async (tx) => {
-				await tx.createTask(stored, { root: root.id, ...input } as never, { ownership: { kind: "conversation" } });
+				const built = builtBy(kind === "melian.lenses" ? "lens" : "verifier");
+				await tx.createTask(stored, { root: root.id, ...built, ...input } as never, {
+					ownership: { kind: "conversation" },
+				});
 			}, context);
 			expect(fake.provider.state.callCount).toBe(0);
 			return (await reopened.resumedProviders(context)).sort();
@@ -614,7 +729,14 @@ describe("report_finding across a crash", { timeout: 30_000 }, () => {
 			(tx) =>
 				tx.createTask(
 					SummaryTask,
-					{ root: root.id, revision: "r", prompt: "p", model: fake.ref("light"), paths: [] },
+					{
+						root: root.id,
+						revision: "r",
+						prompt: "p",
+						model: fake.ref("light"),
+						paths: [],
+						...builtBy("walkthrough"),
+					},
 					{ ownership: { kind: "conversation" } },
 				),
 			context,
@@ -623,6 +745,10 @@ describe("report_finding across a crash", { timeout: 30_000 }, () => {
 
 		const reopened = await ReviewHarness.open(await openSqliteStorage(database), fake.review, { retry: false });
 		harness = reopened.harness;
+		// A task left live would ask the light model this reply.
+		scriptConversations(fake, [
+			{ match: "You write Melian's walkthrough", replies: [fauxAssistantMessage("A walkthrough.")] },
+		]);
 		expect(await reopened.resumesModels(context)).toBe(false);
 		expect(await reopened.resumedProviders(context)).toEqual([]);
 		harness.resume();
@@ -680,9 +806,9 @@ describe("report_finding across a crash", { timeout: 30_000 }, () => {
 		});
 		const document = await harness.snapshot(VerdictDocument, (await harness.root(context)).id, context);
 		expect(document?.walkthroughNotes?.[revision]).toBeUndefined();
-		expect(Object.values(document?.routedWalkthroughs?.[revision] ?? {}).map(({ summary }) => summary)).toEqual([
-			"Written after the crash.",
-		]);
+		expect(
+			Object.values(document?.routedWalkthroughs?.[revision] ?? {}).map(({ walkthrough }) => walkthrough.summary),
+		).toEqual(["Written after the crash."]);
 	});
 
 	it("unlocks nothing for a same-route walkthrough marked aborted once the attempts are spent", async () => {
@@ -1209,11 +1335,11 @@ describe("report_finding across a crash", { timeout: 30_000 }, () => {
 			});
 
 			expect(requests["You are the correctness reviewer"]).toHaveLength(0);
-			const ended = verdict.notRun.find((check) => check.name === "lens.correctness");
+			const ended = verdict.ran?.find((check) => check.name === "lens.correctness");
 			expect(ended).toMatchObject(
 				scenario === "spent"
-					? { status: "ended", budgetEnded: { budget: "tools", limit: 1, tools: 1 } }
-					: { status: "ended", budgetEnded: { budget: "tokens", limit: 1, tools: 0 } },
+					? { status: "ran", budgetEnded: { budget: "tools", limit: 1, tools: 1 } }
+					: { status: "ran", budgetEnded: { budget: "tokens", limit: 1, tools: 0 } },
 			);
 			// The tokens are the killed process's: its one response, recorded before the crash, spent the budget.
 			expect(ended?.budgetEnded?.tokens).toBeGreaterThan(1);
@@ -1348,6 +1474,42 @@ describe("verification across a crash", { timeout: 30_000 }, () => {
 		// The replayed call's result reaches the verifier, which then finishes: one request, and no second lowering.
 		expect(requests["Melian adversarial verifier"]).toHaveLength(1);
 		expect(toolResults(requests["Melian adversarial verifier"]![0]!).join("\n")).toContain("lowered P1 to P2");
+	});
+	it("waits for the second ask after a real kill, so the budget it ends with is recorded", async () => {
+		const database = join(dir, "again-verdict.sqlite");
+		const log = join(dir, "again-verdict.jsonl");
+		await killWhen("again-verdict", (events) => count(events, "verdict-committed") === 1, database, log);
+		const fake = createFakeModels({ models: [{ id: "orchestrator" }, { id: "heavy" }, { id: "medium" }] });
+		const read = fauxToolCall("read_file", { path: "src/user.ts" });
+		// The reply after the replayed verdict spends the verifier's token budget, so its next read ends the conversation.
+		scriptConversations(fake, [
+			{
+				match: "Melian adversarial verifier",
+				replies: [
+					fauxAssistantMessage([{ type: "text", text: "x".repeat(4 * verificationBudget.tokens) }, read], {
+						stopReason: "toolUse",
+					}),
+					fauxAssistantMessage(read, { stopReason: "toolUse" }),
+					fauxAssistantMessage("Done."),
+				],
+			},
+		]);
+		harness = await openHarness(await openSqliteStorage(database), {
+			models: fake.models,
+			registry: createReviewRegistry(),
+			settings: { retry: { enabled: false } },
+		});
+		harness.resume();
+		const task = (await harness.inspect(context)).tasks.find((task) => task.record.kind === "melian.verification")!;
+		const { outcome } = (await harness.waitForTask(task.record.id as TaskId<VerificationResult>, context)).state;
+		expect(outcome.status).toBe("completed");
+		expect(Object.values(outcome.status === "completed" ? outcome.result : {})).toEqual([
+			{
+				status: "ended",
+				budgetEnded: expect.objectContaining({ budget: "tokens", limit: verificationBudget.tokens }),
+				members: [expect.stringMatching(/^[0-9a-f]{16}$/)],
+			},
+		]);
 	});
 	it.each(["verifier", "verdict"] as const)("resumes %s after a real kill", async (scenario) => {
 		const database = join(dir, "verifier.sqlite");

@@ -120,6 +120,41 @@ function percentEncode(bytes: Buffer): string {
 		.join("");
 }
 
+const quotedNames: Readonly<Record<number, string>> = {
+	7: "a",
+	8: "b",
+	9: "t",
+	10: "n",
+	11: "v",
+	12: "f",
+	13: "r",
+	34: '"',
+	92: "\\",
+};
+
+/**
+ * A stored path as git prints it with `core.quotePath`: its bytes, with `percentEncoded` undone, each control, `"`,
+ * `\`, delete or byte above 0x7f escaped, and the whole in double quotes when any was. git can only quote a name it
+ * is handed as bytes, and a non-UTF-8 name cannot reach it as an argument, so this follows its `quote_c_style`.
+ */
+export function gitQuoted(path: string, percentEncoded: boolean): string {
+	const bytes = percentEncoded
+		? Buffer.from(
+				path.replace(/%([0-9A-F]{2})/g, (_, hex: string) => String.fromCharCode(Number.parseInt(hex, 16))),
+				"latin1",
+			)
+		: Buffer.from(path, "utf8");
+	let quoted = false;
+	const text = [...bytes]
+		.map((byte) => {
+			if (byte >= 0x20 && byte < 0x7f && quotedNames[byte] === undefined) return String.fromCharCode(byte);
+			quoted = true;
+			return `\\${quotedNames[byte] ?? byte.toString(8).padStart(3, "0")}`;
+		})
+		.join("");
+	return quoted ? `"${text}"` : text;
+}
+
 // A path that is not UTF-8 is percent-encoded, and so is the other path of a rename, so one flag covers both.
 function paths(raw: readonly Buffer[]): { path: string; oldPath?: string; percentEncoded?: true } {
 	const encode = !raw.every(isUtf8);

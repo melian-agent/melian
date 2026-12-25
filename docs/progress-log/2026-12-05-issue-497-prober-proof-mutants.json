@@ -1,0 +1,324 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "310b635f1368879a2884b7658a8664902f4c5955",
+		"head": "907391d382f6af9c37717128a2b6786ee4f2144c"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/findings.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "b7da372566ca8eb5d3cb7616621fa003ca7e6a4c5dc3cdf8c3a0a12cca53b7c3",
+	"mutants": [
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 175,
+			"column": 38,
+			"endLine": 175,
+			"endColumn": 104,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "30c2357c2742b5bd86e38ce375ecb887b80ed29c94fb274b188f5a04c3b5e3fe"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 191,
+			"column": 40,
+			"endLine": 191,
+			"endColumn": 106,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "4b4b2ea4c088b56ba6fda096efc21a9e58f0bf26ba79d7c828ddebea65035268"
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 510,
+			"column": 17,
+			"endLine": 515,
+			"endColumn": 1,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "3594e8a717464b702e7f0e0db2982513117afddcd11892d60f6cde704cb51aec",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/findings.test.ts",
+					"path": [
+						"the findings document",
+						"lifecycle",
+						"adds only an affected cause's proving hunks, and only to a finding the document holds"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 513,
+			"column": 5,
+			"endLine": 513,
+			"endColumn": 46,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "c2cdfcb85a5f67d1360649da4daf5e580fbfb1e6ba1049f25c1113489ce443da",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/findings.test.ts",
+					"path": [
+						"the findings document",
+						"lifecycle",
+						"adds only an affected cause's proving hunks, and only to a finding the document holds"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 513,
+			"column": 5,
+			"endLine": 513,
+			"endColumn": 46,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "c1c92a9bfb5d098d57944752dd126becea6ee875278e9af5672b967f49e6ded3",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/findings.test.ts",
+					"path": [
+						"the findings document",
+						"lifecycle",
+						"adds only an affected cause's proving hunks, and only to a finding the document holds"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 513,
+			"column": 5,
+			"endLine": 513,
+			"endColumn": 46,
+			"mutatorName": "LogicalOperator",
+			"replacement": "proved.length === 0 && item === undefined",
+			"status": "generated",
+			"id": "a216cc64c61e99f3d2a7a2259422c1328bf7089f0afd53341685c87fcfa91972",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/findings.test.ts",
+					"path": [
+						"the findings document",
+						"lifecycle",
+						"adds only an affected cause's proving hunks, and only to a finding the document holds"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 513,
+			"column": 5,
+			"endLine": 513,
+			"endColumn": 24,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "4126e7d3b8605881be506db364082a0a65ce8b24767f59fdf00876652ce6746c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/findings.test.ts",
+					"path": [
+						"the findings document",
+						"lifecycle",
+						"adds only an affected cause's proving hunks, and only to a finding the document holds"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 513,
+			"column": 5,
+			"endLine": 513,
+			"endColumn": 24,
+			"mutatorName": "EqualityOperator",
+			"replacement": "proved.length !== 0",
+			"status": "generated",
+			"id": "e88382cc5241058bc71cd1e1d353446cba9cd78ec59f348a9b6763cb66842078",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/findings.test.ts",
+					"path": [
+						"the findings document",
+						"lifecycle",
+						"adds only an affected cause's proving hunks, and only to a finding the document holds"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 513,
+			"column": 28,
+			"endLine": 513,
+			"endColumn": 46,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "80b141a7a1ea542d016148711dbedef8cab09b4a87ad7da7dba731d0100e2c7d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/findings.test.ts",
+					"path": [
+						"the findings document",
+						"lifecycle",
+						"adds only an affected cause's proving hunks, and only to a finding the document holds"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition",
+				"negative-test"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 513,
+			"column": 28,
+			"endLine": 513,
+			"endColumn": 46,
+			"mutatorName": "EqualityOperator",
+			"replacement": "item !== undefined",
+			"status": "generated",
+			"id": "4e97444fae43b6be9cbe196552bd2e29bb35e8151385239bff28554f30027055",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/findings.test.ts",
+					"path": [
+						"the findings document",
+						"lifecycle",
+						"adds only an affected cause's proving hunks, and only to a finding the document holds"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 514,
+			"column": 32,
+			"endLine": 514,
+			"endColumn": 76,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "de57ddf5c7aa926b5a8c69710cf949a3d3f4c5efb3c71f2bb1e04df31b574657",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/findings.test.ts",
+					"path": [
+						"the findings document",
+						"lifecycle",
+						"adds only an affected cause's proving hunks, and only to a finding the document holds"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 514,
+			"column": 37,
+			"endLine": 514,
+			"endColumn": 63,
+			"mutatorName": "LogicalOperator",
+			"replacement": "item.lifecycle.proof && []",
+			"status": "generated",
+			"id": "e3da6f2b325096d9695f1396fab643d315fa2ffeee39e05d496e6b6c7d99d5e6",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/findings.test.ts",
+					"path": [
+						"the findings document",
+						"lifecycle",
+						"adds only an affected cause's proving hunks, and only to a finding the document holds"
+					]
+				}
+			},
+			"survivorClasses": [
+				"nullish-logical"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 514,
+			"column": 61,
+			"endLine": 514,
+			"endColumn": 63,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "7ccd531c0881a2ec38596df418b75c83f1952f10c852afa8d50930762b1a8918",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/findings.test.ts",
+					"path": [
+						"the findings document",
+						"lifecycle",
+						"adds only an affected cause's proving hunks, and only to a finding the document holds"
+					]
+				}
+			},
+			"survivorClasses": [
+				"seeded-default"
+			]
+		}
+	],
+	"total": 13,
+	"omitted": 0,
+	"unmutated": []
+}

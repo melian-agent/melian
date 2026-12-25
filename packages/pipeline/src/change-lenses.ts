@@ -11,12 +11,61 @@ import {
 	type TierLenses,
 } from "@melian-agent/core";
 
+/**
+ * The floor a review holds each lens's band to where no file sets one. A head the host does not trust writes the change
+ * triage reads, so until a calibrated decision model answers, its floor is careful: an uncalibrated model the head can
+ * steer never sends every lens to a quick look. The host says it does not trust the head the way the CLI does for
+ * policy: a pull request, or a range whose policy it reads from a revision rather than the working tree. `melian
+ * coverage` reads its digests under the same floor, so a lens record's policy stamp matches.
+ */
+export function triageFloor(options: {
+	readonly origin?: { readonly kind: string };
+	readonly policy?: RepositorySource;
+	readonly decider?: { readonly calibrated: boolean };
+}): "careful" | "quick" {
+	const untrusted = options.origin?.kind === "pull-request" || options.policy?.kind === "revision";
+	return untrusted && options.decider?.calibrated !== true ? "careful" : "quick";
+}
+
 /** A lens a change calls for: what it covers, including the head path of each file it covers by its old path. */
 export interface CoveringLens extends LensSelection {
 	/** The head path of each file the lens covers only by its old path. */
 	readonly moved: readonly string[];
 	/** The changed files it reviews: `files`, then `moved`. */
 	readonly covers: readonly string[];
+}
+
+// The names of the lenses `tier` runs under `config`.
+function lensNames(config: MelianConfig, tier: string): ReadonlySet<string> {
+	return new Set(
+		checksOfTier(config, tier)
+			.filter((name) => name.startsWith("lens."))
+			.map((name) => name.slice("lens.".length)),
+	);
+}
+
+/**
+ * The names of the lenses of `tier` that cover each of `paths`, files outside a change, as `policy` defines them. A
+ * review selects lenses for changed files alone, so this loads the lenses of these files' own folders.
+ */
+export async function lensNamesByPath(options: {
+	readonly repoRoot: string;
+	readonly policy: RepositorySource;
+	readonly config: MelianConfig;
+	readonly tier: string;
+	readonly paths: readonly string[];
+}): Promise<ReadonlyMap<string, readonly string[]>> {
+	const { repoRoot, policy, config, tier, paths } = options;
+	const named = lensNames(config, tier);
+	const loaded = await Lens.load(repoRoot, policy, paths);
+	const selected = Lens.select(
+		loaded.filter((lens) => named.has(lens.name)),
+		config,
+		paths,
+	);
+	return new Map(
+		paths.map((path) => [path, selected.filter(({ files }) => files.includes(path)).map(({ lens }) => lens.name)]),
+	);
 }
 
 /**
@@ -56,11 +105,7 @@ export class ChangeLenses {
 		readonly floor: ScrutinyLevel;
 	}): Promise<ChangeLenses> {
 		const { changeset, lenses, config, policy, floor } = options;
-		const named = new Set(
-			checksOfTier(config, options.tier)
-				.filter((name) => name.startsWith("lens."))
-				.map((name) => name.slice("lens.".length)),
-		);
+		const named = lensNames(config, options.tier);
 		const selected = Lens.select(
 			lenses.filter((lens) => named.has(lens.name)),
 			config,

@@ -1,0 +1,189 @@
+// Copy this file to packages/pipeline/test/ in main's source tree, and run it there with CAPTURE_OUT set to an
+// absolute output directory and CAPTURE_COMMIT to main's commit:
+// `CAPTURE_OUT=<dir> CAPTURE_COMMIT=<commit> npx vitest run packages/pipeline/test/capture-build.test.ts`. It
+// reviews a changeset with main's own code and fake models: checks, triage, a lens, the verifier and the walkthrough,
+// into reviewed.sqlite. It then copies the store to pending.sqlite and creates there, with main's own task definitions
+// and a harness that installs no extension, one pending task of each kind from the input main stored for it, as after a
+// crash before its first phase.
+import { copyFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { Changeset, defaultConfig, Lens } from "@melian-agent/core";
+import type { DecisionRequest } from "@melian-agent/decisions";
+import {
+	checksExtension,
+	backgroundContext as context,
+	createNodeExecutionEnv,
+	createReviewRegistry,
+	decisionExtension,
+	lensExtension,
+	openHarness,
+	openSqliteStorage,
+	reviewChangeset,
+	runChecks,
+	summarizeReview,
+} from "@melian-agent/pipeline";
+import {
+	createFakeModels,
+	fauxAssistantMessage,
+	fauxToolCall,
+	scriptConversations,
+	scriptVerifier,
+	systemPromptOf,
+} from "@melian-agent/pipeline/testing";
+import { expect, it } from "vitest";
+import { createRegistry } from "../src/harness.ts";
+import { summarizeExtension } from "../src/summarize.ts";
+import { verifierMarker } from "../src/verification-instructions.ts";
+import { gitIn } from "./fixtures/repo.ts";
+import { crashFinding, crashRepository } from "./fixtures/review-scenario.ts";
+
+const out = process.env.CAPTURE_OUT;
+const commit = process.env.CAPTURE_COMMIT;
+
+it.runIf(out !== undefined && commit !== undefined)("captures a review and one pending task of each kind", { timeout: 120_000 }, async () => {
+	const dir = out as string;
+	const repo = crashRepository();
+	const fake = createFakeModels({ models: [{ id: "finder" }, { id: "judge" }] });
+	const decider = {
+		name: "capture",
+		calibrated: false,
+		decide: async (request: DecisionRequest) => ({
+			answers: request.questions.map((question) => ({ question: question.id, distribution: { careful: 1 } })),
+		}),
+	};
+	const registry = createReviewRegistry();
+	registry.install(checksExtension);
+	registry.install(decisionExtension(decider));
+	const harness = await openHarness(await openSqliteStorage(join(dir, "reviewed.sqlite")), {
+		models: fake.models,
+		registry,
+		env: () => createNodeExecutionEnv(repo),
+		settings: { retry: { enabled: false } },
+	});
+	const root = await harness.root(context, { agent: { model: fake.ref("finder") } });
+	const changeset = await Changeset.resolve(repo, "main...feature");
+	const lenses = (
+		await Lens.load(repo, { kind: "revision", commit: gitIn(repo, "rev-parse", "main") }, ["src/user.ts"])
+	).filter((lens) => lens.name === "correctness");
+	const finder = fake.ref("finder");
+	const judge = fake.ref("judge");
+	const route = { model: `${finder.provider}/${finder.modelId}` };
+	const config = {
+		...defaultConfig,
+		tiers: { ...defaultConfig.tiers, fast: ["guardrails", "decisions.fast"], full: ["fast", "lens.correctness"] },
+		stages: { "pull-request": "full" },
+		models: {
+			light: route,
+			medium: route,
+			heavy: route,
+			verifier: { model: `${judge.provider}/${judge.modelId}` },
+		},
+	};
+	const checks = await runChecks(
+		harness,
+		{ rootConversationId: root.id, changeset, config, source: { kind: "revision", commit: changeset.revision.base }, tier: "fast" },
+		context,
+	);
+	scriptConversations(fake, [
+		{
+			match: lenses[0]!.instructions,
+			replies: [
+				fauxAssistantMessage(fauxToolCall("report_finding", { ...crashFinding, rule: lenses[0]!.rules[0]!.id }), {
+					stopReason: "toolUse",
+				}),
+				fauxAssistantMessage("Done."),
+			],
+		},
+		{
+			match: verifierMarker,
+			replies: Array.from({ length: 6 }, () => (messages: Parameters<typeof systemPromptOf>[0]) => {
+				const ids = [...systemPromptOf(messages).matchAll(/finding ([0-9a-f]+)/g)].map((match) => match[1]!);
+				return scriptVerifier(
+					messages,
+					Object.fromEntries(
+						ids.map((id) => [
+							id,
+							{ verdict: "confirmed" as const, reason: "Traced the code.", correction: "Use the guarded value." },
+						]),
+					),
+				);
+			}),
+		},
+		{
+			match: "You write Melian's walkthrough",
+			replies: [
+				fauxAssistantMessage(
+					fauxToolCall("record_walkthrough", {
+						summary: "Changes a value.",
+						files: [{ path: "src/user.ts", summary: "Changes it." }],
+					}),
+					{ stopReason: "toolUse" },
+				),
+				fauxAssistantMessage("Done."),
+			],
+		},
+	]);
+	const reviewed = await reviewChangeset({
+		harness,
+		checks: checks.records,
+		changeset,
+		lenses,
+		standards: [],
+		models: fake.review,
+		config,
+		decider,
+	});
+	await summarizeReview({
+		harness,
+		changeset,
+		config,
+		models: fake.review,
+		origin: {
+			kind: "pull-request",
+			repository: { owner: "melian-agent", name: "example" },
+			pullRequest: 7,
+			base: changeset.revision.base,
+			head: changeset.revision.head,
+		},
+	});
+	const wanted = ["melian.lenses", "melian.verification", "melian.decision", "melian.summarize", "melian.checks", "melian.check"];
+	const completed: Record<string, { task: number; version: number; status: string; outcome?: string }> = {};
+	// Pi numbers tasks from the store's one sequence, so the scan reads past every gap.
+	for (let id = 1; id <= 2000; id++) {
+		const record = await harness.getTask(id as never, context);
+		if (record === undefined) continue;
+		const outcome = record.state.status === "terminal" ? record.state.outcome.status : undefined;
+		if (wanted.includes(record.kind) && completed[record.kind] === undefined && outcome === "completed")
+			completed[record.kind] = { task: id, version: record.version, status: record.state.status, outcome };
+	}
+	await harness.close(context);
+	gitIn(repo, "bundle", "create", join(dir, "repo.bundle"), "--all");
+	expect(Object.keys(completed).sort()).toEqual([...wanted].sort());
+
+	const definitions = new Map(
+		[lensExtension, checksExtension, decisionExtension(decider), summarizeExtension]
+			.flatMap((extension) => extension.tasks ?? [])
+			.map((task) => [task.definition.name, task]),
+	);
+	copyFileSync(join(dir, "reviewed.sqlite"), join(dir, "pending.sqlite"));
+	const reader = await openHarness(await openSqliteStorage(join(dir, "pending.sqlite")), {
+		models: fake.models,
+		registry: createRegistry(),
+	});
+	const pendingRoot = await reader.root(context);
+	const pending: Record<string, { task: number; version: number; status: string; from: number }> = {};
+	for (const [name, { task: from }] of Object.entries(completed)) {
+		const record = await reader.getTask(from as never, context);
+		const task = await pendingRoot.commit(
+			(tx) => tx.createTask(definitions.get(name) as never, record!.input as never, { ownership: { kind: "conversation" } }),
+			context,
+		);
+		const created = await reader.getTask(task, context);
+		pending[name] = { task: task as number, version: created!.version, status: created!.state.status, from };
+	}
+	await reader.close(context);
+	writeFileSync(
+		join(dir, "recorded.json"),
+		`${JSON.stringify({ commit, changeset: changeset.id, verdict: reviewed.verdict.status, completed, pending }, null, 2)}\n`,
+	);
+});

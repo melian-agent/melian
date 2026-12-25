@@ -1,0 +1,457 @@
+{
+	"commit": "f53409718",
+	"refused": {
+		"changeset": "range-8fb67dfe2bac6ead",
+		"revision": {
+			"head": "cd0929fa1e5749fd662e42ab6ed939f5d1a26bc9",
+			"base": "8333cda4f009e5d542d024ee3cf0fd1b9a0d3392",
+			"files": [
+				{
+					"status": "modified",
+					"path": "services/pay/b.ts",
+					"oldMode": "100644",
+					"oldKind": "file",
+					"newMode": "100644",
+					"newKind": "file",
+					"binary": false,
+					"hunks": [
+						{
+							"file": "services/pay/b.ts",
+							"index": 0,
+							"oldStart": 1,
+							"oldLines": 1,
+							"newStart": 1,
+							"newLines": 1,
+							"header": "@@ -1 +1 @@",
+							"text": "-export const b = 1;\n+export const b = 2;"
+						}
+					]
+				},
+				{
+					"status": "modified",
+					"path": "src/a.ts",
+					"oldMode": "100644",
+					"oldKind": "file",
+					"newMode": "100644",
+					"newKind": "file",
+					"binary": false,
+					"hunks": [
+						{
+							"file": "src/a.ts",
+							"index": 0,
+							"oldStart": 1,
+							"oldLines": 1,
+							"newStart": 1,
+							"newLines": 1,
+							"header": "@@ -1 +1 @@",
+							"text": "-export const a = 1;\n+export const a = 2;"
+						}
+					]
+				}
+			],
+			"policyFiles": []
+		},
+		"status": "not-reviewed",
+		"records": [
+			{
+				"changeset": "range-8fb67dfe2bac6ead",
+				"key": "bfce68fb641120062f6535cf99d407683273ed72a660616994d34ba338f5bfe1",
+				"kind": "lens",
+				"payload": {
+					"check": null,
+					"delivery": {
+						"coverageVersion": 1,
+						"mergeBases": 1,
+						"shown": []
+					},
+					"level": "careful",
+					"name": "correctness",
+					"outcome": {
+						"budgetEnded": null,
+						"capped": null,
+						"escalation": null,
+						"model": "faux/heavy",
+						"status": "done",
+						"usage": {
+							"costMicros": 0,
+							"models": [
+								"faux/heavy"
+							],
+							"tokens": 10135
+						}
+					},
+					"probe": false,
+					"sightings": [],
+					"v": 4,
+					"version": "4968ef5d27e7"
+				},
+				"revision": "8333cda4f009e5d542d024ee3cf0fd1b9a0d3392..cd0929fa1e5749fd662e42ab6ed939f5d1a26bc9",
+				"v": 1
+			},
+			{
+				"changeset": "range-8fb67dfe2bac6ead",
+				"key": "bfce68fb641120062f6535cf99d407683273ed72a660616994d34ba338f5bfe1",
+				"kind": "lens",
+				"payload": {
+					"check": {
+						"budgetEnded": null,
+						"caveats": null,
+						"coverage": null,
+						"error": null,
+						"level": "careful",
+						"lineage": null,
+						"name": "lens.correctness",
+						"reason": null,
+						"status": "ran",
+						"unreached": null,
+						"version": "4968ef5d27e7"
+					},
+					"delivery": {
+						"coverageVersion": 1,
+						"mergeBases": 1,
+						"shown": []
+					},
+					"level": "careful",
+					"name": "correctness",
+					"outcome": {
+						"budgetEnded": null,
+						"capped": null,
+						"escalation": null,
+						"model": "faux/heavy",
+						"status": "done",
+						"usage": {
+							"costMicros": 0,
+							"models": [
+								"faux/heavy"
+							],
+							"tokens": 10135
+						}
+					},
+					"probe": false,
+					"sightings": [],
+					"v": 4,
+					"version": "4968ef5d27e7"
+				},
+				"revision": "8333cda4f009e5d542d024ee3cf0fd1b9a0d3392..cd0929fa1e5749fd662e42ab6ed939f5d1a26bc9",
+				"v": 1
+			},
+			{
+				"changeset": "range-8fb67dfe2bac6ead",
+				"key": "7afe6e61f9f3c39d077b417db33fb2065f7fbeea9866bea94a0f3084fab228c4",
+				"kind": "account",
+				"payload": {
+					"allowSkip": [],
+					"checks": [
+						"lens.correctness"
+					],
+					"filled": [
+						{
+							"budgetEnded": null,
+							"caveats": null,
+							"coverage": null,
+							"error": null,
+							"level": "careful",
+							"lineage": null,
+							"name": "lens.correctness",
+							"reason": "Melian shares none of this text, which the reviewing host's store and terminal hold",
+							"status": "failed",
+							"version": "fe62bbb87d47"
+						}
+					],
+					"producers": [
+						{
+							"check": "lens.correctness",
+							"ids": null,
+							"version": "4968ef5d27e7@careful"
+						},
+						{
+							"check": "lens.correctness",
+							"ids": null,
+							"version": "4968ef5d27e7@careful@planner"
+						}
+					],
+					"records": [
+						"a4c79b027d2b332c58244718d78d71475f5f2328b10a1dcb4b29290da35c68c4"
+					],
+					"resolutionPolicy": "3:643d5437104296e2",
+					"v": 2
+				},
+				"revision": "8333cda4f009e5d542d024ee3cf0fd1b9a0d3392..cd0929fa1e5749fd662e42ab6ed939f5d1a26bc9",
+				"v": 1
+			},
+			{
+				"changeset": "range-8fb67dfe2bac6ead",
+				"key": "050f85a01e7d437abb1f52272900d55645bfa7884b8523c25deb9887df7143fb",
+				"kind": "round",
+				"payload": {
+					"before": [],
+					"read": [
+						{
+							"id": "902d6dfd7580b111876a33a93c09067524d04c7db93cc8aadd68c8740ac0c8f4",
+							"key": "7afe6e61f9f3c39d077b417db33fb2065f7fbeea9866bea94a0f3084fab228c4",
+							"kind": "account"
+						},
+						{
+							"id": "a4c79b027d2b332c58244718d78d71475f5f2328b10a1dcb4b29290da35c68c4",
+							"key": "bfce68fb641120062f6535cf99d407683273ed72a660616994d34ba338f5bfe1",
+							"kind": "lens"
+						}
+					],
+					"relied": [],
+					"replaces": [],
+					"v": 2,
+					"walkthrough": null
+				},
+				"revision": "8333cda4f009e5d542d024ee3cf0fd1b9a0d3392..cd0929fa1e5749fd662e42ab6ed939f5d1a26bc9",
+				"v": 1
+			}
+		]
+	},
+	"triaged": {
+		"changeset": "range-8fb67dfe2bac6ead",
+		"revision": {
+			"head": "e77055096fa766b5a7d059221b8cd7ac9a6d6d43",
+			"base": "a8cbcc0e0414cbdbde4db26fc146b791cfb72e82",
+			"files": [
+				{
+					"status": "modified",
+					"path": "services/pay/b.ts",
+					"oldMode": "100644",
+					"oldKind": "file",
+					"newMode": "100644",
+					"newKind": "file",
+					"binary": false,
+					"hunks": [
+						{
+							"file": "services/pay/b.ts",
+							"index": 0,
+							"oldStart": 1,
+							"oldLines": 1,
+							"newStart": 1,
+							"newLines": 1,
+							"header": "@@ -1 +1 @@",
+							"text": "-export const b = 1;\n+export const b = 2;"
+						}
+					]
+				},
+				{
+					"status": "modified",
+					"path": "src/a.ts",
+					"oldMode": "100644",
+					"oldKind": "file",
+					"newMode": "100644",
+					"newKind": "file",
+					"binary": false,
+					"hunks": [
+						{
+							"file": "src/a.ts",
+							"index": 0,
+							"oldStart": 1,
+							"oldLines": 1,
+							"newStart": 1,
+							"newLines": 1,
+							"header": "@@ -1 +1 @@",
+							"text": "-export const a = 1;\n+export const a = 2;"
+						}
+					]
+				}
+			],
+			"policyFiles": []
+		},
+		"status": "passed",
+		"records": [
+			{
+				"changeset": "range-8fb67dfe2bac6ead",
+				"key": "097ba4e110ca638858d47718ad2e64ea44a9d56e4c54c47ad04bbfdbccd57551",
+				"kind": "lens",
+				"payload": {
+					"check": null,
+					"delivery": {
+						"coverageVersion": 1,
+						"mergeBases": 1,
+						"shown": []
+					},
+					"level": "careful",
+					"name": "correctness",
+					"outcome": {
+						"budgetEnded": null,
+						"capped": null,
+						"escalation": null,
+						"model": "faux/heavy",
+						"status": "done",
+						"usage": {
+							"costMicros": 0,
+							"models": [
+								"faux/heavy"
+							],
+							"tokens": 10153
+						}
+					},
+					"probe": false,
+					"sightings": [],
+					"v": 4,
+					"version": "35f2621a7bc2"
+				},
+				"revision": "a8cbcc0e0414cbdbde4db26fc146b791cfb72e82..e77055096fa766b5a7d059221b8cd7ac9a6d6d43",
+				"v": 1
+			},
+			{
+				"changeset": "range-8fb67dfe2bac6ead",
+				"key": "097ba4e110ca638858d47718ad2e64ea44a9d56e4c54c47ad04bbfdbccd57551",
+				"kind": "lens",
+				"payload": {
+					"check": {
+						"budgetEnded": null,
+						"caveats": null,
+						"coverage": null,
+						"error": null,
+						"level": "careful",
+						"lineage": null,
+						"name": "lens.correctness",
+						"reason": "Melian shares none of this text, which the reviewing host's store and terminal hold",
+						"status": "ran",
+						"unreached": null,
+						"version": "35f2621a7bc2"
+					},
+					"delivery": {
+						"coverageVersion": 1,
+						"mergeBases": 1,
+						"shown": []
+					},
+					"level": "careful",
+					"name": "correctness",
+					"outcome": {
+						"budgetEnded": null,
+						"capped": null,
+						"escalation": null,
+						"model": "faux/heavy",
+						"status": "done",
+						"usage": {
+							"costMicros": 0,
+							"models": [
+								"faux/heavy"
+							],
+							"tokens": 10153
+						}
+					},
+					"probe": false,
+					"sightings": [],
+					"v": 4,
+					"version": "35f2621a7bc2"
+				},
+				"revision": "a8cbcc0e0414cbdbde4db26fc146b791cfb72e82..e77055096fa766b5a7d059221b8cd7ac9a6d6d43",
+				"v": 1
+			},
+			{
+				"changeset": "range-8fb67dfe2bac6ead",
+				"key": "ca45e98a25a3e1c4b2b3731a32f2a693d6cb3910c5feabb97b077006798b7aad",
+				"kind": "triage",
+				"payload": {
+					"decision": {
+						"answers": [
+							{
+								"chosen": "skip",
+								"distribution": {
+									"careful": 0,
+									"deep": 0,
+									"skip": 1000000
+								},
+								"question": "correctness"
+							}
+						],
+						"calibrated": false,
+						"decider": "recorded",
+						"model": null,
+						"questionSet": {
+							"name": "triage",
+							"version": "1"
+						}
+					},
+					"failure": null,
+					"inputCut": false,
+					"v": 1
+				},
+				"revision": "a8cbcc0e0414cbdbde4db26fc146b791cfb72e82..e77055096fa766b5a7d059221b8cd7ac9a6d6d43",
+				"v": 1
+			},
+			{
+				"changeset": "range-8fb67dfe2bac6ead",
+				"key": "7ec716a7d8354741e982e485a2b0db89c73d1067be47954c031a5047ee36a56e",
+				"kind": "account",
+				"payload": {
+					"allowSkip": [
+						"lens.correctness"
+					],
+					"checks": [
+						"lens.correctness"
+					],
+					"filled": [
+						{
+							"budgetEnded": null,
+							"caveats": null,
+							"coverage": null,
+							"error": null,
+							"level": null,
+							"lineage": null,
+							"name": "lens.correctness",
+							"reason": "Melian shares none of this text, which the reviewing host's store and terminal hold",
+							"status": "skipped",
+							"version": null
+						}
+					],
+					"producers": [
+						{
+							"check": "lens.correctness",
+							"ids": null,
+							"version": "35f2621a7bc2@careful"
+						},
+						{
+							"check": "lens.correctness",
+							"ids": null,
+							"version": "35f2621a7bc2@careful@planner"
+						}
+					],
+					"records": [
+						"2c6278f0dab85df41c523cdb115181f8323daec1e35702f8c69814b9b2d9207d",
+						"ee4af1172caedd30be664961295a10e96c47011ffb4a016b3124fdc7198a9d6d"
+					],
+					"resolutionPolicy": "3:643d5437104296e2",
+					"v": 2
+				},
+				"revision": "a8cbcc0e0414cbdbde4db26fc146b791cfb72e82..e77055096fa766b5a7d059221b8cd7ac9a6d6d43",
+				"v": 1
+			},
+			{
+				"changeset": "range-8fb67dfe2bac6ead",
+				"key": "dd1968fe73b8835e05cbf7a4543754f8e9c5dd6c6c80ec9246d2f46a3f7d8b7e",
+				"kind": "round",
+				"payload": {
+					"before": [],
+					"read": [
+						{
+							"id": "2c6278f0dab85df41c523cdb115181f8323daec1e35702f8c69814b9b2d9207d",
+							"key": "ca45e98a25a3e1c4b2b3731a32f2a693d6cb3910c5feabb97b077006798b7aad",
+							"kind": "triage"
+						},
+						{
+							"id": "ad43cf5ba676e5e9a1022868a2b6b44847cbf4e3cdd7c6367c1cc53c9203c14d",
+							"key": "7ec716a7d8354741e982e485a2b0db89c73d1067be47954c031a5047ee36a56e",
+							"kind": "account"
+						},
+						{
+							"id": "ee4af1172caedd30be664961295a10e96c47011ffb4a016b3124fdc7198a9d6d",
+							"key": "097ba4e110ca638858d47718ad2e64ea44a9d56e4c54c47ad04bbfdbccd57551",
+							"kind": "lens"
+						}
+					],
+					"relied": [],
+					"replaces": [],
+					"v": 2,
+					"walkthrough": null
+				},
+				"revision": "a8cbcc0e0414cbdbde4db26fc146b791cfb72e82..e77055096fa766b5a7d059221b8cd7ac9a6d6d43",
+				"v": 1
+			}
+		]
+	}
+}

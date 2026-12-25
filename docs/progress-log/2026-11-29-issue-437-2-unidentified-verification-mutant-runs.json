@@ -1,0 +1,135 @@
+[
+ {
+  "file": "packages/pipeline/src/code-hashes.ts",
+  "line": 266,
+  "column": 42,
+  "endLine": 266,
+  "endColumn": 108,
+  "mutatorName": "StringLiteral",
+  "replacement": "\"\"",
+  "test": {
+   "file": "scripts/code-hashes.test.mjs",
+   "path": [
+    "the recorded code hashes",
+    "match what each producer reaches now"
+   ]
+  },
+  "head": "5959fd3a74c814488e49a907aca8b17eec730ea8",
+  "unmutated": "passed, 1 collected",
+  "mutated": "failed, 1 collected"
+ },
+ {
+  "file": "packages/pipeline/src/verification.ts",
+  "line": 409,
+  "column": 6,
+  "endLine": 409,
+  "endColumn": 59,
+  "mutatorName": "ConditionalExpression",
+  "replacement": "true",
+  "test": {
+   "file": "packages/pipeline/test/verification.test.ts",
+   "path": [
+    "verification ownership and budgets",
+    "verifies again on an install Melian cannot identify, though a finished task holds the same key"
+   ]
+  },
+  "head": "5959fd3a74c814488e49a907aca8b17eec730ea8",
+  "unmutated": "passed, 1 collected",
+  "mutated": "failed, 1 collected"
+ },
+ {
+  "file": "packages/pipeline/src/verification.ts",
+  "line": 409,
+  "column": 6,
+  "endLine": 409,
+  "endColumn": 59,
+  "mutatorName": "ConditionalExpression",
+  "replacement": "false",
+  "test": {
+   "file": "packages/pipeline/test/verification.test.ts",
+   "path": [
+    "verification ownership and budgets",
+    "unlocks credentials for a verification task it creates, never for one it attaches to"
+   ]
+  },
+  "head": "5959fd3a74c814488e49a907aca8b17eec730ea8",
+  "unmutated": "passed, 1 collected",
+  "mutated": "failed, 1 collected"
+ },
+ {
+  "file": "packages/pipeline/src/verification.ts",
+  "line": 409,
+  "column": 6,
+  "endLine": 409,
+  "endColumn": 59,
+  "mutatorName": "LogicalOperator",
+  "replacement": "melianInstall().identified || previous?.input === key",
+  "test": {
+   "file": "packages/pipeline/test/verification.test.ts",
+   "path": [
+    "verification ownership and budgets",
+    "verifies again on an install Melian cannot identify, though a finished task holds the same key"
+   ]
+  },
+  "head": "5959fd3a74c814488e49a907aca8b17eec730ea8",
+  "unmutated": "passed, 1 collected",
+  "mutated": "failed, 1 collected"
+ },
+ {
+  "file": "packages/pipeline/src/verification.ts",
+  "line": 409,
+  "column": 36,
+  "endLine": 409,
+  "endColumn": 59,
+  "mutatorName": "ConditionalExpression",
+  "replacement": "true",
+  "test": {
+   "file": "packages/pipeline/test/verification.test.ts",
+   "path": [
+    "verification ownership and budgets",
+    "unlocks credentials for a verification task it creates, never for one it attaches to"
+   ]
+  },
+  "head": "5959fd3a74c814488e49a907aca8b17eec730ea8",
+  "unmutated": "passed, 1 collected",
+  "mutated": "failed, 1 collected"
+ },
+ {
+  "file": "packages/pipeline/src/verification.ts",
+  "line": 409,
+  "column": 36,
+  "endLine": 409,
+  "endColumn": 59,
+  "mutatorName": "EqualityOperator",
+  "replacement": "previous?.input !== key",
+  "test": {
+   "file": "packages/pipeline/test/verification.test.ts",
+   "path": [
+    "verification ownership and budgets",
+    "unlocks credentials for a verification task it creates, never for one it attaches to"
+   ]
+  },
+  "head": "5959fd3a74c814488e49a907aca8b17eec730ea8",
+  "unmutated": "passed, 1 collected",
+  "mutated": "failed, 1 collected"
+ },
+ {
+  "file": "packages/pipeline/src/verification.ts",
+  "line": 409,
+  "column": 36,
+  "endLine": 409,
+  "endColumn": 51,
+  "mutatorName": "OptionalChaining",
+  "replacement": "previous.input",
+  "test": {
+   "file": "packages/pipeline/test/verification.test.ts",
+   "path": [
+    "the verifier",
+    "attaches a repeat review without asking another model"
+   ]
+  },
+  "head": "5959fd3a74c814488e49a907aca8b17eec730ea8",
+  "unmutated": "passed, 1 collected",
+  "mutated": "failed, 1 collected"
+ }
+]

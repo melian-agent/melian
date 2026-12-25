@@ -1,0 +1,3 @@
+# Issue #805: wording from the first reviews of the decision
+
+The review of record on [pull request #857](https://github.com/melian-agent/melian/pull/857)'s first reviewed head found four gaps in wording. The decision now says three things: a plan names a `dir:` store by its path, [issue #799](https://github.com/melian-agent/melian/issues/799)'s writer changes to the store names the decision sets, and the git store adapter gains a read at a given commit. `docs/design.md` now says that account version 4 and claims naming their texts arrive with [issue #860](https://github.com/melian-agent/melian/issues/860). The design findings from the same reviews wait on the coordinator and the maintainer.

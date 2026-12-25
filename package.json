@@ -16,7 +16,7 @@
 		"code-hashes": "node scripts/code-hashes.mjs --write"
 	},
 	"engines": {
-		"node": ">=22.19.0",
+		"node": "^22.22.2 || ^24.15.0 || >=26.0.0",
 		"npm": ">=11.10.0"
 	},
 	"devDependencies": {
@@ -29,7 +29,7 @@
 		"mdast-util-to-markdown": "2.2.0",
 		"mdast-util-to-string": "4.0.0",
 		"typescript": "7.0.2",
-		"vite": "8.3.4",
+		"vite": "8.3.8",
 		"vitest": "5.0.3"
 	},
 	"overrides": {

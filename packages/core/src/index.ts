@@ -2,6 +2,7 @@ export {
 	Adjudication,
 	type AdjudicationInput,
 	type BudgetEnd,
+	type CheckCause,
 	type CheckLineage,
 	type CheckRecord,
 	type CheckStatus,
@@ -27,7 +28,9 @@ export type {
 export {
 	Changeset,
 	type ChangesetFields,
+	diffFlags,
 	isChangesetId,
+	movedPaths,
 	parseRangeSpec,
 	pullRequestChangesetId,
 	type RangeMode,
@@ -45,6 +48,7 @@ export {
 	type ComparisonGroup,
 	type ComparisonImport,
 	type ComparisonMatch,
+	type ComparisonMiss,
 	type ComparisonUnmatch,
 	codexReviewSchema,
 	comparisonSchema,
@@ -96,6 +100,8 @@ export {
 	type PreExistingCap,
 	parseResolution,
 	preExistingCapSchema,
+	probeConditions,
+	probeTools,
 	type RequiredFileRule,
 	type Resolution,
 	type ResolutionEntry,
@@ -113,6 +119,7 @@ export {
 	stricter,
 	type TscSettings,
 	thinkingLevelSchema,
+	workspaceRecipe,
 	writesWriterTrust,
 } from "./config.ts";
 export {
@@ -123,6 +130,7 @@ export {
 	type DeciderAnswer,
 	Decision,
 	type DecisionRequest,
+	type ModelRefusal,
 	type ModelUsage,
 	type QuestionSet,
 	questionFingerprint,
@@ -130,10 +138,27 @@ export {
 	type ReasoningValue,
 	type RequestReasoning,
 	type StoredDecision,
+	type TextAnswer,
 	type TextModel,
 	type ToolRequest,
 	type UsageObserver,
 } from "./decider.ts";
+export {
+	Dependencies,
+	type DependencyPin,
+	type DependencyPins,
+	type DependencyQuery,
+	type DependencyReason,
+	type DependencySource,
+	dependencyReasons,
+	type FetchedDependency,
+	maxLockfileBytes,
+	npmEcosystem,
+	parseNpmLockfile,
+	readNpmLockfile,
+	type TreeConfiguration,
+	transientDependencyReasons,
+} from "./dependencies.ts";
 export type { ChangedFile, FileKind, FileStatus, Hunk } from "./diff.ts";
 export {
 	checkMarks,
@@ -176,10 +201,14 @@ export {
 	type AlsoReportedAs,
 	alsoReportedAsSchema,
 	type Cause,
+	type CitedRegion,
 	capSnippet,
 	causeSchema,
 	type DecidedBy,
+	type DismissalKind,
 	decidedBySchema,
+	dismissalKindSchema,
+	dismissalKinds,
 	dismissalReason,
 	type EvidenceLocation,
 	type EvidenceRevision,
@@ -204,6 +233,8 @@ export {
 	findingEvidenceSchema,
 	findingExplanationSchema,
 	findingId,
+	findingIdDigits,
+	findingIdPattern,
 	findingLocationSchema,
 	findingPropertiesSchema,
 	findingSchema,
@@ -247,6 +278,7 @@ export {
 	type GuardrailInput,
 	type GuardrailName,
 	guardrailLimits,
+	packwerkNotices,
 } from "./guardrails.ts";
 export {
 	defaultScrutinyLevel,
@@ -272,16 +304,25 @@ export {
 	lensReadScopes,
 	lensRuleSchema,
 	lensToolNames,
+	lensVersionDigits,
 	parseLensFile,
 	type ScrutinyLevel,
 	scrutinyLevels,
 } from "./lens.ts";
 export {
+	type AtLevel,
+	type FallbackEntry,
+	fallbackEntry,
+	fallbackModel,
+	fallbackThinking,
 	type ModelReference,
 	parseModelReference,
 	type ResolvedModelRoute,
+	type RoutedModel,
 	resolveModelForTier,
 	resolveModelRoute,
+	routeInOrder,
+	writtenRoute,
 } from "./models.ts";
 export { resolutionOverrides } from "./overrides.ts";
 export { analyserConfigNames, melianPaths, userFiles } from "./paths.ts";
@@ -329,7 +370,9 @@ export {
 	describeBudgetEnd,
 	describeDecision,
 	describeInheritance,
+	describeKind,
 	describeLineage,
+	describeStoppedShort,
 	Rendering,
 	type TerminalRenderOptions,
 	visibleText,
@@ -411,10 +454,12 @@ export {
 	Adjudication as ComparisonAdjudication,
 	type ComparisonAdjudicationRecord,
 	comparisonAdjudicationSchema,
+	type ExportedMissReason,
+	exportedMissReasons,
 	missReasons,
 	type StoredComparisonAdjudication,
 } from "./comparison-adjudication.ts";
-export { ComparisonExport } from "./comparison-export.ts";
+export { ComparisonExport, type MissCase, type MissesExport } from "./comparison-export.ts";
 export {
 	type ComparisonEntry,
 	ComparisonSet,
@@ -447,10 +492,12 @@ export {
 	type GitOptions,
 	type GitResult,
 	git,
+	gitEnvironment,
 	gitFailure,
 	gitOutput,
 	gitOutputBytes,
 	stderrLimit,
+	withoutGitVariables,
 	withoutReplacements,
 } from "./git.ts";
 export {
@@ -472,9 +519,16 @@ export {
 	type ImportEdge,
 	type SymbolSite,
 } from "./graph-coverage.ts";
-export { type HostFacts, hostFacts } from "./host.ts";
+export { type HostFacts, hostFacts, nodeSupported, supportedNode } from "./host.ts";
 export { Lease, LeaseError, type LeaseHolder, type StoredLease } from "./lease.ts";
 export { LineMap, type LineMapSides, type LineSpan } from "./line-map.ts";
+export {
+	type MissCauseName,
+	type MissCauseRecord,
+	type MissCauseRun,
+	type MissCauseSighting,
+	missCauses,
+} from "./miss-cause.ts";
 export {
 	type MutationReportInput,
 	type MutationSkipCause,
@@ -512,6 +566,7 @@ export {
 	parseProcesses,
 	type RecordedProcess,
 	stopTree,
+	stopTreeWithin,
 	terminateRecorded,
 } from "./process-tree.ts";
 export {
@@ -522,8 +577,10 @@ export {
 	type RoundMembership,
 } from "./pull-request-rounds.ts";
 export {
+	canonicalHash,
 	canonicalJson,
 	everyRecordCounts,
+	hashPattern,
 	type NamedRecord,
 	type PayloadCheck,
 	type PayloadChecks,
@@ -531,30 +588,60 @@ export {
 	type RecordJson,
 	RecordSet,
 	type RoundManifest,
+	recordLimit,
 	SharedRecord,
 } from "./record.ts";
 export {
 	type AccountPayload,
+	type AccountPayloadV2,
+	type AccountPayloadV4,
+	type AnyAccountPayload,
 	accountPayloadSchema,
+	accountPayloadV2Schema,
+	blindCallers,
 	type CheckPayload,
 	checkPayloadSchema,
 	checkResultSchema,
 	type DismissalPayload,
 	dismissalPayloadSchema,
+	type FileEntries,
+	fileEntriesSchema,
+	isReceipt,
+	isToolVersion,
 	type LegacyAccountPayload,
+	type LegacyDismissalPayload,
+	type LegacyLensPayload,
+	type LegacyVerificationPayload,
 	type LensPayload,
+	type LensPayloadV3,
+	type LensVersionParts,
 	legacyAccountPayloadSchema,
+	legacyDismissalPayloadSchema,
+	legacyLensPayloadSchema,
+	legacyVerificationPayloadSchema,
+	lensFindings,
 	lensOutcomeSchema,
 	lensPayloadSchema,
+	lensVersionParts,
+	lightTriage,
+	noTriage,
+	objectIdPattern,
+	recordCodes,
 	reviewPayloads,
+	snapshotIdPattern,
 	type TelemetryPayload,
 	type TriagePayload,
+	telemetryOutcomes,
 	telemetryPayloadSchema,
 	triagePayloadSchema,
 	type VerificationPayload,
+	type VerificationPayloadV4,
+	type VerificationPayloadV6,
 	verificationPayloadSchema,
+	verifierVersionDigits,
 	type WalkthroughPayload,
 	walkthroughPayloadSchema,
+	withheld,
 } from "./record-payloads.ts";
 export {
 	checkCellValue,
@@ -582,6 +669,7 @@ export {
 	type StoredRunDetails,
 	tokenText,
 } from "./run-details.ts";
+export { envelopeAllowance, SightingBudget } from "./sighting-budget.ts";
 export {
 	type ToolArtifact,
 	ToolManifest,
@@ -590,11 +678,14 @@ export {
 	type ToolPin,
 	toolManifestSchema,
 } from "./tool-manifest.ts";
+export { TreeEntries, type TreeEntry } from "./tree-entries.ts";
 export {
 	injectionAttemptRuleId,
 	Lowering,
 	type LoweringFields,
 	loweringSchema,
+	otherDefectRuleId,
+	otherDefectRuleOf,
 	type StoredLowering,
 	type StoredVerificationState,
 	trustFloorChecks,

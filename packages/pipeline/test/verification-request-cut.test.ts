@@ -1,4 +1,6 @@
+import { KeyedRequest, type RecordJson } from "@melian-agent/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { codeVersion, melianInstall } from "../src/code-version.ts";
 import type * as Probing from "../src/probing.ts";
 import { probeEvidenceBudget, probeEvidenceCutWording } from "../src/probing.ts";
 import { verificationRequest } from "../src/verification.ts";
@@ -28,14 +30,29 @@ const fitting = cutCandidate("lens.trust-boundary@1@deep", "1123456789abcdef", "
 const cut = cutCandidate("lens.trust-boundary@1@careful", "2123456789abcdef", "s".repeat(probeEvidenceBudget + 1));
 const keyOf = (...candidates: ReturnType<typeof cutCandidate>[]) =>
 	verificationRequest(cutRequest(candidates), cutReruns(candidates));
+// The key a request has without the build that judges it, which issue #437 added to every verification key.
+const builtBy = {
+	code: codeVersion("verifier"),
+	packages: melianInstall().digest,
+	identified: melianInstall().identified,
+};
+const keyWithoutBuild = (...candidates: ReturnType<typeof cutCandidate>[]) => {
+	const { code, packages, identified, ...rest } = keyOf(...candidates).request as { [key: string]: RecordJson };
+	expect({ code, packages, identified }).toEqual(builtBy);
+	return KeyedRequest.of("verification", rest).key;
+};
 
 describe("verificationRequest's cut of probe evidence", () => {
 	// Issue #357: keys main computed at 10cc833a, before cuts, for these requests, moved once by issue #488's fresh
-	// failover wording. A verification stored under one of them attaches here, so no stored verdict is asked again.
+	// failover wording. Issue #493 then changed the shared evidence wording on purpose, for a probe that ended with no
+	// record of how and one that exited 125, so a verification stored before it is asked once more. Issue #437 moved each
+	// once more by adding the build, issue #655 by changing the verifier's instructions, issue #688 by letting the
+	// verifier state "none", and issue #674 by offering the read tools a dependency argument. Less the build, each keys as
+	// the merge of the two does.
 	it("keys a request with no probe evidence as main did before cuts, and one whose evidence fits with the sandbox release its probe environment names", () => {
-		expect(keyOf(plain).key).toBe("bf47748d0b1122b2aac731b12456274d1cccfe9000be6002b887041b735f257b");
-		expect(keyOf(fitting).key).toBe("5a036c3aca605ce0ffab9c76f319290dd79f4c9d02b0621b9dea3f6a416a3551");
-		expect(keyOf(plain, fitting).key).toBe("e4a9b558b6a80f62bd46baee4cf1218082fd5beb2b5edee6e263984cb9511919");
+		expect(keyWithoutBuild(plain)).toBe("3eec11f1a1e70fc754c81af7f0d8bd68bc98b57a4430c2ee7ab9d4470c5abfed");
+		expect(keyWithoutBuild(fitting)).toBe("94f2ef1fa3b70c35fe1b2e492c8865bf93931ebfdf54eac7c9cb76b15229f801");
+		expect(keyWithoutBuild(plain, fitting)).toBe("fbc69a849a34480fd70cbf1697e991eb3bfe4e20fef6f13a517a8763f38b84d5");
 		expect(keyOf(plain, fitting).request).not.toHaveProperty("cuts");
 	});
 

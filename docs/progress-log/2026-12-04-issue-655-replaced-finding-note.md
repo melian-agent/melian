@@ -1,0 +1,7 @@
+# A lens hears when its report replaced an earlier finding
+
+[Issue #655](https://github.com/melian-agent/melian/issues/655), [pull request #659](https://github.com/melian-agent/melian/pull/659). A round found that a lens reporting a second defect under an ID it already used at the head replaces the first finding without a word. The maintainer ruled on 2026-12-04, in the coordinator's session, that the reply should say so; [issue #676](https://github.com/melian-agent/melian/issues/676) tracks a report that says what it corrects.
+
+- `02a367409`: `recordFinding` in `packages/pipeline/src/lens-tools.ts` adds a line to its reply when the report replaced a stored finding whose `explanation.what` differs. The line asks the lens to report a different defect again at other lines or with another snippet. Before the fix, the new test in `packages/pipeline/test/review.test.ts` failed at `92785b600`: the third report's reply ended at the evidence block. After it, the pipeline suite passed, once the crash test's correction, which changes `what`, expected the note too.
+
+[The inventory](2026-12-04-issue-655-replaced-finding-note-mutants.json) lists the mutants of `92785b600...02a367409`, with claims for `packages/pipeline/src/lens-tools.ts`. A scratch runner applied each of the 10 generated mutants at `02a367409`, checked the replaced text against the mutator, and ran its named test alone, which collected exactly one test and passed unmutated first. All 10 were killed.

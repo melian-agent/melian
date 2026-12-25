@@ -1,0 +1,96 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "38dbe46cfb82a5153d2e9c10b6e175ea49e7e6e2",
+		"head": "ab1b5961240892745a46bc3ac8889470e88b82dc"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/probe.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "cddf183e2be432ec5f4d303de7a4a4d8f919598860c2d437f47f60e2af835143",
+	"mutants": [
+		{
+			"file": "packages/pipeline/src/probe.ts",
+			"line": 527,
+			"column": 46,
+			"endLine": 529,
+			"endColumn": 1,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "83443ff9b081b29b03db14f13645a5e7a54ef3b953503aa2de58978d6fa394e7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probe.test.ts",
+					"path": [
+						"a probe's git and Node conditions",
+						"puts a script that starts git's one program on PATH after Node's, and reads it and git's own paths after the system's"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/probe.ts",
+			"line": 528,
+			"column": 8,
+			"endLine": 528,
+			"endColumn": 50,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "33979f8ff86415ed5a14053b0557883a56f6fba9bba25fff9da4c870cf2a0b4e"
+		},
+		{
+			"file": "packages/pipeline/src/probe.ts",
+			"line": 907,
+			"column": 43,
+			"endLine": 907,
+			"endColumn": 48,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "3e33d66089d0d40ae576bf0110dd21b560d5065471ac2e15a33eed11155a9599"
+		},
+		{
+			"file": "packages/pipeline/src/probe.ts",
+			"line": 907,
+			"column": 77,
+			"endLine": 907,
+			"endColumn": 92,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "0bc8686405660e7a3f00ce112b43de31d13f31c82e2664bcba6b3d03cdbaec44",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probe.test.ts",
+					"path": [
+						"a probe's git and Node conditions",
+						"starts git by its own path, with every argument as given, whatever characters the path holds"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		}
+	],
+	"total": 4,
+	"omitted": 0,
+	"unmutated": []
+}

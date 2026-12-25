@@ -1,14 +1,17 @@
 import { rmSync } from "node:fs";
 import {
+	type AccountPayload,
 	Changeset,
 	type CheckRecord,
 	defaultConfig,
 	Lens,
 	type LensSettings,
 	type MelianConfig,
+	MemoryRecordStore,
 	type ModelRoute,
 	ReviewPlan,
 	Revision,
+	reviewPayloads,
 } from "@melian-agent/core";
 import {
 	backgroundContext as context,
@@ -37,6 +40,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { VerdictDocument } from "../src/adjudication.ts";
 import { LensDocument } from "../src/lens-tools.ts";
 import { ReviewIndex } from "../src/review-index.ts";
+import { readExported } from "./fixtures/read-exported.ts";
 import { baseAndHead, gitIn, isolatedGitEnv, lines } from "./fixtures/repo.ts";
 import { twoLensTiers } from "./fixtures/review-scenario.ts";
 
@@ -435,6 +439,7 @@ describe("reviewChangeset with a plan", () => {
 			by: "Maintainer <m@melian.invalid>",
 			reason: "a is meant to be 2",
 			at: "2026-10-05T00:00:00.000Z",
+			kind: "false-positive" as const,
 		};
 		await recordDismissal({ harness, revision, id: finding!.properties.id, dismissal, repoRoot: repo });
 
@@ -580,11 +585,15 @@ describe("a lens run a later review replaced", () => {
 		const asked = new Promise<void>((resolve) => {
 			reached = resolve;
 		});
+		let replacing = () => {};
+		const replaced = new Promise<void>((resolve) => {
+			replacing = resolve;
+		});
 		const answer = async (_: readonly Message[], model: string) => {
 			if (model === "backup") {
 				reached();
 				await held;
-			}
+			} else replacing();
 			return fauxAssistantMessage("No findings.");
 		};
 		scriptConversations(fake, [
@@ -605,14 +614,15 @@ describe("a lens run a later review replaced", () => {
 		});
 		const review = (model: string) =>
 			reviewChangeset({ harness, changeset, config: on(model), lenses, standards: [], models: fake.review, checks });
-		// Route A holds its lenses mid-run; route B replaces the run and finishes; then A's held request answers.
+		// Route A holds its lenses mid-run; route B replaces the run and asks its model; then A's held request answers.
 		const first = review(backup).catch((error: unknown) => error);
 		await asked;
 		const second = review(heavy);
+		await replaced;
 		release();
-		const [replaced, current] = [await first, await second];
+		const [outcome, current] = [await first, await second];
 
-		expect(replaced).toMatchObject({ code: "superseded" });
+		expect(outcome).toMatchObject({ code: "superseded" });
 		expect(current.verdict.status).toBe("passed");
 		const root = await harness.root(context);
 		const entry = (await harness.snapshot(ReviewIndex, root.id, context))?.reviews[Revision.key(changeset.revision)];
@@ -709,6 +719,9 @@ describe("reviewChangeset with a plan, for a lens two folders define", () => {
 		effective: Record<string, ModelRoute>;
 		moved?: boolean;
 		rerun?: boolean;
+		records?: MemoryRecordStore;
+		handed?: CheckRecord[];
+		rootFails?: boolean;
 	}) {
 		// A rerun reviews the commits the review before it made: a commit's hash holds the second it was made, so a rebuilt
 		// repository is another revision.
@@ -763,6 +776,9 @@ describe("reviewChangeset with a plan, for a lens two folders define", () => {
 		const answered: string[] = [];
 		const reply = (messages: readonly Message[], modelId: string) => {
 			answered.push(modelId);
+			if (options.rootFails === true && !systemPromptOf(messages).includes(variant)) {
+				return fauxAssistantMessage("", { stopReason: "error", errorMessage: "503 overloaded_error" });
+			}
 			if (systemPromptOf(messages).includes(variant) && modelId === "heavy") {
 				return fauxAssistantMessage("", { stopReason: "error", errorMessage: "503 overloaded_error" });
 			}
@@ -781,11 +797,12 @@ describe("reviewChangeset with a plan, for a lens two folders define", () => {
 			models: fake.review,
 			plan,
 			rerun: options.rerun === true,
-			checks: [{ name: "guardrails", status: "ran" }],
+			checks: options.handed ?? [{ name: "guardrails", status: "ran" }],
+			...(options.records === undefined ? {} : { records: options.records }),
 		});
 		const { revision } = await Changeset.resolve(repo, "main...feature");
 		const run = (await TelemetryReader.open(storage).read(Revision.key(revision))).runDetails();
-		return { review, answered, requests, run };
+		return { review, answered, requests, run, config };
 	}
 
 	it("drops the variant a plan refuses before any model is asked, and runs the root's lens", async () => {
@@ -814,6 +831,79 @@ describe("reviewChangeset with a plan, for a lens two folders define", () => {
 			status: "failed",
 			reason: "none of nowhere/m, which models.light accepts, has credentials, and models.light.unavailable is fail",
 		});
+	});
+
+	it("exports a round whose plan refused one variant and ran the other, which each reader takes", async () => {
+		const routes = {
+			heavy: { model: heavy },
+			light: { model: "nowhere/m", accept: ["nowhere/m"], unavailable: "fail" as const },
+		};
+		const store = new MemoryRecordStore({ payloads: reviewPayloads });
+		// The review is handed no check, so its tier names the lens alone, as the relay reads it.
+		const { config } = await reviewVariants({
+			tier: "light",
+			committed: routes,
+			effective: routes,
+			records: store,
+			handed: [],
+		});
+
+		const changeset = await Changeset.resolve(repo, "main...feature");
+		const stored = await store.list(changeset.id);
+		const account = stored.find(({ kind }) => kind === "account")!.payload as AccountPayload;
+		// Exactly the refused variant, so the variant that ran stands on its own record.
+		expect(account.filled).toEqual([
+			{
+				name: "lens.correctness",
+				status: "failed",
+				version: lenses.find(({ name, scope }) => name === "correctness" && scope !== "")!.version,
+				level: "careful",
+				reason: "Melian shares none of this text, which the reviewing host's store and terminal hold",
+				error: null,
+				budgetEnded: null,
+				caveats: null,
+				coverage: null,
+				lineage: null,
+			},
+		]);
+		expect(await readExported(stored, { changeset, config, lenses })).toEqual({
+			recorded: undefined,
+			relayed: undefined,
+		});
+	});
+
+	it("fills the variant a plan refused beside the record of another variant that failed too", async () => {
+		const routes = {
+			heavy: { model: heavy },
+			light: { model: "nowhere/m", accept: ["nowhere/m"], unavailable: "fail" as const },
+		};
+		const store = new MemoryRecordStore({ payloads: reviewPayloads });
+		// The root variant exhausts its tier, so the review fails after it writes its records.
+		await expect(
+			reviewVariants({
+				tier: "light",
+				committed: routes,
+				effective: routes,
+				records: store,
+				handed: [],
+				rootFails: true,
+			}),
+		).rejects.toThrow("every model of a lens's tier failed");
+
+		const changeset = await Changeset.resolve(repo, "main...feature");
+		const stored = await store.list(changeset.id);
+		const ran = stored
+			.filter(({ kind }) => kind === "lens")
+			.map(({ payload }) => (payload as { check: CheckRecord | null }).check)
+			.filter((check) => check !== null);
+		const account = stored.find(({ kind }) => kind === "account")!.payload as AccountPayload;
+		const refused = lenses.find(({ name, scope }) => name === "correctness" && scope !== "")!.version;
+		const root = lenses.find(({ name, scope }) => name === "correctness" && scope === "")!.version;
+		// Both variants failed, so only the version and level tell the recorded one from the one the account fills.
+		expect(ran.map(({ status, version }) => ({ status, version }))).toEqual([{ status: "failed", version: root }]);
+		expect(account.filled.map(({ name, status, version }) => ({ name, status, version }))).toEqual([
+			{ name: "lens.correctness", status: "failed", version: refused },
+		]);
 	});
 
 	it("keeps separate refusal lineage for two variants on different overridden tiers", async () => {

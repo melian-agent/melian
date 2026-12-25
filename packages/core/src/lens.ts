@@ -26,6 +26,7 @@ import { plural, visibleText } from "./render.ts";
 import { openSource, type RepositorySource, SourceError, type SourceReader } from "./source.ts";
 import type { StandardsSection } from "./standards.ts";
 import type { LevelBand, TriageChoice } from "./triage.ts";
+import { otherDefectRuleId } from "./verification.ts";
 
 const strict = { additionalProperties: false } as const;
 const text = Type.String({ minLength: 1 });
@@ -74,7 +75,6 @@ const budgetSchema = Type.Object(
 		findings: Type.Optional(Type.Integer({ minimum: 1 })),
 		tokens: Type.Optional(Type.Union([Type.Integer({ minimum: 1 }), Type.String({ pattern: "^[0-9]+[kKmM]?$" })])),
 		tools: Type.Optional(Type.Integer({ minimum: 1 })),
-		ended: Type.Optional(Type.Union([Type.Literal("incomplete"), Type.Literal("count")])),
 	},
 	strict,
 );
@@ -130,6 +130,7 @@ export const lensFrontMatterSchema = Type.Object(
 		handoffs: Type.Optional(Type.Record(lensName, text)),
 		resolution: Type.Optional(resolutionEntrySchema),
 		emoji: Type.Optional(text),
+		prober: Type.Optional(text),
 	},
 	strict,
 );
@@ -142,14 +143,13 @@ export type LensRule = Static<typeof lensRuleSchema>;
 
 /**
  * What a lens may spend at a level: findings it may report, input and output tokens its conversation may use, and tool
- * calls it may make, `report_finding` among them. A budget it leaves out is unbounded. `ended: "count"` counts a lens a
- * budget ended as one that ran, with the findings it reported; without it, such a lens leaves the review not reviewed.
+ * calls it may make, `report_finding` among them. A budget it leaves out is unbounded. A budget is a safety limit: a lens
+ * one ends counts as run, with the findings it reported and a note saying what it did not reach.
  */
 export interface LensBudget {
 	readonly findings: number;
 	readonly tokens?: number;
 	readonly tools?: number;
-	readonly ended?: "count";
 }
 
 /**
@@ -198,6 +198,11 @@ export interface LensFields {
 	readonly standards: boolean;
 	readonly handoffs: Readonly<Record<string, string>>;
 	readonly instructions: string;
+	/**
+	 * The `prober` text of each of its files' front matter, the file extended first: what a repository tells the prober of
+	 * a level that probes. Absent when no file has one.
+	 */
+	readonly prober?: string;
 	readonly version: string;
 	/** The nearest `LENS.md` that defined or extended it. */
 	readonly file: string;
@@ -229,9 +234,10 @@ export interface LensFields {
  */
 export const lensLimits = {
 	fileBytes: 64 * 1024,
-	defaultFindings: 10,
+	defaultFindings: 50,
 	handoffFiles: 40,
 	handoffBytes: 4 * 1024,
+	proberBytes: 8 * 1024,
 } as const;
 
 const lensDirectories = [".agents/lenses", melianPaths.lenses] as const;
@@ -244,6 +250,7 @@ interface Definition {
 	readonly scope: string;
 	readonly frontMatter: LensFrontMatter;
 	readonly body: string;
+	readonly prober?: string;
 }
 
 function dotted(instancePath: string): string {
@@ -271,7 +278,12 @@ function validate(file: string, value: unknown): LensFrontMatter {
 			const message = `${file}: ${prefix}no such level; a lens's levels are ${levels}`;
 			throw new LensError("unknownLevel", file, message, { field, ...named });
 		}
-		throw new LensError("unknownField", file, `${file}: ${prefix}unknown front matter field "${field}"`, {
+		// The maintainer removed `budget.ended` on 2026-11-29, so a file that still sets it says why, not only that it is unknown.
+		const problem =
+			key === "ended" && dotted(unknown.instancePath).endsWith("budget")
+				? `"${field}" is no longer a lens setting: a lens that reaches a budget always counts as run, with a note; remove it`
+				: `unknown front matter field "${field}"`;
+		throw new LensError("unknownField", file, `${file}: ${prefix}${problem}`, {
 			field,
 			...named,
 		});
@@ -294,7 +306,10 @@ function validate(file: string, value: unknown): LensFrontMatter {
  * Parses one `LENS.md`: a YAML front matter block between `---` lines, then the body. `file` names it in errors.
  * Throws {@link LensError} for a missing block, invalid YAML, an unknown field, or a bad value.
  */
-export function parseLensFile(file: string, content: string): { frontMatter: LensFrontMatter; body: string } {
+export function parseLensFile(
+	file: string,
+	content: string,
+): { frontMatter: LensFrontMatter; body: string; prober?: string } {
 	const normalised = content.replace(/^﻿/, "").replace(/\r\n/g, "\n");
 	const match = /^---\n([\s\S]*?)\n---(?:\n|$)/.exec(normalised);
 	if (match === null) {
@@ -309,7 +324,14 @@ export function parseLensFile(file: string, content: string): { frontMatter: Len
 	if (typeof value === "object" && value !== null && Object.hasOwn(value, "__proto__")) {
 		throw new LensError("invalidValue", file, `${file}: "__proto__" is reserved`, { field: "__proto__" });
 	}
-	return { frontMatter: validate(file, value), body: normalised.slice(match[0].length).trim() };
+	const { prober: written, ...frontMatter } = validate(file, value);
+	if (written !== undefined && Buffer.byteLength(written) > lensLimits.proberBytes) {
+		const message = `${file}: "prober" is over ${lensLimits.proberBytes} bytes`;
+		throw new LensError("invalidValue", file, message, { field: "prober" });
+	}
+	const prober = written?.trim();
+	const body = normalised.slice(match[0].length).trim();
+	return { frontMatter, body, ...(prober ? { prober } : {}) };
 }
 
 function tokens(value: number | string | undefined): number | undefined {
@@ -355,11 +377,14 @@ function required<T>(file: string, field: string, value: T | undefined): T {
 	);
 }
 
+/** How many hex digits of its hash a lens's version keeps. A shared record's schema takes the same count. */
+export const lensVersionDigits = 12;
+
 // Hashes everything that shapes a lens's behaviour, in the order the fields are declared, never its file or nearer
 // scopes: a lens's version names the findings it produced, so this hash must not change for an unchanged lens.
 function versioned(lens: Omit<LensFields, "version">): LensFields {
 	const { file: _, nearer: __, resolution: ___, emoji: ____, shadowsBuiltin: _____, ...behaviour } = lens;
-	const version = createHash("sha256").update(JSON.stringify(behaviour)).digest("hex").slice(0, 12);
+	const version = createHash("sha256").update(JSON.stringify(behaviour)).digest("hex").slice(0, lensVersionDigits);
 	return { ...lens, version };
 }
 
@@ -367,7 +392,6 @@ type DeclaredBudget = {
 	readonly findings?: number;
 	readonly tokens?: number;
 	readonly tools?: number;
-	readonly ended?: "incomplete" | "count";
 };
 type DeclaredLevel = {
 	readonly tier?: LensTier;
@@ -390,7 +414,6 @@ function declaredBudget(budget: LensFrontMatter["budget"], base: DeclaredBudget 
 		findings: budget?.findings ?? base?.findings,
 		tokens: tokens(budget?.tokens) ?? base?.tokens,
 		tools: budget?.tools ?? base?.tools,
-		ended: budget?.ended ?? base?.ended,
 	};
 }
 
@@ -420,10 +443,6 @@ function probeRefusal(origin: string | undefined): string | undefined {
 		const worded = [...lensProbingWording.keys()];
 		return `"probe" needs the probing wording of a built-in lens it extends, and only the ${worded.slice(0, -1).join(", ")} and ${worded.at(-1)} lenses have it, so no lens probes under another lens's words`;
 	}
-	// An attack the tests prober answers counts as answered whatever its probe showed, so a test that already fails
-	// would leave the lens clean.
-	if (origin === "tests")
-		return `"probe" is refused in the tests lens, and in any lens that extends it, until https://github.com/melian-agent/melian/issues/493 decides what an attack counts as when its probes showed nothing`;
 	return undefined;
 }
 
@@ -443,7 +462,6 @@ function resolveLevels(file: string, name: string, declared: Declared, ancestry:
 		}
 		const tokens = own?.budget.tokens ?? declared.budget.tokens;
 		const tools = own?.budget.tools ?? declared.budget.tools;
-		const ended = own?.budget.ended ?? declared.budget.ended;
 		const probe = own?.probe;
 		const { origin, builtins } = ancestry;
 		if (probe !== undefined && builtins.has(name) && origin !== name) {
@@ -468,7 +486,6 @@ function resolveLevels(file: string, name: string, declared: Declared, ancestry:
 				findings: own?.budget.findings ?? declared.budget.findings ?? lensLimits.defaultFindings,
 				...(tokens === undefined ? {} : { tokens }),
 				...(tools === undefined ? {} : { tools }),
-				...(ended === "count" ? { ended } : {}),
 			},
 			// Absent rather than undefined, so a lens that does not probe keeps the version it had before levels could.
 			...(probe === undefined ? {} : { probe: { ...probe } }),
@@ -485,7 +502,7 @@ function resolveLevels(file: string, name: string, declared: Declared, ancestry:
 
 // `extends` takes the named lens, as layered so far, and overrides the fields this file sets. Its body is appended.
 function resolve(definition: Definition, base: Layered | undefined, builtins: ReadonlySet<string>): Layered {
-	const { file, scope, frontMatter: own, body } = definition;
+	const { file, scope, frontMatter: own, body, prober: section } = definition;
 	const description = required(file, "description", own.description ?? base?.lens.description);
 	const rules = required(file, "rules", own.rules ?? base?.lens.rules);
 	const duplicate = rules.find((rule, index) => rules.findIndex((other) => other.id === rule.id) !== index);
@@ -508,6 +525,7 @@ function resolve(definition: Definition, base: Layered | undefined, builtins: Re
 	if (own.emoji !== undefined) checkEmoji(file, own.emoji);
 	const levels = resolveLevels(file, own.name, declared, { origin, builtins });
 	const probes = Object.values(levels).some((level) => level.probe !== undefined);
+	const prober = [base?.lens.prober, section].filter((part) => part !== undefined).join("\n\n");
 	const lens = versioned({
 		name: own.name,
 		description,
@@ -520,6 +538,8 @@ function resolve(definition: Definition, base: Layered | undefined, builtins: Re
 		standards: own.standards ?? base?.lens.standards ?? true,
 		handoffs,
 		instructions: [base?.lens.instructions, body].filter((part) => part !== undefined && part !== "").join("\n\n"),
+		// Absent for a lens no file of which writes a section, so its version is the one it had before.
+		...(prober === "" ? {} : { prober }),
 		file,
 		resolution,
 		emoji,
@@ -715,13 +735,13 @@ const reportingRules = `## Failure scenario and evidence
 
 Every \`report_finding\` call needs both. A call without them is refused.
 
-- \`failureScenario\`: the concrete input, state, or sequence of calls that makes the code fail, and the wrong outcome it produces, in at most ${maxFailureScenarioLength} characters. Name values and results: "\`parsePort("")\` returns \`NaN\`, and \`listen(NaN)\` binds a random port", not "may fail for some inputs". If you cannot name one from the code you read, do not report the finding.
+- \`failureScenario\`: the concrete input, state, or sequence of calls that makes the code fail, and the wrong outcome it produces, in at most ${maxFailureScenarioLength} characters. Name values and results: "\`parsePort("")\` returns \`NaN\`, and \`listen(NaN)\` binds a random port", not "may fail for some inputs".
 - \`evidence\`: one or more locations, \`{ file, line, endLine, role }\`, holding the code the claim rests on. \`role\` is \`cause\` for the code that brings the failure about, and \`context\` for code the claim reads but does not blame, such as a caller or the guard that is missing. Add \`revision: "base"\` for lines this change deleted, numbered as in the base commit; a location is at head otherwise. Melian reads the code at each location itself, so never quote it. A location spans at most ${maxEvidenceLines} lines. To find the base line numbers of deleted code, read the file with \`read_file\` and \`revision: "base"\`.
 - The result of \`report_finding\` quotes the first line of each evidence location as Melian read it. If one is not the code you meant, call \`report_finding\` again for the same file, line, and rule with the right locations; it replaces your earlier report.
 - A finding outside the change counts as caused by it only when one of its \`cause\` locations overlaps lines the change added, modified, or deleted, or any line of another file it renamed without editing, named by its old path with \`revision: "base"\` or by its new path. That counts only for a finding in a file the change edited or left alone: when the change only moved the finding's own file, no rename makes the finding caused by the change, not even a sibling moved with it. Otherwise it is recorded as pre-existing, and never blocks.`;
 
 const readingScopes: Readonly<Record<LensReads, string>> = {
-	hunks: "Reading scope: the hunks. Review the lines this change added, modified, or deleted; read the code around them only to confirm a defect in them.",
+	hunks: "Reading scope: the hunks. Review the lines this change added, modified, or deleted; and read the code around them, their callers and whatever consumes what they produce.",
 	functions:
 		'Reading scope: the hunks and the functions around them. Review the whole function, method, or top-level block that holds each hunk at the head revision, and all of it: a defect on a line the change left alone, inside a function it edited, is the change\'s to answer for. Cite the changed line that makes it so as a `cause` location. The change may carry the function around a hunk of a TypeScript file under "Enclosing functions". For every hunk with no such block, read the whole function, method, or top-level block with `read_file`, whatever the reason: a file in another language, a function listed as not shown, code outside any function, or a file or limit the prompt says it left out.',
 };
@@ -767,10 +787,33 @@ function unquoted(): never {
 	throw new TypeError("renderInstructions needs a quote for a neighbour's list of files");
 }
 
-const handoffsIntro =
-	"These lenses review this change beside you. Each owns the defects listed against it: leave them to it, and do not report them under your own rules.";
-const partialHandoffs =
-	"A lens whose entry lists files reviews only those of your files: leave its defects to it in those files, and report them under your own rules in every other file.";
+const suspicions =
+	"Report a suspicion too: a failure you believe the code permits but could not trace to its end. Give it the same concrete failure scenario, and say in the explanation which step you could not trace and what would settle it. A verifier judges every finding after you and can read all the code, so never hold a finding back for want of proof, or because it is outside your focus.";
+
+const severityScale: readonly (readonly [Severity, string])[] = [
+	[
+		"P0",
+		"it loses or corrupts stored data, leaks a secret, or runs code an outside party supplied, on an input the code meets in ordinary use.",
+	],
+	[
+		"P1",
+		"a concrete input makes merged code lose data, expose what it must protect, approve or pass what it must refuse, or stop working for its users.",
+	],
+	[
+		"P2",
+		"a real wrong result that is narrower: it needs an unusual input or state, has a workaround, or misleads without losing anything; and a missing test for a guard on trust or stored data.",
+	],
+	[
+		"P3",
+		"any other missing test, a wrong message, comment or document, an unhandled case that fails safely, and a design or maintenance concern.",
+	],
+];
+
+// A level a lens's own text defines, on a line of its own as every built-in lens's severity list does: `- P1: ...`.
+const definedLevel = /^- (P[0-3]):/gm;
+
+const handoffsIntro = `These lenses review this change beside you, each with its own focus, listed here. Let your own focus decide what you read. Report every real defect you meet while reading, whichever lens it would belong to: under one of your own rules when one fits, and otherwise under \`${otherDefectRuleId}\`.`;
+const partialHandoffs = "A lens whose entry lists files reviews only those of your files.";
 
 /**
  * A lens with its layering and defaults resolved, ready to run as a conversation: a runtime view over its
@@ -788,6 +831,7 @@ export class Lens {
 	readonly standards: boolean;
 	readonly handoffs: Readonly<Record<string, string>>;
 	readonly instructions: string;
+	readonly prober?: string;
 	readonly version: string;
 	readonly file: string;
 	readonly nearer?: readonly string[];
@@ -808,6 +852,7 @@ export class Lens {
 		this.standards = fields.standards;
 		this.handoffs = fields.handoffs;
 		this.instructions = fields.instructions;
+		this.prober = fields.prober;
 		this.version = fields.version;
 		this.file = fields.file;
 		this.nearer = fields.nearer;
@@ -1041,6 +1086,7 @@ export class Lens {
 	 * {@link LensError} `unknownLevel` for a level the lens does not declare. Worktree standards use one quoted block
 	 * per section; revision standards stay plain. The quote callback receives the standards label for those blocks.
 	 * `context` adds advisory sections after the lens policy; the host must quote repository data they contain.
+	 * `probes` is false when a level that probes runs without them, so it reads as the level would without `probe`.
 	 */
 	renderInstructions(standards: readonly StandardsSection[], level?: ScrutinyLevel): string;
 	renderInstructions(
@@ -1050,6 +1096,7 @@ export class Lens {
 		quote: (text: string, label?: "listing" | "standards") => string,
 		standardsSource?: RepositorySource["kind"],
 		context?: string,
+		probes?: boolean,
 	): string;
 	renderInstructions(
 		standards: readonly StandardsSection[],
@@ -1058,11 +1105,13 @@ export class Lens {
 		quote: (text: string, label?: "listing" | "standards") => string = unquoted,
 		standardsSource: RepositorySource["kind"] = "revision",
 		context = "",
+		probes = true,
 	): string {
+		const { probe: _probe, ...unprobed } = this.level(level);
 		const instructions = [
 			this.instructions,
 			...this.#handoffs(neighbours, quote),
-			this.#policy(this.level(level)),
+			this.#policy(probes ? this.level(level) : unprobed, this.instructions, true),
 			...(context ? [context] : []),
 		].join("\n\n");
 		if (!this.standards || standards.length === 0) return instructions;
@@ -1124,7 +1173,7 @@ export class Lens {
 	/** The lens's fields, in their declared order. */
 	toJSON(): LensFields {
 		const { name, description, tools, severities, rules, paths, scope, levels, standards, handoffs } = this;
-		const { instructions, version, file, nearer, resolution, emoji, probesAs, shadowsBuiltin } = this;
+		const { instructions, prober, version, file, nearer, resolution, emoji, probesAs, shadowsBuiltin } = this;
 		return {
 			name,
 			description,
@@ -1137,6 +1186,7 @@ export class Lens {
 			standards,
 			handoffs,
 			instructions,
+			...(prober === undefined ? {} : { prober }),
 			version,
 			file,
 			...(nearer === undefined ? {} : { nearer }),
@@ -1186,22 +1236,56 @@ export class Lens {
 	/**
 	 * The lens's rules, severities, budget, reading scope and reporting rules at `level`, as {@link Lens.renderInstructions}
 	 * renders them after the body: for a conversation that reports under the lens's rules without its body, such as the
-	 * prober of a level that probes. Throws {@link LensError} `unknownLevel` for a level the lens does not declare.
+	 * prober of a level that probes. Without the body, the scale defines each level on the common scale. Throws {@link LensError} `unknownLevel` for a level the lens does not declare.
 	 */
 	renderPolicy(level: ScrutinyLevel): string {
-		return this.#policy(this.level(level));
+		return this.#policy(this.level(level), "", false);
 	}
 
 	// The lens's policy as the model must follow it, so it never guesses a rule ID the hook would refuse.
-	#policy(level: LensLevel): string {
+	// `body` is the lens's own text shown before the policy, whose `- P<n>:` lines define those levels instead. `reads` is
+	// false for a prober, which reports only what a failing probe shows, so it is never asked for a suspicion.
+	#policy(level: LensLevel, body: string, reads: boolean): string {
 		return [
 			"## Rules, severities, and budget",
-			"Report every finding under one of these rule IDs, written exactly as here. A defect no rule fits is not yours to report.",
+			[
+				`Report every finding under one of these rule IDs, written exactly as here, or under \`${otherDefectRuleId}\` when the defect is real and no rule here fits it.`,
+				// Nothing judges a finding at a level that does not verify.
+				...(level.verify && (reads || level.probe === undefined) ? [suspicions] : []),
+			].join(" "),
+			this.#scale(body),
 			this.rules.map((rule) => `- \`${rule.id}\`: ${rule.description}`).join("\n"),
 			`Severities you may report: ${this.severities.join(", ")}.`,
 			renderBudget(level.budget),
 			readingScopes[level.reads],
 			reportingRules,
 		].join("\n\n");
+	}
+
+	// The common severity scale, of the severities this lens may report and, when its lowest is P1 or P2, every level
+	// below it, which it reports at its lowest, so it never asks for one the hook refuses. A level `body` defines keeps
+	// that definition alone, so no level is defined twice.
+	#scale(body: string): string {
+		const lowest = severityScale.filter(([severity]) => this.severities.includes(severity)).at(-1)?.[0];
+		// The verifier never lowers a P0, so only a lens whose lowest is P1 or P2 is asked to report below it.
+		const below = (lowest === "P1" || lowest === "P2") && !this.severities.includes("nit");
+		const defined = new Set(Array.from(body.matchAll(definedLevel), ([, severity]) => severity));
+		const rated = severityScale.filter(
+			([severity]) => !defined.has(severity) && (this.severities.includes(severity) || (below && severity > lowest)),
+		);
+		const lower =
+			this.severities.includes("P1") && lowest !== undefined && lowest !== "P1" && lowest !== "P0"
+				? `: a later reader holds a merge for P1, so P1 on a small defect costs more than ${lowest} on it.`
+				: ".";
+		return [
+			"Rate each finding by what happens once the change is merged, never by how sure you are or how much the code matters.",
+			...rated.map(([severity, meaning]) => `${severity}: ${meaning}`),
+			`When two levels fit, choose the lower${lower}`,
+			...(below
+				? [
+						`A defect rated below ${lowest} is still a finding: report it at ${lowest}, and the verifier may lower it one step.`,
+					]
+				: []),
+		].join(" ");
 	}
 }

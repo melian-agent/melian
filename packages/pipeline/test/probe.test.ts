@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import {
 	chmodSync,
 	existsSync,
@@ -17,7 +18,6 @@ import {
 import { createServer } from "node:net";
 import { homedir, tmpdir } from "node:os";
 import { dirname, join, sep } from "node:path";
-import { pathToFileURL } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { gitIn } from "../../core/test/fixtures/repo.ts";
 import {
@@ -35,7 +35,9 @@ import {
 	type SandboxRuntime,
 	withBound,
 } from "../src/probe.ts";
+import type { ProbeGit } from "../src/probe-git.ts";
 import { closeGraceMs, ProbeProcess } from "../src/probe-process.ts";
+import { type ProbeToolSource, ProbeTools } from "../src/probe-tools.ts";
 
 // Probe's own rules, on a sandbox that runs the command unconfined and records what it was asked. Every script here is
 // the test's own. The real sandbox's attacks are in probe-sandbox.test.ts.
@@ -49,8 +51,9 @@ function passthrough(
 	overrides: {
 		unavailable?: string;
 		open?: () => Promise<void>;
-		wrap?: () => Promise<never>;
+		wrap?: (command: string, policy: ProbePolicy) => Promise<never>;
 		platform?: "darwin" | "linux";
+		git?: () => Promise<ProbeGit>;
 	} = {},
 ) {
 	const asked: { command: string; policy: ProbePolicy }[] = [];
@@ -68,6 +71,7 @@ function passthrough(
 		),
 		cleanup: vi.fn(),
 		close: vi.fn(async () => {}),
+		...(overrides.git === undefined ? {} : { git: vi.fn(overrides.git) }),
 	};
 	return { sandbox, asked };
 }
@@ -195,6 +199,7 @@ describe("Probe.open", () => {
 		["probe.mjs"],
 		["PROBE.MJS"],
 		["watchdog.mjs"],
+		["run.mjs"],
 	])("refuses the file path %j", async (path) => {
 		const { sandbox } = passthrough();
 		const error = await refusal({ script: "", files: [{ path, text: "" }] }, options(sandbox));
@@ -231,15 +236,24 @@ describe("Probe.open", () => {
 		);
 		const { policy } = probe;
 		const root = dirname(policy.write[0]!);
-		expect(readdirSync(join(root, "probe")).sort()).toEqual(["a", "probe.mjs", "watchdog.mjs"]);
+		expect(readdirSync(join(root, "probe")).sort()).toEqual(["a", "probe.mjs", "run.mjs", "watchdog.mjs"]);
 		expect(readdirSync(join(root, "probe", "a")).sort()).toEqual(["b.json", "c-1_x.txt"]);
 		expect(policy.write).toEqual([join(root, "run")]);
-		// The watchdog exits the probe at its own limit even if nothing outside the sandbox stops it, and is unref'd, so
-		// a probe that finishes keeps its own exit code.
-		const watchdog = readFileSync(join(root, "probe", "watchdog.mjs"), "utf8");
-		expect(watchdog).toMatch(
-			/^import \{ writeFileSync \} from "node:fs";\nsetTimeout\(\(\) => process\.exit\(124\), \d+\)\.unref\(\);\nwriteFileSync\(new URL\("\.\.\/run\/started", import\.meta\.url\), ""\);\n$/,
+		// The runner starts the probe's own process with the watchdog preloaded, so the watchdog is armed first. It exits
+		// the probe at its own limit even if nothing outside the sandbox stops it, and is unref'd, so a probe that finishes
+		// keeps its own exit code. It reports the exit code on fd 4 and leaves the start marker.
+		const runner = readFileSync(join(root, "probe", "run.mjs"), "utf8");
+		expect(runner).toContain(
+			'["--import", new URL("./watchdog.mjs", import.meta.url).href, fileURLToPath(new URL("./probe.mjs", import.meta.url))]',
 		);
+		const watchdog = readFileSync(join(root, "probe", "watchdog.mjs"), "utf8");
+		const lines = watchdog.split("\n");
+		expect(lines).toHaveLength(5);
+		expect(lines[0]).toBe('import { writeFileSync, writeSync } from "node:fs";');
+		expect(lines[1]).toBe(`process.on("exit", (code) => { try { writeSync(4, \`\${code}\\n\`); } catch {} });`);
+		expect(lines[2]).toMatch(/^setTimeout\(\(\) => process\.exit\(124\), \d+\)\.unref\(\);$/);
+		expect(lines[3]).toBe('writeFileSync(new URL("../run/started", import.meta.url), "");');
+		expect(lines[4]).toBe("");
 		await probe.close();
 		expect(existsSync(root)).toBe(false);
 	});
@@ -708,6 +722,291 @@ describe("Probe.open with a head's allowlist", () => {
 	});
 });
 
+describe("Probe.open with pinned tools", () => {
+	const tool = (name: string) => `#!/bin/sh\necho pinned ${name}\n`;
+
+	// A source that serves each named tool's script, and `swapped` in place of every tool once `swap` is set.
+	function source(): { source: ProbeToolSource & { member: ReturnType<typeof vi.fn> }; swap: () => void } {
+		let swapped = false;
+		const member = vi.fn(async (name: string) => {
+			const bytes = Buffer.from(swapped ? "#!/bin/sh\necho swapped\n" : tool(name));
+			return { bytes, digest: createHash("sha256").update(bytes).digest("hex") };
+		});
+		return {
+			source: { has: () => true, member },
+			swap: () => {
+				swapped = true;
+			},
+		};
+	}
+
+	async function opened(
+		names: readonly string[],
+		script: string,
+		more: Partial<ProbeOptions> = {},
+	): Promise<{ policy: ProbePolicy; output: string; scratch: string; removed: boolean }> {
+		const { sandbox } = passthrough();
+		const tools = await ProbeTools.provision(names, source().source);
+		const probe = await Probe.open({ script }, options(sandbox, { tools, ...more }));
+		const { policy } = probe;
+		const root = dirname(policy.read[0]!);
+		try {
+			return { policy, output: (await probe.run()).output, scratch: root, removed: false };
+		} finally {
+			await probe.close();
+		}
+	}
+
+	it("provisions each name once, reading its source once per distinct name, sorted", async () => {
+		const served = source();
+		const tools = await ProbeTools.provision(["b-tool", "a-tool", "b-tool"], served.source);
+		const digest = (name: string) => createHash("sha256").update(tool(name)).digest("hex");
+		expect(tools.tools).toEqual([
+			{ name: "a-tool", digest: digest("a-tool") },
+			{ name: "b-tool", digest: digest("b-tool") },
+		]);
+		expect(served.source.member.mock.calls).toEqual([["a-tool"], ["b-tool"]]);
+	});
+
+	it("sorts the tools a stored environment records by name", () => {
+		const recorded = ["c-tool", "a-tool", "b-tool"].map((name) => ({ name, digest: name }));
+		expect(ProbeTools.of(recorded, source().source).tools.map((tool) => tool.name)).toEqual([
+			"a-tool",
+			"b-tool",
+			"c-tool",
+		]);
+	});
+
+	const shell = (command: string) =>
+		`import { execFileSync } from "node:child_process";\nprocess.stdout.write(execFileSync("/bin/sh", ["-c", ${JSON.stringify(command)}], { encoding: "utf8" }));\n`;
+
+	it("runs each tool by name from a read-only copy that a same-named program on PATH does not shadow", async () => {
+		const { output } = await opened(["cat", "fake-tool"], shell("fake-tool; cat; command -v cat"));
+		const [first, second, found] = output.split("\n");
+		expect(first).toBe("pinned fake-tool");
+		expect(second).toBe("pinned cat");
+		expect(found).toMatch(/\/melian-probe-[A-Za-z0-9]{6}\/tools\/cat$/);
+	});
+
+	it("copies each tool at mode 0555 into a directory only its owner may write, and lets the probe read it", async () => {
+		const { sandbox, asked } = passthrough();
+		const tools = await ProbeTools.provision(["fake-tool"], source().source);
+		// Node's stat, since BSD stat on macOS has no -c.
+		const modes =
+			'import { execFileSync } from "node:child_process";\nimport { statSync } from "node:fs";\nimport { dirname } from "node:path";\nconst path = execFileSync("/bin/sh", ["-c", "command -v fake-tool"], { encoding: "utf8" }).trim();\nfor (const each of [path, dirname(path)]) console.log((statSync(each).mode & 0o777).toString(8));\n';
+		const probe = await Probe.open({ script: modes }, options(sandbox, { tools }));
+		try {
+			const { output } = await probe.run();
+			expect(output).toBe("555\n700\n");
+			const root = dirname(asked[0]!.policy.read[0]!);
+			expect(asked[0]!.policy.read).toContain(join(root, "tools"));
+			expect(asked[0]!.policy.write).toEqual([join(root, "run")]);
+			expect(readFileSync(join(root, "tools", "fake-tool"), "utf8")).toBe(tool("fake-tool"));
+		} finally {
+			expect(await probe.close()).toEqual({ removed: true });
+		}
+		expect(left()).toEqual([]);
+	});
+
+	it("removes a scratch holding read-only tools when it runs as a user other than root", async (context) => {
+		if (process.getuid?.() === 0) {
+			const reason = "root removes a read-only file whatever its directory's mode, so the test proves nothing";
+			process.stderr.write(`skipped: ${reason}\n`);
+			context.skip(reason);
+		}
+		const { sandbox } = passthrough();
+		const tools = await ProbeTools.provision(["fake-tool"], source().source);
+		const probe = await Probe.open({ script: "" }, options(sandbox, { tools }));
+		expect(await probe.close()).toEqual({ removed: true });
+		expect(left()).toEqual([]);
+	});
+
+	it("puts the tools first on PATH, before Node's directory, git's launcher and the system's", async () => {
+		const git: ProbeGit = { program: "/usr/bin/git", version: "git version 2", reads: ["/usr/bin/git"] };
+		const { sandbox } = passthrough({ git: async () => git });
+		const tools = await ProbeTools.provision(["fake-tool"], source().source);
+		const probe = await Probe.open(
+			{ script: "process.stdout.write(process.env.PATH);\n" },
+			options(sandbox, { tools }),
+		);
+		try {
+			const root = dirname(probe.policy.read[0]!);
+			expect((await probe.run()).output).toBe(
+				[join(root, "tools"), dirname(process.execPath), join(root, "git"), "/usr/bin", "/bin"].join(":"),
+			);
+		} finally {
+			await probe.close();
+		}
+	});
+
+	it("runs a tool whose name has 64 characters, the longest a probe takes", async () => {
+		const name = `t${"a".repeat(63)}`;
+		const { output } = await opened([name], shell(name));
+		expect(output).toBe(`pinned ${name}\n`);
+	});
+
+	it("leaves PATH and the policy as they were with no tools", async () => {
+		const plain = await opened([], "process.stdout.write(process.env.PATH);\n");
+		expect(plain.output).toBe(`${dirname(process.execPath)}:/usr/bin:/bin`);
+		expect(plain.policy.read).not.toContain(join(plain.scratch, "tools"));
+	});
+
+	it("refuses a tool whose bytes changed since the review provisioned it, before the sandbox opens", async () => {
+		const { sandbox } = passthrough();
+		const served = source();
+		const tools = await ProbeTools.provision(["fake-tool"], served.source);
+		served.swap();
+		const error = await refusal({ script: "" }, options(sandbox, { tools }));
+		expect(error.code).toBe("toolUnverified");
+		expect(error.message).toBe(
+			"the pinned tool fake-tool no longer matches the digest the review recorded when it provisioned it",
+		);
+		expect(sandbox.open).not.toHaveBeenCalled();
+		expect(left()).toEqual([]);
+	});
+
+	it("refuses a tool its source can no longer read, before the sandbox opens", async () => {
+		const { sandbox } = passthrough();
+		const served = source();
+		const tools = await ProbeTools.provision(["fake-tool"], served.source);
+		served.source.member.mockRejectedValue(new Error("the cache entry is gone"));
+		const error = await refusal({ script: "" }, options(sandbox, { tools }));
+		expect(error).toMatchObject({
+			code: "toolUnverified",
+			message: "the pinned tool fake-tool could not be read again: the cache entry is gone",
+		});
+		expect(sandbox.open).not.toHaveBeenCalled();
+		expect(left()).toEqual([]);
+	});
+
+	it("refuses a head that links out of its tree before it reads any tool", async () => {
+		const { sandbox } = passthrough();
+		const served = source();
+		const tools = await ProbeTools.provision(["fake-tool"], served.source);
+		served.swap();
+		symlinkSync(join(scratch, "elsewhere"), join(worktree, "l"));
+		head = committed();
+		served.source.member.mockClear();
+		const error = await refusal({ script: "" }, options(sandbox, { tools }));
+		expect(error).toMatchObject({
+			code: "invalidProbe",
+			message: "the head's link l leads outside its tree or into its node_modules",
+		});
+		expect(served.source.member).not.toHaveBeenCalled();
+		expect(sandbox.open).not.toHaveBeenCalled();
+	});
+
+	it("copies the tools after the probe's own files, so a file cannot take a tool's place", async () => {
+		const { sandbox } = passthrough();
+		const served = source();
+		const order: string[] = [];
+		const tools = await ProbeTools.provision(["fake-tool"], served.source);
+		served.source.member.mockImplementation(async (name: string) => {
+			const [opening] = left();
+			const probeDir = join(scratch, opening!, "probe");
+			order.push(
+				`tool after ${["fixture.txt", "probe.mjs", "run.mjs"].filter((name) => existsSync(join(probeDir, name))).join(", ")}`,
+			);
+			const bytes = Buffer.from(tool(name));
+			return { bytes, digest: createHash("sha256").update(bytes).digest("hex") };
+		});
+		sandbox.open.mockImplementation(async () => {
+			order.push("open");
+		});
+		const probe = await Probe.open(
+			{ script: "", files: [{ path: "fixture.txt", text: "x" }] },
+			options(sandbox, { tools }),
+		);
+		try {
+			const root = dirname(probe.policy.read[0]!);
+			expect(order).toEqual(["tool after fixture.txt, probe.mjs, run.mjs", "open"]);
+			expect(readFileSync(join(root, "probe", "fixture.txt"), "utf8")).toBe("x");
+		} finally {
+			await probe.close();
+		}
+	});
+
+	it.each([
+		["a name no manifest could hold", [{ name: "../x", digest: "0".repeat(64) }]],
+		["a reserved name", [{ name: "node", digest: "0".repeat(64) }]],
+		["a digest that is not SHA-256", [{ name: "fake-tool", digest: "abc" }]],
+		["a digest with text before its SHA-256", [{ name: "fake-tool", digest: `x${"0".repeat(64)}` }]],
+		["a digest with text after its SHA-256", [{ name: "fake-tool", digest: `${"0".repeat(64)}x` }]],
+		[
+			"two entries of one name",
+			[
+				{ name: "a", digest: "0".repeat(64) },
+				{ name: "a", digest: "0".repeat(64) },
+			],
+		],
+		[
+			"a valid entry beside one with a name no manifest could hold",
+			[
+				{ name: "fake-tool", digest: "0".repeat(64) },
+				{ name: "../x", digest: "0".repeat(64) },
+			],
+		],
+		[
+			"a valid entry beside one whose digest is not SHA-256",
+			[
+				{ name: "fake-tool", digest: "0".repeat(64) },
+				{ name: "other-tool", digest: "abc" },
+			],
+		],
+		["nine tools", Array.from({ length: 9 }, (_, i) => ({ name: `t${i}`, digest: "0".repeat(64) }))],
+		["a name of 65 characters", [{ name: `t${"a".repeat(64)}`, digest: "0".repeat(64) }]],
+	])("refuses %s", async (_, given) => {
+		const { sandbox } = passthrough();
+		const served = source();
+		const error = await refusal({ script: "" }, options(sandbox, { tools: ProbeTools.of(given, served.source) }));
+		expect(error).toMatchObject({
+			code: "invalidProbe",
+			message:
+				"a probe takes at most 8 pinned tools, each a distinct manifest name other than node, npm, npx, corepack, git, with its SHA-256",
+		});
+		expect(served.source.member).not.toHaveBeenCalled();
+		expect(sandbox.unavailable).not.toHaveBeenCalled();
+	});
+
+	it("refuses a scratch whose path holds a ':', which would split PATH, before it reads a tool", async () => {
+		const colon = join(scratch, "a:b");
+		mkdirSync(colon);
+		process.env.TMPDIR = colon;
+		const { sandbox } = passthrough();
+		const served = source();
+		const tools = await ProbeTools.provision(["fake-tool"], served.source);
+		served.source.member.mockClear();
+		const error = await refusal({ script: "" }, options(sandbox, { tools }));
+		expect(error).toMatchObject({
+			code: "sandboxUnavailable",
+			message: expect.stringMatching(
+				/^the probe's scratch \/.+\/a:b\/melian-probe-\w{6} holds a ':', which would split its PATH$/,
+			),
+		});
+		expect(served.source.member).not.toHaveBeenCalled();
+		expect(readdirSync(colon)).toEqual([]);
+	});
+
+	it("runs a probe with no tools under a scratch whose path holds a ':', since nothing goes on PATH from it", async () => {
+		const colon = join(scratch, "a:b");
+		mkdirSync(colon);
+		process.env.TMPDIR = colon;
+		const { sandbox } = passthrough();
+		const probe = await Probe.open({ script: 'console.log("ran");\n' }, options(sandbox));
+		try {
+			expect((await probe.run()).output).toBe("ran\n");
+		} finally {
+			expect(await probe.close()).toEqual({ removed: true });
+		}
+	});
+
+	it("takes eight tools", async () => {
+		const names = Array.from({ length: 8 }, (_, i) => `t${i}`);
+		const { output } = await opened(names, shell('ls "$(dirname "$(command -v t0)")"'));
+		expect(output.trim().split("\n")).toEqual(names);
+	});
+});
+
 describe("Probe.policy", () => {
 	const systems = {
 		darwin: [
@@ -947,17 +1246,19 @@ describe("relaxScratch", () => {
 	// Builds a scratch with the fixed directories close() may touch, and returns its root.
 	function scratchTree(): string {
 		const root = mkdtempSync(join(scratch, "scratch-"));
-		for (const relative of ["probe", "run/home", "run/tmp"]) mkdirSync(join(root, relative), { recursive: true });
+		for (const relative of ["probe", "run/home", "run/tmp", "tools"])
+			mkdirSync(join(root, relative), { recursive: true });
 		return root;
 	}
 
 	it("makes each fixed directory writable through a descriptor, and closes what it opened", async () => {
 		const root = scratchTree();
-		for (const relative of ["", "probe", "run", "run/home", "run/tmp"]) chmodSync(join(root, relative), 0o500);
+		for (const relative of ["", "probe", "run", "run/home", "run/tmp", "tools"])
+			chmodSync(join(root, relative), 0o500);
 		const before = descriptors();
 		await relaxScratch(root);
 		expect(descriptors()).toBe(before);
-		for (const relative of ["", "probe", "run", "run/home", "run/tmp"])
+		for (const relative of ["", "probe", "run", "run/home", "run/tmp", "tools"])
 			expect(statSync(join(root, relative)).mode & 0o777, relative).toBe(0o700);
 		rmSync(root, { recursive: true });
 		expect(existsSync(root)).toBe(false);
@@ -1148,6 +1449,43 @@ console.log(JSON.stringify({ marker: readFileSync("marker", "utf8"), home: proce
 		}
 	});
 
+	// The run keeps the last 256 bytes of fd 3, so a record whose opening newline falls before them is no record.
+	it.each([
+		["at", 230, { exitCode: 3, signal: null }],
+		["one past", 231, { exitCode: null, signal: null }],
+	])("reads a record %s the 256 bytes a run keeps of fd 3", async (_, pad, expected) => {
+		const { sandbox } = passthrough({
+			wrap: (async (_command: string, policy: ProbePolicy) => [
+				"/bin/sh",
+				"-c",
+				`: > '${policy.write[0]}/started'; printf '\\n%${pad}s%s\\n' '' '{"code":3,"signal":null}' >&3; exit 3`,
+			]) as never,
+		});
+		const probe = await Probe.open({ script: "" }, options(sandbox));
+		try {
+			const result = await probe.run();
+			expect({ exitCode: result.exitCode, signal: result.signal }).toEqual(expected);
+		} finally {
+			await probe.close();
+		}
+	});
+
+	it("reads a short record after a long prefix on fd 3", async () => {
+		const { sandbox } = passthrough({
+			wrap: (async (_command: string, policy: ProbePolicy) => [
+				"/bin/sh",
+				"-c",
+				`: > '${policy.write[0]}/started'; printf '%4000s\\n%s\\n' '' '{"code":3,"signal":null}' >&3; exit 3`,
+			]) as never,
+		});
+		const probe = await Probe.open({ script: "" }, options(sandbox));
+		try {
+			expect((await probe.run()).exitCode).toBe(3);
+		} finally {
+			await probe.close();
+		}
+	});
+
 	it("refuses a run whose sandbox exits before its runner starts, though an earlier run of the probe started", async () => {
 		let runs = 0;
 		const { sandbox } = passthrough({
@@ -1228,17 +1566,14 @@ console.log(JSON.stringify({ marker: readFileSync("marker", "utf8"), home: proce
 		expect(seconds).toBeLessThanOrEqual(probeLimits.timeout.max / 1000);
 	});
 
-	it("starts the probe under Node with the watchdog preloaded by --import", async () => {
+	it("starts the runner under Node, as the sandbox's last command", async () => {
 		const { sandbox, asked } = passthrough();
 		const probe = await Probe.open({ script: "" }, options(sandbox));
 		const root = dirname(probe.policy.write[0]!);
 		await probe.run();
 		await probe.close();
-		const watchdog = pathToFileURL(join(root, "probe", "watchdog.mjs")).href;
 		expect(asked[0]!.command).toMatch(
-			new RegExp(
-				` && exec '[^']+' --import '${watchdog.replaceAll(".", "\\.")}' '${join(root, "probe", "probe.mjs").replaceAll(".", "\\.")}'$`,
-			),
+			new RegExp(` && exec '[^']+' '${join(root, "probe", "run.mjs").replaceAll(".", "\\.")}'$`),
 		);
 	});
 
@@ -1393,7 +1728,10 @@ describe("Probe.availability", () => {
 		expect(await Probe.availability(sandbox)).toEqual({ available: true });
 		expect(asked).toHaveLength(1);
 		expect(sandbox.close).toHaveBeenCalledOnce();
-		const failing = passthrough({ wrap: async () => ["/bin/sh", "-c", "echo broken; exit 4"] as never });
+		const recorded = (ending: string) => `printf '\\n%s\\n' '${ending}' >&3`;
+		const failing = passthrough({
+			wrap: async () => ["/bin/sh", "-c", `echo broken; ${recorded('{"code":4,"signal":null}')}; exit 4`] as never,
+		});
 		expect(await Probe.availability(failing.sandbox)).toEqual({
 			available: false,
 			reason: "the probe never started: its sandbox exited 4: broken",
@@ -1402,6 +1740,28 @@ describe("Probe.availability", () => {
 		expect(await Probe.availability(silent.sandbox)).toEqual({
 			available: false,
 			reason: "the probe never started: its sandbox exited 5",
+		});
+		// A probe that started leaves the watchdog's marker, and then its runner's record says how it ended.
+		const started = (policy: ProbePolicy) => `: > '${policy.write[0]}/started'`;
+		const exited = passthrough({
+			wrap: async (_command, policy) =>
+				["/bin/sh", "-c", `${started(policy)}; ${recorded('{"code":5,"signal":null}')}; exit 5`] as never,
+		});
+		expect(await Probe.availability(exited.sandbox)).toEqual({ available: false, reason: "an empty probe exited 5" });
+		const killed = passthrough({
+			wrap: async (_command, policy) =>
+				["/bin/sh", "-c", `${started(policy)}; ${recorded('{"code":null,"signal":"SIGKILL"}')}; exit 1`] as never,
+		});
+		expect(await Probe.availability(killed.sandbox)).toEqual({
+			available: false,
+			reason: "an empty probe was ended by SIGKILL",
+		});
+		const unrecorded = passthrough({
+			wrap: async (_command, policy) => ["/bin/sh", "-c", `${started(policy)}; echo broken; exit 4`] as never,
+		});
+		expect(await Probe.availability(unrecorded.sandbox)).toEqual({
+			available: false,
+			reason: "an empty probe ended with no record of how: broken",
 		});
 		expect(left()).toEqual([]);
 	});
@@ -1475,6 +1835,19 @@ describe("RuntimeSandbox", () => {
 		expect(calls).toEqual([]);
 		expect(new RuntimeSandbox(fake, "darwin").platform).toBe("darwin");
 		expect(new RuntimeSandbox(fake, "linux", "/usr/bin/unshare").platform).toBe("linux");
+	});
+
+	it("finds git for its own platform, through the host it was given", async () => {
+		const asked: string[] = [];
+		const ask = async (file: string, args: readonly string[]) => {
+			asked.push([file, ...args].join(" "));
+			throw new Error("no developer tools");
+		};
+		expect(await new RuntimeSandbox(runtime().fake, "linux", "/usr/bin/unshare", ask).git()).toEqual({ reads: [] });
+		expect(await new RuntimeSandbox(runtime().fake, "darwin", null, ask).git()).toEqual({
+			unavailable: "git cannot be found for a probe: no developer tools",
+		});
+		expect(asked).toEqual(["xcode-select -p"]);
 	});
 
 	it("refuses Linux without unshare, before asking sandbox-runtime, and never needs it on macOS", () => {
@@ -1667,5 +2040,286 @@ describe("RuntimeSandbox", () => {
 			],
 			["cleanupAfterCommand"],
 		]);
+	});
+});
+
+describe("a probe's git and Node conditions", () => {
+	const developer = "/Library/Developer/CommandLineTools";
+	const found: ProbeGit = {
+		program: `${developer}/usr/bin/git`,
+		version: "git version 2.39.5 (Apple Git-154)",
+		reads: [
+			`${developer}/usr/bin/git`,
+			`${developer}/usr/libexec/git-core`,
+			`${developer}/usr/share/git-core`,
+			"/etc/gitconfig",
+		],
+	};
+
+	async function seen(sandbox: ProbeOptions["sandbox"], more: Partial<ProbeOptions> = {}) {
+		const script =
+			'import { readFileSync } from "node:fs";\nconst entry = process.env.PATH.split(":")[1];\nconsole.log(process.env.PATH);\nif (entry.endsWith("/git")) process.stdout.write(readFileSync(entry + "/git", "utf8"));\n';
+		const probe = await Probe.open({ script }, options(sandbox, more));
+		try {
+			return { policy: probe.policy, result: await probe.run() };
+		} finally {
+			await probe.close();
+		}
+	}
+
+	const own = (text: string) => text.replaceAll(/\/melian-probe-[A-Za-z0-9]{6}\//g, "/scratch/");
+
+	it("puts a script that starts git's one program on PATH after Node's, and reads it and git's own paths after the system's", async () => {
+		const plain = await seen(passthrough().sandbox);
+		const { sandbox } = passthrough({ git: async () => found });
+		const { policy, result } = await seen(sandbox);
+		expect(sandbox.git).toHaveBeenCalledOnce();
+		const scratch = own(policy.read[0] ?? "").replace(/\/tree$/, "");
+		expect(policy.read.map(own)).toEqual([...plain.policy.read.map(own), `${scratch}/git`, ...found.reads]);
+		expect(own(result.output)).toBe(
+			`${dirname(process.execPath)}:${scratch}/git:/usr/bin:/bin\n#!/bin/sh\nexec '${developer}/usr/bin/git' "$@"\n`,
+		);
+		expect(plain.result.output).toBe(`${dirname(process.execPath)}:/usr/bin:/bin\n`);
+	});
+
+	it("starts git by its own path, with every argument as given, whatever characters the path holds", async () => {
+		const dir = realpathSync(mkdtempSync(join(tmpdir(), 'melian-probe-git-it\'s $HOME `x` "q" ')));
+		try {
+			const program = join(dir, "git");
+			writeFileSync(
+				program,
+				`#!${process.execPath}\nprocess.stdout.write(JSON.stringify([process.argv[1], ...process.argv.slice(2)]));\n`,
+				{ mode: 0o755 },
+			);
+			const { sandbox } = passthrough({
+				git: async () => ({ program, version: "git version 2", reads: [program] }),
+			});
+			const probe = await Probe.open(
+				{
+					script: `import { execFileSync } from "node:child_process";\nprocess.stdout.write(execFileSync("git", ["a b", "it's", "$HOME", ""], { encoding: "utf8" }));\n`,
+				},
+				options(sandbox),
+			);
+			try {
+				const result = await probe.run();
+				expect(JSON.parse(result.output), result.output).toEqual([program, "a b", "it's", "$HOME", ""]);
+			} finally {
+				await probe.close();
+			}
+		} finally {
+			rmSync(dir, { recursive: true, force: true });
+		}
+	});
+
+	it("reads nothing more, and keeps the plain PATH, where git cannot run in a probe", async () => {
+		const plain = await seen(passthrough().sandbox);
+		const { policy, result } = await seen(passthrough({ git: async () => ({ unavailable: "no git" }) }).sandbox);
+		expect(policy.read.map(own)).toEqual(plain.policy.read.map(own));
+		expect(result.output).toBe(plain.result.output);
+	});
+
+	it("links no git, and keeps the plain PATH, where git needs no grant, as on Linux", async () => {
+		const plain = await seen(passthrough().sandbox);
+		const { policy, result } = await seen(passthrough({ git: async () => ({ reads: [] }) }).sandbox);
+		expect(policy.read.map(own)).toEqual(plain.policy.read.map(own));
+		expect(result.output).toBe(plain.result.output);
+	});
+
+	it("tells the probe's git to skip the system configuration only when the host has none", async () => {
+		const env = async (git: ProbeGit) => {
+			const probe = await Probe.open(
+				{ script: "console.log(process.env.GIT_CONFIG_NOSYSTEM ?? 'unset');" },
+				options(passthrough({ git: async () => git }).sandbox),
+			);
+			try {
+				return (await probe.run()).output;
+			} finally {
+				await probe.close();
+			}
+		};
+		expect(await env({ ...found, noSystem: true })).toBe("1\n");
+		expect(await env(found)).toBe("unset\n");
+		expect(await env({ unavailable: "no git" })).toBe("unset\n");
+	});
+
+	it("says why git failed in its own words, without Node's stack", async () => {
+		const bin = mkdtempSync(join(tmpdir(), "melian-probe-fake-git-"));
+		try {
+			writeFileSync(join(bin, "git"), "#!/bin/sh\necho 'fatal: unable to access x' >&2\nexit 128\n", {
+				mode: 0o755,
+			});
+			const { sandbox } = passthrough({
+				git: async () => ({ program: join(bin, "git"), version: "git version 2.39.5 (Apple Git-154)", reads: [] }),
+			});
+			expect(await Probe.gitAvailability(sandbox)).toEqual({
+				available: false,
+				reason: "a probe's git init exited 128: fatal: unable to access x",
+			});
+		} finally {
+			rmSync(bin, { recursive: true, force: true });
+		}
+	});
+
+	it("refuses a probe whose git lookup fails, and removes its scratch", async () => {
+		const { sandbox } = passthrough({
+			git: async () => {
+				throw new Error("xcrun hung");
+			},
+		});
+		const error = await refusal({ script: "" }, options(sandbox));
+		expect(error).toMatchObject({
+			code: "sandboxUnavailable",
+			message: "the probe could not start: Error: xcrun hung",
+		});
+		expect(sandbox.open).not.toHaveBeenCalled();
+		expect(left()).toEqual([]);
+	});
+
+	it.each([["node_modules"], ["NODE_MODULES"], ["node_modules/dep/index.js"]])(
+		"refuses the file path %j, where the probe's own install link goes",
+		async (path) => {
+			const { sandbox } = passthrough();
+			const error = await refusal({ script: "", files: [{ path, text: "" }] }, options(sandbox));
+			expect(error.code).toBe("invalidProbe");
+			expect(sandbox.open).not.toHaveBeenCalled();
+		},
+	);
+
+	it("takes conditions at their count and length and refuses one past either", async () => {
+		const { count, length } = probeLimits.conditions;
+		expect([count, length]).toEqual([16, 100]);
+		const { sandbox } = passthrough();
+		for (const conditions of [Array.from({ length: count }, (_, i) => `c${i}`), ["a".repeat(length)], []]) {
+			const probe = await Probe.open({ script: "" }, options(sandbox, { conditions }));
+			await probe.close();
+		}
+		for (const conditions of [Array.from({ length: count + 1 }, (_, i) => `c${i}`), ["a".repeat(length + 1)]]) {
+			const error = await refusal({ script: "" }, options(sandbox, { conditions }));
+			expect(error.code).toBe("invalidProbe");
+		}
+		expect(sandbox.open).toHaveBeenCalledTimes(3);
+	});
+
+	it.each([["-x"], ["--inspect"], ["a b"], [""], [".source"], ["a\nb"], ["a=b"]])(
+		"refuses the condition %j, which Node would read as something else",
+		async (condition) => {
+			const { sandbox } = passthrough();
+			const error = await refusal({ script: "" }, options(sandbox, { conditions: ["ok", condition] }));
+			expect(error.code).toBe("invalidProbe");
+			expect(sandbox.open).not.toHaveBeenCalled();
+		},
+	);
+
+	it("takes a scoped condition such as Melian's own", async () => {
+		const { sandbox } = passthrough();
+		const probe = await Probe.open({ script: "" }, options(sandbox, { conditions: ["@melian-agent/source"] }));
+		await probe.close();
+	});
+
+	it("says git can run in a probe once one has created a repository with it", async () => {
+		const { sandbox, asked } = passthrough({ git: async () => ({ reads: [] }) });
+		expect(await Probe.gitAvailability(sandbox)).toEqual({ available: true });
+		expect(asked).toHaveLength(1);
+	});
+
+	it("says why git cannot run in a probe when the host's lookup found none, and runs no probe", async () => {
+		const { sandbox } = passthrough({ git: async () => ({ unavailable: "xcrun: error: unable to find utility" }) });
+		expect(await Probe.gitAvailability(sandbox)).toEqual({
+			available: false,
+			reason: "xcrun: error: unable to find utility",
+		});
+		expect(sandbox.open).not.toHaveBeenCalled();
+	});
+
+	it("says why git cannot run in a probe when the probe's git fails", async () => {
+		const asked: string[] = [];
+		const { sandbox } = passthrough({
+			wrap: async (command) => {
+				asked.push(command);
+				return ["/bin/bash", "-c", `export PATH='${join(scratch, "no-git")}'; ${command}`] as never;
+			},
+		});
+		const found = await Probe.gitAvailability(sandbox);
+		expect(found).toEqual({
+			available: false,
+			reason: "a probe's git init exited 1: spawnSync git ENOENT",
+		});
+		expect(asked).toHaveLength(1);
+	});
+
+	it("asks the git lookup of a sandbox that has none for nothing, and runs the probe", async () => {
+		const { sandbox, asked } = passthrough();
+		expect(await Probe.gitAvailability(sandbox)).toEqual({ available: true });
+		expect(asked).toHaveLength(1);
+	});
+
+	describe("a bare import of a workspace package", () => {
+		beforeEach(() => {
+			const pkg = join(worktree, "packages", "pkg");
+			mkdirSync(join(pkg, "src"), { recursive: true });
+			writeFileSync(join(worktree, ".gitignore"), "node_modules\n");
+			writeFileSync(
+				join(pkg, "package.json"),
+				JSON.stringify({
+					name: "@scope/pkg",
+					type: "module",
+					exports: { ".": { "probe-src": "./src/index.js", default: "./dist/index.js" } },
+				}),
+			);
+			writeFileSync(join(pkg, "src", "index.js"), 'export const where = "source";\n');
+			mkdirSync(join(worktree, "node_modules", "@scope"), { recursive: true });
+			symlinkSync(join("..", "..", "packages", "pkg"), join(worktree, "node_modules", "@scope", "pkg"));
+			head = committed();
+		});
+
+		const script = 'const { where } = await import("@scope/pkg");\nconsole.log(where);\n';
+
+		it("resolves from the probe's own directory to the head's source under the policy's conditions", async () => {
+			const { sandbox } = passthrough();
+			const probe = await Probe.open({ script }, options(sandbox, { conditions: ["probe-src", "other"] }));
+			try {
+				const root = dirname(probe.policy.write[0]!);
+				expect(readFileSync(join(root, "probe", "run.mjs"), "utf8")).toContain(
+					'NODE_OPTIONS: "--conditions=probe-src --conditions=other"',
+				);
+				const result = await probe.run();
+				expect([result.exitCode, result.output]).toEqual([0, "source\n"]);
+			} finally {
+				await probe.close();
+			}
+		});
+
+		it("resolves under the policy's conditions in a node process the probe starts", async () => {
+			const { sandbox } = passthrough();
+			const parent = [
+				'import { execFileSync } from "node:child_process";',
+				'import { fileURLToPath } from "node:url";',
+				'const child = fileURLToPath(new URL("./child.mjs", import.meta.url));',
+				'process.stdout.write(execFileSync(process.execPath, [child], { encoding: "utf8" }));',
+			].join("\n");
+			const probe = await Probe.open(
+				{ script: parent, files: [{ path: "child.mjs", text: script }] },
+				options(sandbox, { conditions: ["probe-src", "other"] }),
+			);
+			try {
+				const result = await probe.run();
+				expect([result.exitCode, result.output]).toEqual([0, "source\n"]);
+			} finally {
+				await probe.close();
+			}
+		});
+
+		it("resolves to the package's built entry without them, which the head has not built", async () => {
+			const { sandbox } = passthrough();
+			const probe = await Probe.open({ script }, options(sandbox));
+			try {
+				const result = await probe.run();
+				expect(result.exitCode).not.toBe(0);
+				expect(result.output).toContain("ERR_MODULE_NOT_FOUND");
+				expect(result.output).toContain(join("@scope", "pkg", "dist", "index.js"));
+			} finally {
+				await probe.close();
+			}
+		});
 	});
 });

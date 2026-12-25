@@ -62,7 +62,9 @@ it.each(fixtures)(
 			);
 			await (await current.root(context)).commit(async (tx) => {
 				(await tx.doc(VerdictDocument, root)).routedWalkthroughs = {
-					[recorded.revision]: { "faux/scripted@": { summary: "Written by this build.", files: [] } },
+					[recorded.revision]: {
+						key: { walkthrough: { summary: "Written by this build.", files: [] }, by: "faux/scripted@" },
+					},
 				};
 			}, context);
 		} finally {

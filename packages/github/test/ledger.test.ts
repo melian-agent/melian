@@ -1026,12 +1026,22 @@ describe("ledger publication", { timeout: 60_000 }, () => {
 			},
 		]);
 		const ref = fake.ref("scripted");
+		let asked: string | undefined;
 		await summarizeReview({
 			harness,
 			changeset: first.changeset,
 			config: { ...defaultConfig, models: { light: { model: `${ref.provider}/${ref.modelId}` } } },
 			models: fake.review,
+			asked: (key) => {
+				asked = key;
+			},
 		});
+		// A review the walkthrough runs beside records the request it asked; this one ran first, so the test records it.
+		const verdicts = await harness.root(context);
+		await verdicts.commit(async (tx) => {
+			const document = await tx.doc(VerdictDocument, verdicts.id);
+			document.provenance![Revision.key(first.changeset.revision)]!.walkthrough = asked;
+		}, context);
 		const prompt = captured["You write Melian's walkthrough"]![0]!.map(textOf).join("\n");
 		expect(prompt).toContain("<untrusted-");
 		expect(prompt).toContain('label="file"');

@@ -1,0 +1,209 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "acd9e206bbc7d2fe0429c2723edcd0ba9509f8cf",
+		"head": "e6978f2a41804beaa210ee89ee8db76976bc048c"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/findings.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "b7da372566ca8eb5d3cb7616621fa003ca7e6a4c5dc3cdf8c3a0a12cca53b7c3",
+	"mutants": [
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 45,
+			"column": 34,
+			"endLine": 45,
+			"endColumn": 100,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "6aa30f55155ee3e19a62cf4cbd2ba7b68f6f7a21a33aada28a7b20f5b0346632"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 57,
+			"column": 31,
+			"endLine": 57,
+			"endColumn": 97,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "3f1aeeae7853514958e8d483fa95b6be8a5c48dc578599f2d6bb19f020b0f906"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 121,
+			"column": 38,
+			"endLine": 121,
+			"endColumn": 104,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "2f91e7c3b3ec4148f63a669ca035941cf619057ad9b61656b070311f51e3c46e"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 175,
+			"column": 38,
+			"endLine": 175,
+			"endColumn": 104,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "30c2357c2742b5bd86e38ce375ecb887b80ed29c94fb274b188f5a04c3b5e3fe"
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 1198,
+			"column": 8,
+			"endLine": 1198,
+			"endColumn": 89,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "864afff4c5569982263551315a9c105eadf395c2414d985224260607ff32407d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/restatement-rules.test.ts",
+					"path": [
+						"recording restatement links",
+						"inherits for a lens.my-trust claim under fail-open, which the trust floor does not hold"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 1198,
+			"column": 8,
+			"endLine": 1198,
+			"endColumn": 89,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "071ebfb43cbe8335c95b0b5685ac4a5649ed1726e855205548afdaa29e8af528",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/restatement-rules.test.ts",
+					"path": [
+						"recording restatement links",
+						"proposes, never inherits, for a tests catch-all claim"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 1198,
+			"column": 8,
+			"endLine": 1198,
+			"endColumn": 89,
+			"mutatorName": "LogicalOperator",
+			"replacement": "trustFloorChecks.has(claim.source.check) && claim.ruleId === \"untested-behaviour\"",
+			"status": "generated",
+			"id": "726fd184ceae10cf049c89a075ea0b392151d8a34cbbc3f011e4978ed898a84d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/restatement-rules.test.ts",
+					"path": [
+						"recording restatement links",
+						"proposes, never inherits, for a tests catch-all claim"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 1198,
+			"column": 52,
+			"endLine": 1198,
+			"endColumn": 89,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "9ae796f9754561f6e35f8039745742d6d2fc179df5b05acffad2d06dfc295bef",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/restatement-rules.test.ts",
+					"path": [
+						"recording restatement links",
+						"proposes, never inherits, for an untested-behaviour claim"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 1198,
+			"column": 52,
+			"endLine": 1198,
+			"endColumn": 89,
+			"mutatorName": "EqualityOperator",
+			"replacement": "claim.ruleId !== \"untested-behaviour\"",
+			"status": "generated",
+			"id": "2ff27b079e519a4fa4238bb0b5e36ea267c59daabe8399b58421f68e08b754ee",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/restatement-rules.test.ts",
+					"path": [
+						"recording restatement links",
+						"inherits for a lens.my-trust claim under fail-open, which the trust floor does not hold"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 1198,
+			"column": 69,
+			"endLine": 1198,
+			"endColumn": 89,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "2d0ca48fdedf04eecae0649cfbe7ff94bf546b506688dfcb7d0c7c956fc29462"
+		}
+	],
+	"total": 10,
+	"omitted": 0,
+	"unmutated": []
+}

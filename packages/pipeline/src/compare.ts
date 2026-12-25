@@ -8,6 +8,7 @@ import {
 	type StoredComparison,
 	type StoredComparisonAdjudication,
 	type StoredVerdict,
+	type Verdict,
 } from "@melian-agent/core";
 import { VerdictDocument } from "./adjudication.ts";
 import { FindingsDocument } from "./findings.ts";
@@ -180,6 +181,34 @@ export class CompareHarness {
 		}, context);
 	}
 
+	/** The decided round a comparison of `revision` selects, or undefined for an unattributed comparison. */
+	async round(revision: ComparedRevision, context: Context = backgroundContext): Promise<Round | undefined> {
+		if (revision.round === "unattributed") return undefined;
+		const root = await this.harness.root(context);
+		return root.commit((tx) => this.selected(tx, root.id, revision), context);
+	}
+
+	/**
+	 * The round `revision` selects and its verdict, with the storage that holds its run, or undefined when this storage
+	 * holds none of that round's run: an unattributed comparison, a round that ran elsewhere, or one a later review of
+	 * its revision has replaced in the review index. `MissEvidence.gather` reads a miss's evidence from it.
+	 */
+	async ownedRun(
+		revision: ComparedRevision,
+		context: Context = backgroundContext,
+	): Promise<{ readonly storage: Storage; readonly round: Round; readonly verdict: Verdict } | undefined> {
+		if (revision.round === "unattributed") return undefined;
+		const root = await this.harness.root(context);
+		return root.commit(async (tx) => {
+			const round = await this.selected(tx, root.id, revision);
+			const verdict = round.verdict();
+			const owner = (await tx.doc(ReviewIndex, root.id)).reviews[round.revisionKey()]?.adjudication?.task;
+			return verdict !== undefined && round.stored.tasks.some((task) => task === owner)
+				? { storage: this.storage, round, verdict }
+				: undefined;
+		}, context);
+	}
+
 	/** The comparison recorded for the selected round or unattributed revision, or undefined when absent. */
 	async read(revision: ComparedRevision, context: Context = backgroundContext): Promise<Comparison | undefined> {
 		const root = await this.harness.root(context);
@@ -314,11 +343,14 @@ export class CompareHarness {
 	private async currentVerdict(tx: Tx, root: ConversationId, key: string): Promise<StoredVerdict | undefined> {
 		const document = await tx.doc(VerdictDocument, root);
 		if (!Object.hasOwn(document.verdicts, key)) return undefined;
-		const deciding = (await tx.doc(ReviewIndex, root)).reviews[key]?.adjudication;
+		const entry = (await tx.doc(ReviewIndex, root)).reviews[key];
+		const deciding = entry?.adjudication;
 		const now = (await tx.doc(FindingsDocument, root)).versions[key] ?? 0;
 		const decision = document.decisions?.[key];
 		if (deciding === undefined) {
-			if (decision !== undefined && decision.findingsVersion !== now) return undefined;
+			// No task decides while a review replaces this one's adjudication or verifier; only a verdict stored before
+			// reviews were indexed and decisions recorded stands without one, and only while no review has started since.
+			if (decision !== undefined || entry !== undefined) return undefined;
 		} else {
 			const task = await tx.task(deciding.task as TaskId);
 			if (task?.state.status !== "terminal") return undefined;

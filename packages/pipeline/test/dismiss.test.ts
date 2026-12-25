@@ -4,13 +4,16 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
 	Changeset,
+	type DismissalKind,
 	defaultConfig,
 	Lens,
 	type MelianConfig,
+	MemoryRecordStore,
 	type PullRequest,
 	type ReviewProvider,
 	type ReviewStatus,
 	Revision,
+	reviewPayloads,
 } from "@melian-agent/core";
 import {
 	CompareHarness,
@@ -18,6 +21,7 @@ import {
 	backgroundContext as context,
 	createMemoryStorage,
 	createReviewRegistry,
+	type DismissalOptions,
 	DismissHarness,
 	type Harness,
 	openHarness,
@@ -40,9 +44,11 @@ import {
 } from "@melian-agent/pipeline/testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AdjudicationTask, type AdjudicationTaskInput } from "../src/adjudication.ts";
+import * as codeVersionModule from "../src/code-version.ts";
 import { ComparisonDocument } from "../src/compare.ts";
 import { configsFor } from "../src/configurations.ts";
-import { FindingsDocument } from "../src/findings.ts";
+import { DismissedFindings } from "../src/dismissed-code.ts";
+import { FindingsDocument, type FindingsState } from "../src/findings.ts";
 import { defineTask } from "../src/harness.ts";
 import { ReviewIndex } from "../src/review-index.ts";
 import { baseAndHead, gitIn, isolatedGitEnv, lines, writeFiles } from "./fixtures/repo.ts";
@@ -91,6 +97,7 @@ const dismissal = {
 	by: "Tal <tal@melian.invalid>",
 	reason: "Every user here has a manager.",
 	at: "2026-10-04T01:00:00Z",
+	kind: "false-positive" as DismissalKind,
 };
 
 let repo: string;
@@ -184,7 +191,7 @@ async function revision() {
 	return (await Changeset.resolve(repo, "main...feature")).revision;
 }
 
-async function dismiss(harness: Harness, id: string, with_ = dismissal) {
+async function dismiss(harness: Harness, id: string, with_: DismissalOptions["dismissal"] = dismissal) {
 	return recordDismissal({ harness, revision: await revision(), id, dismissal: with_, repoRoot: repo });
 }
 
@@ -290,6 +297,78 @@ async function dismissCutShort(harness: Harness, id: string, with_ = dismissal):
 }
 
 describe("recording a dismissal", () => {
+	describe("with a kind", () => {
+		const entryAt = (commit: string, path: string) => {
+			const [mode, , oid] = gitIn(repo, "ls-tree", commit, "--", path).split("\t")[0]!.split(" ");
+			return { mode: mode!, oid: oid! };
+		};
+
+		async function shared(with_: Omit<typeof dismissal, "kind"> & { kind?: string; mitigatedBy?: string[] }) {
+			const harness = await reviewHarness(createMemoryStorage());
+			scriptFinding();
+			const first = await reviewed(harness);
+			const id = first.findings[0]!.properties.id;
+			const store = new MemoryRecordStore({ payloads: reviewPayloads });
+			const changeset = await Changeset.resolve(repo, "main...feature");
+			const recorded = recordDismissal({
+				harness,
+				revision: changeset.revision,
+				id,
+				// A shared record holds a time as Melian stamps one, with milliseconds.
+				dismissal: { ...with_, at: "2026-10-04T01:00:00.000Z" } as typeof dismissal,
+				repoRoot: repo,
+				records: { store, changeset: changeset.id },
+			});
+			return { recorded, store, changeset, harness, id };
+		}
+
+		it("shares a version 2 record holding the entries of the files its finding cites and those mitigating it", async () => {
+			push("boss", unsafe, { "src/guard.ts": "export const guard = 1;\n" });
+			const { recorded, store, changeset } = await shared({
+				...dismissal,
+				kind: "mitigated-elsewhere",
+				mitigatedBy: ["src/guard.ts"],
+			});
+			await recorded;
+			const { base, head } = changeset.revision;
+			const [record] = await store.list(changeset.id);
+			expect(record!.payload).toMatchObject({
+				v: 2,
+				kind: "mitigated-elsewhere",
+				mitigatedBy: ["src/guard.ts"],
+				cited: [{ path: "src/user.ts", base: entryAt(base, "src/user.ts"), head: entryAt(head, "src/user.ts") }],
+				mitigating: [{ path: "src/guard.ts", base: null, head: entryAt(head, "src/guard.ts") }],
+			});
+		});
+
+		it("shares a version 1 record for a dismissal with no kind", async () => {
+			const { kind: _, ...unkinded } = dismissal;
+			const { recorded, store, changeset } = await shared(unkinded);
+			await recorded;
+			const [record] = await store.list(changeset.id);
+			expect((record!.payload as { v: number }).v).toBe(1);
+		});
+
+		it("refuses a mitigating file the head does not hold, or a directory, and records nothing", async () => {
+			for (const path of ["src/missing.ts", "src"]) {
+				const { recorded, store, changeset, harness, id } = await shared({
+					...dismissal,
+					kind: "mitigated-elsewhere",
+					mitigatedBy: [path],
+				});
+				await expect(recorded).rejects.toMatchObject({
+					code: "invalidDismissal",
+					message: `the head holds no file at ${path}, which the dismissal names`,
+					path: "/properties/dismissal/mitigatedBy",
+				});
+				expect(await store.list(changeset.id)).toEqual([]);
+				const root = (await harness.root(context)).id;
+				const state = await harness.snapshot(FindingsDocument, root, context);
+				expect(state!.items[id]!.lifecycle.status).not.toBe("dismissed");
+			}
+		});
+	});
+
 	it("keeps a code finding verified when returning to an earlier dismissed revision", async () => {
 		const harness = await reviewHarness(createMemoryStorage());
 		scriptFinding();
@@ -357,7 +436,7 @@ describe("recording a dismissal", () => {
 
 		const recorded = await dismiss(harness, id, later);
 
-		expect(recorded.replaced).toEqual(dismissal);
+		expect(recorded.replaced).toEqual({ by: dismissal.by, reason: dismissal.reason, at: dismissal.at });
 		expect(recorded.finding.properties.dismissal).toEqual(later);
 		expect(recorded.finding.properties.pastDismissals).toEqual([{ ...dismissal, replacedAt: later.at }]);
 		expect(recorded.verdict.status).toBe("passed");
@@ -374,6 +453,121 @@ describe("recording a dismissal", () => {
 
 		expect(verdict).toMatchObject({ status: "passed", blocking: false });
 		expect(verdict.dismissed.map((each) => each.properties.dismissal)).toEqual([dismissal]);
+	});
+
+	it("refuses a dismissal at a revision older than the newest reviewed, and takes one at the newest", async () => {
+		const harness = await reviewHarness(createMemoryStorage());
+		scriptFinding();
+		const id = (await reviewed(harness)).findings[0]!.properties.id;
+		const older = await revision();
+		push("boss", unsafe, { "src/other.ts": "export const other = 1;\n" });
+		scriptFinding();
+		await reviewed(harness);
+		const refused = recordDismissal({ harness, revision: older, id, dismissal, repoRoot: repo });
+		await expect(refused).rejects.toMatchObject({ name: "DismissError", code: "notNewest" });
+		const root = (await harness.root(context)).id;
+		const stored = (await harness.snapshot(FindingsDocument, root, context))!.items[id]!.lifecycle;
+		expect(stored.status).not.toBe("dismissed");
+		const { verdict } = await dismiss(harness, id);
+		expect(verdict.dismissed.map((each) => each.properties.id)).toEqual([id]);
+	});
+
+	// A Melian before this pull request recorded a revision only when a review created a lens task, so a store it wrote
+	// from a review with no lenses lists no revision, or lists the one reviewed before it. The list is set by hand here.
+	it.each([
+		["dismisses the finding when no revision is listed, as no other review is known", false],
+		["refuses, saying why, when the revision reviewed is not listed", true],
+	] as const)("%s", async (_, other) => {
+		const harness = await reviewHarness(createMemoryStorage());
+		scriptFinding();
+		const id = (await reviewed(harness)).findings[0]!.properties.id;
+		const root = await harness.root(context);
+		await root.commit(async (tx) => {
+			(await tx.doc(FindingsDocument, root.id)).revisions = other ? ["0".repeat(40) + ".." + "1".repeat(40)] : [];
+		}, context);
+		const made = dismiss(harness, id);
+		if (!other) {
+			const { verdict } = await made;
+			expect(verdict.dismissed.map((each) => each.properties.id)).toEqual([id]);
+			return;
+		}
+		await expect(made).rejects.toMatchObject({
+			name: "DismissError",
+			code: "notNewest",
+			message: expect.stringContaining("recorded no order for the review of"),
+		});
+		const stored = (await harness.snapshot(FindingsDocument, root.id, context))!.items[id]!.lifecycle;
+		expect(stored.status).not.toBe("dismissed");
+	});
+
+	it("reviews nothing when git cannot read the code a dismissed finding cites", async () => {
+		const harness = await reviewHarness(createMemoryStorage());
+		scriptFinding();
+		await dismiss(harness, (await reviewed(harness)).findings[0]!.properties.id);
+		push("boss", unsafe, { "src/other.ts": "export const other = 1;\n" });
+		scriptFinding();
+		const read = vi.spyOn(DismissedFindings, "read").mockRejectedValue(new Error("git died"));
+		try {
+			await expect(reviewed(harness)).rejects.toMatchObject({
+				name: "ReviewError",
+				code: "adjudicationFailed",
+				message: expect.stringContaining("git could not read the code a dismissed finding rests on: git died"),
+				lenses: ["contracts", "correctness"],
+			});
+		} finally {
+			read.mockRestore();
+		}
+	});
+
+	it("reviews nothing when the findings it tests dismissals against cannot be read", async () => {
+		const harness = await reviewHarness(createMemoryStorage());
+		scriptFinding();
+		await dismiss(harness, (await reviewed(harness)).findings[0]!.properties.id);
+		push("boss", unsafe, { "src/other.ts": "export const other = 1;\n" });
+		scriptFinding();
+		const snapshot = harness.snapshot.bind(harness);
+		// Only the read that feeds the dismissal test fails, as a storage fault there would.
+		const spy = vi
+			.spyOn(harness, "snapshot")
+			.mockImplementation(((...args: Parameters<typeof snapshot>) =>
+				(args[0] as unknown) === FindingsDocument && new Error().stack?.includes("readDismissed")
+					? Promise.reject(new Error("storage died"))
+					: snapshot(...args)) as typeof snapshot);
+		try {
+			await expect(reviewed(harness)).rejects.toMatchObject({
+				name: "ReviewError",
+				code: "adjudicationFailed",
+				message: expect.stringContaining(
+					"could not read the findings whose dismissals this review tests: storage died",
+				),
+			});
+		} finally {
+			spy.mockRestore();
+		}
+	});
+
+	it("reviews nothing when a finding was dismissed after the review read what dismissals rest on", async () => {
+		const harness = await reviewHarness(createMemoryStorage());
+		scriptFinding();
+		const id = (await reviewed(harness)).findings[0]!.properties.id;
+		await dismiss(harness, id);
+		push("boss", unsafe, { "src/other.ts": "export const other = 1;\n" });
+		scriptFinding();
+		// The read sees the findings as they stood before the dismissal, as a read that ran just before it would.
+		const original = DismissedFindings.read.bind(DismissedFindings);
+		const read = vi
+			.spyOn(DismissedFindings, "read")
+			.mockImplementation((root, present) => original(root, present, FindingsDocument.definition.initial()));
+		try {
+			await expect(reviewed(harness)).rejects.toMatchObject({
+				name: "ReviewError",
+				code: "adjudicationFailed",
+				message: expect.stringContaining(`${id} was dismissed while this review read`),
+				lenses: ["contracts", "correctness"],
+			});
+		} finally {
+			read.mockRestore();
+		}
 	});
 
 	it("reopens a finding whose trigger changed materially, keeping the dismissal in its history", async () => {
@@ -394,6 +588,53 @@ describe("recording a dismissal", () => {
 		expect(reopened!.properties.pastDismissals).toEqual([
 			{ ...dismissal, reopenedRevision: Revision.key({ base: (await revision()).base, head }) },
 		]);
+	});
+
+	// The mitigating file changes and the finding's own lines do not, so the review's reopen commit, not a lens's
+	// report, is what reopens the dismissal.
+	it.each([
+		["reopens the dismissal", false, "new"],
+		[
+			"reopens nothing, and records no verdict, when a newer attempt at the revision took the lens run first",
+			true,
+			"dismissed",
+		],
+	] as const)("%s, past a change to the file that mitigates it", async (_, taken, status) => {
+		const harness = await reviewHarness(createMemoryStorage());
+		push("boss", unsafe, { "src/guard.ts": "export const guard = 1;\n" });
+		scriptFinding();
+		const id = (await reviewed(harness)).findings[0]!.properties.id;
+		await dismiss(harness, id, { ...dismissal, kind: "mitigated-elsewhere", mitigatedBy: ["src/guard.ts"] });
+		push("boss", unsafe, { "src/guard.ts": "export const guard = 2;\n" });
+		scriptFinding();
+		const at = Revision.key(await revision());
+		// The read before the reopen commit stands for the moment a review of the same revision, started later, takes the
+		// index entry. A verifier's wave reads too, from `candidatesFor`, and is left alone.
+		const original = DismissedFindings.read.bind(DismissedFindings);
+		const read = vi.spyOn(DismissedFindings, "read").mockImplementation(async (...args) => {
+			if (taken && !new Error().stack?.includes("candidatesFor")) {
+				const root = await harness.root(context);
+				await root.commit(async (tx) => {
+					const index = await tx.doc(ReviewIndex, root.id);
+					index.reviews[at] = { ...index.reviews[at]!, task: -1 };
+				}, context);
+			}
+			return original(...args);
+		});
+		try {
+			const outcome = await reviewed(harness).then(
+				() => undefined,
+				(error: unknown) => error,
+			);
+			expect(outcome).toEqual(
+				taken ? expect.objectContaining({ name: "ReviewError", code: "superseded" }) : undefined,
+			);
+		} finally {
+			read.mockRestore();
+		}
+		const root = (await harness.root(context)).id;
+		const stored = await harness.snapshot(FindingsDocument, root, context);
+		expect(stored!.items[id]!.lifecycle.status).toBe(status);
 	});
 
 	it("reopens a finding outside the diff when the hunk that caused it changes past its stored snippet", async () => {
@@ -484,6 +725,17 @@ describe("recording a dismissal", () => {
 			cite("user", "team");
 			return { first: first!, widened: await reviewed(harness) };
 		};
+		// Reviews the caller citing src/user.ts alone, pushes an unrelated file, reviews it citing both causes, and
+		// dismisses it there. Returns the finding as first reviewed.
+		const citeBothThenDismiss = async (harness: Harness) => {
+			cite("user");
+			const [first] = (await reviewed(harness)).findings;
+			push("boss", unsafe, { "src/other.ts": "export const other = 1;\n" });
+			cite("user", "team");
+			await reviewed(harness);
+			await dismiss(harness, first!.properties.id);
+			return { first: first! };
+		};
 
 		beforeEach(async () => {
 			rmSync(repo, { recursive: true, force: true });
@@ -504,6 +756,35 @@ describe("recording a dismissal", () => {
 			]);
 		});
 
+		it("shares a record holding the entries of every file the finding cites, not only its own", async () => {
+			const harness = await reviewHarness(createMemoryStorage());
+			cite("user", "team");
+			const [first] = (await reviewed(harness)).findings;
+			const store = new MemoryRecordStore({ payloads: reviewPayloads });
+			const changeset = await Changeset.resolve(repo, "main...feature");
+			await recordDismissal({
+				harness,
+				revision: changeset.revision,
+				id: first!.properties.id,
+				dismissal: { ...dismissal, at: "2026-10-04T01:00:00.000Z", kind: "false-positive" },
+				repoRoot: repo,
+				records: { store, changeset: changeset.id },
+			});
+			const entryAt = (commit: string, path: string) => {
+				const [mode, , oid] = gitIn(repo, "ls-tree", commit, "--", path).split("\t")[0]!.split(" ");
+				return { mode: mode!, oid: oid! };
+			};
+			const { base, head } = changeset.revision;
+			const [record] = await store.list(changeset.id);
+			expect((record!.payload as { cited: unknown }).cited).toEqual(
+				["src/org.ts", "src/team.ts", "src/user.ts"].map((path) => ({
+					path,
+					base: entryAt(base, path),
+					head: entryAt(head, path),
+				})),
+			);
+		});
+
 		it("keeps its dismissal when the lens lists the same causes in the other order", async () => {
 			const harness = await reviewHarness(createMemoryStorage());
 			twoCauses("user first");
@@ -522,19 +803,18 @@ describe("recording a dismissal", () => {
 			expect(kept!.properties.trigger).toMatchObject({ file: "src/team.ts", index: 0 });
 		});
 
-		it("keeps its dismissal when a later review cites a second cause on unchanged hunks, adding it to the proof", async () => {
+		// The dismissal cited src/user.ts alone, so a sighting that also cites src/team.ts rests on code it never covered.
+		it("reopens its dismissal when a later review cites a second cause on unchanged hunks", async () => {
 			const harness = await reviewHarness(createMemoryStorage());
 
 			const { first, widened } = await dismissThenCiteBoth(harness);
 
-			expect(widened.verdict).toMatchObject({ status: "passed", blocking: false });
-			const [kept] = widened.verdict.dismissed;
-			expect(kept!.properties).toMatchObject({ id: first.properties.id, dismissal });
 			expect(first.properties).toMatchObject({ path: "src/org.ts", cause: "affected" });
 			expect(first.properties.trigger!.proof).toEqual([{ file: "src/user.ts", hash: expect.any(String) }]);
-			expect(await storedProof(harness, first.properties.id)).toEqual([
-				{ file: "src/team.ts", hash: expect.any(String) },
-				first.properties.trigger!.proof![0],
+			const [reopened] = widened.verdict.findings.block;
+			expect(reopened!.properties).toMatchObject({ id: first.properties.id, status: "new" });
+			expect(reopened!.properties.pastDismissals).toEqual([
+				{ ...dismissal, reopenedRevision: Revision.key(await revision()) },
 			]);
 		});
 
@@ -546,10 +826,10 @@ describe("recording a dismissal", () => {
 				change: () => push("boss", unsafe, { "src/team.ts": team("6") }),
 			},
 		])(
-			"reopens when $changed, a hunk of its widened proof, changes, though the lens cites only the other",
+			"reopens when $changed, a file its dismissal cites, changes on a cited line, though the lens cites only the other",
 			async ({ cited, change }) => {
 				const harness = await reviewHarness(createMemoryStorage());
-				const { first } = await dismissThenCiteBoth(harness);
+				const { first } = await citeBothThenDismiss(harness);
 				change();
 				cite(cited);
 
@@ -564,6 +844,49 @@ describe("recording a dismissal", () => {
 			},
 		);
 
+		// Only the proof rule can reopen this one: the change is in a hunk of the proof, two lines below the cited line, so
+		// every region the dismissal cites stays untouched.
+		it("reopens when a hunk of its proof changes away from every line its dismissal cites", async () => {
+			rmSync(repo, { recursive: true, force: true });
+			const wide = (size: string, tail: string) =>
+				lines(
+					`export const teamSize = ${size};`,
+					`export const teamA = ${size};`,
+					`export const teamB = ${tail};`,
+					"",
+				);
+			repo = baseAndHead(
+				{
+					"src/user.ts": user("manager", '\treturn user.manager?.name ?? "none";'),
+					"src/team.ts": wide("4", "4"),
+					"src/org.ts": lines(
+						'import { managerName, type User } from "./user";',
+						"",
+						'export const describe = (user: User) => user.name + " reports to " + managerName(user);',
+					),
+				},
+				{ "src/user.ts": user("boss", unsafe), "src/team.ts": wide("5", "5") },
+			);
+			lenses = await Lens.load(repo, { kind: "revision", commit: gitIn(repo, "rev-parse", "main") }, [
+				"src/user.ts",
+			]);
+			const harness = await reviewHarness(createMemoryStorage());
+			cite("user", "team");
+			const [first] = (await reviewed(harness)).findings;
+			await dismiss(harness, first!.properties.id);
+			push("boss", unsafe, { "src/team.ts": wide("5", "6") });
+			cite("user");
+
+			const { verdict } = await reviewed(harness);
+
+			const [reopened] = verdict.findings.block;
+			expect(reopened!.properties).toMatchObject({ id: first!.properties.id, status: "new", cause: "affected" });
+			expect(reopened!.properties.pastDismissals).toEqual([
+				{ ...dismissal, reopenedRevision: Revision.key(await revision()) },
+			]);
+		});
+
+		// The cited line itself changes, so the region rule reopens it as well as the proof's.
 		it("reopens when the hunk it lists second changes", async () => {
 			const harness = await reviewHarness(createMemoryStorage());
 			twoCauses("user first");
@@ -623,6 +946,45 @@ describe("recording a dismissal", () => {
 		expect(live[0]!.properties.alsoReportedAs).toEqual([
 			expect.objectContaining({ id: shown!.properties.id, dismissed: true }),
 		]);
+	});
+
+	// The dismissal reads the files a sighting cites before its commit; a review that sights the finding in that gap
+	// cites files it never read, as a snapshot taken before any sighting stands for here.
+	it("records nothing when a review sights the finding after the dismissal read the files it cites", async () => {
+		const harness = await reviewHarness(createMemoryStorage());
+		scriptFinding();
+		const [shown] = (await reviewed(harness)).verdict.findings.block;
+		const id = shown!.properties.id;
+		const typed = { ...dismissal, kind: "false-positive" as const };
+		const early = new Proxy(harness, {
+			get(target, property) {
+				if (property === "snapshot")
+					return async (token: unknown, ...rest: unknown[]) => {
+						const state = await (target.snapshot as (...args: unknown[]) => Promise<unknown>)(token, ...rest);
+						if (token !== FindingsDocument) return state;
+						const { items } = state as FindingsState;
+						const unsighted = Object.entries(items).map(([each, record]) => [each, { ...record, sightings: {} }]);
+						return { ...(state as FindingsState), items: Object.fromEntries(unsighted) };
+					};
+				const value = Reflect.get(target, property);
+				return typeof value === "function" ? value.bind(target) : value;
+			},
+		});
+
+		await expect(
+			recordDismissal({ harness: early, revision: await revision(), id, dismissal: typed, repoRoot: repo }),
+		).rejects.toMatchObject({ code: "reviewChanged" });
+		const root = (await harness.root(context)).id;
+		expect((await harness.snapshot(FindingsDocument, root, context))!.items[id]!.lifecycle.status).toBe("new");
+
+		const recorded = await recordDismissal({
+			harness,
+			revision: await revision(),
+			id,
+			dismissal: typed,
+			repoRoot: repo,
+		});
+		expect(recorded.finding.properties.status).toBe("dismissed");
 	});
 
 	it.each([
@@ -961,6 +1323,67 @@ describe("recording a dismissal", () => {
 		expect(await adjudicationTask(harness)).toBe(task);
 	});
 
+	it("adjudicates the same dismissal again when its earlier adjudication was aborted", async () => {
+		const path = join(dir, "changeset.sqlite");
+		const first = await reviewHarness(await openSqliteStorage(path));
+		scriptFinding();
+		const id = (await reviewed(first)).findings[0]!.properties.id;
+		await dismissCutShort(first, id);
+		await first.close(context);
+		// Nothing resumes the reopened harness's scheduler before the abort, so the pending adjudication never runs.
+		const harness = await reviewHarness(await openSqliteStorage(path));
+		const aborted = (await adjudicationTask(harness))!;
+		await harness.abortTask(aborted as TaskId, context);
+		expect((await harness.waitForTask(aborted as TaskId, context)).state.outcome.status).toBe("aborted");
+		await dismiss(harness, id);
+		expect(await adjudicationTask(harness)).not.toBe(aborted);
+	});
+
+	it("adjudicates the same dismissal again on an install Melian cannot identify, though its key is the same", async () => {
+		const harness = await reviewHarness(createMemoryStorage());
+		scriptFinding();
+		const id = (await reviewed(harness)).findings[0]!.properties.id;
+		await dismiss(harness, id);
+		const task = await adjudicationTask(harness);
+		const { digest } = codeVersionModule.melianInstall();
+		const unidentified = vi.spyOn(codeVersionModule, "melianInstall").mockReturnValue({
+			digest,
+			identified: false,
+			outside: ["node_modules/yaml"],
+			entries: [],
+		} as never);
+		try {
+			await dismiss(harness, id);
+			expect(await adjudicationTask(harness)).not.toBe(task);
+		} finally {
+			unidentified.mockRestore();
+		}
+	});
+
+	it("adjudicates the same dismissal again on an install Melian identifies, after one on an install it cannot", async () => {
+		const harness = await reviewHarness(createMemoryStorage());
+		scriptFinding();
+		const id = (await reviewed(harness)).findings[0]!.properties.id;
+		const { digest } = codeVersionModule.melianInstall();
+		const install = (identified: boolean) =>
+			vi.spyOn(codeVersionModule, "melianInstall").mockReturnValue({
+				digest,
+				identified,
+				outside: identified ? [] : ["node_modules/yaml"],
+				entries: [],
+			} as never);
+		try {
+			install(false);
+			await dismiss(harness, id);
+			const task = await adjudicationTask(harness);
+			install(true);
+			await dismiss(harness, id);
+			expect(await adjudicationTask(harness)).not.toBe(task);
+		} finally {
+			vi.restoreAllMocks();
+		}
+	});
+
 	it("refuses comparison writes after a cut-short dismissal until its adjudication records", async () => {
 		const path = join(dir, "changeset.sqlite");
 		const first = await reviewHarness(await openSqliteStorage(path));
@@ -1081,7 +1504,7 @@ describe("recording a dismissal", () => {
 
 		const recorded = await dismiss(dismissing.harness, id, later);
 
-		expect(recorded.replaced).toEqual(dismissal);
+		expect(recorded.replaced).toEqual({ by: dismissal.by, reason: dismissal.reason, at: dismissal.at });
 		expect(recorded.finding.properties).toMatchObject({ dismissal: later });
 		expect(recorded.finding.properties.pastDismissals).toEqual([{ ...dismissal, replacedAt: later.at }]);
 		expect(await adjudicationTask(dismissing.harness)).not.toBe(pending);
@@ -1328,7 +1751,7 @@ describe("recording a dismissal", () => {
 		});
 	});
 
-	describe("a review stored with a fingerprint of an older computation", () => {
+	describe("a review stored with a fingerprint of an older computation", { timeout: 60_000 }, () => {
 		// Fingerprints main's build at c0b8b02e stored for this scenario, each from a review under the policy it names:
 		// the base's own, a commit beside the base whose src/melian.yaml makes P1 advisory, and the base's under a
 		// built-in correctness lens that declared P1 advisory. Version 2 hashes no commit, so they hold across runs.
@@ -1679,6 +2102,13 @@ describe("recording a dismissal", () => {
 			name: "DismissError",
 			code: "notReviewed",
 		});
+		await expect(
+			dismiss(harness, "0123456789abcdef", {
+				...dismissal,
+				kind: "mitigated-elsewhere",
+				mitigatedBy: ["src/user.ts"],
+			}),
+		).rejects.toMatchObject({ name: "DismissError", code: "notReviewed" });
 		scriptFinding();
 		await reviewed(harness);
 		await expect(dismiss(harness, "0123456789abcdef")).rejects.toMatchObject({
@@ -1730,5 +2160,18 @@ describe("recording a dismissal", () => {
 		expect((await reviewed(reopened)).verdict).toEqual(verdict);
 		expect(await adjudicationTask(reopened)).toBe(updated);
 		expect(fake.provider.state.callCount).toBe(calls);
+	});
+
+	it("keeps a replaced dismissal's kind and mitigating files in the history", async () => {
+		const harness = await reviewHarness(createMemoryStorage());
+		scriptFinding();
+		const id = (await reviewed(harness)).findings[0]!.properties.id;
+		const mitigated = { ...dismissal, kind: "mitigated-elsewhere", mitigatedBy: ["src/user.ts"] } as typeof dismissal;
+		await dismiss(harness, id, mitigated);
+		const wontFix = { ...dismissal, at: "2026-10-04T02:00:00.000Z", kind: "wont-fix" } as typeof dismissal;
+
+		const recorded = await dismiss(harness, id, wontFix);
+
+		expect(recorded.finding.properties.pastDismissals).toEqual([{ ...mitigated, replacedAt: wontFix.at }]);
 	});
 });

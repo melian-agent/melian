@@ -3,7 +3,9 @@ import {
 	type ClosedFinding,
 	describeBudgetEnd,
 	describeInheritance,
+	describeKind,
 	describeLineage,
+	describeStoppedShort,
 	dismissalVersion,
 	type Finding,
 	type Placement,
@@ -395,7 +397,7 @@ export function renderReviewBody(draft: ReviewDraft, links: RepositoryLinks, opt
 	parts.push(...[...caveats].map((caveat) => `Reach: ${inline(caveat)}.`));
 	if (verdict.counted().some((finding) => finding.properties.resolution === "acknowledge")) {
 		parts.push(
-			`Dismiss unresolved acknowledgements with a reason, then publish. Use ${code(`melian dismiss "#${draft.pullRequest}" <id> --reason <text>`)} for this pull request.`,
+			`Dismiss unresolved acknowledgements with a reason, then publish. Use ${code(`melian dismiss "#${draft.pullRequest}" <id> --kind <kind> --reason <text>`)} for this pull request.`,
 		);
 	}
 	if (verdict.dismissed.length > 0) {
@@ -408,7 +410,7 @@ export function renderReviewBody(draft: ReviewDraft, links: RepositoryLinks, opt
 		}
 		const lines = [...reasons].flatMap(([reason, covered]) => {
 			const named = ({ id, ruleId, path, dismissal }: (typeof covered)[number]) =>
-				`${code(id)} ${code(ruleId)} in ${code(path)}${describeInheritance(dismissal ?? {}, code)}`;
+				`${code(id)} ${code(ruleId)} in ${code(path)}${describeInheritance(dismissal ?? {}, code)}${describeKind(dismissal ?? {}, code)}`;
 			if (covered.length === 1) return [`- ${named(covered[0]!)}: ${inline(reason)}`];
 			return [`- ${inline(reason)}`, ...covered.map((finding) => `  - ${named(finding)}`)];
 		});
@@ -438,11 +440,12 @@ export function renderReviewBody(draft: ReviewDraft, links: RepositoryLinks, opt
 		});
 		parts.push(["Checks that did not run:", "", ...checks].join("\n"));
 	}
-	const counted = (verdict.ran ?? []).flatMap(({ name, budgetEnded }) =>
-		budgetEnded === undefined ? [] : [`- ${code(name)}: ${describeBudgetEnd(budgetEnded)}`],
-	);
+	const counted = (verdict.ran ?? []).flatMap((check) => {
+		const short = describeStoppedShort(check);
+		return short.length === 0 ? [] : [`- ${code(check.name)}: ${inline(short.join("; "))}`];
+	});
 	if (counted.length > 0) {
-		parts.push(["Lenses a budget ended, counted with the findings they reported:", "", ...counted].join("\n"));
+		parts.push(["Lenses that stopped short, counted with the findings they reported:", "", ...counted].join("\n"));
 	}
 	const named = (finding: ClosedFinding) => `- ${code(finding.ruleId)} in ${code(finding.path)} line ${finding.line}`;
 	const resolved = draft.resolved.filter((finding) => finding.dismissal === undefined).map(named);
@@ -450,7 +453,9 @@ export function renderReviewBody(draft: ReviewDraft, links: RepositoryLinks, opt
 	const dismissed = draft.resolved.flatMap((finding) =>
 		finding.dismissal === undefined
 			? []
-			: [`${named(finding)}${describeInheritance(finding.dismissal, code)}: ${inline(finding.dismissal.reason)}`],
+			: [
+					`${named(finding)}${describeInheritance(finding.dismissal, code)}${describeKind(finding.dismissal, code)}: ${inline(finding.dismissal.reason)}`,
+				],
 	);
 	if (dismissed.length > 0) parts.push(["Dismissed since the last review:", "", ...dismissed].join("\n"));
 	const carried = new Set(draft.carried);
@@ -536,7 +541,7 @@ export function renderResolvedReply(finding: ClosedFinding, revision: string, se
 	const version = finding.dismissal === undefined ? {} : { dismissal: dismissalVersion(finding.dismissal) };
 	const head = marker(revision, "resolved", finding.id, secret, version);
 	if (finding.dismissal !== undefined) {
-		return `${head}\nDismissed at ${code(short(revision))}${describeInheritance(finding.dismissal, code)}: ${inline(finding.dismissal.reason)}`;
+		return `${head}\nDismissed at ${code(short(revision))}${describeInheritance(finding.dismissal, code)}${describeKind(finding.dismissal, code)}: ${inline(finding.dismissal.reason)}`;
 	}
 	return `${head}\nResolved at ${code(short(revision))}: this revision no longer reports ${code(finding.ruleId)} here.`;
 }

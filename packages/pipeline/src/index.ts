@@ -1,17 +1,18 @@
 export { type ReviewOrigin, readProvenance, readVerdict, type VerdictProvenance } from "./adjudication.ts";
-export { ChangeLenses, type CoveringLens } from "./change-lenses.ts";
+export { ChangeLenses, type CoveringLens, lensNamesByPath, triageFloor } from "./change-lenses.ts";
 export {
 	type CheckRun,
 	type CheckRunRecord,
 	checksExtension,
 	checksExtensionFor,
+	headCodeChecks,
 	type RunChecksInput,
 	type RunIdentity,
 	readCheckRecords,
 	runChecks,
 	type WriterTrust,
 } from "./checks.ts";
-export { codeVersion } from "./code-version.ts";
+export { codeVersion, melianInstall } from "./code-version.ts";
 export {
 	CompareError,
 	type CompareErrorCode,
@@ -19,7 +20,20 @@ export {
 	ComparisonReader,
 	type ImportedSource,
 } from "./compare.ts";
+export { ComparisonCauses } from "./comparison-causes.ts";
 export { configsFor, type PolicyLookup } from "./configurations.ts";
+export {
+	CoverageAnswer,
+	type CoveragePlan,
+	CoverageReader,
+	type MergeBases,
+	type PlanInputs,
+	PresentChange,
+	type ReadCandidate,
+	type ReadFinding,
+	type ReadReason,
+	type ReadRow,
+} from "./coverage-reader.ts";
 export {
 	createReviewModels,
 	MelianCredentialStore,
@@ -34,7 +48,12 @@ export {
 	type RecordedDecision,
 	readRecordedDecision,
 } from "./decisions.ts";
-export { type DismissalOptions, DismissHarness, type RecordedDismissal, recordDismissal } from "./dismiss.ts";
+export {
+	type DismissalOptions,
+	DismissHarness,
+	type RecordedDismissal,
+	recordDismissal,
+} from "./dismiss.ts";
 export {
 	CredentialError,
 	type CredentialErrorCode,
@@ -46,7 +65,19 @@ export {
 	type PublishErrorCode,
 	ReviewError,
 	type ReviewErrorCode,
+	type UnsharedCode,
 } from "./errors.ts";
+export {
+	type EvidenceConversation,
+	EvidenceError,
+	type EvidenceLensFile,
+	type EvidencePointer,
+	type EvidenceStage,
+	EvidenceStore,
+	evidenceLimits,
+	MissEvidence,
+} from "./evidence.ts";
+export { coverageVersion, FindingCitation, TreePairs } from "./file-coverage.ts";
 export { FileImporter, maxReviewerFileBytes } from "./file-import.ts";
 export {
 	type Dismissal,
@@ -57,6 +88,8 @@ export {
 	upsertFinding,
 } from "./findings.ts";
 export * from "./harness.ts";
+export { type Install, InstalledPackagesError } from "./installed-packages.ts";
+export { MissCause, MissLines } from "./miss-cause.ts";
 export {
 	contextOverflowed,
 	type PlanSources,
@@ -76,6 +109,14 @@ export {
 	TypeScriptMutationAdapter,
 } from "./mutation-enumeration.ts";
 export {
+	maxDependencyCacheBytes,
+	maxNpmrcBytes,
+	maxPackageBytes,
+	maxPackageFiles,
+	maxPackagePathLength,
+	NpmSource,
+} from "./npm-source.ts";
+export {
 	type AbandonedReview,
 	openPublishHarness,
 	type Publication,
@@ -87,7 +128,13 @@ export {
 	readPublished,
 	type SupersededPublication,
 } from "./publish.ts";
-export { RecordedRound, type RecordedRoundContext } from "./recorded-round.ts";
+export {
+	type EndedDismissal,
+	RecordedRound,
+	type RecordedRoundContents,
+	type RecordedRoundContext,
+	type SharedDismissalRecord,
+} from "./recorded-round.ts";
 export {
 	ChangePrompt,
 	createReviewRegistry,
@@ -101,6 +148,7 @@ export {
 	type ReviewHarnessOptions,
 	type ReviewOptions,
 	reviewChangeset,
+	type UnsharedDismissal,
 } from "./review.ts";
 export { withheld } from "./review-records.ts";
 export {
@@ -121,9 +169,11 @@ export {
 export const packageName = "@melian-agent/pipeline";
 
 export { CallerContext, type CallerData, type CallerGroup } from "./callers.ts";
+export { ContainerAdapter, containerSettings, type PrepareLeftover } from "./container-workspace.ts";
 export { CoverageCache } from "./coverage-cache.ts";
 export { EnolaCoverage } from "./enola-coverage.ts";
 export { GraphCache } from "./graph-cache.ts";
+export { FilePolicies, PolicyDigest } from "./policy-digest.ts";
 export {
 	type CleanupOutcome,
 	Probe,
@@ -140,16 +190,29 @@ export {
 	RuntimeSandbox,
 	type SandboxRuntime,
 } from "./probe.ts";
+export { type ProbeTool, type ProbeToolSource, ProbeTools } from "./probe-tools.ts";
+export { type ProbingHost, probingHost } from "./probing.ts";
 export {
+	byMinting,
 	MembershipReader,
 	PullRequestRoundHistory,
 	type PullRequestRoundMember,
 	type PullRequestRoundSnapshot,
 } from "./pull-request-rounds.ts";
+export {
+	type CoveredBasis,
+	RelayBatch,
+	RelayRefusal,
+	type RelayRefusalCode,
+	type RelayRun,
+	relayLimits,
+} from "./record-relay.ts";
 export { ReviewTranscript } from "./review-coverage.ts";
 export { Round, RoundError, RoundReader } from "./rounds.ts";
+export { asRoot, SandboxAdapter, type SandboxAdapterOptions } from "./sandbox-workspace.ts";
 export { type PrepareRecord, PrepareSpans, type Span } from "./spans.ts";
 export {
+	evidenceAgeDays,
 	graphAgeDays,
 	type LiveRun,
 	mutationAgeDays,
@@ -163,6 +226,7 @@ export { summarizeReview } from "./summarize.ts";
 export {
 	type ProberRecord,
 	type ProbeStage,
+	reachedWhole,
 	type Stage,
 	StageTelemetry,
 	TelemetryReader,
@@ -171,3 +235,14 @@ export {
 export { TokenUsage, type UsageSummary } from "./token-usage.ts";
 export { type ToolBinaryReceipt, ToolCache, ToolCacheError, type ToolFetch } from "./tool-cache.ts";
 export { CacheLocation, ToolProvisioning } from "./tool-provisioning.ts";
+export {
+	type NetworkReach,
+	type PrepareScope,
+	Workspace,
+	type WorkspaceAdapter,
+	type WorkspaceAvailability,
+	WorkspaceError,
+	type WorkspaceRecipe,
+	type WorkspaceRun,
+	workspaceLimits,
+} from "./workspace.ts";

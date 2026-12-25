@@ -1,0 +1,75 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "3f6a140ef7c18c197bb4d01560105ac2d66c1a6a",
+		"head": "56b49b9bef950b66b49f01132d0effb4d7d4915a"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/summarize.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "b7da372566ca8eb5d3cb7616621fa003ca7e6a4c5dc3cdf8c3a0a12cca53b7c3",
+	"mutants": [
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 245,
+			"column": 39,
+			"endLine": 245,
+			"endColumn": 105,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "560572705fde5a4f55fd5d4d1c42e50827e0f56b50ecb245f34ea296b397f259"
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 486,
+			"column": 60,
+			"endLine": 486,
+			"endColumn": 71,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "9e0219ec4df5ce2970d535570f1717f1422d33b9b8a5e580a8292ead60c6eaf0",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "A catch that yields undefined reads as false in the `if`, as the `false` it replaces does."
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 486,
+			"column": 66,
+			"endLine": 486,
+			"endColumn": 71,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "true",
+			"status": "generated",
+			"id": "a99d25bd5383d9f88ffa02840f4832fdf4bd3c204e507d4e14b6fbe023f937dd",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/summarize.test.ts",
+					"path": [
+						"walkthrough summaries",
+						"writes the walkthrough on the head when a fallback's credential check throws"
+					]
+				}
+			},
+			"survivorClasses": []
+		}
+	],
+	"total": 3,
+	"omitted": 0,
+	"unmutated": []
+}

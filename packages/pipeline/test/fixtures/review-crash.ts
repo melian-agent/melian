@@ -16,6 +16,8 @@
 // committed, before the tool's result is stored and before adjudication.
 // `wave` lets correctness finish while contracts parks in its first model request, and parks once the wave that verifies
 // correctness's claim has committed its report_verdict, before the tool's result is stored.
+// `again-verdict` has the verifier settle its first ask with no verdict, and parks once its second ask's report_verdict
+// has committed, before the tool's result is stored.
 import { Changeset, type Decider, defaultConfig, Lens, severitySchema } from "@melian-agent/core";
 import { RecordedDecider } from "@melian-agent/decisions";
 import { AdjudicationTask } from "../../src/adjudication.ts";
@@ -73,6 +75,7 @@ const [scenario, repo, database, log] = process.argv.slice(2) as [
 		| "lens-failover"
 		| "verifier-failover"
 		| "wave"
+		| "again-verdict"
 	),
 	string,
 	string,
@@ -142,7 +145,8 @@ const parkedAdjudication = defineTask({
 const parked = defineExtension({
 	...lensExtension,
 	tools: lensExtension.tools?.map((tool) =>
-		tool.name === "report_verdict" && ["verdict", "conflicting-verdict", "lowered-verdict", "wave"].includes(scenario)
+		tool.name === "report_verdict" &&
+		["verdict", "conflicting-verdict", "lowered-verdict", "wave", "again-verdict"].includes(scenario)
 			? parkedVerdict
 			: tool.name === lensReadTools.read_file.name && ["read", "spent", "tokens"].includes(scenario)
 				? parkedRead
@@ -155,6 +159,7 @@ const parked = defineExtension({
 							"lowered-verdict",
 							"verifier-failover",
 							"wave",
+							"again-verdict",
 						].includes(scenario)
 					? tool
 					: scenario === "legacy"
@@ -216,8 +221,26 @@ const correctness: Readonly<Record<typeof scenario, readonly ScriptedReply[]>> =
 	decision: [done],
 	replacement: [done],
 	wave: [toolUse("report_finding", crashFinding), done],
+	"again-verdict": [toolUse("report_finding", crashFinding), done],
 };
 scriptConversations(fake, [
+	...(scenario === "again-verdict"
+		? [
+				{
+					match: "Melian adversarial verifier",
+					replies: [
+						done,
+						toolUse("report_verdict", {
+							claim: "c1",
+							answers: { code: "yes", guard: "no", base: "no" },
+							verdict: "confirmed",
+							reason: "Traced the dereference.",
+							evidence: [{ file: "src/user.ts", line: 7, role: "context" }],
+						}),
+					],
+				},
+			]
+		: []),
 	...(["verifier", "verdict", "conflicting-verdict", "lowered-verdict", "verifier-failover", "wave"].includes(scenario)
 		? [
 				{

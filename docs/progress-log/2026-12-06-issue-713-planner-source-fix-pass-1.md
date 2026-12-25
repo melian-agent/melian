@@ -1,0 +1,12 @@
+# Issue 713, second pull request: the first fix pass
+
+Builder agent: the fix pass on [pull request #733](https://github.com/melian-agent/melian/pull/733) after its three reviews of the first reviewed head, `998d65f44`. The coordinator chose each fix's approach; none is a maintainer's ruling.
+
+- `e6e99e409`: Codex's adversarial review found that a version 13 Melian would open a store this build wrote and leave a finding only the planner reported out of its verdict. The findings document takes version 14, which that build refuses. The test that a version 13 definition refuses a store holding a planner's sighting failed at `998d65f44` ("promise resolved ... instead of rejecting") and passes after. A version 13 document that `db6921ab0`'s code wrote, in `test/fixtures/findings-v13-previous/`, reopens unchanged. Three tests that asserted the version number moved with it.
+- `893e053db`: both Melian rounds found that the decision and the identity guideline overclaimed: the compiler refuses only a caller outside the module naming `lensSource`, not a reader that indexes `lensSources`. The wording now says so and names the three callers that index it on purpose: `findingFromCall`, `claimProbes` and the escalation's restatements. An `Amends:` line records that this pull request replaces the first pull request's `lensRunOf`.
+- `24221c496`: the review of record found that every run with a level has a planner's source, so every account names one. The decision now says so, why it is harmless, and that a build older than the shared-records change refuses every account this build writes. The code stays, so what shared records accept does not move.
+- `ddd404fc4`: both rounds found no test held that the prober may restate the planner's finding once the shared budget is spent. The new test passes at the head and fails with `own` read from the reporter's source alone ("expected ... to contain 'recorded finding'").
+
+## Mutants
+
+[The inventory](2026-12-06-issue-713-planner-source-fix-pass-1-mutants.json) lists every mutant of `998d65f44...ddd404fc4`. The one trust or durability file the pass changed is `packages/pipeline/src/findings.ts`, and Stryker generates no mutant there, so the inventory names no `claimsIn`, which the sampler refuses for a file with no mutant: the pass changed a version number and a comment. Its one row is an ignored string in `code-hashes.ts`. The refusal test stands for the version: it failed with 13 and passes with 14.

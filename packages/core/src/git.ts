@@ -1,6 +1,6 @@
 import { spawn } from "node:child_process";
 import { ChangesetError } from "./errors.ts";
-import { type ProcessControl, ProcessTable, stopTree } from "./process-tree.ts";
+import { type ProcessControl, ProcessTable, stopTreeWithin } from "./process-tree.ts";
 
 /** What a Git command exited with and printed. */
 export interface GitResult {
@@ -62,10 +62,25 @@ const repositoryLocalVariables = [
 	"GIT_COMMON_DIR",
 ];
 
-function gitEnvironment(): NodeJS.ProcessEnv {
+/**
+ * The environment every git call Melian makes runs with: this process's, without the variables that point git at
+ * another repository, with optional locks and replacement objects off. A caller's own git settings in
+ * `GIT_CONFIG_COUNT` and `GIT_CONFIG_PARAMETERS` go too, since git reads both before the repository's.
+ */
+export function gitEnvironment(): NodeJS.ProcessEnv {
 	const env: NodeJS.ProcessEnv = { ...process.env, GIT_OPTIONAL_LOCKS: "0" };
 	for (const name of repositoryLocalVariables) delete env[name];
 	return withoutReplacements(env);
+}
+
+/**
+ * Returns `env` without git's own variables, but `GIT_CONFIG_NOSYSTEM`, which only takes configuration away: a probe on
+ * a host with no system configuration sets it, since the sandbox refuses git's open of the absent file.
+ */
+export function withoutGitVariables(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+	return Object.fromEntries(
+		Object.entries(env).filter(([name]) => !name.startsWith("GIT_") || name === "GIT_CONFIG_NOSYSTEM"),
+	);
 }
 
 /**
@@ -162,9 +177,10 @@ export function git(cwd: string, args: readonly string[], options: GitOptions = 
 			const stopping =
 				child.pid === undefined || child.exitCode !== null || child.signalCode !== null
 					? undefined
-					: stopTree(
+					: stopTreeWithin(
 							child.pid,
-							budgeted(options.processes ?? new ProcessTable(), options.clock ?? (() => performance.now())),
+							options.processes ?? new ProcessTable(),
+							options.clock ?? (() => performance.now()),
 						);
 			child.kill();
 			child.stderr.destroy();
@@ -184,23 +200,6 @@ export function git(cwd: string, args: readonly string[], options: GitOptions = 
 			if (stopped === undefined) finish(code ?? -1, false);
 		});
 	});
-}
-
-// How long a stop may read the table and signal, from when it begins. A normal stop takes about a second; each read can
-// take up to the table's own limit, so a call settles at most this plus one read after its deadline or output bound.
-const stopBudgetMs = 10_000;
-
-// The table, until the budget is spent; then every read throws, so the stop signals nothing more and reports the children
-// may still run.
-function budgeted(control: ProcessControl, now: () => number): ProcessControl {
-	const end = now() + stopBudgetMs;
-	return {
-		list: () => {
-			if (now() > end) throw new Error("the stop's budget is spent");
-			return control.list();
-		},
-		kill: (pid, signal) => control.kill(pid, signal),
-	};
 }
 
 const unstopped = "Melian could not find or stop every program git started, so some may still run";

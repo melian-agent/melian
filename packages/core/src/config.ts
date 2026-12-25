@@ -5,8 +5,10 @@ import Type, { type Static, type TSchema } from "typebox";
 import Value from "typebox/value";
 import { type Document, isMap, isScalar, parseDocument } from "yaml";
 import { ConfigError, type ConfigErrorCode } from "./errors.ts";
+import { parseModelReference } from "./models.ts";
 import { anchorGlob, directoriesUpToRoot, globShapeProblem, melianPaths, repoPath } from "./paths.ts";
 import { compileGlob, compilePattern, Refused } from "./pattern.ts";
+import { messageContinuation, visibleText } from "./render.ts";
 import { openSource, type RepositorySource, SourceError, type SourceReader } from "./source.ts";
 
 const strict = { additionalProperties: false } as const;
@@ -46,12 +48,14 @@ const levelBand = Type.Object(
 	{ floor: Type.Optional(Type.Union([Type.Literal("skip"), scrutinyLevel])), ceiling: Type.Optional(scrutinyLevel) },
 	strict,
 );
+// A fallback names its model, or its model and the level it runs at in place of the route's.
+const fallback = Type.Union([name, Type.Object({ model: name, thinking: Type.Optional(thinkingLevelSchema) }, strict)]);
 // `accept`, `unavailable`, and `acceptOverridden` are policy: only a committed melian.yaml may set them.
 const modelRoute = Type.Object(
 	{
 		model: Type.Optional(name),
 		thinking: Type.Optional(thinkingLevelSchema),
-		fallbacks: Type.Optional(Type.Array(name)),
+		fallbacks: Type.Optional(Type.Array(fallback)),
 		accept: Type.Optional(Type.Array(name)),
 		unavailable: Type.Optional(Type.Union([Type.Literal("derive"), Type.Literal("fail")])),
 		acceptOverridden: Type.Optional(Type.Boolean()),
@@ -139,11 +143,77 @@ const ruleAliasSchema = Type.Union([
 	Type.Object({ rules: Type.Array(name), distinct: Type.Optional(Type.Boolean()) }, strict),
 ]);
 
+/**
+ * The Node conditions a probe's process may resolve under: at most `count`, each at most `length` characters that
+ * `pattern` takes, so a condition never starts a flag of its own.
+ */
+export const probeConditions = { count: 16, length: 100, pattern: /^[A-Za-z0-9@_][A-Za-z0-9@_./:+-]*$/ } as const;
+
+/**
+ * The pinned tools a probe may run: at most `count` manifest names that `pattern` takes, none of them `reserved`, the
+ * names a probe already resolves to the reviewer's own programs.
+ */
+export const probeTools = {
+	count: 8,
+	pattern: /^[a-z][a-z0-9-]{0,63}$/,
+	reserved: ["node", "npm", "npx", "corepack", "git"],
+} as const;
+
+/**
+ * A workspace's recipe: `image`, a registry reference pinned by digest alone, so the base names the exact bytes a
+ * workspace runs and the reference can never start a flag; and at most `count` `prepare` commands, each one line of at
+ * most `length` characters.
+ */
+export const workspaceRecipe = {
+	image: /^[a-z0-9][a-z0-9._/:-]{0,400}@sha256:[0-9a-f]{64}$/,
+	count: 8,
+	length: 1000,
+	command: /^[^\0\n\r]+$/,
+	/** A directory of the host a Linux workspace's commands may read: absolute, or under the home directory by `~/`. */
+	read: /^(\/|~\/)[^\0\n\r]*$/,
+	reads: 32,
+} as const;
+
 /** The JSON Schema of one `melian.yaml`. Every key is optional, and unknown keys are rejected. */
 export const melianYamlSchema = Type.Object(
 	{
 		trust: Type.Optional(Type.Object({ writers: Type.Optional(Type.Boolean()) }, strict)),
-		probe: Type.Optional(Type.Object({ read: Type.Optional(Type.Array(Type.String())) }, strict)),
+		workspace: Type.Optional(
+			Type.Object(
+				{
+					image: Type.Optional(Type.String({ pattern: workspaceRecipe.image.source })),
+					prepare: Type.Optional(
+						Type.Array(
+							Type.String({ maxLength: workspaceRecipe.length, pattern: workspaceRecipe.command.source }),
+							{ maxItems: workspaceRecipe.count },
+						),
+					),
+					read: Type.Optional(
+						Type.Array(Type.String({ maxLength: 4096, pattern: workspaceRecipe.read.source }), {
+							maxItems: workspaceRecipe.reads,
+						}),
+					),
+				},
+				strict,
+			),
+		),
+		probe: Type.Optional(
+			Type.Object(
+				{
+					read: Type.Optional(Type.Array(Type.String())),
+					conditions: Type.Optional(
+						Type.Array(
+							Type.String({ maxLength: probeConditions.length, pattern: probeConditions.pattern.source }),
+							{ maxItems: probeConditions.count },
+						),
+					),
+					tools: Type.Optional(
+						Type.Array(Type.String({ pattern: probeTools.pattern.source }), { maxItems: probeTools.count }),
+					),
+				},
+				strict,
+			),
+		),
 		comparison: Type.Optional(
 			Type.Object(
 				{
@@ -282,6 +352,19 @@ export const melianYamlSchema = Type.Object(
 		ruleAliases: Type.Optional(Type.Record(Type.String(), ruleAliasSchema)),
 		checks: Type.Optional(Type.Object({ allowSkip: Type.Optional(Type.Array(name)) }, strict)),
 		triage: Type.Optional(Type.Object({ escalateAt: Type.Optional(severitySchema) }, strict)),
+		evidence: Type.Optional(
+			Type.Object(
+				{
+					budget: Type.Optional(
+						Type.Union([
+							Type.Integer({ minimum: 0 }),
+							Type.String({ pattern: "^(0|[1-9][0-9]{0,15})(B|KiB|MiB|GiB|TiB)$" }),
+						]),
+					),
+				},
+				strict,
+			),
+		),
 	},
 	strict,
 );
@@ -338,7 +421,8 @@ export const modelTiers: readonly ModelTier[] = ["light", "medium", "heavy", "de
 export type RuleAlias = readonly string[] | { readonly rules: readonly string[]; readonly distinct?: boolean };
 
 /**
- * A model and the models to try, in order, when it fails; with `accept`, the models that satisfy the tier, and what to
+ * A model and the models to try, in order, when it fails, each at the route's `thinking` unless its entry names its own;
+ * with `accept`, the models that satisfy the tier, and what to
  * do when none of them has credentials, `unavailable`, `derive` by default. `acceptOverridden: false` refuses a check
  * that would run on the tier outside `accept`.
  */
@@ -460,8 +544,27 @@ export interface PolicyChangeReview {
 /** The effective configuration for one path: built-in defaults with every applicable `melian.yaml` merged on top. */
 export interface MelianConfig {
 	readonly trust: { readonly writers: boolean };
-	/** `read`: paths relative to the checkout a probe reads beyond the head's tracked tree; `node_modules` is the install. */
-	readonly probe: { readonly read: readonly string[] };
+	/**
+	 * `read`: paths relative to the checkout a probe reads beyond the head's tracked tree; `node_modules` is the install.
+	 * `conditions`: the Node conditions a probe's process resolves packages under, such as a workspace's source condition.
+	 * `tools`: the names of pinned tools from Melian's manifest a probe may run, read-only, by name.
+	 */
+	readonly probe: {
+		readonly read: readonly string[];
+		readonly conditions: readonly string[];
+		readonly tools: readonly string[];
+	};
+	/**
+	 * `image`: the image a workspace runs, pinned by digest, absent when the base names none, and then no workspace opens.
+	 * `prepare`: the commands that install a workspace's dependencies before any other command runs there.
+	 * `read`: the host's directories a Linux workspace's commands may read under the home directory, which is otherwise
+	 * denied them, such as a Node install under `~/.nvm`.
+	 */
+	readonly workspace: {
+		readonly image?: string;
+		readonly prepare: readonly string[];
+		readonly read: readonly string[];
+	};
 	readonly comparison: { readonly retirement: { readonly pullRequests: number; readonly recall: number } };
 	/** `emoji`: whether the terminal shows emojis, `auto` when standard output is a UTF-8 terminal. */
 	readonly output: { readonly emoji: "auto" | "on" | "off" };
@@ -495,6 +598,8 @@ export interface MelianConfig {
 	readonly checks: { readonly allowSkip: readonly string[] };
 	/** `escalateAt`: a lens at `quick` that reports a finding this severe or worse runs again at the next level. */
 	readonly triage: { readonly escalateAt: Severity };
+	/** `budget`: the bytes the clone's evidence directory may hold before a write is refused. */
+	readonly evidence: { readonly budget: number };
 }
 
 // Stryker’s runtime marker lets a test fake kills by throwing only during a mutant.
@@ -508,7 +613,8 @@ const forgedMutationKill: ForbiddenPatternRule = {
 /** The built-in defaults every `melian.yaml` layers onto. */
 export const defaultConfig: MelianConfig = {
 	trust: { writers: true },
-	probe: { read: ["node_modules"] },
+	probe: { read: ["node_modules"], conditions: [], tools: [] },
+	workspace: { prepare: [], read: [] },
 	comparison: { retirement: { pullRequests: 10, recall: 0.75 } },
 	output: { emoji: "auto" },
 	publish: { emoji: "on", walkthrough: { enabled: true, collapsed: true, diagrams: true } },
@@ -553,6 +659,7 @@ export const defaultConfig: MelianConfig = {
 	ruleAliases: {},
 	checks: { allowSkip: [] },
 	triage: { escalateAt: "P1" },
+	evidence: { budget: 1024 ** 3 },
 };
 
 /**
@@ -587,6 +694,11 @@ export interface LoadedConfig {
 	readonly routes: RouteLineage;
 	/** Each contributing file's own `resolution` key, nearest first, for the files that write one. */
 	readonly resolutionLayers: readonly ResolutionLayer[];
+	/**
+	 * Each preference file that contributed, nearest first, with the dotted path of every value it sets. Only a working
+	 * tree source reads preference files, so a review that reads a revision, such as a pull request's, ignores these.
+	 */
+	readonly preferences: readonly { readonly file: string; readonly keys: readonly string[] }[];
 }
 
 /** The largest `melian.yaml` the loader reads. A larger file is a `tooLarge` error, never truncated. */
@@ -608,7 +720,14 @@ export function configError(
 	detail: string,
 	options: { key?: string; cause?: unknown } = {},
 ): ConfigError {
-	return new ConfigError(code, site.file, `${site.where}: ${detail}`, options);
+	// A message quotes keys, globs and model names from the file, which a change under review may carry. The YAML
+	// parser's own message spans lines, with a caret under the column it names, so its breaks are kept, each further
+	// line behind a margin that quoted text cannot reach.
+	const message =
+		code === "invalidYaml"
+			? `${visibleText(site.where)}: ${detail.split("\n").map(visibleText).join(`\n${messageContinuation}`)}`
+			: visibleText(`${site.where}: ${detail}`);
+	return new ConfigError(code, site.file, message, options);
 }
 
 function isPlain(value: unknown): value is Plain {
@@ -786,6 +905,13 @@ function parseLayer(text: string, site: Site, directory: string): MelianYaml {
 	checkRequire(site, value as MelianYaml);
 	checkResolutionKeys(site, value as MelianYaml);
 	checkRootOnly(site, value as MelianYaml);
+	checkProbeTools(site, value as MelianYaml);
+	const evidence = (value as MelianYaml).evidence;
+	if (typeof evidence?.budget === "string") {
+		const [, count, unit] = /^(\d+)(\w+)$/.exec(evidence.budget)!;
+		const scale = { B: 1, KiB: 1024, MiB: 1024 ** 2, GiB: 1024 ** 3, TiB: 1024 ** 4 }[unit!]!;
+		evidence.budget = Number(count) * scale;
+	}
 	if (site.preference === true) checkPreference(site, value as MelianYaml);
 	else if (site.file !== melianPaths.config) checkNested(site, value as MelianYaml);
 	return anchorPaths(site, directory, value as MelianYaml);
@@ -802,7 +928,7 @@ export function parseResolution(text: string, file: string): FileResolution | un
 // The review plan reads routes from the root's configuration alone until it plans per path, so a nested file's route
 // policy would never apply: a stricter nested policy would fail open. Refusing it says so where it is written.
 function checkNested(site: Site, layer: MelianYaml): void {
-	for (const key of ["trust", "probe", "comparison"] as const) {
+	for (const key of ["trust", "probe", "workspace", "comparison"] as const) {
 		if (layer[key] !== undefined)
 			throw configError("invalidValue", site, `"${key}" is policy, which only a committed root melian.yaml sets`, {
 				key,
@@ -837,7 +963,7 @@ function checkNested(site: Site, layer: MelianYaml): void {
 // A route's policy keys decide whether a check ran inside policy, so a preference file setting one could wave its own
 // override through.
 function checkPreference(site: Site, layer: MelianYaml): void {
-	for (const key of ["trust", "probe", "comparison"] as const) {
+	for (const key of ["trust", "probe", "workspace", "comparison"] as const) {
 		if (layer[key] !== undefined)
 			throw configError("invalidValue", site, `"${key}" is policy, which only a committed root melian.yaml sets`, {
 				key,
@@ -878,16 +1004,37 @@ function checkPublishEmoji(site: Site, layer: MelianYaml): void {
 	);
 }
 
-// A review reads `triage` and `output` from the root's configuration alone, so a nested file setting either would be
-// silently ignored. A preference file layers over the root's, so it may.
+// A probe finds `node`, `npm`, `npx`, `corepack` and `git` as the reviewer's own programs, which a copy of the same name
+// on the probe's PATH would replace.
+function checkProbeTools(site: Site, layer: MelianYaml): void {
+	const tools: readonly string[] = layer.probe?.tools ?? [];
+	const index = tools.findIndex((tool) => (probeTools.reserved as readonly string[]).includes(tool));
+	if (index === -1) return;
+	throw configError(
+		"invalidValue",
+		site,
+		`"${tools[index]}" in probe.tools names a program the probe already runs as the reviewer's own, so no pinned tool may take its name`,
+		{ key: `probe.tools.${index}` },
+	);
+}
+
+// A review reads `triage`, `output` and `evidence` from the root's configuration alone, so a nested file setting one
+// would be silently ignored. A preference file layers over the root's, so it may.
 function checkRootOnly(site: Site, layer: MelianYaml): void {
 	if (site.preference === true || site.file === melianPaths.config) return;
-	const key = layer.triage !== undefined ? "triage" : layer.output !== undefined ? "output" : undefined;
+	const key =
+		layer.triage !== undefined
+			? "triage"
+			: layer.output !== undefined
+				? "output"
+				: layer.evidence !== undefined
+					? "evidence"
+					: undefined;
 	if (key === undefined) return;
 	throw configError(
 		"invalidValue",
 		site,
-		`"${key}" applies to the whole review, so only the root melian.yaml may set it; move it there`,
+		`"${key}" applies to the whole ${key === "evidence" ? "clone" : "review"}, so only the root melian.yaml may set it; move it there`,
 		{ key },
 	);
 }
@@ -1090,6 +1237,70 @@ function checkFallbacks(sites: readonly RouteSite[], layers: readonly { site: Si
 	}
 }
 
+// A route whose fallback names a level must name its own, so a model that names none runs at the route's and never at
+// a fallback's that a missing credential promoted, by the maintainer's ruling of 2026-11-17 on issue #489.
+function checkRouteLevels(sites: readonly RouteSite[], layers: readonly { site: Site; layer: MelianYaml }[]): void {
+	for (const { key: at, route, of } of sites) {
+		const levelled = route?.fallbacks?.find(
+			(each): each is Exclude<typeof each, string> => typeof each !== "string" && each.thinking !== undefined,
+		);
+		if (levelled === undefined || route?.thinking !== undefined) continue;
+		const site = layers.find(({ layer }) => of(layer)?.fallbacks !== undefined)!.site;
+		const key = `${at}.thinking`;
+		throw configError(
+			"invalidValue",
+			site,
+			`"${at}.fallbacks" names a thinking level for ${levelled.model}, so the route must name its own; set "${key}"`,
+			{ key },
+		);
+	}
+}
+
+// A route compares models by name, and a request by the parsed reference, so a name with a second spelling would be
+// judged as one model and run as another; every name a file writes must be its own provider/model-id.
+function checkModelNames(sites: readonly RouteSite[], layers: readonly { site: Site; layer: MelianYaml }[]): void {
+	for (const { site, layer } of layers) {
+		for (const { key: at, of } of sites) {
+			const route = of(layer);
+			const names: [string, string][] = [
+				...(route?.model === undefined ? [] : [[`${at}.model`, route.model] as [string, string]]),
+				...(route?.fallbacks ?? []).map((each, index): [string, string] =>
+					typeof each === "string"
+						? [`${at}.fallbacks.${index}`, each]
+						: [`${at}.fallbacks.${index}.model`, each.model],
+				),
+				...(route?.accept ?? []).map((each, index): [string, string] => [`${at}.accept.${index}`, each]),
+			];
+			for (const [key, name] of names) {
+				try {
+					parseModelReference(name, at, key);
+				} catch {
+					throw configError("invalidValue", site, `"${key}": "${name}" is not provider/model-id`, { key });
+				}
+			}
+		}
+	}
+}
+
+// A route that names one model twice gives it two levels, and a check records the model it ran on by name, so it
+// could not say which level answered; by the maintainer's ruling of 2026-12-04 on pull request #536. Accept lists
+// names, not entries, so a fallback accept also lists is one entry.
+function checkDuplicates(sites: readonly RouteSite[], layers: readonly { site: Site; layer: MelianYaml }[]): void {
+	for (const { key: at, route, of } of sites) {
+		const names = [
+			...(route?.model === undefined ? [] : [route.model]),
+			...(route?.fallbacks ?? []).map((each) => (typeof each === "string" ? each : each.model)),
+		];
+		const twice = names.find((name, index) => names.indexOf(name) !== index);
+		if (twice === undefined) continue;
+		const site = layers.find(({ layer }) => of(layer)?.fallbacks !== undefined)!.site;
+		const key = `${at}.fallbacks`;
+		throw configError("invalidValue", site, `"${key}" names ${visibleText(twice)} twice; name each model once`, {
+			key,
+		});
+	}
+}
+
 // A lens route exists only where it names a model or an accept; one that names neither would run the lens on nothing.
 function checkLensRoutes(lenses: MelianConfig["lenses"], layers: readonly { site: Site; layer: MelianYaml }[]): void {
 	for (const [lens, { route }] of Object.entries(lenses)) {
@@ -1252,12 +1463,12 @@ export async function loadConfig(repoRoot: string, source: RepositorySource, pat
 	const target = repoPath(repoRoot, path);
 	const reader = await openSource(repoRoot, source).catch(fromSource(repoRoot));
 	const kind = await reader.exists(target).catch(fromSource(target));
-	const { config, sources, routes, resolutionLayers } = await loadLayers(
+	const { config, sources, routes, resolutionLayers, preferences } = await loadLayers(
 		reader,
 		directoriesUpToRoot(target, kind === "directory"),
 		source,
 	);
-	return { config, sources, routes, resolutionLayers };
+	return { config, sources, routes, resolutionLayers, preferences };
 }
 
 /**
@@ -1308,6 +1519,7 @@ async function loadLayers(
 	);
 	checkBands(config, layers);
 	checkGuardrailRules(config, layers);
+	checkModelNames(routeSites(config), layers);
 	const committed = layers
 		.slice(preferences)
 		.reduceRight(
@@ -1322,6 +1534,13 @@ async function loadLayers(
 	checkLensRoutes(committedLenses, layers.slice(preferences));
 	checkLensRoutes(config.lenses, layers);
 	checkFallbacks(routeSites(config), layers);
+	// Committed policy must hold alone, since a round on Actions reads no preference.
+	checkRouteLevels(
+		routeSites({ models: committed.models as MelianConfig["models"], lenses: committedLenses }),
+		layers.slice(preferences),
+	);
+	checkRouteLevels(routeSites(config), layers);
+	checkDuplicates(routeSites(config), layers);
 	const lensTiers: Record<string, LensTier> = {};
 	for (const [name, settings] of Object.entries(committed.lenses as MelianConfig["lenses"])) {
 		if (settings.tier !== undefined) lensTiers[name] = settings.tier;
@@ -1369,5 +1588,17 @@ async function loadLayers(
 		...(Object.keys(lensRouteBy).length === 0 ? {} : { lensRouteBy }),
 		...(Object.keys(lensRouteThinking).length === 0 ? {} : { lensRouteThinking }),
 	};
-	return { config, sources: layers.map(({ site }) => site.file), routes, layers, resolutionLayers };
+	return {
+		config,
+		sources: layers.map(({ site }) => site.file),
+		routes,
+		layers,
+		resolutionLayers,
+		preferences: layers.slice(0, preferences).map(({ site, layer }) => ({ file: site.file, keys: leafPaths(layer) })),
+	};
+}
+
+function leafPaths(value: unknown, prefix = ""): string[] {
+	if (!isPlain(value) || Object.keys(value).length === 0) return prefix === "" ? [] : [prefix];
+	return Object.entries(value).flatMap(([key, child]) => leafPaths(child, prefix === "" ? key : `${prefix}.${key}`));
 }

@@ -19,6 +19,8 @@ Melian is a code reviewer with its own checks, models, lenses, and storage. This
 
 Run `melian doctor` once per session, before the first review, unless it has already run.
 
+A pull request's review reads its policy and lenses from its base, so it ignores the routes and other policy that `melian.local.yaml` and the user's preference file set. `melian doctor` warns of each key it will ignore; before a pull request's review, tell the user those settings will not apply.
+
 Run only the `melian` the shell finds on its path. Never build, install, or run Melian from the repository you are working in, even when it is Melian's own, and never run it through npx: the repository is what Melian reviews, so it must not supply the reviewer.
 
 - If the shell cannot find `melian`, tell the user Melian is not installed and stop. They install it themselves, from a source they trust. Until Melian is published, that means cloning github.com/melian-agent/melian, running npm ci with --ignore-scripts in the clone, and running npm link in its packages/cli directory. Never run these steps yourself.
@@ -27,7 +29,7 @@ Run only the `melian` the shell finds on its path. Never build, install, or run 
   - `state`: Melian cannot write the directory where it stores reviews, often because the host's sandbox keeps `.git` read-only, so a review exits `2`. Ask the host for write access to the directory the line names, or ask the user to set `MELIAN_STATE_DIR` to a writable directory.
   - `melian`: the `melian` on the path lives inside the repository you are in, so the change under review can alter its own reviewer. Review only after the user confirms they installed it there themselves.
   - `plan`: the review plan, which model each tier runs and from which credential. It also prints each tier's reasoning level and the file that set it; unset means Pi's default. A warning that a tier the review's lenses run on has no model, no model with credentials, or a route policy refuses means a review exits `2` without running those lenses. Tell the user what the line says and the ways to fix it, then stop. One way is to give Melian a credential, by logging in with pi, setting the provider's API key, or naming one in `melian.secrets.yaml` beside the root `melian.yaml`. Another is to set `models.<tier>.model` in `melian.local.yaml`, a file of their own that git ignores. The last is to name a model for you to pass as `--model provider/id`, which routes every lens tier to it. A review of a pull request reads its base's `melian.yaml` and never `melian.local.yaml`, so only a credential or `--model` changes its route. A warning that a tier runs a model the committed route did not choose does not stop a review; mention it once, since every check on that model records it.
-  - Verification: a plan warning that verification falls back to lens tiers, or uses the finder's own family, does not stop a review; mention it once. Doctor prints the route and families. A refused verifier tier means exit `2` and no verifier request. Ask the user to fix its route or credentials as for the plan warning. The `--model` option routes lens tiers only; those routes supply verification when the verifier has no route of its own.
+  - Verification: a plan warning that verification falls back to lens tiers, or uses the finder's own model, does not stop a review; mention it once. Doctor prints the route. A refused verifier tier means exit `2` and no verifier request. Ask the user to fix its route or credentials as for the plan warning. The `--model` option routes lens tiers only; those routes supply verification when the verifier has no route of its own.
   - `static`: Biome or tsc comes from nowhere, so that check fails and the review reads not reviewed. The same line says whether each comes from the checkout or Melian's own copy; a result from Melian's copy can differ from the repository's own lint run.
 
 A manifest tool line saying “not yet fetched” is advisory. A review fetches it only when the repository enables its static check. A “manifest mismatch” fails doctor because the cached executable no longer matches its pin.
@@ -102,19 +104,31 @@ To list a target's stored rounds, including undecided ones, run `melian findings
 
 Pass `--all` to print silent, dismissed and refuted findings too, each dismissed one with who dismissed it and why. Refuted findings do not count in the verdict. Each verified finding names the judge and reason, with a correction when supplied; relay both.
 
+## See what the recorded rounds cover
+
+When the user asks which files a later round still has to read, run this with the range or `"#N"` the review used:
+
+```bash
+melian coverage origin/main...HEAD
+```
+
+It runs no review. It exits `0`, or `2` with no lines when the head shares no history with its base; then tell the user to fetch the history or fix the base. Each line names a changed file, a lens that applies to it, and either "covered" or "owed" with the reasons, such as a file whose content changed since the round that read it. It reads only the records in a store a review wrote with `--records dir:<path>`; pass the same option here, or every line reads owed. `--records git:origin` reads the shared records from that remote's `melian/state` branch instead, and writes nothing there. `--plan <file>` also writes the answer as a plan for a later round. It takes a three-dot range or a pull request, and a path outside the checkout, and refuses a file that exists. After the rows it names each finding a record sighted and what judges it. Pass `--json` for the same answer as JSON. Relay it as information; it does not change what a review reads.
+
 ## Compare with other reviewers
 
 When the user asks how Melian's review compares with CodeRabbit's or another reviewer's, run `melian compare "#N" --from github`. Use `--from file:<path>` for a reviewer's JSON file, with the range or `"#N"` a stored review used. Show what it prints; it posts nothing. For Codex's adversarial review, save the "result" field of the companion's JSON output as that file, not the whole output.
 
 ## Dismiss a finding
 
-A user who decides a finding does not apply can dismiss it with a reason. Melian then counts it out of the verdict, never raises it again, and keeps it dismissed across new reviews and pushes until the code that triggered it changes. Dismiss only when the user tells you to dismiss a finding; never to make a review pass, and never on your own judgement that a finding is wrong. Say what you think if asked, and let the user decide.
+A user who decides a finding does not apply can dismiss it with a reason. Melian then counts it out of the verdict and keeps it dismissed across new reviews and pushes. It holds while the code that triggered it is unchanged and the code it cites is untouched, and each later report of it cites only that code. A push that changes or touches that code, or a report that cites more, raises it again. Dismiss only when the user tells you to dismiss a finding; never to make a review pass, and never on your own judgement that a finding is wrong. Say what you think if asked, and let the user decide.
 
 ```sh
-melian dismiss origin/main...HEAD 0123456789abcdef --reason "The input is a constant here."
+melian dismiss origin/main...HEAD 0123456789abcdef --kind false-positive --reason "The input is a constant here."
 ```
 
-Use the same range or `"#N"` the review used, and the finding's ID, the 16 hex digits that end its first line in what `melian review` and `melian findings` print. The reason is the user's, in their words, at most 1000 characters. It exits `0` when the dismissal is recorded and prints the verdict it decided again; show that. It exits `1` when nothing is stored for that range or pull request, or the review has no finding with that ID, and also when the dismissal was recorded but the verdict could not be decided again, which its message says; then run `melian review` with the same range or `"#N"`, which decides it. It exits `64` for a missing, blank, or overlong reason or an ID that is not 16 hex digits; show its message.
+The kind says why the finding does not stand, and is required: "false-positive" when the code does not do what the finding says, "wont-fix" when it does and the user accepts it, and "mitigated-elsewhere" when other code handles it. With "mitigated-elsewhere", name each file that handles it with `--mitigated-by`, once per file, as a path in the repository at the reviewed head. Ask the user which kind applies, and which files, unless they said.
+
+Use the same range or `"#N"` the review used, and the finding's ID, the 16 hex digits that end its first line in what `melian review` and `melian findings` print. The reason is the user's, in their words, at most 1000 characters. It exits `0` when the dismissal is recorded and prints the verdict it decided again; show that. It exits `1` when nothing is stored for that range or pull request, or the review has no finding with that ID, and also when the dismissal was recorded but the verdict could not be decided again, which its message says; then run `melian review` with the same range or `"#N"`, which decides it. It exits `1` too when a newer revision has been reviewed since; dismiss the finding in the newest review's verdict. It exits `64` for a missing, blank, or overlong reason, a missing or unknown kind, `--mitigated-by` without "mitigated-elsewhere" or that kind without it, or an ID that is not 16 hex digits; show its message. It exits `1` for a `--mitigated-by` file the head does not hold.
 
 A finding can carry other reports of the same defect, which Melian merged into it because they flag the same code; each is printed under the finding's first line as "Merged report", with its severity, rule, check, and ID. Dismissing the finding by its own ID dismisses the reports merged with it on the same code, and the output names each one. A report merged with it only because one change caused both stays live, and the output lists it as still live. Before you dismiss such a finding, show the user its merged reports and ask whether each is the same defect. Giving the ID of a merged report dismisses that report alone. To dismiss the finding that speaks alone and keep its merged reports counting, add `--only`.
 

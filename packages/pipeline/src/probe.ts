@@ -1,24 +1,74 @@
 import { execFile } from "node:child_process";
 import { constants, existsSync, lstatSync, readdirSync, readlinkSync, realpathSync, rmSync, statSync } from "node:fs";
-import { cp, lstat, mkdir, mkdtemp, open as openFile, rm, rmdir, writeFile } from "node:fs/promises";
-import { homedir, platform, tmpdir } from "node:os";
+import { cp, lstat, mkdir, mkdtemp, open as openFile, rm, rmdir, symlink, writeFile } from "node:fs/promises";
+import { homedir, constants as osConstants, platform, tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join, posix, relative, sep } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
-import { SandboxManager } from "@anthropic-ai/sandbox-runtime";
+import { type FilesystemPathEntry, getDefaultWritePaths, SandboxManager } from "@anthropic-ai/sandbox-runtime";
+import { probeConditions, probeTools } from "@melian-agent/core";
 import type { WriterTrust } from "./checks.ts";
 import { backgroundContext, createNodeExecutionEnv } from "./harness.ts";
 import { linkDependencies } from "./link-dependencies.ts";
+import { type HostAsk, type ProbeGit, probeGit } from "./probe-git.ts";
 import { closeGraceMs, ProbeProcess } from "./probe-process.ts";
+import type { ProbeTools } from "./probe-tools.ts";
 
-// Node preloads the watchdog with --import, so it runs before the probe's module links, and a probe that fails to link
-// fails after the start marker, as its own failure. The watchdog exits the probe at `deadline` milliseconds even if
-// nothing outside the sandbox stops it. Its timer is unref'd, so a probe that finishes leaves at its own exit code; a
-// probe that hangs keeps the event loop alive until the timer fires and exits 124.
+// The runner the sandbox executes is the probe's parent. It writes how the probe's own process ended to fd 3, because a
+// sandbox reports a child a signal killed as exit 128+n: bubblewrap read SIGKILL as 137, and a probe can exit 137 itself.
+// The probe never holds fd 3. The record starts on a line of its own, so stray bytes before it cannot join it. The
+// parent signals nothing.
+// Node reports a child that a signal it cannot name killed, such as a real-time one on Linux, as exit 0 with no signal.
+// So the runner records exit 0 only when the probe's own exit handler, which no signal runs, said 0 on fd 4; otherwise
+// it records an ending with no record of how. A probe that writes 0 there itself gains no ending it could not exit with.
+// The runner keeps three characters of fd 4, enough to tell `0\n` from anything longer, so a flood cannot grow it.
+// The conditions go in NODE_OPTIONS, not flags, so a node the probe starts resolves under them too. Their pattern
+// admits no space, so joining them with one keeps each whole.
+function runnerSource(conditions: readonly string[]): string {
+	const options = conditions.map((condition) => `--conditions=${condition}`).join(" ");
+	const env = options === "" ? "" : `, env: { ...process.env, NODE_OPTIONS: ${JSON.stringify(options)} }`;
+	return [
+		`import { spawn } from "node:child_process";`,
+		`import { writeSync } from "node:fs";`,
+		`import { fileURLToPath } from "node:url";`,
+		`const probe = spawn(process.execPath, ["--import", new URL("./${watchdogName}", import.meta.url).href, fileURLToPath(new URL("./${scriptName}", import.meta.url))], { stdio: ["ignore", "inherit", "inherit", "ignore", "pipe"]${env} });`,
+		`const exited = probe.stdio[4];`,
+		`let said = "";`,
+		`exited.setEncoding("utf8").on("data", (chunk) => { said = (said + chunk).slice(0, 3); }).on("error", () => {});`,
+		`probe.once("error", () => { process.exitCode = 127; });`,
+		`probe.once("exit", (code, signal) => {`,
+		`\tconst known = () => signal !== null || code !== 0 || said === "0\\n";`,
+		`\tlet written = false;`,
+		`\tconst record = () => {`,
+		`\t\tif (written) return;`,
+		`\t\twritten = true;`,
+		`\t\texited.destroy();`,
+		`\t\ttry { writeSync(3, \`\\n\${JSON.stringify(known() ? { code, signal } : { code: null, signal: null })}\\n\`); } catch {}`,
+		`\t\tprocess.exitCode = code ?? 1;`,
+		`\t};`,
+		`\tif (known() || exited.readableEnded) return record();`,
+		`\texited.once("end", record);`,
+		`\tsetTimeout(record, 1000);`,
+		`});`,
+		"",
+	].join("\n");
+}
+
+// The runner starts the probe's own process with the watchdog preloaded by --import, so it runs before the probe's
+// module links, and a probe that fails to link fails after the start marker, as its own failure. The watchdog sets the
+// exit handler that reports on fd 4, and exits the probe at `deadline` milliseconds even if nothing outside the sandbox
+// stops it. Its timer is unref'd, so a probe that finishes leaves at its own exit code; a probe that hangs keeps the
+// event loop alive until the timer fires and exits 124.
 // The watchdog also leaves a marker, before the probe is imported, that Probe.run reads back: a sandbox or Node that
 // fails to launch exits with a code of its own, which without the marker would read as the probe's.
 function watchdogSource(deadline: number): string {
-	return `import { writeFileSync } from "node:fs";\nsetTimeout(() => process.exit(124), ${deadline}).unref();\nwriteFileSync(new URL("../run/${startedName}", import.meta.url), "");\n`;
+	return [
+		`import { writeFileSync, writeSync } from "node:fs";`,
+		`process.on("exit", (code) => { try { writeSync(4, \`\${code}\\n\`); } catch {} });`,
+		`setTimeout(() => process.exit(124), ${deadline}).unref();`,
+		`writeFileSync(new URL("../run/${startedName}", import.meta.url), "");`,
+		"",
+	].join("\n");
 }
 
 // The backstop past Melian's own deadline, in milliseconds. A probe that never yields never lets the watchdog's timer
@@ -48,6 +98,8 @@ export const probeLimits = {
 	files: 64,
 	fileBytes: 1_048_576,
 	path: 200,
+	/** The Node conditions a probe's process resolves under, and the longest name of one. */
+	conditions: { count: probeConditions.count, length: probeConditions.length },
 	/** How long starting the sandbox (open and wrap) may take, apart from the probe's own time limit. */
 	setup: 120_000,
 	/** What `probe.read` may copy into the tree, across all its entries; past any of them the probe is refused. */
@@ -96,6 +148,8 @@ export interface ProbeSandbox {
 	readonly kind: string;
 	/** Why a probe cannot run here, or `undefined` when it can. */
 	unavailable(): string | undefined;
+	/** Where a probe finds git, asked of the host before the sandbox starts. Without it, git is whatever `PATH` finds. */
+	git?(): Promise<ProbeGit>;
 	open(): Promise<void>;
 	/** The argv that runs `command` under `policy`, with no network. */
 	wrap(command: string, policy: ProbePolicy): Promise<readonly string[]>;
@@ -131,11 +185,18 @@ export interface ProbeOptions {
 	readonly timeout?: number;
 	/** Bytes of standard output and standard error, together; {@link probeLimits} sets the default and the bound. */
 	readonly outputLimit?: number;
+	/** The base policy's `probe.conditions`: the Node conditions the probe's process resolves packages under. */
+	readonly conditions?: readonly string[];
+	/**
+	 * The base policy's `probe.tools`, as the review provisioned them. Each is copied, read-only, into the probe's own
+	 * `tools` directory, first on its PATH, from a fresh read checked against the digest the review recorded.
+	 */
+	readonly tools?: ProbeTools;
 	readonly sandbox?: ProbeSandbox;
 }
 
 export interface ProbeResult {
-	/** `null` when a signal ended the probe. */
+	/** `null` when a signal ended the probe, or when how it ended went unrecorded. */
 	readonly exitCode: number | null;
 	readonly signal: string | null;
 	/** Standard output and standard error, interleaved as they arrived, at most the output limit. */
@@ -147,7 +208,7 @@ export interface ProbeResult {
 	readonly error?: string;
 }
 
-export type ProbeErrorCode = "headNotAllowed" | "sandboxUnavailable" | "invalidProbe" | "closed";
+export type ProbeErrorCode = "headNotAllowed" | "sandboxUnavailable" | "invalidProbe" | "toolUnverified" | "closed";
 
 export class ProbeError extends Error {
 	readonly code: ProbeErrorCode;
@@ -169,7 +230,22 @@ export type CleanupOutcome =
 const segment = /^[A-Za-z0-9_][A-Za-z0-9._-]*$/;
 const scriptName = "probe.mjs";
 const watchdogName = "watchdog.mjs";
+const runnerName = "run.mjs";
 const startedName = "started";
+// The probe's folder links the tree's install here, so a bare import from probe.mjs resolves as one from the tree does.
+const installName = "node_modules";
+const gitName = "git";
+const toolsName = "tools";
+// Creates a repository in the probe's temporary directory with the git on its PATH, as a probe's own git call would.
+const gitScript = [
+	`import { spawnSync } from "node:child_process";`,
+	`import { tmpdir } from "node:os";`,
+	`import { join } from "node:path";`,
+	`const ran = spawnSync("git", ["init", "--quiet", join(tmpdir(), "repository")], { stdio: ["ignore", "inherit", "inherit"] });`,
+	"if (ran.error !== undefined) console.error(ran.error.message);",
+	"process.exit(ran.status ?? 1);",
+	"",
+].join("\n");
 
 // The operating system's programs and libraries, which Node and a shell need to start. They hold no user's data.
 const systemReads: Readonly<Record<"darwin" | "linux", readonly string[]>> = {
@@ -207,12 +283,12 @@ const denyGlobs = ["**/.env*", "**/.npmrc", "**/.git", "**/.git/**", "**/melian.
 
 // Every stored blob is written as git holds it: no filter, such as a decrypting smudge or LFS, and no line-ending or
 // ident conversion. The temporary repository's own attributes override every `.gitattributes` the tree holds.
-const asStored = "* -text -eol -ident -filter -working-tree-encoding\n";
+export const asStored = "* -text -eol -ident -filter -working-tree-encoding\n";
 
 const execFileAsync = promisify(execFile);
 
 // git with no system or user configuration, so the reviewer's own aliases, filters and hooks never apply.
-async function git(cwd: string, args: readonly string[], home: string, more: Record<string, string> = {}) {
+export async function git(cwd: string, args: readonly string[], home: string, more: Record<string, string> = {}) {
 	const env = {
 		PATH: process.env.PATH ?? "/usr/bin:/bin",
 		HOME: home,
@@ -455,6 +531,10 @@ export function completeUtf8(buf: Buffer): number {
 	return buf.length - (start - 1) >= expected ? buf.length : start - 1;
 }
 
+function gitLauncher(program: string): string {
+	return `#!/bin/sh\nexec ${quote(program)} "$@"\n`;
+}
+
 function quote(text: string): string {
 	return `'${text.replaceAll("'", "'\\''")}'`;
 }
@@ -466,13 +546,14 @@ function bounded(name: string, value: number | undefined, limit: { default: numb
 	return value;
 }
 
-function validFiles(input: ProbeInput): readonly ProbeFile[] {
+// A probe's files as given, or a ProbeError for a script or file out of bounds. It opens nothing.
+export function validFiles(input: ProbeInput): readonly ProbeFile[] {
 	if (typeof input.script !== "string" || Buffer.byteLength(input.script) > probeLimits.script)
 		throw new ProbeError("invalidProbe", `a probe's script is text of at most ${probeLimits.script} bytes`);
 	const files = input.files ?? [];
 	if (files.length > probeLimits.files)
 		throw new ProbeError("invalidProbe", `a probe has at most ${probeLimits.files} files`);
-	const seen = new Set<string>([scriptName, watchdogName]);
+	const seen = new Set<string>([scriptName, runnerName, watchdogName, installName]);
 	let bytes = 0;
 	for (const file of files) {
 		const parts = file.path.split("/");
@@ -504,6 +585,37 @@ function validFiles(input: ProbeInput): readonly ProbeFile[] {
 	if (bytes > probeLimits.fileBytes)
 		throw new ProbeError("invalidProbe", `a probe's files hold at most ${probeLimits.fileBytes} bytes`);
 	return files;
+}
+
+function validConditions(conditions: readonly string[] | undefined): readonly string[] {
+	const given = conditions ?? [];
+	const { count, length } = probeLimits.conditions;
+	if (given.length > count || !given.every((each) => each.length <= length && probeConditions.pattern.test(each)))
+		throw new ProbeError(
+			"invalidProbe",
+			`a probe takes at most ${count} Node conditions, each at most ${length} characters of letters, digits and '@', '_', '.', '/', ':', '+' or '-', not starting with one of the last five`,
+		);
+	return given;
+}
+
+// The tools the probe copies: manifest names, none the probe already resolves to the reviewer's own, each once.
+function validTools(tools: ProbeTools | undefined): ProbeTools | undefined {
+	const given = tools?.tools ?? [];
+	const names = new Set(given.map((tool) => tool.name));
+	const reserved: readonly string[] = probeTools.reserved;
+	if (
+		given.length > probeTools.count ||
+		names.size !== given.length ||
+		!given.every(
+			(tool) =>
+				probeTools.pattern.test(tool.name) && !reserved.includes(tool.name) && /^[0-9a-f]{64}$/.test(tool.digest),
+		)
+	)
+		throw new ProbeError(
+			"invalidProbe",
+			`a probe takes at most ${probeTools.count} pinned tools, each a distinct manifest name other than ${reserved.join(", ")}, with its SHA-256`,
+		);
+	return given.length === 0 ? undefined : tools;
 }
 
 function leave(options: ProbeOptions): void {
@@ -541,6 +653,8 @@ function runtimePackage(): string {
 type PolicyPaths = {
 	readonly platform: "darwin" | "linux";
 	readonly scratch: string;
+	/** Whether the probe holds pinned tools in its scratch's `tools` directory. */
+	readonly tools: boolean;
 	readonly installs: readonly string[];
 	readonly node: readonly string[];
 	readonly npmrc: string;
@@ -553,7 +667,16 @@ function policyFor(paths: PolicyPaths): ProbePolicy {
 	const run = join(paths.scratch, "run");
 	const tree = join(paths.scratch, "tree");
 	return {
-		read: [tree, ...paths.installs, ...paths.node, paths.runtime, join(paths.scratch, "probe"), run, ...paths.system],
+		read: [
+			tree,
+			...paths.installs,
+			...paths.node,
+			paths.runtime,
+			join(paths.scratch, "probe"),
+			run,
+			...(paths.tools ? [join(paths.scratch, toolsName)] : []),
+			...paths.system,
+		],
 		// A granted Node prefix's `etc` holds the global npmrc, and npm's own directory its builtin one; either can carry a
 		// registry token.
 		deny: ["/", ...paths.node.map((path) => join(path, "etc")), paths.npmrc],
@@ -564,17 +687,70 @@ function policyFor(paths: PolicyPaths): ProbePolicy {
 	};
 }
 
+// The most of fd 3 a run keeps, its last bytes: the runner's record is well under this.
+const recordLimit = 256;
+
+// How the probe's own process ended, from the last line its runner wrote to fd 3. A record that is absent, malformed or
+// past the bound leaves both null, which shows nothing.
+export function endingOf(record: Buffer): { exitCode: number | null; signal: string | null } {
+	const unknown = { exitCode: null, signal: null };
+	const lines = record.toString("utf8").split("\n");
+	// The record ends with a newline and starts on a line of its own, so a whole line has a newline on each side of it.
+	if (lines.length < 3 || lines.at(-1) !== "") return unknown;
+	let ending: unknown;
+	try {
+		ending = JSON.parse(lines.at(-2)!);
+	} catch {
+		return unknown;
+	}
+	if (typeof ending !== "object" || ending === null || Object.keys(ending).length !== 2) return unknown;
+	const { code, signal } = ending as { code?: unknown; signal?: unknown };
+	if (Number.isInteger(code) && (code as number) >= 0 && (code as number) <= 255 && signal === null)
+		return { exitCode: code as number, signal: null };
+	if (code === null && typeof signal === "string" && Object.hasOwn(osConstants.signals, signal))
+		return { exitCode: null, signal };
+	return unknown;
+}
+
 // The shell command the sandbox runs for a probe in `scratch`.
 function commandFor({ scratch, node, timeout }: { scratch: string; node: string; timeout: number }): string {
 	const tree = join(scratch, "tree");
 	const run = join(scratch, "run");
-	return `cd ${quote(tree)} && export HOME=${quote(join(run, "home"))} TMPDIR=${quote(join(run, "tmp"))} && ulimit -t ${Math.ceil(backstop(timeout) / 1000)} && exec ${quote(node)} --import ${quote(pathToFileURL(join(scratch, "probe", watchdogName)).href)} ${quote(join(scratch, "probe", scriptName))}`;
+	return `cd ${quote(tree)} && export HOME=${quote(join(run, "home"))} TMPDIR=${quote(join(run, "tmp"))} && ulimit -t ${Math.ceil(backstop(timeout) / 1000)} && exec ${quote(node)} ${quote(join(scratch, "probe", runnerName))}`;
 }
 
 // The environment a probe in `scratch` starts with. spawn leaves out a variable whose value is undefined.
-function environmentFor({ scratch, node, lang }: { scratch: string; node: string; lang: string | undefined }) {
+// The pinned tools come first, so a program of the same name elsewhere on PATH never shadows one.
+function environmentFor({
+	scratch,
+	node,
+	git,
+	tools,
+	lang,
+}: {
+	scratch: string;
+	node: string;
+	git: ProbeGit;
+	tools: boolean;
+	lang: string | undefined;
+}) {
 	const run = join(scratch, "run");
-	return { PATH: `${dirname(node)}:/usr/bin:/bin`, HOME: join(run, "home"), TMPDIR: join(run, "tmp"), LANG: lang };
+	const linked = "program" in git;
+	const path = [
+		...(tools ? [join(scratch, toolsName)] : []),
+		dirname(node),
+		...(linked ? [join(scratch, gitName)] : []),
+		"/usr/bin",
+		"/bin",
+	].join(":");
+	const noSystem = "noSystem" in git;
+	return {
+		PATH: path,
+		HOME: join(run, "home"),
+		TMPDIR: join(run, "tmp"),
+		LANG: lang,
+		...(noSystem ? { GIT_CONFIG_NOSYSTEM: "1" } : {}),
+	};
 }
 
 /** The parts of sandbox-runtime's manager a probe uses. */
@@ -582,6 +758,21 @@ export type SandboxRuntime = Pick<
 	typeof SandboxManager,
 	"isSupportedPlatform" | "checkDependencies" | "initialize" | "wrapWithSandboxArgv" | "cleanupAfterCommand" | "reset"
 >;
+
+type ReadRules = { denyRead: FilesystemPathEntry[]; allowRead: FilesystemPathEntry[] };
+
+// The read rules the wrap gives sandbox-runtime: every entry a literal path, but the deny globs.
+export function readRules(policy: ProbePolicy): ReadRules {
+	const literal = (path: string) => ({ path, literal: true as const });
+	return { denyRead: [...policy.deny.map(literal), ...policy.denyGlobs], allowRead: policy.read.map(literal) };
+}
+
+// What sandbox-runtime makes writable for its own convenience, under the home directory it finds now, that `rules` leave
+// writable; with no rules, all of it. A read denial of everything leaves only the writes every sandbox needs.
+export function convenienceWrites(rules?: ReadRules): string[] {
+	const own = getDefaultWritePaths({ denyRead: [{ path: "/", literal: true }] });
+	return getDefaultWritePaths(rules).filter((path) => !own.includes(path));
+}
 
 // sandbox-runtime's manager is one per process, so every wrapper of one runtime shares its session count and queue; a
 // count of its own would let one wrapper's last close reset the manager under another's open probe.
@@ -594,6 +785,7 @@ export class RuntimeSandbox implements ProbeSandbox {
 	readonly #name: string;
 	readonly #runtime: SandboxRuntime;
 	readonly #unshare: string | null;
+	readonly #ask: HostAsk | undefined;
 	// open and close run one at a time on the shared manager, so a reset can never complete after a newer open tears its
 	// session down. Each call waits for the ones before it, and a thrown step does not poison the chain.
 	readonly #sessions: { count: number; queue: Promise<void> };
@@ -602,9 +794,11 @@ export class RuntimeSandbox implements ProbeSandbox {
 		runtime: SandboxRuntime = SandboxManager,
 		name: string = platform(),
 		unshare: string | null = unsharePaths.find((path) => existsSync(path)) ?? null,
+		ask?: HostAsk,
 	) {
 		this.#runtime = runtime;
 		this.#unshare = unshare;
+		this.#ask = ask;
 		this.#sessions = sessionsOf.get(runtime) ?? { count: 0, queue: Promise.resolve() };
 		sessionsOf.set(runtime, this.#sessions);
 		this.#name = name;
@@ -622,6 +816,10 @@ export class RuntimeSandbox implements ProbeSandbox {
 		const { errors, warnings } = this.#runtime.checkDependencies();
 		const problems = [...errors, ...warnings];
 		return problems.length === 0 ? undefined : `sandbox-runtime cannot run here: ${problems.join("; ")}`;
+	}
+
+	git(): Promise<ProbeGit> {
+		return probeGit(this.platform, this.#ask);
 	}
 
 	#enqueue(step: () => Promise<void>): Promise<void> {
@@ -649,8 +847,7 @@ export class RuntimeSandbox implements ProbeSandbox {
 		const { argv } = await this.#runtime.wrapWithSandboxArgv(command, "/bin/bash", {
 			network: { allowedDomains: [], deniedDomains: [] },
 			filesystem: {
-				denyRead: [...policy.deny.map(literal), ...policy.denyGlobs],
-				allowRead: policy.read.map(literal),
+				...readRules(policy),
 				allowWrite: policy.write.map(literal),
 				denyWrite: policy.denyWrite.map(literal),
 			},
@@ -681,10 +878,11 @@ export class RuntimeSandbox implements ProbeSandbox {
 // One per process, since sandbox-runtime's manager is.
 const runtime = new RuntimeSandbox();
 
-// The scratch's own fixed directories, those close() may make writable so `rm` can remove them. `probe` and `run` sit
-// directly under the scratch, which the probe cannot write, so their names cannot be swapped; `run/home` and `run/tmp`
-// sit under the writable `run`, so a survivor could swap one for a symlink, and the open below guards against that.
-const fixedScratchDirs = ["probe", "run", join("run", "home"), join("run", "tmp")];
+// The scratch's own fixed directories, those close() may make writable so `rm` can remove them. `probe`, `run` and
+// `tools` sit directly under the scratch, which the probe cannot write, so their names cannot be swapped; `run/home` and
+// `run/tmp` sit under the writable `run`, so a survivor could swap one for a symlink, and the open below guards against
+// that.
+const fixedScratchDirs = ["probe", "run", join("run", "home"), join("run", "tmp"), toolsName];
 
 // Makes each fixed scratch directory writable through an O_NOFOLLOW, O_DIRECTORY descriptor and changes its mode through
 // that descriptor alone. Cleanup never changes a mode or lists a directory by path: a survivor that swaps one of these
@@ -719,6 +917,8 @@ export class Probe {
 	readonly #timeout: number;
 	readonly #outputLimit: number;
 	readonly #sandbox: ProbeSandbox;
+	readonly #git: ProbeGit;
+	readonly #tools: boolean;
 	#closed = false;
 	#running = false;
 	// A wrap still running past its setup bound, released once it settles. close() waits for it before releasing the
@@ -730,22 +930,29 @@ export class Probe {
 		installs: readonly string[],
 		limits: { timeout: number; output: number },
 		sandbox: ProbeSandbox,
+		git: ProbeGit,
+		tools: boolean,
 	) {
 		this.#scratch = scratch;
 		this.#installs = installs;
 		this.#timeout = limits.timeout;
 		this.#outputLimit = limits.output;
 		this.#sandbox = sandbox;
+		this.#git = git;
+		this.#tools = tools;
 	}
 
 	/**
 	 * Writes the probe into a fresh scratch directory and opens the sandbox. Throws {@link ProbeError}: `headNotAllowed`
-	 * for a head the host has not allowed, `invalidProbe` for a script, file, limit or directory out of bounds, and
-	 * `sandboxUnavailable` where the sandbox cannot run, so a probe never runs unconfined.
+	 * for a head the host has not allowed, `invalidProbe` for a script, file, limit, tool list or directory out of bounds,
+	 * `toolUnverified` for a pinned tool that no longer matches the digest the review recorded, and `sandboxUnavailable`
+	 * where the sandbox cannot run, so a probe never runs unconfined.
 	 */
 	static async open(input: ProbeInput, options: ProbeOptions): Promise<Probe> {
 		leave(options);
 		const files = validFiles(input);
+		const conditions = validConditions(options.conditions);
+		const tools = validTools(options.tools);
 		const limits = {
 			timeout: bounded("timeout", options.timeout, probeLimits.timeout),
 			output: bounded("outputLimit", options.outputLimit, probeLimits.output),
@@ -755,20 +962,45 @@ export class Probe {
 		if (reason !== undefined) throw new ProbeError("sandboxUnavailable", reason);
 		const head = options.head === undefined ? undefined : planned(options.head);
 		const scratch = realpathSync(await mkdtemp(join(tmpdir(), "melian-probe-")));
+		// PATH separates its entries with ':', so a tools directory under a path holding one would put another on it.
+		if (tools !== undefined && scratch.includes(":")) {
+			await rm(scratch, { recursive: true }).catch(() => undefined);
+			throw new ProbeError(
+				"sandboxUnavailable",
+				`the probe's scratch ${scratch} holds a ':', which would split its PATH`,
+			);
+		}
 		let installs: readonly string[] = [];
+		let git: ProbeGit = { reads: [] };
 		try {
+			git = (await sandbox.git?.()) ?? git;
 			for (const path of ["probe", "run/home", "run/tmp", "tree"])
 				await mkdir(join(scratch, path), { recursive: true });
+			// The probe's PATH reaches git through this one script, so no neighbour of git's program is on it. It starts git by
+			// its own path, not a link's, since Apple's git finds its exec path and templates from the path it was started by.
+			if ("program" in git) {
+				await mkdir(join(scratch, gitName));
+				await writeFile(join(scratch, gitName, "git"), gitLauncher(git.program), { mode: 0o755 });
+			}
 			if (head !== undefined) installs = await writeHead(head, join(scratch, "tree"));
 			await writeFile(join(scratch, "probe", scriptName), input.script);
 			// A watchdog inside the probe's Node process exits the probe at its own limit even if the Melian process dies
 			// and so never stops it. It is a backstop past Melian's own deadline, so a running Melian stops the probe
 			// first; a grandchild that reparents away from that process still escapes it, as the decision records.
 			await writeFile(join(scratch, "probe", watchdogName), watchdogSource(backstop(limits.timeout)));
+			await writeFile(join(scratch, "probe", runnerName), runnerSource(conditions));
+			if (existsSync(join(scratch, "tree", installName)))
+				await symlink(join("..", "tree", installName), join(scratch, "probe", installName));
 			for (const file of files) {
 				const target = join(scratch, "probe", ...file.path.split("/"));
 				await mkdir(dirname(target), { recursive: true });
 				await writeFile(target, fileBytes(file));
+			}
+			// Last, after every write the head can steer: the copy reads each tool again and checks it against the digest
+			// the review recorded, so nothing between the review's provisioning and this probe can change what runs.
+			if (tools !== undefined) {
+				await mkdir(join(scratch, toolsName), { mode: 0o700 });
+				await tools.copy(join(scratch, toolsName));
 			}
 			const opening = sandbox.open();
 			await withBound(opening, probeLimits.setup, "the sandbox did not start").catch((error: unknown) => {
@@ -782,10 +1014,11 @@ export class Probe {
 			});
 		} catch (error) {
 			await rm(scratch, { recursive: true }).catch(() => undefined);
-			if (error instanceof ProbeError && error.code === "invalidProbe") throw error;
+			if (error instanceof ProbeError && (error.code === "invalidProbe" || error.code === "toolUnverified"))
+				throw error;
 			throw new ProbeError("sandboxUnavailable", `the probe could not start: ${String(error)}`, { cause: error });
 		}
-		return new Probe(scratch, installs, limits, sandbox);
+		return new Probe(scratch, installs, limits, sandbox, git, tools !== undefined);
 	}
 
 	/** The sandbox a probe runs under when its options name none. */
@@ -793,9 +1026,23 @@ export class Probe {
 
 	/** Whether a probe can run on this machine, by running an empty one. */
 	static async availability(sandbox: ProbeSandbox = runtime): Promise<ProbeAvailability> {
+		return Probe.#tried("process.exit(0);\n", "an empty probe", sandbox);
+	}
+
+	/**
+	 * Whether a probe can run git on this machine, by running one that creates a repository in its temporary directory.
+	 * The probe runs under no variable of the reviewer's, so no `GIT_` variable reaches its git.
+	 */
+	static async gitAvailability(sandbox: ProbeSandbox = runtime): Promise<ProbeAvailability> {
+		const found = await sandbox.git?.();
+		if (found !== undefined && "unavailable" in found) return { available: false, reason: found.unavailable };
+		return Probe.#tried(gitScript, "a probe's git init", sandbox);
+	}
+
+	static async #tried(script: string, what: string, sandbox: ProbeSandbox): Promise<ProbeAvailability> {
 		try {
 			const probe = await Probe.open(
-				{ script: "process.exit(0);\n" },
+				{ script },
 				{ writer: { trusted: true, by: "reviewer" }, trustWriters: true, sandbox },
 			);
 			let result: ProbeResult;
@@ -806,14 +1053,21 @@ export class Probe {
 				cleanup = await probe.close();
 			}
 			if (result.error !== undefined)
-				return { available: false, reason: `stopping an empty probe's processes failed: ${result.error}` };
-			if (result.exitCode !== 0)
+				return { available: false, reason: `stopping ${what}'s processes failed: ${result.error}` };
+			if (result.exitCode !== 0) {
+				const ended =
+					result.exitCode !== null
+						? `exited ${result.exitCode}`
+						: result.signal !== null
+							? `was ended by ${result.signal}`
+							: "ended with no record of how";
 				return {
 					available: false,
-					reason: `an empty probe exited ${result.exitCode ?? result.signal}${result.output === "" ? "" : `: ${result.output.trim()}`}`,
+					reason: `${what} ${ended}${result.output === "" ? "" : `: ${result.output.trim()}`}`,
 				};
+			}
 			if (!cleanup.removed)
-				return { available: false, reason: `an empty probe's scratch could not be removed: ${cleanup.reason}` };
+				return { available: false, reason: `${what}'s scratch could not be removed: ${cleanup.reason}` };
 			return { available: true };
 		} catch (error) {
 			return { available: false, reason: error instanceof Error ? error.message : String(error) };
@@ -826,12 +1080,18 @@ export class Probe {
 		return policyFor({
 			platform,
 			scratch: this.#scratch,
+			tools: this.#tools,
 			installs: this.#installs,
 			node: nodeReads(process.execPath),
 			npmrc: join(dirname(dirname(realpathSync(process.execPath))), "lib", "node_modules", "npm", "npmrc"),
 			runtime: runtimePackage(),
-			system: systemReads[platform].filter((path) => existsSync(path)),
+			system: [...systemReads[platform].filter((path) => existsSync(path)), ...this.#gitReads],
 		});
+	}
+
+	get #gitReads(): readonly string[] {
+		if (!("reads" in this.#git)) return [];
+		return "program" in this.#git ? [join(this.#scratch, gitName), ...this.#git.reads] : this.#git.reads;
 	}
 
 	/** Runs the probe once, within its time and output limits, and ends every process it started. */
@@ -845,6 +1105,9 @@ export class Probe {
 		const chunks: Buffer[] = [];
 		let size = 0;
 		let truncated = false;
+		let record = Buffer.alloc(0);
+		// How the sandbox's own process exited, which a launch failure decides, apart from the probe's recorded ending.
+		let launched: number | null = null;
 		let child: ProbeProcess | undefined;
 		let argv: readonly string[] | undefined;
 		let outcome: ProbeResult | undefined;
@@ -871,8 +1134,17 @@ export class Probe {
 			);
 			child = ProbeProcess.start(argv, {
 				cwd: tree,
-				env: environmentFor({ scratch: this.#scratch, node, lang: process.env.LANG }),
+				env: environmentFor({
+					scratch: this.#scratch,
+					node,
+					git: this.#git,
+					tools: this.#tools,
+					lang: process.env.LANG,
+				}),
 				timeoutMs: this.#timeout,
+				record: (chunk) => {
+					record = Buffer.concat([record, chunk]).subarray(-recordLimit);
+				},
 				output: (chunk) => {
 					if (truncated) return;
 					const room = this.#outputLimit - size;
@@ -888,10 +1160,11 @@ export class Probe {
 				},
 			});
 			const exit = await child.wait();
+			launched = exit.code;
 			const bytes = Buffer.concat(chunks);
 			// A cut at the output limit can fall inside a multi-byte character; decode only up to the last whole one.
 			const output = new TextDecoder().decode(truncated ? bytes.subarray(0, completeUtf8(bytes)) : bytes);
-			const result = { exitCode: exit.code, signal: exit.signal, output, truncated, timedOut: exit.timedOut };
+			const result = { ...endingOf(record), output, truncated, timedOut: exit.timedOut };
 			outcome = exit.error === undefined ? result : { ...result, error: exit.error };
 		} finally {
 			const stopped = await child?.stop().then(
@@ -903,7 +1176,7 @@ export class Probe {
 			// A run that settled keeps its result, with the failed stop as its error unless it already holds one.
 			if (outcome !== undefined && stopped !== undefined) outcome = { ...outcome, error: outcome.error ?? stopped };
 		}
-		const ended = !outcome.timedOut && !outcome.truncated && outcome.exitCode !== null;
+		const ended = !outcome.timedOut && !outcome.truncated && launched !== null;
 		if (
 			ended &&
 			!(await lstat(join(this.#scratch, "run", startedName)).then(
@@ -913,7 +1186,7 @@ export class Probe {
 		)
 			throw new ProbeError(
 				"sandboxUnavailable",
-				`the probe never started: its sandbox exited ${outcome.exitCode}${outcome.output === "" ? "" : `: ${outcome.output.trim()}`}`,
+				`the probe never started: its sandbox exited ${launched}${outcome.output === "" ? "" : `: ${outcome.output.trim()}`}`,
 			);
 		return outcome;
 	}

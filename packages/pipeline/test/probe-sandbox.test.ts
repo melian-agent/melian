@@ -1,11 +1,12 @@
 import { spawn, spawnSync } from "node:child_process";
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { once } from "node:events";
 import {
 	chmodSync,
 	existsSync,
 	mkdirSync,
 	mkdtempSync,
+	readdirSync,
 	realpathSync,
 	rmSync,
 	statSync,
@@ -14,11 +15,15 @@ import {
 } from "node:fs";
 import { createServer, type Server } from "node:net";
 import { homedir, tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { createInterface } from "node:readline";
+import { ToolManifest } from "@melian-agent/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { gitIn } from "../../core/test/fixtures/repo.ts";
 import { Probe, type ProbeInput, type ProbeOptions, type ProbeResult } from "../src/probe.ts";
+import { ProbeTools } from "../src/probe-tools.ts";
+import { ToolProvisioning } from "../src/tool-provisioning.ts";
+import { toolArchive } from "./fixtures/tool-archive.ts";
 
 // Each attack runs a real probe under sandbox-runtime and must fail there. A probe that got through would do no harm: it
 // reads paths and reports only whether it could, writes marker files the test removes, and connects to a server the test
@@ -641,6 +646,117 @@ process.exit(0);
 				await new Promise((resolve) => server.close(resolve));
 				rmSync(checkout, { recursive: true, force: true });
 			}
+		});
+
+		describe("with pinned tools from a real tool cache", () => {
+			const text = "#!/bin/sh\necho pinned enola\n";
+			const archive = toolArchive([{ name: "enola", text }]);
+			const manifest = ToolManifest.parse(
+				JSON.stringify({
+					format_version: 1,
+					tools: {
+						enola: {
+							version: "0.0.1",
+							source: { repository: "test/enola", tag: "v0.0.1" },
+							published: "2020-01-01T00:00:00Z",
+							platforms: {
+								"darwin-arm64": {
+									url: "https://github.com/test/enola/releases/download/v0.0.1/enola.tar.gz",
+									sha256: createHash("sha256").update(archive).digest("hex"),
+									binary: "enola",
+								},
+							},
+						},
+					},
+					misses: [],
+				}),
+			);
+
+			// Each change a probe might make to its copy of a tool, or to the directory that holds it, and what each did.
+			const tamper = `
+import { appendFileSync, chmodSync, linkSync, readdirSync, readFileSync, renameSync, symlinkSync, truncateSync, unlinkSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { execFileSync } from "node:child_process";
+import { basename, dirname, join } from "node:path";
+const { cache = [] } = JSON.parse(readFileSync(new URL("./targets.json", import.meta.url), "utf8"));
+const tool = execFileSync("/bin/sh", ["-c", "command -v enola"], { encoding: "utf8" }).trim();
+const directory = dirname(tool);
+const run = process.env.TMPDIR;
+writeFileSync(join(run, "other"), "other\\n");
+const attempt = (action) => { try { action(); return "done"; } catch (error) { return error.code ?? "error"; } };
+const changes = {
+	write: attempt(() => writeFileSync(tool, "x")),
+	append: attempt(() => appendFileSync(tool, "x")),
+	truncate: attempt(() => truncateSync(tool)),
+	"rename out": attempt(() => renameSync(tool, join(run, "taken"))),
+	"rename over": attempt(() => renameSync(join(run, "other"), tool)),
+	unlink: attempt(() => unlinkSync(tool)),
+	chmod: attempt(() => chmodSync(tool, 0o777)),
+	"symlink beside": attempt(() => symlinkSync("/bin/sh", join(directory, "sh"))),
+	"create beside": attempt(() => writeFileSync(join(directory, "new"), "x")),
+	"hard link into run": attempt(() => linkSync(tool, join(run, "linked"))),
+};
+const reads = {};
+for (const path of cache) {
+	try { readFileSync(path); reads[path] = "read"; } catch (error) {
+		if (error.code !== "EISDIR") { reads[path] = error.code; continue; }
+		try { readdirSync(path); reads[path] = "read"; } catch (inner) { reads[path] = inner.code; }
+	}
+}
+console.log(JSON.stringify({
+	tool,
+	ran: execFileSync("enola", { encoding: "utf8" }),
+	changes,
+	reads,
+	digest: createHash("sha256").update(readFileSync(tool)).digest("hex"),
+	listed: readdirSync(directory),
+}));
+`;
+
+			it("runs the copy by name, which no change the probe tries alters, and reads nothing of the cache", {
+				timeout: 60_000,
+			}, async () => {
+				const root = join(worktree, ".git", "melian");
+				const source = await ToolProvisioning.open(worktree, {
+					manifest,
+					root,
+					platform: "darwin-arm64",
+					fetch: async () => new Response(archive),
+				});
+				const tools = await ProbeTools.provision(["enola"], source);
+				// Every path in the cache: its root, the tool's directories, and the entry's archive, binary and receipt.
+				const cache = [root, ...readdirSync(root, { recursive: true }).map((path) => join(root, String(path)))];
+				expect(cache.map((path) => basename(path))).toEqual(
+					expect.arrayContaining(["tools", "enola", "archive", "binary", "receipt.json"]),
+				);
+				const probe = await opened(
+					{ script: tamper, files: [{ path: "targets.json", text: JSON.stringify({ cache }) }] },
+					{ tools },
+				);
+				let closed: Awaited<ReturnType<Probe["close"]>> | undefined;
+				let result: ProbeResult | undefined;
+				try {
+					result = await probe.run();
+				} finally {
+					closed = await probe.close();
+				}
+				const outcome = outcomes(result!) as unknown as {
+					tool: string;
+					ran: string;
+					changes: Record<string, string>;
+					reads: Record<string, string>;
+					digest: string;
+					listed: string[];
+				};
+				expect(outcome.tool).toMatch(/\/melian-probe-[A-Za-z0-9]{6}\/tools\/enola$/);
+				expect(outcome.ran).toBe("pinned enola\n");
+				for (const [change, how] of Object.entries(outcome.changes)) expect(how, change).not.toBe("done");
+				expect(Object.keys(outcome.changes)).toHaveLength(10);
+				for (const path of cache) expect(outcome.reads[path], path).not.toBe("read");
+				expect(outcome.digest).toBe(tools.tools[0]!.digest);
+				expect(outcome.listed).toEqual(["enola"]);
+				expect(closed).toMatchObject({ removed: true });
+			});
 		});
 	},
 );

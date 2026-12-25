@@ -5,6 +5,7 @@ import {
 	type StoredDecision,
 	type UsageObserver,
 } from "@melian-agent/core";
+import { builtHere } from "./built-by.ts";
 import {
 	type Context,
 	type ConversationId,
@@ -13,7 +14,6 @@ import {
 	defineExtension,
 	defineTask,
 } from "./harness.ts";
-
 import { TaskTiming } from "./task-timing.ts";
 import { ModelAttemptsDocument, ModelUsageDocument, TokenUsage } from "./token-usage.ts";
 
@@ -50,6 +50,9 @@ export type DecisionTaskInput = {
 	decider?: { name: string; version?: string };
 	request: StoredRequest;
 	inputCut?: boolean;
+	// The build that created the task, which alone runs it. Absent from a task an older Melian created.
+	code?: string;
+	packages?: string;
 };
 
 // The decider a decision task asks. A task stored before the key became a hash names only the decider's name, in its key.
@@ -75,7 +78,9 @@ const maxFailure = 200;
 export function decisionTask(decider: Decider, timeout = decisionTimeout) {
 	return defineTask<DecisionTaskInput, { phase: "decide"; legacyTiming?: true }, DecisionResult>({
 		name: decisionTaskName,
-		version: 2,
+		// Version 3 names the build that created the task, in `code` and `packages`; an older input names none, so it ends
+		// aborted rather than record another build's decision under its key.
+		version: 3,
 		migrate: (input, checkpoint) => ({
 			input: input as DecisionTaskInput,
 			checkpoint: { ...(checkpoint as { phase: "decide" }), legacyTiming: true },
@@ -104,7 +109,12 @@ export function decisionTask(decider: Decider, timeout = decisionTimeout) {
 				// record another decider's answer under this one.
 				const named = deciderOf(task.input);
 				const versioned = task.input.decider !== undefined;
-				if (named.name !== decider.name || (versioned && named.version !== decider.version)) {
+				// A task another build created ends aborted too, so a review on this build asks again under its own key.
+				if (
+					named.name !== decider.name ||
+					(versioned && named.version !== decider.version) ||
+					!builtHere("triage", task.input)
+				) {
 					await runtime.commit(async (tx) => {
 						await timing.end(tx);
 						return { status: "terminal", outcome: { status: "aborted" } };

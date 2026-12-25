@@ -1,0 +1,543 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "04cd67d78ee001209597de331f00d078ad1e8f7f",
+		"head": "ee48c69abcb4d4159003b453b40ea1a20e40608f"
+	},
+	"claimsIn": [
+		"packages/core/src/record-payloads.ts",
+		"packages/pipeline/src/review.ts",
+		"packages/pipeline/src/review-records.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "cddf183e2be432ec5f4d303de7a4a4d8f919598860c2d437f47f60e2af835143",
+	"mutants": [
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 341,
+			"column": 36,
+			"endLine": 341,
+			"endColumn": 101,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "fffa223528957b8855afcf6e5784618891a9dbb5ca9d3df084acc1776d559063",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/record-refusals.test.ts",
+					"path": [
+						"a shared record's refusal",
+						"accepts the lens sample 6"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 378,
+			"column": 33,
+			"endLine": 378,
+			"endColumn": 100,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "c2ae8a02cb71c07951027fdd765a35901b91ece895ca5e3832501680d0d17e58",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/record-refusals.test.ts",
+					"path": [
+						"a shared record's refusal",
+						"accepts the verification sample 9"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 378,
+			"column": 82,
+			"endLine": 378,
+			"endColumn": 97,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "4283703896de4a4332f3144ce6457ab0268494485707318cebef64efd27519b6",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"refuses a version 4 claim that states no entries, or lists them out of path order or one twice"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 733,
+			"column": 34,
+			"endLine": 733,
+			"endColumn": 103,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "845ae6341d00180e662990f8a9ca0bc6cfb1021f543b23fa32fdc96f1f5c79e9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/record-refusals.test.ts",
+					"path": [
+						"a version 4 lens record's refusal",
+						"refuses a record whose sighting states no entry of the file its sighting cites"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 733,
+			"column": 58,
+			"endLine": 733,
+			"endColumn": 103,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "names(cited, Finding.parse(finding).cited())",
+			"status": "generated",
+			"id": "ae9cca08761b05064bb6985d7c4dfd4f5f2fa5f8dfc86982447dd6741ed0e340",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/record-refusals.test.ts",
+					"path": [
+						"a shared record's refusal",
+						"accepts the lens sample 6"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 769,
+			"column": 3,
+			"endLine": 769,
+			"endColumn": 90,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "0aabbe4d0e688110d57a7877c7aff5249f22f197d236e0e71f620e090d45bbfe",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"refuses a version 4 claim that states no entries, or lists them out of path order or one twice"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 769,
+			"column": 18,
+			"endLine": 769,
+			"endColumn": 90,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "8cc35eabed8125d754092b24f8bb084863fccc7343de24b8869aa72d6daed861",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/record-refusals.test.ts",
+					"path": [
+						"a shared record's refusal",
+						"accepts the verification sample 8"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 769,
+			"column": 18,
+			"endLine": 769,
+			"endColumn": 90,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "918443df61e794f4fa0ac7d62f8750a77bb3562f0c0f55ec0ffb45399be58c68",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"refuses a version 4 claim that states no entries, or lists them out of path order or one twice"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 769,
+			"column": 18,
+			"endLine": 769,
+			"endColumn": 90,
+			"mutatorName": "LogicalOperator",
+			"replacement": "cited !== undefined || !ordered(cited, (a, b) => byText(a.path, b.path))",
+			"status": "generated",
+			"id": "8b0c0c09d156fe05e1a17903c1b7482797af91fbaf2f24995bffca21844b627b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/record-refusals.test.ts",
+					"path": [
+						"a shared record's refusal",
+						"accepts the verification sample 8"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 769,
+			"column": 18,
+			"endLine": 769,
+			"endColumn": 37,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "6047ffddfadad449ffa0d8ca6398c0de4da59c8895b368b714012e203cd5a2d0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/record-refusals.test.ts",
+					"path": [
+						"a shared record's refusal",
+						"accepts the verification sample 8"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 769,
+			"column": 18,
+			"endLine": 769,
+			"endColumn": 37,
+			"mutatorName": "EqualityOperator",
+			"replacement": "cited === undefined",
+			"status": "generated",
+			"id": "58edef0ffb05047c922c70d30e7e0749eeb28e896044f05caacfadd486c9823f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/record-refusals.test.ts",
+					"path": [
+						"a shared record's refusal",
+						"accepts the verification sample 8"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 769,
+			"column": 41,
+			"endLine": 769,
+			"endColumn": 90,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "ordered(cited, (a, b) => byText(a.path, b.path))",
+			"status": "generated",
+			"id": "871741a2755c32f2638eca4b9ca4d1fe4d5c0d34a27e0ee3d1c8275fca8cb5fd",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/record-refusals.test.ts",
+					"path": [
+						"a shared record's refusal",
+						"accepts the verification sample 9"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 769,
+			"column": 57,
+			"endLine": 769,
+			"endColumn": 89,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "fa9357d5e9f07bce34446f6705600d978f5f91f797e6d0f57394fe8edc34cc19",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/record-refusals.test.ts",
+					"path": [
+						"a shared record's refusal",
+						"accepts the verification sample 9"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 91,
+			"column": 41,
+			"endLine": 91,
+			"endColumn": 107,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "dd296458d79cb6349eb80e94c495754e2a5862146ad7fb197cddc8a25b6b1496"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 249,
+			"column": 44,
+			"endLine": 249,
+			"endColumn": 110,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "56a67ffaa49d474bdaaa214b3b252162914d26a6d2b95e0eba3a0f2548518f89"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 251,
+			"column": 36,
+			"endLine": 251,
+			"endColumn": 102,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "38e66626bc179d74b6a3fd9623b298d0a5bdd2317f0161a1c960e053f0f0d1a5"
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 217,
+			"column": 9,
+			"endLine": 217,
+			"endColumn": 105,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "43a244a977b99591f59fb0b78244eacf43caa8f37313317f4817799cd3ba3ac0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records.test.ts",
+					"path": [
+						"ReviewRecords",
+						"writes a lens run's record that its kind's check accepts, with its findings in ID order"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 217,
+			"column": 34,
+			"endLine": 217,
+			"endColumn": 104,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "8565605410d1cd40cbe4630862acf53d457a9e9c74ff07f276c41c47ffeec93c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records.test.ts",
+					"path": [
+						"ReviewRecords",
+						"writes a lens run's record that its kind's check accepts, with its findings in ID order"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3734,
+			"column": 3,
+			"endLine": 3740,
+			"endColumn": 3,
+			"mutatorName": "AssignmentOperator",
+			"replacement": "changeFacts &&= Promise.all([changeset.mergeBases(), TreePairs.ofChange(changeset), filePolicies()]).catch((error: unknown) => {\n  // A later export reads again, so a passing git failure in an early one costs no record.\n  changeFacts = undefined;\n  throw error;\n})",
+			"status": "generated",
+			"id": "188a6f8f5ba6b19ae655631bd0b954d03bba452d7c4a6ac32a08e9edba782ef2",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"the verifier",
+						"states each lens record once git reads the change again after an early export's read failed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3734,
+			"column": 31,
+			"endLine": 3734,
+			"endColumn": 102,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "61aefe58fb64d18b268c362642ce285b24f51a1e9fa198a8bf1df711f044a163",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"the verifier",
+						"states each lens record once git reads the change again after an early export's read failed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3735,
+			"column": 23,
+			"endLine": 3739,
+			"endColumn": 4,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "3bb7d208a621ec022336b0682b1cf3da29b16c919e4d410afd9a32109b275b43",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"the verifier",
+						"states each lens record once git reads the change again after an early export's read failed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3825,
+			"column": 24,
+			"endLine": 3825,
+			"endColumn": 55,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "12fad5961ac5298f0569be469ebe22a9a8d31a987eebf49f0a3f08be638e7450",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"the verifier",
+						"states on every claim of a merged finding, and on every sighting, the entries of each file they cite"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4578,
+			"column": 14,
+			"endLine": 4578,
+			"endColumn": 47,
+			"mutatorName": "MethodExpression",
+			"replacement": "[...citing.get(claim.id)!]",
+			"status": "generated",
+			"id": "65422eaa3456178e2323d6858425d92e4840c6ee885e79cd2536aabc326d4959",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "Each claim belongs to one merged finding, whose cited() returns its paths sorted and unique, so the set is already in path order."
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4578,
+			"column": 14,
+			"endLine": 4578,
+			"endColumn": 40,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "b7c56f2aba0c2c3401f137848f3e156ce46d48886e5779a0326136ce63695b07",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"the verifier",
+						"states on every claim of a merged finding, and on every sighting, the entries of each file they cite"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4578,
+			"column": 52,
+			"endLine": 4578,
+			"endColumn": 83,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "3a95e6dca0fd7710f4fdd1fd51b1037a9abca46e30f99e9374a13a5e75715ae5",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"the verifier",
+						"states on every claim of a merged finding, and on every sighting, the entries of each file they cite"
+					]
+				}
+			},
+			"survivorClasses": []
+		}
+	],
+	"total": 25,
+	"omitted": 0,
+	"unmutated": []
+}

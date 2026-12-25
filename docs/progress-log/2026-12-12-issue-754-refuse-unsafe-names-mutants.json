@@ -1,0 +1,1742 @@
+{
+  "melianMutants": 2,
+  "range": {
+    "base": "cd578afb055b09dc22b752db2f7b23bf40e287b0",
+    "head": "f3d8a222fe57604066e9fb4569d2db1185b9564c"
+  },
+  "claimsIn": [
+    "packages/core/src/changeset.ts",
+    "packages/core/src/diff.ts",
+    "packages/pipeline/src/review.ts"
+  ],
+  "adapters": [
+    {
+      "name": "typescript",
+      "version": "1",
+      "toolVersion": "10.0.0",
+      "source": "checkout"
+    }
+  ],
+  "installation": "cddf183e2be432ec5f4d303de7a4a4d8f919598860c2d437f47f60e2af835143",
+  "mutants": [
+    {
+      "file": "packages/core/src/changeset.ts",
+      "line": 324,
+      "column": 27,
+      "endLine": 337,
+      "endColumn": 2,
+      "mutatorName": "BlockStatement",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "39a7260c7c9d8326d94412b825b25d3542583ec1245d9ae08cd23ae7e3e72f5e",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/unsafe-paths.test.ts",
+          "path": [
+            "Changeset.resolve refuses a change whose paths Melian cannot name safely",
+            "refuses an added file whose name is not UTF-8, with no twin (c5)"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/changeset.ts",
+      "line": 325,
+      "column": 46,
+      "endLine": 329,
+      "endColumn": 3,
+      "mutatorName": "BlockStatement",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "622759c8260ffeabeefea56e202799a69871478a5b7339796e062fa7e204aac9",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/unsafe-paths.test.ts",
+          "path": [
+            "Changeset.resolve refuses a change whose paths Melian cannot name safely",
+            "refuses an added file whose name is not UTF-8, with no twin (c5)"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/changeset.ts",
+      "line": 326,
+      "column": 17,
+      "endLine": 326,
+      "endColumn": 43,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "71bc3b2b88fb2a808ed0359330656678bb0d6d35b9a2f73a6b73cd182fe33571",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/unsafe-paths.test.ts",
+          "path": [
+            "Changeset.resolve refuses a change whose paths Melian cannot name safely",
+            "refuses a rename from a name that is not UTF-8, naming both sides (a3)"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/changeset.ts",
+      "line": 326,
+      "column": 17,
+      "endLine": 326,
+      "endColumn": 43,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "70bdba14c6b045be448e34debf44109ce1903fb114cf8b9658063f2be047498f",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/unsafe-paths.test.ts",
+          "path": [
+            "Changeset.resolve refuses a change whose paths Melian cannot name safely",
+            "reviews a UTF-8 name holding a literal percent, a non-ASCII letter, a space and a quote"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/changeset.ts",
+      "line": 326,
+      "column": 17,
+      "endLine": 326,
+      "endColumn": 43,
+      "mutatorName": "EqualityOperator",
+      "replacement": "file.oldPath !== undefined",
+      "status": "generated",
+      "id": "3df8e358d7414c805159ad52e5856d80f1aca65bb9bf59f43d42edaece8c9ef6",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/unsafe-paths.test.ts",
+          "path": [
+            "Changeset.resolve refuses a change whose paths Melian cannot name safely",
+            "reviews a UTF-8 name holding a literal percent, a non-ASCII letter, a space and a quote"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/changeset.ts",
+      "line": 326,
+      "column": 46,
+      "endLine": 326,
+      "endColumn": 57,
+      "mutatorName": "ArrayDeclaration",
+      "replacement": "[]",
+      "status": "generated",
+      "id": "75187f78af08838c940ea00fd507bb3b52a409e428a2c4415f18e2e4fb46bc22",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/unsafe-paths.test.ts",
+          "path": [
+            "Changeset.resolve refuses a change whose paths Melian cannot name safely",
+            "refuses an added file whose name is not UTF-8, with no twin (c5)"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/changeset.ts",
+      "line": 326,
+      "column": 60,
+      "endLine": 326,
+      "endColumn": 85,
+      "mutatorName": "ArrayDeclaration",
+      "replacement": "[]",
+      "status": "generated",
+      "id": "97177d3d0c7cbdc53395c88de362a5af09788efac120d88da25b12b51ad627e7",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/unsafe-paths.test.ts",
+          "path": [
+            "Changeset.resolve refuses a change whose paths Melian cannot name safely",
+            "refuses a rename from a name that is not UTF-8, naming both sides (a3)"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/changeset.ts",
+      "line": 327,
+      "column": 7,
+      "endLine": 327,
+      "endColumn": 80,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "eb269673b126c0c5d3a9f5f845dc0ae47382514ff3dd358b6d9060fcb1e7a8c3",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/unsafe-paths.test.ts",
+          "path": [
+            "Changeset.resolve refuses a change whose paths Melian cannot name safely",
+            "refuses an added file whose name is not UTF-8, with no twin (c5)"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "compound-condition"
+      ]
+    },
+    {
+      "file": "packages/core/src/changeset.ts",
+      "line": 327,
+      "column": 7,
+      "endLine": 327,
+      "endColumn": 80,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "fda4c02445ed42682906c36023548701f6f78b9b2656fc8c8002746862754c06",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/unsafe-paths.test.ts",
+          "path": [
+            "Changeset.resolve refuses a change whose paths Melian cannot name safely",
+            "reviews a UTF-8 name holding a literal percent, a non-ASCII letter, a space and a quote"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "compound-condition"
+      ]
+    },
+    {
+      "file": "packages/core/src/changeset.ts",
+      "line": 327,
+      "column": 7,
+      "endLine": 327,
+      "endColumn": 80,
+      "mutatorName": "LogicalOperator",
+      "replacement": "!file.percentEncoded || sides.every(path => visibleText(path) === path)",
+      "status": "generated",
+      "id": "f2c4b27b6ecc4ec3f710c1bbf07c88d7f5cdfe1afafc75e78a0a47fbe2eb7bf0",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/unsafe-paths.test.ts",
+          "path": [
+            "Changeset.resolve refuses a change whose paths Melian cannot name safely",
+            "refuses an added file whose name is not UTF-8, with no twin (c5)"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "nullish-logical"
+      ]
+    },
+    {
+      "file": "packages/core/src/changeset.ts",
+      "line": 327,
+      "column": 7,
+      "endLine": 327,
+      "endColumn": 27,
+      "mutatorName": "BooleanLiteral",
+      "replacement": "file.percentEncoded",
+      "status": "generated",
+      "id": "e99482bbcb223bfd2c41ad61ac5c7e6f94eff94f97048ff1add540f01b3d78ea",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/unsafe-paths.test.ts",
+          "path": [
+            "Changeset.resolve refuses a change whose paths Melian cannot name safely",
+            "reviews a UTF-8 name holding a literal percent, a non-ASCII letter, a space and a quote"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/changeset.ts",
+      "line": 327,
+      "column": 31,
+      "endLine": 327,
+      "endColumn": 80,
+      "mutatorName": "MethodExpression",
+      "replacement": "sides.some(path => visibleText(path) === path)",
+      "status": "generated",
+      "id": "da3b9be79f0b473074b2f7ec623e1f3b71ed94d5be74295e0056967bf065efc3",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/unsafe-paths.test.ts",
+          "path": [
+            "Changeset.resolve refuses a change whose paths Melian cannot name safely",
+            "refuses a rename between UTF-8 names when one side holds a control character, naming both sides"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "some-every"
+      ]
+    },
+    {
+      "file": "packages/core/src/changeset.ts",
+      "line": 327,
+      "column": 43,
+      "endLine": 327,
+      "endColumn": 79,
+      "mutatorName": "ArrowFunction",
+      "replacement": "() => undefined",
+      "status": "generated",
+      "id": "be50aedd8b0c289ac9eb63b925d2ccc48c14361c6903fda0712459824e707c27",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/unsafe-paths.test.ts",
+          "path": [
+            "Changeset.resolve refuses a change whose paths Melian cannot name safely",
+            "reviews a UTF-8 name holding a literal percent, a non-ASCII letter, a space and a quote"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/changeset.ts",
+      "line": 327,
+      "column": 53,
+      "endLine": 327,
+      "endColumn": 79,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "94df311cb18aa2d39264196e5e461a1ba6cd51e3d4746cdab911f08b90718591",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/unsafe-paths.test.ts",
+          "path": [
+            "Changeset.resolve refuses a change whose paths Melian cannot name safely",
+            "refuses a name holding a character a lens is shown escaped (a4')"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/changeset.ts",
+      "line": 327,
+      "column": 53,
+      "endLine": 327,
+      "endColumn": 79,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "b504a3e1c0f52c8624a8570ab85689ee051791abf39c404fcc4bc3aa7f92f1ab",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/unsafe-paths.test.ts",
+          "path": [
+            "Changeset.resolve refuses a change whose paths Melian cannot name safely",
+            "reviews a UTF-8 name holding a literal percent, a non-ASCII letter, a space and a quote"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/changeset.ts",
+      "line": 327,
+      "column": 53,
+      "endLine": 327,
+      "endColumn": 79,
+      "mutatorName": "EqualityOperator",
+      "replacement": "visibleText(path) !== path",
+      "status": "generated",
+      "id": "4e356a58f70ee8e111d3f7663ecbdd16aa35136194858d712ddf867db569aa0b",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/unsafe-paths.test.ts",
+          "path": [
+            "Changeset.resolve refuses a change whose paths Melian cannot name safely",
+            "reviews a UTF-8 name holding a literal percent, a non-ASCII letter, a space and a quote"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/changeset.ts",
+      "line": 327,
+      "column": 89,
+      "endLine": 327,
+      "endColumn": 91,
+      "mutatorName": "ArrayDeclaration",
+      "replacement": "[\"Stryker was here\"]",
+      "status": "generated",
+      "id": "5bad6283e0e9fe681036deafa5517f0741c2b137bdd5ea216625421cfda209da",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/unsafe-paths.test.ts",
+          "path": [
+            "Changeset.resolve refuses a change whose paths Melian cannot name safely",
+            "reviews a UTF-8 name holding a literal percent, a non-ASCII letter, a space and a quote"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "seeded-default"
+      ]
+    },
+    {
+      "file": "packages/core/src/changeset.ts",
+      "line": 328,
+      "column": 20,
+      "endLine": 328,
+      "endColumn": 88,
+      "mutatorName": "ArrowFunction",
+      "replacement": "() => undefined",
+      "status": "generated",
+      "id": "851bc53056b31bea2f66dd541a3e55a115c2f660820bc4c359604f51b4531842",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/unsafe-paths.test.ts",
+          "path": [
+            "Changeset.resolve refuses a change whose paths Melian cannot name safely",
+            "refuses an added file whose name is not UTF-8, with no twin (c5)"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/changeset.ts",
+      "line": 328,
+      "column": 58,
+      "endLine": 328,
+      "endColumn": 86,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "9fd9b1c4b134360323f3eb20f95389ba6b0bec4c36e33e71c86ab1f1494f4c3b",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/unsafe-paths.test.ts",
+          "path": [
+            "Changeset.resolve refuses a change whose paths Melian cannot name safely",
+            "refuses a name holding a C1 control"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/changeset.ts",
+      "line": 328,
+      "column": 58,
+      "endLine": 328,
+      "endColumn": 86,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "e8999a01696890ddf586e6e417ce97ba2826b283cdf59091df44a8f055cb3ab1",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/unsafe-paths.test.ts",
+          "path": [
+            "Changeset.resolve refuses a change whose paths Melian cannot name safely",
+            "refuses an added file whose name is not UTF-8, with no twin (c5)"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/changeset.ts",
+      "line": 328,
+      "column": 58,
+      "endLine": 328,
+      "endColumn": 86,
+      "mutatorName": "EqualityOperator",
+      "replacement": "file.percentEncoded !== true",
+      "status": "generated",
+      "id": "e147c0d0e80211ab63e061733ffa2849da80e234402eb9d8599c3f89f330b8c5",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/unsafe-paths.test.ts",
+          "path": [
+            "Changeset.resolve refuses a change whose paths Melian cannot name safely",
+            "refuses an added file whose name is not UTF-8, with no twin (c5)"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/changeset.ts",
+      "line": 328,
+      "column": 82,
+      "endLine": 328,
+      "endColumn": 86,
+      "mutatorName": "BooleanLiteral",
+      "replacement": "false",
+      "status": "generated",
+      "id": "be6c34e105298de3e23912cd5ef3eafdd7f885f30e68b50747978fa29034eedc",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/unsafe-paths.test.ts",
+          "path": [
+            "Changeset.resolve refuses a change whose paths Melian cannot name safely",
+            "refuses an added file whose name is not UTF-8, with no twin (c5)"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/changeset.ts",
+      "line": 330,
+      "column": 6,
+      "endLine": 330,
+      "endColumn": 23,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "9f261c78e03b39c66d96aff5bf102ad6b03872fad5408eda41d15522eb2d1ad0",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/unsafe-paths.test.ts",
+          "path": [
+            "Changeset.resolve refuses a change whose paths Melian cannot name safely",
+            "reviews a UTF-8 name holding a literal percent, a non-ASCII letter, a space and a quote"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/changeset.ts",
+      "line": 330,
+      "column": 6,
+      "endLine": 330,
+      "endColumn": 23,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "bd50a110c80f1562e42f4bd2b9c7985063586cd15491ce44066e2971090529a2",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/unsafe-paths.test.ts",
+          "path": [
+            "Changeset.resolve refuses a change whose paths Melian cannot name safely",
+            "refuses an added file whose name is not UTF-8, with no twin (c5)"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/changeset.ts",
+      "line": 330,
+      "column": 6,
+      "endLine": 330,
+      "endColumn": 23,
+      "mutatorName": "EqualityOperator",
+      "replacement": "unsafe.length >= 0",
+      "status": "generated",
+      "id": "1f46bc780cbf46245660710cac2176ed1bfbc0305ba6d845c300006c92898930",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/unsafe-paths.test.ts",
+          "path": [
+            "Changeset.resolve refuses a change whose paths Melian cannot name safely",
+            "reviews a UTF-8 name holding a literal percent, a non-ASCII letter, a space and a quote"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "numeric-bound"
+      ]
+    },
+    {
+      "file": "packages/core/src/changeset.ts",
+      "line": 330,
+      "column": 6,
+      "endLine": 330,
+      "endColumn": 23,
+      "mutatorName": "EqualityOperator",
+      "replacement": "unsafe.length <= 0",
+      "status": "generated",
+      "id": "e0d130ece75b5bbb5f94dc0dfe96422efecd56c3dc77e7a3dd06c4b3ec03e8cf",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/unsafe-paths.test.ts",
+          "path": [
+            "Changeset.resolve refuses a change whose paths Melian cannot name safely",
+            "refuses an added file whose name is not UTF-8, with no twin (c5)"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "numeric-bound"
+      ]
+    },
+    {
+      "file": "packages/core/src/changeset.ts",
+      "line": 330,
+      "column": 25,
+      "endLine": 336,
+      "endColumn": 3,
+      "mutatorName": "BlockStatement",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "6e488f329bbf0b71f4b6007cf2286ffb093c8223eaf87e2989302da77ac4f4db",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/unsafe-paths.test.ts",
+          "path": [
+            "Changeset.resolve refuses a change whose paths Melian cannot name safely",
+            "refuses an added file whose name is not UTF-8, with no twin (c5)"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/changeset.ts",
+      "line": 332,
+      "column": 4,
+      "endLine": 332,
+      "endColumn": 16,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "3e0fad74ac231a82b2c84d23763db31ad48aa360032235ee7bdc174d3c092061"
+    },
+    {
+      "file": "packages/core/src/changeset.ts",
+      "line": 333,
+      "column": 4,
+      "endLine": 333,
+      "endColumn": 144,
+      "mutatorName": "StringLiteral",
+      "replacement": "``",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "5138d0503433505b54017739b753755e37868c5a4a3fc4f038e6448d97009068"
+    },
+    {
+      "file": "packages/core/src/changeset.ts",
+      "line": 333,
+      "column": 137,
+      "endLine": 333,
+      "endColumn": 141,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "5c2686d54fadd892fb54bf5024cdf579afae14f8fa79c1d2d309e3759701e83d"
+    },
+    {
+      "file": "packages/core/src/changeset.ts",
+      "line": 334,
+      "column": 4,
+      "endLine": 334,
+      "endColumn": 21,
+      "mutatorName": "ObjectLiteral",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "7c7c4785e3ab3ab81cc83f9c4d74220925c3deac9b4cb899ee06f3107b8eb7ae",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/unsafe-paths.test.ts",
+          "path": [
+            "Changeset.resolve refuses a change whose paths Melian cannot name safely",
+            "refuses an added file whose name is not UTF-8, with no twin (c5)"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "dropped-value"
+      ]
+    },
+    {
+      "file": "packages/core/src/changeset.ts",
+      "line": 565,
+      "column": 33,
+      "endLine": 565,
+      "endColumn": 84,
+      "mutatorName": "ObjectLiteral",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "58061671301f3dc34d3f1528514ab7c3d1752b5d622aedd2943ed340b2cdd9ea",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/unsafe-paths.test.ts",
+          "path": [
+            "Changeset.resolve refuses a change whose paths Melian cannot name safely",
+            "reviews a UTF-8 name holding a literal percent, a non-ASCII letter, a space and a quote"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/changeset.ts",
+      "line": 566,
+      "column": 2,
+      "endLine": 566,
+      "endColumn": 31,
+      "mutatorName": "CallExpression",
+      "replacement": ";",
+      "status": "generated",
+      "id": "7473adf4a955becbf2b4a5cc81d7c6ec37412571f3c187b0366dabc65492801c",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/unsafe-paths.test.ts",
+          "path": [
+            "Changeset.resolve refuses a change whose paths Melian cannot name safely",
+            "refuses an added file whose name is not UTF-8, with no twin (c5)"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/diff.ts",
+      "line": 123,
+      "column": 54,
+      "endLine": 133,
+      "endColumn": 1,
+      "mutatorName": "ObjectLiteral",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "896859120822a797dbe131fc237afeada04ef1c1e22b663aebc561bcbb28c24c",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/unsafe-paths.test.ts",
+          "path": [
+            "Changeset.resolve refuses a change whose paths Melian cannot name safely",
+            "refuses a name holding a character a lens is shown escaped (a4')"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/diff.ts",
+      "line": 124,
+      "column": 4,
+      "endLine": 124,
+      "endColumn": 7,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "73eacbcc3bd9d63433a84918a5bf67c7325828a154df2ee46ed0cf934465d7fb"
+    },
+    {
+      "file": "packages/core/src/diff.ts",
+      "line": 125,
+      "column": 4,
+      "endLine": 125,
+      "endColumn": 7,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "4c6d7aaffc14100fd3688fc51e4939404e57407b93dc5d7155b42a2b69db31ab"
+    },
+    {
+      "file": "packages/core/src/diff.ts",
+      "line": 126,
+      "column": 4,
+      "endLine": 126,
+      "endColumn": 7,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "25c6799597d3d8826afefc1788c65f8971d22cd2830a7913ca2d7f0ee8e34e43"
+    },
+    {
+      "file": "packages/core/src/diff.ts",
+      "line": 127,
+      "column": 5,
+      "endLine": 127,
+      "endColumn": 8,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "5875ecc19477d520831bad7940066e5f39270739ef02617b7c49475fd5d12410"
+    },
+    {
+      "file": "packages/core/src/diff.ts",
+      "line": 128,
+      "column": 5,
+      "endLine": 128,
+      "endColumn": 8,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "81ddfbe0e32dc70b7d9465876cfedd058efa89c23d916485f7006d98493089d4"
+    },
+    {
+      "file": "packages/core/src/diff.ts",
+      "line": 129,
+      "column": 5,
+      "endLine": 129,
+      "endColumn": 8,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "f83b65342dd41cf7305cde0790ae8f12f47a641a614bdf0263340890b95b8b82"
+    },
+    {
+      "file": "packages/core/src/diff.ts",
+      "line": 130,
+      "column": 5,
+      "endLine": 130,
+      "endColumn": 8,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "96f06cfe1e6c4c356d9d07e1d5e9d82393c9abd05171cbaf0b30601c5686e06b"
+    },
+    {
+      "file": "packages/core/src/diff.ts",
+      "line": 131,
+      "column": 5,
+      "endLine": 131,
+      "endColumn": 8,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "531d88e12da7f640f29ffa04e65f82b1d79de5155c16f6f704c6bed4a2f44127"
+    },
+    {
+      "file": "packages/core/src/diff.ts",
+      "line": 132,
+      "column": 5,
+      "endLine": 132,
+      "endColumn": 9,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "f5f258d5e2e3baf0cdb13952858a75c30d994c5d207466124544f6ec622cb573"
+    },
+    {
+      "file": "packages/core/src/diff.ts",
+      "line": 140,
+      "column": 73,
+      "endLine": 156,
+      "endColumn": 1,
+      "mutatorName": "BlockStatement",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "4785c9613ad2d6eb0851cd6257c5ce4f4d5ca8832423ea3fcba6c8cacd0c4627",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/unsafe-paths.test.ts",
+          "path": [
+            "Changeset.resolve refuses a change whose paths Melian cannot name safely",
+            "refuses an added file whose name is not UTF-8, with no twin (c5)"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/diff.ts",
+      "line": 143,
+      "column": 17,
+      "endLine": 143,
+      "endColumn": 34,
+      "mutatorName": "Regex",
+      "replacement": "/%([0-9A-F])/g",
+      "status": "generated",
+      "id": "c3f48b4eb3703bf925ae41d89d54a71908d3bca3862d8809274277be3465e8e9",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/unsafe-paths.test.ts",
+          "path": [
+            "Changeset.resolve refuses a change whose paths Melian cannot name safely",
+            "refuses an added file whose name is not UTF-8, with no twin (c5)"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/diff.ts",
+      "line": 143,
+      "column": 17,
+      "endLine": 143,
+      "endColumn": 34,
+      "mutatorName": "Regex",
+      "replacement": "/%([^0-9A-F]{2})/g",
+      "status": "generated",
+      "id": "d369f2def87af4a53698e4377b5e7a3525c429c69783c79c5f7de72c77659e8f",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/unsafe-paths.test.ts",
+          "path": [
+            "Changeset.resolve refuses a change whose paths Melian cannot name safely",
+            "refuses an added file whose name is not UTF-8, with no twin (c5)"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/diff.ts",
+      "line": 143,
+      "column": 36,
+      "endLine": 143,
+      "endColumn": 101,
+      "mutatorName": "ArrowFunction",
+      "replacement": "() => undefined",
+      "status": "generated",
+      "id": "e7203cc7f8a5ecbd9b637a8221050499df282225d490161c3e4ba3502dcceef2",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/unsafe-paths.test.ts",
+          "path": [
+            "Changeset.resolve refuses a change whose paths Melian cannot name safely",
+            "refuses an added file whose name is not UTF-8, with no twin (c5)"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/diff.ts",
+      "line": 144,
+      "column": 4,
+      "endLine": 144,
+      "endColumn": 12,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "421b1dab3ccafe21af1ab9034426a1ed4b86f52e29745726c9834a806955a686"
+    },
+    {
+      "file": "packages/core/src/diff.ts",
+      "line": 146,
+      "column": 22,
+      "endLine": 146,
+      "endColumn": 28,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "364b17b7b1b20006adc6138a623de2343af4f86687aaaa03f0f94fb2e63fdaa8"
+    },
+    {
+      "file": "packages/core/src/diff.ts",
+      "line": 147,
+      "column": 14,
+      "endLine": 147,
+      "endColumn": 19,
+      "mutatorName": "BooleanLiteral",
+      "replacement": "true",
+      "status": "generated",
+      "id": "db9f05c941eb7d9a55446ae9c0e79413944f6fa1a7e1f2c5d5aac1f66d33461b",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/unsafe-paths.test.ts",
+          "path": [
+            "Changeset.resolve refuses a change whose paths Melian cannot name safely",
+            "refuses a rename between UTF-8 names when one side holds a control character, naming both sides"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/diff.ts",
+      "line": 148,
+      "column": 14,
+      "endLine": 148,
+      "endColumn": 24,
+      "mutatorName": "ArrayDeclaration",
+      "replacement": "[]",
+      "status": "generated",
+      "id": "e339ffa4a364747974a21bd77525a63ff17e87584481d83585ec3f82028c3562",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/unsafe-paths.test.ts",
+          "path": [
+            "Changeset.resolve refuses a change whose paths Melian cannot name safely",
+            "refuses an added file whose name is not UTF-8, with no twin (c5)"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/diff.ts",
+      "line": 149,
+      "column": 17,
+      "endLine": 153,
+      "endColumn": 3,
+      "mutatorName": "BlockStatement",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "2c2d415771a680e6fc0222eb07dddace2250c5eb5550ec00cf6090cab0b5dce0",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/unsafe-paths.test.ts",
+          "path": [
+            "Changeset.resolve refuses a change whose paths Melian cannot name safely",
+            "refuses an added file whose name is not UTF-8, with no twin (c5)"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/diff.ts",
+      "line": 150,
+      "column": 7,
+      "endLine": 150,
+      "endColumn": 69,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "ffd2f38ebf7099fdd5ec5ce217d70ad7b76e288b7df8327c2c4557572f53ee75",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/unsafe-paths.test.ts",
+          "path": [
+            "Changeset.resolve refuses a change whose paths Melian cannot name safely",
+            "refuses an added file whose name is not UTF-8, with no twin (c5)"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "compound-condition"
+      ]
+    },
+    {
+      "file": "packages/core/src/diff.ts",
+      "line": 150,
+      "column": 7,
+      "endLine": 150,
+      "endColumn": 69,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "38811d09e4610fd1bfff9ca097638eca47fd0e744dcc198b4140ec3ebda0cd21",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/unsafe-paths.test.ts",
+          "path": [
+            "Changeset.resolve refuses a change whose paths Melian cannot name safely",
+            "refuses an added file whose name is not UTF-8, with no twin (c5)"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "compound-condition"
+      ]
+    },
+    {
+      "file": "packages/core/src/diff.ts",
+      "line": 150,
+      "column": 7,
+      "endLine": 150,
+      "endColumn": 69,
+      "mutatorName": "LogicalOperator",
+      "replacement": "byte >= 0x20 && byte < 0x7f || quotedNames[byte] === undefined",
+      "status": "generated",
+      "id": "dd16e520df3f91219d3c781b5e364f3a48a4ae383081c2d97ca6e415242e1681",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/unsafe-paths.test.ts",
+          "path": [
+            "Changeset.resolve refuses a change whose paths Melian cannot name safely",
+            "refuses an added file whose name is not UTF-8, with no twin (c5)"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "compound-condition"
+      ]
+    },
+    {
+      "file": "packages/core/src/diff.ts",
+      "line": 150,
+      "column": 7,
+      "endLine": 150,
+      "endColumn": 34,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "064900a0aa74e85ef2b3da323bad204814fe335f12b77d6823bce84cd692f76f",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/unsafe-paths.test.ts",
+          "path": [
+            "Changeset.resolve refuses a change whose paths Melian cannot name safely",
+            "refuses an added file whose name is not UTF-8, with no twin (c5)"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "compound-condition"
+      ]
+    },
+    {
+      "file": "packages/core/src/diff.ts",
+      "line": 150,
+      "column": 7,
+      "endLine": 150,
+      "endColumn": 34,
+      "mutatorName": "LogicalOperator",
+      "replacement": "byte >= 0x20 || byte < 0x7f",
+      "status": "generated",
+      "id": "f9d3415563a59e02dfb8f0f46fb4e3031f3b6405db93369029fb1f57f0ba2295",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/unsafe-paths.test.ts",
+          "path": [
+            "Changeset.resolve refuses a change whose paths Melian cannot name safely",
+            "refuses an added file whose name is not UTF-8, with no twin (c5)"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "compound-condition"
+      ]
+    },
+    {
+      "file": "packages/core/src/diff.ts",
+      "line": 150,
+      "column": 7,
+      "endLine": 150,
+      "endColumn": 19,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "82333dd19385a93f09430f91dcf46ad24fdc748a1f51284e796ff4473c658247",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/unsafe-paths.test.ts",
+          "path": [
+            "Changeset.resolve refuses a change whose paths Melian cannot name safely",
+            "refuses a rename between UTF-8 names when one side holds a control character, naming both sides"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "compound-condition"
+      ]
+    },
+    {
+      "file": "packages/core/src/diff.ts",
+      "line": 150,
+      "column": 7,
+      "endLine": 150,
+      "endColumn": 19,
+      "mutatorName": "EqualityOperator",
+      "replacement": "byte > 0x20",
+      "status": "generated",
+      "id": "71cd4398f26c9f97729c8a88944dd033888df6112f0994c8463639b74158ffbc",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/unsafe-paths.test.ts",
+          "path": [
+            "Changeset.resolve refuses a change whose paths Melian cannot name safely",
+            "refuses a rename between UTF-8 names when one side holds a control character, naming both sides"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "numeric-bound"
+      ]
+    },
+    {
+      "file": "packages/core/src/diff.ts",
+      "line": 150,
+      "column": 7,
+      "endLine": 150,
+      "endColumn": 19,
+      "mutatorName": "EqualityOperator",
+      "replacement": "byte < 0x20",
+      "status": "generated",
+      "id": "1d7ddf5107b516050ab4b4f840735f0b3eb89a7a11c3f315099b762b10bad1bd",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/unsafe-paths.test.ts",
+          "path": [
+            "Changeset.resolve refuses a change whose paths Melian cannot name safely",
+            "refuses an added file whose name is not UTF-8, with no twin (c5)"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "numeric-bound"
+      ]
+    },
+    {
+      "file": "packages/core/src/diff.ts",
+      "line": 150,
+      "column": 23,
+      "endLine": 150,
+      "endColumn": 34,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "3d7b1a585c200a9d052d4601ca605e8aec11e750bfd3e0277b652a5b18e37971",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/unsafe-paths.test.ts",
+          "path": [
+            "Changeset.resolve refuses a change whose paths Melian cannot name safely",
+            "refuses a name holding a delete"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "compound-condition"
+      ]
+    },
+    {
+      "file": "packages/core/src/diff.ts",
+      "line": 150,
+      "column": 23,
+      "endLine": 150,
+      "endColumn": 34,
+      "mutatorName": "EqualityOperator",
+      "replacement": "byte <= 0x7f",
+      "status": "generated",
+      "id": "d5fdf8228a23bc99476bd081a3aa08c39cb66e6d3245028d35cdfc01364e1d18",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/unsafe-paths.test.ts",
+          "path": [
+            "Changeset.resolve refuses a change whose paths Melian cannot name safely",
+            "refuses a name holding a delete"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "numeric-bound"
+      ]
+    },
+    {
+      "file": "packages/core/src/diff.ts",
+      "line": 150,
+      "column": 23,
+      "endLine": 150,
+      "endColumn": 34,
+      "mutatorName": "EqualityOperator",
+      "replacement": "byte >= 0x7f",
+      "status": "generated",
+      "id": "fa241f0b7ce286c386bdc436b2ba763536a8411c843475a2afcf9a5756812a3d",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/unsafe-paths.test.ts",
+          "path": [
+            "Changeset.resolve refuses a change whose paths Melian cannot name safely",
+            "refuses an added file whose name is not UTF-8, with no twin (c5)"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "numeric-bound"
+      ]
+    },
+    {
+      "file": "packages/core/src/diff.ts",
+      "line": 150,
+      "column": 38,
+      "endLine": 150,
+      "endColumn": 69,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "808df930d37baf96abede3b8766f8c251bc4a51ce542ce767f7401aaadbd2368",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/unsafe-paths.test.ts",
+          "path": [
+            "Changeset.resolve refuses a change whose paths Melian cannot name safely",
+            "quotes each name as git does"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "compound-condition"
+      ]
+    },
+    {
+      "file": "packages/core/src/diff.ts",
+      "line": 150,
+      "column": 38,
+      "endLine": 150,
+      "endColumn": 69,
+      "mutatorName": "EqualityOperator",
+      "replacement": "quotedNames[byte] !== undefined",
+      "status": "generated",
+      "id": "7522ec868111e1adb38e99ab67d131b63941b43fe148569265beecec9407c7bc",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/unsafe-paths.test.ts",
+          "path": [
+            "Changeset.resolve refuses a change whose paths Melian cannot name safely",
+            "refuses an added file whose name is not UTF-8, with no twin (c5)"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/diff.ts",
+      "line": 151,
+      "column": 12,
+      "endLine": 151,
+      "endColumn": 16,
+      "mutatorName": "BooleanLiteral",
+      "replacement": "false",
+      "status": "generated",
+      "id": "fde162d476b869bb6e2bb99099cca4675b3c37ccb47178ff9cdceb9a00f7dea8",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/unsafe-paths.test.ts",
+          "path": [
+            "Changeset.resolve refuses a change whose paths Melian cannot name safely",
+            "refuses an added file whose name is not UTF-8, with no twin (c5)"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/diff.ts",
+      "line": 152,
+      "column": 10,
+      "endLine": 152,
+      "endColumn": 71,
+      "mutatorName": "StringLiteral",
+      "replacement": "``",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "ef7649f6376af6652b1f0c143a81de81941659998228aae4edb9f6c3fb143abe"
+    },
+    {
+      "file": "packages/core/src/diff.ts",
+      "line": 152,
+      "column": 15,
+      "endLine": 152,
+      "endColumn": 69,
+      "mutatorName": "LogicalOperator",
+      "replacement": "quotedNames[byte] && byte.toString(8).padStart(3, \"0\")",
+      "status": "generated",
+      "id": "a75f7a13375ac5a581c903ed39153cca4d265b3a8022b7d2efd1e1476d6a7465",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/unsafe-paths.test.ts",
+          "path": [
+            "Changeset.resolve refuses a change whose paths Melian cannot name safely",
+            "refuses a name holding a character a lens is shown escaped (a4')"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "nullish-logical"
+      ]
+    },
+    {
+      "file": "packages/core/src/diff.ts",
+      "line": 152,
+      "column": 65,
+      "endLine": 152,
+      "endColumn": 68,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "301ac8ae4922bf4c86219a47334266419b22e15b14e2c77cb8b2429d9f016ac2"
+    },
+    {
+      "file": "packages/core/src/diff.ts",
+      "line": 154,
+      "column": 8,
+      "endLine": 154,
+      "endColumn": 10,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"Stryker was here!\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "50b356dcfffb2ee17aeb11a1d032a42626759e719c64ecaa92a2ae7faca3ae6e"
+    },
+    {
+      "file": "packages/core/src/diff.ts",
+      "line": 155,
+      "column": 17,
+      "endLine": 155,
+      "endColumn": 28,
+      "mutatorName": "StringLiteral",
+      "replacement": "``",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "59517e053d16b5058975ed015e8818c55c573f0238fcb071dae06b70720d2b3a"
+    },
+    {
+      "file": "packages/core/src/testing.ts",
+      "line": 605,
+      "column": 113,
+      "endLine": 622,
+      "endColumn": 1,
+      "mutatorName": "BlockStatement",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "3eb28bbf7f0e7a106af3f645a441586784a87a5ae5fb22d36c013139068a768d"
+    },
+    {
+      "file": "packages/core/src/testing.ts",
+      "line": 606,
+      "column": 38,
+      "endLine": 609,
+      "endColumn": 2,
+      "mutatorName": "ArrayDeclaration",
+      "replacement": "[]",
+      "status": "generated",
+      "id": "b33afcedf738d71c5ec4a43f9c3e0110941f67269efbc66f306269025266edf8"
+    },
+    {
+      "file": "packages/core/src/testing.ts",
+      "line": 607,
+      "column": 22,
+      "endLine": 607,
+      "endColumn": 48,
+      "mutatorName": "ArrayDeclaration",
+      "replacement": "[]",
+      "status": "generated",
+      "id": "ed2d2938db3508abfdaf8f310b6d7662529e8e89bb8f7c2646a24d4a43c3be49"
+    },
+    {
+      "file": "packages/core/src/testing.ts",
+      "line": 607,
+      "column": 23,
+      "endLine": 607,
+      "endColumn": 35,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "532e473a3fc42d1243875b603cc8f6737c685ec29270dc8394de2e2a95935286"
+    },
+    {
+      "file": "packages/core/src/testing.ts",
+      "line": 608,
+      "column": 22,
+      "endLine": 608,
+      "endColumn": 67,
+      "mutatorName": "ArrayDeclaration",
+      "replacement": "[]",
+      "status": "generated",
+      "id": "f7ac1dba950a6da23e3de0c58a5bd42af15e2adb4eee1e1ec8b562365b025cd7"
+    },
+    {
+      "file": "packages/core/src/testing.ts",
+      "line": 608,
+      "column": 23,
+      "endLine": 608,
+      "endColumn": 34,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "5df3009ccd50b3bb42f631574eb21d677affcc3f7a5e922e44a42400b696e484"
+    },
+    {
+      "file": "packages/core/src/testing.ts",
+      "line": 608,
+      "column": 36,
+      "endLine": 608,
+      "endColumn": 46,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "ee18e128a537e91b2d6e68e8b1f2e15da4011e09f9abc806eeb81e7d3edde7c4"
+    },
+    {
+      "file": "packages/core/src/testing.ts",
+      "line": 608,
+      "column": 48,
+      "endLine": 608,
+      "endColumn": 66,
+      "mutatorName": "StringLiteral",
+      "replacement": "``",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "0c7e3f3cd07328ea1848d0ad5eba42628ea27fc53b76f159e70b2d1b14af03dc"
+    },
+    {
+      "file": "packages/core/src/testing.ts",
+      "line": 610,
+      "column": 32,
+      "endLine": 614,
+      "endColumn": 2,
+      "mutatorName": "ObjectLiteral",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "cd52740d2a0657897e70e414fa60243c583bf324de5e3b29aaa3802189ae3fab"
+    },
+    {
+      "file": "packages/core/src/testing.ts",
+      "line": 611,
+      "column": 8,
+      "endLine": 611,
+      "endColumn": 19,
+      "mutatorName": "MethodExpression",
+      "replacement": "from",
+      "status": "generated",
+      "id": "dfdab8cadb7f55b038cf5a5db0d92e50c31bdd53d2b9b88e3d0110a59acd8411"
+    },
+    {
+      "file": "packages/core/src/testing.ts",
+      "line": 612,
+      "column": 8,
+      "endLine": 612,
+      "endColumn": 17,
+      "mutatorName": "MethodExpression",
+      "replacement": "to",
+      "status": "generated",
+      "id": "7d457aa98b08aa44da5946de633a8a99ab6b49967bd0d67934bf5e340abc5965"
+    },
+    {
+      "file": "packages/core/src/testing.ts",
+      "line": 613,
+      "column": 30,
+      "endLine": 613,
+      "endColumn": 41,
+      "mutatorName": "MethodExpression",
+      "replacement": "from",
+      "status": "generated",
+      "id": "a089ad5e750f272fcd446f9352b86732f73971d81e05d5f638ccbbe2555aff57"
+    },
+    {
+      "file": "packages/core/src/testing.ts",
+      "line": 613,
+      "column": 43,
+      "endLine": 613,
+      "endColumn": 52,
+      "mutatorName": "MethodExpression",
+      "replacement": "to",
+      "status": "generated",
+      "id": "6b18413cbc7a69efc3d928a0fc497294af0e8905f46e818c051dd962265e42c0"
+    },
+    {
+      "file": "packages/core/src/testing.ts",
+      "line": 615,
+      "column": 23,
+      "endLine": 621,
+      "endColumn": 2,
+      "mutatorName": "ObjectLiteral",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "a3ab3ba5b8728cf49ddff02a08e4890054ffbdde418495dc7e07290c28f3b68c"
+    },
+    {
+      "file": "packages/core/src/testing.ts",
+      "line": 616,
+      "column": 8,
+      "endLine": 616,
+      "endColumn": 15,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "c7e1da8575fa3026881d6107f3859ad8b64eb7f6d0a92c4dbd6411b0e813f948"
+    },
+    {
+      "file": "packages/core/src/testing.ts",
+      "line": 617,
+      "column": 6,
+      "endLine": 617,
+      "endColumn": 26,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "70aa72306a83f0bfb34f6e46fb687ee6b3270dd82af27000f7b5723c017a8d30"
+    },
+    {
+      "file": "packages/core/src/testing.ts",
+      "line": 619,
+      "column": 23,
+      "endLine": 619,
+      "endColumn": 42,
+      "mutatorName": "StringLiteral",
+      "replacement": "``",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "3b545307c3e8bf918eb0f3db8ba972d489224988a0eb0d66ad12751224624704"
+    },
+    {
+      "file": "packages/pipeline/src/code-hashes.ts",
+      "line": 11,
+      "column": 35,
+      "endLine": 11,
+      "endColumn": 101,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "ae4a554e1710bc637c9b0957d0d16d9ec282369bd0ad455a5aaae5ced8e30287"
+    },
+    {
+      "file": "packages/pipeline/src/code-hashes.ts",
+      "line": 31,
+      "column": 30,
+      "endLine": 31,
+      "endColumn": 96,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "f767472f73510e1d59aca62afeab55a5d437d37f29d4460f36ce3ad8e4585663"
+    },
+    {
+      "file": "packages/pipeline/src/code-hashes.ts",
+      "line": 43,
+      "column": 32,
+      "endLine": 43,
+      "endColumn": 98,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "c695e5c21c9b6bdcd394d41f51562e106d04437164903532ef21a776a1c1f9c8"
+    },
+    {
+      "file": "packages/pipeline/src/code-hashes.ts",
+      "line": 251,
+      "column": 36,
+      "endLine": 251,
+      "endColumn": 102,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "38e66626bc179d74b6a3fd9623b298d0a5bdd2317f0161a1c960e053f0f0d1a5"
+    },
+    {
+      "file": "packages/pipeline/src/review.ts",
+      "line": 2895,
+      "column": 1,
+      "endLine": 2895,
+      "endColumn": 48,
+      "mutatorName": "CallExpression",
+      "replacement": ";",
+      "status": "generated",
+      "id": "a17a7d8921d2d12ff98f743fe91840058e0a289b3f253efd64dbbe983dfb3f9e",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/unsafe-paths-review.test.ts",
+          "path": [
+            "refuses a library caller's changeset with an unsafe path before it stores a task, check, finding, coverage entry or record"
+          ]
+        }
+      },
+      "survivorClasses": []
+    }
+  ],
+  "total": 93,
+  "omitted": 0,
+  "unmutated": []
+}

@@ -2,7 +2,7 @@ import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFile, realpath } from "node:fs/promises";
 import { isAbsolute, join, resolve } from "node:path";
-import { CheckError, ToolManifest, type ToolPin } from "@melian-agent/core";
+import { CheckError, ToolManifest, type ToolPin, withoutGitVariables } from "@melian-agent/core";
 import { ToolCache, type ToolFetch } from "./tool-cache.ts";
 
 /** The shared cache and storage directory for one clone. */
@@ -13,7 +13,7 @@ export class CacheLocation {
 	}
 	/** Resolves the existing state-directory rule, clearing git's inherited repository variables. */
 	static async open(repoRoot: string, environment: NodeJS.ProcessEnv = process.env): Promise<CacheLocation> {
-		const env = Object.fromEntries(Object.entries(environment).filter(([key]) => !key.startsWith("GIT_")));
+		const env = withoutGitVariables(environment);
 		const reported = await new Promise<string>((done, fail) =>
 			execFile(
 				"git",
@@ -81,6 +81,14 @@ export class ToolProvisioning {
 	/** Returns the pin used for every run of the tool. */
 	tool(name: string): ToolPin {
 		return this.manifest.tool(name);
+	}
+	/** Whether the manifest pins a tool by this name. */
+	has(name: string): boolean {
+		return Object.hasOwn(this.manifest.toJSON().tools, name);
+	}
+	/** The pinned executable's bytes and digest, read from the verified archive; see {@link ToolCache.member}. */
+	async member(name: string): Promise<{ bytes: Buffer; digest: string }> {
+		return this.cache.member(this.tool(name), this.platform);
 	}
 	/** Materialises the pinned executable, turning provisioning failures into failed check codes. */
 	async binary(name: string): Promise<string> {

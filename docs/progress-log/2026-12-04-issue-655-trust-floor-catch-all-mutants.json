@@ -1,0 +1,327 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "06e47e2b6976f4f838e170cda051c3f70fe9aed4",
+		"head": "ba7394ba9fee1f14bebf99c34f5263ce18b20ef9"
+	},
+	"claimsIn": [
+		"packages/core/src/verification.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "b7da372566ca8eb5d3cb7616621fa003ca7e6a4c5dc3cdf8c3a0a12cca53b7c3",
+	"mutants": [
+		{
+			"file": "packages/core/src/verification.ts",
+			"line": 105,
+			"column": 8,
+			"endLine": 105,
+			"endColumn": 103,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "54388878bb5a7228c592b04d8b287dada7fbf75004b2faa0954a25dfad963cd8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/trust-floor.test.ts",
+					"path": [
+						"step 29: lowered and refuted trust objections",
+						"leaves a fail-open claim from a repository lens that extends trust-boundary under its own name unheld"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/core/src/verification.ts",
+			"line": 105,
+			"column": 8,
+			"endLine": 105,
+			"endColumn": 103,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "e26df3563a1ad0458b59a7848adf22acc9702b914d4b4c9a2544e2cef79e44ab",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/trust-floor.test.ts",
+					"path": [
+						"step 29: lowered and refuted trust objections",
+						"holds a lens.trust-boundary catch-all claim the verifier refuted at P1 at acknowledge"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/core/src/verification.ts",
+			"line": 105,
+			"column": 8,
+			"endLine": 105,
+			"endColumn": 103,
+			"mutatorName": "LogicalOperator",
+			"replacement": "trustFloorChecks.has(check) || !(check === \"lens.tests\" && rule === otherDefectRuleOf(\"tests\"))",
+			"status": "generated",
+			"id": "ca5dbbc70d9a9a1048c54a68f9d1a635e6f8584a6b4a0bbc1e16496a35aca5eb",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/trust-floor.test.ts",
+					"path": [
+						"step 29: lowered and refuted trust objections",
+						"leaves a fail-open claim from a repository lens that extends trust-boundary under its own name unheld"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/core/src/verification.ts",
+			"line": 105,
+			"column": 39,
+			"endLine": 105,
+			"endColumn": 103,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "check === \"lens.tests\" && rule === otherDefectRuleOf(\"tests\")",
+			"status": "generated",
+			"id": "cadd70f9523d50f388bd76aa34f0d25ae5321b74f13794a2ace6bb3405271a5f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/trust-floor.test.ts",
+					"path": [
+						"step 29: lowered and refuted trust objections",
+						"holds a lens.trust-boundary catch-all claim the verifier refuted at P1 at acknowledge"
+					]
+				}
+			},
+			"survivorClasses": [
+				"negative-test"
+			]
+		},
+		{
+			"file": "packages/core/src/verification.ts",
+			"line": 105,
+			"column": 41,
+			"endLine": 105,
+			"endColumn": 102,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "6ab3c9be52ac1303da95da50013cce384fe5b7b73d05b2c16b75840c46f6ea24",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/trust-floor.test.ts",
+					"path": [
+						"step 29: lowered and refuted trust objections",
+						"holds a lens.trust-boundary catch-all claim the verifier refuted at P1 at acknowledge"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/core/src/verification.ts",
+			"line": 105,
+			"column": 41,
+			"endLine": 105,
+			"endColumn": 102,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "a47704b91d73456b27ca47e47a9fa6f00affdb5bb0e873ee44f40249a71fd580",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/trust-floor.test.ts",
+					"path": [
+						"step 29: lowered and refuted trust objections",
+						"judges a lens.tests catch-all claim like any other lens's, and holds its declared rule"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/core/src/verification.ts",
+			"line": 105,
+			"column": 41,
+			"endLine": 105,
+			"endColumn": 102,
+			"mutatorName": "LogicalOperator",
+			"replacement": "check === \"lens.tests\" || rule === otherDefectRuleOf(\"tests\")",
+			"status": "generated",
+			"id": "79a71b3d19a612883f207b16416e95d2644f52695a39df120d817ecc3b52a098",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/trust-floor.test.ts",
+					"path": [
+						"step 29: lowered and refuted trust objections",
+						"judges a lens.tests catch-all claim like any other lens's, and holds its declared rule"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/core/src/verification.ts",
+			"line": 105,
+			"column": 41,
+			"endLine": 105,
+			"endColumn": 63,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "89514a6048d70a2209c6e60debd301aa238fd9c1259aabf136f113befd76f3d7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/trust-floor.test.ts",
+					"path": [
+						"step 29: lowered and refuted trust objections",
+						"judges a lens.tests catch-all claim like any other lens's, and holds its declared rule"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/core/src/verification.ts",
+			"line": 105,
+			"column": 41,
+			"endLine": 105,
+			"endColumn": 63,
+			"mutatorName": "EqualityOperator",
+			"replacement": "check !== \"lens.tests\"",
+			"status": "generated",
+			"id": "2197944a306d17f94ee7b72fd61986a18209c478dd9bc48eb67a8624803a6daa",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/trust-floor.test.ts",
+					"path": [
+						"step 29: lowered and refuted trust objections",
+						"judges a lens.tests catch-all claim like any other lens's, and holds its declared rule"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/core/src/verification.ts",
+			"line": 105,
+			"column": 51,
+			"endLine": 105,
+			"endColumn": 63,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "00ccc17fc83d9fdd091d211a5ba73ce799970a7cc5252d2d42e50c61c57f587f"
+		},
+		{
+			"file": "packages/core/src/verification.ts",
+			"line": 105,
+			"column": 67,
+			"endLine": 105,
+			"endColumn": 102,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "8148eb98b7e77fdb9496b32a5a3c71c243e7a384d6ae6668f93d7f7556056166",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/trust-floor.test.ts",
+					"path": [
+						"step 29: lowered and refuted trust objections",
+						"judges a lens.tests catch-all claim like any other lens's, and holds its declared rule"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/core/src/verification.ts",
+			"line": 105,
+			"column": 67,
+			"endLine": 105,
+			"endColumn": 102,
+			"mutatorName": "EqualityOperator",
+			"replacement": "rule !== otherDefectRuleOf(\"tests\")",
+			"status": "generated",
+			"id": "4adebde8f717312ca99fd1f51527ac71f3688004ab3447e760fdc9653c90433d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/trust-floor.test.ts",
+					"path": [
+						"step 29: lowered and refuted trust objections",
+						"judges a lens.tests catch-all claim like any other lens's, and holds its declared rule"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/core/src/verification.ts",
+			"line": 105,
+			"column": 94,
+			"endLine": 105,
+			"endColumn": 101,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "2bfff18fec9ff6847759c2e79a532f09f7f8177f62f765b05f8fe9784eb01a87"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 121,
+			"column": 38,
+			"endLine": 121,
+			"endColumn": 104,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "2f91e7c3b3ec4148f63a669ca035941cf619057ad9b61656b070311f51e3c46e"
+		}
+	],
+	"total": 14,
+	"omitted": 0,
+	"unmutated": []
+}

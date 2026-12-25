@@ -1,0 +1,276 @@
+{
+	"revisions": [
+		"rev1"
+	],
+	"items": {
+		"130980e114783a07": {
+			"lifecycle": {
+				"status": "dismissed",
+				"firstSeenRevision": "rev1",
+				"lastSeenRevision": "rev1",
+				"history": [],
+				"dismissedTrigger": {
+					"hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+					"proof": []
+				},
+				"dismissedSeverity": "P2",
+				"dismissedSighting": {
+					"revision": "rev1",
+					"sighting": {
+						"ruleId": "fail-open",
+						"level": "warning",
+						"message": {
+							"text": "fail-open message"
+						},
+						"partialFingerprints": {
+							"melian/v1": "130980e114783a07"
+						},
+						"locations": [
+							{
+								"physicalLocation": {
+									"artifactLocation": {
+										"uri": "src/review.ts"
+									},
+									"region": {
+										"startLine": 3,
+										"snippet": {
+											"text": "if (cached) return cached;"
+										}
+									}
+								}
+							}
+						],
+						"properties": {
+							"id": "130980e114783a07",
+							"path": "src/review.ts",
+							"occurrence": 0,
+							"cause": "pre-existing",
+							"severity": "P2",
+							"explanation": {
+								"what": "What",
+								"whyHere": "Why",
+								"whatToDo": "Fix"
+							},
+							"source": {
+								"check": "lens.correctness",
+								"version": "1@careful"
+							},
+							"evidence": [
+								{
+									"file": "src/review.ts",
+									"startLine": 3,
+									"role": "context",
+									"revision": "head",
+									"snippet": "if (cached) return cached;"
+								}
+							],
+							"failureScenario": "A cold run reads a cached kill."
+						}
+					}
+				},
+				"proof": [],
+				"dismissedBy": "ana",
+				"dismissedReason": "Cold runs never read it.",
+				"dismissedAt": "2026-12-01T00:00:00.000Z"
+			},
+			"sightings": {
+				"rev1": {
+					"lens.correctness@1@careful": {
+						"ruleId": "fail-open",
+						"level": "warning",
+						"message": {
+							"text": "fail-open message"
+						},
+						"partialFingerprints": {
+							"melian/v1": "130980e114783a07"
+						},
+						"locations": [
+							{
+								"physicalLocation": {
+									"artifactLocation": {
+										"uri": "src/review.ts"
+									},
+									"region": {
+										"startLine": 3,
+										"snippet": {
+											"text": "if (cached) return cached;"
+										}
+									}
+								}
+							}
+						],
+						"properties": {
+							"id": "130980e114783a07",
+							"path": "src/review.ts",
+							"occurrence": 0,
+							"cause": "pre-existing",
+							"failureScenario": "A cold run reads a cached kill.",
+							"evidence": [
+								{
+									"file": "src/review.ts",
+									"startLine": 3,
+									"role": "context",
+									"revision": "head",
+									"snippet": "if (cached) return cached;"
+								}
+							],
+							"severity": "P2",
+							"explanation": {
+								"what": "What",
+								"whyHere": "Why",
+								"whatToDo": "Fix"
+							},
+							"source": {
+								"check": "lens.correctness",
+								"version": "1@careful"
+							}
+						}
+					}
+				}
+			}
+		},
+		"17fbc475fd2c36c8": {
+			"lifecycle": {
+				"status": "new",
+				"firstSeenRevision": "rev1",
+				"lastSeenRevision": "rev1",
+				"history": []
+			},
+			"sightings": {
+				"rev1": {
+					"lens.correctness@1@careful": {
+						"ruleId": "fail-open",
+						"level": "warning",
+						"message": {
+							"text": "fail-open message"
+						},
+						"partialFingerprints": {
+							"melian/v1": "17fbc475fd2c36c8"
+						},
+						"locations": [
+							{
+								"physicalLocation": {
+									"artifactLocation": {
+										"uri": "src/review.ts"
+									},
+									"region": {
+										"startLine": 3,
+										"snippet": {
+											"text": "return cached;"
+										}
+									}
+								}
+							}
+						],
+						"properties": {
+							"id": "17fbc475fd2c36c8",
+							"path": "src/review.ts",
+							"occurrence": 0,
+							"cause": "pre-existing",
+							"failureScenario": "A cold run reads a cached kill.",
+							"evidence": [
+								{
+									"file": "src/review.ts",
+									"startLine": 3,
+									"role": "context",
+									"revision": "head",
+									"snippet": "return cached;"
+								}
+							],
+							"severity": "P2",
+							"explanation": {
+								"what": "What",
+								"whyHere": "Why",
+								"whatToDo": "Fix"
+							},
+							"source": {
+								"check": "lens.correctness",
+								"version": "1@careful"
+							}
+						}
+					}
+				}
+			}
+		},
+		"18165d0e50dba13d": {
+			"lifecycle": {
+				"status": "new",
+				"firstSeenRevision": "rev1",
+				"lastSeenRevision": "rev1",
+				"history": []
+			},
+			"sightings": {
+				"rev1": {
+					"lens.correctness@1@careful": {
+						"ruleId": "fail-open",
+						"level": "warning",
+						"message": {
+							"text": "fail-open message"
+						},
+						"partialFingerprints": {
+							"melian/v1": "18165d0e50dba13d"
+						},
+						"locations": [
+							{
+								"physicalLocation": {
+									"artifactLocation": {
+										"uri": "src/review.ts"
+									},
+									"region": {
+										"startLine": 3,
+										"snippet": {
+											"text": "cache.read()"
+										}
+									}
+								}
+							}
+						],
+						"properties": {
+							"id": "18165d0e50dba13d",
+							"path": "src/review.ts",
+							"occurrence": 0,
+							"cause": "pre-existing",
+							"failureScenario": "A cold run reads a cached kill.",
+							"evidence": [
+								{
+									"file": "src/review.ts",
+									"startLine": 3,
+									"role": "context",
+									"revision": "head",
+									"snippet": "cache.read()"
+								}
+							],
+							"severity": "P2",
+							"explanation": {
+								"what": "What",
+								"whyHere": "Why",
+								"whatToDo": "Fix"
+							},
+							"source": {
+								"check": "lens.correctness",
+								"version": "1@careful"
+							}
+						}
+					}
+				}
+			}
+		}
+	},
+	"versions": {
+		"rev1": 5
+	},
+	"inherited": {
+		"rev1": {
+			"17fbc475fd2c36c8": {
+				"from": "130980e114783a07",
+				"kind": "inherited",
+				"dismissal": "61f7bdc67d82d0b1"
+			},
+			"18165d0e50dba13d": {
+				"from": "130980e114783a07",
+				"kind": "proposed",
+				"dismissal": "61f7bdc67d82d0b1"
+			}
+		}
+	}
+}

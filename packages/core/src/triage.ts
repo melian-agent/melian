@@ -102,8 +102,8 @@ const severityOrder: readonly Severity[] = ["P0", "P1", "P2", "P3", "nit"];
 
 /**
  * The one mechanical escalation: a lens at `quick` that reports a finding at or above `escalateAt` runs again at the
- * next level, and so does one a budget ended before it reported anything, since a quick look that ran out found
- * nothing because it stopped. A run at any other level never escalates.
+ * next level, and so does one a budget ended, whatever it reported first, since a quick look that ran out stopped short
+ * of the change. A run at any other level never escalates.
  */
 export class EscalationRule {
 	readonly escalateAt: Severity;
@@ -124,8 +124,7 @@ export class EscalationRule {
 		if (severest !== undefined && severityOrder.indexOf(severest) <= severityOrder.indexOf(this.escalateAt)) {
 			return { kind: "severity", severity: severest };
 		}
-		if (run.budgetEnded !== undefined && run.severities.length === 0)
-			return { kind: "budget", budget: run.budgetEnded };
+		if (run.budgetEnded !== undefined) return { kind: "budget", budget: run.budgetEnded };
 		return undefined;
 	}
 
@@ -137,7 +136,7 @@ export class EscalationRule {
 		const why =
 			trigger.kind === "severity"
 				? `it reported a ${trigger.severity} finding, at or above ${this.escalateAt}`
-				: `its ${trigger.budget} budget ended it before it reported anything`;
+				: `its ${trigger.budget} budget ended it before it finished`;
 		if (to !== undefined) return `escalated from ${from} to ${to}: at ${from} ${why}`;
 		return `escalation capped at ${from}, ${cap ?? "its ceiling"}: at ${from} ${why}`;
 	}

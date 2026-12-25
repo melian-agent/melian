@@ -1,0 +1,207 @@
+[
+ {
+  "file": "packages/pipeline/src/checks.ts",
+  "line": 880,
+  "column": 7,
+  "endLine": 880,
+  "endColumn": 98,
+  "mutatorName": "ConditionalExpression",
+  "replacement": "true",
+  "test": {
+   "file": "packages/pipeline/test/checks.test.ts",
+   "path": [
+    "copies only recorded check sources on rerun (missing=false)"
+   ]
+  },
+  "head": "16384dc35304c64707f824cb892dcea0b41443f2",
+  "unmutated": "passed, 1 collected",
+  "mutated": "failed, 1 collected"
+ },
+ {
+  "file": "packages/pipeline/src/checks.ts",
+  "line": 880,
+  "column": 7,
+  "endLine": 880,
+  "endColumn": 98,
+  "mutatorName": "ConditionalExpression",
+  "replacement": "false",
+  "test": {
+   "file": "packages/pipeline/test/checks.test.ts",
+   "path": [
+    "runChecks",
+    "reuses the run when only the display setting output.emoji changes"
+   ]
+  },
+  "head": "16384dc35304c64707f824cb892dcea0b41443f2",
+  "unmutated": "passed, 1 collected",
+  "mutated": "failed, 1 collected"
+ },
+ {
+  "file": "packages/pipeline/src/checks.ts",
+  "line": 880,
+  "column": 7,
+  "endLine": 880,
+  "endColumn": 98,
+  "mutatorName": "LogicalOperator",
+  "replacement": "existing !== stale && !restart && reusable || (await attachable(tx, existing, [\"aborted\"]))",
+  "test": {
+   "file": "packages/pipeline/test/checks.test.ts",
+   "path": [
+    "runChecks",
+    "runs again under its own key once another build ended the key's task aborted"
+   ]
+  },
+  "head": "16384dc35304c64707f824cb892dcea0b41443f2",
+  "unmutated": "passed, 1 collected",
+  "mutated": "failed, 1 collected"
+ },
+ {
+  "file": "packages/pipeline/src/checks.ts",
+  "line": 880,
+  "column": 7,
+  "endLine": 880,
+  "endColumn": 49,
+  "mutatorName": "ConditionalExpression",
+  "replacement": "true",
+  "test": {
+   "file": "packages/pipeline/test/checks.test.ts",
+   "path": [
+    "copies only recorded check sources on rerun (missing=false)"
+   ]
+  },
+  "head": "16384dc35304c64707f824cb892dcea0b41443f2",
+  "unmutated": "passed, 1 collected",
+  "mutated": "failed, 1 collected"
+ },
+ {
+  "file": "packages/pipeline/src/checks.ts",
+  "line": 880,
+  "column": 7,
+  "endLine": 880,
+  "endColumn": 49,
+  "mutatorName": "LogicalOperator",
+  "replacement": "existing !== stale && !restart || reusable",
+  "test": {
+   "file": "packages/pipeline/test/checks.test.ts",
+   "path": [
+    "runChecks",
+    "runs again under its own key once another build ended the key's task aborted"
+   ]
+  },
+  "head": "16384dc35304c64707f824cb892dcea0b41443f2",
+  "unmutated": "passed, 1 collected",
+  "mutated": "failed, 1 collected"
+ },
+ {
+  "file": "packages/pipeline/src/checks.ts",
+  "line": 880,
+  "column": 7,
+  "endLine": 880,
+  "endColumn": 37,
+  "mutatorName": "ConditionalExpression",
+  "replacement": "true",
+  "test": {
+   "file": "packages/pipeline/test/checks.test.ts",
+   "path": [
+    "copies only recorded check sources on rerun (missing=false)"
+   ]
+  },
+  "head": "16384dc35304c64707f824cb892dcea0b41443f2",
+  "unmutated": "passed, 1 collected",
+  "mutated": "failed, 1 collected"
+ },
+ {
+  "file": "packages/pipeline/src/checks.ts",
+  "line": 880,
+  "column": 7,
+  "endLine": 880,
+  "endColumn": 37,
+  "mutatorName": "LogicalOperator",
+  "replacement": "existing !== stale || !restart",
+  "test": {
+   "file": "packages/pipeline/test/checks.test.ts",
+   "path": [
+    "runChecks",
+    "runs again under its own key once another build ended the key's task aborted"
+   ]
+  },
+  "head": "16384dc35304c64707f824cb892dcea0b41443f2",
+  "unmutated": "passed, 1 collected",
+  "mutated": "failed, 1 collected"
+ },
+ {
+  "file": "packages/pipeline/src/checks.ts",
+  "line": 880,
+  "column": 7,
+  "endLine": 880,
+  "endColumn": 25,
+  "mutatorName": "ConditionalExpression",
+  "replacement": "true",
+  "test": {
+   "file": "packages/pipeline/test/checks.test.ts",
+   "path": [
+    "copies only recorded check sources on rerun (missing=false)"
+   ]
+  },
+  "head": "16384dc35304c64707f824cb892dcea0b41443f2",
+  "unmutated": "passed, 1 collected",
+  "mutated": "failed, 1 collected"
+ },
+ {
+  "file": "packages/pipeline/src/checks.ts",
+  "line": 880,
+  "column": 7,
+  "endLine": 880,
+  "endColumn": 25,
+  "mutatorName": "EqualityOperator",
+  "replacement": "existing === stale",
+  "test": {
+   "file": "packages/pipeline/test/checks.test.ts",
+   "path": [
+    "runChecks",
+    "reuses the run when only the display setting output.emoji changes"
+   ]
+  },
+  "head": "16384dc35304c64707f824cb892dcea0b41443f2",
+  "unmutated": "passed, 1 collected",
+  "mutated": "failed, 1 collected"
+ },
+ {
+  "file": "packages/pipeline/src/checks.ts",
+  "line": 880,
+  "column": 29,
+  "endLine": 880,
+  "endColumn": 37,
+  "mutatorName": "BooleanLiteral",
+  "replacement": "restart",
+  "test": {
+   "file": "packages/pipeline/test/checks.test.ts",
+   "path": [
+    "runChecks",
+    "reuses the run when only the display setting output.emoji changes"
+   ]
+  },
+  "head": "16384dc35304c64707f824cb892dcea0b41443f2",
+  "unmutated": "passed, 1 collected",
+  "mutated": "failed, 1 collected"
+ },
+ {
+  "file": "packages/pipeline/src/checks.ts",
+  "line": 880,
+  "column": 85,
+  "endLine": 880,
+  "endColumn": 96,
+  "mutatorName": "ArrayDeclaration",
+  "replacement": "[]",
+  "test": {
+   "file": "packages/pipeline/test/checks.test.ts",
+   "path": [
+    "runChecks",
+    "runs again under its own key once another build ended the key's task aborted"
+   ]
+  },
+  "head": "16384dc35304c64707f824cb892dcea0b41443f2",
+  "unmutated": "passed, 1 collected",
+  "mutated": "failed, 1 collected"
+ }
+]

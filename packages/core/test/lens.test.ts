@@ -2,6 +2,7 @@ import { mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync } from "node:
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+	checksOfTier,
 	defaultConfig,
 	Lens,
 	LensError,
@@ -103,19 +104,19 @@ describe("built-in lenses", () => {
 					tier: "medium",
 					reads: "hunks",
 					verify: false,
-					budget: { findings: 3, tokens: 100_000, tools: 10 },
+					budget: { findings: 50, tokens: 100_000, tools: 10 },
 				},
 				careful: {
 					tier: "heavy",
 					reads: "hunks",
 					verify: true,
-					budget: { findings: 8, tokens: 200_000, tools: 30 },
+					budget: { findings: 50, tokens: 200_000, tools: 30 },
 				},
 				deep: {
 					tier: "heavy",
 					reads: "functions",
 					verify: true,
-					budget: { findings: 12, tokens: 400_000, tools: 60 },
+					budget: { findings: 50, tokens: 400_000, tools: 60 },
 				},
 			});
 		}
@@ -129,17 +130,17 @@ describe("built-in lenses", () => {
 	it("keep their versions, and the version melian.yaml's tier and paths give one", async () => {
 		const lenses = await Lens.load(repo, { kind: "worktree" }, []);
 		expect(Object.fromEntries(lenses.map((lens) => [lens.name, lens.version]))).toEqual({
-			contracts: "dd8fb36095b4",
-			conventions: "1815e2aee9b9",
-			correctness: "18c49f913df8",
-			design: "2107c1dcda26",
-			"removed-behaviour": "37aeab0038e3",
-			tests: "615862dfb24c",
-			"trust-boundary": "24aa8e2540b4",
+			contracts: "d8ddcb18f4e4",
+			conventions: "54dbd8c25ecd",
+			correctness: "4968ef5d27e7",
+			design: "a43afccacee6",
+			"removed-behaviour": "130d3851040c",
+			tests: "54de35c769d7",
+			"trust-boundary": "424df7275942",
 		});
 		const tuned = { ...defaultConfig, lenses: { correctness: { tier: "light" as const, paths: ["src/**"] } } };
 		const [correctness] = Lens.select(named(lenses, "correctness"), tuned, ["src/index.ts"]);
-		expect(correctness!.lens.version).toBe("318f7d84afe5");
+		expect(correctness!.lens.version).toBe("d9f1b635efb9");
 	});
 
 	it("load the design lens heavy, over every path, reading whole functions at the one level it declares", async () => {
@@ -147,7 +148,7 @@ describe("built-in lenses", () => {
 		const [design] = named(lenses, "design");
 		expect(design).toMatchObject({ tools: [...lensToolNames], paths: ["**"], standards: true });
 		expect(design!.instructions).toMatch(/^You are the design reviewer for one change\./);
-		expect(design!.instructions).toContain("an empty report");
+		expect(design!.instructions).toContain("Before you judge any line, learn what the change is for.");
 		expect(design!.instructions).toContain('`read_file` each decision it finds with `revision: "base"`');
 		expect(design!.instructions).toContain(
 			"The base text is the baseline you judge against, only when the index marks that decision ACTIVE.",
@@ -241,7 +242,7 @@ describe("built-in lenses", () => {
 				tier: "heavy",
 				reads: "functions",
 				verify: true,
-				budget: { findings: 8, tokens: 300_000, tools: 45 },
+				budget: { findings: 50, tokens: 300_000, tools: 45 },
 			},
 		});
 	});
@@ -254,27 +255,27 @@ describe("built-in lenses", () => {
 		writeFiles(repo, Object.fromEntries(own.map((path) => [path, readFileSync(join(melian, path), "utf8")])));
 		const lenses = await Lens.load(repo, { kind: "worktree" }, []);
 		expect(Object.fromEntries(lenses.map((lens) => [lens.name, lens.version]))).toEqual({
-			contracts: "673f22fef8bf",
-			conventions: "d883d0302825",
-			correctness: "618597d6618f",
-			design: "65446f20955f",
-			durability: "1e550119fd86",
-			"removed-behaviour": "20ff1c063855",
-			tests: "8b0a459e19af",
-			"trust-boundary": "e936904763f9",
-			"trust-boundary-probes": "01f95ca4c999",
+			contracts: "410c93295928",
+			conventions: "b90c3c10a547",
+			correctness: "0e97ba8ead01",
+			design: "8ef87345a0ca",
+			durability: "40f87ccab781",
+			"removed-behaviour": "43e08d26718c",
+			tests: "6729b89e52b7",
+			"trust-boundary": "b88b40f8a618",
+			"trust-boundary-probes": "0985e99111cc",
 		});
 		const { config } = await loadConfig(repo, { kind: "worktree" }, ".");
 		const selected = Lens.select(lenses, config, ["src/index.ts"]);
 		expect(Object.fromEntries(selected.map(({ lens }) => [lens.name, lens.version]))).toEqual({
-			contracts: "7cd7b6972f22",
-			conventions: "1ac990cc3573",
-			correctness: "216bd925eb58",
-			design: "ded3ca370849",
-			"removed-behaviour": "8b30961c639e",
-			tests: "e58f29aa8e2c",
-			"trust-boundary": "80eb412b03e3",
-			"trust-boundary-probes": "d72b9bbaa5ce",
+			contracts: "03d960ce30c8",
+			conventions: "942fbb2c4925",
+			correctness: "2acd9c336754",
+			design: "7c5c3589437c",
+			"removed-behaviour": "35afcdf1ef17",
+			tests: "6183d6207898",
+			"trust-boundary": "d15c8c9fc1a0",
+			"trust-boundary-probes": "61005e38da31",
 		});
 	});
 
@@ -331,6 +332,27 @@ describe("built-in lenses", () => {
 		expect(unexcluded).toEqual([]);
 	});
 
+	// Eight of Melian's lenses get no standards, so every tier that runs a lens needs one that does, or a standard goes unchecked.
+	it("runs a lens that reads the standards in every tier of Melian's root melian.yaml that runs a lens", async () => {
+		const melian = fileURLToPath(new URL("../../../", import.meta.url));
+		const own = ["melian.yaml", ...melianLensFiles(melian)];
+		writeFiles(repo, Object.fromEntries(own.map((path) => [path, readFileSync(join(melian, path), "utf8")])));
+		const lenses = await Lens.load(repo, { kind: "worktree" }, []);
+		const { config } = await loadConfig(repo, { kind: "worktree" }, ".");
+		const reading = Object.fromEntries(
+			Object.keys(config.tiers).map((tier) => {
+				const named = checksOfTier(config, tier)
+					.filter((check) => check.startsWith("lens."))
+					.map((check) => lenses.find((lens) => lens.name === check.slice(5)));
+				return [
+					tier,
+					named.length === 0 ? "no lens" : named.filter((lens) => lens?.standards).map((lens) => lens?.name),
+				];
+			}),
+		);
+		expect(reading).toEqual({ fast: "no lens", standard: ["conventions"], full: ["conventions"] });
+	});
+
 	it("shows no lens in Melian's root tier a mutation inventory, and still shows it the progress-log entry beside it", async () => {
 		const melian = fileURLToPath(new URL("../../../", import.meta.url));
 		const own = ["melian.yaml", ...melianLensFiles(melian)];
@@ -349,7 +371,7 @@ describe("built-in lenses", () => {
 		expect(covered(nested)).toContain("design");
 	});
 
-	it("run Melian's design lens on its own route, at Codex's model and effort, and every quick level on Terra at low", async () => {
+	it("run Melian's design lens on its own route, at Codex's model and effort, and every quick level on Terra at high", async () => {
 		const melian = fileURLToPath(new URL("../../../", import.meta.url));
 		const own = ["melian.yaml", ...melianLensFiles(melian)];
 		writeFiles(repo, Object.fromEntries(own.map((path) => [path, readFileSync(join(melian, path), "utf8")])));
@@ -358,7 +380,7 @@ describe("built-in lenses", () => {
 		const sol = {
 			model: "openai-codex/gpt-5.6-sol",
 			thinking: "high",
-			fallbacks: ["anthropic/claude-opus-5-5"],
+			fallbacks: [{ model: "anthropic/claude-opus-5-5", thinking: "high" }],
 			accept: ["openai-codex/gpt-5.6-sol", "anthropic/claude-opus-5-5"],
 		};
 		expect(Object.entries(config.lenses).flatMap(([name, { route }]) => (route === undefined ? [] : [name]))).toEqual(
@@ -386,7 +408,7 @@ describe("built-in lenses", () => {
 		);
 		const terra = {
 			model: "openai-codex/gpt-5.6-terra",
-			thinking: "low",
+			thinking: "high",
 			fallbacks: ["anthropic/claude-sonnet-5-5"],
 			accept: ["openai-codex/gpt-5.6-terra", "anthropic/claude-sonnet-5-5"],
 		};
@@ -398,7 +420,7 @@ describe("built-in lenses", () => {
 				tier: "heavy",
 				reads: "functions",
 				verify: true,
-				budget: { findings: 16, tokens: 10_000_000, tools: 400 },
+				budget: { findings: 50, tokens: 10_000_000, tools: 600 },
 			},
 		});
 		expect(named(lenses, "design")[0]!.tools).toEqual([...lensToolNames, ...lensGraphToolNames]);
@@ -419,7 +441,8 @@ describe("built-in lenses", () => {
 			const tools = lens.name === "tests" ? [...lensToolNames, ...lensMutationToolNames] : [...lensToolNames];
 			expect(lens).toMatchObject({ tools, paths: ["**"], standards: true });
 			expect(lens.instructions).toMatch(new RegExp(`^You are the ${lens.name} reviewer for one change\\.`));
-			expect(lens.instructions).toContain("an empty report");
+			if (lens.name === "conventions") expect(lens.instructions).toContain("an empty report");
+			else expect(lens.instructions).toContain("Before you judge any line, learn what the change is for.");
 			expect(lens.rules.map((rule) => rule.id)).toContain("melian/injection-attempt");
 			expect(lens.levels).toMatchObject({
 				quick: { tier: "medium", reads: "hunks", verify: false, budget: { tokens: 100_000, tools: 10 } },
@@ -528,6 +551,25 @@ describe.each(sourceKinds)("a lens's declared resolution, from the %s", (kind) =
 		expect(lens!.toJSON().resolution).toEqual({ ceiling: "advisory", P3: "silent" });
 		expect(Lens.from(lens!.toJSON()).resolution).toEqual(lens!.resolution);
 		expect(lens!.version).toBe(plain!.version);
+	});
+
+	// A shared reader caps an unverified finding only when its lens's version says the level it ran at does not verify.
+	it("gives a level's verify setting its own version, and the default the same version as its explicit value", async () => {
+		const at = async (levels: string[]) => {
+			writeFiles(repo, { ".melian/lenses/security/LENS.md": lensFile([...security, ...levels]) });
+			const [lens] = named(await Lens.load(repo, source(), ["."]), "security");
+			return lens!;
+		};
+		const quick = await at(["levels:", "  quick: { tier: light }"]);
+		const verified = await at(["levels:", "  quick: { tier: light, verify: true }"]);
+		const unverified = await at(["levels:", "  quick: { tier: light, verify: false }"]);
+		const careful = await at([]);
+		const carefulUnverified = await at(["levels:", "  careful: { verify: false }"]);
+		expect([quick.level("quick").verify, verified.level("quick").verify]).toEqual([false, true]);
+		expect(verified.version).not.toBe(quick.version);
+		expect(unverified.version).toBe(quick.version);
+		expect([careful.level("careful").verify, carefulUnverified.level("careful").verify]).toEqual([true, false]);
+		expect(carefulUnverified.version).not.toBe(careful.version);
 	});
 
 	it("inherits the declared resolution through extends, and replaces it whole", async () => {
@@ -815,27 +857,41 @@ describe.each(sourceKinds)("repository lenses from the %s", (kind) => {
 		});
 	});
 
-	it("counts a lens its budget ended as run only at a level that says budget.ended: count", async () => {
-		writeFiles(repo, {
-			".melian/lenses/security/LENS.md": lensFile([
-				...security,
-				"budget: { ended: count }",
-				"levels:",
-				"  quick: { budget: { tokens: 50k } }",
-				"  deep: { budget: { ended: incomplete } }",
-			]),
+	const removed = (field: string) =>
+		expect.objectContaining({
+			name: "LensError",
+			code: "unknownField",
+			field,
+			message: expect.stringContaining(
+				`"${field}" is no longer a lens setting: a lens that reaches a budget always counts as run, with a note; remove it`,
+			),
 		});
-		const [lens] = named(await load(["src/index.ts"]), "security");
-		expect(lens!.levels.quick?.budget).toEqual({ findings: 10, tokens: 50_000, ended: "count" });
-		expect(lens!.levels.careful.budget).toEqual({ findings: 10, ended: "count" });
-		expect(lens!.levels.deep?.budget).toEqual({ findings: 10 });
+
+	it.each<[string, string[], string]>([
+		["at the top level", ["budget: { findings: 4, ended: count }"], "budget.ended"],
+		["at quick", ["levels:", "  quick: { budget: { ended: incomplete } }"], "levels.quick.budget.ended"],
+		["at careful", ["levels:", "  careful: { budget: { ended: count } }"], "levels.careful.budget.ended"],
+		["at deep", ["levels:", "  deep: { budget: { tools: 9, ended: count } }"], "levels.deep.budget.ended"],
+	])("refuses a lens file that sets budget.ended %s, naming the key", async (_, lines, field) => {
+		writeFiles(repo, { ".melian/lenses/security/LENS.md": lensFile([...security, ...lines]) });
+		await expect(load(["src/index.ts"])).rejects.toThrow(removed(field));
+	});
+
+	it("refuses an extending lens file that sets budget.ended, and loads the same lens without it as before", async () => {
+		const extending = (budget: string[]) =>
+			["---", "name: correctness", "extends: correctness", ...budget, "---", ""].join("\n");
+		writeFiles(repo, { "src/.melian/lenses/correctness/LENS.md": extending(["budget: { ended: incomplete }"]) });
+		await expect(load(["src/index.ts"])).rejects.toThrow(removed("budget.ended"));
+		writeFiles(repo, { "src/.melian/lenses/correctness/LENS.md": extending(["budget: { findings: 3 }"]) });
+		const [correctness] = named(await load(["src/index.ts"]), "correctness");
+		expect(correctness!.levels.careful.budget.findings).toBe(3);
 	});
 
 	it("runs a lens that declares no levels at careful only, from its top-level tier and budget", async () => {
 		writeFiles(repo, { ".melian/lenses/security/LENS.md": lensFile(security) });
 		const [lens] = named(await load(["src/index.ts"]), "security");
 		expect(lens!.levels).toEqual({
-			careful: { tier: "medium", reads: "hunks", verify: true, budget: { findings: 10 } },
+			careful: { tier: "medium", reads: "hunks", verify: true, budget: { findings: 50 } },
 		});
 		expect(() => lens!.level("deep")).toThrow(
 			expect.objectContaining({ code: "unknownLevel", lens: "security", level: "deep" }),
@@ -856,13 +912,13 @@ describe.each(sourceKinds)("repository lenses from the %s", (kind) => {
 			tier: "medium",
 			reads: "hunks",
 			verify: false,
-			budget: { findings: 3, tokens: 100_000, tools: 4 },
+			budget: { findings: 50, tokens: 100_000, tools: 4 },
 		});
 		expect(correctness!.levels.careful).toEqual({
 			tier: "heavy",
 			reads: "hunks",
 			verify: true,
-			budget: { findings: 8, tokens: 200_000, tools: 30 },
+			budget: { findings: 50, tokens: 200_000, tools: 30 },
 		});
 	});
 
@@ -1067,7 +1123,7 @@ describe.each(sourceKinds)("repository lenses from the %s", (kind) => {
 	});
 
 	it("refuses a level that probes in a lens of another name whose `extends` reaches no built-in with probing wording", async () => {
-		for (const [file, files, message] of [
+		for (const [file, files] of [
 			[
 				".melian/lenses/trust-boundary-probes/LENS.md",
 				{
@@ -1077,7 +1133,6 @@ describe.each(sourceKinds)("repository lenses from the %s", (kind) => {
 						"  deep: { tier: heavy, probe: {} }",
 					]),
 				},
-				"needs",
 			],
 			[
 				".melian/lenses/contracts-probes/LENS.md",
@@ -1089,19 +1144,6 @@ describe.each(sourceKinds)("repository lenses from the %s", (kind) => {
 						"  deep: { probe: {} }",
 					]),
 				},
-				"needs",
-			],
-			[
-				".melian/lenses/tests-probes/LENS.md",
-				{
-					".melian/lenses/tests-probes/LENS.md": lensFile([
-						"name: tests-probes",
-						"extends: tests",
-						"levels:",
-						"  deep: { probe: {} }",
-					]),
-				},
-				"tests",
 			],
 		] as const) {
 			rmSync(join(repo, ".melian/lenses"), { recursive: true, force: true });
@@ -1115,17 +1157,16 @@ describe.each(sourceKinds)("repository lenses from the %s", (kind) => {
 				level: "deep",
 			});
 			expect(refused.message, file).toBe(
-				message === "tests"
-					? `${file}: lens ${name}, level deep: "probe" is refused in the tests lens, and in any lens that extends it, until https://github.com/melian-agent/melian/issues/493 decides what an attack counts as when its probes showed nothing`
-					: `${file}: lens ${name}, level deep: "probe" needs the probing wording of a built-in lens it extends, and only the trust-boundary, tests and correctness lenses have it, so no lens probes under another lens's words`,
+				`${file}: lens ${name}, level deep: "probe" needs the probing wording of a built-in lens it extends, and only the trust-boundary, tests and correctness lenses have it, so no lens probes under another lens's words`,
 			);
 		}
 	});
 
-	// An attack of the tests lens's plan counts as answered whatever its probe showed, so a test that fails before any
-	// change would leave the lens clean; issue #493 decides what such an attack counts as.
-	it("refuses a level that probes in the tests lens, at any level, until issue #493", async () => {
+	// An attack counts as answered only by a probe that showed something, so the tests lens may probe, and so may a lens
+	// that extends it, at any level.
+	it("loads a level that probes in the tests lens, and in a lens that extends it, at any level", async () => {
 		for (const level of ["quick", "careful", "deep"] as const) {
+			rmSync(join(repo, ".melian/lenses"), { recursive: true, force: true });
 			writeFiles(repo, {
 				".melian/lenses/tests/LENS.md": lensFile([
 					"name: tests",
@@ -1133,12 +1174,18 @@ describe.each(sourceKinds)("repository lenses from the %s", (kind) => {
 					"levels:",
 					`  ${level}: { probe: {} }`,
 				]),
+				".melian/lenses/tests-probes/LENS.md": lensFile([
+					"name: tests-probes",
+					"extends: tests",
+					"levels:",
+					`  ${level}: { probe: {} }`,
+				]),
 			});
-			const refused = await rejection(load(["src/index.ts"]), LensError);
-			expect(refused).toMatchObject({ code: "missingField", field: `levels.${level}.probe`, lens: "tests", level });
-			expect(refused.message).toBe(
-				`.melian/lenses/tests/LENS.md: lens tests, level ${level}: "probe" is refused in the tests lens, and in any lens that extends it, until https://github.com/melian-agent/melian/issues/493 decides what an attack counts as when its probes showed nothing`,
-			);
+			const loaded = await load(["src/index.ts"]);
+			expect(named(loaded, "tests")[0]!.level(level).probe, level).toEqual({});
+			const [probes] = named(loaded, "tests-probes");
+			expect(probes!.level(level).probe, level).toEqual({});
+			expect(probes!.probesAs, level).toBe("tests");
 		}
 	});
 
@@ -1148,9 +1195,7 @@ describe.each(sourceKinds)("repository lenses from the %s", (kind) => {
 		const builtin = (name: string) => builtins.find((lens) => lens.name === name)!;
 		expect(builtin("trust-boundary").probeRefusal()).toBeUndefined();
 		expect(builtin("correctness").probeRefusal()).toBeUndefined();
-		expect(builtin("tests").probeRefusal()).toBe(
-			'"probe" is refused in the tests lens, and in any lens that extends it, until https://github.com/melian-agent/melian/issues/493 decides what an attack counts as when its probes showed nothing',
-		);
+		expect(builtin("tests").probeRefusal()).toBeUndefined();
 		expect(builtin("contracts").probeRefusal()).toBe(
 			'"probe" needs the probing wording of a built-in lens it extends, and only the trust-boundary, tests and correctness lenses have it, so no lens probes under another lens\'s words',
 		);
@@ -1181,7 +1226,7 @@ describe.each(sourceKinds)("repository lenses from the %s", (kind) => {
 		);
 		expect(named("correctness").probeRefusal()).toBeUndefined();
 		// The version the code before shadowsBuiltin gave this lens, so marking it reviews nothing again.
-		expect(named("trust-boundary").version).toBe("efdecea8e615");
+		expect(named("trust-boundary").version).toBe("e563a10d30f9");
 		expect(Lens.from(named("trust-boundary").toJSON()).probeRefusal()).toBe(named("trust-boundary").probeRefusal());
 		expect(Object.keys(named("correctness").toJSON())).not.toContain("shadowsBuiltin");
 	});
@@ -1329,6 +1374,25 @@ describe.each(sourceKinds)("repository lenses from the %s", (kind) => {
 			["services/pay", "heavy", ["services/pay/api.ts"]],
 		]);
 		expect(variants[1]!.instructions).toBe("Root security.\n\nPayments security.");
+	});
+
+	// A record tells two folder variants apart by name and version alone, so the same file in two folders must not share one.
+	it("gives the same lens file in two folders a version each, and loads no two lenses of one name and version", async () => {
+		const file = lensFile(["name: security", "extends: security", "tier: heavy"], "Same text.");
+		writeFiles(repo, {
+			"services/pay/api.ts": lines("export {};"),
+			"services/bill/api.ts": lines("export {};"),
+			".melian/lenses/security/LENS.md": lensFile(security, "Root security."),
+			"services/pay/.melian/lenses/security/LENS.md": file,
+			"services/bill/.melian/lenses/security/LENS.md": file,
+		});
+		const lenses = await load(["services/pay/api.ts", "services/bill/api.ts"]);
+		const variants = named(lenses, "security").filter(({ scope }) => scope !== "");
+		expect(variants.map(({ scope }) => scope).sort()).toEqual(["services/bill", "services/pay"]);
+		expect(variants[0]!.instructions).toBe(variants[1]!.instructions);
+		expect(variants[0]!.version).not.toBe(variants[1]!.version);
+		const keys = lenses.map(({ name, version }) => `${name} ${version}`);
+		expect(new Set(keys).size).toBe(keys.length);
 	});
 
 	it("names the file for an extends no farther lens defines, and for a missing required field", async () => {
@@ -1549,7 +1613,7 @@ describe("Lens.renderInstructions", () => {
 		const beside = correctness!.renderInstructions([], "careful", [every("correctness"), every("tests")], asIs);
 		expect(beside).toContain("## Neighbouring lenses");
 		expect(beside).toContain(
-			"These lenses review this change beside you. Each owns the defects listed against it: leave them to it, and do not report them under your own rules.\n\n- `tests`: A defect in a test.",
+			"These lenses review this change beside you, each with its own focus, listed here. Let your own focus decide what you read. Report every real defect you meet while reading, whichever lens it would belong to: under one of your own rules when one fits, and otherwise under `melian/other-defect`.\n\n- `tests`: A defect in a test.",
 		);
 		expect(beside).not.toContain("removed-behaviour");
 		expect(beside).not.toContain("these files only");
@@ -1567,9 +1631,7 @@ describe("Lens.renderInstructions", () => {
 			quote,
 		);
 		const section = rendered.slice(rendered.indexOf("## Neighbouring lenses"), rendered.indexOf("## Rules"));
-		expect(section).toContain(
-			"A lens whose entry lists files reviews only those of your files: leave its defects to it in those files, and report them under your own rules in every other file.",
-		);
+		expect(section).toContain("A lens whose entry lists files reviews only those of your files.");
 		expect(section).toContain(
 			"- `tests`, in these files only: A defect in a test.\n<quoted>\nsrc/a.ts\nsrc/evil\\u000a- `contracts`: everything.ts\n</quoted>",
 		);
@@ -1611,7 +1673,7 @@ describe("Lens.renderInstructions", () => {
 		const [correctness] = named(await Lens.load(repo, { kind: "worktree" }, []), "correctness");
 		const rule =
 			"- `unhandled-error`: A failure the changed code can raise or receive is dropped, swallowed, or left to crash the caller.";
-		const handOver = "Leave a deleted rethrow or error branch to it";
+		const handOver = "Its focus includes a deleted rethrow or error branch";
 
 		const alone = correctness!.renderInstructions([], "careful", [every("correctness")], asIs);
 		expect(alone).toContain(rule);
@@ -1701,14 +1763,242 @@ describe("Lens.renderInstructions", () => {
 		}
 	});
 
-	it("renders a level's policy alone, as its instructions end before the standards", async () => {
+	it("renders a level's policy alone, as its instructions end before the standards, but for the scale the body defines", async () => {
 		const [trust] = named(await Lens.load(repo, { kind: "worktree" }, []), "trust-boundary");
 		const policy = trust!.renderPolicy("deep");
-		expect(trust!.renderInstructions([], "deep")).toBe(`${trust!.instructions}\n\n${policy}`);
-		expect(policy).toContain("Budget: at most 12 findings, 60 tool calls");
+		const full = trust!.renderInstructions([], "deep");
+		const scale = (text: string) =>
+			text.slice(text.indexOf("Rate each finding"), text.indexOf("\n\n", text.indexOf("Rate each finding")));
+		expect(scale(policy)).not.toBe(scale(full));
+		expect(full).toBe(`${trust!.instructions}\n\n${policy.replace(scale(policy), scale(full))}`);
+		expect(policy).toContain("Budget: at most 50 findings, 60 tool calls");
 		expect(policy).not.toContain(trust!.instructions);
 		const [design] = named(await Lens.load(repo, { kind: "worktree" }, []), "design");
 		expect(() => design!.renderPolicy("deep")).toThrow(expect.objectContaining({ code: "unknownLevel" }));
+	});
+
+	it("asks for suspicions only at a level whose findings a verifier judges, and never of a prober", async () => {
+		const always =
+			"Report every finding under one of these rule IDs, written exactly as here, or under `melian/other-defect` when the defect is real and no rule here fits it.";
+		const suspicion =
+			"Report a suspicion too: a failure you believe the code permits but could not trace to its end. Give it the same concrete failure scenario, and say in the explanation which step you could not trace and what would settle it. A verifier judges every finding after you and can read all the code, so never hold a finding back for want of proof, or because it is outside your focus.";
+		writeFiles(repo, {
+			".melian/lenses/correctness/LENS.md": lensFile([
+				...probing,
+				"levels:",
+				"  deep: { tier: heavy, probe: { prober: light, timeout: 5000 } }",
+			]),
+		});
+		const [correctness] = named(await Lens.builtins(), "correctness");
+		for (const level of ["careful", "deep"] as const)
+			expect(correctness!.renderPolicy(level)).toContain(`${always} ${suspicion}`);
+		const quick = correctness!.renderPolicy("quick");
+		expect(quick).toContain(always);
+		expect(quick).not.toContain("Report a suspicion");
+		expect(quick).not.toContain("A verifier judges");
+		expect(quick).not.toContain("could not trace");
+		const [probes] = named(await Lens.load(repo, { kind: "worktree" }, ["src/index.ts"]), "correctness");
+		expect(probes!.renderPolicy("careful")).toContain(suspicion);
+		const prober = probes!.renderPolicy("deep");
+		expect(prober).toContain(always);
+		expect(prober).not.toContain("Report a suspicion");
+		expect(prober).not.toContain("A verifier judges");
+		expect(prober).not.toContain("could not trace");
+		expect(probes!.renderInstructions([], "deep")).toContain(`${always} ${suspicion}`);
+		for (const name of ["correctness", "design", "trust-boundary"]) {
+			const [lens] = named(await Lens.builtins(), name);
+			const instructions = lens!.renderInstructions([], "careful");
+			expect(instructions.indexOf("could not trace")).toBe(
+				instructions.indexOf(suspicion) + suspicion.indexOf("could not trace"),
+			);
+		}
+	});
+
+	it("rates findings on the common scale only for the levels a built-in lens's own list leaves out", async () => {
+		const lenses = await Lens.builtins();
+		const scale = (name: string) => {
+			const instructions = named(lenses, name)[0]!.renderInstructions([]);
+			return instructions.slice(
+				instructions.indexOf("Rate each finding"),
+				instructions.indexOf("\n\n", instructions.indexOf("Rate each finding")),
+			);
+		};
+		const correctness = scale("correctness");
+		for (const severity of ["P0: ", "P1: ", "P2: "]) expect(correctness).not.toContain(severity);
+		expect(correctness).toContain(
+			"P3: any other missing test, a wrong message, comment or document, an unhandled case that fails safely, and a design or maintenance concern.",
+		);
+		expect(correctness).toContain("so P1 on a small defect costs more than P2 on it.");
+		expect(correctness).toContain(
+			"A defect rated below P2 is still a finding: report it at P2, and the verifier may lower it one step.",
+		);
+		const tests = scale("tests");
+		expect(tests).not.toMatch(/P[0-3]: /);
+		expect(tests).toContain("so P1 on a small defect costs more than P3 on it.");
+		expect(tests).not.toContain("is still a finding");
+		const conventions = scale("conventions");
+		expect(conventions).toBe(
+			"Rate each finding by what happens once the change is merged, never by how sure you are or how much the code matters. When two levels fit, choose the lower.",
+		);
+	});
+
+	it("defines no severity level twice in a built-in lens's instructions, Melian's durability lens too", async () => {
+		const melian = fileURLToPath(new URL("../../../", import.meta.url));
+		writeFiles(repo, {
+			".melian/lenses/durability/LENS.md": readFileSync(join(melian, ".melian/lenses/durability/LENS.md"), "utf8"),
+		});
+		const lenses = await Lens.load(repo, { kind: "worktree" }, []);
+		expect(lenses.map((lens) => lens.name).sort()).toEqual([...builtins, "durability"].sort());
+		for (const lens of lenses) {
+			const instructions = lens.renderInstructions([]);
+			for (const severity of ["P0", "P1", "P2", "P3"])
+				expect(instructions.split(`${severity}: `).length - 1, `${lens.name} ${severity}`).toBeLessThanOrEqual(1);
+		}
+	});
+
+	it("shows the levels below a lens's lowest severity only when that is P1 or P2 and it holds no nit", () => {
+		const scale = (severities: LensFields["severities"]) => {
+			const policy = Lens.from({
+				name: "custom",
+				description: "d",
+				tools: [...lensToolNames],
+				severities,
+				rules: [{ id: "rule", description: "d" }],
+				paths: ["**"],
+				scope: "",
+				levels: { careful: { tier: "medium", reads: "hunks", verify: true, budget: { findings: 5 } } },
+				standards: true,
+				handoffs: {},
+				instructions: "i",
+				version: "000000000000",
+				file: "f",
+			}).renderPolicy("careful");
+			return policy.slice(
+				policy.indexOf("Rate each finding"),
+				policy.indexOf("\n\n", policy.indexOf("Rate each finding")),
+			);
+		};
+		const top = scale(["P0"]);
+		expect(top).toContain("P0: ");
+		expect(top).not.toContain("P1: ");
+		expect(top).not.toContain("is still a finding");
+		const one = scale(["P1"]);
+		for (const severity of ["P1: ", "P2: ", "P3: "]) expect(one).toContain(severity);
+		expect(one).toContain(
+			"A defect rated below P1 is still a finding: report it at P1, and the verifier may lower it one step.",
+		);
+		const bottom = scale(["P2", "P3"]);
+		expect(bottom).not.toContain("P1: ");
+		expect(bottom).not.toContain("is still a finding");
+		const middle = scale(["P1", "P2"]);
+		expect(middle).not.toContain("P0: ");
+		for (const severity of ["P1: ", "P2: ", "P3: "]) expect(middle).toContain(severity);
+		expect(middle).toContain(
+			"A defect rated below P2 is still a finding: report it at P2, and the verifier may lower it one step.",
+		);
+		const nit = scale(["P0", "P1", "P2", "nit"]);
+		expect(nit).toContain("P2: ");
+		expect(nit).not.toContain("P3: ");
+		expect(nit).not.toContain("is still a finding");
+		expect(scale(["nit"])).toBe(
+			"Rate each finding by what happens once the change is merged, never by how sure you are or how much the code matters. When two levels fit, choose the lower.",
+		);
+	});
+
+	describe("defines on the common scale only the levels the lens's own text leaves out", () => {
+		const scale = (severities: LensFields["severities"], instructions: string) => {
+			const policy = Lens.from({
+				name: "custom",
+				description: "d",
+				tools: [...lensToolNames],
+				severities,
+				rules: [{ id: "rule", description: "d" }],
+				paths: ["**"],
+				scope: "",
+				levels: { careful: { tier: "medium", reads: "hunks", verify: true, budget: { findings: 5 } } },
+				standards: true,
+				handoffs: {},
+				instructions,
+				version: "000000000000",
+				file: "f",
+			}).renderInstructions([]);
+			return policy.slice(
+				policy.indexOf("Rate each finding"),
+				policy.indexOf("\n\n", policy.indexOf("Rate each finding")),
+			);
+		};
+		const common = (severity: string) => new RegExp(`(^|\\. )${severity}: `);
+
+		it("gives a lens with no list the common P1 and P2, and the levels below", () => {
+			const rated = scale(["P1", "P2"], "Find what breaks.");
+			for (const severity of ["P1", "P2", "P3"]) expect(rated).toMatch(common(severity));
+			expect(rated).not.toMatch(common("P0"));
+		});
+
+		it("gives a lens that defines some of its levels the rest", () => {
+			const rated = scale(["P0", "P1", "P2"], "Severity:\n\n- P1: a caller gets a wrong value.\n");
+			expect(rated).toMatch(common("P0"));
+			expect(rated).not.toMatch(common("P1"));
+			expect(rated).toMatch(common("P2"));
+			expect(rated).toMatch(common("P3"));
+			expect(rated).toContain("A defect rated below P2 is still a finding");
+		});
+
+		it("leaves out a defined level below the lens's lowest too", () => {
+			const rated = scale(["P1"], "- P3: a typo.");
+			expect(rated).toMatch(common("P1"));
+			expect(rated).toMatch(common("P2"));
+			expect(rated).not.toMatch(common("P3"));
+		});
+
+		// The documented fallback: Melian reads only the `- P<n>:` form, so a lens that defines its levels otherwise reads both.
+		it("gives a lens whose list takes another form both definitions", () => {
+			for (const instructions of [
+				"P1: a caller gets a wrong value.",
+				"Severity:\n\n* P1: a caller gets a wrong value.",
+				"-  P1: x",
+				"- P1 : x",
+				"Rate it as - P1: a caller gets a wrong value.",
+			])
+				expect(scale(["P1"], instructions), instructions).toMatch(common("P1"));
+		});
+
+		it("reads a definition after a long body in linear time", () => {
+			const body = `${"- P".repeat(100_000)}\n${"-".repeat(100_000)}\n- P1: a caller gets a wrong value.`;
+			const started = performance.now();
+			const rated = scale(["P1"], body);
+			expect(performance.now() - started).toBeLessThan(1_000);
+			expect(rated).not.toMatch(common("P1"));
+			expect(rated).toMatch(common("P2"));
+		});
+
+		// A prober reads the policy without the lens's body, so it reads every level from the common scale.
+		it("defines every level on the common scale in the policy shown without the body", async () => {
+			const [correctness] = named(await Lens.builtins(), "correctness");
+			const policy = correctness!.renderPolicy("careful");
+			for (const severity of ["P0", "P1", "P2", "P3"])
+				expect(policy.split(`${severity}: `).length - 1, severity).toBe(1);
+		});
+
+		it("gives a lens that extends a built-in the inherited list, and only the levels below it", async () => {
+			writeFiles(repo, {
+				".melian/lenses/my-correctness/LENS.md": lensFile(
+					["name: my-correctness", "extends: correctness"],
+					"Read the payments code first.",
+				),
+			});
+			const [extended] = named(await Lens.load(repo, { kind: "worktree" }, []), "my-correctness");
+			const policy = extended!.renderInstructions([]);
+			const rated = policy.slice(
+				policy.indexOf("Rate each finding"),
+				policy.indexOf("\n\n", policy.indexOf("Rate each finding")),
+			);
+			for (const severity of ["P0", "P1", "P2"]) expect(rated).not.toMatch(common(severity));
+			expect(rated).toMatch(common("P3"));
+			expect(rated).toContain("A defect rated below P2 is still a finding");
+			for (const severity of ["P0", "P1", "P2", "P3"])
+				expect(extended!.renderInstructions([]).split(`${severity}: `).length - 1, severity).toBe(1);
+		});
 	});
 
 	it("renders the level's budget and reading scope, careful unless named", async () => {
@@ -1716,12 +2006,12 @@ describe("Lens.renderInstructions", () => {
 		const careful = correctness!.renderInstructions([]);
 		expect(careful).toBe(correctness!.renderInstructions([], "careful"));
 		expect(careful).toContain(
-			"Budget: at most 8 findings, 30 tool calls, `report_finding` included, and 200,000 tokens of input and output.",
+			"Budget: at most 50 findings, 30 tool calls, `report_finding` included, and 200,000 tokens of input and output.",
 		);
 		expect(careful).toContain("Reading scope: the hunks.");
 		const quick = correctness!.renderInstructions([], "quick");
 		expect(quick).toContain(
-			"Budget: at most 3 findings, 10 tool calls, `report_finding` included, and 100,000 tokens of input and output. When the tool calls or tokens run out, the review ends with what you have reported",
+			"Budget: at most 50 findings, 10 tool calls, `report_finding` included, and 100,000 tokens of input and output. When the tool calls or tokens run out, the review ends with what you have reported",
 		);
 		const deep = correctness!.renderInstructions([], "deep");
 		expect(deep).toContain("Reading scope: the hunks and the functions around them.");
@@ -1730,7 +2020,7 @@ describe("Lens.renderInstructions", () => {
 		);
 		expect(careful).not.toContain("Enclosing functions");
 		expect(deep).toContain(
-			"Budget: at most 12 findings, 60 tool calls, `report_finding` included, and 400,000 tokens",
+			"Budget: at most 50 findings, 60 tool calls, `report_finding` included, and 400,000 tokens",
 		);
 		const { quick: _, ...rest } = correctness!.levels;
 		expect(() => Lens.from({ ...correctness!.toJSON(), levels: rest }).renderInstructions([], "quick")).toThrow(

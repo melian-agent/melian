@@ -1,11 +1,16 @@
 import { keyCoverage } from "@melian-agent/core/testing";
 import { describe, expect, it } from "vitest";
+import { codeVersion, melianInstall } from "../src/code-version.ts";
 import { type WalkthroughRequestInput, walkthroughRequest } from "../src/summarize.ts";
 
 const sample: WalkthroughRequestInput = {
 	revision: `${"a".repeat(40)}..${"b".repeat(40)}`,
 	prompt: (nonce) => `<untrusted-${nonce} label="file">src/a.ts</untrusted-${nonce}>`,
 	model: { provider: "faux", modelId: "scripted" },
+	fallbacks: [
+		{ provider: "faux", modelId: "other" },
+		{ provider: "faux", modelId: "third" },
+	],
 	thinking: "low",
 	paths: ["src/a.ts"],
 	nonce: "n".repeat(24),
@@ -24,6 +29,23 @@ describe("walkthroughRequest", () => {
 		expect(walkthroughRequest(unset).key).not.toBe(walkthroughRequest(sample).key);
 	});
 
+	it("keys the route in order, so one that drops, adds or reorders a fallback asks again", () => {
+		const [other, third] = sample.fallbacks!;
+		const { fallbacks: _, ...alone } = sample;
+		const keys = [sample, alone, { ...sample, fallbacks: [other!] }, { ...sample, fallbacks: [third!, other!] }].map(
+			(input) => walkthroughRequest(input).key,
+		);
+		expect(new Set(keys).size).toBe(4);
+		expect(walkthroughRequest(alone).key).toBe(walkthroughRequest({ ...alone, fallbacks: [] }).key);
+	});
+
+	it("keys each fallback's own level", () => {
+		const [other, third] = sample.fallbacks!;
+		expect(walkthroughRequest({ ...sample, fallbacks: [{ ...other!, thinking: "high" }, third!] }).key).not.toBe(
+			walkthroughRequest(sample).key,
+		);
+	});
+
 	it("keys the record tool the summariser is given", () => {
 		expect(walkthroughRequest(sample).request).toMatchObject({
 			tool: {
@@ -31,6 +53,15 @@ describe("walkthroughRequest", () => {
 				description: "Record the change summary and finish.",
 				parameters: expect.objectContaining({ type: "object" }),
 			},
+		});
+	});
+
+	it("keys the walkthrough code, Melian's install and whether Melian could identify it", () => {
+		const { code, packages, identified } = walkthroughRequest(sample).request as { [key: string]: unknown };
+		expect({ code, packages, identified }).toEqual({
+			code: codeVersion("walkthrough"),
+			packages: melianInstall().digest,
+			identified: melianInstall().identified,
 		});
 	});
 

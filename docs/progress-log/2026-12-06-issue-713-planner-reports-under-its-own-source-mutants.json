@@ -1,0 +1,2739 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "6ae4a45a46cc1ffaf0e54c17ed3e58e3e26eecc8",
+		"head": "7eecf974122f961c4fa4649f39b35def942f314d"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/lens-tools.ts",
+		"packages/pipeline/src/findings.ts",
+		"packages/pipeline/src/review.ts",
+		"packages/core/src/record-payloads.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "cddf183e2be432ec5f4d303de7a4a4d8f919598860c2d437f47f60e2af835143",
+	"mutants": [
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 138,
+			"column": 80,
+			"endLine": 144,
+			"endColumn": 1,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "aba82cc59520e732e0ee04b89ca96a66586ae3f826de358cee7454b403305342",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/lens-version-parts.test.ts",
+					"path": [
+						"lensVersionParts",
+						"reads a version 1 lens task's version, which names no level"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 139,
+			"column": 52,
+			"endLine": 139,
+			"endColumn": 55,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "0d8c0e77c2147221b67918a8a2b157240eb3c52f9beb7cb9513cc50e129fa50c"
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 140,
+			"column": 5,
+			"endLine": 140,
+			"endColumn": 53,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "8365c7dfd8ce412211d97411359f5ff2b7819f3d4de40d0241facd6778c27964",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/lens-version-parts.test.ts",
+					"path": [
+						"lensVersionParts",
+						"reads a version 1 lens task's version, which names no level"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 140,
+			"column": 5,
+			"endLine": 140,
+			"endColumn": 53,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "d4357099de9f75e5c02bb5c1c8002db2a70ddaed396d42b41972617df6c2a7cc",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/lens-version-parts.test.ts",
+					"path": [
+						"lensVersionParts",
+						"refuses a hash one digit short"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 140,
+			"column": 5,
+			"endLine": 140,
+			"endColumn": 53,
+			"mutatorName": "LogicalOperator",
+			"replacement": "rest.length > 0 && !lensVersion.test(hash ?? \"\")",
+			"status": "generated",
+			"id": "3b5bfcccaea8d0eeb365ac90118f3171fd5e0114a7c25f3907fe05200ae346b1",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/lens-version-parts.test.ts",
+					"path": [
+						"lensVersionParts",
+						"refuses a hash one digit short"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 140,
+			"column": 5,
+			"endLine": 140,
+			"endColumn": 20,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "5d8cabcd29ccc08b07649671b992e94d6c9baef4134125265b2f712288d0e56d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/lens-version-parts.test.ts",
+					"path": [
+						"lensVersionParts",
+						"refuses a part after the role"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 140,
+			"column": 5,
+			"endLine": 140,
+			"endColumn": 20,
+			"mutatorName": "EqualityOperator",
+			"replacement": "rest.length >= 0",
+			"status": "generated",
+			"id": "4fde873304f74a5fe987ce84b70a623289cb65372a616775477a39fb6a3e7a54",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/lens-version-parts.test.ts",
+					"path": [
+						"lensVersionParts",
+						"reads a version 1 lens task's version, which names no level"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 140,
+			"column": 5,
+			"endLine": 140,
+			"endColumn": 20,
+			"mutatorName": "EqualityOperator",
+			"replacement": "rest.length <= 0",
+			"status": "generated",
+			"id": "008964d973bd8c8c5d501319e88953ecb05ece36324c154decda6cd950ab362f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/lens-version-parts.test.ts",
+					"path": [
+						"lensVersionParts",
+						"reads a version 1 lens task's version, which names no level"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 140,
+			"column": 24,
+			"endLine": 140,
+			"endColumn": 53,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "lensVersion.test(hash ?? \"\")",
+			"status": "generated",
+			"id": "d9a20ae21152d23846da22bc27dfd1495c27d7f8e4b7df1b63d20c61e686ab68",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/lens-version-parts.test.ts",
+					"path": [
+						"lensVersionParts",
+						"reads a version 1 lens task's version, which names no level"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 140,
+			"column": 42,
+			"endLine": 140,
+			"endColumn": 52,
+			"mutatorName": "LogicalOperator",
+			"replacement": "hash && \"\"",
+			"status": "generated",
+			"id": "bf0dda6f38ad4b1b15d5de3d87ab9bf03b1b87428ad69ebfc11ec2d4d9b0ac0e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/lens-version-parts.test.ts",
+					"path": [
+						"lensVersionParts",
+						"reads a version 1 lens task's version, which names no level"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 140,
+			"column": 50,
+			"endLine": 140,
+			"endColumn": 52,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"Stryker was here!\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "617000524043192ba6b6a3918416a39273a82a871020b7ddb0d7cebae70b67de"
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 141,
+			"column": 5,
+			"endLine": 141,
+			"endColumn": 24,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "5b83786460cd9879921cdb17d5d6ca85d9725dc0846c394239ec8b15115bdc3c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/lens-version-parts.test.ts",
+					"path": [
+						"lensVersionParts",
+						"reads a run's version at its level"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 141,
+			"column": 5,
+			"endLine": 141,
+			"endColumn": 24,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "31b7ed77dee826a79adaac3a0b6870b2a803ba83684b54a8896775cf03b1d167",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/lens-version-parts.test.ts",
+					"path": [
+						"lensVersionParts",
+						"reads a version 1 lens task's version, which names no level"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 141,
+			"column": 5,
+			"endLine": 141,
+			"endColumn": 24,
+			"mutatorName": "EqualityOperator",
+			"replacement": "level !== undefined",
+			"status": "generated",
+			"id": "7adb0269dfd746d5473982b40c790f9af47f5540bf012faf6a5da57e81ab39f9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/lens-version-parts.test.ts",
+					"path": [
+						"lensVersionParts",
+						"reads a version 1 lens task's version, which names no level"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 141,
+			"column": 33,
+			"endLine": 141,
+			"endColumn": 64,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "8d211030a71dad8d5acf581b52217839aee7fe00c080852b74dd731086add72f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/lens-version-parts.test.ts",
+					"path": [
+						"lensVersionParts",
+						"reads a version 1 lens task's version, which names no level"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 141,
+			"column": 57,
+			"endLine": 141,
+			"endColumn": 62,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "true",
+			"status": "generated",
+			"id": "29bb7aafa63796e340a72def8270112152054daa04a89837a6f57d37d047e2ed",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/lens-version-parts.test.ts",
+					"path": [
+						"lensVersionParts",
+						"reads a version 1 lens task's version, which names no level"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 142,
+			"column": 5,
+			"endLine": 142,
+			"endColumn": 93,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "f7ff021bf8ee4d9bc4274fa3a5589ec62703590fb410df0386853a8ffe3bb4f7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/lens-version-parts.test.ts",
+					"path": [
+						"lensVersionParts",
+						"reads a run's version at its level"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 142,
+			"column": 5,
+			"endLine": 142,
+			"endColumn": 93,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "697701735420b81390a3ad8e448c1e86c05ad2078c86eae5175b53da19ca7415",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/lens-version-parts.test.ts",
+					"path": [
+						"lensVersionParts",
+						"refuses an unknown level"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 142,
+			"column": 5,
+			"endLine": 142,
+			"endColumn": 93,
+			"mutatorName": "LogicalOperator",
+			"replacement": "!scrutinyLevels.includes(level as never) && role !== undefined && role !== plannerRole",
+			"status": "generated",
+			"id": "f37c6f207f1af21e050c352fe077ca4978e13c7cc6706b17ad31ca994dfe6dee",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/lens-version-parts.test.ts",
+					"path": [
+						"lensVersionParts",
+						"refuses an unknown level"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 142,
+			"column": 5,
+			"endLine": 142,
+			"endColumn": 45,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "scrutinyLevels.includes(level as never)",
+			"status": "generated",
+			"id": "d3411034069a73bd98e9347f9b3f310e4b2d947a2e4bb2f5a35e3cbe60f9e508",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/lens-version-parts.test.ts",
+					"path": [
+						"lensVersionParts",
+						"reads a run's version at its level"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 142,
+			"column": 50,
+			"endLine": 142,
+			"endColumn": 92,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "1fc1247e18bf51125c89e50fc9cd2faf371e5538c67e93f8374e1d00c3d8790c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/lens-version-parts.test.ts",
+					"path": [
+						"lensVersionParts",
+						"refuses a role that is not the planner's"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 142,
+			"column": 50,
+			"endLine": 142,
+			"endColumn": 92,
+			"mutatorName": "LogicalOperator",
+			"replacement": "role !== undefined || role !== plannerRole",
+			"status": "generated",
+			"id": "cff33bad7065bc0dbe42740b5f030c2e17162b23557ae7dd805f27ddf8e5bbf4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/lens-version-parts.test.ts",
+					"path": [
+						"lensVersionParts",
+						"reads a run's version at its level"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 142,
+			"column": 50,
+			"endLine": 142,
+			"endColumn": 68,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "7d641fc9a20d8746a6100580798321e6e32e1afad22756ce98ec0609c6b33ddf",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/lens-version-parts.test.ts",
+					"path": [
+						"lensVersionParts",
+						"reads a run's version at its level"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 142,
+			"column": 50,
+			"endLine": 142,
+			"endColumn": 68,
+			"mutatorName": "EqualityOperator",
+			"replacement": "role === undefined",
+			"status": "generated",
+			"id": "2f0ca89a742d17e7535fd96d7805656dc0fd920c721ca918b27dfd4aca8bae27",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/lens-version-parts.test.ts",
+					"path": [
+						"lensVersionParts",
+						"reads a run's version at its level"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 142,
+			"column": 72,
+			"endLine": 142,
+			"endColumn": 92,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "39e863f95eb931f02d4ca340c6bbf8ff5c9b932bdcf4b9bd8832fb41a6b03f08",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/lens-version-parts.test.ts",
+					"path": [
+						"lensVersionParts",
+						"reads a probing planner's version"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 142,
+			"column": 72,
+			"endLine": 142,
+			"endColumn": 92,
+			"mutatorName": "EqualityOperator",
+			"replacement": "role === plannerRole",
+			"status": "generated",
+			"id": "a752c107962831bf933b0de52d0c81d218d298e9ce50ab8d2dd41c1ba4136d16",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/lens-version-parts.test.ts",
+					"path": [
+						"lensVersionParts",
+						"reads a probing planner's version"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 143,
+			"column": 8,
+			"endLine": 143,
+			"endColumn": 85,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "8c3e8e6932c7d533e372d5b823e4db92aef2463c36546e5897b59e370fc25e5d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/lens-version-parts.test.ts",
+					"path": [
+						"lensVersionParts",
+						"reads a run's version at its level"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 143,
+			"column": 63,
+			"endLine": 143,
+			"endColumn": 83,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "8c82df2922ba80150992340b2076a276d2df260a9e4eff4e7ce8839994b6f395",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/lens-version-parts.test.ts",
+					"path": [
+						"lensVersionParts",
+						"reads a run's version at its level"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 143,
+			"column": 63,
+			"endLine": 143,
+			"endColumn": 83,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "e183d95c0339031580746ede53937362e7a3ea2432928b8600b746d781ed012a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/lens-version-parts.test.ts",
+					"path": [
+						"lensVersionParts",
+						"reads a probing planner's version"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 143,
+			"column": 63,
+			"endLine": 143,
+			"endColumn": 83,
+			"mutatorName": "EqualityOperator",
+			"replacement": "role !== plannerRole",
+			"status": "generated",
+			"id": "b378a5ce72262847b1d01770c334acee047728a6c76e85127fa2ee7c03392d12",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/lens-version-parts.test.ts",
+					"path": [
+						"lensVersionParts",
+						"reads a run's version at its level"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 148,
+			"column": 8,
+			"endLine": 148,
+			"endColumn": 33,
+			"mutatorName": "MethodExpression",
+			"replacement": "check.endsWith(\"lens.\")",
+			"status": "generated",
+			"id": "dbf91fda57047f64b09b55566ff083e0ad0a24c364cb567584bfa181aa4f78b9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"accepts a whole verification payload, sample 9"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 148,
+			"column": 25,
+			"endLine": 148,
+			"endColumn": 32,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "75fb09b84c886a8009201802e088d74531eb00533241bb7b50d302420d9abee9"
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 148,
+			"column": 36,
+			"endLine": 148,
+			"endColumn": 75,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "d5caa8a69e66bb631f4fecd2f3133de51b96e5ac509d1e60cbb269ef78140673",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/record-payload-classes.test.ts",
+					"path": [
+						"a shared record's classed fields",
+						"refuses the account sample's producers/0/version at \"0123456789ab@careful@quick\""
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 148,
+			"column": 36,
+			"endLine": 148,
+			"endColumn": 75,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "3cc8edbf2280d22dde7ca2d0239c3b04c90f69b39503d31e9024147cb33a592a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/record-refusals.test.ts",
+					"path": [
+						"a shared record's refusal",
+						"accepts the verification sample"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 148,
+			"column": 36,
+			"endLine": 148,
+			"endColumn": 75,
+			"mutatorName": "EqualityOperator",
+			"replacement": "lensVersionParts(version) === undefined",
+			"status": "generated",
+			"id": "1466b698009908379c00bcf4c51bc60f82296d09777d308a7c1c6c7e566b1c42",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/record-refusals.test.ts",
+					"path": [
+						"a shared record's refusal",
+						"accepts the verification sample"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 184,
+			"column": 20,
+			"endLine": 186,
+			"endColumn": 41,
+			"mutatorName": "MethodExpression",
+			"replacement": "keys.map(key => state.items[id]!.sightings[revision]?.[key])",
+			"status": "generated",
+			"id": "5d8cfd0c8b30d774652ee1656b2592107c7e17896838736f5f32b8eb31984c6c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reports a finding only with a probe that failed, and the verifier judges the probe it ran again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 185,
+			"column": 9,
+			"endLine": 185,
+			"endColumn": 61,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "3520cfd50d941759db6af8e16384c49163b58bf3fef3a4546732dcef7852b913",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"a planner that reports what it reads",
+						"counts the planner's finding the prober could not probe, and says on the lens's line it rests on no probe"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 185,
+			"column": 18,
+			"endLine": 185,
+			"endColumn": 61,
+			"mutatorName": "OptionalChaining",
+			"replacement": "state.items[id]!.sightings[revision][key]",
+			"status": "generated",
+			"id": "3462ac5333451184d416de49b63bd73e29e20a0a9685fcc3db13722d71ec8da2",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"plans from the base's decisions and the findings of the change's earlier revision"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 186,
+			"column": 12,
+			"endLine": 186,
+			"endColumn": 40,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "4bbe7ed9a591d6c147cf33f926aed263138774b7a9d021fe95fa781c1a9512fe",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"a planner that reports what it reads",
+						"counts the planner's finding the prober could not probe, and says on the lens's line it rests on no probe"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 186,
+			"column": 22,
+			"endLine": 186,
+			"endColumn": 40,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "c2d1ed886996f04df7c2dc1a37d75cf40b96e23740b60d35c9759872c31e94c2",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reports a finding only with a probe that failed, and the verifier judges the probe it ran again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 186,
+			"column": 22,
+			"endLine": 186,
+			"endColumn": 40,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "89a3acca614a593d6fea59af684b3723e602a3bd07ca5595667b8b6e03be4b44",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"a planner that reports what it reads",
+						"counts the planner's finding the prober could not probe, and says on the lens's line it rests on no probe"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 186,
+			"column": 22,
+			"endLine": 186,
+			"endColumn": 40,
+			"mutatorName": "EqualityOperator",
+			"replacement": "each === undefined",
+			"status": "generated",
+			"id": "9e2713332e3a2f895ba04faa714b5cccacddafb561801e1cf44fbe4157f0feb8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"a planner that reports what it reads",
+						"counts the planner's finding the prober could not probe, and says on the lens's line it rests on no probe"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 188,
+			"column": 5,
+			"endLine": 192,
+			"endColumn": 18,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "436b6f15b2037e0ff66161871877da624e010f983a8aa1c64d599f39ad56125c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"a planner that reports what it reads",
+						"counts the planner's finding the prober could not probe, and says on the lens's line it rests on no probe"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 189,
+			"column": 6,
+			"endLine": 190,
+			"endColumn": 105,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "5a3e5560152efb44650b36624d506b7983112ac9303a0fb9e566c186c1794ca0",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sighting-count.test.ts",
+					"path": [
+						"sightedBy",
+						"reads one finding as the run's own stricter report when both of a run's sources sighted it"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 189,
+			"column": 6,
+			"endLine": 190,
+			"endColumn": 105,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "f79f2868f000b0b8586629ebdf6ce56bec839095079e6eafc099af866aefb73f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"a planner that reports what it reads",
+						"counts the planner's finding the prober could not probe, and says on the lens's line it rests on no probe"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 189,
+			"column": 6,
+			"endLine": 190,
+			"endColumn": 105,
+			"mutatorName": "LogicalOperator",
+			"replacement": "strictest === undefined && stricter(each.properties.severity, strictest.properties.severity) !== strictest.properties.severity",
+			"status": "generated",
+			"id": "f6fa39cc4998fa40611fee2c663ba087c12a9e447fefe7627d7149342d408cf1",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reports a finding only with a probe that failed, and the verifier judges the probe it ran again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 189,
+			"column": 6,
+			"endLine": 189,
+			"endColumn": 29,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "a3bf58fd3609e022fdeda5c8488bda22f10ba66958f8926bb945534be64bb6b4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reports a finding only with a probe that failed, and the verifier judges the probe it ran again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 189,
+			"column": 6,
+			"endLine": 189,
+			"endColumn": 29,
+			"mutatorName": "EqualityOperator",
+			"replacement": "strictest !== undefined",
+			"status": "generated",
+			"id": "696ff568ae7ed213562ebe9e1cb5aba65e6a5ce26ad558ab7b8d990c016a1b08",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reports a finding only with a probe that failed, and the verifier judges the probe it ran again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 190,
+			"column": 6,
+			"endLine": 190,
+			"endColumn": 105,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "6fcb85da8a962e56d8283ec85b96193d28f58cd23f247c4fe1f240f7328a1725",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sighting-count.test.ts",
+					"path": [
+						"sightedBy",
+						"reads one finding as the planner's stricter report when both of a run's sources sighted it"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 190,
+			"column": 6,
+			"endLine": 190,
+			"endColumn": 105,
+			"mutatorName": "EqualityOperator",
+			"replacement": "stricter(each.properties.severity, strictest.properties.severity) === strictest.properties.severity",
+			"status": "generated",
+			"id": "1ea1bc3443f85c9f4984f132ea5c464b89497ad439842557d495e75ffb4ec3ee",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sighting-count.test.ts",
+					"path": [
+						"sightedBy",
+						"reads one finding as the run's own stricter report when both of a run's sources sighted it"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 221,
+			"column": 8,
+			"endLine": 223,
+			"endColumn": 2,
+			"mutatorName": "MethodExpression",
+			"replacement": "Object.values(state.items)",
+			"status": "generated",
+			"id": "6bc6959919ead8df3fc06379a3d07bc6f42e17d57e74410e5796fbf70dac0284",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sighting-count.test.ts",
+					"path": [
+						"sightingCount",
+						"counts no finding sighted at another revision or by another lens"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 221,
+			"column": 42,
+			"endLine": 222,
+			"endColumn": 69,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "9174571216ffd9edd5d13624a7b32a5be0dfebb664cd93c15e9e670775d935e5",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sighting-count.test.ts",
+					"path": [
+						"sightingCount",
+						"counts a finding a probing run's planner and prober both sighted once"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 222,
+			"column": 2,
+			"endLine": 222,
+			"endColumn": 69,
+			"mutatorName": "MethodExpression",
+			"replacement": "keys.every(key => record.sightings[revision]?.[key] !== undefined)",
+			"status": "generated",
+			"id": "c0389fc85a94f7060d14ebb0f4c0f2feab432bfa10cda500c89892bdcf903f1d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sighting-count.test.ts",
+					"path": [
+						"sightingCount",
+						"counts a finding either of a run's sources sighted alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 222,
+			"column": 12,
+			"endLine": 222,
+			"endColumn": 68,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "e372a1de8530a3e878d30e42c44415b36f726bbbc62d0353fbe86e14b3a0707d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sighting-count.test.ts",
+					"path": [
+						"sightingCount",
+						"counts a finding a probing run's planner and prober both sighted once"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 222,
+			"column": 21,
+			"endLine": 222,
+			"endColumn": 68,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "30dc6cc252a752764f2684213593c52f3be247fd0f737dc7dd128791197e113e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sighting-count.test.ts",
+					"path": [
+						"sightingCount",
+						"counts no finding sighted at another revision or by another lens"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 222,
+			"column": 21,
+			"endLine": 222,
+			"endColumn": 68,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "d8e07d2970ea8a252b36f13f40c739b0d131c5e9b3616c891c48632924de871f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sighting-count.test.ts",
+					"path": [
+						"sightingCount",
+						"counts a finding a probing run's planner and prober both sighted once"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 222,
+			"column": 21,
+			"endLine": 222,
+			"endColumn": 68,
+			"mutatorName": "EqualityOperator",
+			"replacement": "record.sightings[revision]?.[key] === undefined",
+			"status": "generated",
+			"id": "198d0f2d58070ecdc5d41c75ea24caebc11c99f77f32f821c9153b74ded205b6",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sighting-count.test.ts",
+					"path": [
+						"sightingCount",
+						"counts a finding a probing run's planner and prober both sighted once"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 222,
+			"column": 21,
+			"endLine": 222,
+			"endColumn": 54,
+			"mutatorName": "OptionalChaining",
+			"replacement": "record.sightings[revision][key]",
+			"status": "generated",
+			"id": "44891d324423fc7d229c5fe79c9228d8559a255f50d3d5412b45fcf4a417f9a4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sighting-count.test.ts",
+					"path": [
+						"sightingCount",
+						"counts no finding sighted at another revision or by another lens"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1395,
+			"column": 59,
+			"endLine": 1395,
+			"endColumn": 82,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "8f71af209647915bc5197393695a2023c6383fb80c682ae34a7102c77f633417",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reports a finding only with a probe that failed, and the verifier judges the probe it ran again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1395,
+			"column": 59,
+			"endLine": 1395,
+			"endColumn": 82,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "4e9d04a0f08bddb86a35fc2279d912ade3a9ff0633f074d26e39d8a0052a7b19",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"a planner that reports what it reads",
+						"keeps both reports when the prober reports the planner's P1 finding at P2, and the planner's speaks"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1395,
+			"column": 59,
+			"endLine": 1395,
+			"endColumn": 82,
+			"mutatorName": "EqualityOperator",
+			"replacement": "lens.role !== \"planner\"",
+			"status": "generated",
+			"id": "5e6423accb2011dadb0c46db1887d89dd8fef45a4d776c799d29a05490f300d4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reports a finding only with a probe that failed, and the verifier judges the probe it ran again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1395,
+			"column": 73,
+			"endLine": 1395,
+			"endColumn": 82,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "dcfc753d1243372796e90eb2c57ff4e7fff8600a1d90bb491405177c6fe2055e"
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1851,
+			"column": 14,
+			"endLine": 1851,
+			"endColumn": 66,
+			"mutatorName": "MethodExpression",
+			"replacement": "run.every(each => hasSighting(state, id, at, each))",
+			"status": "generated",
+			"id": "a2c6241410f266e2dbe285b0e3445d94457f787a44737519712c1826cb8f1eb7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review.test.ts",
+					"path": [
+						"reviewChangeset",
+						"lets a lens at its full budget correct a finding it already reported"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1851,
+			"column": 23,
+			"endLine": 1851,
+			"endColumn": 65,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "0faf59cd76dab7cf0378e234e9fb1d92055f47b45cd693485c7e441f7b871d08",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-crash.test.ts",
+					"path": [
+						"report_finding across a crash",
+						"replays and accepts a correction at exactly the lens's full budget"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1871,
+			"column": 6,
+			"endLine": 1871,
+			"endColumn": 83,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "77645a2d7ef96dcfc392d426aa9981b569756555f73be4498775aa5569ce0488",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reports a finding only with a probe that failed, and the verifier judges the probe it ran again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1871,
+			"column": 6,
+			"endLine": 1871,
+			"endColumn": 83,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "e33e3366ef4f6dc2178c821fb7f448590e9a38d37ff33944e2b923b7451a076e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"says both that its findings budget ran out and which failed attack it left with no finding"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1871,
+			"column": 6,
+			"endLine": 1871,
+			"endColumn": 83,
+			"mutatorName": "LogicalOperator",
+			"replacement": "refuted === undefined && !own || sightingCount(state, at, run) >= lens.budget",
+			"status": "generated",
+			"id": "70d70fd5dc635f6bac1a3d4608204f2c10e0fa49f9117bd598adcf765fd7bc3d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reports a finding only with a probe that failed, and the verifier judges the probe it ran again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1871,
+			"column": 6,
+			"endLine": 1871,
+			"endColumn": 35,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "45c76eb9de20f48ab06bd8e9a928a9d93f2dc51452a3e917023f25c891cea786",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/triage.test.ts",
+					"path": [
+						"escalation",
+						"takes a refutation from an escalated run whose findings budget is spent"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1871,
+			"column": 6,
+			"endLine": 1871,
+			"endColumn": 35,
+			"mutatorName": "LogicalOperator",
+			"replacement": "refuted === undefined || !own",
+			"status": "generated",
+			"id": "a341c2aa0a196d03bd21c39d6f0c1520982e30128e6477c152fff104a5b1bc58",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reports a finding only with a probe that failed, and the verifier judges the probe it ran again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1871,
+			"column": 6,
+			"endLine": 1871,
+			"endColumn": 27,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "adcd2f02771b197e6ccb4e10584122d9744cc5d1fd33921b977101503e02cb33",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/triage.test.ts",
+					"path": [
+						"escalation",
+						"takes a refutation from an escalated run whose findings budget is spent"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1871,
+			"column": 6,
+			"endLine": 1871,
+			"endColumn": 27,
+			"mutatorName": "EqualityOperator",
+			"replacement": "refuted !== undefined",
+			"status": "generated",
+			"id": "f1982529cf1859097e493a39160bd54a5bb229409037b74665891bd548bd2fa8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"says both that its findings budget ran out and which failed attack it left with no finding"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1871,
+			"column": 31,
+			"endLine": 1871,
+			"endColumn": 35,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "own",
+			"status": "generated",
+			"id": "2dd27249ab8ff9a85ed1a6344f1a033bdd38da44f26fcf8d7a3efd84392765c8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"says both that its findings budget ran out and which failed attack it left with no finding"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1871,
+			"column": 39,
+			"endLine": 1871,
+			"endColumn": 83,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "41623225b252bf03401e9d88780dd9a9fe6752a38c24f0192ea765b7d404f840",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reports a finding only with a probe that failed, and the verifier judges the probe it ran again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1871,
+			"column": 39,
+			"endLine": 1871,
+			"endColumn": 83,
+			"mutatorName": "EqualityOperator",
+			"replacement": "sightingCount(state, at, run) > lens.budget",
+			"status": "generated",
+			"id": "9dd16b38853b9a15db7987a10ee1ccb54f197b0d4163444fb95b0aaec5e0fe14",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"says both that its findings budget ran out and which failed attack it left with no finding"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1871,
+			"column": 39,
+			"endLine": 1871,
+			"endColumn": 83,
+			"mutatorName": "EqualityOperator",
+			"replacement": "sightingCount(state, at, run) < lens.budget",
+			"status": "generated",
+			"id": "97d9f6efd86fe45eb92b0558a3919b2b0977332a7525b22c858a4b82490e4628",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reports a finding only with a probe that failed, and the verifier judges the probe it ran again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1898,
+			"column": 24,
+			"endLine": 1898,
+			"endColumn": 61,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "b899ad9ee82106fb6e1f7d6889ab10c7cd5e963dafa7fc70334032e67e672e4d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"a planner that reports what it reads",
+						"lets the prober's stricter pre-existing report speak beside the planner's, which shows the change affects it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1933,
+			"column": 8,
+			"endLine": 1933,
+			"endColumn": 82,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "b4a3185269c2c9a0ff3c7c3d4d57b90e536f98262a5ff4b4ef7c72ffc6145ccf",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"a planner that reports what it reads",
+						"lets the prober correct its own report of a finding to a lower severity"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1933,
+			"column": 8,
+			"endLine": 1933,
+			"endColumn": 82,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "6a28cbdf44bc11cc98f0219a81ea5252265ebbde3c01cf266e5858ed9425cc72",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"a planner that reports what it reads",
+						"lets the prober's stricter report of the planner's finding speak, and keeps both"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1933,
+			"column": 8,
+			"endLine": 1933,
+			"endColumn": 82,
+			"mutatorName": "LogicalOperator",
+			"replacement": "replaced === undefined && replaced === finding.properties.explanation.what",
+			"status": "generated",
+			"id": "be2db41ff5eba185da1af69a355f5611d081ec9057dcd5dd6bd070d0b0c5193a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"a planner that reports what it reads",
+						"lets the prober's stricter report of the planner's finding speak, and keeps both"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1933,
+			"column": 8,
+			"endLine": 1933,
+			"endColumn": 30,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "7c37402ba0b1a62436ac51bd7282e329b1d3f9ac70a42fec46855bce620fbbaa",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"a planner that reports what it reads",
+						"lets the prober's stricter report of the planner's finding speak, and keeps both"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1933,
+			"column": 8,
+			"endLine": 1933,
+			"endColumn": 30,
+			"mutatorName": "EqualityOperator",
+			"replacement": "replaced !== undefined",
+			"status": "generated",
+			"id": "387d5240652c1d743aed701bc44666e6c166c24e5f5aa15083278ad1d0feb006",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"a planner that reports what it reads",
+						"lets the prober's stricter report of the planner's finding speak, and keeps both"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1933,
+			"column": 34,
+			"endLine": 1933,
+			"endColumn": 82,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "3aad1d1904b27d4751a852dca3989dab6acc3a03fe28be25617fcb0775151d24",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-crash.test.ts",
+					"path": [
+						"report_finding across a crash",
+						"replays and accepts a correction at exactly the lens's full budget"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1933,
+			"column": 34,
+			"endLine": 1933,
+			"endColumn": 82,
+			"mutatorName": "EqualityOperator",
+			"replacement": "replaced !== finding.properties.explanation.what",
+			"status": "generated",
+			"id": "58bcaab5cdd9d62d56dc4777c413b1786902560607160f1c85c9879a551812f4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"a planner that reports what it reads",
+						"lets the prober correct its own report of a finding to a lower severity"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1934,
+			"column": 7,
+			"endLine": 1934,
+			"endColumn": 9,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "ad4fe80a638b3ffb69bb3abc0ab71dc45c2b63961fd6942c104844cad1fc8b1a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-crash.test.ts",
+					"path": [
+						"report_finding across a crash",
+						"replays and accepts a correction at exactly the lens's full budget"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1935,
+			"column": 7,
+			"endLine": 1937,
+			"endColumn": 7,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "dc379dc46633f28ff29b1a47e34e5a163f6d13b5c3d61182427d18d52a655235",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"a planner that reports what it reads",
+						"lets the prober correct its own report of a finding to a lower severity"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1936,
+			"column": 7,
+			"endLine": 1936,
+			"endColumn": 146,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "48650c7a733c9319a6efc1257a955e62f02a5056bc56aed56d7b6d4fcb556437"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1014,
+			"column": 11,
+			"endLine": 1014,
+			"endColumn": 33,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "7200d0b4bd8005e341af93b4f2b33db474b383484fd492b3fc6dca7f4c5ef074",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"a planner that reports what it reads",
+						"counts the planner's finding the prober could not probe, and says on the lens's line it rests on no probe"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1014,
+			"column": 11,
+			"endLine": 1014,
+			"endColumn": 33,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "63f0fa998d690fd48b0e70a0315bcb29cf84bfa13fb8015847af9b3b90ad39db",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "review.ts:2132 records the revision in the findings document in the commit that starts every review, before any lens runs, so the snapshot read after a lens finishes is never undefined."
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1014,
+			"column": 11,
+			"endLine": 1014,
+			"endColumn": 33,
+			"mutatorName": "EqualityOperator",
+			"replacement": "findings !== undefined",
+			"status": "generated",
+			"id": "5fe8ab4cac656e9cd6ca481780ce31024672cab6a44c7c6f073fd091a53d8101",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"a planner that reports what it reads",
+						"counts the planner's finding the prober could not probe, and says on the lens's line it rests on no probe"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1014,
+			"column": 36,
+			"endLine": 1014,
+			"endColumn": 38,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "e3a8621e11e762c625bf7bbeba79ab506dec8163103ff4d3566b7a9398000de6",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "review.ts:2132 records the revision in the findings document in the commit that starts every review, before any lens runs, so the snapshot read after a lens finishes is never undefined."
+			},
+			"survivorClasses": [
+				"seeded-default"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1080,
+			"column": 39,
+			"endLine": 1080,
+			"endColumn": 99,
+			"mutatorName": "MethodExpression",
+			"replacement": "lensSources(next.name, next.version, next.level)",
+			"status": "generated",
+			"id": "5d8a7ebc5e8fca6ae30c35ac35cb7d0119cb9644b4b1ecb1744e41063ebadb67",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"counts the prober's refutation of a carried finding the planner also reported, as no restatement"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1802,
+			"column": 10,
+			"endLine": 1802,
+			"endColumn": 90,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "53b141bdda3eb9fc7e405e03f635df6b1ae980e53c3e7b00872a3f4d82f5475e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"names the count of probing claims, 1 probing claim, when a merged candidate's evidence cannot fit"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1802,
+			"column": 10,
+			"endLine": 1802,
+			"endColumn": 90,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "c03c8c6ae834fdc2452c20222efb29eb2d747c6fdad5f309d4795b2f900c6566",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reports a finding only with a probe that failed, and the verifier judges the probe it ran again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1802,
+			"column": 10,
+			"endLine": 1802,
+			"endColumn": 90,
+			"mutatorName": "LogicalOperator",
+			"replacement": "source!.check === claim.source.check || source!.version === claim.source.version",
+			"status": "generated",
+			"id": "f5a00a75859be21f3d75b9367b22543de446ae0ea91853a5fcbc89bc7d8d67db",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"names the count of probing claims, 1 probing claim, when a merged candidate's evidence cannot fit"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1802,
+			"column": 10,
+			"endLine": 1802,
+			"endColumn": 46,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "fdbe3bf65d219cb950d45e3e402b6255d57d38341a5053acdef0e5e1b5ea312c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"names the count of probing claims, 1 probing claim, when a merged candidate's evidence cannot fit"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1802,
+			"column": 10,
+			"endLine": 1802,
+			"endColumn": 46,
+			"mutatorName": "EqualityOperator",
+			"replacement": "source!.check !== claim.source.check",
+			"status": "generated",
+			"id": "375f7afb28119a5e5b8888bcea0caa185016e6f5a06af85b74667a8dbc312131",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reports a finding only with a probe that failed, and the verifier judges the probe it ran again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1802,
+			"column": 50,
+			"endLine": 1802,
+			"endColumn": 90,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "b1bad40ed420f435a26b17b03984f59f3827b70180e78ef41f3c349f78c7c01d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a sighting under a probing planner's own source",
+						"attaches no probe to a claim that only a planted planner sighting makes"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1802,
+			"column": 50,
+			"endLine": 1802,
+			"endColumn": 90,
+			"mutatorName": "EqualityOperator",
+			"replacement": "source!.version !== claim.source.version",
+			"status": "generated",
+			"id": "5a09438f5dfcf334e4c7f4005ed3c88ae30dc723443c6b980f106921fec9ff04",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reports a finding only with a probe that failed, and the verifier judges the probe it ran again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 2384,
+			"column": 6,
+			"endLine": 2384,
+			"endColumn": 23,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "a1cca2b4497d8a2fe20cf7f25ae4a186fcd1a70049099d8a874a7ef19a7c8540",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"keeps a finding a quick run carried when the planner of the level it escalates to calls it refuted"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 2384,
+			"column": 6,
+			"endLine": 2384,
+			"endColumn": 23,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "093a42010a85d5bc082a0d3d56a79cba7a3fc06cf68cded213f7d58abf87e077",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round.test.ts",
+					"path": [
+						"a round read back from its records",
+						"names the quick run as a producer of the account only when the next level restated its finding"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 2384,
+			"column": 6,
+			"endLine": 2384,
+			"endColumn": 23,
+			"mutatorName": "EqualityOperator",
+			"replacement": "kept.length !== 0",
+			"status": "generated",
+			"id": "a5742bf27edb0a79781b5340da662ea13d0f3bb07084ca8131c263ae268b7e18",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"keeps a finding a quick run carried when the planner of the level it escalates to calls it refuted"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 2384,
+			"column": 31,
+			"endLine": 2384,
+			"endColumn": 97,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "cf571810889fd351f9f9e86d21f0b8d01977a9db0c7729f5e4fd3d54bce9db32",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"keeps a finding a quick run carried when the planner of the level it escalates to calls it refuted"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 2384,
+			"column": 51,
+			"endLine": 2384,
+			"endColumn": 94,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "ad408c8a1312855e8fc10a8d476ea3280afb22b968a9eae2c15fcdabbc06419e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"keeps a finding a quick run carried when the planner of the level it escalates to calls it refuted"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 2384,
+			"column": 64,
+			"endLine": 2384,
+			"endColumn": 93,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "4b8faa6daee2a6808cc7d02d51a821aa08ce8c7f8c488468dfefb21a2ee215f1",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"keeps a finding a quick run carried when the planner of the level it escalates to calls it refuted"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 2384,
+			"column": 82,
+			"endLine": 2384,
+			"endColumn": 91,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "0de015f4e9b78d0f888f45b2a5075f3e0b798c397cb169de96b1076202ceadf0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"keeps a finding a quick run carried when the planner of the level it escalates to calls it refuted"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 2574,
+			"column": 21,
+			"endLine": 2574,
+			"endColumn": 107,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "b3a80caf52147efd388a147a416fd92e683f2631d7de11e1ce9416f369936507",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reports a finding only with a probe that failed, and the verifier judges the probe it ran again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 2574,
+			"column": 40,
+			"endLine": 2574,
+			"endColumn": 107,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "26296ddf37952dc9c6d99da48ec0c7ed0f5e04c19488fb166fe998ad207f464c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reports a finding only with a probe that failed, and the verifier judges the probe it ran again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 2574,
+			"column": 95,
+			"endLine": 2574,
+			"endColumn": 105,
+			"mutatorName": "LogicalOperator",
+			"replacement": "kept && []",
+			"status": "generated",
+			"id": "6723b4bdc2ff1d937735d5d44e57b145e10c8475027a713534928b45a70a5936",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reports a finding only with a probe that failed, and the verifier judges the probe it ran again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 2574,
+			"column": 103,
+			"endLine": 2574,
+			"endColumn": 105,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "255887abc7708be0dcdad35df0a18afcbe3d81b2d01a60f30ffacb566d3d936b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reads back from its records the verdict of a review whose prober left an attack untried"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3335,
+			"column": 21,
+			"endLine": 3340,
+			"endColumn": 4,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "1e97908170a3cf2787f6aa96a869fefd38282dc1d4ab4866220d157d6c2b8eab",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reports a finding only with a probe that failed, and the verifier judges the probe it ran again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3336,
+			"column": 16,
+			"endLine": 3339,
+			"endColumn": 5,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "c39570655038682358493489ae619e2a4d554fe308730fe7bdedf6e54cbefd41",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reports a finding only with a probe that failed, and the verifier judges the probe it ran again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3337,
+			"column": 4,
+			"endLine": 3339,
+			"endColumn": 5,
+			"mutatorName": "MethodExpression",
+			"replacement": "lensSources(each.name, each.version, each.level).every(own => own.check === source.check && own.version === source.version)",
+			"status": "generated",
+			"id": "366f8982ab6e9a795f91114101df9316def5d651862447fd8cfec3351c287dab",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reports a finding only with a probe that failed, and the verifier judges the probe it ran again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3338,
+			"column": 5,
+			"endLine": 3338,
+			"endColumn": 74,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "28a322ad1fd3911ea787ab67047faea58ee13c2f277945fde982da6c80c4d138",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reports a finding only with a probe that failed, and the verifier judges the probe it ran again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3338,
+			"column": 14,
+			"endLine": 3338,
+			"endColumn": 74,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "d9f526d8b341cfeb86c451502dfd35e0850c060688ba3794713a1725be77142c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"finder family notices",
+						"names each escalated run's own model as finder, beside the carried quick finding's"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3338,
+			"column": 14,
+			"endLine": 3338,
+			"endColumn": 74,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "c5913e65774217c25caa537b4a9a842c6bfd5f7d4d118144a7f5c6867f69f6fc",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reports a finding only with a probe that failed, and the verifier judges the probe it ran again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3338,
+			"column": 14,
+			"endLine": 3338,
+			"endColumn": 74,
+			"mutatorName": "LogicalOperator",
+			"replacement": "own.check === source.check || own.version === source.version",
+			"status": "generated",
+			"id": "cb079d46b9ac4f1089cc9bf4ebc2d913d0ac859e03b443d753dc5645e833d13d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"finder family notices",
+						"names each escalated run's own model as finder, beside the carried quick finding's"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3338,
+			"column": 14,
+			"endLine": 3338,
+			"endColumn": 40,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "343c35c91fc68dc8133a6507e943da716ba7944bc32b1ea216730eb50f2ead62",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"verification candidates",
+						"finds each claim's run by check and version, and names the speaker's model as finder"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3338,
+			"column": 14,
+			"endLine": 3338,
+			"endColumn": 40,
+			"mutatorName": "EqualityOperator",
+			"replacement": "own.check !== source.check",
+			"status": "generated",
+			"id": "3d36c4ab810a5bd234d6f435af0540114240199371f3c31955fa0b173d36073a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reports a finding only with a probe that failed, and the verifier judges the probe it ran again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3338,
+			"column": 44,
+			"endLine": 3338,
+			"endColumn": 74,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "1a4c0761327c65e8d2d092176268ad585a52215e8cbab869c9a9518c9f36f983",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"finder family notices",
+						"names each escalated run's own model as finder, beside the carried quick finding's"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3338,
+			"column": 44,
+			"endLine": 3338,
+			"endColumn": 74,
+			"mutatorName": "EqualityOperator",
+			"replacement": "own.version !== source.version",
+			"status": "generated",
+			"id": "96aefeb546f24734ccf4b930fe8e5165ef2a1863afb609fa931832916441099e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"finder family notices",
+						"names each escalated run's own model as finder, beside the carried quick finding's"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3568,
+			"column": 6,
+			"endLine": 3568,
+			"endColumn": 25,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "96bb86befa7ae9519b9d0551551c8dc42b686f0288bb2e20c7c21efb9fef3cba",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a sighting under a probing planner's own source",
+						"shares a planted planner sighting in its lens's record, so the recorded round reads the same verdict"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3568,
+			"column": 6,
+			"endLine": 3568,
+			"endColumn": 25,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "ec5ceef941400f870ac7dd1dc8b2089344785ac59a7933ef3ea59109bef6b474",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "A lens record is built only for a run of a review whose start commit wrote the findings document (review.ts:2132, recordRevision), so the snapshot is never undefined here."
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3568,
+			"column": 6,
+			"endLine": 3568,
+			"endColumn": 25,
+			"mutatorName": "EqualityOperator",
+			"replacement": "state !== undefined",
+			"status": "generated",
+			"id": "c882d0edf35142845041d3aa6938e96c73d96b24202bc3eea498c8d4593bea51",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a sighting under a probing planner's own source",
+						"shares a planted planner sighting in its lens's record, so the recorded round reads the same verdict"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3569,
+			"column": 9,
+			"endLine": 3569,
+			"endColumn": 11,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "9556b9ce153b50be6f47a66470f6c1f9e24579189830c93490b73468e7f66dee",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "A lens record is built only for a run of a review whose start commit wrote the findings document (review.ts:2132, recordRevision), so the snapshot is never undefined here."
+			},
+			"survivorClasses": [
+				"seeded-default"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3570,
+			"column": 63,
+			"endLine": 3571,
+			"endColumn": 51,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "83370afa54bfe8d85cc20337de2dc0cfafa09ac4ad6fd7dad7b3340e264cc868",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reads back from its records the verdict of a review whose prober left an attack untried"
+					]
+				}
+			},
+			"survivorClasses": []
+		}
+	],
+	"total": 125,
+	"omitted": 0,
+	"unmutated": []
+}

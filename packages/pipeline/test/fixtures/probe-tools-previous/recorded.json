@@ -1,0 +1,89 @@
+{
+  "commit": "25fd238d",
+  "base": "327377b3d8d0b25e379768e1239f0c98af03a32d",
+  "head": "c1e0ec8a0d1afbbaa82f0f8139fffa532d506783",
+  "revision": "327377b3d8d0b25e379768e1239f0c98af03a32d..c1e0ec8a0d1afbbaa82f0f8139fffa532d506783",
+  "lensTask": {
+    "id": 9,
+    "version": 10,
+    "environments": [
+      {
+        "writer": {
+          "trusted": true,
+          "by": "reviewer"
+        },
+        "trustWriters": true,
+        "timeout": 30000,
+        "read": [
+          "node_modules"
+        ],
+        "host": {
+          "platform": "linux",
+          "sandbox": "unconfined",
+          "sandboxVersion": "0.0.81",
+          "arch": "x64",
+          "node": "22.23.4"
+        }
+      }
+    ],
+    "result": {
+      "trust-boundary@424df7275942@deep": {
+        "status": "done",
+        "model": "faux/faux-1",
+        "usage": {
+          "models": [
+            "faux/faux-1"
+          ],
+          "tokens": 46887,
+          "cost": 0
+        },
+        "probing": {
+          "prober": 28,
+          "model": "faux/faux-1",
+          "attacks": 2,
+          "probes": 1,
+          "milliseconds": 128,
+          "skipped": [
+            2
+          ],
+          "unanswered": [],
+          "left": [],
+          "closed": []
+        },
+        "conversation": 10,
+        "prober": 28
+      }
+    }
+  },
+  "reruns": {
+    "id": 56,
+    "version": 1,
+    "environments": [
+      {
+        "writer": {
+          "trusted": true,
+          "by": "reviewer"
+        },
+        "trustWriters": true,
+        "timeout": 30000,
+        "read": [
+          "node_modules"
+        ],
+        "host": {
+          "platform": "linux",
+          "sandbox": "unconfined",
+          "sandboxVersion": "0.0.81",
+          "arch": "x64",
+          "node": "22.23.4"
+        }
+      }
+    ]
+  },
+  "record": {
+    "name": "lens.trust-boundary",
+    "status": "ran",
+    "level": "deep",
+    "reason": "it planned 2 attacks and ran 1 probe in 0.1 s, and skipped attack 2",
+    "version": "424df7275942"
+  }
+}

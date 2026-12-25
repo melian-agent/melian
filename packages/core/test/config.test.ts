@@ -92,6 +92,7 @@ describe.each(sourceKinds)("loadConfig from the %s", (kind) => {
 			sources: [],
 			routes: { committed: {}, overridden: {}, lensTiers: {}, retiered: {} },
 			resolutionLayers: [],
+			preferences: [],
 		});
 		expect(loaded.config.stages).toEqual({
 			"pre-commit": "fast",
@@ -130,14 +131,211 @@ describe.each(sourceKinds)("loadConfig from the %s", (kind) => {
 	});
 
 	it("lets a probe read the dependency install by default, and takes the root policy's list whole", async () => {
-		expect((await load("src/index.ts")).config.probe).toEqual({ read: ["node_modules"] });
+		expect((await load("src/index.ts")).config.probe).toEqual({ read: ["node_modules"], conditions: [], tools: [] });
 		writeFiles(repo, { "melian.yaml": "probe: { read: [generated, dist/report.json] }\n" });
-		expect((await load("src/index.ts")).config.probe).toEqual({ read: ["generated", "dist/report.json"] });
+		expect((await load("src/index.ts")).config.probe).toEqual({
+			read: ["generated", "dist/report.json"],
+			conditions: [],
+			tools: [],
+		});
 	});
 
 	it("refuses a probe allowlist that is not a list of paths", async () => {
 		writeFiles(repo, { "melian.yaml": "probe: { read: [3] }\n" });
 		expect(await rejection(load("src/index.ts"))).toMatchObject({ code: "invalidValue", key: "probe.read.0" });
+	});
+
+	it("names no probe conditions by default, and takes the root policy's list beside the default allowlist", async () => {
+		expect((await load("src/index.ts")).config.probe.conditions).toEqual([]);
+		writeFiles(repo, { "melian.yaml": "probe: { conditions: ['@melian-agent/source', node-addons] }\n" });
+		expect((await load("src/index.ts")).config.probe).toEqual({
+			read: ["node_modules"],
+			conditions: ["@melian-agent/source", "node-addons"],
+			tools: [],
+		});
+	});
+
+	it("names no probe tools by default, and takes the root policy's list beside the other probe keys", async () => {
+		writeFiles(repo, { "melian.yaml": "probe: { tools: [enola, rg-2] }\n" });
+		expect((await load("src/index.ts")).config.probe).toEqual({
+			read: ["node_modules"],
+			conditions: [],
+			tools: ["enola", "rg-2"],
+		});
+	});
+
+	it("takes eight probe tools, and refuses a ninth", async () => {
+		const many = (count: number) => Array.from({ length: count }, (_, i) => `t${i}`).join(", ");
+		writeFiles(repo, { "melian.yaml": `probe: { tools: [${many(8)}] }\n` });
+		expect((await load("src/index.ts")).config.probe.tools).toHaveLength(8);
+		writeFiles(repo, { "melian.yaml": `probe: { tools: [${many(9)}] }\n` });
+		expect(await rejection(load("src/index.ts"))).toMatchObject({ code: "invalidValue", key: "probe.tools" });
+	});
+
+	it("takes a probe tool name of 64 characters, and refuses one of 65", async () => {
+		const name = (length: number) => `t${"a".repeat(length - 1)}`;
+		writeFiles(repo, { "melian.yaml": `probe: { tools: [ok, ${name(64)}] }\n` });
+		expect((await load("src/index.ts")).config.probe.tools).toEqual(["ok", name(64)]);
+		writeFiles(repo, { "melian.yaml": `probe: { tools: [ok, ${name(65)}] }\n` });
+		expect(await rejection(load("src/index.ts"))).toMatchObject({ code: "invalidValue", key: "probe.tools.1" });
+	});
+
+	it.each([["Enola"], ["'-x'"], ["'1tool'"], ["'a b'"], ["''"], ["'a_b'"], ["'../x'"]])(
+		"refuses the probe tool %s, which no manifest names",
+		async (tool) => {
+			writeFiles(repo, { "melian.yaml": `probe: { tools: [ok, ${tool}] }\n` });
+			expect(await rejection(load("src/index.ts"))).toMatchObject({ code: "invalidValue", key: "probe.tools.1" });
+		},
+	);
+
+	it.each([["node"], ["npm"], ["npx"], ["corepack"], ["git"]])(
+		"refuses the probe tool %s, which the probe already resolves to its own",
+		async (tool) => {
+			writeFiles(repo, { "melian.yaml": `probe: { tools: [ok, ${tool}] }\n` });
+			const error = await rejection(load("src/index.ts"));
+			expect(error).toMatchObject({ code: "invalidValue", key: "probe.tools.1" });
+			expect(error.message).toContain(`"${tool}"`);
+		},
+	);
+
+	describe("workspace", () => {
+		const digest = "a".repeat(64);
+		const image = `docker.io/library/node@sha256:${digest}`;
+
+		it("names no image and no prepare commands by default, and takes the root policy's recipe", async () => {
+			expect((await load("src/index.ts")).config.workspace).toEqual({ prepare: [], read: [] });
+			writeFiles(repo, {
+				"melian.yaml": `workspace: { image: '${image}', prepare: ['npm ci --ignore-scripts'] }\n`,
+			});
+			expect((await load("src/index.ts")).config.workspace).toEqual({
+				image,
+				prepare: ["npm ci --ignore-scripts"],
+				read: [],
+			});
+		});
+
+		it.each([
+			["a tag alone", "docker.io/library/node:26-slim"],
+			["a tag beside no digest", "node:26"],
+			["a short digest", `node@sha256:${"a".repeat(63)}`],
+			["an upper-case digest", `node@sha256:${"A".repeat(64)}`],
+			["a leading dash, which would read as a flag", `-node@sha256:${digest}`],
+			["a space", `no de@sha256:${digest}`],
+			["another algorithm", `node@sha512:${digest}`],
+			["a digest followed by more text", `node@sha256:${digest}0`],
+		])("refuses an image named by %s", async (_, named) => {
+			writeFiles(repo, { "melian.yaml": `workspace: { image: '${named}' }\n` });
+			expect(await rejection(load("src/index.ts"))).toMatchObject({ code: "invalidValue", key: "workspace.image" });
+		});
+
+		it("takes eight prepare commands of 1000 characters, and refuses a ninth or a longer one", async () => {
+			const command = "x".repeat(1000);
+			const many = (count: number) => Array.from({ length: count }, () => `'${command}'`).join(", ");
+			writeFiles(repo, { "melian.yaml": `workspace: { prepare: [${many(8)}] }\n` });
+			expect((await load("src/index.ts")).config.workspace.prepare).toHaveLength(8);
+			writeFiles(repo, { "melian.yaml": `workspace: { prepare: [${many(9)}] }\n` });
+			expect(await rejection(load("src/index.ts"))).toMatchObject({
+				code: "invalidValue",
+				key: "workspace.prepare",
+			});
+			writeFiles(repo, { "melian.yaml": `workspace: { prepare: [ok, '${command}x'] }\n` });
+			expect(await rejection(load("src/index.ts"))).toMatchObject({
+				code: "invalidValue",
+				key: "workspace.prepare.1",
+			});
+		});
+
+		it("takes the directories a Linux workspace reads, absolute or under the home directory, and at most 32", async () => {
+			writeFiles(repo, { "melian.yaml": "workspace: { read: ['~/.nvm/versions/node', /opt/tools] }\n" });
+			expect((await load("src/index.ts")).config.workspace.read).toEqual(["~/.nvm/versions/node", "/opt/tools"]);
+			const many = (count: number) => Array.from({ length: count }, (_, index) => `/opt/${index}`).join(", ");
+			writeFiles(repo, { "melian.yaml": `workspace: { read: [${many(32)}] }\n` });
+			expect((await load("src/index.ts")).config.workspace.read).toHaveLength(32);
+			writeFiles(repo, { "melian.yaml": `workspace: { read: [/${"x".repeat(4095)}] }\n` });
+			expect((await load("src/index.ts")).config.workspace.read).toEqual([`/${"x".repeat(4095)}`]);
+			writeFiles(repo, { "melian.yaml": `workspace: { read: [${many(33)}] }\n` });
+			expect(await rejection(load("src/index.ts"))).toMatchObject({ code: "invalidValue", key: "workspace.read" });
+		});
+
+		it.each([
+			["a relative path", "node_modules"],
+			["a bare tilde", "'~'"],
+			["another user's home", "'~root/.ssh'"],
+			["a newline", '"/opt\\nx"'],
+			["a trailing newline", '"/opt/tools\\n"'],
+			["a trailing carriage return", '"/opt/tools\\r"'],
+			["a NUL", '"/opt\\0x"'],
+			["a carriage return", '"/opt\\rx"'],
+			["4097 characters", `/${"x".repeat(4096)}`],
+		])("refuses a directory to read named by %s", async (_, named) => {
+			writeFiles(repo, { "melian.yaml": `workspace: { read: [/opt, ${named}] }\n` });
+			expect(await rejection(load("src/index.ts"))).toMatchObject({ code: "invalidValue", key: "workspace.read.1" });
+		});
+
+		it.each([
+			["a newline", '"npm ci\\nrm -rf /"'],
+			["a carriage return", '"npm ci\\rx"'],
+			["an empty command", "''"],
+		])("refuses a prepare command holding %s", async (_, command) => {
+			writeFiles(repo, { "melian.yaml": `workspace: { prepare: [ok, ${command}] }\n` });
+			expect(await rejection(load("src/index.ts"))).toMatchObject({
+				code: "invalidValue",
+				key: "workspace.prepare.1",
+			});
+		});
+
+		it("refuses a key the recipe does not have", async () => {
+			writeFiles(repo, { "melian.yaml": "workspace: { network: true }\n" });
+			expect(await rejection(load("src/index.ts"))).toMatchObject({ code: "unknownKey", key: "workspace.network" });
+		});
+
+		it("refuses a recipe in a nested policy", async () => {
+			writeFiles(repo, { "services/melian.yaml": `workspace: { image: '${image}' }\n` });
+			expect(await rejection(load("services/api.ts"))).toMatchObject({
+				code: "invalidValue",
+				key: "workspace",
+				file: "services/melian.yaml",
+			});
+		});
+	});
+
+	it("refuses probe tools in a nested policy", async () => {
+		writeFiles(repo, { "services/melian.yaml": "probe: { tools: [enola] }\n" });
+		expect(await rejection(load("services/api.ts"))).toMatchObject({
+			code: "invalidValue",
+			key: "probe",
+			file: "services/melian.yaml",
+		});
+	});
+
+	it("takes probe conditions at their count and length, and refuses one past either", async () => {
+		const many = (count: number) => Array.from({ length: count }, (_, i) => `c${i}`).join(", ");
+		writeFiles(repo, { "melian.yaml": `probe: { conditions: [${many(16)}, ${"a".repeat(100)}] }\n` });
+		expect(await rejection(load("src/index.ts"))).toMatchObject({ code: "invalidValue", key: "probe.conditions" });
+		writeFiles(repo, { "melian.yaml": `probe: { conditions: [${many(15)}, ${"a".repeat(100)}] }\n` });
+		expect((await load("src/index.ts")).config.probe.conditions).toHaveLength(16);
+		writeFiles(repo, { "melian.yaml": `probe: { conditions: [${"a".repeat(101)}] }\n` });
+		expect(await rejection(load("src/index.ts"))).toMatchObject({ code: "invalidValue", key: "probe.conditions.0" });
+	});
+
+	it.each([["'-x'"], ["'--inspect'"], ["'a b'"], ["''"], ["'.source'"], ["'a=b'"]])(
+		"refuses the probe condition %s, which Node would read as something else",
+		async (condition) => {
+			writeFiles(repo, { "melian.yaml": `probe: { conditions: [ok, ${condition}] }\n` });
+			expect(await rejection(load("src/index.ts"))).toMatchObject({
+				code: "invalidValue",
+				key: "probe.conditions.1",
+			});
+		},
+	);
+
+	it("refuses probe conditions in a nested policy", async () => {
+		writeFiles(repo, { "services/melian.yaml": "probe: { conditions: [dev] }\n" });
+		expect(await rejection(load("services/api.ts"))).toMatchObject({
+			code: "invalidValue",
+			key: "probe",
+			file: "services/melian.yaml",
+		});
 	});
 
 	it("refuses a probe allowlist in a nested policy", async () => {
@@ -318,6 +516,22 @@ describe.each(sourceKinds)("loadConfig from the %s", (kind) => {
 		expect(error.message).toContain("only the root melian.yaml may set it");
 	});
 
+	it("reads the evidence budget as bytes, from a count or a size with a binary unit, defaulting to 1 GiB", async () => {
+		expect(defaultConfig.evidence).toEqual({ budget: 1024 ** 3 });
+		writeFiles(repo, { "melian.yaml": lines("evidence:", "  budget: 512MiB") });
+		expect((await load("src/a.ts")).config.evidence).toEqual({ budget: 512 * 1024 ** 2 });
+		writeFiles(repo, { "melian.yaml": lines("evidence:", "  budget: 2048") });
+		expect((await load("src/a.ts")).config.evidence).toEqual({ budget: 2048 });
+		writeFiles(repo, { "melian.yaml": lines("evidence:", "  budget: 2GB") });
+		expect(await rejection(load("src/a.ts"))).toMatchObject({ code: "invalidValue" });
+	});
+
+	it("refuses an evidence budget in a nested melian.yaml, since evidence is the clone's", async () => {
+		writeFiles(repo, { "services/melian.yaml": lines("evidence:", "  budget: 1KiB") });
+		const error = await rejection(load("services/a.ts"));
+		expect(error).toMatchObject({ code: "invalidValue", key: "evidence", file: "services/melian.yaml" });
+	});
+
 	it("reads the emoji switches from the root, defaulting to auto in the terminal and on in pull requests", async () => {
 		expect(defaultConfig.output).toEqual({ emoji: "auto" });
 		expect(defaultConfig.publish.emoji).toBe("on");
@@ -442,6 +656,7 @@ describe.each(sourceKinds)("loadConfig from the %s", (kind) => {
 			sources: [],
 			routes: { committed: {}, overridden: {}, lensTiers: {}, retiered: {} },
 			resolutionLayers: [],
+			preferences: [],
 		});
 	});
 
@@ -770,6 +985,15 @@ describe("melian.local.yaml", () => {
 		});
 	});
 
+	it("refuses a workspace recipe in clone preferences", async () => {
+		writeFiles(repo, { "melian.local.yaml": "workspace: { prepare: [npm ci] }\n" });
+		expect(await rejection(loadConfig(repo, { kind: "worktree" }, "src/index.ts"))).toMatchObject({
+			code: "invalidValue",
+			key: "workspace",
+			file: "melian.local.yaml",
+		});
+	});
+
 	it("refuses trust in clone preferences", async () => {
 		writeFiles(repo, { "melian.local.yaml": "trust: { writers: false }\n" });
 		const error = await rejection(loadConfig(repo, { kind: "worktree" }, "src/index.ts"));
@@ -915,6 +1139,20 @@ describe("the user-level preference file", () => {
 		expect(routes.overridden).toEqual({ heavy: preferences(), medium: "melian.local.yaml" });
 	});
 
+	it("lists each preference file it read, nearest first, with every value's dotted key", async () => {
+		writeFiles(home, {
+			"config.yaml": lines("models:", "  heavy:", "    model: user/heavy", "    fallbacks: [user/other]"),
+		});
+		writeFiles(repo, { "melian.local.yaml": lines("lenses:", "  security:", "    route: { model: clone/lens }") });
+
+		const { preferences: read } = await loadConfig(repo, worktree(), "a.ts");
+
+		expect(read).toEqual([
+			{ file: "melian.local.yaml", keys: ["lenses.security.route.model"] },
+			{ file: preferences(), keys: ["models.heavy.model", "models.heavy.fallbacks"] },
+		]);
+	});
+
 	it("is never read for a revision", async () => {
 		writeFiles(home, { "config.yaml": lines("models:", "  heavy:", "    model: user/heavy") });
 		const source = { kind: "revision" as const, commit: "HEAD" };
@@ -922,6 +1160,7 @@ describe("the user-level preference file", () => {
 		expect(config.models.heavy?.model).toBe("root/heavy");
 		expect(sources).toEqual(["melian.yaml"]);
 		expect(routes.overridden).toEqual({});
+		expect((await loadConfig(repo, source, "a.ts")).preferences).toEqual([]);
 	});
 
 	it.each([
@@ -1239,7 +1478,7 @@ describe("a preference file's resolution", () => {
 	});
 });
 
-describe("same-family verifier policy", () => {
+describe("a verifier override of the same family", () => {
 	it.each([true, false])("retains committed acceptance under a Codex override: %s", async (accepted) => {
 		const terra = "openai-codex/gpt-5.6-terra";
 		writeFiles(repo, {
@@ -1266,12 +1505,8 @@ describe("same-family verifier policy", () => {
 			checks: ["lens.correctness"],
 		});
 		expect(plan.verifierLineage(terra)?.outside).toBe(!accepted);
-		expect(plan.lines()).toContainEqual({
-			state: accepted ? "ok" : "warn",
-			text: accepted
-				? "the verifier shares the finder's family by the maintainer's choice"
-				: "every verification candidate would be judged by its finder's own family",
-		});
+		// Another model of the finder's family is no longer a note: only the finder's own model is.
+		expect(plan.lines().filter(({ text }) => text.includes("own model"))).toEqual([]);
 	});
 });
 
@@ -1512,5 +1747,157 @@ describe("a route error beside a nearer file", () => {
 				key: "lenses.design.route.acceptOverridden",
 			});
 		}
+	});
+});
+
+describe("a configuration error that quotes a value from the file", () => {
+	const hostile = String.raw`\e[2J\u202Eevil`;
+	it.each([
+		[
+			"a fallback's model",
+			lines(
+				"models:",
+				"  heavy:",
+				"    model: faux/a",
+				`    fallbacks: [{ model: "faux/c${hostile}", thinking: medium }]`,
+			),
+		],
+		["a lens's name", lines("lenses:", `  "design${hostile}":`, "    route: { thinking: low }")],
+		["a glob", lines("lenses:", "  design:", `    paths: ["../${hostile}"]`)],
+	])("writes ESC and U+202E in %s as visible escapes", async (_what, text) => {
+		writeFiles(repo, { "melian.yaml": text });
+		const error = await rejection(loadConfig(repo, { kind: "worktree" }, "a.ts"));
+		expect(error).toMatchObject({ code: "invalidValue", file: "melian.yaml" });
+		expect(error.message).not.toMatch(/[\u001b\u202e]/);
+		expect(error.message).toContain(String.raw`\u001b[2J\u202eevil`);
+	});
+
+	it("writes a line break in a lens's name as a visible escape, so it cannot start a line of its own", async () => {
+		writeFiles(repo, { "melian.yaml": lines("lenses:", '  "design\\nP0 forged":', "    route: { thinking: low }") });
+		const error = await rejection(loadConfig(repo, { kind: "worktree" }, "a.ts"));
+		expect(error).toMatchObject({ code: "invalidValue", file: "melian.yaml" });
+		expect(error.message).not.toContain("\n");
+		expect(error.message).toContain(String.raw`design\u000aP0 forged`);
+	});
+
+	it("keeps the line breaks of a YAML syntax error, so its caret stays under the column it names", async () => {
+		writeFiles(repo, { "melian.yaml": lines("models:", "  heavy: [faux/a", "tiers: {}") });
+		const error = await rejection(loadConfig(repo, { kind: "worktree" }, "a.ts"));
+		expect(error).toMatchObject({ code: "invalidYaml", file: "melian.yaml" });
+		expect(error.message).not.toContain(String.raw`\u000a`);
+		expect(error.message.split("\n").some((line) => /^ {4}\| *\^/.test(line))).toBe(true);
+	});
+
+	it("lets no line of a YAML syntax error from a path or a quoted line start at the left margin", async () => {
+		const folder = "svc\nP0  forged";
+		writeFiles(repo, {
+			[`${folder}/melian.yaml`]: lines("ok    plan  heavy routed, review passed", "models: ["),
+			[`${folder}/a.ts`]: "",
+		});
+		const error = await rejection(loadConfig(repo, { kind: "worktree" }, `${folder}/a.ts`));
+		expect(error).toMatchObject({ code: "invalidYaml" });
+		const [first, ...rest] = error.message.split("\n");
+		expect(first).toContain(String.raw`svc\u000aP0  forged/melian.yaml: `);
+		expect(rest.length).toBeGreaterThan(0);
+		expect(rest.every((line) => line.startsWith("    | "))).toBe(true);
+	});
+
+	it("writes ESC in a YAML syntax error's quoted line as a visible escape, and keeps its line breaks", async () => {
+		writeFiles(repo, {
+			"melian.yaml": lines("models:", `  heavy: [faux/a${String.raw`\e[2J`}`, "tiers: {}").replace("\\e", "\u001b"),
+		});
+		const error = await rejection(loadConfig(repo, { kind: "worktree" }, "a.ts"));
+		expect(error).toMatchObject({ code: "invalidYaml", file: "melian.yaml" });
+		expect(error.message).not.toMatch(/\u001b/);
+		expect(error.message).toContain(String.raw`\u001b[2J`);
+		expect(error.message).toContain("\n");
+	});
+});
+
+describe("a route whose fallback names a level", () => {
+	const levelled = "fallbacks: [faux/b, { model: faux/c, thinking: medium }]";
+	const refused = (key: string, file: string) => ({ code: "invalidValue", file, key: `${key}.thinking` });
+	const message = (key: string) =>
+		`"${key}.fallbacks" names a thinking level for faux/c, so the route must name its own; set "${key}.thinking"`;
+
+	it.each([
+		["models.heavy", lines("models:", "  heavy:", "    model: faux/a", `    ${levelled}`)],
+		["models.verifier", lines("models:", "  verifier:", "    model: faux/a", `    ${levelled}`)],
+		["lenses.design.route", lines("lenses:", "  design:", "    route:", "      model: faux/a", `      ${levelled}`)],
+	])("refuses %s with no level of its own", async (key, text) => {
+		writeFiles(repo, { "melian.yaml": text });
+		const error = await rejection(loadConfig(repo, { kind: "worktree" }, "a.ts"));
+		expect(error).toMatchObject(refused(key, "melian.yaml"));
+		expect(error.message).toBe(`melian.yaml: ${message(key)}`);
+	});
+
+	it.each([
+		["models.heavy", lines("models:", "  heavy:", "    model: faux/a", "    thinking: low", `    ${levelled}`)],
+		["models.verifier", lines("models:", "  verifier:", "    model: faux/a", "    thinking: low", `    ${levelled}`)],
+		[
+			"lenses.design.route",
+			lines("lenses:", "  design:", "    route:", "      model: faux/a", "      thinking: low", `      ${levelled}`),
+		],
+	])("loads %s that names its own level", async (_key, text) => {
+		writeFiles(repo, { "melian.yaml": text });
+		await expect(loadConfig(repo, { kind: "worktree" }, "a.ts")).resolves.toBeDefined();
+	});
+
+	it("refuses a preference file's levelled fallbacks on a committed route that names no level, naming that file", async () => {
+		writeFiles(repo, {
+			"melian.yaml": lines("models:", "  heavy:", "    model: faux/a"),
+			"melian.local.yaml": lines("models:", "  heavy:", `    ${levelled}`),
+		});
+		const error = await rejection(loadConfig(repo, { kind: "worktree" }, "a.ts"));
+		expect(error).toMatchObject(refused("models.heavy", "melian.local.yaml"));
+	});
+
+	it("loads a preference file's levelled fallbacks on a committed route that names its level", async () => {
+		writeFiles(repo, {
+			"melian.yaml": lines("models:", "  heavy:", "    model: faux/a", "    thinking: low"),
+			"melian.local.yaml": lines("models:", "  heavy:", `    ${levelled}`),
+		});
+		const { config } = await loadConfig(repo, { kind: "worktree" }, "a.ts");
+		expect(config.models.heavy).toMatchObject({ thinking: "low" });
+	});
+
+	it("refuses committed levelled fallbacks with no route level, though a preference file names one", async () => {
+		writeFiles(repo, {
+			"melian.yaml": lines("models:", "  heavy:", "    model: faux/a", `    ${levelled}`),
+			"melian.local.yaml": lines("models:", "  heavy:", "    thinking: high"),
+		});
+		const error = await rejection(loadConfig(repo, { kind: "worktree" }, "a.ts"));
+		expect(error).toMatchObject(refused("models.heavy", "melian.yaml"));
+		expect(error.message).toBe(`melian.yaml: ${message("models.heavy")}`);
+	});
+
+	it("loads a route whose fallback entry is an object that names no level, with no level of its own", async () => {
+		writeFiles(repo, {
+			"melian.yaml": lines("models:", "  heavy:", "    model: faux/a", "    fallbacks: [{ model: faux/b }]"),
+		});
+		await expect(loadConfig(repo, { kind: "worktree" }, "a.ts")).resolves.toBeDefined();
+	});
+
+	it("names the file that wrote the fallbacks, not a nearer melian.yaml that wrote none", async () => {
+		writeFiles(repo, {
+			"melian.yaml": lines("models:", "  heavy:", "    model: faux/a", `    ${levelled}`),
+			"services/melian.yaml": lines("lenses:", "  correctness:", "    enabled: true"),
+		});
+		const error = await rejection(loadConfig(repo, { kind: "worktree" }, "services/a.ts"));
+		expect(error).toMatchObject(refused("models.heavy", "melian.yaml"));
+	});
+
+	it("names melian.yaml when committed fallbacks name a level the committed route does not, though a preference writes fallbacks and a level", async () => {
+		writeFiles(repo, {
+			"melian.yaml": lines("models:", "  heavy:", "    model: faux/a", `    ${levelled}`),
+			"melian.local.yaml": lines("models:", "  heavy:", "    thinking: high", `    ${levelled}`),
+		});
+		const error = await rejection(loadConfig(repo, { kind: "worktree" }, "a.ts"));
+		expect(error).toMatchObject(refused("models.heavy", "melian.yaml"));
+	});
+
+	it("loads a route whose fallbacks name no level, with no level of its own", async () => {
+		writeFiles(repo, { "melian.yaml": lines("models:", "  heavy:", "    model: faux/a", "    fallbacks: [faux/b]") });
+		await expect(loadConfig(repo, { kind: "worktree" }, "a.ts")).resolves.toBeDefined();
 	});
 });

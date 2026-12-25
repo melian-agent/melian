@@ -88,7 +88,8 @@ describe("CLI walkthrough beside the review", { timeout: 60_000 }, () => {
 	it("starts the walkthrough inside the review, from its origin and plan, and prints only once it ends", async () => {
 		const order: string[] = [];
 		const released = gate();
-		const summarize = vi.spyOn(pipeline, "summarizeReview").mockImplementation(async () => {
+		const summarize = vi.spyOn(pipeline, "summarizeReview").mockImplementation(async ({ asked }) => {
+			asked?.(undefined);
 			order.push("walkthrough started");
 			await released.opened;
 			order.push("walkthrough ended");
@@ -122,6 +123,24 @@ describe("CLI walkthrough beside the review", { timeout: 60_000 }, () => {
 		expect(plan).toBeDefined();
 	});
 
+	it("hands the review the request its walkthrough asked, which the verdict records", async () => {
+		vi.spyOn(pipeline, "summarizeReview").mockImplementation(async ({ asked }) => {
+			asked?.("the walkthrough's request");
+		});
+		const actual = pipeline.reviewChangeset;
+		vi.spyOn(pipeline, "reviewChangeset").mockImplementation(async (request) => {
+			// This repository runs no lens, so the wrapper calls the hook as reviewChangeset does once its lenses start.
+			request.lensesStarted?.();
+			return actual(request);
+		});
+		const io = { cwd: repo, env, stdout: () => {}, stderr: () => {}, color: false };
+
+		expect(await review(io, "#7", { rerun: false })).toBe(0);
+		expect((await recorded())?.provenance?.[Revision.key(changeset.revision)]?.walkthrough).toBe(
+			"the walkthrough's request",
+		);
+	});
+
 	it("hands the review its walkthrough, so a review that exports records can wait for it", async () => {
 		const written = Promise.resolve();
 		vi.spyOn(pipeline, "summarizeReview").mockReturnValue(written);
@@ -140,7 +159,8 @@ describe("CLI walkthrough beside the review", { timeout: 60_000 }, () => {
 
 	it("times the wait for the walkthrough in no preparation step", async () => {
 		const reviewed = gate();
-		vi.spyOn(pipeline, "summarizeReview").mockImplementation(async () => {
+		vi.spyOn(pipeline, "summarizeReview").mockImplementation(async ({ asked }) => {
+			asked?.(undefined);
 			await reviewed.opened;
 			await new Promise((resolve) => setTimeout(resolve, 1000));
 		});
@@ -172,7 +192,8 @@ describe("CLI walkthrough beside the review", { timeout: 60_000 }, () => {
 	});
 
 	it("times the walkthrough's credential unlock as a span of its own, in no preparation step", async () => {
-		vi.spyOn(pipeline, "summarizeReview").mockImplementation(async ({ unlockModels }) => {
+		vi.spyOn(pipeline, "summarizeReview").mockImplementation(async ({ unlockModels, asked }) => {
+			asked?.(undefined);
 			await unlockModels!(["light-provider"]);
 		});
 		vi.spyOn(pipeline, "unlockCredentials").mockImplementation(async (_models, providers) => {

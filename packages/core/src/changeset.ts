@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { stat } from "node:fs/promises";
 import type { ChangeOverlap, CodeLocation, EvidenceSite } from "./cause.ts";
-import { type ChangedFile, joinDiff, parseNumstatBinary, parsePatchHunks, parseRaw } from "./diff.ts";
+import { type ChangedFile, gitQuoted, joinDiff, parseNumstatBinary, parsePatchHunks, parseRaw } from "./diff.ts";
 import { ChangesetError, FindingError } from "./errors.ts";
 import {
 	type Cause,
@@ -13,6 +13,7 @@ import {
 } from "./findings.ts";
 import { git, gitFailure, gitOutput, gitOutputBytes, isNotARepository, requireGitVersion } from "./git.ts";
 import { isPolicyFile } from "./paths.ts";
+import { visibleText } from "./render.ts";
 
 /**
  * How a range picks its base.
@@ -103,7 +104,8 @@ async function canonicalName(repoRoot: string, ref: string, commit: string): Pro
 
 async function mergeBase(repoRoot: string, spec: RangeSpec, base: string, head: string): Promise<string> {
 	const args = ["merge-base", base, head];
-	const result = await git(repoRoot, args);
+	// A grafts file would give a commit other parents than the ones it names; no file can sit under /dev/null.
+	const result = await git(repoRoot, args, { env: { GIT_GRAFT_FILE: "/dev/null/none" } });
 	// git exits 1 without a word when the sides share no history, and 128 with a message for anything else.
 	if (result.code === 1 && result.stderr.trim() === "") {
 		throw new ChangesetError("noMergeBase", `${spec.base} and ${spec.head} share no history`, {
@@ -132,7 +134,11 @@ async function dirtyPaths(repoRoot: string): Promise<string[]> {
 	return paths;
 }
 
-// Pinned so that hunk boundaries do not depend on each user's diff configuration.
+/**
+ * The flags of every diff Melian reads, pinned so that hunks and rename pairs do not depend on a user's diff
+ * configuration. A change to the rename settings changes what a file's tree entries pair, so it moves the pipeline's
+ * coverage version.
+ */
 export const diffFlags = [
 	"--no-color",
 	"--no-ext-diff",
@@ -151,7 +157,7 @@ export const diffFlags = [
 	"-O/dev/null",
 ];
 
-async function diff(repoRoot: string, base: string, head: string): Promise<ChangedFile[]> {
+export async function diff(repoRoot: string, base: string, head: string): Promise<ChangedFile[]> {
 	// diff.renames=copies would report copies, whose hunks are against the copy's source.
 	// The working tree's .gitattributes belong to whatever is checked out, often the head; `*.ts -diff` there would
 	// turn the head's own changes into a binary file with no hunks.
@@ -173,6 +179,78 @@ async function diff(repoRoot: string, base: string, head: string): Promise<Chang
 		gitOutput(repoRoot, args(["--unified=0"])),
 	]);
 	return joinDiff(parseRaw(raw), parseNumstatBinary(numstat), parsePatchHunks(patch));
+}
+
+const commitShape = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
+const moveStatus = /^(?:[ADMT]|[MR]\d{3})$/;
+
+/**
+ * Where each path that moved between commits `from` and `to` sits at `to`, by git's rename and copy detection with
+ * rewrites broken (`-B -M -C`), so a file renamed away while another takes its path is followed by content. These flags are this
+ * lookup's alone, never {@link diffFlags}, which key coverage. Git reads attributes from the commit `attributes`, which
+ * the caller trusts, as {@link diff} reads them from its base. `undefined` when git cannot answer: a commit missing
+ * from the clone, a failure, `deadlineMs` passed, a note on standard error such as a skipped rename search, or output
+ * this does not read. A copy is output this does not read: git prints one where a changed or deleted file's text also
+ * went to a new file, and a copy names no single place the file went.
+ */
+export async function movedPaths(
+	repoRoot: string,
+	attributes: string,
+	from: string,
+	to: string,
+	deadlineMs = 30_000,
+): Promise<Map<string, string> | undefined> {
+	if (![attributes, from, to].every((side) => commitShape.test(side))) return undefined;
+	// A head's .gitattributes, checked out or committed, could mark files binary and so change what git calls a rename.
+	const args = [
+		`--attr-source=${attributes}`,
+		"-c",
+		"diff.renames=true",
+		"diff",
+		"--no-color",
+		"--no-ext-diff",
+		"--no-relative",
+		"--ignore-submodules=none",
+		"-B",
+		"--find-renames",
+		// Copies only to refuse them: content copied away while its old path changes or goes has no single destination.
+		// It also sets the rename threshold, git's 50%, over any score --find-renames gives.
+		"--find-copies",
+		"-l1000",
+		// Cancels diff.orderFile, which a missing file turns into a failure.
+		"-O/dev/null",
+		"--name-status",
+		"-z",
+		from,
+		to,
+		"--",
+	];
+	const result = await git(repoRoot, args, { deadlineMs }).catch(() => undefined);
+	// Git warns, and still exits 0, when it skips its rename search past -l, so any note there leaves the answer in doubt.
+	if (result === undefined || result.code !== 0 || result.timedOut || result.stderr !== "") return undefined;
+	// A path may begin with U+FEFF, which a decoder that strips a byte-order mark would drop.
+	const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
+	const fields: string[] = [];
+	try {
+		for (let start = 0; start < result.stdoutBytes.length; ) {
+			const end = result.stdoutBytes.indexOf(0, start);
+			if (end === -1) return undefined;
+			fields.push(decoder.decode(result.stdoutBytes.subarray(start, end)));
+			start = end + 1;
+		}
+	} catch {
+		return undefined;
+	}
+	const moved = new Map<string, string>();
+	for (let index = 0; index < fields.length; ) {
+		const status = fields[index]!;
+		if (!moveStatus.test(status)) return undefined;
+		const width = status.startsWith("R") ? 3 : 2;
+		if (index + width > fields.length) return undefined;
+		if (width === 3) moved.set(fields[index + 1]!, fields[index + 2]!);
+		index += width;
+	}
+	return moved;
 }
 
 const idDigits = 16;
@@ -312,6 +390,26 @@ export class Revision {
 	}
 
 	/**
+	 * Throws `ChangesetError` `unsafePath` when a changed file's path, on either side, is not UTF-8 or holds a character
+	 * {@link visibleText} escapes. Melian then cannot name each file to a lens apart from every other, so it reviews
+	 * none of the change. The error's `paths` name each such file as git quotes it.
+	 */
+	refuseUnsafePaths(): void {
+		const unsafe = this.files.flatMap((file) => {
+			const sides = file.oldPath === undefined ? [file.path] : [file.oldPath, file.path];
+			if (!file.percentEncoded && sides.every((path) => visibleText(path) === path)) return [];
+			return sides.map((path) => visibleText(gitQuoted(path, file.percentEncoded === true)));
+		});
+		if (unsafe.length > 0) {
+			throw new ChangesetError(
+				"unsafePath",
+				`Melian does not review a change whose file paths are not UTF-8 or hold a control, separator or bidi character; rename ${unsafe.join(", ")}`,
+				{ paths: unsafe },
+			);
+		}
+	}
+
+	/**
 	 * The lines the revision adds or changes, by repository-relative path: inclusive `[first, last]` ranges at head, in
 	 * line order. Deleted, binary, and percent-encoded files have none. Only these lines take an inline comment that is
 	 * sure to land.
@@ -326,6 +424,20 @@ export class Revision {
 			if (ranges.length > 0) lines[file.path] = ranges;
 		}
 		return lines;
+	}
+
+	/**
+	 * Whether a head-side hunk of `path` holds a line of one of `ranges`, each an inclusive `[first, last]` at head. The
+	 * diff has no context lines, so a prompt that carries the file's diff whole shows only the lines its hunks hold.
+	 */
+	shows(path: string, ranges: readonly (readonly [number, number])[]): boolean {
+		return this.files
+			.filter((file) => file.path === path)
+			.flatMap((file) => file.hunks)
+			.some(
+				({ newStart, newLines }) =>
+					newLines > 0 && ranges.some(([first, last]) => newStart <= last && newStart + newLines - 1 >= first),
+			);
 	}
 
 	/**
@@ -494,7 +606,8 @@ export class Changeset {
 	 * Resolves a range in the repository containing `repoRoot` to a changeset with one revision.
 	 *
 	 * Shells out to `git`. Throws {@link ChangesetError}: `notARepository`, `invalidRange`, `unknownRef`, `noMergeBase`
-	 * when a three-dot range has unrelated sides, `dirtyWorktree` under `requireClean`, `gitTooOld` before git 2.40, and
+	 * when a three-dot range has unrelated sides, `dirtyWorktree` under `requireClean`, `unsafePath` for a changed
+	 * path {@link Revision.refuseUnsafePaths} refuses, `gitTooOld` before git 2.40, and
 	 * `gitUnavailable` or `gitFailed` when git itself fails. Diff attributes come from the base commit, never from the
 	 * working tree.
 	 */
@@ -522,14 +635,31 @@ export class Changeset {
 		}
 		const names = await Promise.all([canonicalName(root, spec.base, baseRef), canonicalName(root, spec.head, head)]);
 		const identity = ["range", spec.mode, ...names].join("\0");
-		const files = await diff(root, base, head);
+		const revision = Revision.from({ head, base, files: await diff(root, base, head) });
+		revision.refuseUnsafePaths();
 		return new Changeset({
 			kind: "range",
 			id: `range-${createHash("sha256").update(identity).digest("hex").slice(0, idDigits)}`,
 			repoRoot: root,
 			spec,
-			revision: Revision.from({ head, base, files }),
+			revision,
 		});
+	}
+
+	/**
+	 * Every merge base of the base side, as it names a commit now, and the revision's head, sorted, from `git merge-base
+	 * --all` with replace refs and grafts off; empty when they share no history. A two-dot range's base side is its base commit, so it answers that alone.
+	 * One answer that is not {@link Revision.base} means the base side moved since the changeset was resolved. Throws
+	 * `ChangesetError` as {@link Changeset.resolve} does for a ref that names no commit or a git that fails.
+	 */
+	async mergeBases(): Promise<string[]> {
+		if (this.spec.mode === "twoDot") return [this.revision.base];
+		const base = await commitOf(this.repoRoot, this.spec.base);
+		const args = ["merge-base", "--all", base, this.revision.head];
+		const result = await git(this.repoRoot, args, { env: { GIT_GRAFT_FILE: "/dev/null/none" } });
+		if (result.code === 1 && result.stdout === "" && result.stderr.trim() === "") return [];
+		if (result.code !== 0) throw gitFailure(args, result);
+		return result.stdout.split("\n").filter(Boolean).sort();
 	}
 
 	/** The same range under another changeset ID, such as a pull request's from `pullRequestChangesetId`. */

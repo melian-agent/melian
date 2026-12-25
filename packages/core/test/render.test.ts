@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import {
 	Adjudication,
+	type DismissalKind,
 	defaultConfig,
 	describeDecision,
 	describeLineage,
@@ -281,6 +282,53 @@ describe("Verdict.render", () => {
 		await expect(verdict.render(new Rendering({ color: true }))).toMatchFileSnapshot("./golden/verdict.ansi.txt");
 	});
 
+	it("says on a lens's line that it stopped short when it reached its findings budget, beside any budget's end", () => {
+		const capped = (extra: Record<string, unknown>) =>
+			new Adjudication({
+				manifest: [],
+				findings: [],
+				checks: [{ name: "lens.correctness", status: "ran", level: "careful", capped: 50, ...extra }],
+				config: defaultConfig,
+			})
+				.adjudicate()
+				.render();
+		expect(capped({})).toContain(
+			"  lens.correctness  careful, stopped short: its findings budget of 50 ran out, so any defect past it is unreported\n",
+		);
+		expect(capped({ budgetEnded: { budget: "tokens", limit: 1_000, tokens: 1_200, tools: 3 } })).toContain(
+			"  lens.correctness  careful, stopped short: its token budget of 1,000 ran out after 3 tool calls and 1,200 tokens; its findings budget of 50 ran out, so any defect past it is unreported\n",
+		);
+	});
+
+	it("names on a stopped lens's line each attack its prober never reached", () => {
+		const stopped = (unreached: number[]) =>
+			new Adjudication({
+				manifest: [],
+				findings: [],
+				checks: [
+					{
+						name: "lens.trust-boundary",
+						status: "ran",
+						level: "deep",
+						budgetEnded: { budget: "tools", limit: 1, tokens: 900, tools: 1 },
+						unreached,
+					},
+				],
+				config: defaultConfig,
+			})
+				.adjudicate()
+				.render();
+		expect(stopped([2])).toContain(
+			"  lens.trust-boundary  deep, stopped short: its tool call budget of 1 ran out after 1 tool call and 900 tokens; its prober left attack 2 with no probe that showed anything, nor a skip\n",
+		);
+		expect(stopped([1, 2])).toContain(
+			"  lens.trust-boundary  deep, stopped short: its tool call budget of 1 ran out after 1 tool call and 900 tokens; its prober left attacks 1, 2 with no probe that showed anything, nor a skip\n",
+		);
+		expect(stopped([])).toContain(
+			"  lens.trust-boundary  deep, stopped short: its tool call budget of 1 ran out after 1 tool call and 900 tokens\n",
+		);
+	});
+
 	it("says a review passed when it did", () => {
 		const passed = new Adjudication({
 			findings: [],
@@ -369,6 +417,64 @@ describe("Verdict.render", () => {
 			);
 			expect(text).toContain(
 				"    Earlier dismissal, reopened at a..b, by Tal <tal@melian.invalid> at 2026-10-04T00:00:00Z: Constant\\u001b[2J.\n",
+			);
+		});
+
+		it.each([
+			[{ kind: "false-positive" }, ", a false positive"],
+			[{ kind: "wont-fix" }, ", won't fix"],
+			[{ kind: "mitigated-elsewhere", mitigatedBy: ["src/guard.ts"] }, ", mitigated elsewhere in src/guard.ts"],
+			[
+				{ kind: "mitigated-elsewhere", mitigatedBy: ["b.ts", "lib/c.ts"] },
+				", mitigated elsewhere in b.ts and lib/c.ts",
+			],
+			[
+				{ kind: "mitigated-elsewhere", mitigatedBy: ["a.ts", "b\u001b[2J.ts", "c.ts"] },
+				", mitigated elsewhere in a.ts, b\\u001b[2J.ts and c.ts",
+			],
+			[{}, ""],
+		] as [{ kind?: DismissalKind; mitigatedBy?: string[] }, string][])(
+			"says why it was dismissed, for %j",
+			(kind, said) => {
+				const finding = Finding.from({
+					...dismissed.toJSON(),
+					properties: { ...dismissed.properties, dismissal: { ...dismissal, ...kind } },
+				});
+				expect(finding.render(new Rendering({ emoji: false }))).toContain(
+					`    Dismissed by Tal <tal@melian.invalid> at 2026-10-04T00:00:00Z${said}: Retries are fixed.\n`,
+				);
+			},
+		);
+
+		it("says why an inherited dismissal was made", () => {
+			const inherited = { ...dismissal, kind: "wont-fix", inheritedFrom: "root-a" } as const;
+			const finding = Finding.from({
+				...dismissed.toJSON(),
+				properties: { ...dismissed.properties, dismissal: inherited },
+			});
+			expect(finding.render(new Rendering({ emoji: false }))).toContain(
+				", inherited from root-a, at 2026-10-04T00:00:00Z, won't fix: Retries are fixed.\n",
+			);
+		});
+
+		it("says why an earlier dismissal was made, once replaced or reopened", () => {
+			const mitigated = { kind: "mitigated-elsewhere" as const, mitigatedBy: ["lib/guard.ts"] };
+			const finding = Finding.from({
+				...reopened.toJSON(),
+				properties: {
+					...reopened.properties,
+					pastDismissals: [
+						{ ...dismissal, ...mitigated, replacedAt: "2026-10-05T00:00:00Z" },
+						{ ...dismissal, kind: "wont-fix" as const, reopenedRevision: "a..b" },
+					],
+				},
+			});
+			const text = finding.render(new Rendering({ emoji: false }));
+			expect(text).toContain(
+				"    Earlier dismissal, replaced at 2026-10-05T00:00:00Z, by Tal <tal@melian.invalid> at 2026-10-04T00:00:00Z, mitigated elsewhere in lib/guard.ts: Retries are fixed.\n",
+			);
+			expect(text).toContain(
+				"    Earlier dismissal, reopened at a..b, by Tal <tal@melian.invalid> at 2026-10-04T00:00:00Z, won't fix: Retries are fixed.\n",
 			);
 		});
 
@@ -491,6 +597,7 @@ describe("verification rendering", () => {
 			checks: [{ name: "verifier", status: "ran" }],
 			config: defaultConfig,
 			verificationRan: true,
+			unverifiedLevel: true,
 		}).adjudicate();
 		expect(verdict.render()).toContain("1 refuted finding not shown.");
 		expect(verdict.render()).not.toContain("Verified:");
@@ -569,7 +676,9 @@ describe("what decided a finding", () => {
 			"resolution.P1, the table; capped as pre-existing by melian.yaml's resolution.preExisting.P0",
 		);
 		expect(describeDecision({ ...table, cap: "unproven-cause" }, own)).toContain("no cause location proves");
-		expect(describeDecision({ ...table, cap: "unverified" }, own)).toContain("no verifier judged it");
+		expect(describeDecision({ ...table, cap: "unverified" }, own)).toContain(
+			"no verifier judgement counted toward it",
+		);
 		expect(describeDecision({ ...table, floor: "policy-change" }, own)).toContain(
 			"held at acknowledge as a change to policy",
 		);
@@ -591,5 +700,38 @@ describe("what decided a finding", () => {
 		);
 		expect(resolved.render()).not.toContain("Decided by");
 		expect(produced.render(new Rendering({ decided: true }))).not.toContain("Decided by");
+	});
+});
+
+// A verdict main stored before the verify phase recorded what it sent capped every unjudged lens report, asked or not.
+describe("the unverified cap's reason", () => {
+	const line = (verdict: Verdict) =>
+		verdict
+			.render(new Rendering({ decided: true }))
+			.split("\n")
+			.find((text) => text.includes("Decided by"));
+	const reason =
+		"    Decided by: resolution.P1, the table; capped at advisory, since no verifier judgement counted toward it";
+
+	it("reads true of a verdict main stored before this rule and of one decided now", () => {
+		const stored = Verdict.from(
+			JSON.parse(readFileSync(new URL("./fixtures/unverified-cap-main/verdict.json", import.meta.url), "utf8")),
+		);
+		const report = Finding.create({
+			...evalInput,
+			resolution: undefined,
+			source: { check: "lens.a", version: "v1@careful" },
+			failureScenario: "An empty input fails.",
+		});
+		const now = new Adjudication({
+			findings: [report],
+			manifest: [],
+			checks: [],
+			config: defaultConfig,
+			verificationRan: true,
+			unverifiedLevel: true,
+		}).adjudicate();
+		expect(line(stored)).toBe(reason);
+		expect(line(now)).toBe(reason);
 	});
 });

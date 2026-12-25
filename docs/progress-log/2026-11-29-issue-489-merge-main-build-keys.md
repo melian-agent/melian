@@ -1,0 +1,7 @@
+# Issue 489: merge main's build keys and high-thinking routes
+
+Builder agent: merging main into [pull request #536](https://github.com/melian-agent/melian/pull/536) met two changes that landed while it waited.
+
+Main's work on tasks that refuse another build's work took lens task version 9 and verification task version 6, the numbers this branch had taken for each model's own thinking level. The second to land takes the next version, so this branch now stores lens task version 10 and verification task version 7. Both fields are optional, so the migration is unchanged: every older input reads as it was, and one this build did not create ends aborted, as main's version says. `fixtures/fallback-levels-previous/v9.json` and `fixtures/verification-v6-main/v6.json` were recorded by main at `b98d4fad` with the capture scripts in those folders' READMEs; `fallback-levels-reopen.test.ts` and `verification-v7-reopen.test.ts`, renamed from `verification-v6-reopen.test.ts`, reopen every recorded version and expect it ended aborted with no model asked. The verdict document stays at 16, since main is still at 15.
+
+[Issue #650](https://github.com/melian-agent/melian/issues/650) raised the light, medium and heavy routes to `high`, above the `medium` this branch gave their Claude fallbacks. The merge takes main's routes, so those fallbacks name no level and run at `high`; the design lens's Opus fallback keeps `high` written on its entry. Point 7 of [the fallback level decision](../decisions/2026-11-16-fallback-own-thinking.md) now says so.

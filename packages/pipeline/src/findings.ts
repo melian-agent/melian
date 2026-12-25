@@ -1,7 +1,9 @@
 import { createHash } from "node:crypto";
 import {
 	type Cause,
+	type DismissalKind,
 	dismissalReason,
+	type FileEntries,
 	Finding,
 	type FindingDismissal,
 	FindingError,
@@ -19,16 +21,20 @@ import {
 	type Verification,
 	VerificationRecord,
 } from "@melian-agent/core";
+import { DismissedFindings } from "./dismissed-code.ts";
 import { type Context, type ConversationId, type DocumentReader, defineDoc, type Harness, type Tx } from "./harness.ts";
 
 // Type aliases, not interfaces: a document's value must satisfy Pi's JsonObject, which an interface never does.
 
-// A dismissal that no longer stands, kept so the reason is not lost: a later revision reopened it, or a later dismissal
-// replaced it. An entry from before re-dismissal kept history names only the revision that reopened it.
+// A dismissal that no longer stands, kept so the reason is not lost: a later revision reopened it, or a later
+// dismissal replaced it. An entry from before re-dismissal kept history names only the revision that
+// reopened it.
 type StoredPastDismissal = {
 	dismissedBy: string;
 	dismissedReason: string;
 	dismissedAt: string;
+	dismissedKind?: DismissalKind;
+	dismissedMitigatedBy?: string[];
 	reopenedRevision?: string;
 	replacedAt?: string;
 };
@@ -51,6 +57,14 @@ type FindingLifecycle = {
 	// region from it alone, so neither a later sighting nor a rerun that replaces this one moves what was dismissed.
 	// `run` is the request key the check run that wrote the sighting stamped on its check, when one stood then.
 	dismissedSighting?: { revision: string; sighting: ProducerFinding; run?: string };
+	// Why the finding was dismissed, and the files that mitigate it when other code handles it; absent from a dismissal
+	// made before Melian asked, which therefore writes a version 1 record.
+	dismissedKind?: DismissalKind;
+	dismissedMitigatedBy?: string[];
+	// The tree entries, at the dismissed revision's base and head, of the files its sighting cites and of those that
+	// mitigate it, which a reader compares with a later revision's to tell whether the dismissal still holds.
+	dismissedCited?: FileEntries[];
+	dismissedMitigating?: FileEntries[];
 	firstSeenRevision: string;
 	lastSeenRevision: string;
 	history: StoredPastDismissal[];
@@ -96,6 +110,15 @@ export type FindingsState = {
 	checkRuns?: Record<string, Record<string, CheckStamp>>;
 };
 
+// Version 15 lets a dismissal hold why it was made, the files that mitigate it, and the tree entries of the files it
+// rests on. A version 14 document holds none and reads unchanged; an older Melian refuses version 15, so it never
+// replaces such a dismissal with one that drops them.
+// Version 14 lets a probing run's planner sight a finding under its own source, `<version>@<level>@planner`. A version 13
+// document holds no such sighting and reads unchanged; an older Melian refuses version 14, since it reads only the run's
+// own source and would leave a finding only the planner reported out of its verdict.
+// Version 13 lets a verification record hold the choice of severity its report stated. A version 12 record holds none,
+// reads unchanged, and counts as one that stated no choice; an older Melian refuses version 13, so it never reads a
+// record whose choice it would ignore.
 // Version 12 lets a revision hold, per check, the check task that wrote its sightings and its request key, and a dismissal
 // hold the key that stood for its sighting. A version 11 document holds neither and reads unchanged; an older Melian
 // refuses version 12, so it never writes a sighting under a stamp it would leave standing.
@@ -111,7 +134,7 @@ export type FindingsState = {
 // records. Version 5 made evidence a list of locations; a sighting stored before reads with its one location as a cause.
 export const FindingsDocument = defineDoc<FindingsState>({
 	kind: "melian.findings",
-	version: 12,
+	version: 15,
 	scope: "conversation",
 	history: "rewindable",
 	fork: "asOf",
@@ -171,13 +194,24 @@ export type SightedFinding = {
 	readonly message: string;
 };
 
-// Each finding `source` has sighted at `revision`, in ID order.
-export function sightedBy(state: FindingsState, revision: string, source: FindingSource): SightedFinding[] {
-	const key = producerKey(source);
+// Each finding any of `sources` has sighted at `revision`, once, in ID order, as the strictest of them reported it, so a
+// probing run's planner and prober read as one run.
+export function sightedBy(state: FindingsState, revision: string, sources: readonly FindingSource[]): SightedFinding[] {
+	const keys = sources.map(producerKey);
 	return Object.keys(state.items)
 		.sort()
 		.flatMap((id) => {
-			const sighting = state.items[id]!.sightings[revision]?.[key];
+			const sighting = keys
+				.map((key) => state.items[id]!.sightings[revision]?.[key])
+				.filter((each) => each !== undefined)
+				.reduce<ProducerFinding | undefined>(
+					(strictest, each) =>
+						strictest === undefined ||
+						stricter(each.properties.severity, strictest.properties.severity) !== strictest.properties.severity
+							? each
+							: strictest,
+					undefined,
+				);
 			if (sighting === undefined) return [];
 			const { severity, path } = sighting.properties;
 			const region = sighting.locations[0]?.physicalLocation.region;
@@ -200,10 +234,13 @@ export function producerSightings(state: FindingsState, revision: string, source
 		});
 }
 
-// How many findings `source` has sighted at `revision`.
-export function sightingCount(state: FindingsState, revision: string, source: FindingSource): number {
-	const key = producerKey(source);
-	return Object.values(state.items).filter((record) => record.sightings[revision]?.[key] !== undefined).length;
+// How many findings any of `sources` has sighted at `revision`, each once, so a probing run's planner and prober share
+// one budget.
+export function sightingCount(state: FindingsState, revision: string, sources: readonly FindingSource[]): number {
+	const keys = sources.map(producerKey);
+	return Object.values(state.items).filter((record) =>
+		keys.some((key) => record.sightings[revision]?.[key] !== undefined),
+	).length;
 }
 
 const severityRank: Readonly<Record<Severity, number>> = { P0: 0, P1: 1, P2: 2, P3: 3, nit: 4 };
@@ -217,8 +254,9 @@ function compareSources(a: FindingSource, b: FindingSource): number {
 }
 
 // The highest severity wins, after any lowering a verifier's record applied, and a tie goes to the producer whose name
-// sorts first, so every reader merges alike. The winner names the highest severity any producer reported as its
-// original when that differs. The
+// sorts first, so every reader merges alike. A probing run's own source, `<version>@<level>`, sorts before its
+// planner's, `<version>@<level>@planner`, so at a tie the prober speaks, by the maintainer's ruling of 2026-12-05 on
+// issue #713. The winner names the highest severity any producer reported as its original when that differs. The
 // winner keeps its own claim and takes the strongest cause any sighting gave, with the cause locations that prove it,
 // and every other sighting's claim, so a P1 whose cause location overlaps the change, beside a P0 whose evidence proves
 // nothing, reads as an affected P0 that still carries the P1's scenario and evidence.
@@ -253,7 +291,7 @@ function adjudicate(sightings: Readonly<Record<string, ProducerFinding>>, judged
 }
 
 // Whether a review that selected `producers` counts a sighting, stored under `key`; every sighting when absent.
-function selected(producers: readonly Producer[] | undefined) {
+export function selected(producers: readonly Producer[] | undefined) {
 	const wanted =
 		producers === undefined
 			? undefined
@@ -290,7 +328,8 @@ export function siteAt(
 
 /**
  * Marks `revision` as the newest the changeset has been reviewed at, moving it last if it was reviewed before. Call it
- * in the commit that starts a review, so a review of an older revision that resumes afterwards counts as older.
+ * in a commit at the start of a review, before its lenses run, and never when it ends, so a review that started earlier
+ * counts as older however late it finishes.
  * `revision` is a {@link Revision.key}, as every revision this module takes is.
  */
 export async function recordRevision(tx: Tx, rootConversationId: ConversationId, revision: string): Promise<void> {
@@ -323,6 +362,10 @@ function reopenedAt(lifecycle: FindingLifecycle, revision: string): FindingLifec
 		dismissedTrigger: _,
 		dismissedSeverity: __,
 		dismissedSighting: ___,
+		dismissedKind,
+		dismissedMitigatedBy,
+		dismissedCited: ____,
+		dismissedMitigating: _____,
 		...kept
 	} = lifecycle;
 	return {
@@ -334,6 +377,7 @@ function reopenedAt(lifecycle: FindingLifecycle, revision: string): FindingLifec
 				dismissedBy: dismissedBy ?? "",
 				dismissedReason: dismissedReason ?? "",
 				dismissedAt: dismissedAt ?? "",
+				...pastKind(dismissedKind, dismissedMitigatedBy),
 				reopenedRevision: revision,
 			},
 		],
@@ -366,18 +410,38 @@ export function reopens(
 		: hash !== trigger;
 }
 
-// Attached tasks need no new reports, but their sightings must still meet the content the dismissal accepted.
+// Reopens each dismissal a sighting at `revision`, of the producers `producers` selects, no
+// longer meets: by the trigger the dismissal accepted, or, as `dismissed` read it before this commit, by the code it
+// cites, by the decision that a dismissal holds only while the code it cites is untouched. Returns the IDs of the
+// dismissed findings `dismissed` did not read, which this commit leaves as they are. When a review of another revision
+// started after this one, it reopens nothing and returns that revision as `newer`, since this review's code is older
+// than the dismissals that review may have let through.
 export async function reopenDismissals(
 	tx: Tx,
 	root: ConversationId,
 	revision: string,
 	hunks: readonly ProvingHunk[],
-): Promise<void> {
+	dismissed: DismissedFindings,
+	producers?: readonly Producer[],
+): Promise<{ unread: string[]; newer?: string }> {
 	const state = await tx.doc(FindingsDocument, root);
+	const newest = state.revisions.at(-1);
+	if (newest !== undefined && newest !== revision) return { unread: [], newer: newest };
+	const wanted = selected(producers);
+	const unread: string[] = [];
 	for (const [id, record] of Object.entries(state.items)) {
-		if (record.lifecycle.status !== "dismissed" || record.lifecycle.dismissedTrigger === undefined) continue;
-		for (const sighting of Object.values(record.sightings[revision] ?? {})) {
-			if (dismissalChanged(record.lifecycle, sighting.properties, hunks)) {
+		if (record.lifecycle.status !== "dismissed") continue;
+		for (const [key, sighting] of Object.entries(record.sightings[revision] ?? {})) {
+			// Any producer's trigger reopens, as upsertFinding does; only the counted producers' cited regions are tested.
+			const holds = wanted(key, sighting)
+				? dismissed.holds(id, record.lifecycle, DismissedFindings.regionsOf(sighting))
+				: dismissed.saw(id, record.lifecycle) || undefined;
+			if (holds === undefined) {
+				unread.push(id);
+				break;
+			}
+			const accepted = record.lifecycle.dismissedTrigger !== undefined;
+			if (!holds || (accepted && dismissalChanged(record.lifecycle, sighting.properties, hunks))) {
 				record.lifecycle = {
 					...reopenedAt(record.lifecycle, revision),
 					proof: unionOf(proofOf(sighting.properties.cause, sighting.properties.trigger)),
@@ -387,6 +451,7 @@ export async function reopenDismissals(
 			}
 		}
 	}
+	return { unread };
 }
 
 /**
@@ -549,19 +614,35 @@ export async function replaceCheckFindings(
  * nothing when the accepted content also matches. The reason is stored without surrounding whitespace.
  * `revision` selects the accepted trigger, defaulting to the last sighting for direct callers, from the sightings of
  * `producers`, the dismissed verdict's selection, or of every producer when absent.
+ * A dismissal with a `kind` that keeps its sighting, given `severity`, also keeps the tree entries `entries` gives for
+ * each file the sighting cites and each file in `mitigatedBy`.
  * Throws core's `FindingError`: `unknownFinding` if no finding has the ID, and `invalidDismissal` for a blank `by` or
- * `at`, or a reason core's `dismissalReason` refuses.
+ * `at`, a reason core's `dismissalReason` refuses, `mitigatedBy` given unless the kind is `mitigated-elsewhere` or
+ * missing when it is, or a kind given with a sighting and no `entries`.
  */
 export async function dismissFinding(
 	tx: Tx,
 	rootConversationId: ConversationId,
 	id: string,
-	{ by, reason, at }: Dismissal,
+	{ by, reason, at, kind, mitigatedBy }: Dismissal,
 	revision?: string,
 	severity?: Severity,
 	producers?: readonly Producer[],
+	entries?: (path: string) => FileEntries,
 ): Promise<Dismissal | undefined> {
 	const why = dismissalReason(reason);
+	if ((kind === "mitigated-elsewhere") !== (mitigatedBy !== undefined && mitigatedBy.length > 0)) {
+		throw new FindingError(
+			"invalidDismissal",
+			"a dismissal names the files that mitigate its finding if and only if it was dismissed as mitigated elsewhere",
+			{ path: "/properties/dismissal/mitigatedBy" },
+		);
+	}
+	if (kind !== undefined && severity !== undefined && entries === undefined) {
+		throw new FindingError("invalidDismissal", "a dismissal with a kind needs the entries of the files it rests on", {
+			path: "/properties/dismissal/kind",
+		});
+	}
 	for (const [field, value] of [
 		["by", by],
 		["at", at],
@@ -605,25 +686,57 @@ export async function dismissFinding(
 		...Object.values(atRevision).flatMap((each) => proofOf(each.properties.cause, each.properties.trigger)),
 	]);
 	const dismissedTrigger = { hash: triggerCode(trigger), proof };
-	// Repeating the same dismissal of the same content under the same run changes nothing, so the severity it was made
-	// at stands. A new run is taken, since the run is what proves a static sighting.
+	const mitigating = [...new Set(mitigatedBy)].sort();
+	const kinded =
+		kind === undefined
+			? {}
+			: {
+					dismissedKind: kind,
+					...(mitigating.length === 0 ? {} : { dismissedMitigatedBy: mitigating }),
+					...(severity === undefined || entries === undefined
+						? {}
+						: {
+								dismissedCited: Finding.from({
+									...winner,
+									properties: { ...winner.properties, status: "new" },
+								} as StoredFinding)
+									.cited()
+									.map(entries),
+								dismissedMitigating: mitigating.map(entries),
+							}),
+				};
+	// Repeating the same dismissal of the same content at the same revision under the same run changes nothing, so the
+	// severity it was made at stands. A new run is taken, since the run is what proves a static sighting, and so is a new
+	// revision, since a shared dismissal holds only at the revision its sighting names.
 	if (
 		status === "dismissed" &&
 		dismissedBy === by &&
 		dismissedReason === why &&
 		JSON.stringify(record.lifecycle.dismissedTrigger) === JSON.stringify(dismissedTrigger) &&
-		(severity === undefined || record.lifecycle.dismissedSighting?.run === run)
+		JSON.stringify(kindOf(record.lifecycle)) === JSON.stringify(kinded) &&
+		(severity === undefined ||
+			(record.lifecycle.dismissedSighting?.run === run &&
+				(record.lifecycle.dismissedSighting?.revision ?? accepting) === accepting))
 	)
 		return undefined;
 	const replaced =
 		status === "dismissed"
 			? { by: dismissedBy ?? "", reason: dismissedReason ?? "", at: dismissedAt ?? "" }
 			: undefined;
-	const { dismissedSeverity: _, dismissedSighting: __, ...previous } = record.lifecycle;
+	const {
+		dismissedSeverity: _,
+		dismissedSighting: __,
+		dismissedKind: ___,
+		dismissedMitigatedBy: ____,
+		dismissedCited: _____,
+		dismissedMitigating: ______,
+		...previous
+	} = record.lifecycle;
 	const lifecycle: FindingLifecycle = {
 		...previous,
 		dismissedTrigger,
 		...shown,
+		...kinded,
 		proof,
 		status: "dismissed",
 		dismissedBy: by,
@@ -638,6 +751,7 @@ export async function dismissFinding(
 							dismissedBy: replaced.by,
 							dismissedReason: replaced.reason,
 							dismissedAt: replaced.at,
+							...pastKind(record.lifecycle.dismissedKind, record.lifecycle.dismissedMitigatedBy),
 							replacedAt: at,
 						},
 					],
@@ -645,6 +759,28 @@ export async function dismissFinding(
 	items[id] = { ...record, lifecycle };
 	bump(state, affectedBy(state, id, record));
 	return replaced;
+}
+
+// The kind and mitigating files a dismissal that no longer stands keeps in its history.
+function pastKind(kind: DismissalKind | undefined, mitigatedBy: string[] | undefined): Partial<StoredPastDismissal> {
+	return {
+		...(kind === undefined ? {} : { dismissedKind: kind }),
+		...(mitigatedBy === undefined ? {} : { dismissedMitigatedBy: [...mitigatedBy] }),
+	};
+}
+
+// The fields a dismissal's kind adds to its lifecycle, in the order `dismissFinding` writes them.
+function kindOf({
+	dismissedKind,
+	dismissedMitigatedBy,
+	dismissedCited,
+	dismissedMitigating,
+}: FindingLifecycle): Partial<FindingLifecycle> {
+	return {
+		...(dismissedKind === undefined ? {} : { dismissedKind }),
+		...(dismissedMitigatedBy === undefined ? {} : { dismissedMitigatedBy }),
+		...(dismissedCited === undefined ? {} : { dismissedCited, dismissedMitigating }),
+	};
 }
 
 // Drops every sighting `sources` made at `revision`, in the commit that starts their replacement run, so a verdict reads
@@ -706,19 +842,38 @@ export async function findingsVersion(
 
 // The lifecycle's dismissal, while it stands, and the dismissals before it, as a finding carries them.
 function dismissalsOf(lifecycle: FindingLifecycle): Pick<FindingProperties, "dismissal" | "pastDismissals"> {
-	const { status, dismissedBy, dismissedReason, dismissedAt, history } = lifecycle;
+	const { status, dismissedBy, dismissedReason, dismissedAt, dismissedKind, dismissedMitigatedBy, history } =
+		lifecycle;
 	const past = history.map(
-		({ dismissedBy: by, dismissedReason: reason, dismissedAt: at, reopenedRevision, replacedAt }): PastDismissal => ({
+		({
+			dismissedBy: by,
+			dismissedReason: reason,
+			dismissedAt: at,
+			dismissedKind: kind,
+			dismissedMitigatedBy: mitigatedBy,
+			reopenedRevision,
+			replacedAt,
+		}): PastDismissal => ({
 			by,
 			reason,
 			at,
+			...(kind === undefined ? {} : { kind }),
+			...(mitigatedBy === undefined ? {} : { mitigatedBy: [...mitigatedBy] }),
 			...(reopenedRevision === undefined ? {} : { reopenedRevision }),
 			...(replacedAt === undefined ? {} : { replacedAt }),
 		}),
 	);
 	return {
 		...(status === "dismissed"
-			? { dismissal: { by: dismissedBy ?? "", reason: dismissedReason ?? "", at: dismissedAt ?? "" } }
+			? {
+					dismissal: {
+						by: dismissedBy ?? "",
+						reason: dismissedReason ?? "",
+						at: dismissedAt ?? "",
+						...(dismissedKind === undefined ? {} : { kind: dismissedKind }),
+						...(dismissedMitigatedBy === undefined ? {} : { mitigatedBy: [...dismissedMitigatedBy] }),
+					},
+				}
 			: {}),
 		...(past.length === 0 ? {} : { pastDismissals: past }),
 	};
@@ -783,13 +938,14 @@ export async function readFindings(
 export type VerificationClaim = { id: string; source: FindingSource; verification: Verification };
 
 /**
- * The latest verification of each sighting `producers` select at `revision`, in ID then producer order, with the
- * dismissals the verifier matched left out: a shared record carries no dismissal it does not name.
+ * The latest verification of each sighting `producers` select at `revision`, in ID then producer order, keeping only
+ * the matches against a dismissal in `shown`: a shared record carries no dismissal it does not name.
  */
 export function verificationClaims(
 	state: FindingsState,
 	revision: string,
 	producers: readonly Producer[],
+	shown: ReadonlySet<string>,
 ): VerificationClaim[] {
 	const counts = selected(producers);
 	return Object.keys(state.items)
@@ -802,20 +958,58 @@ export function verificationClaims(
 				.flatMap(([key, sighting]) => {
 					const latest = Object.values(verifications?.[revision]?.[key] ?? {}).at(-1);
 					if (latest === undefined) return [];
-					const { matches: _, ...verification } = JSON.parse(JSON.stringify(latest)) as Verification;
-					return [{ id, source: { ...sighting.properties.source }, verification }];
+					const { matches, ...verification } = JSON.parse(JSON.stringify(latest)) as Verification;
+					const named = Object.entries(matches ?? {}).filter(([root]) => shown.has(root));
+					return [
+						{
+							id,
+							source: { ...sighting.properties.source },
+							verification:
+								named.length === 0 ? verification : { ...verification, matches: Object.fromEntries(named) },
+						},
+					];
 				});
 		});
 }
 
+/** A dismissal shared as a record: who made it, why, when, of what kind, and the trigger it accepted. */
+export type SharedDismissal = Readonly<Pick<FindingDismissal, "by" | "reason" | "at" | "kind" | "mitigatedBy">> & {
+	readonly trigger: { readonly hash: string; readonly proof: readonly ProvingHunk[] };
+};
+
+/**
+ * Whether `shared` still holds for a finding sighted as `sightings` at the revision it was made at, of `hunks`, by the
+ * rule that reopens a dismissal on the host, tested against the trigger it accepted alone. A host also remembers each
+ * sighting's hunks and tests later sightings against them, so a sighting citing a hunk the revision lacks reopens it
+ * here at once; any other hunk it remembers is the revision's own, which reopens nothing.
+ */
+export function sharedDismissalHolds(
+	shared: SharedDismissal,
+	sightings: Iterable<{ readonly properties: Pick<StoredFinding["properties"], "cause" | "trigger"> }>,
+	hunks: readonly ProvingHunk[],
+): boolean {
+	return [...sightings].every(
+		({ properties: { cause, trigger } }) =>
+			!reopens(shared.trigger.hash, shared.trigger.proof, cause, triggerCode(trigger), hunks) &&
+			proofOf(cause, trigger).every((each) =>
+				hunks.some((hunk) => hunk.file === each.file && hunk.hash === each.hash),
+			),
+	);
+}
+
 /**
  * The findings `sightings` make once `claims` judge them, merged as {@link readFindings} merges one revision's, among
- * the sightings `producers` select. Each reads `new`: the sightings carry no lifecycle, so no dismissal reaches them.
+ * the sightings `producers` select. A finding reads `dismissed` when `dismissals` holds one for its ID that every one
+ * of its sightings still meets at a revision of `hunks`, by the rule that reopens a dismissal on the host, and `new`
+ * otherwise: the sightings carry no lifecycle of their own. Of several that hold, the finding carries the latest, and
+ * of two made at one time the one listed last.
  */
 export function mergeSightings(
 	sightings: readonly StoredFinding[],
 	claims: readonly VerificationClaim[],
 	producers: readonly Producer[],
+	dismissals: ReadonlyMap<string, readonly SharedDismissal[]>,
+	hunks: readonly ProvingHunk[],
 ): Finding[] {
 	const at = "revision";
 	const items: Record<string, Pick<FindingRecord, "sightings" | "verifications">> = {};
@@ -839,7 +1033,25 @@ export function mergeSightings(
 			const atHead = judgedAt(items[id]!, at, counts);
 			if (Object.keys(atHead).length === 0) return [];
 			const { winner, reportedBy } = adjudicate(atHead, true);
-			return [Finding.from({ ...winner, properties: { ...winner.properties, status: "new", reportedBy } })];
+			const sighted = Object.values(items[id]!.sightings[at]!);
+			let shared: SharedDismissal | undefined;
+			for (const each of dismissals.get(id) ?? [])
+				if (sharedDismissalHolds(each, sighted, hunks) && (shared === undefined || shared.at <= each.at))
+					shared = each;
+			const status =
+				shared === undefined
+					? { status: "new" as const }
+					: {
+							status: "dismissed" as const,
+							dismissal: {
+								by: shared.by,
+								reason: shared.reason,
+								at: shared.at,
+								...(shared.kind === undefined ? {} : { kind: shared.kind }),
+								...(shared.mitigatedBy === undefined ? {} : { mitigatedBy: [...shared.mitigatedBy] }),
+							},
+						};
+			return [Finding.from({ ...winner, properties: { ...winner.properties, ...status, reportedBy } })];
 		});
 }
 
@@ -865,13 +1077,24 @@ function identityOf({
 	dismissedSeverity,
 	dismissedSighting,
 	dismissedTrigger,
+	...rest
 }: FindingLifecycle): string | undefined {
 	if (status !== "dismissed") return undefined;
-	const fields = [dismissedBy, dismissedReason, dismissedAt, dismissedSeverity, dismissedSighting, dismissedTrigger];
+	const fields: unknown[] = [
+		dismissedBy,
+		dismissedReason,
+		dismissedAt,
+		dismissedSeverity,
+		dismissedSighting,
+		dismissedTrigger,
+	];
+	// Only a dismissal with a kind adds it, so every identity a version 14 document named stands.
+	const kind = kindOf({ status, ...rest } as FindingLifecycle);
+	if (Object.keys(kind).length > 0) fields.push(kind);
 	return createHash("sha256").update(JSON.stringify(fields)).digest("hex").slice(0, 16);
 }
 
-// An inherited dismissal carries the root's reason and time and never its dismisser; a proposal names the root.
+// An inherited dismissal carries the root's reason, time and kind, and never its dismisser; a proposal names the root.
 function linked(
 	link: StoredInheritance | undefined,
 	items: Readonly<Record<string, FindingRecord>>,
@@ -884,6 +1107,8 @@ function linked(
 			by: inheritedDismisser,
 			reason: root.dismissedReason!,
 			at: root.dismissedAt!,
+			...(root.dismissedKind === undefined ? {} : { kind: root.dismissedKind }),
+			...(root.dismissedMitigatedBy === undefined ? {} : { mitigatedBy: [...root.dismissedMitigatedBy] }),
 			inheritedFrom: link.from,
 		},
 	};
@@ -999,7 +1224,9 @@ export async function clearVerifications(
 	if (cleared) bump(state, [revision]);
 }
 
-// Returns the record the claim holds once `verification` has met any stored one, which may be the stored one.
+// Throws, writing nothing, when `verification` cannot follow the claim's stored report. Says what was kept of it: the
+// whole report, its choice of severity alone, nothing new but a choice the stored report already holds, or its
+// `different` sameness answers alone.
 export async function upsertVerification(
 	tx: Tx,
 	root: ConversationId,
@@ -1007,16 +1234,26 @@ export async function upsertVerification(
 	id: string,
 	source: FindingSource,
 	verification: Verification,
-): Promise<Verification> {
+): Promise<"whole" | "choice" | "chosen" | "answers"> {
 	const state = await tx.doc(FindingsDocument, root);
 	const record = state.items[id];
 	const producer = producerKey(source);
 	if (record?.sightings[revision]?.[producer] === undefined) throw new Error("the claim no longer has a sighting");
 	const before = record.verifications?.[revision]?.[producer] ?? {};
 	const previous = before[verification.version];
-	// Runs in the report's commit, replay included, so a later equal report never weakens a stored one.
-	const kept = new VerificationRecord(previous).after(verification);
-	if (JSON.stringify(previous) === JSON.stringify(kept)) return kept;
+	// Runs in the report's commit, so a refused report writes nothing, and a replay finds its own report stored.
+	const stored = new VerificationRecord(previous);
+	const refusal = stored.refusal(verification);
+	if (refusal !== undefined) throw new Error(refusal);
+	const kept = stored.after(verification);
+	const taken = stored.whole(verification)
+		? "whole"
+		: stored.chooses(verification)
+			? previous?.choice === undefined
+				? "choice"
+				: "chosen"
+			: "answers";
+	if (JSON.stringify(previous) === JSON.stringify(kept)) return taken;
 	const { [verification.version]: _, ...rest } = before;
 	record.verifications = {
 		...record.verifications,
@@ -1026,7 +1263,7 @@ export async function upsertVerification(
 		},
 	};
 	bump(state, [revision]);
-	return kept;
+	return taken;
 }
 
 export async function sightingVerification(
@@ -1077,7 +1314,8 @@ export type DismissedRoot = {
 };
 
 // Every finding a maintainer dismissed with a recorded severity and accepted content, in ID order. An inherited
-// dismissal lives only in a revision's links, never in a lifecycle, so none of these is one.
+// dismissal lives only in a revision's links, never in a lifecycle, so none of these is one. A static check's finding is
+// never one: its dismissal may be unshareable (`unprovenRun`), and a restatement's record must name a shared one.
 export function dismissedRoots(state: FindingsState): DismissedRoot[] {
 	return Object.keys(state.items)
 		.sort()
@@ -1089,6 +1327,7 @@ export function dismissedRoots(state: FindingsState): DismissedRoot[] {
 			if (dismissedSighting === undefined) return [];
 			const { revision, sighting } = dismissedSighting;
 			const finding = Finding.from({ ...sighting, properties: { ...sighting.properties, status: "new" } });
+			if (finding.properties.source.check.startsWith("static.")) return [];
 			const [line, endLine] = finding.lines();
 			const { failureScenario, evidence } = finding.properties;
 			return [

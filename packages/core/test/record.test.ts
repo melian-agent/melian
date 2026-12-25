@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
-import { canonicalJson, type RecordEnvelope, RecordError, SharedRecord } from "@melian-agent/core";
-import { testPayloads } from "@melian-agent/core/testing";
+import { canonicalHash, canonicalJson, type RecordEnvelope, RecordError, SharedRecord } from "@melian-agent/core";
+import { findingKey, recordKey, testPayloads } from "@melian-agent/core/testing";
 import { describe, expect, it } from "vitest";
 
 const hex = (character: string) => character.repeat(64);
@@ -12,7 +12,14 @@ const parse = (value: unknown) => SharedRecord.parse(value, testPayloads);
 const read = (bytes: string, id: string) => SharedRecord.read(bytes, id, testPayloads);
 
 function envelope(fields: Partial<RecordEnvelope> = {}): RecordEnvelope {
-	return { v: 1, changeset: "pull-0123456789abcdef", kind: "check", key: "static.biome", payload: {}, ...fields };
+	return {
+		v: 1,
+		changeset: "pull-0123456789abcdef",
+		kind: "check",
+		key: fields.kind === "dismissal" ? findingKey("static.biome") : recordKey("static.biome"),
+		payload: {},
+		...fields,
+	};
 }
 
 function refusal(value: unknown): RecordError {
@@ -24,6 +31,13 @@ function refusal(value: unknown): RecordError {
 	}
 	throw new Error("expected the envelope to be refused");
 }
+
+describe("canonicalHash", () => {
+	it("hashes the canonical bytes, so key order decides nothing", () => {
+		expect(canonicalHash({ b: 1, a: [true, null] })).toBe(sha256('{"a":[true,null],"b":1}'));
+		expect(canonicalHash({ a: [true, null], b: 1 })).toBe(canonicalHash({ b: 1, a: [true, null] }));
+	});
+});
 
 describe("canonicalJson", () => {
 	it("sorts keys by UTF-16 code units, as RFC 8785 does", () => {
@@ -88,7 +102,7 @@ describe("SharedRecord", () => {
 		const fields = envelope({ payload: { b: 1, a: [2, 3] } });
 		const record = parse(fields);
 		expect(record.bytes).toBe(
-			'{"changeset":"pull-0123456789abcdef","key":"static.biome","kind":"check","payload":{"a":[2,3],"b":1},"v":1}',
+			`{"changeset":"pull-0123456789abcdef","key":"${recordKey("static.biome")}","kind":"check","payload":{"a":[2,3],"b":1},"v":1}`,
 		);
 		expect(record.id).toBe(sha256(record.bytes));
 		expect(record.toJSON()).toEqual(fields);
@@ -98,7 +112,7 @@ describe("SharedRecord", () => {
 		const a = parse(envelope({ payload: { b: 1, a: 2 } }));
 		const b = parse({
 			payload: { a: 2, b: 1 },
-			key: "static.biome",
+			key: recordKey("static.biome"),
 			kind: "check",
 			changeset: "pull-0123456789abcdef",
 			v: 1,
@@ -109,7 +123,7 @@ describe("SharedRecord", () => {
 	it("changes its ID when any field changes", () => {
 		const base = envelope({
 			kind: "post",
-			key: "finding",
+			key: recordKey("finding"),
 			supersedes: [hex("a")],
 			payload: { reason: "x" },
 			signer: "host",
@@ -120,7 +134,7 @@ describe("SharedRecord", () => {
 			changeset: "pull-fedcba9876543210",
 			revision: `${commit("a")}..${commit("b")}`,
 			kind: "status",
-			key: "finding-2",
+			key: recordKey("finding-2"),
 			supersedes: [hex("b")],
 			payload: { reason: "y" },
 			signer: "other",
@@ -137,9 +151,9 @@ describe("SharedRecord", () => {
 	});
 
 	it("hashes its key for the path its adapter files it under", () => {
-		const record = parse(envelope({ key: "src/a b/\u00fc.ts:12 ../../etc" }));
+		const record = parse(envelope({ kind: "post", key: "src/a b/\u00fc.ts:12 ../../etc" }));
 		expect(record.keyHash).toBe(sha256("src/a b/\u00fc.ts:12 ../../etc"));
-		expect(record.path).toBe(`changesets/pull-0123456789abcdef/check/${record.keyHash}/${record.id}.json`);
+		expect(record.path).toBe(`changesets/pull-0123456789abcdef/post/${record.keyHash}/${record.id}.json`);
 	});
 
 	it("signs the canonical bytes of the whole envelope without its signature", () => {
@@ -154,7 +168,7 @@ describe("SharedRecord", () => {
 			changeset: "pull-0123456789abcdef",
 			revision: `${commit("a")}..${commit("b")}`,
 			kind: "post",
-			key: "review",
+			key: recordKey("review"),
 			supersedes: [target],
 			payload: { n: 1 },
 			signer: "host",
@@ -169,7 +183,7 @@ describe("SharedRecord", () => {
 			envelope({
 				kind: "round",
 				revision,
-				payload: { read: [], walkthrough: { key: "w", id: hex("9") }, replaces: [], before: [] },
+				payload: { read: [], walkthrough: { key: recordKey("w"), id: hex("9") }, replaces: [], before: [] },
 			}),
 		);
 		expect(() => (round.replaces() as string[]).push(hex("1"))).toThrow(TypeError);
@@ -179,7 +193,7 @@ describe("SharedRecord", () => {
 		const post = parse(envelope({ kind: "post", supersedes: [hex("1")] }));
 		expect(() => (post.supersedes as string[]).push(hex("2"))).toThrow(TypeError);
 		expect(round.replaces()).toEqual([]);
-		expect(round.manifest()?.walkthrough).toEqual({ key: "w", id: hex("9") });
+		expect(round.manifest()?.walkthrough).toEqual({ key: recordKey("w"), id: hex("9") });
 	});
 
 	it("gives an unfrozen copy from toJSON", () => {
@@ -332,6 +346,54 @@ describe("SharedRecord", () => {
 			expect(refusal({ ...round, supersedes: [hex("1")] }).code).toBe("supersedesNotAllowed");
 		});
 
+		describe("a round's payload", () => {
+			const round = (payload: unknown) =>
+				envelope({ kind: "round", revision: `${commit("a")}..${commit("b")}`, payload: payload as never });
+			const v1 = { read: [], walkthrough: null, replaces: [], before: [] };
+			const v2 = { v: 2, ...v1, relied: [hex("1"), hex("2")] };
+
+			it("reads version 1, the bare manifest, as relying on nothing", () => {
+				expect(parse(round(v1)).manifest()).toEqual({ ...v1, v: 2, relied: [] });
+			});
+
+			it("reads version 2 with the records it relied on", () => {
+				expect(parse(round(v2)).manifest()).toEqual(v2);
+			});
+
+			it.each([
+				["another version", { ...v2, v: 3 }, "a round's payload is version 2 when it names a version"],
+				[
+					"no version",
+					{ ...v1, relied: [] },
+					"a round's payload holds read, walkthrough, replaces, before and nothing else",
+				],
+				[
+					"no relied",
+					{ v: 2, ...v1 },
+					"a round's payload holds v, read, walkthrough, replaces, before, relied and nothing else",
+				],
+				["relied that is no list", { ...v2, relied: hex("1") }, "a round's relied is a list of record IDs"],
+				["relied holding no record ID", { ...v2, relied: ["r1"] }, "a round's relied holds 64-hex record IDs"],
+				[
+					"relied out of order",
+					{ ...v2, relied: [hex("2"), hex("1")] },
+					"a round's relied is sorted, with no ID twice",
+				],
+				[
+					"relied naming one ID twice",
+					{ ...v2, relied: [hex("1"), hex("1")] },
+					"a round's relied is sorted, with no ID twice",
+				],
+				[
+					"another field",
+					{ ...v2, extra: [] },
+					"a round's payload holds v, read, walkthrough, replaces, before, relied and nothing else",
+				],
+			])("refuses version 2 with %s", (_name, payload, message) => {
+				expect(refusal(round(payload))).toMatchObject({ code: "invalidRecord", message });
+			});
+		});
+
 		it("refuses a signer without a signature, and a signature without a signer", () => {
 			expect(refusal(envelope({ signer: "host" })).code).toBe("invalidRecord");
 			expect(refusal(envelope({ signature })).code).toBe("invalidRecord");
@@ -418,7 +480,7 @@ describe("SharedRecord", () => {
 
 		it.each([
 			["a record is a JSON object", "x"],
-			["a record holds no field extra", { ...envelope(), extra: 1 }],
+			["a record holds a field no record has", { ...envelope(), extra: 1 }],
 			["a record's v is 1", { ...envelope(), v: 2 }],
 			["a record's changeset is dot-joined segments of [a-z0-9-]", envelope({ changeset: "A" })],
 			["a record's kind is dot-joined segments of [a-z0-9-]", envelope({ kind: "Check" })],

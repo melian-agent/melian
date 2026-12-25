@@ -1,0 +1,3653 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "53eb0a60e437ab8938ebc490ae1899b5ad295be3",
+		"head": "7176313807a9742cc91fc8765de8ae48c8a23e46"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/lens-tools.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "cddf183e2be432ec5f4d303de7a4a4d8f919598860c2d437f47f60e2af835143",
+	"mutants": [
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 197,
+			"column": 40,
+			"endLine": 197,
+			"endColumn": 106,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "0126f4d283c447a8331286243a245b616a89db7e989de3a56797d7d365403f9f"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 245,
+			"column": 36,
+			"endLine": 245,
+			"endColumn": 102,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "7a36d8c3debebf208bf17517223681dbce8daf190145fef211be070861d6e76e"
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1231,
+			"column": 26,
+			"endLine": 1231,
+			"endColumn": 35,
+			"mutatorName": "ArithmeticOperator",
+			"replacement": "64 / 1024",
+			"status": "generated",
+			"id": "9be7b5b39c992003747a5bd90c80c10b69f7dbcd24de5d78811f2fe56128cc07",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"accepts a hundred paths and refuses a hundred and one"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1233,
+			"column": 24,
+			"endLine": 1233,
+			"endColumn": 33,
+			"mutatorName": "ArithmeticOperator",
+			"replacement": "16 / 1024",
+			"status": "generated",
+			"id": "7cb1259ad6615f1f7240909f49f6abc8c1591ee3d33ef437edec5230f57cdbe5",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"does not record a file it left for the next call, and names it inside the quote"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1237,
+			"column": 54,
+			"endLine": 1241,
+			"endColumn": 1,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "93ed01d5abc3b348da221ffd99ac6d6cdd0259cfc3d4a91c23eab41120a8fd68",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"does not record a file it left for the next call, and names it inside the quote"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1238,
+			"column": 8,
+			"endLine": 1238,
+			"endColumn": 40,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "97e1be2c0a34c2ec0dc071535e872176029c3b3b3da7cc9e31d73df01d3dcfc2",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff.test.ts",
+					"path": [
+						"a lens reads each file's diff with read_diff",
+						"bounds a rename's title so a diff at the byte bound still arrives whole"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1238,
+			"column": 8,
+			"endLine": 1238,
+			"endColumn": 40,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "aaa95dc12917c11d5632683c5dc3493acc478e568eeb923f01e76d4340c31bd2",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"does not record a file it left for the next call, and names it inside the quote"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1238,
+			"column": 8,
+			"endLine": 1238,
+			"endColumn": 40,
+			"mutatorName": "EqualityOperator",
+			"replacement": "Buffer.byteLength(path) < bytes",
+			"status": "generated",
+			"id": "5fff19cac2f08ad7591a89fa3075419b959b1cc50a0c95f0dce7683c0a9d9b67",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff.test.ts",
+					"path": [
+						"a lens reads each file's diff with read_diff",
+						"shows a rename's title of exactly 8 KiB whole, and cuts one a byte past it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1238,
+			"column": 8,
+			"endLine": 1238,
+			"endColumn": 40,
+			"mutatorName": "EqualityOperator",
+			"replacement": "Buffer.byteLength(path) > bytes",
+			"status": "generated",
+			"id": "bb2be620ac7a44762d4cc20f8cf68e26ff82a0b74eaaa7f35121d82b502b3af9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"does not record a file it left for the next call, and names it inside the quote"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1240,
+			"column": 4,
+			"endLine": 1240,
+			"endColumn": 105,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "cc418f9eff35cb84120cca149bd93982df3889eb580870883f6c04d370e19353"
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1240,
+			"column": 62,
+			"endLine": 1240,
+			"endColumn": 72,
+			"mutatorName": "ArithmeticOperator",
+			"replacement": "bytes + 16",
+			"status": "generated",
+			"id": "4fbb8494f62539c286a9e4df3d82e9fc78ccd549866784e28d1b08cc4917aefd",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff.test.ts",
+					"path": [
+						"a lens reads each file's diff with read_diff",
+						"shows a rename's title of exactly 8 KiB whole, and cuts one a byte past it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1240,
+			"column": 75,
+			"endLine": 1240,
+			"endColumn": 91,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "23e10533923a77863001f76134801e3cb38a4bbdcd68956e04cb293645b6a6f8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff.test.ts",
+					"path": [
+						"a lens reads each file's diff with read_diff",
+						"cuts a rename's title between characters, never inside one"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1240,
+			"column": 85,
+			"endLine": 1240,
+			"endColumn": 89,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "false",
+			"status": "generated",
+			"id": "246d743c4669772c47d0b9ffb5cb0ce196aaab0a7ab9621a1b567948e2d89ac4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff.test.ts",
+					"path": [
+						"a lens reads each file's diff with read_diff",
+						"cuts a rename's title between characters, never inside one"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1249,
+			"column": 8,
+			"endLine": 1249,
+			"endColumn": 19,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "57b8724d08d08ae7c96d114e6d5a3f3d0771ee38eb9e7f6e60cb205135ac12fe"
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1250,
+			"column": 15,
+			"endLine": 1250,
+			"endColumn": 669,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "80ffb8053fcf3a423fa536b41e052b07adf146516dcca7c931310b19662d561d"
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1253,
+			"column": 16,
+			"endLine": 1257,
+			"endColumn": 5,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "3634e1d66b2b006c699bf47e131c6e1a6dc1084a591817ce3d26ae56abe72dc0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff.test.ts",
+					"path": [
+						"a lens reads each file's diff with read_diff",
+						"refuses an empty path before the tool runs"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1256,
+			"column": 6,
+			"endLine": 1256,
+			"endColumn": 110,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "a9b13bc0331d5b34dee607a48bf0cccbd7d6734c306afae7fb7c06089e5d197d"
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1258,
+			"column": 4,
+			"endLine": 1258,
+			"endColumn": 87,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "bed94ec32cf7119362ba5426683b33c2f74d04c2c81117953e5b2fef4f9b23f5",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"accepts a hundred paths and refuses a hundred and one"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1258,
+			"column": 56,
+			"endLine": 1258,
+			"endColumn": 85,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "082e5f31c935b477c176894bdfff286a016004c130d600ab05417de70801399d"
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1261,
+			"column": 17,
+			"endLine": 1264,
+			"endColumn": 5,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "2adabd2dd4f634ea88502a1a94dc3bf3bca51067c10ddfd268f36bce570d1821",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff.test.ts",
+					"path": [
+						"a lens reads each file's diff with read_diff",
+						"refuses a startLine below 1 before the tool runs"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1263,
+			"column": 18,
+			"endLine": 1263,
+			"endColumn": 93,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "4e4300c563c9e1f29de040355b35df6a29116d7a674d6ad2af8ce460cb3c5a84"
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1267,
+			"column": 10,
+			"endLine": 1267,
+			"endColumn": 16,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "be00ed118b235f1b55af7a1bba8bc17648b440bad5d29dedd88fb1e7a8ef6c02"
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1269,
+			"column": 16,
+			"endLine": 1272,
+			"endColumn": 3,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "45747bfb7a9e46df6c7293168b21a4e048576ad54acbdf85bf7123405f48d01d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff.test.ts",
+					"path": [
+						"a lens reads each file's diff with read_diff",
+						"returns a diff of exactly the row bound in one call, and one row past it in two parts"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1270,
+			"column": 13,
+			"endLine": 1270,
+			"endColumn": 46,
+			"mutatorName": "ArithmeticOperator",
+			"replacement": "outputLimits.maxBytes - 32 * 1024",
+			"status": "generated",
+			"id": "bf94629e7691f00763e535eaa6d9aaae924f3bdc8a042a86a0192f615adff7dc",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff.test.ts",
+					"path": [
+						"a lens reads each file's diff with read_diff",
+						"returns a diff of exactly the row bound in one call, and one row past it in two parts"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1270,
+			"column": 37,
+			"endLine": 1270,
+			"endColumn": 46,
+			"mutatorName": "ArithmeticOperator",
+			"replacement": "32 / 1024",
+			"status": "generated",
+			"id": "c2f99bdb740ec9b24471f6737ed6befb27bfd1094ce28c86082d47a079c1cbed",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff.test.ts",
+					"path": [
+						"a lens reads each file's diff with read_diff",
+						"shows the lens the list alone, and returns one file's hunks when it asks"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1271,
+			"column": 13,
+			"endLine": 1271,
+			"endColumn": 58,
+			"mutatorName": "ArithmeticOperator",
+			"replacement": "outputLimits.maxLines + 3 * maxDiffPaths - 10",
+			"status": "generated",
+			"id": "c122424509cb44a6b8aa8160cba4745b6b22b24d1d96a405c10a4ef78deac6f7",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "The most lines a call can print is about 2206: 2000 diff rows counting later titles, the first title, two tag lines a file for up to 100 files, three notes, two listing tags and the listing lines a delivered file leaves. That is under both 2340 and 2360, so Pi cuts neither."
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1271,
+			"column": 13,
+			"endLine": 1271,
+			"endColumn": 53,
+			"mutatorName": "ArithmeticOperator",
+			"replacement": "outputLimits.maxLines - 3 * maxDiffPaths",
+			"status": "generated",
+			"id": "91db1e94aa913989282318a225ecc9497ca5e97b32f2ecd8b903a93e4a942d3e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff.test.ts",
+					"path": [
+						"a lens reads each file's diff with read_diff",
+						"returns a diff of exactly the row bound in one call, and one row past it in two parts"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1271,
+			"column": 37,
+			"endLine": 1271,
+			"endColumn": 53,
+			"mutatorName": "ArithmeticOperator",
+			"replacement": "3 / maxDiffPaths",
+			"status": "generated",
+			"id": "c667098b6cc3c6245c9189cd569e68a8e0115b143249881246c7c1145ab9f579",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff.test.ts",
+					"path": [
+						"a lens reads each file's diff with read_diff",
+						"shows the lens the list alone, and returns one file's hunks when it asks"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1273,
+			"column": 11,
+			"endLine": 1367,
+			"endColumn": 5,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "67c91faf4b0b1d839b30c18ab62bb1c061a267723ccedfb5e1992343a8f4c2ac",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"returns the files named in order, each in its own block, and records each whole"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1274,
+			"column": 26,
+			"endLine": 1274,
+			"endColumn": 37,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "10f7f7982bc5f5bda1b99e207a388714cdc20a8c38df00ea0365e1dce7a4f405"
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1274,
+			"column": 57,
+			"endLine": 1367,
+			"endColumn": 4,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "4a3c944dcfdf5ea24b6e2b6bbcbe5ee561ac6ca62297022a3ad2bde5a2dfe492",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"returns the files named in order, each in its own block, and records each whole"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1275,
+			"column": 8,
+			"endLine": 1275,
+			"endColumn": 61,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "e5626ad52614330765e9f1e339119d9b068c74fe1898fd6e8942e35aa3103b36",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"returns the files named in order, each in its own block, and records each whole"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1275,
+			"column": 8,
+			"endLine": 1275,
+			"endColumn": 61,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "66bd5c4e00b59996ceb6d117385e4942f0349c8021087b4efc1e99ab1eaef65c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"refuses startLine with more than one path, and records nothing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1275,
+			"column": 8,
+			"endLine": 1275,
+			"endColumn": 61,
+			"mutatorName": "LogicalOperator",
+			"replacement": "args.startLine !== undefined || args.paths.length > 1",
+			"status": "generated",
+			"id": "be3990da0b30ed1dd77d7e676d4c274b79fa809a0f43f430c64a509a4d3f9ccd",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"returns the files named in order, each in its own block, and records each whole"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1275,
+			"column": 8,
+			"endLine": 1275,
+			"endColumn": 36,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "271c8a89e78049fd722522d992843db7bfcea0e2570f5a789e88eb073ce1e034",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"returns the files named in order, each in its own block, and records each whole"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1275,
+			"column": 8,
+			"endLine": 1275,
+			"endColumn": 36,
+			"mutatorName": "EqualityOperator",
+			"replacement": "args.startLine === undefined",
+			"status": "generated",
+			"id": "e6a7c43ef99e61743e814cf90fb116bb33217611f4c28374225fbdce7e13a26b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"returns the files named in order, each in its own block, and records each whole"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1275,
+			"column": 40,
+			"endLine": 1275,
+			"endColumn": 61,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "eee317f6aee804c12222ed3f692e5cfbca3109d0739c0094bbbdd8345afcbcdf",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"refuses startLine with more than one path, and records nothing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1275,
+			"column": 40,
+			"endLine": 1275,
+			"endColumn": 61,
+			"mutatorName": "EqualityOperator",
+			"replacement": "args.paths.length >= 1",
+			"status": "generated",
+			"id": "9b6daa37dc9914f4ea913b51112323ddddbbf71eda31ce4c83f994e9a1496489",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"refuses startLine with more than one path, and records nothing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1275,
+			"column": 40,
+			"endLine": 1275,
+			"endColumn": 61,
+			"mutatorName": "EqualityOperator",
+			"replacement": "args.paths.length <= 1",
+			"status": "generated",
+			"id": "a38a0aaf5fb75241aa457afa3ae1c7c5d1f87cccba2f9b48cfa483462faf82ea",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"refuses startLine with more than one path, and records nothing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1276,
+			"column": 17,
+			"endLine": 1276,
+			"endColumn": 99,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "dd7f9f17dd15c3d0962800a6721f9a204d9cecba37dd189043c1f0f66543764e"
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1279,
+			"column": 18,
+			"endLine": 1280,
+			"endColumn": 58,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "150df80dc01bd07996a8599e807406d7f29ab96c7633a0f3dcd4de8cd1b7381e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"returns the files named in order, each in its own block, and records each whole"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1280,
+			"column": 23,
+			"endLine": 1280,
+			"endColumn": 57,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "4451001dce14a332e26a19fca078a4b3ca6e80ddacddf7116808388ff794036f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"returns the files named in order, each in its own block, and records each whole"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1280,
+			"column": 33,
+			"endLine": 1280,
+			"endColumn": 57,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "0cc1faf0abb3c323a7742a034fe9587a80a8e43d9a4726a39da26b489270a34e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"returns the files named in order, each in its own block, and records each whole"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1280,
+			"column": 33,
+			"endLine": 1280,
+			"endColumn": 57,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "ab7d268777ec5c1896e5ba7daf45804445f59fb1acad340b80d262ac0c86085d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"returns the files named in order, each in its own block, and records each whole"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1280,
+			"column": 33,
+			"endLine": 1280,
+			"endColumn": 57,
+			"mutatorName": "EqualityOperator",
+			"replacement": "form(each.path) !== path",
+			"status": "generated",
+			"id": "e671987307000c7beaca266bf138719f961976d6c5f60fbfeb4b8402240b42c7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"returns the files named in order, each in its own block, and records each whole"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1281,
+			"column": 41,
+			"endLine": 1281,
+			"endColumn": 43,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "628d04cb307bfbcb3d3c1e3be20389e2c4bd03d3c860733bf2fe90d603d29186",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"returns the files named in order, each in its own block, and records each whole"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1282,
+			"column": 53,
+			"endLine": 1282,
+			"endColumn": 55,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "2071ce0c46a6d69bfcd7e0d6f289e64dde0844780ef2621a9bb7a09ef5e977ea",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"returns the files named in order, each in its own block, and records each whole"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1283,
+			"column": 35,
+			"endLine": 1297,
+			"endColumn": 5,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "3eb9a039d89e0418d82b9a8c37898efd823e5ee5a6594dfbb60a69c6b8086f5f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"returns the files named in order, each in its own block, and records each whole"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1284,
+			"column": 18,
+			"endLine": 1284,
+			"endColumn": 73,
+			"mutatorName": "LogicalOperator",
+			"replacement": "named(path, each => each) && named(path, visibleText)",
+			"status": "generated",
+			"id": "fa623ac6229f8aa765964a473d7d0ce175e0ed5a3144f5ba58acc4923ea8f2a1",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff.test.ts",
+					"path": [
+						"a lens reads each file's diff with read_diff",
+						"takes a path as stored over another file's printed form, and reaches a file by its printed form"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1284,
+			"column": 30,
+			"endLine": 1284,
+			"endColumn": 44,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "afc7f6f216241ea84b9a821b50f05a83a155dc171254b0898fb991e247e0746a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff.test.ts",
+					"path": [
+						"a lens reads each file's diff with read_diff",
+						"takes a path as stored over another file's printed form, and reaches a file by its printed form"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1285,
+			"column": 9,
+			"endLine": 1285,
+			"endColumn": 27,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "c8f9e51a25f61af61633b0297e4e5e7c84cbc1cb615d3816f97eee8715dde85f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"names a hostile path it did not reach, or could not find, only inside the quote"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1285,
+			"column": 9,
+			"endLine": 1285,
+			"endColumn": 27,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "a1cef6c7fbf43f245a5db23420ff449c3d49b4c9058a1b2a0c33b2748bd7f982",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"returns the files named in order, each in its own block, and records each whole"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1285,
+			"column": 9,
+			"endLine": 1285,
+			"endColumn": 27,
+			"mutatorName": "EqualityOperator",
+			"replacement": "file === undefined",
+			"status": "generated",
+			"id": "32bc8344207f57a86bed5bde0652ae964d4b1163edf427c24edfa217af62797f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"returns the files named in order, each in its own block, and records each whole"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1285,
+			"column": 29,
+			"endLine": 1288,
+			"endColumn": 6,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "4b56ff0f84a4cb0843ea2b4d99a2f8e6c122c89ff121515b1a4103589e6f3d06",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"returns the files named in order, each in its own block, and records each whole"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1286,
+			"column": 10,
+			"endLine": 1286,
+			"endColumn": 32,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "wanted.includes(file)",
+			"status": "generated",
+			"id": "8204c33144908d9beb2fedd6750705667ddcafc3503929fb9fc1c41a21c07467",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"returns the files named in order, each in its own block, and records each whole"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1286,
+			"column": 10,
+			"endLine": 1286,
+			"endColumn": 32,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "bfc212fdc80bf18a374680f53eb6fb9bf84e2ad4b984069628bf9f16e2c08b85",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"reads a file named twice once"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1286,
+			"column": 10,
+			"endLine": 1286,
+			"endColumn": 32,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "0f33bf29819699a82f0708e9a431e3a57611658e054b696e6c1d17fed65007fb",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"returns the files named in order, each in its own block, and records each whole"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1286,
+			"column": 34,
+			"endLine": 1286,
+			"endColumn": 52,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "f126b4b850065c76cb58eae0892c4545ae1e4ee289c8cdb06de7cfdc4aa23b40",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"returns the files named in order, each in its own block, and records each whole"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1289,
+			"column": 39,
+			"endLine": 1289,
+			"endColumn": 100,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "6f5795b2208243a624bf6abe206ac0b26ae44bb50f3ff1b798ff6e169b9b78f3",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"names a hostile path it did not reach, or could not find, only inside the quote"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1289,
+			"column": 49,
+			"endLine": 1289,
+			"endColumn": 100,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "ad896832abc9bf9f49eb121a511e7f033225eac601196026adeaab56fc7f2b42",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"names a hostile path it did not reach, or could not find, only inside the quote"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1289,
+			"column": 49,
+			"endLine": 1289,
+			"endColumn": 100,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "6b6d321b3cf0b4f7971084a5af2f92ca78a12f8caec807bd4c62dd829167d75e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"names a hostile path it did not reach, or could not find, only inside the quote"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1289,
+			"column": 49,
+			"endLine": 1289,
+			"endColumn": 100,
+			"mutatorName": "LogicalOperator",
+			"replacement": "each.oldPath !== undefined || path === each.oldPath",
+			"status": "generated",
+			"id": "e76b707abc280e0b03ca24a75af631d275fbbde7014401994c6f0c7718c2f213",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"names a hostile path it did not reach, or could not find, only inside the quote"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1289,
+			"column": 49,
+			"endLine": 1289,
+			"endColumn": 75,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "84d8c2641f2668b548b52afcd78d70b5f2defacefeb17e86ba2d99e70aa0479a",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "paths holds strings of at least one character, so path === each.oldPath is false whenever oldPath is undefined; the guard decides nothing."
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1289,
+			"column": 49,
+			"endLine": 1289,
+			"endColumn": 75,
+			"mutatorName": "EqualityOperator",
+			"replacement": "each.oldPath === undefined",
+			"status": "generated",
+			"id": "e8cd0dbe5afb9b087bda4ecae1e1fc370beb4512ea55afb477520be8f5e818b3",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"names a hostile path it did not reach, or could not find, only inside the quote"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1289,
+			"column": 79,
+			"endLine": 1289,
+			"endColumn": 100,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "c80508aea83597d89c16a71c561af93fba37be9899602d12238107ffcf525b91",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"names a hostile path it did not reach, or could not find, only inside the quote"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1289,
+			"column": 79,
+			"endLine": 1289,
+			"endColumn": 100,
+			"mutatorName": "EqualityOperator",
+			"replacement": "path !== each.oldPath",
+			"status": "generated",
+			"id": "a3d993ab548b4557d2418795dd538fed7ac67a944287faa287460a7864eaf5ea",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"names a hostile path it did not reach, or could not find, only inside the quote"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1290,
+			"column": 18,
+			"endLine": 1296,
+			"endColumn": 6,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "43eb1eeda910feb6d0890b29d880ef91398b35c7773f959255ffef35fb36d355",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"names a hostile path it did not reach, or could not find, only inside the quote"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1293,
+			"column": 7,
+			"endLine": 1293,
+			"endColumn": 28,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "923669adace249657d5e0e98253358b77acabc480a562f54c890363a95e406d6",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"names a hostile path it did not reach, or could not find, only inside the quote"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1293,
+			"column": 7,
+			"endLine": 1293,
+			"endColumn": 28,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "877bdf95c594a7ceb881c94f0c8e558a6cacb4a1887e6bad9443e191c4ac0a39",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"names a hostile path it did not reach, or could not find, only inside the quote"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1293,
+			"column": 7,
+			"endLine": 1293,
+			"endColumn": 28,
+			"mutatorName": "EqualityOperator",
+			"replacement": "renamed !== undefined",
+			"status": "generated",
+			"id": "52eb258c056b6285a3a87e3aa93f2d4f5559eaf1bea59ede55c58fac7cd5638e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"names a hostile path it did not reach, or could not find, only inside the quote"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1294,
+			"column": 10,
+			"endLine": 1294,
+			"endColumn": 29,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "8f016792b808251fc6e637b48b0b063dea01397632b1df0cfa4b9eea310579f8"
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1295,
+			"column": 10,
+			"endLine": 1295,
+			"endColumn": 77,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "bdb709a956b2fc2865e41924499988399e1e95f10c280cb1573cddb49c978f05"
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1298,
+			"column": 18,
+			"endLine": 1299,
+			"endColumn": 103,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "f34adc83f2d57c8aa04c41435c6407b269863c5de89e1628b9bb581629cfa1e0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"returns the files named in order, each in its own block, and records each whole"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1299,
+			"column": 5,
+			"endLine": 1299,
+			"endColumn": 103,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "76b3531be16eb1e08d7e8732fa9e302fd3d41fc377b76ede4979af96cfa496b8"
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1299,
+			"column": 8,
+			"endLine": 1299,
+			"endColumn": 34,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "2cee211a01a949f727059fe43f98e5190fd2d17c88e6e78e26cece2f4b60961e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff.test.ts",
+					"path": [
+						"a lens reads each file's diff with read_diff",
+						"shows a binary file, and a rename with no changed lines, as one row each that counts as read"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1299,
+			"column": 8,
+			"endLine": 1299,
+			"endColumn": 34,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "0c39a9bccd684fcc8487ed7740bd96b62732739285f543e93d3b7d012b055a64",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"returns the files named in order, each in its own block, and records each whole"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1299,
+			"column": 8,
+			"endLine": 1299,
+			"endColumn": 34,
+			"mutatorName": "EqualityOperator",
+			"replacement": "file.oldPath !== undefined",
+			"status": "generated",
+			"id": "c391ca5f0f5ec27dbd2307034fcf212110ae2467eee87e9657fee28c25aa9ed8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"returns the files named in order, each in its own block, and records each whole"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1299,
+			"column": 37,
+			"endLine": 1299,
+			"endColumn": 39,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"Stryker was here!\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "b89114203b2cf3f3d622ad240ba032ac62088b6e839d080ce3140e8563dfd2a1"
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1299,
+			"column": 42,
+			"endLine": 1299,
+			"endColumn": 76,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "e8d8ef74f4ebd8c8728d44fcd2a4a8ee79717fbc3317ae7f395e7cee79e88d88"
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1300,
+			"column": 29,
+			"endLine": 1300,
+			"endColumn": 31,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "98bf2144a901e3b1bcb66c051cbc13f5df38cb4d3978df28bac062ca50055a0e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"records nothing when it reads no file"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1301,
+			"column": 85,
+			"endLine": 1301,
+			"endColumn": 87,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "67667364fa9b225abdff0859147e195d7ac691a884623a14f65fb45e3b8bc308",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"returns the files named in order, each in its own block, and records each whole"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1302,
+			"column": 28,
+			"endLine": 1302,
+			"endColumn": 30,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "805762820068a0fded0aa0cdfa3d9bd621ea92ec3ff0b0f9bdf1823a30bcfd13",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff.test.ts",
+					"path": [
+						"a lens reads each file's diff with read_diff",
+						"shows the lens the list alone, and returns one file's hunks when it asks"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1307,
+			"column": 8,
+			"endLine": 1307,
+			"endColumn": 27,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "ecf3f6c560d082648a9f9b8754221ef7a98986c8ad8fa04831ab456fb14d8860",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff.test.ts",
+					"path": [
+						"a lens reads each file's diff with read_diff",
+						"refuses a path the change does not hold, and records no read"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1307,
+			"column": 8,
+			"endLine": 1307,
+			"endColumn": 27,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "d64a32bc965699e95dbe1c7b1998bca22d4f60797564679ca057890491c1b4f3",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"returns the files named in order, each in its own block, and records each whole"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1307,
+			"column": 8,
+			"endLine": 1307,
+			"endColumn": 27,
+			"mutatorName": "EqualityOperator",
+			"replacement": "first === undefined",
+			"status": "generated",
+			"id": "42c0bc931bdfb2dcb61502f90be1e5b4f0f7f5d6006db60a2c7ec564c84f18ef",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"returns the files named in order, each in its own block, and records each whole"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1307,
+			"column": 29,
+			"endLine": 1339,
+			"endColumn": 5,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "85b29fff6dde3a4136a662773980e684579d35bcd4156a06b0c570bd84873cbb",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"returns the files named in order, each in its own block, and records each whole"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1309,
+			"column": 19,
+			"endLine": 1309,
+			"endColumn": 38,
+			"mutatorName": "LogicalOperator",
+			"replacement": "args.startLine && 1",
+			"status": "generated",
+			"id": "1955ddabc2160d9584e82f8c157a87b9e672d3c5b06ace40fae0609593fa7718",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"returns the files named in order, each in its own block, and records each whole"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1310,
+			"column": 9,
+			"endLine": 1310,
+			"endColumn": 27,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "e5c0eacd8ffcd871ce3d236efd4bac1df527dc140595439b60f79179078fec76",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"returns the files named in order, each in its own block, and records each whole"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1310,
+			"column": 9,
+			"endLine": 1310,
+			"endColumn": 27,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "c4eb50056857881b0f1ef127363a6f54c388a940ee9f43886cde94879ed66853",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff.test.ts",
+					"path": [
+						"a lens reads each file's diff with read_diff",
+						"returns a row at the last startLine of a diff, and refuses one past it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1310,
+			"column": 9,
+			"endLine": 1310,
+			"endColumn": 27,
+			"mutatorName": "EqualityOperator",
+			"replacement": "start >= all.length",
+			"status": "generated",
+			"id": "9404c2285aa0caab04404e79a05fb95b3f5ebe1b73180647248fe0a192b60100",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"refuses startLine with more than one path, and records nothing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1310,
+			"column": 9,
+			"endLine": 1310,
+			"endColumn": 27,
+			"mutatorName": "EqualityOperator",
+			"replacement": "start <= all.length",
+			"status": "generated",
+			"id": "2485744fa97ab171c5195ede3b1be995001a06867749e94091e86974af408f78",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"returns the files named in order, each in its own block, and records each whole"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1310,
+			"column": 41,
+			"endLine": 1310,
+			"endColumn": 89,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "1b601088ed9ffb5ae6adb065ff6ad82dc2bf32c7b763401d71e5da85046aed57"
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1311,
+			"column": 46,
+			"endLine": 1311,
+			"endColumn": 66,
+			"mutatorName": "MethodExpression",
+			"replacement": "all",
+			"status": "generated",
+			"id": "d2042d20c7aade0f8f9d5bc33ad34c011f781e7e8b696a09cc71b5ef20165dff",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff.test.ts",
+					"path": [
+						"a lens reads each file's diff with read_diff",
+						"returns a diff of exactly the row bound in one call, and one row past it in two parts"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1311,
+			"column": 56,
+			"endLine": 1311,
+			"endColumn": 65,
+			"mutatorName": "ArithmeticOperator",
+			"replacement": "start + 1",
+			"status": "generated",
+			"id": "b8dbf5c7d1bffd62baebed7371dc0d018eb2a48ec2b34de4de3f7e2cad8dfe19",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"returns the files named in order, each in its own block, and records each whole"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1312,
+			"column": 17,
+			"endLine": 1312,
+			"endColumn": 34,
+			"mutatorName": "ArithmeticOperator",
+			"replacement": "start - 1 - count",
+			"status": "generated",
+			"id": "7cd72079766a91a6396bab9f87b605b40cc3a36c2afe482975327d6b1ef064df",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"returns the files named in order, each in its own block, and records each whole"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1312,
+			"column": 17,
+			"endLine": 1312,
+			"endColumn": 26,
+			"mutatorName": "ArithmeticOperator",
+			"replacement": "start + 1",
+			"status": "generated",
+			"id": "9c2cb857bf0be19f9ec8c85a5a76e682fa6208ba0e962e13a3c65192cdcbd60c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"returns the files named in order, each in its own block, and records each whole"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1313,
+			"column": 20,
+			"endLine": 1313,
+			"endColumn": 105,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "aad738b906b37c4920a5cec47b4edd127c183cdfc0182a06e79011d0ed05b6df",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"returns the files named in order, each in its own block, and records each whole"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1313,
+			"column": 88,
+			"endLine": 1313,
+			"endColumn": 97,
+			"mutatorName": "ArithmeticOperator",
+			"replacement": "start + 1",
+			"status": "generated",
+			"id": "88fa3f80495bad53c8d9cc6eb53f381f944a2a782fd25f1895b72e7a80ae8925",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff.test.ts",
+					"path": [
+						"a lens reads each file's diff with read_diff",
+						"records no read of a file whose cut row sits between rows read whole"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1315,
+			"column": 5,
+			"endLine": 1317,
+			"endColumn": 7,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "b1db2ff2aca3ce2a079e34ea9ddaa5e5667415f613381e24888690c156275361",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"returns the files named in order, each in its own block, and records each whole"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1316,
+			"column": 21,
+			"endLine": 1316,
+			"endColumn": 27,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "b63acd0b38637d89ea6167370694db9209c9739aa65411d79b586e0e670b4048"
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1316,
+			"column": 29,
+			"endLine": 1316,
+			"endColumn": 88,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "4f96af1a978604294cf8dc81da1d9ced1ba8ba9df9549ab1b08d764d9d449478"
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1318,
+			"column": 9,
+			"endLine": 1318,
+			"endColumn": 16,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "6ec40e935b4c815f2acf8474fe2dd68c26314cea7a5722c2db2343f8fd7006a7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff.test.ts",
+					"path": [
+						"a lens reads each file's diff with read_diff",
+						"shows the lens the list alone, and returns one file's hunks when it asks"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1318,
+			"column": 9,
+			"endLine": 1318,
+			"endColumn": 16,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "31b2a63bb05aa0458689522eca162cc6f3f213a314c7a528e0fab62a7df1a8a7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff.test.ts",
+					"path": [
+						"a lens reads each file's diff with read_diff",
+						"delivers a row at the byte bound, and cuts one a byte past it so its file is not read"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1319,
+			"column": 6,
+			"endLine": 1321,
+			"endColumn": 8,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "dd29f7083fc054c5471d6d37463b44799b4abd284c9e52517cbcf9b8a0fa99c9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff.test.ts",
+					"path": [
+						"a lens reads each file's diff with read_diff",
+						"delivers a row at the byte bound, and cuts one a byte past it so its file is not read"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1320,
+			"column": 7,
+			"endLine": 1320,
+			"endColumn": 100,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "bdf4459183e95a6596760085c22204f3069241e6d26e0f8ed20946f28a0ed6ae"
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1322,
+			"column": 9,
+			"endLine": 1322,
+			"endColumn": 25,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "60b73d38803aea75c0b326c07f8dfc4982a0fa9381cf3c0240c7918614a523fd",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff.test.ts",
+					"path": [
+						"a lens reads each file's diff with read_diff",
+						"shows the lens the list alone, and returns one file's hunks when it asks"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1322,
+			"column": 9,
+			"endLine": 1322,
+			"endColumn": 25,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "72ac34bed6dc55af6912a3751c9affc83c5572e1aa8bfbdc1916779aba3ac543",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff.test.ts",
+					"path": [
+						"a lens reads each file's diff with read_diff",
+						"returns a diff of exactly the row bound in one call, and one row past it in two parts"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1322,
+			"column": 9,
+			"endLine": 1322,
+			"endColumn": 25,
+			"mutatorName": "EqualityOperator",
+			"replacement": "end <= all.length",
+			"status": "generated",
+			"id": "e489c42c157def0b63a93f09f403a1451bdaf93ab0591e63e0b7ba25becb1de1",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff.test.ts",
+					"path": [
+						"a lens reads each file's diff with read_diff",
+						"shows the lens the list alone, and returns one file's hunks when it asks"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1322,
+			"column": 9,
+			"endLine": 1322,
+			"endColumn": 25,
+			"mutatorName": "EqualityOperator",
+			"replacement": "end >= all.length",
+			"status": "generated",
+			"id": "e7f69897104651e46e731f63e1a65bafa9a078208c73a733ca45fd88b2f73b97",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff.test.ts",
+					"path": [
+						"a lens reads each file's diff with read_diff",
+						"shows the lens the list alone, and returns one file's hunks when it asks"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1323,
+			"column": 17,
+			"endLine": 1323,
+			"endColumn": 106,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "7c253c5be2658a2c1eb002825a5124006fa5434433fc8cfe4c8605776ab5cbe2"
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1323,
+			"column": 31,
+			"endLine": 1323,
+			"endColumn": 38,
+			"mutatorName": "ArithmeticOperator",
+			"replacement": "end - 1",
+			"status": "generated",
+			"id": "8b97c30c9cafdda8130ebce642f4a8d5e1b129757fe69f7a45ea3f160581e401",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff.test.ts",
+					"path": [
+						"a lens reads each file's diff with read_diff",
+						"returns a diff of exactly the row bound in one call, and one row past it in two parts"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1323,
+			"column": 96,
+			"endLine": 1323,
+			"endColumn": 103,
+			"mutatorName": "ArithmeticOperator",
+			"replacement": "end - 1",
+			"status": "generated",
+			"id": "ae968996a1264cdba04fd0fc06b243b2495219432fc67e5229a71617bd1553c8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff.test.ts",
+					"path": [
+						"a lens reads each file's diff with read_diff",
+						"returns a diff of exactly the row bound in one call, and one row past it in two parts"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1328,
+			"column": 30,
+			"endLine": 1338,
+			"endColumn": 6,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "2c8d4cf5442701ae597afc0068f6bea575c4abb1b374435792b3f4642ea7378d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"returns the files named in order, each in its own block, and records each whole"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1330,
+			"column": 20,
+			"endLine": 1330,
+			"endColumn": 72,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "befbbc4d2c2e211bd0809d63c0f56bccc5626f96a925663d378f9ca8f12318d3"
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1330,
+			"column": 65,
+			"endLine": 1330,
+			"endColumn": 69,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "1c74596aeaf33e3d5c6b04dbedef966b64c303758daefffce6d1c0680a555426"
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1331,
+			"column": 19,
+			"endLine": 1331,
+			"endColumn": 47,
+			"mutatorName": "ArithmeticOperator",
+			"replacement": "Buffer.byteLength(block) - 1",
+			"status": "generated",
+			"id": "9b156cd8cc830f7585d57a801f0926cf49b04ed487c9c36ef112231047e64aa0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"takes a later file at exactly the bytes left and leaves one a byte over"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1332,
+			"column": 10,
+			"endLine": 1332,
+			"endColumn": 78,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "a67087ae3ae7663399177c1455d4fbb4484c3b31bf6b1a2fa0f0c03b12ca3de0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"returns the files named in order, each in its own block, and records each whole"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1332,
+			"column": 10,
+			"endLine": 1332,
+			"endColumn": 78,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "194b852556785edad11cba9b19ea14c8cca0ed1f942d075989be9ac9cd1214a5",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"does not record a file it left for the next call, and names it inside the quote"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1332,
+			"column": 10,
+			"endLine": 1332,
+			"endColumn": 78,
+			"mutatorName": "LogicalOperator",
+			"replacement": "rows + 1 + all.length > maxReadLines && bytes + size > maxShownBytes",
+			"status": "generated",
+			"id": "54ac71ddacb4f1e598023f5067333a92d6a1b4f58d9d08cd3db68658587eeef9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"does not record a file it left for the next call, and names it inside the quote"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1332,
+			"column": 10,
+			"endLine": 1332,
+			"endColumn": 46,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "98a33aaecbcddc2205412f251b367e2b03a11e9b56c49bdb4f42af0e068b2711",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"does not record a file it left for the next call, and names it inside the quote"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1332,
+			"column": 10,
+			"endLine": 1332,
+			"endColumn": 46,
+			"mutatorName": "EqualityOperator",
+			"replacement": "rows + 1 + all.length >= maxReadLines",
+			"status": "generated",
+			"id": "daad7e9301f800ad995c1879d1067b45f00b20b8923404bd63083d5c2a27ce03",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"takes a later file at exactly the rows left and leaves one a row over"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1332,
+			"column": 10,
+			"endLine": 1332,
+			"endColumn": 46,
+			"mutatorName": "EqualityOperator",
+			"replacement": "rows + 1 + all.length <= maxReadLines",
+			"status": "generated",
+			"id": "cba565e8b04bdf03902a5a316061e5e666ac5452ec78d643bde0a83a23b3a773",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"returns the files named in order, each in its own block, and records each whole"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1332,
+			"column": 10,
+			"endLine": 1332,
+			"endColumn": 31,
+			"mutatorName": "ArithmeticOperator",
+			"replacement": "rows + 1 - all.length",
+			"status": "generated",
+			"id": "118ba71f4c80da84423886e21aa2c66adb3b9a8333c870da8002082dd35beab2",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"does not record a file it left for the next call, and names it inside the quote"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1332,
+			"column": 10,
+			"endLine": 1332,
+			"endColumn": 18,
+			"mutatorName": "ArithmeticOperator",
+			"replacement": "rows - 1",
+			"status": "generated",
+			"id": "a511e9d7c287fe533430c673c668eb41b539a344517a1d215a5a92b7475fbab2",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"takes a later file at exactly the rows left and leaves one a row over"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1332,
+			"column": 50,
+			"endLine": 1332,
+			"endColumn": 78,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "c9dce6c97b6b4424cb1ee3c0b4e78937c869cfe702b2b18e70345231f576e6ba",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"takes a later file at exactly the bytes left and leaves one a byte over"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1332,
+			"column": 50,
+			"endLine": 1332,
+			"endColumn": 78,
+			"mutatorName": "EqualityOperator",
+			"replacement": "bytes + size >= maxShownBytes",
+			"status": "generated",
+			"id": "e3aec4cda7d23398c52458e589d8b97e58ca62cde3e4f358032dd7746999b658",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"takes a later file at exactly the bytes left and leaves one a byte over"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1332,
+			"column": 50,
+			"endLine": 1332,
+			"endColumn": 78,
+			"mutatorName": "EqualityOperator",
+			"replacement": "bytes + size <= maxShownBytes",
+			"status": "generated",
+			"id": "b4a66a7815288554ae392ee3e018edc8df70c0b0cff0cb5d2cc55e78beed8da8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"returns the files named in order, each in its own block, and records each whole"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1332,
+			"column": 50,
+			"endLine": 1332,
+			"endColumn": 62,
+			"mutatorName": "ArithmeticOperator",
+			"replacement": "bytes - size",
+			"status": "generated",
+			"id": "e3b445c2e3a1fae1355159a2d3912170d72bffde36476c422f19dcc76f36ef5e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"takes a later file at exactly the bytes left and leaves one a byte over"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1333,
+			"column": 6,
+			"endLine": 1333,
+			"endColumn": 63,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "08d3d5bdfc715c8cdeefc9f6065e43eb28fad27bdbaa04093227d76fb7590f29",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"returns the files named in order, each in its own block, and records each whole"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1333,
+			"column": 33,
+			"endLine": 1333,
+			"endColumn": 39,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "16c04f1b7890137382086e2396c14c4ecd4f4216507f0a8bb33f53a9292a2554"
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1334,
+			"column": 21,
+			"endLine": 1334,
+			"endColumn": 86,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "97a777c6f4dd5157909d0ec2186dc2093c62390a009f32578c1afeb687eb4eb8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"returns the files named in order, each in its own block, and records each whole"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1335,
+			"column": 6,
+			"endLine": 1335,
+			"endColumn": 28,
+			"mutatorName": "AssignmentOperator",
+			"replacement": "rows -= 1 + all.length",
+			"status": "generated",
+			"id": "a9d656266a21669db78f3efdc613cbc1f08f2f2b0019e58ca44d234ffc0832b6",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"counts every file it took against the rows and bytes left for the next"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1335,
+			"column": 14,
+			"endLine": 1335,
+			"endColumn": 28,
+			"mutatorName": "ArithmeticOperator",
+			"replacement": "1 - all.length",
+			"status": "generated",
+			"id": "3f15fbeeef879d8b59124b95d67750574abaed44520f9dd3930e1c06c496aef2",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"counts every file it took against the rows and bytes left for the next"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1336,
+			"column": 6,
+			"endLine": 1336,
+			"endColumn": 19,
+			"mutatorName": "AssignmentOperator",
+			"replacement": "bytes -= size",
+			"status": "generated",
+			"id": "529ec03a46a61215538a948679dbc37362f9a68bae966e8b902b57763b59f5f0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"counts every file it took against the rows and bytes left for the next"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1337,
+			"column": 6,
+			"endLine": 1337,
+			"endColumn": 15,
+			"mutatorName": "UpdateOperator",
+			"replacement": "reached--",
+			"status": "generated",
+			"id": "1fb9144bdfde1559c94c544199f5a0bc3cfa204f73e59d3cb02f1bd7611efeb8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"returns the files named in order, each in its own block, and records each whole"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1340,
+			"column": 8,
+			"endLine": 1340,
+			"endColumn": 28,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "cb52db2651f31e22f6b4ef30e960b3b9525711daf4ae1c5ed3aebf89a9e45350",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"records nothing when it reads no file"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1340,
+			"column": 8,
+			"endLine": 1340,
+			"endColumn": 28,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "a853d115f8dffbb00f187494bac0ca83e8f45761b3a0a063fb935584114c8feb",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"returns the files named in order, each in its own block, and records each whole"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1340,
+			"column": 8,
+			"endLine": 1340,
+			"endColumn": 28,
+			"mutatorName": "EqualityOperator",
+			"replacement": "delivered.length >= 0",
+			"status": "generated",
+			"id": "56dcfebe6811e05702f23e7bc20e781332987afd26d09b2961ea58c3f87431cc",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"records nothing when it reads no file"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1340,
+			"column": 8,
+			"endLine": 1340,
+			"endColumn": 28,
+			"mutatorName": "EqualityOperator",
+			"replacement": "delivered.length <= 0",
+			"status": "generated",
+			"id": "384dd3e653f3189e0575da66041c502ebb1ead932b4a48e6ea9be236d6ad02fc",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"returns the files named in order, each in its own block, and records each whole"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1341,
+			"column": 36,
+			"endLine": 1346,
+			"endColumn": 6,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "c38e64a1cf92569aab856628a7f47decc30345ff35b61e41295e05391921f7a8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"returns the files named in order, each in its own block, and records each whole"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1343,
+			"column": 6,
+			"endLine": 1343,
+			"endColumn": 30,
+			"mutatorName": "AssignmentOperator",
+			"replacement": "document.diffRead &&= []",
+			"status": "generated",
+			"id": "dcb45e586617ee16c94d7f982beaa377e3741903d5ced7c7a6ec4cfedf310e73",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"returns the files named in order, each in its own block, and records each whole"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1343,
+			"column": 28,
+			"endLine": 1343,
+			"endColumn": 30,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "fb5366a78d527a1fe5b5e99d159be7d11c905479e52be4bd057bd2ae7b70cae6",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"returns the files named in order, each in its own block, and records each whole"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1345,
+			"column": 36,
+			"endLine": 1345,
+			"endColumn": 91,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "bde048464ab8b675d2d237dae6f59c3fabea55765c57728b11ab3d7da74e5201",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"returns the files named in order, each in its own block, and records each whole"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1347,
+			"column": 17,
+			"endLine": 1352,
+			"endColumn": 5,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "2d543690a52c3e118619bfd75f0f51c703777f62baaf8546c7c250caa75b9837",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"does not record a file it left for the next call, and names it inside the quote"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1348,
+			"column": 8,
+			"endLine": 1349,
+			"endColumn": 21,
+			"mutatorName": "MethodExpression",
+			"replacement": "wanted",
+			"status": "generated",
+			"id": "e4d9f513656383a0620b8e5391128f52535b7b4d65ea5a80ce268c45dba7967a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"returns the files named in order, each in its own block, and records each whole"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1350,
+			"column": 11,
+			"endLine": 1350,
+			"endColumn": 87,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "840a2e3ca936fa37f9633b83118ad570f5788770fe359be1c0f236d399a65054",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"does not record a file it left for the next call, and names it inside the quote"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1350,
+			"column": 21,
+			"endLine": 1350,
+			"endColumn": 87,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "01900d75ddeef58f86ff5d368ad05bb305b7e177607b25eea5dd2443e4dca833"
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1351,
+			"column": 20,
+			"endLine": 1351,
+			"endColumn": 95,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "dfa77bad69d785c0ca7e8720cd629063ba002b033a4ed6d4f8cc9f35bf33d771",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"names a hostile path it did not reach, or could not find, only inside the quote"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1351,
+			"column": 39,
+			"endLine": 1351,
+			"endColumn": 95,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "ae17b462d08ebf94c4986c0ae7d7e4382ea270002ef9c9c7ff7c21f328e17a5e"
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1353,
+			"column": 8,
+			"endLine": 1353,
+			"endColumn": 23,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "9e5ba1d553aef42eedb0bf0db4fc9ec59b0aa49bf8f59ad2c268e33c13e64962",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"returns the files named in order, each in its own block, and records each whole"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1353,
+			"column": 8,
+			"endLine": 1353,
+			"endColumn": 23,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "7c6032c191087d319928db9f240178fdc6fa1bd5ebb039d1b455ce046e95404d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"does not record a file it left for the next call, and names it inside the quote"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1353,
+			"column": 8,
+			"endLine": 1353,
+			"endColumn": 23,
+			"mutatorName": "EqualityOperator",
+			"replacement": "left.length >= 0",
+			"status": "generated",
+			"id": "7f7d8478f9703c98445fe12bbc3e80e0832e4213c443808b3b7e7a6248dc0544",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"returns the files named in order, each in its own block, and records each whole"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1353,
+			"column": 8,
+			"endLine": 1353,
+			"endColumn": 23,
+			"mutatorName": "EqualityOperator",
+			"replacement": "left.length <= 0",
+			"status": "generated",
+			"id": "6ae85333d21f5399f19ce747bdb7603e62175dd872dd8c82664744e322bc0d37",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"returns the files named in order, each in its own block, and records each whole"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1353,
+			"column": 25,
+			"endLine": 1365,
+			"endColumn": 5,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "e020bd0d1bee3d0a3f3bb68dfadaf003e1f8b3141fd2bdee6346c5ef3ec8d963",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"does not record a file it left for the next call, and names it inside the quote"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1354,
+			"column": 30,
+			"endLine": 1354,
+			"endColumn": 32,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "0f52b27ee40f54f265dddb231ab4f6574b706bd078dac336527fce64b93dd6bd",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"does not record a file it left for the next call, and names it inside the quote"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1356,
+			"column": 30,
+			"endLine": 1360,
+			"endColumn": 6,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "9f605312140a4be49da35c9741caf13d86432b81185b331d5a8939f6704d3b9e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"does not record a file it left for the next call, and names it inside the quote"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1357,
+			"column": 6,
+			"endLine": 1357,
+			"endColumn": 41,
+			"mutatorName": "AssignmentOperator",
+			"replacement": "size -= Buffer.byteLength(line) + 1",
+			"status": "generated",
+			"id": "24c7138024688c3f053e96b8f34a4e7856594f17be4d8810b25a6a4223dbefbe",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"lists paths up to 16 KiB and counts the rest"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1357,
+			"column": 14,
+			"endLine": 1357,
+			"endColumn": 41,
+			"mutatorName": "ArithmeticOperator",
+			"replacement": "Buffer.byteLength(line) - 1",
+			"status": "generated",
+			"id": "0af3abd2b80d995f406d32ecd5de4be670d975a679bc08d04b0ed3a82522b7af",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"lists paths up to 16 KiB and counts the rest"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1358,
+			"column": 10,
+			"endLine": 1358,
+			"endColumn": 32,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "7f89ebb140d8142a1a98bf315fdd9421532b9ad4b4d67e0b32d1684696a5e615",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"does not record a file it left for the next call, and names it inside the quote"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1358,
+			"column": 10,
+			"endLine": 1358,
+			"endColumn": 32,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "c5b3a6fddc3d27984e6349a434ef7d66e855095cce2fefdd327564677ef7f85f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"lists paths up to 16 KiB and counts the rest"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1358,
+			"column": 10,
+			"endLine": 1358,
+			"endColumn": 32,
+			"mutatorName": "EqualityOperator",
+			"replacement": "size >= maxListingBytes",
+			"status": "generated",
+			"id": "945f991e5b4ffbe440e62daf7e220b35468fb7136aa9ed919bcc4bdc0da88fa0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"lists paths up to 16 KiB and counts the rest"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1358,
+			"column": 10,
+			"endLine": 1358,
+			"endColumn": 32,
+			"mutatorName": "EqualityOperator",
+			"replacement": "size <= maxListingBytes",
+			"status": "generated",
+			"id": "ea1727115b26dc0cbd73b3ebea3eaefbb114ba0165e489d0e5b028b4d48ab75a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"does not record a file it left for the next call, and names it inside the quote"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1359,
+			"column": 6,
+			"endLine": 1359,
+			"endColumn": 24,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "2355078b3627b1b86b5940ade7146d3b54630b92bec4996d4c1ba69f973f03c9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"does not record a file it left for the next call, and names it inside the quote"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1362,
+			"column": 6,
+			"endLine": 1362,
+			"endColumn": 266,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "ea065f7d72f25a7878cb9816716ab2d4e8aa0844c4c1a7534af23d4e787ff07a"
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1362,
+			"column": 146,
+			"endLine": 1362,
+			"endColumn": 173,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "1f20f3d7e48c264ad1816e90c7abaee85e5bf02eda5c4a625d143b01dcd787d7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"lists paths up to 16 KiB and counts the rest"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1362,
+			"column": 146,
+			"endLine": 1362,
+			"endColumn": 173,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "67c75bce134a12290b58a4e8d9d0bee3b839d4e36a4583647476792e5f19539e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"lists paths up to 16 KiB and counts the rest"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1362,
+			"column": 146,
+			"endLine": 1362,
+			"endColumn": 173,
+			"mutatorName": "EqualityOperator",
+			"replacement": "listed.length <= left.length",
+			"status": "generated",
+			"id": "c65420fb0dccf6565a34a0fd686061d263423f69f5d77a6078a6ca19e10e9432",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"lists paths up to 16 KiB and counts the rest"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1362,
+			"column": 146,
+			"endLine": 1362,
+			"endColumn": 173,
+			"mutatorName": "EqualityOperator",
+			"replacement": "listed.length >= left.length",
+			"status": "generated",
+			"id": "61843570440871f79c977fb048c64170a2e80d6cd5bd5f94167e40e3451ac0d7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"lists paths up to 16 KiB and counts the rest"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1362,
+			"column": 176,
+			"endLine": 1362,
+			"endColumn": 258,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "fb431c4c42156517eff27fb62b51f4eeb335201aebabef79ac579b7945468aa4"
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1362,
+			"column": 181,
+			"endLine": 1362,
+			"endColumn": 208,
+			"mutatorName": "ArithmeticOperator",
+			"replacement": "left.length + listed.length",
+			"status": "generated",
+			"id": "d103ed229290524a8307ec0683a2020f43252f46d8446dba6b5efae99871f382",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"lists paths up to 16 KiB and counts the rest"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1362,
+			"column": 261,
+			"endLine": 1362,
+			"endColumn": 263,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"Stryker was here!\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "8f44ccb2963ecd18a218ea69f741f3bca60a278b6a4ffb9d640258d596ca0636"
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1363,
+			"column": 21,
+			"endLine": 1363,
+			"endColumn": 30,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "cc768a611dfbb262c7ea33c9436ea9a5b08b0a39c8fd3e7562e3c71a36ee4c00"
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1363,
+			"column": 44,
+			"endLine": 1363,
+			"endColumn": 48,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "5fa05996b52b6dcb397ca4aec8cecc0ca517aa7b1377407efcd0bbb5d2cdfb2e"
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1366,
+			"column": 11,
+			"endLine": 1366,
+			"endColumn": 91,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "609e9b67f5accd6dfa8e58b69f816c51aa6d2bf062a8c48315bdaef548a567f7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"returns the files named in order, each in its own block, and records each whole"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1366,
+			"column": 22,
+			"endLine": 1366,
+			"endColumn": 89,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "23c588f02e93883a1a983dc58bf176280f57ffe4abf9ae579af0efaeff264e9c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"returns the files named in order, each in its own block, and records each whole"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1366,
+			"column": 23,
+			"endLine": 1366,
+			"endColumn": 88,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "f5212d7cd78b9ce314a9bde1cbaad0a0f6f5a930c66053e9db37b40cd4f9f26b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"returns the files named in order, each in its own block, and records each whole"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1366,
+			"column": 54,
+			"endLine": 1366,
+			"endColumn": 75,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "6b7892038b430706f07289d78b9cf95d64724236246d188bd2578aa066a96068",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"read_diff over several files",
+						"returns the files named in order, each in its own block, and records each whole"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1366,
+			"column": 81,
+			"endLine": 1366,
+			"endColumn": 85,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "39fbcd3c72cfab2ac2bb3d35b7e2eb251c0ad815dbb94afcdbbbea41ab6ef599"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1481,
+			"column": 4,
+			"endLine": 1481,
+			"endColumn": 355,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "cbdf0121373e02b6b96ca6af8ccaf8c074249342bd4f77ba7611088acc598a98"
+		}
+	],
+	"total": 179,
+	"omitted": 0,
+	"unmutated": []
+}

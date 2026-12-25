@@ -21,6 +21,7 @@ import {
 } from "@melian-agent/pipeline";
 import { createFakeModels } from "@melian-agent/pipeline/testing";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { DismissedFindings } from "../src/dismissed-code.ts";
 import {
 	clearSightings,
 	dismissedRoots,
@@ -149,6 +150,25 @@ describe("recording restatement links", () => {
 		const link = { from: oldRoot.id, kind: "inherited", dismissal: expect.stringMatching(/^[0-9a-f]{16}$/) };
 		expect(await links()).toEqual({ [first.id]: link, [second.id]: link });
 		expect(await derive([oldRoot.id])).toBe(false);
+	});
+
+	// Pull request #658's round: a first report's same answer stood against a later different, and the finding inherited.
+	it("links nothing once a claim answers different after answering same at the same verdict", async () => {
+		await seed();
+		await judge(first.id, correctness, { [oldRoot.id]: "same" });
+		await judge(second.id, contracts, { [oldRoot.id]: "same" });
+		await commit((tx) =>
+			upsertVerification(tx, root, at, second.id, contracts, {
+				verdict: "confirmed",
+				reason: "It fails on another path.",
+				matches: { [oldRoot.id]: "different" },
+				executor: "llm",
+				model: "faux/judge",
+				version: "v1",
+			}),
+		);
+		await derive([oldRoot.id]);
+		expect(await links()).toBeUndefined();
 	});
 
 	it("needs a same answer from each merged claim: one different, or one missing, links nothing", async () => {
@@ -334,6 +354,17 @@ describe("recording restatement links", () => {
 		{ name: "a probing trust-boundary claim", check: "lens.trust-boundary-probes", rule: "fail-open" },
 		{ name: "a tests claim", check: "lens.tests", rule: "fail-open" },
 		{ name: "an untested-behaviour claim", check: "lens.correctness", rule: "untested-behaviour" },
+		{
+			name: "a trust-boundary catch-all claim",
+			check: "lens.trust-boundary",
+			rule: "melian/other-defect:trust-boundary",
+		},
+		{
+			name: "a probing trust-boundary catch-all claim",
+			check: "lens.trust-boundary-probes",
+			rule: "melian/other-defect:trust-boundary-probes",
+		},
+		{ name: "a tests catch-all claim", check: "lens.tests", rule: "melian/other-defect:tests" },
 	])("proposes, never inherits, for $name", async ({ check, rule }) => {
 		await seed();
 		await judge(first.id, correctness, { [oldRoot.id]: "same" });
@@ -366,6 +397,44 @@ describe("recording restatement links", () => {
 		expect((await links())?.[first.id]).toEqual({
 			from: oldRoot.id,
 			kind: "proposed",
+			dismissal: expect.stringMatching(/^[0-9a-f]{16}$/),
+		});
+	});
+
+	it.each([
+		{ check: "lens.my-trust", rule: "melian/other-defect:my-trust" },
+		{ check: "lens.my-trust", rule: "fail-open" },
+	])("inherits for a $check claim under $rule, which the trust floor does not hold", async ({ check, rule }) => {
+		await seed();
+		await judge(first.id, correctness, { [oldRoot.id]: "same" });
+		await judge(second.id, contracts, { [oldRoot.id]: "same" });
+		const caught = claims.map((claim, index) =>
+			index === 1 ? { ...claim, source: { ...claim.source, check }, ruleId: rule } : claim,
+		);
+		await commit(async (tx) => {
+			const moved = lens({ snippet: "second restated", source: { check, version: "1@careful" }, rule });
+			await upsertFinding(tx, root, moved, at);
+			await upsertVerification(
+				tx,
+				root,
+				at,
+				moved.id,
+				{ check, version: "1@careful" },
+				{
+					verdict: "confirmed",
+					reason: "Traced.",
+					matches: { [oldRoot.id]: "same" },
+					executor: "llm",
+					model: "faux/judge",
+					version: "v1",
+				},
+			);
+			caught[1] = { id: moved.id, source: { check, version: "1@careful" }, ruleId: rule };
+		});
+		await derive([oldRoot.id], "v1", caught);
+		expect((await links())?.[first.id]).toEqual({
+			from: oldRoot.id,
+			kind: "inherited",
 			dismissal: expect.stringMatching(/^[0-9a-f]{16}$/),
 		});
 	});
@@ -457,6 +526,9 @@ describe("finding the roots a defect may restate", () => {
 	let h1: string;
 	const ten = Array.from({ length: 10 }, (_, index) => `line ${index + 1}`);
 	const text = (rows: readonly string[]) => `${rows.join("\n")}\n`;
+	const kinded = { ...dismissal, kind: "false-positive" as const };
+	// No record store shares a dismissal here and none is mitigated elsewhere, so nothing reads the entries it records.
+	const entries = (path: string) => ({ path, base: null, head: null });
 
 	const step = (rows: readonly string[], extra: Record<string, string> = {}) => {
 		writeFiles(repo, { "a.ts": text(rows), ...extra });
@@ -472,6 +544,14 @@ describe("finding the roots a defect may restate", () => {
 		h1 = step(withLine5());
 	});
 	afterEach(() => removeRepository(repo));
+
+	// What a review of `key` reads, before its reopen commit, of the code each dismissed finding rests on.
+	const dismissedAt = async (key: string) =>
+		DismissedFindings.read(
+			repo,
+			Revision.parseKey(key)!,
+			(await harness.snapshot(FindingsDocument, root, context)) ?? FindingsDocument.definition.initial(),
+		);
 
 	async function reviewOf(head: string): Promise<{ state: ReviewState; key: string; revision: Revision }> {
 		const changeset = await Changeset.resolve(repo, `${base}..${head}`);
@@ -504,7 +584,7 @@ describe("finding the roots a defect may restate", () => {
 		const { key } = await reviewOf(h1);
 		await commit(async (tx) => {
 			await upsertFinding(tx, root, found, key);
-			await dismissFinding(tx, root, found.id, dismissal, key, severity ?? undefined);
+			await dismissFinding(tx, root, found.id, kinded, key, severity ?? undefined, undefined, entries);
 		});
 		return found;
 	}
@@ -526,7 +606,7 @@ describe("finding the roots a defect may restate", () => {
 			.defects()
 			.find((each) => [each.speaker.id, ...each.members.map((member) => member.id)].includes(restated.id));
 		expect(defect).toBeDefined();
-		const predecessors = await Predecessors.open(harness, root, key, state, context);
+		const predecessors = await Predecessors.open(harness, root, key, state, await dismissedAt(key), context);
 		return (await predecessors.of(defect!))?.dismissed.map((each) => each.id) ?? [];
 	}
 
@@ -538,10 +618,109 @@ describe("finding the roots a defect may restate", () => {
 		await commit((tx) => upsertFinding(tx, root, restated, key));
 		const findings = await readFindings(harness, root, key, context, { asReported: true });
 		const [defect] = new Merge(findings, defaultConfig, revision).defects();
-		const shown = (await (await Predecessors.open(harness, root, key, state, context)).of(defect!))?.dismissed;
+		const shown = (
+			await (await Predecessors.open(harness, root, key, state, await dismissedAt(key), context)).of(defect!)
+		)?.dismissed;
 		expect(shown).toEqual([
 			{ id: found.id, failureScenario: found.properties.failureScenario, evidence: found.properties.evidence },
 		]);
+	});
+
+	it("offers nothing when the root was dismissed again after the review read what dismissals rest on", async () => {
+		const found = await dismissRoot();
+		const h2 = step(withLine5(), { "b.ts": "other\n" });
+		const restated = introduced("changed 5", 5, 5);
+		const { state, key, revision } = await reviewOf(h2);
+		await commit((tx) => upsertFinding(tx, root, restated, key));
+		const read = await dismissedAt(key);
+		// The root's dismissal is replaced after the read, so the read cannot say whether the new one holds.
+		await commit((tx) =>
+			dismissFinding(
+				tx,
+				root,
+				found.id,
+				{ ...kinded, reason: "Replaced." },
+				Revision.key({ base, head: h1 }),
+				"P2",
+				undefined,
+				entries,
+			),
+		);
+		const findings = await readFindings(harness, root, key, context, { asReported: true });
+		const [defect] = new Merge(findings, defaultConfig, revision).defects();
+		const predecessors = await Predecessors.open(harness, root, key, state, read, context);
+		expect((await predecessors.of(defect!))?.dismissed ?? []).toEqual([]);
+		// Read again, the same review offers the root, so only the stale read kept it out.
+		const fresh = await Predecessors.open(harness, root, key, state, await dismissedAt(key), context);
+		expect((await fresh.of(defect!))?.dismissed.map((each) => each.id)).toEqual([found.id]);
+	});
+
+	it("offers nothing once a region the root cites in another file is touched", async () => {
+		const cites = [
+			{
+				file: "a.ts",
+				startLine: 5,
+				endLine: 6,
+				role: "cause" as const,
+				revision: "head" as const,
+				snippet: "changed 5\nline 6",
+			},
+			{ file: "b.ts", startLine: 2, role: "context" as const, revision: "head" as const, snippet: "line 2" },
+		];
+		await dismissRoot(introduced("changed 5\nline 6", 5, 6, { evidence: cites }));
+		const touched = [...ten];
+		touched[1] = "changed 2";
+		const h2 = step(withLine5(), { "b.ts": text(touched) });
+		expect(await predecessorsAt(h2, introduced("changed 5", 5, 5))).toEqual([]);
+	});
+
+	it("offers nothing to a restatement that cites code the root does not", async () => {
+		await dismissRoot();
+		const h2 = step(withLine5(), { "c.ts": text(ten) });
+		const restated = introduced("changed 5", 5, 5, {
+			evidence: [
+				{ file: "a.ts", startLine: 5, role: "cause", revision: "head", snippet: "changed 5" },
+				{ file: "c.ts", startLine: 3, role: "context", revision: "head", snippet: "line 3" },
+			],
+		});
+		expect(await predecessorsAt(h2, restated)).toEqual([]);
+	});
+
+	it("offers nothing when another check's report of the restatement spans lines no region of the root overlaps", async () => {
+		// One hunk changes lines 5 to 9, so reports anywhere on it join one defect.
+		const rows = ten.map((row, index) => (index >= 4 && index <= 8 ? `changed ${index + 1}` : row));
+		const wide = step(rows);
+		const trigger = { file: "a.ts", index: 0, snippet: rows.slice(4, 9).join("\n") };
+		const found = introduced("changed 5\nchanged 6", 5, 6, { trigger });
+		const { key } = await reviewOf(wide);
+		await commit(async (tx) => {
+			await upsertFinding(tx, root, found, key);
+			await dismissFinding(tx, root, found.id, kinded, key, "P2", undefined, entries);
+		});
+		const h2 = step(rows, { "b.ts": "other\n" });
+		const restated = introduced(rows.slice(4, 9).join("\n"), 5, 9, { trigger });
+		// Its evidence cites line 5 alone, which the speaker's claims carry; its own span is what reaches further.
+		const member = (startLine: number, endLine: number) =>
+			introduced(rows.slice(startLine - 1, endLine).join("\n"), startLine, endLine, {
+				source: contracts,
+				severity: "P3",
+				trigger,
+				evidence: [{ file: "a.ts", startLine: 5, role: "cause", revision: "head", snippet: "changed 5" }],
+			});
+		expect(await predecessorsAt(h2, restated, [member(6, 7)])).toEqual([found.id]);
+		const h3 = step(rows, { "b.ts": "another\n" });
+		expect(await predecessorsAt(h3, restated, [member(8, 9)])).toEqual([]);
+	});
+
+	it("offers nothing from a root dismissed with no kind", async () => {
+		const found = introduced("changed 5\nline 6", 5, 6);
+		const { key } = await reviewOf(h1);
+		await commit(async (tx) => {
+			await upsertFinding(tx, root, found, key);
+			await dismissFinding(tx, root, found.id, dismissal, key, "P2");
+		});
+		const h2 = step(withLine5(), { "b.ts": "other\n" });
+		expect(await predecessorsAt(h2, introduced("changed 5", 5, 5))).toEqual([]);
 	});
 
 	it("offers a pre-existing root on its region alone", async () => {
@@ -559,7 +738,7 @@ describe("finding the roots a defect may restate", () => {
 		const missing = introduced("changed 5\nline 6 lost", 5, 6);
 		await commit(async (tx) => {
 			await upsertFinding(tx, root, missing, lost);
-			await dismissFinding(tx, root, missing.id, dismissal, lost, "P2");
+			await dismissFinding(tx, root, missing.id, kinded, lost, "P2", undefined, entries);
 		});
 		const { state } = await reviewOf(h1);
 		const shown = { ...state, head: gone };
@@ -567,7 +746,9 @@ describe("finding the roots a defect may restate", () => {
 		await commit((tx) => upsertFinding(tx, root, restated, lost));
 		const findings = await readFindings(harness, root, lost, context, { asReported: true });
 		const defect = new Merge(findings, defaultConfig).defects().find((each) => each.speaker.id === restated.id);
-		expect(await (await Predecessors.open(harness, root, lost, shown, context)).of(defect!)).toBeUndefined();
+		expect(
+			await (await Predecessors.open(harness, root, lost, shown, await dismissedAt(lost), context)).of(defect!),
+		).toBeUndefined();
 	});
 
 	it("maps the region across lines added above it", async () => {
@@ -608,7 +789,7 @@ describe("finding the roots a defect may restate", () => {
 
 	it("opens over a root conversation that holds no findings yet", async () => {
 		const { state, key, revision } = await reviewOf(h1);
-		const predecessors = await Predecessors.open(harness, root, key, state, context);
+		const predecessors = await Predecessors.open(harness, root, key, state, await dismissedAt(key), context);
 		const [defect] = new Merge([introduced("changed 5", 5, 5)], defaultConfig, revision).defects();
 		expect(await predecessors.of(defect!)).toBeUndefined();
 	});
@@ -666,7 +847,7 @@ describe("finding the roots a defect may restate", () => {
 		await commit(async (tx) => {
 			for (const each of [introducedAt8, affectedAt9]) {
 				await upsertFinding(tx, root, each, key, proof);
-				await dismissFinding(tx, root, each.id, dismissal, key, "P2");
+				await dismissFinding(tx, root, each.id, kinded, key, "P2", undefined, entries);
 			}
 		});
 		// Line 5 changes again: neither root's lines move, but the hunk each accepted is gone.
@@ -721,7 +902,7 @@ describe("finding the roots a defect may restate", () => {
 		const { key } = await reviewOf(base8);
 		await commit(async (tx) => {
 			await upsertFinding(tx, root, both, key, [five!, eight!]);
-			await dismissFinding(tx, root, both.id, dismissal, key, "P2");
+			await dismissFinding(tx, root, both.id, kinded, key, "P2", undefined, entries);
 		});
 		const h2 = step([...withLine5().slice(0, 7), "changed 8", ...ten.slice(8)], { "b.ts": "other\n" });
 		// A restatement proved by one of the root's two accepted hunks.
@@ -761,7 +942,9 @@ describe("finding the roots a defect may restate", () => {
 			.defects()
 			.find((each) => each.speaker.id === merged.id)!;
 		expect(defect.members.map((each) => each.id)).toEqual([joined.id]);
-		const found = await (await Predecessors.open(harness, root, at2, second, context)).of(defect);
+		const found = await (await Predecessors.open(harness, root, at2, second, await dismissedAt(at2), context)).of(
+			defect,
+		);
 		const state2 = (await harness.snapshot(FindingsDocument, root, context))!;
 		expect(found?.restating).toEqual({
 			members: [merged.id, joined.id],
@@ -793,7 +976,7 @@ describe("finding the roots a defect may restate", () => {
 		const found = affected("line 9", inA!);
 		await commit(async (tx) => {
 			await upsertFinding(tx, root, found, key, [inA!, inB!]);
-			await dismissFinding(tx, root, found.id, dismissal, key, "P2");
+			await dismissFinding(tx, root, found.id, kinded, key, "P2", undefined, entries);
 		});
 		const h2 = step(withLine5(), { "b.ts": text(withLine5()), "c.ts": "other\n" });
 		expect(await predecessorsAt(h2, affected("line 9 again", inA!))).toEqual([found.id]);
@@ -817,7 +1000,7 @@ describe("finding the roots a defect may restate", () => {
 		const { key } = await reviewOf(h1);
 		await commit(async (tx) => {
 			await upsertFinding(tx, root, found, key, proof);
-			await dismissFinding(tx, root, found.id, dismissal, key, "P2");
+			await dismissFinding(tx, root, found.id, kinded, key, "P2", undefined, entries);
 		});
 		const h2 = step(withLine5(), { "b.ts": "other\n" });
 		expect(await predecessorsAt(h2, affected("line 8\nline 9", 8))).toEqual([found.id]);
@@ -855,7 +1038,7 @@ describe("finding the roots a defect may restate", () => {
 		});
 		await commit(async (tx) => {
 			await upsertFinding(tx, root, found, key, proof);
-			await dismissFinding(tx, root, found.id, dismissal, key, "P2");
+			await dismissFinding(tx, root, found.id, kinded, key, "P2", undefined, entries);
 		});
 		const h2 = step(withLine5(), { "b.ts": "other\n" });
 		const { state: second, key: later } = await reviewOf(h2);
@@ -906,7 +1089,7 @@ describe("finding the roots a defect may restate", () => {
 			await recordRevision(tx, root, older);
 			const { key } = await reviewOf(h2);
 			await upsertFinding(tx, root, found, key);
-			await dismissFinding(tx, root, found.id, dismissal, key, "P2");
+			await dismissFinding(tx, root, found.id, kinded, key, "P2", undefined, entries);
 		});
 		const restated = introduced("changed 5", 5, 5);
 		expect(await predecessorsAt(h1, restated)).toEqual([]);
@@ -919,7 +1102,7 @@ describe("finding the roots a defect may restate", () => {
 		const gone = Revision.key({ base, head: "0123456789abcdef0123456789abcdef01234567" });
 		await commit(async (tx) => {
 			await upsertFinding(tx, root, found, gone);
-			await dismissFinding(tx, root, found.id, dismissal, gone, "P2");
+			await dismissFinding(tx, root, found.id, kinded, gone, "P2", undefined, entries);
 		});
 		const h2 = step(withLine5(), { "b.ts": "other\n" });
 		expect(await predecessorsAt(h2, introduced("changed 5", 5, 5))).toEqual([]);
@@ -935,7 +1118,9 @@ describe("finding the roots a defect may restate", () => {
 		await commit((tx) => upsertFinding(tx, root, live, key));
 		const findings = await readFindings(harness, root, key, context, { asReported: true });
 		const [defect] = new Merge(findings, defaultConfig, revision).defects();
-		expect(await (await Predecessors.open(harness, root, key, state, context)).of(defect!)).toBeUndefined();
+		expect(
+			await (await Predecessors.open(harness, root, key, state, await dismissedAt(key), context)).of(defect!),
+		).toBeUndefined();
 	});
 
 	describe("reading the root as it was dismissed", () => {
@@ -955,7 +1140,7 @@ describe("finding the roots a defect may restate", () => {
 			const found = affected(proof);
 			await commit(async (tx) => {
 				await upsertFinding(tx, root, found, key, proof);
-				await dismissFinding(tx, root, found.id, dismissal, key, "P2");
+				await dismissFinding(tx, root, found.id, kinded, key, "P2", undefined, entries);
 			});
 			const h2 = step(withLine5(), { "b.ts": "other\n" });
 			// A concurrent review proves the root by one more hunk, line 10, which does not reopen it.
@@ -997,7 +1182,7 @@ describe("finding the roots a defect may restate", () => {
 			expect(state.files.flatMap((file) => file.hunks).map((hunk) => hunk.added)).toEqual(["changed 5"]);
 			const findings = await readFindings(harness, root, key, context, { asReported: true });
 			const [defect] = new Merge(findings, defaultConfig, changeset.revision).defects();
-			const predecessors = await Predecessors.open(harness, root, key, state, context);
+			const predecessors = await Predecessors.open(harness, root, key, state, await dismissedAt(key), context);
 			expect(found.id).not.toBe(restated.id);
 			expect(await predecessors.of(defect!)).toBeUndefined();
 		});
@@ -1015,7 +1200,7 @@ describe("finding the roots a defect may restate", () => {
 			const { key } = await reviewOf(h2);
 			await commit(async (tx) => {
 				await upsertFinding(tx, root, found, key);
-				await dismissFinding(tx, root, found.id, dismissal, key, "P2");
+				await dismissFinding(tx, root, found.id, kinded, key, "P2", undefined, entries);
 			});
 			// a.ts holds a hunk at the root's lines too, with other text.
 			const h3 = step(withLine5(), { "b.ts": text(changedB), "c.ts": "other\n" });
@@ -1036,7 +1221,9 @@ describe("finding the roots a defect may restate", () => {
 			const defect = new Merge(findings, defaultConfig, revision)
 				.defects()
 				.find((each) => each.speaker.id === restated.id);
-			const shown = (await (await Predecessors.open(harness, root, key, state, context)).of(defect!))?.dismissed;
+			const shown = (
+				await (await Predecessors.open(harness, root, key, state, await dismissedAt(key), context)).of(defect!)
+			)?.dismissed;
 			expect(shown).toEqual([
 				{ id: found.id, failureScenario: found.properties.failureScenario, evidence: found.properties.evidence },
 			]);

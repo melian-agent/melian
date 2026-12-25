@@ -1,14 +1,16 @@
 import { constants } from "node:fs";
 import { lstat, open, readdir } from "node:fs/promises";
 import { join, resolve } from "node:path";
-import { defaultConfig, loadConfig, visibleText } from "@melian-agent/core";
+import { defaultConfig, loadConfig, type MelianConfig, visibleText } from "@melian-agent/core";
 import {
 	type CleanupOutcome,
 	Probe,
 	ProbeError,
 	type ProbeFile,
 	type ProbeResult,
+	ProbeTools,
 	probeLimits,
+	ToolProvisioning,
 } from "@melian-agent/pipeline";
 import type { Io } from "./commands.ts";
 import { git } from "./repository.ts";
@@ -69,27 +71,54 @@ async function directoryFiles(root: string, at: string, files: ProbeFile[], tota
 function status(result: ProbeResult, timeout: number): string {
 	const seconds = timeout / 1000;
 	if (result.timedOut) return `Probe: timed out after ${seconds} second${seconds === 1 ? "" : "s"}`;
-	const ended = result.exitCode === null ? `ended by ${result.signal}` : `exited ${result.exitCode}`;
+	const ended =
+		result.exitCode !== null
+			? `exited ${result.exitCode}`
+			: result.signal === null
+				? "ended with no record of how"
+				: `ended by ${result.signal}`;
 	const line = result.truncated ? `Probe: ${ended}; its output was cut at its limit` : `Probe: ${ended}`;
 	return result.error === undefined ? line : `${line}; stopping its processes failed: ${visibleText(result.error)}`;
 }
 
-// The base policy's `probe.read`, from the first of the base branches that resolves, as doctor reads `trust.writers`.
-// With none, the default, the dependency install alone; never the checked-out head's own policy.
-async function allowlist(checkout: string): Promise<readonly string[]> {
+// The base policy's `probe`, from the first of the base branches that resolves, as doctor reads `trust.writers`.
+// With none, the default, the dependency install alone and no conditions; never the checked-out head's own policy.
+async function basePolicy(checkout: string): Promise<MelianConfig["probe"]> {
 	for (const ref of ["origin/HEAD", "origin/main", "main"]) {
 		const commit = await git(checkout, ["rev-parse", "--verify", "--quiet", `${ref}^{commit}`]).catch(
 			() => undefined,
 		);
-		if (commit !== undefined)
-			return (await loadConfig(checkout, { kind: "revision", commit }, ".")).config.probe.read;
+		if (commit !== undefined) return (await loadConfig(checkout, { kind: "revision", commit }, ".")).config.probe;
 	}
-	return defaultConfig.probe.read;
+	return defaultConfig.probe;
+}
+
+// The pinned tools the base policy's `probe.tools` names, read from Melian's tool cache, which fetches a missing one. A
+// name Melian's manifest does not pin, or a tool that cannot be fetched or checked, refuses the probe.
+async function pinnedTools(checkout: string, env: NodeJS.ProcessEnv, names: readonly string[]): Promise<ProbeTools> {
+	try {
+		const source = await ToolProvisioning.open(checkout, { env });
+		const unknown = names.find((name) => !source.has(name));
+		if (unknown !== undefined)
+			throw new ProbeError(
+				"invalidProbe",
+				`the base policy's probe.tools names ${unknown}, which Melian's tool manifest does not pin`,
+			);
+		return await ProbeTools.provision(names, source);
+	} catch (error) {
+		if (error instanceof ProbeError) throw error;
+		throw new ProbeError(
+			"toolUnverified",
+			`a pinned tool the base policy names could not be provisioned: ${error instanceof Error ? error.message : String(error)}`,
+			{ cause: error },
+		);
+	}
 }
 
 /**
  * Runs `<directory>/probe.mjs`, with the directory's other files beside it, under the sandbox, in the tracked tree of
- * the checkout's `HEAD`, with what the base policy's `probe.read` allows. The head's code runs only on the reviewer's
+ * the checkout's `HEAD`, with what the base policy's `probe.read` allows, under its `probe.conditions`, with the pinned
+ * tools its `probe.tools` names on `PATH`. The head's code runs only on the reviewer's
  * word, `--trust-head`, as `static.mutation`'s does for a range.
  */
 export async function probe(
@@ -105,8 +134,16 @@ export async function probe(
 		const input = { script: (await regularFile(root, script)).toString("utf8"), files };
 		const checkout = await git(io.cwd, ["rev-parse", "--show-toplevel"]);
 		const commit = await git(checkout, ["rev-parse", "--verify", "HEAD^{commit}"]);
+		const policy = await basePolicy(checkout);
+		// Probe.open refuses an untrusted head before anything else, so provision no tool for one.
+		const tools =
+			!options.trustHead || policy.tools.length === 0
+				? undefined
+				: await pinnedTools(checkout, io.env, policy.tools);
 		const opened = await Probe.open(input, {
-			head: { checkout, commit, read: await allowlist(checkout) },
+			head: { checkout, commit, read: policy.read },
+			conditions: policy.conditions,
+			...(tools === undefined ? {} : { tools }),
 			writer: options.trustHead
 				? { trusted: true, by: "reviewer" }
 				: {

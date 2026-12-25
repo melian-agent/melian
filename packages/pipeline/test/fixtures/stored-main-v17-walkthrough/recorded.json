@@ -1,0 +1,32 @@
+{
+  "root": 1,
+  "revision": "3206b0d0e300f45c71c17d7cbd006daee1de4c1d..9115c997cc7ae58ef922cd351264c6d872ffb91b",
+  "version": 17,
+  "value": {
+    "verdicts": {},
+    "provenance": {
+      "3206b0d0e300f45c71c17d7cbd006daee1de4c1d..9115c997cc7ae58ef922cd351264c6d872ffb91b": {
+        "kind": "pull-request",
+        "policy": "revision:3206b0d0e300f45c71c17d7cbd006daee1de4c1d",
+        "manifest": [],
+        "lenses": []
+      }
+    },
+    "routedWalkthroughs": {
+      "3206b0d0e300f45c71c17d7cbd006daee1de4c1d..9115c997cc7ae58ef922cd351264c6d872ffb91b": {
+        "680c7e596f69392bf99e6161e746993fa09e84327300bbd01f7aac02fe7eb942": {
+          "walkthrough": {
+            "summary": "Changes a value.",
+            "files": [
+              {
+                "path": "src/a.ts",
+                "summary": "Changes a."
+              }
+            ]
+          },
+          "by": "faux/scripted@"
+        }
+      }
+    }
+  }
+}

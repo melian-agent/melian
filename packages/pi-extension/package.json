@@ -33,6 +33,6 @@
 		"test": "vitest --run --root ../.. --passWithNoTests packages/pi-extension/"
 	},
 	"engines": {
-		"node": ">=22.19.0"
+		"node": "^22.22.2 || ^24.15.0 || >=26.0.0"
 	}
 }

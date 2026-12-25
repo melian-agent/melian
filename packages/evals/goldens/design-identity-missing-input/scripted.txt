@@ -4,10 +4,10 @@ src/lens-task.ts
     Verified: faux/scripted: The scripted verifier traced the claim.
   The key that attaches a repeat review to a finished lens task leaves out the instructions the lens's conversation reads.
     Why here: This change adds the reuse the lens-task-reuse decision describes, and that decision lists the rendered instructions among the task's inputs. The key built here names every input but that one, so an edit to the standards or the lens body does not change it.
-    Failure scenario: A maintainer reviews head H and the security lens runs under the standards as they stand. They edit AGENTS.md to add a rule and review H again: the key `security v3 H careful route` is unchanged, runLens finds the finished task, and returns its findings without asking the model, so the new rule is never applied to H and the review passes on stale instructions.
+    Failure scenario: A maintainer reviews head H and the security lens runs under the standards as they stand. They edit AGENTS.md to add a rule and review H again: the key `["security","v3","H","careful","route"]` is unchanged, runLens finds the finished task, and returns its findings without asking the model, so the new rule is never applied to H and the review passes on stale instructions.
     Evidence:
       cause: src/lens-task.ts:20
-          return [input.lens, input.lensVersion, input.head, input.band, input.route].join(" ");
+          return JSON.stringify([input.lens, input.lensVersion, input.head, input.band, input.route]);
       context: src/lens-task.ts:7
           instructions: string;
       context: docs/decisions/2026-10-01-lens-task-reuse.md:5

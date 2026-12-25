@@ -181,7 +181,9 @@ describe("the verifier corpus", { timeout: 60_000 }, () => {
 		const requests = scriptConversations(judge, [
 			{
 				match: "Melian adversarial verifier",
+				// The verifier is asked once more for a claim it left unjudged, and finishes without a verdict again.
 				replies: [
+					fauxAssistantMessage("Done without reporting a verdict."),
 					fauxAssistantMessage("Done without reporting a verdict."),
 					(messages) => scriptVerifier(messages),
 					(messages) => scriptVerifier(messages),
@@ -204,7 +206,7 @@ describe("the verifier corpus", { timeout: 60_000 }, () => {
 			{ verdict: undefined, passed: false },
 			{ verdict: "confirmed", passed: true },
 		]);
-		expect(requests["Melian adversarial verifier"]).toHaveLength(3);
+		expect(requests["Melian adversarial verifier"]).toHaveLength(4);
 	});
 	it("rejects a live suite without a verifier route before opening a repository or model", async () => {
 		await expect(runVerifierGolden(goldens[0]!, { kind: "live", models: createFakeModels().review })).rejects.toThrow(
@@ -216,11 +218,11 @@ describe("the verifier corpus", { timeout: 60_000 }, () => {
 const scenarios = loadScenarioGoldens();
 
 describe("the scenario goldens of the verifier corpus", { timeout: 60_000 }, () => {
-	it("holds the eleven that lowering and surfacing keep", () => {
+	it("holds the thirteen that lowering and surfacing keep", () => {
 		const count = (group: ScenarioGolden["scenario"]["group"]) =>
 			scenarios.filter((golden) => golden.scenario.group === group).length;
-		expect(scenarios).toHaveLength(11);
-		expect([count("lowering"), count("surfacing"), count("conflict")]).toEqual([6, 3, 2]);
+		expect(scenarios).toHaveLength(13);
+		expect([count("lowering"), count("surfacing"), count("conflict")]).toEqual([6, 3, 4]);
 		expect(scenarios.every((golden) => golden.name.startsWith(`${golden.scenario.group}-`))).toBe(true);
 	});
 
@@ -235,13 +237,13 @@ describe("the scenario goldens of the verifier corpus", { timeout: 60_000 }, () 
 		const first = { ...golden.scenario.reports[0]!, expectResult: ["lowered P2 to P3"] };
 		const second = { ...golden.scenario.reports[1]!, expectResult: ["no report says this"] };
 		const marked = { ...golden, scenario: { ...golden.scenario, reports: [first, second] } };
+		// Confirmed and lowered first, the weaker plausible report that follows is refused, and its result says so.
 		expect((await runScenarioGolden(marked)).resultMismatches).toEqual([
-			expect.stringContaining('report 2 returned "recorded verdict for c1'),
+			expect.stringMatching(/^report 2 returned .*this claim is already judged confirmed, lowered P2 to P3/),
 		]);
-		// Reversed, the plain report comes first, so the lowering that follows it is not kept, and its result says so.
+		// Reversed, the plausible report comes first and is taken, and the stronger lowering replaces it.
 		expect((await runScenarioGolden(marked, true)).resultMismatches).toEqual([
 			expect.stringContaining('report 1 returned "recorded verdict for c1'),
-			expect.stringContaining('report 2 returned "recorded verdict for c1\\nlowering not kept'),
 		]);
 	});
 

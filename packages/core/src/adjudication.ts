@@ -36,6 +36,7 @@ import {
 	capitalised,
 	describeBudgetEnd,
 	describeLineage,
+	describeStoppedShort,
 	plural,
 	prose,
 	Rendering,
@@ -44,7 +45,7 @@ import {
 	visibleText,
 } from "./render.ts";
 import type { ResolutionSource } from "./resolution.ts";
-import { VerificationState } from "./verification.ts";
+import { otherDefectRuleId, VerificationState } from "./verification.ts";
 
 /** What adjudication reads at one path: what resolution reads there, and the path's `ruleAliases`. */
 export type PolicyAt = ResolutionSource & Pick<MelianConfig, "ruleAliases">;
@@ -66,8 +67,12 @@ function entryOf(aliases: Aliases, rule: string): { rules: readonly string[]; di
 		: { rules: entry, distinct: false };
 }
 
-// Whether `ruleAliases` declares the two rules different defects, in either direction.
+const catchAll = `${otherDefectRuleId}:`;
+
+// Whether the two rules are different defects: two lenses' catch-alls always are, and `ruleAliases` declares the rest, in
+// either direction.
 function distinct(aliases: Aliases, left: string, right: string): boolean {
+	if (left.startsWith(catchAll) && right.startsWith(catchAll)) return true;
 	const declares = (owner: string, other: string) => {
 		const entry = entryOf(aliases, owner);
 		return entry.distinct && entry.rules.includes(other);
@@ -195,16 +200,23 @@ export class Defect {
 	 * `pre-existing` finding and an `affected` one without proof, read the merged defect's cause and evidence, so one
 	 * report's severity and another's proof combine and a merge never lowers what blocks. The defect takes the strictest
 	 * result, the speaker's on a tie, and the floors then apply to the defect ({@link Finding.floored}). So the answer
-	 * does not depend on which report speaks. With `unverified`, a lens report no verifier judged is capped at
-	 * `advisory`, alone: a static report beside it is not. A lens report whose every claim a verifier refuted is left
+	 * does not depend on which report speaks. With `unverified`, or for each report `unverified` answers true for, given
+	 * the report and the defect's speaker, a lens report no verifier judged, such as one the verifier was not asked
+	 * about, is capped at `advisory`, alone: a static report beside it is not. A lens report whose every claim a verifier refuted is left
 	 * out. With only refuted reports and a protected minimum, ordinary resolution starts at silent.
 	 */
-	decision(policyFor: ConfigFor, unverified: boolean): FindingDecision {
+	decision(
+		policyFor: ConfigFor,
+		unverified: boolean | ((report: Finding, defect: Finding) => boolean),
+	): FindingDecision {
 		// A report a verifier refuted asks for nothing beside one that stands.
 		const standing = this.reports.filter((report) => !report.refuted());
 		const strictest = (standing.length === 0 ? this.reports : standing)
 			.map((report) =>
-				report.decision(policyFor(report.properties.path, report.ruleId), { unverified, defect: this.speaker }),
+				report.decision(policyFor(report.properties.path, report.ruleId), {
+					unverified: typeof unverified === "function" ? unverified(report, this.speaker) : unverified,
+					defect: this.speaker,
+				}),
 			)
 			.reduce((kept, each) =>
 				resolutionOrder.indexOf(each.resolution) < resolutionOrder.indexOf(kept.resolution) ||
@@ -280,6 +292,13 @@ export interface BudgetEnd {
 }
 
 /**
+ * Why a check skipped or failed, as a code a record can carry where `reason` is text: a mutation skip's cause; `covered`
+ * for a lens a verified plan says owes nothing; `triage` for a lens triage skipped under a floor of `skip`; or
+ * `unjudged` for a verifier that left a claim it owed unjudged.
+ */
+export type CheckCause = MutationSkipCause | "covered" | "triage" | "unjudged";
+
+/**
  * What one check of a review did, such as a lens, a static tool, or a guardrail. `reason` says why a check was skipped
  * or failed, or, for a lens that ran, which hand-offs its instructions left out for size, for the author; `error`
  * carries the failure's own message, for the maintainer.
@@ -289,8 +308,11 @@ export interface CheckRecord {
 	readonly name: string;
 	readonly status: CheckStatus;
 	readonly reason?: string;
-	/** Why `static.mutation` skipped, which a review decides leave on instead of reading `reason`. */
-	readonly cause?: MutationSkipCause;
+	/**
+	 * Why the check skipped or failed, which a review decides leave on instead of reading `reason`, as
+	 * {@link CheckCause} lists.
+	 */
+	readonly cause?: CheckCause;
 	readonly error?: string;
 	/**
 	 * The version of the tool that ran, as its findings name it in `properties.source.version`, such as Biome's. A review
@@ -305,10 +327,14 @@ export interface CheckRecord {
 	/** The scrutiny level a lens ran at, or was to run at when it failed. Other checks have none. */
 	readonly level?: ScrutinyLevel;
 	/**
-	 * The budget that ended a lens's conversation before the lens finished on its own, with what it had used: on an
-	 * `ended` record, or on a `ran` record when the lens's level counts a budget's end as a run.
+	 * The budget that ended a lens's conversation before the lens finished on its own, with what it had used. A lens a
+	 * budget ended counts as run, so this sits on a `ran` record, or on an `ended` one that ended for another cause too.
 	 */
 	readonly budgetEnded?: BudgetEnd;
+	/** The findings budget a lens reached, on a `ran` record: a defect it found past it went unreported. */
+	readonly capped?: number;
+	/** The attacks a budget stopped a lens's prober before it answered, on a `ran` record. `reason` says the same. */
+	readonly unreached?: readonly number[];
 	/** Why a lens ran, or was to run, on a model other than the one the committed routes chose. */
 	readonly lineage?: CheckLineage;
 	/**
@@ -334,6 +360,8 @@ export interface CheckLineage {
 	};
 	readonly wanted?: string;
 	readonly by: string;
+	/** The level `model` answered at when its own route entry names one, in place of the route's. */
+	readonly answeredAt?: NonNullable<ModelRoute["thinking"]>;
 	/** For a lens a preference file moved to another tier: that file, and the tiers it moved the lens from and to. */
 	readonly moved?: { readonly by: string; readonly from: string; readonly to: string };
 	readonly outside: boolean;
@@ -350,12 +378,12 @@ export const noRecord = "no record";
 export class Manifest {
 	readonly checks: readonly string[];
 	readonly #records: CheckRecord[];
-	readonly #allowSkip: string[];
+	readonly #allowSkip: readonly string[];
 
 	constructor(checks: readonly string[], records: readonly CheckRecord[] = [], allowSkip: readonly string[] = []) {
 		this.checks = checks;
 		this.#records = [...records];
-		this.#allowSkip = [...allowSkip];
+		this.#allowSkip = Object.freeze([...allowSkip]);
 	}
 
 	/** Records what one check did. Any check may have a record, named here or not. */
@@ -363,9 +391,23 @@ export class Manifest {
 		this.#records.push(check);
 	}
 
-	/** Lets the review pass with the named check skipped. */
-	allowSkip(name: string): void {
-		this.#allowSkip.push(name);
+	/**
+	 * This manifest with the named check failed for `reason` and `cause`: each of its records that did not already fail
+	 * or end becomes `failed`, keeping its other fields, and a check with no record gets one.
+	 */
+	failing(name: string, reason: string, cause: CheckCause): Manifest {
+		const records = this.#records.map((check) =>
+			check.name !== name || check.status === "failed" || check.status === "ended"
+				? check
+				: { ...check, status: "failed" as const, reason, cause },
+		);
+		return new Manifest(
+			this.checks,
+			records.some((check) => check.name === name)
+				? records
+				: [...records, { name, status: "failed", reason, cause }],
+			this.#allowSkip,
+		);
 	}
 
 	/** What each check did, in the order recorded. */
@@ -425,13 +467,15 @@ export type StoredCheckRecord = {
 	name: string;
 	status: CheckStatus;
 	reason?: string;
-	cause?: MutationSkipCause;
+	cause?: CheckCause;
 	error?: string;
 	version?: string;
 	snapshots?: EnolaSnapshot[];
 	coverage?: { graph?: string; review?: string; test?: string };
 	level?: ScrutinyLevel;
 	budgetEnded?: { budget: "tokens" | "tools"; limit: number; tokens: number; tools: number };
+	capped?: number;
+	unreached?: number[];
 	lineage?: {
 		thinking?: {
 			level: NonNullable<ModelRoute["thinking"]> | "unset";
@@ -448,11 +492,12 @@ export type StoredCheckRecord = {
 };
 
 function storedCheck(record: CheckRecord): StoredCheckRecord {
-	const { snapshots, caveats, ...fields } = record;
+	const { snapshots, caveats, unreached, ...fields } = record;
 	return {
 		...fields,
 		...(snapshots === undefined ? {} : { snapshots: snapshots.map((snapshot) => ({ ...snapshot })) }),
 		...(caveats === undefined ? {} : { caveats: [...caveats] }),
+		...(unreached === undefined ? {} : { unreached: [...unreached] }),
 	};
 }
 
@@ -763,6 +808,12 @@ export class Verdict {
 			});
 			return { state: "error", description: `Not reviewed: ${reasons.join("; ") || "the review did not complete"}` };
 		}
+		// A lens a budget stopped short counts, and the status says so, though it decides nothing.
+		const short = (this.ran ?? []).filter(
+			({ budgetEnded, capped }) => budgetEnded !== undefined || capped !== undefined,
+		);
+		const stopped =
+			short.length === 0 ? "" : `; ${short.length === 1 ? "1 lens" : `${short.length} lenses`} stopped short`;
 		const counted = this.counted();
 		const shown = counted.length;
 		const blocks = counted.filter((finding) => finding.properties.resolution === "block").length;
@@ -770,22 +821,24 @@ export class Verdict {
 		if (blocks + acknowledges > 0) {
 			return {
 				state: "failure",
-				description: `${count(shown, "finding")}, ${blocks} blocking, ${count(acknowledges, "unresolved acknowledgement")}`,
+				description: `${count(shown, "finding")}, ${blocks} blocking, ${count(acknowledges, "unresolved acknowledgement")}${stopped}`,
 			};
 		}
 		if (shown === 0) {
-			if (this.dismissed.length === 0) return { state: "success", description: "Passed" };
+			if (this.dismissed.length === 0) return { state: "success", description: `Passed${stopped}` };
 			const description = `0 findings, ${this.dismissed.length} dismissed`;
 			const inherited = this.dismissed.flatMap(({ properties }) => properties.dismissal?.inheritedFrom ?? []);
-			if (inherited.length === 0) return { state: "success", description };
+			if (inherited.length === 0) return { state: "success", description: `${description}${stopped}` };
 			const roots = [...new Set(inherited)];
 			const naming = (named: number) =>
-				`${description}, ${inherited.length} inherited from ${roots.slice(0, named).join(", ")}${named === roots.length ? "" : ` and ${roots.length - named} more`}`;
+				`${description}, ${inherited.length} inherited from ${roots.slice(0, named).join(", ")}${named === roots.length ? "" : ` and ${roots.length - named} more`}${stopped}`;
 			// Each further root lengthens the text, so the counts that fit run from one up to the largest.
 			const named = roots.filter((_, index) => naming(index + 1).length <= statusRoom).length;
+			if (named === 0)
+				return { state: "success", description: `${description}, ${inherited.length} inherited${stopped}` };
 			return { state: "success", description: naming(named) };
 		}
-		return { state: "success", description: `${count(shown, "finding")}, none blocking` };
+		return { state: "success", description: `${count(shown, "finding")}, none blocking${stopped}` };
 	}
 
 	/**
@@ -813,8 +866,9 @@ export class Verdict {
 		const findings = Object.fromEntries(
 			Object.entries(this.findings).map(([resolution, group]) => [resolution, group.map(bare)]),
 		);
-		// Caveats restate notes the reason already holds, so a verdict upgraded to carry them hashes as it did.
-		const plain = ({ caveats: _, ...check }: StoredCheckRecord) => check;
+		// Caveats and unreached attacks restate notes the reason already holds, so a verdict upgraded to carry them hashes
+		// as it did.
+		const plain = ({ caveats: _, unreached: __, ...check }: StoredCheckRecord) => check;
 		const stored = this.toJSON();
 		const kept = {
 			...stored,
@@ -844,7 +898,7 @@ export class Verdict {
 				...(quoted === undefined
 					? []
 					: [
-							`  Dismiss only on the user's instruction: melian dismiss ${quoted} ${finding.properties.id} --reason '<reason>'`,
+							`  Dismiss only on the user's instruction: melian dismiss ${quoted} ${finding.properties.id} --kind '<kind>' --reason '<reason>'`,
 						]),
 			].join("\n");
 		});
@@ -863,8 +917,8 @@ export class Verdict {
 
 	/**
 	 * The verdict as plain text for a terminal: a header with its status and whether it blocks; the checks that did not
-	 * run and why, a lens its budget ended among them; each lens that ran with its scrutiny level and any budget that
-	 * ended it while its level counted it as run; each check that left the committed routes, as `describeLineage` says it;
+	 * run and why; each lens that ran with its scrutiny level and, where a budget stopped it, that it stopped short and
+	 * which budget ran out; each check that left the committed routes, as `describeLineage` says it;
 	 * then its findings grouped by resolution, strictest first, each group by
 	 * file as {@link FindingsLog.files} groups them. Silent and dismissed findings are counted, not shown, unless the
 	 * rendering's `all` is set; then they follow, each dismissed one with who dismissed it and why.
@@ -877,7 +931,7 @@ export class Verdict {
 		parts.push(`melian/review: ${status.state} (${visibleText(status.description)}).`);
 		if (!rendering.historical && this.counted().some((finding) => finding.properties.resolution === "acknowledge")) {
 			parts.push(
-				'Dismiss unresolved acknowledgements with a reason, then publish. Use melian dismiss "#N" <id> --reason <text> for the pull request.',
+				'Dismiss unresolved acknowledgements with a reason, then publish. Use melian dismiss "#N" <id> --kind <kind> --reason <text> for the pull request.',
 			);
 		}
 		const provisional = this.notRun.filter((check) => check.status === "provisional");
@@ -901,12 +955,15 @@ export class Verdict {
 		if (verifier !== undefined) parts.push(`verifier  ran: ${this.verificationSummary()}`);
 		const lenses = (this.ran ?? []).filter((check) => check.level !== undefined);
 		if (lenses.length > 0) {
-			const checks = lenses.map(
-				({ name, level, budgetEnded }) =>
-					`  ${visibleText(name)}  ${level}${budgetEnded === undefined ? "" : `, ended and counted: ${describeBudgetEnd(budgetEnded)}`}`,
-			);
+			const checks = lenses.map((check) => {
+				const short = describeStoppedShort(check);
+				return `  ${visibleText(check.name)}  ${check.level}${short.length === 0 ? "" : `, stopped short: ${prose(short.join("; "), "    ")}`}`;
+			});
 			parts.push([`${plural(lenses.length, "lens", "lenses")} ran:`, ...checks].join("\n"));
 		}
+		// A caveat narrows the whole review, so it shows without the lenses' notes, as a publication shows it.
+		const caveats = new Set([...(this.ran ?? []), ...this.notRun].flatMap((check) => check.caveats ?? []));
+		parts.push(...[...caveats].map((caveat) => `Reach: ${prose(caveat, "  ")}.`));
 		if (rendering.notes)
 			parts.push(
 				...this.lensNotes().map(
@@ -994,8 +1051,18 @@ export interface AdjudicationInput {
 	readonly config: PolicyAt | ConfigFor;
 	/** Names of checks whose skip still lets a review pass, such as a tool with no files in its language to check. */
 	readonly allowSkip?: readonly string[];
-	/** Apply the unverified advisory cap only to reviews that ran the verifier step. */
-	readonly verificationRan?: boolean;
+	/**
+	 * Whether the review ran its verifier, or, given a function, whether its verifier owed a judgement of the lens report
+	 * it is given, with the defect's speaker. A live lens report it owed that no verifier judged makes the review
+	 * `not-reviewed`, whatever the report's severity, unless `unverifiedLevel` answers true for it.
+	 */
+	readonly verificationRan?: boolean | ((report: Finding, defect: Finding) => boolean);
+	/**
+	 * Whether lens reports no verifier judged are capped at `advisory` rather than owed, or, given a function, whether the
+	 * report it is given is, with the defect's speaker: a report the verifier was not asked about, which leaves the review
+	 * reviewed.
+	 */
+	readonly unverifiedLevel?: boolean | ((report: Finding, defect: Finding) => boolean);
 	/** The IDs of findings an earlier revision of the changeset sighted, so an important one reads as carried. */
 	readonly seenBefore?: readonly string[];
 	/** The revision the findings are of, whose hunks let lens reports one hunk caused merge; without it, snippets alone. */
@@ -1007,7 +1074,8 @@ export class Adjudication {
 	readonly findings: readonly Finding[];
 	readonly manifest: Manifest;
 	readonly #configFor: ConfigFor;
-	readonly #verificationRan: boolean;
+	readonly #verificationRan: boolean | ((report: Finding, defect: Finding) => boolean);
+	readonly #unverifiedLevel: boolean | ((report: Finding, defect: Finding) => boolean);
 	readonly #seenBefore: ReadonlySet<string>;
 	readonly #revision: Revision | undefined;
 
@@ -1018,6 +1086,7 @@ export class Adjudication {
 		config,
 		allowSkip = [],
 		verificationRan = false,
+		unverifiedLevel = false,
 		seenBefore = [],
 		revision,
 	}: AdjudicationInput) {
@@ -1025,6 +1094,7 @@ export class Adjudication {
 		this.#revision = revision;
 		this.manifest = new Manifest(manifest, checks, allowSkip);
 		this.#verificationRan = verificationRan;
+		this.#unverifiedLevel = unverifiedLevel;
 		this.#seenBefore = new Set(seenBefore);
 		this.#configFor = typeof config === "function" ? config : () => config;
 	}
@@ -1061,9 +1131,11 @@ export class Adjudication {
 	 * Decides the review: merges findings two checks reported for one problem ({@link Adjudication.defects}), resolves
 	 * each under its path's configuration ({@link Finding.resolved}), and derives the status. Every finding is resolved
 	 * here, whether it arrives without a resolution, as a producer stores it, or with one, which is replaced; none is
-	 * dropped or counted as `silent` for lacking one. A failed check, one its budget ended, a skipped one not allowed to
-	 * skip, or a check of the manifest with no record makes the review `not-reviewed`, even with no findings. Otherwise
-	 * a finding above `silent` makes it `findings`, and nothing does `passed`. A dismissed finding counts toward neither.
+	 * dropped or counted as `silent` for lacking one. A failed or `ended` check, a skipped one not allowed to
+	 * skip, or a check of the manifest with no record makes the review `not-reviewed`, even with no findings. So does a
+	 * live lens report the verifier owed and no verifier judged, which fails the verifier's check with the findings it
+	 * left unjudged. Otherwise a finding above `silent` makes it `findings`, and nothing does `passed`. A dismissed finding
+	 * counts toward neither.
 	 */
 	adjudicate(): Verdict {
 		const defects = this.defects();
@@ -1078,7 +1150,7 @@ export class Adjudication {
 		const lifted = new Set<string>();
 		const resolved = defects
 			.map((defect) => {
-				const decision = defect.decision(this.#configFor, this.#verificationRan);
+				const decision = defect.decision(this.#configFor, this.#unverifiedLevel);
 				const protectedMinimum = decision.decidedBy.trustFloor?.some((claim) => claim.minimum !== "silent");
 				if (defect.refuted() && !protectedMinimum) refutedIds.add(defect.speaker.id);
 				if (decision.lifted) lifted.add(defect.speaker.id);
@@ -1114,16 +1186,36 @@ export class Adjudication {
 					...(lifted.has(finding.id) ? { lifted: true as const } : {}),
 				}),
 			);
+		const unjudged = defects.flatMap((defect) => (this.#owesJudgement(defect) ? [defect.speaker.id] : []));
+		// Nothing passes on a claim nobody judged: the verifier's check fails, naming each finding it left unjudged.
+		const manifest =
+			unjudged.length === 0
+				? this.manifest
+				: this.manifest.failing(
+						"verifier",
+						`the verifier left ${unjudged.length === 1 ? "finding" : "findings"} ${unjudged.join(", ")} unjudged`,
+						"unjudged",
+					);
 		return new Verdict({
-			status: this.manifest.complete() ? (attention ? "findings" : "passed") : "not-reviewed",
+			status: manifest.complete() ? (attention ? "findings" : "passed") : "not-reviewed",
 			blocking: grouped.block.length > 0,
 			findings: grouped,
 			dismissed: resolved.filter((finding) => finding.properties.status === "dismissed"),
-			notRun: this.manifest.notRun(),
-			ran: this.manifest.ran(),
+			notRun: manifest.notRun(),
+			ran: manifest.ran(),
 			...(refuted.length === 0 ? {} : { refuted }),
 			...(important.length === 0 ? {} : { preExistingImportant: important }),
 		});
+	}
+
+	// Whether a live defect holds a lens report the verifier owed and no verifier judged.
+	#owesJudgement(defect: Defect): boolean {
+		if (defect.speaker.properties.status === "dismissed") return false;
+		const asked = (predicate: boolean | ((report: Finding, defect: Finding) => boolean), report: Finding) =>
+			typeof predicate === "function" ? predicate(report, defect.speaker) : predicate;
+		return defect.reports.some(
+			(report) => report.unjudged() && asked(this.#verificationRan, report) && !asked(this.#unverifiedLevel, report),
+		);
 	}
 }
 

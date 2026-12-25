@@ -45,7 +45,10 @@ export interface ReviewSetup {
 export async function fallbackDecider(
 	config: MelianConfig,
 	models: ReviewModels,
-): Promise<{ readonly decider: Decider; readonly model: string } | { readonly skipped: string }> {
+): Promise<
+	| { readonly decider: Decider; readonly model: string; readonly providers?: readonly string[] }
+	| { readonly skipped: string }
+> {
 	const passed: string[] = [];
 	for (const tier of tiers) {
 		if (config.models[tier]?.model === undefined) {
@@ -65,7 +68,8 @@ export async function fallbackDecider(
 			[route.model, ...route.fallbacks],
 			config.models[tier]?.thinking,
 		);
-		if (text !== undefined) return { decider: new FallbackDecider(text), model: text.name };
+		if (text !== undefined)
+			return { decider: new FallbackDecider(text), model: text.name, providers: text.providers };
 		passed.push(`no model of ${tier} has credentials`);
 	}
 	return { skipped: `no lens tier reaches a model for the LLM fallback: ${passed.join("; ")}` };
@@ -101,7 +105,12 @@ export class Triage {
 		if (plan.lenses.length === 0 || scripted) return new Triage(undefined, undefined, models, []);
 		const chosen = await decide({ ...config, models: plan.routes() }, models);
 		return "decider" in chosen
-			? new Triage(chosen.decider, undefined, models, /^([^/]+)\//.exec(chosen.model)?.slice(1) ?? [])
+			? new Triage(
+					chosen.decider,
+					undefined,
+					models,
+					chosen.providers ?? /^([^/]+)\//.exec(chosen.model)?.slice(1) ?? [],
+				)
 			: new Triage(undefined, chosen.skipped, models, []);
 	}
 
@@ -110,8 +119,8 @@ export class Triage {
 		return unlockCredentials(this.#models, providers);
 	}
 
-	harnessOptions(): { readonly decider?: Decider } {
-		return this.decider === undefined ? {} : { decider: this.decider };
+	harnessOptions(): { readonly decider?: Decider; readonly deciderProviders?: readonly string[] } {
+		return this.decider === undefined ? {} : { decider: this.decider, deciderProviders: this.#providers };
 	}
 
 	reviewOptions(): {
@@ -123,7 +132,7 @@ export class Triage {
 		return {
 			triageProviders: this.#providers,
 			unlockModels: (providers) => this.unlockModels(providers),
-			...this.harnessOptions(),
+			...(this.decider === undefined ? {} : { decider: this.decider }),
 			...(this.skipped === undefined ? {} : { triageSkipped: this.skipped }),
 		};
 	}

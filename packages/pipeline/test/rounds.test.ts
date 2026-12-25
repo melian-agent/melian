@@ -40,11 +40,15 @@ import {
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { type AdjudicationTaskInput, adjudicationKey, VerdictDocument } from "../src/adjudication.ts";
 import type { CheckRunRecord, RunIdentity } from "../src/checks.ts";
-import { codeVersion } from "../src/code-version.ts";
+import { codeVersion, melianInstall } from "../src/code-version.ts";
 import { ComparisonDocument } from "../src/compare.ts";
 import * as configurations from "../src/configurations.ts";
+import { FindingsDocument } from "../src/findings.ts";
+import type { ReviewState } from "../src/lens-tools.ts";
+import { ProbeReruns } from "../src/probing.ts";
 import { ReviewIndex } from "../src/review-index.ts";
 import { RoundsDocument, RoundWriter } from "../src/rounds.ts";
+import { startVerification } from "../src/verification.ts";
 import type * as Instructions from "../src/verification-instructions.ts";
 import { baseAndHead, gitIn } from "./fixtures/repo.ts";
 
@@ -404,15 +408,22 @@ it.each(["import", "adjudicate"])("records the legacy verdict before a compariso
 	}
 });
 
-// Main's key names no code version, so this build's first review of main's store decides again, as
+// Main's key names no code or package version, so this build's first review of main's store decides again, as
 // adjudication-key-reopen.test.ts shows. The tests below are about the round an attachment keeps, so they give the
-// stored key this build's code, and the check run each review names, before they review.
+// stored key this build's code, packages, identification, asked claims and check run before they review.
 async function withCurrentKey(harness: Harness, run: { identity: RunIdentity; request: string } | null) {
 	const root = await harness.root(context);
 	await root.commit(async (tx) => {
 		const adjudication = (await tx.doc(ReviewIndex, root.id)).reviews[legacy.key]!.adjudication!;
-		const input = JSON.parse(adjudication.input) as AdjudicationTaskInput;
-		adjudication.input = adjudicationKey({ ...input, code: codeVersion("adjudication"), run });
+		const { verificationRan: _, ...input } = JSON.parse(adjudication.input) as AdjudicationTaskInput;
+		adjudication.input = adjudicationKey({
+			...input,
+			asked: [],
+			code: codeVersion("adjudication"),
+			packages: melianInstall().digest,
+			identified: melianInstall().identified,
+			run,
+		});
 	}, context);
 }
 
@@ -923,9 +934,9 @@ it("reads empty storage and a document lost between detached reads as absent", a
 });
 
 it.each([
-	{ kind: "melian.rounds", version: 5 },
+	{ kind: "melian.rounds", version: 6 },
 	{ kind: "melian.comparisons", version: 3 },
-	{ kind: "melian.verdicts", version: 16 },
+	{ kind: "melian.verdicts", version: 19 },
 ])("refuses newer $kind version $version", async ({ kind, version }) => {
 	const storage = createMemoryStorage();
 	const opened = await openHarness(storage, { models: fake.models, registry: createReviewRegistry() });
@@ -992,4 +1003,62 @@ it("keeps the first accepted legacy check run when later writes supply another o
 		await writer.keep(legacy.key, 999);
 		expect(await writer.checkRun(999, "caller-check-run")).toBe("accepted-check-run");
 	}, context);
+});
+
+it("compares against no verdict while a replacement verifier with no judgements to clear decides the review", async () => {
+	const directory = realpathSync(mkdtempSync(join(tmpdir(), "melian-rounds-replacement-")));
+	scratch.push(directory);
+	const path = join(directory, "rounds.sqlite");
+	const opened = await openHarness(await openSqliteStorage(path), {
+		models: fake.models,
+		registry: createReviewRegistry(),
+	});
+	const changeset = await Changeset.resolve(repo, "main...feature");
+	let key: string;
+	let stored: ReviewState;
+	try {
+		await opened.root(context, { agent: { model: fake.ref() } });
+		await reviewChangeset({
+			harness: opened,
+			changeset,
+			config: { ...defaultConfig, tiers: { full: ["static.mutation"] } },
+			lenses: [],
+			standards: [],
+			models: fake.review,
+			checks: [{ name: "static.mutation", status: "ran" }],
+		});
+		const root = await opened.root(context);
+		const index = (await opened.snapshot(ReviewIndex, root.id, context))!;
+		[key] = Object.keys(index.reviews) as [string];
+		const adjudication = await opened.getTask(index.reviews[key]!.adjudication!.task as TaskId, context);
+		const { repoRoot, base, head } = adjudication!.input as unknown as AdjudicationTaskInput;
+		stored = { repoRoot, nonce: "n", base, head, files: [] };
+		const version = (await opened.snapshot(FindingsDocument, root.id, context))!.versions[key];
+		// A second review's probe reruns come first, and with no probe to rerun leave the document empty.
+		await root.commit(async (tx) => {
+			await tx.doc(ProbeReruns, root.id);
+		}, context);
+		await startVerification(
+			opened,
+			{ root: root.id, revision: stored, version: "v", candidates: [] },
+			[],
+			false,
+			context,
+		);
+		const after = (await opened.snapshot(ReviewIndex, root.id, context))!.reviews[key]!;
+		expect(after.adjudication).toBeUndefined();
+		expect(after.verification).toBeDefined();
+		expect((await opened.snapshot(VerdictDocument, root.id, context))!.decisions?.[key]).toBeDefined();
+		expect((await opened.snapshot(FindingsDocument, root.id, context))!.versions[key]).toBe(version);
+	} finally {
+		await opened.close(context);
+	}
+	const comparison = await CompareHarness.open(await openSqliteStorage(path), fake.review, changeset.id);
+	try {
+		await expect(comparison.importFindings(stored, [], "2026-12-20T00:00:00Z")).rejects.toThrow(
+			`Melian has no current, decided review of ${key} to compare against; run melian review again`,
+		);
+	} finally {
+		await comparison.close(context);
+	}
 });

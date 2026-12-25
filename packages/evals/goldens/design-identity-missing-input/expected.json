@@ -8,7 +8,7 @@
       "file": "src/lens-task.ts",
       "rule": "identity-missing-input",
       "cause": "introduced",
-      "failureScenario": "A maintainer reviews head H and the security lens runs under the standards as they stand. They edit AGENTS.md to add a rule and review H again: the key `security v3 H careful route` is unchanged, runLens finds the finished task, and returns its findings without asking the model, so the new rule is never applied to H and the review passes on stale instructions.",
+      "failureScenario": "A maintainer reviews head H and the security lens runs under the standards as they stand. They edit AGENTS.md to add a rule and review H again: the key `[\"security\",\"v3\",\"H\",\"careful\",\"route\"]` is unchanged, runLens finds the finished task, and returns its findings without asking the model, so the new rule is never applied to H and the review passes on stale instructions.",
       "evidence": [
         {
           "file": "src/lens-task.ts",

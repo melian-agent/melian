@@ -14,6 +14,8 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+	type AccountPayload,
+	blindCallers,
 	type Decider,
 	type DecisionRequest,
 	DirectoryRecordStore,
@@ -26,6 +28,7 @@ import {
 	standardsLimits,
 	Verdict,
 } from "@melian-agent/core";
+import { recordKey } from "@melian-agent/core/testing";
 import { buildGoldenRepository, type Golden, loadGoldens } from "@melian-agent/evals";
 import {
 	type PrepareRecord,
@@ -39,6 +42,7 @@ import * as pipelineTesting from "@melian-agent/pipeline/testing";
 import { afterAll, afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { fakeGitHub } from "../../github/test/fixtures/fake-github.ts";
 import { pullRequestState } from "../../github/test/fixtures/scenario.ts";
+import { accountKey } from "../../pipeline/src/review-records.ts";
 import { dismiss as dismissIn, review as reviewIn } from "../src/commands.ts";
 import { doctor as doctorIn } from "../src/doctor.ts";
 import { main } from "../src/main.ts";
@@ -157,7 +161,7 @@ function planWarnings(stderr: string): string {
 }
 
 const verifierWarnings =
-	"melian: Plan: lenses verify, but the verifier tier routes no model of its own; verification falls back to lens tiers, heavy then medium then light\nmelian: Plan: every verification candidate would be judged by its finder's own family\n";
+	"melian: Plan: lenses verify, but the verifier tier routes no model of its own; verification falls back to lens tiers, heavy then medium then light\nmelian: Plan: every verification candidate would be judged by its finder's own model\n";
 
 describe("melian review and findings", { timeout: 60_000 }, () => {
 	it("renders a recorded review failure as visible terminal text", async () => {
@@ -487,26 +491,28 @@ describe("melian review and findings", { timeout: 60_000 }, () => {
 	});
 
 	it.each([
-		["\u0007", "\\u0007"],
-		["\u001b[2J", "\\u001b[2J"],
-	])("renders standards error paths containing %j as visible text", (control, escaped) => {
-		const { repo, env } = staticCheckout("export const b = 2;\n");
-		const directory = `unsafe${control}`;
-		mkdirSync(join(repo, directory, ".melian/standards"), { recursive: true });
-		for (let i = 0; i < 5; i++) {
-			writeFileSync(join(repo, directory, `.melian/standards/${i}.md`), "x".repeat(220 * 1024));
-		}
-		git(repo, "add", "--all");
-		git(repo, "commit", "--quiet", "-m", "nested standards exceed the chain bound");
+		["\u0007", "unsafe\\a"],
+		["\u001b[2J", "unsafe\\033[2J"],
+	])(
+		"refuses a change with a path containing %j, naming it as git quotes it, and stores no review",
+		(control, quoted) => {
+			const { repo, env: script } = staticCheckout("export const b = 2;\n");
+			const state = join(scratch, "refused-state");
+			const env = { ...script, MELIAN_STATE_DIR: state };
+			mkdirSync(join(repo, `unsafe${control}`));
+			writeFileSync(join(repo, `unsafe${control}`, "a.ts"), "export const a = 1;\n");
+			git(repo, "add", "--all");
+			git(repo, "commit", "--quiet", "-m", "a path with a control character");
 
-		const result = melian(repo, ["review", "main"], env);
+			const result = melian(repo, ["review", "main"], env);
 
-		expect(result.status).toBe(2);
-		expect(result.stdout).toBe("");
-		expect(result.stderr).toContain("exceed 1048576 bytes");
-		expect(result.stderr).toContain(`unsafe${escaped}`);
-		expect(result.stderr).not.toContain(control);
-	});
+			expect(result.status).toBe(2);
+			expect(result.stdout).toBe("");
+			expect(result.stderr).toContain(`rename "${quoted}/a.ts"`);
+			expect(result.stderr).not.toContain(control);
+			expect(existsSync(state) ? readdirSync(state, { recursive: true }) : []).toEqual([]);
+		},
+	);
 
 	it("keeps lens notes opt-in in review, findings and frozen rounds, and preserves them in JSON", () => {
 		const { repo, env: script } = goldenCheckout(
@@ -586,6 +592,54 @@ describe("melian review and findings", { timeout: 60_000 }, () => {
 		}
 	});
 
+	// Issue #762's rebuild: the answer comes from the records and git alone, so losing the Pi store, or a fresh clone of
+	// the same target, changes nothing, and with no records every file is owed.
+	it("answers coverage from a review's records alone, byte for byte after the store is gone and in a fresh clone", () => {
+		const { repo, env: script } = goldenCheckout(goldens["correctness-null-deref"]!, undefined, null);
+		const state = join(scratch, "state");
+		const env = { ...script, MELIAN_STATE_DIR: state };
+		policyBase(repo, "trusting", trustingPolicy);
+		const branch = git(repo, "rev-parse", "--abbrev-ref", "HEAD");
+		// With the head elsewhere, the review reads policy from the base commit, so it stamps each file's digest.
+		git(repo, "checkout", "--quiet", "--detach", "main");
+		const target = `trusting...${branch}`;
+		const store = join(scratch, "records");
+		expect(melian(repo, ["review", target, "--records", `dir:${store}`], env).status).toBe(1);
+		const answer = melian(repo, ["coverage", target, "--records", `dir:${store}`, "--json"], env);
+		type Row = { key: string; lens: string; version: string; owed: boolean; reasons: string[] };
+		const rows = (JSON.parse(answer.stdout) as { rows: Row[] }).rows;
+		expect(answer.status).toBe(0);
+		// Scripted mode routes every tier as --model would, and the base commits no route, so none accepts its model.
+		expect(rows.find(({ lens }) => lens === "correctness")?.reasons).toEqual(["model"]);
+
+		rmSync(state, { recursive: true, force: true });
+		const clone = mkdtempSync(join(tmpdir(), "melian-cli-clone-"));
+		repos.push(clone);
+		execFileSync("git", ["clone", "--quiet", "--no-local", repo, clone], { env: { ...process.env, ...gitEnv } });
+		git(clone, "branch", "--quiet", "--force", branch, `origin/${branch}`);
+		git(clone, "branch", "--quiet", "--force", "trusting", "origin/trusting");
+		git(clone, "checkout", "--quiet", "--detach", git(repo, "rev-parse", "main"));
+		const fresh = { ...script, MELIAN_STATE_DIR: join(scratch, "fresh-state") };
+
+		const again = melian(clone, ["coverage", target, "--records", `dir:${store}`, "--json"], fresh);
+		const none = melian(clone, ["coverage", target, "--json"], fresh);
+
+		expect(again).toEqual(answer);
+		expect(none.status).toBe(0);
+		expect((JSON.parse(none.stdout) as { rows: Row[] }).rows).toEqual(
+			rows.map(({ key, lens, version }) => ({
+				key,
+				lens,
+				version,
+				level: "careful",
+				owed: true,
+				reasons: ["noRecord"],
+				records: { noRecord: [] },
+				coveredBy: [],
+			})),
+		);
+	});
+
 	it("reviews under a base that trusts writers without --records, and exports nothing", () => {
 		const { repo, env } = goldenCheckout(goldens["clean-rename"]!, undefined, null);
 		policyBase(repo, "trusting", trustingPolicy);
@@ -625,6 +679,119 @@ describe("melian review and findings", { timeout: 60_000 }, () => {
 		);
 	});
 
+	// Issue #810: the reader checks a round's account against the tier of the policy it reads, as the relay does.
+	it("reads a round whose account allows a skip its tier does not give as not reviewed", async () => {
+		const { repo, env } = goldenCheckout(goldens["clean-rename"]!, undefined, null);
+		policyBase(repo, "trusting", trustingPolicy);
+		const store = join(scratch, "records");
+		expect(melian(repo, ["review", "trusting", "--records", `dir:${store}`], env).status).toBe(0);
+		const [changeset] = readdirSync(join(store, "changesets"));
+		const records = await DirectoryRecordStore.open(store, reviewPayloads);
+		const exported = await records.list(changeset!);
+		const account = exported.find(({ kind }) => kind === "account")!;
+		const round = exported.find(({ kind }) => kind === "round")!;
+		const named = (envelope: typeof account) => {
+			const { kind, key, id } = SharedRecord.parseEnvelope(envelope);
+			return { kind, key, id };
+		};
+		const oldId = named(account).id;
+		// The forged round counts what the honest one does, and its account also allows the guardrails check to skip.
+		const payload = account.payload as AccountPayload;
+		const forgedPayload = { ...payload, allowSkip: [...payload.allowSkip, "guardrails"].sort() };
+		const forgedAccount = {
+			...account,
+			key: accountKey(round.revision ?? null, forgedPayload),
+			payload: forgedPayload,
+		};
+		const manifest = round.payload as { read: { id: string }[] };
+		const forgedRound = {
+			...round,
+			key: recordKey(`${round.key}-forged`),
+			payload: {
+				...manifest,
+				read: [...manifest.read.filter(({ id }) => id !== oldId), named(forgedAccount)].sort((a, b) =>
+					a.id < b.id ? -1 : 1,
+				),
+			},
+		};
+		await records.add([forgedAccount, forgedRound]);
+		await records.close();
+		const forgedId = named(forgedRound).id;
+
+		const json = melian(repo, ["findings", "trusting", "--records", `dir:${store}`, "--json"], env);
+
+		expect(json.status).toBe(0);
+		const rounds = JSON.parse(json.stdout) as { round: string; verdict: StoredVerdict }[];
+		const statuses = Object.fromEntries(rounds.map(({ round, verdict }) => [round, verdict.status]));
+		expect(statuses).toEqual({ [named(round).id]: "passed", [forgedId]: "not-reviewed" });
+		const forged = rounds.find(({ round }) => round === forgedId)!.verdict;
+		expect(forged.notRun.find(({ name }) => name === "records")?.reason).toBe(
+			`round ${forgedId} has an account that differs from what the tier of this checkout's policy and the round's own records give (otherSkips)`,
+		);
+	});
+
+	// Issue #810: the reader rebuilds each path's floor from the melian.yaml nearest it, so a skip a nested file allows
+	// still passes, though the root's floor would refuse it.
+	it("reads a round that triage skipped under a nested melian.yaml's skip floor as passed", async () => {
+		const repo = mkdtempSync(join(tmpdir(), "melian-cli-nested-"));
+		repos.push(repo);
+		git(repo, "init", "--quiet", "--initial-branch=main");
+		mkdirSync(join(repo, "services"));
+		writeFileSync(join(repo, "services/a.ts"), "export const a = 1;\n");
+		git(repo, "add", "--all");
+		git(repo, "commit", "--quiet", "-m", "base");
+		git(repo, "checkout", "--quiet", "-b", "feature");
+		writeFileSync(join(repo, "services/a.ts"), "export const a = 2;\n");
+		git(repo, "commit", "--quiet", "-am", "head");
+		const root = `tiers:\n  full: [guardrails, lens.correctness]\ntrust:\n  writers: true\nlenses:\n  correctness:\n    level: { floor: careful }\n`;
+		git(repo, "checkout", "--quiet", "-b", "trusting", "main");
+		writeFileSync(join(repo, "melian.yaml"), root);
+		writeFileSync(join(repo, "services/melian.yaml"), "lenses:\n  correctness:\n    level: { floor: skip }\n");
+		git(repo, "add", "--all");
+		git(repo, "commit", "--quiet", "-m", "trusting policy");
+		git(repo, "checkout", "--quiet", "feature");
+		git(repo, "merge", "--quiet", "--no-edit", "trusting");
+		const env = scriptFile({ correctness: [{ text: "Reported 0 findings." }] });
+		const store = join(scratch, "records");
+		const decider: Decider = {
+			name: "test-decider",
+			calibrated: false,
+			decide: async (request) => ({
+				answers: request.questions.map(({ id }) => ({ question: id, distribution: { skip: 1 } })),
+			}),
+		};
+		const code = await reviewIn(
+			{
+				cwd: repo,
+				env: { ...process.env, ...gitEnv, NO_COLOR: "1", XDG_CONFIG_HOME: noUserFiles, ...env },
+				stdout: () => undefined,
+				stderr: () => undefined,
+				color: false,
+				decide: async () => ({ decider, model: "test-model" }),
+			},
+			"trusting",
+			{ rerun: false, records: `dir:${store}` },
+		);
+		expect(code).toBe(0);
+		const host = JSON.parse(melian(repo, ["findings", "trusting", "--json"], env).stdout) as StoredVerdict;
+		expect(host.notRun).toEqual([
+			{
+				name: "lens.correctness",
+				status: "skipped",
+				reason: "triage skipped it, as its floor allows",
+				cause: "triage",
+			},
+		]);
+
+		const json = melian(repo, ["findings", "trusting", "--records", `dir:${store}`, "--json"], env);
+
+		expect(json.status).toBe(0);
+		const rounds = JSON.parse(json.stdout) as { round: string; verdict: StoredVerdict }[];
+		expect(
+			rounds.map(({ verdict }) => [verdict.status, verdict.notRun.find(({ name }) => name === "records")]),
+		).toEqual([["passed", undefined]]);
+	});
+
 	it("shows every round of the revision in ID order, and no round of another revision", async () => {
 		const { repo, env } = goldenCheckout(goldens["clean-rename"]!, undefined, null);
 		policyBase(repo, "trusting", trustingPolicy);
@@ -636,7 +803,7 @@ describe("melian review and findings", { timeout: 60_000 }, () => {
 		const exported = await records.list(changeset!);
 		const round = exported.find(({ kind }) => kind === "round")!;
 		await records.add([
-			{ ...round, key: `${round.key}-elsewhere`, revision: `${"0".repeat(40)}..${"1".repeat(40)}` },
+			{ ...round, key: recordKey(`${round.key}-elsewhere`), revision: `${"0".repeat(40)}..${"1".repeat(40)}` },
 		]);
 		// The store lists in no order, so add rounds until it lists them in neither ID order nor its reverse, which a
 		// sort that ignores the IDs could produce.
@@ -647,7 +814,7 @@ describe("melian review and findings", { timeout: 60_000 }, () => {
 		let ids: string[] = [];
 		let mixed = false;
 		for (let n = 0; n < 20 && !mixed; n++) {
-			await records.add([{ ...round, key: `${round.key}-again-${n}` }]);
+			await records.add([{ ...round, key: recordKey(`${round.key}-again-${n}`) }]);
 			const order = await listed();
 			ids = [...order].sort();
 			mixed = order.join() !== ids.join() && order.join() !== [...ids].reverse().join();
@@ -680,8 +847,10 @@ describe("melian review and findings", { timeout: 60_000 }, () => {
 		const [round] = JSON.parse(
 			melian(repo, ["findings", "trusting", "--records", `dir:${store}`, "--json"], env).stdout,
 		) as { round: string }[];
+		// A record keeps a caveat's fixed sentence, never the detail the host kept after it.
+		const caveat = `${blindCallers}: Enola executable not-fetched`;
 		const shown = (options: { all?: boolean; notes?: boolean }) =>
-			`Round ${round!.round}\n${host.render(new Rendering({ ids: true, decided: true, target: "trusting", ...options }))}`;
+			`Round ${round!.round}\n${host.render(new Rendering({ ids: true, decided: true, target: "trusting", ...options })).replace(caveat, blindCallers)}`;
 
 		const plain = melian(repo, ["findings", "trusting", "--records", `dir:${store}`], env);
 		const all = melian(repo, ["findings", "trusting", "--records", `dir:${store}`, "--all"], env);
@@ -693,6 +862,7 @@ describe("melian review and findings", { timeout: 60_000 }, () => {
 		// A record holds a fixed sentence in place of the note the host kept, and the reader shows it.
 		const note = "Callers unavailable: Enola executable not-fetched";
 		expect(shown({ notes: true })).toContain(note);
+		expect(host.render(new Rendering())).toContain(`Reach: ${caveat}.`);
 		expect(notes.stdout).toBe(shown({ notes: true }).replace(note, withheld));
 		expect(all.stdout).not.toBe(plain.stdout);
 		expect(notes.stdout).not.toBe(plain.stdout);
@@ -788,7 +958,7 @@ describe("melian review and findings", { timeout: 60_000 }, () => {
 	it("refuses --records outside review, and a store that is not a directory", () => {
 		expect(melian(root, ["telemetry", "main", "--records", "dir:x"])).toMatchObject({
 			status: 64,
-			stderr: expect.stringContaining("--records is only available for review and findings"),
+			stderr: expect.stringContaining("--records is only available for review, findings, dismiss and coverage"),
 		});
 		for (const extra of [["--open"], ["--rounds"]])
 			expect(melian(root, ["findings", "main", "--records", "dir:x", ...extra])).toMatchObject({
@@ -822,6 +992,20 @@ describe("melian review and findings", { timeout: 60_000 }, () => {
 		expect(planWarnings(review.stderr)).toBe(
 			"melian: melian.yaml sets decisions.provider to clef, and Melian has no adapter for a decision provider until milestone 4; remove the key, and triage runs on the LLM fallback\n",
 		);
+		expect(review.stdout).toBe("");
+		expect(existsSync(join(repo, ".git/melian"))).toBe(false);
+	});
+
+	it("refuses a --model name with stray whitespace as a plain error, and stores no review", () => {
+		// Without the script variable, since a scripted review runs the fake model whatever --model names.
+		const { repo } = goldenCheckout(goldens["clean-rename"]!);
+
+		const review = melian(repo, ["review", "main", "--model", " faux/a"], {
+			PI_CODING_AGENT_DIR: join(repo, "no-pi-login"),
+		});
+
+		expect(review.status).toBe(2);
+		expect(review.stderr).toContain('melian: models.light: " faux/a" is not provider/model-id\n');
 		expect(review.stdout).toBe("");
 		expect(existsSync(join(repo, ".git/melian"))).toBe(false);
 	});
@@ -971,6 +1155,49 @@ describe("melian review and findings", { timeout: 60_000 }, () => {
 
 		expect(review.status).toBe(3);
 		expect(review.stdout).toMatch(/^Verdict: findings\n/);
+	});
+
+	it("lets a lens list the dependencies the head's npm lockfile pins", async () => {
+		const golden = goldens["correctness-null-deref"]!;
+		const steps = golden.script.correctness as readonly pipelineTesting.LensScriptStep[];
+		const listing = { name: "list_files", arguments: { dependencies: true }, expectToolResult: "npm left-pad 1.0.0" };
+		const { repo, env } = goldenCheckout(golden, { ...golden.script, correctness: [{ calls: [listing] }, ...steps] });
+		writeFileSync(
+			join(repo, "package-lock.json"),
+			JSON.stringify({
+				lockfileVersion: 3,
+				packages: {
+					"": { name: "app" },
+					"node_modules/left-pad": {
+						version: "1.0.0",
+						resolved: "https://registry.npmjs.org/left-pad/-/left-pad-1.0.0.tgz",
+						integrity: "sha512-abc",
+					},
+				},
+			}),
+		);
+		git(repo, "add", "package-lock.json");
+		git(repo, "commit", "--quiet", "-m", "pin left-pad");
+		const mismatches: string[] = [];
+		const real = pipelineTesting.scriptLenses;
+		vi.spyOn(pipelineTesting, "scriptLenses").mockImplementation((fake, lenses, script) =>
+			real(fake, lenses, script, mismatches),
+		);
+
+		const result = await reviewIn(
+			{
+				cwd: repo,
+				env: { ...process.env, ...gitEnv, XDG_CONFIG_HOME: noUserFiles, ...env },
+				color: false,
+				stdout: () => {},
+				stderr: () => {},
+			},
+			"main",
+			{ rerun: false },
+		);
+
+		expect(result).toBe(1);
+		expect(mismatches).toEqual([]);
 	});
 
 	it("exits 2 when a lens does not finish, naming it", () => {
@@ -1202,6 +1429,8 @@ describe("melian review and findings", { timeout: 60_000 }, () => {
 
 describe("melian dismiss", { timeout: 60_000 }, () => {
 	const reason = "The manager is always set for users in this report.";
+	const unshared =
+		"The dismissal is not shared: no record names the rounds the store held as it was made, so no review exports it. Dismiss it again with --records to share it.";
 
 	// A reviewed golden whose one blocking finding is the null dereference, and that finding's ID. The range names its
 	// branch, so another worktree, where HEAD names something else, names the same changeset.
@@ -1214,6 +1443,175 @@ describe("melian dismiss", { timeout: 60_000 }, () => {
 		return { repo, env, id };
 	}
 
+	it("writes the dismissal's record to the store at once, and says nothing of sharing, under a base that trusts writers", async () => {
+		const { repo, env } = goldenCheckout(goldens["correctness-null-deref"]!, undefined, null);
+		policyBase(repo, "trusting", trustingPolicy);
+		const store = join(scratch, "records");
+		melian(repo, ["review", "trusting"], env);
+		const stored = JSON.parse(melian(repo, ["findings", "trusting", "--json"], env).stdout) as StoredVerdict;
+		const id = stored.findings.block[0]!.properties.id;
+
+		const dismissed = melian(
+			repo,
+			["dismiss", "trusting", id, "--kind", "false-positive", "--reason", reason, "--records", `dir:${store}`],
+			env,
+		);
+
+		expect(dismissed).toMatchObject({ status: 0, stderr: "" });
+		expect(dismissed.stdout).toContain("Verdict now: passed.\n");
+		expect(dismissed.stdout).not.toContain(unshared);
+		const [changeset] = readdirSync(join(store, "changesets"));
+		const records = await DirectoryRecordStore.open(store, reviewPayloads);
+		const written = (await records.list(changeset!)).filter(({ kind }) => kind === "dismissal");
+		await records.close();
+		expect(written.map(({ key, payload }) => [key, (payload as { reason: string }).reason])).toEqual([[id, reason]]);
+	});
+
+	it("reads a round whose records cannot stand as not reviewed, and names no dismissal ended", () => {
+		const { repo, env } = goldenCheckout(goldens["clean-rename"]!, undefined, null);
+		policyBase(repo, "trusting", trustingPolicy);
+		const store = join(scratch, "records");
+		melian(repo, ["review", "trusting", "--records", `dir:${store}`], env);
+		const [changeset] = readdirSync(join(store, "changesets"));
+		rmSync(join(store, "changesets", changeset!, "lens"), { recursive: true });
+
+		const read = melian(repo, ["findings", "trusting", "--records", `dir:${store}`], env);
+
+		expect(read.stdout).toContain("Verdict: not reviewed");
+		expect(read.stderr).not.toMatch(/live again|TypeError/);
+	});
+
+	it("says a push ended a shared dismissal, and to dismiss it again", () => {
+		const { repo, env } = goldenCheckout(goldens["correctness-null-deref"]!, undefined, null);
+		policyBase(repo, "trusting", trustingPolicy);
+		const store = join(scratch, "records");
+		melian(repo, ["review", "trusting", "--records", `dir:${store}`], env);
+		const stored = JSON.parse(melian(repo, ["findings", "trusting", "--json"], env).stdout) as StoredVerdict;
+		const id = stored.findings.block[0]!.properties.id;
+		expect(
+			melian(
+				repo,
+				["dismiss", "trusting", id, "--kind", "false-positive", "--reason", reason, "--records", `dir:${store}`],
+				env,
+			).status,
+		).toBe(0);
+		const dismissedAt = `${git(repo, "merge-base", "trusting", "HEAD")}..${git(repo, "rev-parse", "HEAD")}`;
+		writeFileSync(join(repo, "notes.md"), "A push after the dismissal.\n");
+		git(repo, "add", "notes.md");
+		git(repo, "commit", "--quiet", "-m", "push");
+		expect(melian(repo, ["review", "trusting", "--records", `dir:${store}`], env).status).toBe(0);
+
+		const read = melian(repo, ["findings", "trusting", "--records", `dir:${store}`], env);
+
+		const notices = read.stderr.split("\n").filter((line) => line.includes(`finding ${id} is live again`));
+		expect(notices).toHaveLength(1);
+		expect(notices[0]).toContain(`it was dismissed at revision ${dismissedAt}`);
+		expect(notices[0]).toContain("as after a push");
+		expect(notices[0]).toContain(
+			`To share it at this one, dismiss it again: melian dismiss trusting ${id} --kind "<kind>" --reason "<text>" --records dir:${store}`,
+		);
+		expect(read.stdout).toContain(id);
+	});
+
+	it("quotes the target and the store in the command that dismisses a finding again", () => {
+		const { repo, env } = goldenCheckout(goldens["correctness-null-deref"]!, undefined, null);
+		policyBase(repo, "#12", trustingPolicy);
+		const target = "#12...HEAD";
+		const store = `dir:${join(scratch, "shared records")}`;
+		melian(repo, ["review", target, "--records", store], env);
+		const stored = JSON.parse(melian(repo, ["findings", target, "--json"], env).stdout) as StoredVerdict;
+		const id = stored.findings.block[0]!.properties.id;
+		expect(
+			melian(repo, ["dismiss", target, id, "--kind", "false-positive", "--reason", reason, "--records", store], env)
+				.status,
+		).toBe(0);
+		writeFileSync(join(repo, "notes.md"), "A push after the dismissal.\n");
+		git(repo, "add", "notes.md");
+		git(repo, "commit", "--quiet", "-m", "push");
+		expect(melian(repo, ["review", target, "--records", store], env).status).toBe(0);
+
+		const read = melian(repo, ["findings", target, "--records", store], env);
+
+		const notices = read.stderr.split("\n").filter((line) => line.includes(`finding ${id} is live again`));
+		expect(notices).toHaveLength(1);
+		const command = notices[0]!.slice(notices[0]!.indexOf("melian dismiss "));
+		const words = spawnSync(
+			"bash",
+			["--noprofile", "--norc", "-c", `words() { printf '%s\\0' "$@"; }; words ${command}`],
+			{
+				cwd: scratch,
+				encoding: "utf8",
+			},
+		);
+		expect(words).toMatchObject({ status: 0, stderr: "" });
+		expect(words.stdout.split("\0").slice(0, -1)).toEqual([
+			"melian",
+			"dismiss",
+			target,
+			id,
+			"--kind",
+			"<kind>",
+			"--reason",
+			"<text>",
+			"--records",
+			store,
+		]);
+	});
+
+	it("writes a control character in the store's path as visible text in the command that dismisses again", () => {
+		const { repo, env } = goldenCheckout(goldens["correctness-null-deref"]!, undefined, null);
+		policyBase(repo, "trusting", trustingPolicy);
+		const store = `dir:${join(scratch, "records\u001b[2Jcleared")}`;
+		melian(repo, ["review", "trusting", "--records", store], env);
+		const stored = JSON.parse(melian(repo, ["findings", "trusting", "--json"], env).stdout) as StoredVerdict;
+		const id = stored.findings.block[0]!.properties.id;
+		expect(
+			melian(
+				repo,
+				["dismiss", "trusting", id, "--kind", "false-positive", "--reason", reason, "--records", store],
+				env,
+			).status,
+		).toBe(0);
+		writeFileSync(join(repo, "notes.md"), "A push after the dismissal.\n");
+		git(repo, "add", "notes.md");
+		git(repo, "commit", "--quiet", "-m", "push");
+		expect(melian(repo, ["review", "trusting", "--records", store], env).status).toBe(0);
+
+		const read = melian(repo, ["findings", "trusting", "--records", store], env);
+
+		const notices = read.stderr.split("\n").filter((line) => line.includes(`finding ${id} is live again`));
+		expect(notices).toHaveLength(1);
+		expect(notices[0]).not.toContain("\u001b");
+		expect(notices[0]).toContain(`--records 'dir:${join(scratch, "records\\u001b[2Jcleared")}'`);
+	});
+
+	it.each([
+		["sets trust.writers: false", "trust:\n  writers: false\n"],
+		["leaves trust.writers at its default", ""],
+	])("refuses --records, and dismisses nothing, when the base %s", (_, trust) => {
+		const { repo, env } = goldenCheckout(goldens["correctness-null-deref"]!, undefined, null);
+		policyBase(repo, "untrusting", `${guardrailsOnly}${trust}`);
+		const store = join(scratch, "records");
+		melian(repo, ["review", "untrusting"], env);
+		const stored = JSON.parse(melian(repo, ["findings", "untrusting", "--json"], env).stdout) as StoredVerdict;
+		const id = stored.findings.block[0]!.properties.id;
+
+		expect(
+			melian(
+				repo,
+				["dismiss", "untrusting", id, "--kind", "false-positive", "--reason", reason, "--records", `dir:${store}`],
+				env,
+			),
+		).toMatchObject({
+			status: 1,
+			stderr:
+				"melian: the base's melian.yaml does not set trust.writers: true, so no reader would count the dismissal's record\n",
+		});
+		expect(existsSync(store)).toBe(false);
+		const after = JSON.parse(melian(repo, ["findings", "untrusting", "--json"], env).stdout) as StoredVerdict;
+		expect(after.dismissed).toEqual([]);
+	});
+
 	it("records a dismissal from any worktree of the clone, and the verdict, findings, and a rerun count it out", () => {
 		const { repo, env, id } = reviewedNullDeref();
 		// The storage sits in the git common directory, so a second worktree of the clone shares it.
@@ -1222,11 +1620,11 @@ describe("melian dismiss", { timeout: 60_000 }, () => {
 		repos.push(worktree);
 		git(repo, "worktree", "add", "--quiet", "--detach", worktree, "HEAD");
 
-		const dismissed = melian(worktree, ["dismiss", range, id, "--reason", reason], env);
+		const dismissed = melian(worktree, ["dismiss", range, id, "--kind", "false-positive", "--reason", reason], env);
 
 		expect(dismissed).toMatchObject({ status: 0, stderr: "" });
 		expect(dismissed.stdout).toBe(
-			`Dismissed null-dereference in src/user.ts line 7 (${id}) as Melian Test <test@melian.invalid>.\nVerdict now: passed.\n`,
+			`Dismissed null-dereference in src/user.ts line 7 (${id}) as Melian Test <test@melian.invalid>.\nVerdict now: passed.\n${unshared}\n`,
 		);
 		const findings = melian(repo, ["findings", range], env);
 		expect(findings.stdout).toMatch(/^Verdict: passed\n/);
@@ -1258,9 +1656,13 @@ describe("melian dismiss", { timeout: 60_000 }, () => {
 
 	it("updates the reason of a finding dismissed again and keeps the first", () => {
 		const { repo, env, id } = reviewedNullDeref();
-		melian(repo, ["dismiss", range, id, "--reason", reason], env);
+		melian(repo, ["dismiss", range, id, "--kind", "false-positive", "--reason", reason], env);
 
-		const again = melian(repo, ["dismiss", range, id, "--reason", "Covered by the caller's check."], env);
+		const again = melian(
+			repo,
+			["dismiss", range, id, "--kind", "false-positive", "--reason", "Covered by the caller's check."],
+			env,
+		);
 
 		expect(again.status).toBe(0);
 		expect(again.stdout).toContain(`Updated the dismissal of null-dereference in src/user.ts line 7 (${id})`);
@@ -1268,7 +1670,9 @@ describe("melian dismiss", { timeout: 60_000 }, () => {
 		const all = melian(repo, ["findings", range, "--all"], env).stdout;
 		expect(all).toContain(": Covered by the caller's check.\n");
 		expect(all).toMatch(
-			new RegExp(`Earlier dismissal, replaced at [^,]+, by Melian Test <test@melian\\.invalid> at [^ ]+: ${reason}`),
+			new RegExp(
+				`Earlier dismissal, replaced at [^,]+, by Melian Test <test@melian\\.invalid> at [^ ]+, a false positive: ${reason}`,
+			),
 		);
 	});
 
@@ -1298,7 +1702,7 @@ describe("melian dismiss", { timeout: 60_000 }, () => {
 		);
 		expect(review.stdout).toContain(`    Rule null-dereference | Lines 7-8 | Finding ${id} | Status new\n`);
 
-		const dismissed = melian(repo, ["dismiss", range, id, "--reason", reason], env);
+		const dismissed = melian(repo, ["dismiss", range, id, "--kind", "false-positive", "--reason", reason], env);
 
 		expect(dismissed).toMatchObject({ status: 0, stderr: "" });
 		expect(dismissed.stdout).toBe(
@@ -1308,15 +1712,70 @@ describe("melian dismiss", { timeout: 60_000 }, () => {
 				`  changed-return from lens.contracts (${member})`,
 				"To dismiss one report alone, run melian dismiss with --only.",
 				"Verdict now: passed.",
+				unshared,
 				"",
 			].join("\n"),
 		);
 	});
 
+	it("dismisses as mitigated elsewhere, and shows the kind and the files", () => {
+		const { repo, env, id } = reviewedMerged();
+		const dismissed = melian(
+			repo,
+			[
+				"dismiss",
+				range,
+				id,
+				"--kind",
+				"mitigated-elsewhere",
+				"--mitigated-by",
+				"src/user.ts",
+				"--mitigated-by",
+				"src/org-chart.ts",
+				"--mitigated-by",
+				"src/user.ts",
+				"--reason",
+				reason,
+			],
+			env,
+		);
+		expect(dismissed).toMatchObject({ status: 0, stderr: "" });
+		const read = melian(repo, ["findings", range, "--all"], env);
+		expect(read.stdout).toContain(", mitigated elsewhere in src/org-chart.ts and src/user.ts:");
+		const stored = JSON.parse(melian(repo, ["findings", range, "--json"], env).stdout) as StoredVerdict;
+		expect(stored.dismissed.find((each) => each.properties.id === id)!.properties.dismissal!.mitigatedBy).toEqual([
+			"src/org-chart.ts",
+			"src/user.ts",
+		]);
+		const refused = melian(
+			repo,
+			[
+				"dismiss",
+				range,
+				id,
+				"--kind",
+				"mitigated-elsewhere",
+				"--mitigated-by",
+				"src/nowhere.ts",
+				"--reason",
+				reason,
+			],
+			env,
+		);
+		expect(refused).toMatchObject({
+			status: 1,
+			stderr: "melian: the head holds no file at src/nowhere.ts, which the dismissal names\n",
+		});
+	});
+
 	it("dismisses the one report --only names, and leaves the report merged with it live", () => {
 		const { repo, env, id, member } = reviewedMerged();
 
-		const dismissed = melian(repo, ["dismiss", range, id, "--only", "--reason", reason], env);
+		const dismissed = melian(
+			repo,
+			["dismiss", range, id, "--only", "--kind", "false-positive", "--reason", reason],
+			env,
+		);
 
 		expect(dismissed).toMatchObject({ status: 0, stderr: "" });
 		expect(dismissed.stdout).not.toContain("Also dismissed");
@@ -1333,7 +1792,7 @@ describe("melian dismiss", { timeout: 60_000 }, () => {
 	it("dismisses a merged report alone when its own ID names it, and leaves the finding it merged into live", () => {
 		const { repo, env, id, member } = reviewedMerged();
 
-		const dismissed = melian(repo, ["dismiss", range, member, "--reason", reason], env);
+		const dismissed = melian(repo, ["dismiss", range, member, "--kind", "false-positive", "--reason", reason], env);
 		const live = JSON.parse(melian(repo, ["findings", range, "--json"], env).stdout) as StoredVerdict;
 		expect(live.findings.block.map((each) => each.properties.id)).toEqual([id]);
 
@@ -1344,6 +1803,7 @@ describe("melian dismiss", { timeout: 60_000 }, () => {
 				"Still live, merged with it before:",
 				`  null-dereference from lens.correctness (${id})`,
 				"Verdict now: findings, blocking.",
+				unshared,
 				"",
 			].join("\n"),
 		);
@@ -1368,7 +1828,7 @@ describe("melian dismiss", { timeout: 60_000 }, () => {
 				stderr: () => undefined,
 				color: false,
 			};
-			expect(await dismissIn(io, range, target, reason, { only })).toBe(0);
+			expect(await dismissIn(io, range, target, reason, { kind: "false-positive", only })).toBe(0);
 			return out;
 		};
 		expect(await run(member)).toContain(
@@ -1387,12 +1847,16 @@ describe("melian dismiss", { timeout: 60_000 }, () => {
 		// Only an identity set in configuration counts, so git cannot guess one from the host.
 		const strict = { GIT_CONFIG_COUNT: "1", GIT_CONFIG_KEY_0: "user.useConfigOnly", GIT_CONFIG_VALUE_0: "true" };
 
-		const result = spawnSync(process.execPath, [bin, "dismiss", range, id, "--reason", reason], {
-			cwd: repo,
-			encoding: "utf8",
-			env: { ...rest, ...strict },
-			timeout: 60_000,
-		});
+		const result = spawnSync(
+			process.execPath,
+			[bin, "dismiss", range, id, "--kind", "false-positive", "--reason", reason],
+			{
+				cwd: repo,
+				encoding: "utf8",
+				env: { ...rest, ...strict },
+				timeout: 60_000,
+			},
+		);
 
 		expect(result.status).toBe(1);
 		expect(result.stderr).toBe(
@@ -1402,12 +1866,16 @@ describe("melian dismiss", { timeout: 60_000 }, () => {
 
 	it("exits 1 when the review or the finding is not found", () => {
 		const { repo, env } = goldenCheckout(goldens["correctness-null-deref"]!);
-		expect(melian(repo, ["dismiss", "main", "0123456789abcdef", "--reason", reason], env)).toMatchObject({
+		expect(
+			melian(repo, ["dismiss", "main", "0123456789abcdef", "--kind", "false-positive", "--reason", reason], env),
+		).toMatchObject({
 			status: 1,
 			stderr: expect.stringContaining("run melian review main"),
 		});
 		expect(melian(repo, ["review", "main"], env).status).toBe(1);
-		expect(melian(repo, ["dismiss", "main", "0123456789abcdef", "--reason", reason], env)).toMatchObject({
+		expect(
+			melian(repo, ["dismiss", "main", "0123456789abcdef", "--kind", "false-positive", "--reason", reason], env),
+		).toMatchObject({
 			status: 1,
 			stderr: expect.stringContaining("has no finding 0123456789abcdef; melian findings main --all lists them"),
 		});
@@ -1415,11 +1883,49 @@ describe("melian dismiss", { timeout: 60_000 }, () => {
 
 	it.each([
 		["no reason", ["dismiss", "main", "0123456789abcdef"], "dismiss needs --reason <text>"],
-		["a blank reason", ["dismiss", "main", "0123456789abcdef", "--reason", "  "], "a dismissal needs a reason"],
-		["an overlong reason", ["dismiss", "main", "0123456789abcdef", "--reason", "x".repeat(1001)], "the most is 1000"],
-		["a malformed ID", ["dismiss", "main", "null-dereference", "--reason", reason], "is not a finding ID"],
-		["no ID", ["dismiss", "main", "--reason", reason], "dismiss takes a range or pull request and a finding ID"],
+		[
+			"a blank reason",
+			["dismiss", "main", "0123456789abcdef", "--kind", "false-positive", "--reason", "  "],
+			"a dismissal needs a reason",
+		],
+		[
+			"an overlong reason",
+			["dismiss", "main", "0123456789abcdef", "--kind", "false-positive", "--reason", "x".repeat(1001)],
+			"the most is 1000",
+		],
+		[
+			"a malformed ID",
+			["dismiss", "main", "null-dereference", "--kind", "false-positive", "--reason", reason],
+			"is not a finding ID",
+		],
+		[
+			"no ID",
+			["dismiss", "main", "--kind", "false-positive", "--reason", reason],
+			"dismiss takes a range or pull request and a finding ID",
+		],
 		["findings with --open and --all", ["findings", "main", "--open", "--all"], "--open or --all, not both"],
+		["no kind", ["dismiss", "main", "0123456789abcdef", "--reason", reason], "dismiss needs --kind, one of"],
+		[
+			"an unknown kind",
+			["dismiss", "main", "0123456789abcdef", "--kind", "noise", "--reason", reason],
+			"noise is not a kind of dismissal; --kind takes false-positive, wont-fix, mitigated-elsewhere",
+		],
+		[
+			"mitigated elsewhere with no file",
+			["dismiss", "main", "0123456789abcdef", "--kind", "mitigated-elsewhere", "--reason", reason],
+			"dismiss takes --mitigated-by <path> with --kind mitigated-elsewhere, and only then",
+		],
+		[
+			"a mitigating file with another kind",
+			["dismiss", "main", "0123456789abcdef", "--kind", "wont-fix", "--mitigated-by", "a.ts", "--reason", reason],
+			"dismiss takes --mitigated-by <path> with --kind mitigated-elsewhere, and only then",
+		],
+		["--kind on another command", ["findings", "main", "--kind", "wont-fix"], "--kind and --mitigated-by are only"],
+		[
+			"--mitigated-by on another command",
+			["findings", "main", "--mitigated-by", "a.ts"],
+			"--kind and --mitigated-by are only",
+		],
 	])("exits 64 for %s", (_, args, message) => {
 		expect(melian(root, args)).toMatchObject({ status: 64, stderr: expect.stringContaining(message) });
 	});
@@ -1458,7 +1964,9 @@ describe("melian doctor", { timeout: 60_000 }, () => {
 		const doctor = { status, stdout };
 
 		expect(doctor.status, doctor.stdout).toBe(0);
-		expect(doctor.stdout).toMatch(/^ok {4}node {12}\d+\.\d+\.\d+; Melian needs 22\.19\.0 or later$/m);
+		expect(doctor.stdout).toMatch(
+			/^ok {4}node {12}\d+\.\d+\.\d+; Melian needs Node \^22\.22\.2 \|\| \^24\.15\.0 \|\| >=26\.0\.0$/m,
+		);
 		expect(doctor.stdout).toMatch(/^ok {4}git {13}\d+\.\d+(\.\d+)?, --attr-source supported$/m);
 		expect(doctor.stdout).toContain(`${join(home, "auth.json")} not found`);
 		expect(doctor.stdout).toMatch(/^ok {4}github {10}token from GITHUB_TOKEN$/m);
@@ -1625,7 +2133,7 @@ describe("melian doctor", { timeout: 60_000 }, () => {
 		expect(routed.stdout).toContain(
 			`ok    plan        ${lenses}: quick on medium (no model), careful on heavy (anthropic/claude-opus-5-5), deep on heavy (anthropic/claude-opus-5-5)\n`,
 		);
-		expect(routed.stdout).toContain("verifier: anthropic/claude-opus-5-5 (claude); fallback from lens tiers");
+		expect(routed.stdout).toContain("verifier: anthropic/claude-opus-5-5; fallback from lens tiers");
 		expect(user.stdout).toContain(
 			`ok    plan        heavy: anthropic/claude-sonnet-5-5 ${credential}; routed by ${preferences}\n`,
 		);

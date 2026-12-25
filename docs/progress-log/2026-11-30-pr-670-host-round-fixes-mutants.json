@@ -1,0 +1,483 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "7393bad5add507096bae2f6af826516355edd9e3",
+		"head": "6863dfe516ef5fbc00de08c37362c1fc899c2dbd"
+	},
+	"claimsIn": [
+		"packages/core/src/adjudication.ts",
+		"packages/pipeline/src/recorded-round.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "699b038a2ae5c4b93c7c931c3bc812dac0354a60bddc869a73b767216eafcd77",
+	"mutants": [
+		{
+			"file": "packages/core/src/adjudication.ts",
+			"line": 806,
+			"column": 7,
+			"endLine": 806,
+			"endColumn": 18,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "02a65bfeb4ad6aa5b303db247892ff3f29fe1ccf4cefcbc9743f44451b9ac873",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/adjudication.test.ts",
+					"path": [
+						"Adjudication.adjudicate",
+						"the status of a review a budget stopped a lens short in",
+						"names an inherited dismissal's root only while it fits beside the note, and drops the clause past that"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/adjudication.ts",
+			"line": 806,
+			"column": 7,
+			"endLine": 806,
+			"endColumn": 18,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "001e312053ea1ddd70f497bac8c814a7e43f1b06dda410aa243f86c0742bae7b",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/adjudication.test.ts",
+					"path": [
+						"Adjudication.adjudicate",
+						"the status of a review a budget stopped a lens short in",
+						"names an inherited dismissal's root only while it fits beside the note, and drops the clause past that"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/adjudication.ts",
+			"line": 806,
+			"column": 7,
+			"endLine": 806,
+			"endColumn": 18,
+			"mutatorName": "EqualityOperator",
+			"replacement": "named !== 0",
+			"status": "generated",
+			"id": "9ad0a286f7bd69d1f749aaf3424f8e11478ced86dc4dfdd8d37181acb5461769",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/adjudication.test.ts",
+					"path": [
+						"Adjudication.adjudicate",
+						"the status of a review a budget stopped a lens short in",
+						"names an inherited dismissal's root only while it fits beside the note, and drops the clause past that"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/adjudication.ts",
+			"line": 807,
+			"column": 11,
+			"endLine": 807,
+			"endColumn": 103,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "03d6eef6ea8f8e3c5477aeb33b3e2aa09febbe8b7028a524315f887ac27ba17e",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/adjudication.test.ts",
+					"path": [
+						"Adjudication.adjudicate",
+						"the status of a review a budget stopped a lens short in",
+						"names an inherited dismissal's root only while it fits beside the note, and drops the clause past that"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/adjudication.ts",
+			"line": 807,
+			"column": 20,
+			"endLine": 807,
+			"endColumn": 29,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "57d129e14bee1817faade67e96abad030c3c8077a1224504d35af6d959a1345b"
+		},
+		{
+			"file": "packages/core/src/adjudication.ts",
+			"line": 807,
+			"column": 44,
+			"endLine": 807,
+			"endColumn": 101,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "c261668a49fb86b98158b8a13c8f88314a30406a1ca2537fe90014455263b61f"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 5,
+			"column": 38,
+			"endLine": 5,
+			"endColumn": 104,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "004f10bd86e46e77323294053cfac56c1952be09cc9a053016a11fa5fdb660ba"
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 318,
+			"column": 4,
+			"endLine": 318,
+			"endColumn": 88,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "8eb01a1ac272714a90c530dda9824f651bcb90ebce1f7ece71892282d5d0c6e2",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round.test.ts",
+					"path": [
+						"a round read back from its records",
+						"decides as the review did when a lens whose standards were cut also ran out of findings budget"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 318,
+			"column": 4,
+			"endLine": 318,
+			"endColumn": 88,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "25e2fcf2742ebb805bcc6169d8d0af2bb6558f42cbe601f39b178e13b287c497",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round.test.ts",
+					"path": [
+						"a round read back from its records",
+						"decides as the review did when a lens's findings budget ran out"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 318,
+			"column": 4,
+			"endLine": 318,
+			"endColumn": 88,
+			"mutatorName": "LogicalOperator",
+			"replacement": "check?.status === \"ran\" || check?.status === \"failed\" || outcome.status === \"done\"",
+			"status": "generated",
+			"id": "b74864bad2532c59ece5cc062d7b0bb4376ffd81c2be1be859715cd4eb5169b5",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round.test.ts",
+					"path": [
+						"a round read back from its records",
+						"decides as the review did when a lens whose standards were cut also ran out of findings budget"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 318,
+			"column": 5,
+			"endLine": 318,
+			"endColumn": 58,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "41cf57e201bbb2b48369334077f0e2dacc290759ceb0ecdb5b580e53f75d9be2",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round.test.ts",
+					"path": [
+						"a round read back from its records",
+						"decides as the review did when a lens whose standards were cut also ran out of findings budget"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 318,
+			"column": 5,
+			"endLine": 318,
+			"endColumn": 58,
+			"mutatorName": "LogicalOperator",
+			"replacement": "check?.status === \"ran\" && check?.status === \"failed\"",
+			"status": "generated",
+			"id": "76e83eba6c02d571eaade7779087c4b0861503fe65f9f1dd36d20a5ae0e417e2",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round.test.ts",
+					"path": [
+						"a round read back from its records",
+						"decides as the review did when a lens's findings budget ran out"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 318,
+			"column": 5,
+			"endLine": 318,
+			"endColumn": 28,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "38dfb45578f1bfbcb4c131c88eb74866eee4135265e0462cd45b67a5de04db81",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round.test.ts",
+					"path": [
+						"a round read back from its records",
+						"decides as the review did when a lens's findings budget ran out"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 318,
+			"column": 5,
+			"endLine": 318,
+			"endColumn": 28,
+			"mutatorName": "EqualityOperator",
+			"replacement": "check?.status !== \"ran\"",
+			"status": "generated",
+			"id": "d1338a125fd56e381ceaad699825d14347d94a961e69644e45c55177bf43c810",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round.test.ts",
+					"path": [
+						"a round read back from its records",
+						"decides as the review did when a lens's findings budget ran out"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 318,
+			"column": 5,
+			"endLine": 318,
+			"endColumn": 18,
+			"mutatorName": "OptionalChaining",
+			"replacement": "check.status",
+			"status": "generated",
+			"id": "57ef9b96c6427ceacbad687959ee3838708ac94e68aa115a728d0667fda5a9a8",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round.test.ts",
+					"path": [
+						"a round read back from its records",
+						"decides as the review did when a quick run escalated and the next level left its finding standing"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 318,
+			"column": 23,
+			"endLine": 318,
+			"endColumn": 28,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "5fe1f362380c2e1a7f0f68af1e203c2d8a30989c91cf01047d39d5b0adcbade8"
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 318,
+			"column": 32,
+			"endLine": 318,
+			"endColumn": 58,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "86e8c1be26b4f3e178e957cabfa403f8706151481e889ce5924a991ddf22e4b3",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round.test.ts",
+					"path": [
+						"a round read back from its records",
+						"decides as the review did when a lens that ran out of findings budget finished on a model the plan refuses"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 318,
+			"column": 32,
+			"endLine": 318,
+			"endColumn": 58,
+			"mutatorName": "EqualityOperator",
+			"replacement": "check?.status !== \"failed\"",
+			"status": "generated",
+			"id": "1fc067d2b56e19e9d7a68f5bf700a5a412be522424ad4f2f79a0c72fddab65f5",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round.test.ts",
+					"path": [
+						"a round read back from its records",
+						"decides as the review did when a lens whose standards were cut also ran out of findings budget"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 318,
+			"column": 32,
+			"endLine": 318,
+			"endColumn": 45,
+			"mutatorName": "OptionalChaining",
+			"replacement": "check.status",
+			"status": "generated",
+			"id": "f30609e651ecc6f82ba3c300e7fc7680df64a4fa02a43d20a97e40ad8996abdb",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round.test.ts",
+					"path": [
+						"a round read back from its records",
+						"decides as the review did when a quick run escalated and the next level left its finding standing"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 318,
+			"column": 50,
+			"endLine": 318,
+			"endColumn": 58,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "37f8e44049fe54767ed73bfe064e2698fc00381f7025125c4affe0683fd0d1d1"
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 318,
+			"column": 63,
+			"endLine": 318,
+			"endColumn": 88,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "590287f51ba4d4c9e49b088f98b24db2005b3acb019b7835c81d5d3e681a6f01",
+			"survivorClasses": [
+				"compound-condition"
+			],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round.test.ts",
+					"path": [
+						"a round read back from its records",
+						"reads back no findings budget on a lens whose run failed before it finished"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 318,
+			"column": 63,
+			"endLine": 318,
+			"endColumn": 88,
+			"mutatorName": "EqualityOperator",
+			"replacement": "outcome.status !== \"done\"",
+			"status": "generated",
+			"id": "521f3131791a99dfd518e4e52b27f8f7915a77f9420b02f3dd95bd629b659514",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round.test.ts",
+					"path": [
+						"a round read back from its records",
+						"decides as the review did when a lens's findings budget ran out"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 318,
+			"column": 82,
+			"endLine": 318,
+			"endColumn": 88,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "d713e3835b134018509a9576891db39fdd29da171382cbe2599ff3471ae2ba43"
+		}
+	],
+	"total": 23,
+	"omitted": 0,
+	"unmutated": []
+}

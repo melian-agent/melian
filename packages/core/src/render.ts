@@ -89,7 +89,7 @@ const entryNames: Readonly<Record<NonNullable<DecidedBy["ceiling"]>["entry"], st
 const capNames: Readonly<Record<NonNullable<DecidedBy["cap"]>, string>> = {
 	"pre-existing": "capped as pre-existing",
 	"unproven-cause": "capped at advisory, since no cause location proves the change broke it",
-	unverified: "capped at advisory, since no verifier judged it",
+	unverified: "capped at advisory, since no verifier judgement counted toward it",
 };
 
 const floorNames: Readonly<Record<NonNullable<DecidedBy["floor"]>, string>> = {
@@ -135,6 +135,23 @@ export function describeInheritance(
 	return inheritedFrom === undefined ? "" : `, inherited from ${quote(inheritedFrom)}`;
 }
 
+/**
+ * Says why a dismissal stands, for an author: ", a false positive", ", won't fix", or ", mitigated elsewhere in a.ts and
+ * b.ts", each file as `quote` gives it, or nothing for a dismissal made with no kind.
+ */
+export function describeKind(
+	{ kind, mitigatedBy = [] }: { readonly kind?: string; readonly mitigatedBy?: readonly string[] },
+	quote: (text: string) => string = visibleText,
+): string {
+	if (kind === "false-positive") return ", a false positive";
+	if (kind === "wont-fix") return ", won't fix";
+	if (kind !== "mitigated-elsewhere") return "";
+	// `quote` may be a renderer, such as GitHub's code span, that leaves bidirectional controls in place.
+	const files = mitigatedBy.map((file) => quote(visibleText(file)));
+	const listed = files.length < 2 ? files.join("") : `${files.slice(0, -1).join(", ")} and ${files.at(-1)}`;
+	return `, mitigated elsewhere in ${listed}`;
+}
+
 const budgetNames: Readonly<Record<BudgetEnd["budget"], string>> = { tokens: "token", tools: "tool call" };
 
 /**
@@ -147,10 +164,37 @@ export function describeBudgetEnd({ budget, limit, tokens, tools }: BudgetEnd): 
 }
 
 /**
+ * Says what a lens that counted as run did not reach, for an author: each budget whose end stopped it short, as
+ * {@link describeBudgetEnd} says it, then the findings budget it reached, then each attack its prober never answered.
+ * Empty for a lens that finished on its own.
+ */
+export function describeStoppedShort({
+	budgetEnded,
+	capped,
+	unreached,
+}: {
+	budgetEnded?: BudgetEnd;
+	capped?: number;
+	unreached?: readonly number[];
+}): string[] {
+	return [
+		...(budgetEnded === undefined ? [] : [describeBudgetEnd(budgetEnded)]),
+		...(capped === undefined
+			? []
+			: [`its findings budget of ${capped.toLocaleString("en-AU")} ran out, so any defect past it is unreported`]),
+		...(unreached === undefined || unreached.length === 0
+			? []
+			: [
+					`its prober left ${unreached.length === 1 ? "attack" : "attacks"} ${unreached.join(", ")} with no probe that showed anything, nor a skip`,
+				]),
+	];
+}
+
+/**
  * Says what put a check on the model it ran on, for an author: "on openai/gpt-5.5, set by melian.local.yaml, where
  * policy wants anthropic/claude-opus-5-5 and does not accept openai/gpt-5.5".
  */
-export function describeLineage({ model, wanted, by, moved, outside, thinking }: CheckLineage): string {
+export function describeLineage({ model, wanted, by, moved, outside, thinking, answeredAt }: CheckLineage): string {
 	const routed = by === "derived" ? "derived, since no model of its route has credentials" : `set by ${by}`;
 	const why =
 		moved === undefined ? routed : `moved from ${moved.from} to ${moved.to} by ${moved.by}, whose route is ${routed}`;
@@ -159,7 +203,8 @@ export function describeLineage({ model, wanted, by, moved, outside, thinking }:
 		thinking === undefined
 			? ""
 			: `; thinking ${thinking.level} set by ${thinking.by}; policy wants ${thinking.wanted}`;
-	return `on ${model}, ${why}, ${policy} ${outside ? "does not accept" : "accepts"} ${model}${reasoning}`;
+	const own = answeredAt === undefined ? "" : `; it answered at thinking ${answeredAt}`;
+	return `on ${model}, ${why}, ${policy} ${outside ? "does not accept" : "accepts"} ${model}${reasoning}${own}`;
 }
 
 /**

@@ -1,0 +1,640 @@
+{
+ "melianMutants": 2,
+ "range": {
+  "base": "922ec5a7d6038523987eb6439d8b0dc8952e9f28",
+  "head": "831cc77e933c3ab4e9b346cb5519c36ff7696bee"
+ },
+ "claimsIn": [
+  "packages/core/src/lens.ts"
+ ],
+ "adapters": [
+  {
+   "name": "typescript",
+   "version": "1",
+   "toolVersion": "10.0.0",
+   "source": "checkout"
+  }
+ ],
+ "installation": "b7da372566ca8eb5d3cb7616621fa003ca7e6a4c5dc3cdf8c3a0a12cca53b7c3",
+ "mutants": [
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 1239,
+   "column": 17,
+   "endLine": 1239,
+   "endColumn": 101,
+   "mutatorName": "OptionalChaining",
+   "replacement": "severityScale.filter(([severity]) => this.severities.includes(severity)).at(-1)[0]",
+   "status": "generated",
+   "id": "f61d5878caee6f93620d6b8877475912adb976b1e7809eb7388f8801599f9a86",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/core/test/lens.test.ts",
+     "path": [
+      "Lens.renderInstructions",
+      "shows the levels below a lens's lowest severity only when its severities stop above P3 and hold no nit"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 1239,
+   "column": 17,
+   "endLine": 1239,
+   "endColumn": 89,
+   "mutatorName": "MethodExpression",
+   "replacement": "severityScale",
+   "status": "generated",
+   "id": "2cd064cc41b6a55486675d6d0120fbf71b35319f10d04d5353d7243fead0f12d",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/core/test/lens.test.ts",
+     "path": [
+      "Lens.renderInstructions",
+      "rates findings on the scale of the severities the lens may report, and every level below its lowest"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 1239,
+   "column": 38,
+   "endLine": 1239,
+   "endColumn": 88,
+   "mutatorName": "ArrowFunction",
+   "replacement": "() => undefined",
+   "status": "generated",
+   "id": "e39d98e405f1be0ab363b05c9b8223d21fb8732e35387c0bd5ade7c0fc1e25dd",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/core/test/lens.test.ts",
+     "path": [
+      "Lens.renderInstructions",
+      "rates findings on the scale of the severities the lens may report, and every level below its lowest"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 1239,
+   "column": 93,
+   "endLine": 1239,
+   "endColumn": 95,
+   "mutatorName": "UnaryOperator",
+   "replacement": "+1",
+   "status": "generated",
+   "id": "753c8d96f5637901cf88db05ba7fb0eda43cec440e4a78a8f66fb3193e442eab",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/core/test/lens.test.ts",
+     "path": [
+      "Lens.renderInstructions",
+      "rates findings on the scale of the severities the lens may report, and every level below its lowest"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 1240,
+   "column": 16,
+   "endLine": 1240,
+   "endColumn": 91,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "true",
+   "status": "generated",
+   "id": "585800a4da054cbf27b0e3b7910db9e4e3ed1de8ca215898f4d7665a569ad627",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/core/test/lens.test.ts",
+     "path": [
+      "Lens.renderInstructions",
+      "rates findings on the scale of the severities the lens may report, and every level below its lowest"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 1240,
+   "column": 16,
+   "endLine": 1240,
+   "endColumn": 91,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "false",
+   "status": "generated",
+   "id": "c6be38283ab6792656f54a0d6c60020dff9cfc05c3a4e22c8c132b46b229eb7c",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/core/test/lens.test.ts",
+     "path": [
+      "Lens.renderInstructions",
+      "rates findings on the scale of the severities the lens may report, and every level below its lowest"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 1240,
+   "column": 16,
+   "endLine": 1240,
+   "endColumn": 91,
+   "mutatorName": "LogicalOperator",
+   "replacement": "lowest !== undefined && lowest !== \"P3\" || !this.severities.includes(\"nit\")",
+   "status": "generated",
+   "id": "e09b02a99f8683181868a4a6ce7c00cdb20f7bbb9e15824d39fed0e86157b19e",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/core/test/lens.test.ts",
+     "path": [
+      "Lens.renderInstructions",
+      "rates findings on the scale of the severities the lens may report, and every level below its lowest"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 1240,
+   "column": 16,
+   "endLine": 1240,
+   "endColumn": 55,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "true",
+   "status": "generated",
+   "id": "e829492b1ae1152c0e7f5beaa21c08241e9cca91b8df1acc07a1d8dc7e0587ea",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/core/test/lens.test.ts",
+     "path": [
+      "Lens.renderInstructions",
+      "rates findings on the scale of the severities the lens may report, and every level below its lowest"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 1240,
+   "column": 16,
+   "endLine": 1240,
+   "endColumn": 55,
+   "mutatorName": "LogicalOperator",
+   "replacement": "lowest !== undefined || lowest !== \"P3\"",
+   "status": "generated",
+   "id": "c5dda5e60c4e107037b5696a14a7228006b4093829daba2f6ec90c4017fc7882",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/core/test/lens.test.ts",
+     "path": [
+      "Lens.renderInstructions",
+      "rates findings on the scale of the severities the lens may report, and every level below its lowest"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 1240,
+   "column": 16,
+   "endLine": 1240,
+   "endColumn": 36,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "true",
+   "status": "generated",
+   "id": "0911c3e423fb17e82b03c96c67b50dd51e84211d3e301201d7f2f8722e6b5c7d",
+   "claim": "equivalent",
+   "evidence": {
+    "reason": "A lens declares at least one severity, each a scale level or nit, so lowest is undefined only for a lens whose severities are nit alone, where the nit operand already makes below false."
+   },
+   "survivorClasses": [
+    "compound-condition"
+   ]
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 1240,
+   "column": 16,
+   "endLine": 1240,
+   "endColumn": 36,
+   "mutatorName": "EqualityOperator",
+   "replacement": "lowest === undefined",
+   "status": "generated",
+   "id": "b3d065d16f97ce89ceb4f811ca95099d985325cd9c096a36a08a423c9dd1ee19",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/core/test/lens.test.ts",
+     "path": [
+      "Lens.renderInstructions",
+      "rates findings on the scale of the severities the lens may report, and every level below its lowest"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 1240,
+   "column": 40,
+   "endLine": 1240,
+   "endColumn": 55,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "true",
+   "status": "generated",
+   "id": "91b7bf64ef06ffbd9a4389a6504e220c5f2417d18f9ddff173daae78ff562dbc",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/core/test/lens.test.ts",
+     "path": [
+      "Lens.renderInstructions",
+      "rates findings on the scale of the severities the lens may report, and every level below its lowest"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 1240,
+   "column": 40,
+   "endLine": 1240,
+   "endColumn": 55,
+   "mutatorName": "EqualityOperator",
+   "replacement": "lowest === \"P3\"",
+   "status": "generated",
+   "id": "e5eb5b607b9380ec8441e5d3eb370fa2ba622a069be1db34ca6124adf8bf64ad",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/core/test/lens.test.ts",
+     "path": [
+      "Lens.renderInstructions",
+      "rates findings on the scale of the severities the lens may report, and every level below its lowest"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 1240,
+   "column": 51,
+   "endLine": 1240,
+   "endColumn": 55,
+   "mutatorName": "StringLiteral",
+   "replacement": "\"\"",
+   "status": "ignored",
+   "ignoredBy": "config",
+   "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+   "id": "0095cc195ad2d7680d67b9926777c97a88209d836b95836206de65c512107f5f"
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 1240,
+   "column": 59,
+   "endLine": 1240,
+   "endColumn": 91,
+   "mutatorName": "BooleanLiteral",
+   "replacement": "this.severities.includes(\"nit\")",
+   "status": "generated",
+   "id": "c4ef4262d405e30661c1d4e2eed9913d0bd0a5f6686ca95b30893b4e84328d67",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/core/test/lens.test.ts",
+     "path": [
+      "Lens.renderInstructions",
+      "rates findings on the scale of the severities the lens may report, and every level below its lowest"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 1240,
+   "column": 85,
+   "endLine": 1240,
+   "endColumn": 90,
+   "mutatorName": "StringLiteral",
+   "replacement": "\"\"",
+   "status": "ignored",
+   "ignoredBy": "config",
+   "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+   "id": "9b1c78b45cebfb463d0e05f3e2e3e6855d511a09354e13a7b576dd06892ffec2"
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 1241,
+   "column": 16,
+   "endLine": 1243,
+   "endColumn": 3,
+   "mutatorName": "MethodExpression",
+   "replacement": "severityScale",
+   "status": "generated",
+   "id": "b856c1a956c159991dd6b2b12b14a123fe304c750b9d307c17f764239b43b8fc",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/core/test/lens.test.ts",
+     "path": [
+      "Lens.renderInstructions",
+      "rates findings on the scale of the severities the lens may report, and every level below its lowest"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 1242,
+   "column": 3,
+   "endLine": 1242,
+   "endColumn": 85,
+   "mutatorName": "ArrowFunction",
+   "replacement": "() => undefined",
+   "status": "generated",
+   "id": "149c35c81b9aa56343670331b6b1a782b7e73b667bfd39d9684a8abce376fa47",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/core/test/lens.test.ts",
+     "path": [
+      "Lens.renderInstructions",
+      "rates findings on the scale of the severities the lens may report, and every level below its lowest"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 1242,
+   "column": 19,
+   "endLine": 1242,
+   "endColumn": 85,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "true",
+   "status": "generated",
+   "id": "2201119660126f060693b68c65f5802c83464717c7819f55ad1e0c280e6a109c",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/core/test/lens.test.ts",
+     "path": [
+      "Lens.renderInstructions",
+      "rates findings on the scale of the severities the lens may report, and every level below its lowest"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 1242,
+   "column": 19,
+   "endLine": 1242,
+   "endColumn": 85,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "false",
+   "status": "generated",
+   "id": "e4d60b527ff09432f62bb583cd71564ad3a867ac1b1929b7134f5c691ce9a636",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/core/test/lens.test.ts",
+     "path": [
+      "Lens.renderInstructions",
+      "rates findings on the scale of the severities the lens may report, and every level below its lowest"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 1242,
+   "column": 19,
+   "endLine": 1242,
+   "endColumn": 85,
+   "mutatorName": "LogicalOperator",
+   "replacement": "this.severities.includes(severity) && below && severity > lowest",
+   "status": "generated",
+   "id": "6afca4e4ef979ea6d86e305b1a0c33f40d617ece8ce27bd7e8ad6f9a1045a74f",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/core/test/lens.test.ts",
+     "path": [
+      "Lens.renderInstructions",
+      "rates findings on the scale of the severities the lens may report, and every level below its lowest"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 1242,
+   "column": 58,
+   "endLine": 1242,
+   "endColumn": 84,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "false",
+   "status": "generated",
+   "id": "bc4bc7a098079151a2236a1eb679c71bc554a153052f08788cbd56d4c232f096",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/core/test/lens.test.ts",
+     "path": [
+      "Lens.renderInstructions",
+      "rates findings on the scale of the severities the lens may report, and every level below its lowest"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 1242,
+   "column": 58,
+   "endLine": 1242,
+   "endColumn": 84,
+   "mutatorName": "LogicalOperator",
+   "replacement": "below || severity > lowest",
+   "status": "generated",
+   "id": "f8249110e17ecc50fadb008db831dc953b57d5ad2880e33e0aaf67f85fca15be",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/core/test/lens.test.ts",
+     "path": [
+      "Lens.renderInstructions",
+      "shows the levels below a lens's lowest severity only when its severities stop above P3 and hold no nit"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 1242,
+   "column": 67,
+   "endLine": 1242,
+   "endColumn": 84,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "true",
+   "status": "generated",
+   "id": "fb608f39009b03052dfd4baa4258adcbb04d39c9cb4e1ce433f8c9a97be3e16f",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/core/test/lens.test.ts",
+     "path": [
+      "Lens.renderInstructions",
+      "shows the levels below a lens's lowest severity only when its severities stop above P3 and hold no nit"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 1242,
+   "column": 67,
+   "endLine": 1242,
+   "endColumn": 84,
+   "mutatorName": "EqualityOperator",
+   "replacement": "severity >= lowest",
+   "status": "generated",
+   "id": "3b9f76c8ef14091c0e4f94c24147d88c5003b1659f60b0c664b7b3883ac0ca08",
+   "claim": "equivalent",
+   "evidence": {
+    "reason": "The level equal to lowest is one the lens may report, so the left operand already shows it."
+   },
+   "survivorClasses": [
+    "numeric-bound"
+   ]
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 1242,
+   "column": 67,
+   "endLine": 1242,
+   "endColumn": 84,
+   "mutatorName": "EqualityOperator",
+   "replacement": "severity <= lowest",
+   "status": "generated",
+   "id": "a7a30f6452c98e94006d12f9db86980539f3896fa37e868f79fdd1a3b286e826",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/core/test/lens.test.ts",
+     "path": [
+      "Lens.renderInstructions",
+      "rates findings on the scale of the severities the lens may report, and every level below its lowest"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 1253,
+   "column": 6,
+   "endLine": 1253,
+   "endColumn": 112,
+   "mutatorName": "ArrayDeclaration",
+   "replacement": "[]",
+   "status": "generated",
+   "id": "d84863b6540f1ae24850ad2d2a982f060ac1b5b49bb998c3ed80a67665f7433c",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/core/test/lens.test.ts",
+     "path": [
+      "Lens.renderInstructions",
+      "rates findings on the scale of the severities the lens may report, and every level below its lowest"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 1253,
+   "column": 7,
+   "endLine": 1253,
+   "endColumn": 111,
+   "mutatorName": "StringLiteral",
+   "replacement": "``",
+   "status": "ignored",
+   "ignoredBy": "config",
+   "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+   "id": "9badc8b0a76262d40f89374fc59ba4400d9938535c13ec031caa45e5ed4724f5"
+  },
+  {
+   "file": "packages/core/src/lens.ts",
+   "line": 1254,
+   "column": 6,
+   "endLine": 1254,
+   "endColumn": 8,
+   "mutatorName": "ArrayDeclaration",
+   "replacement": "[\"Stryker was here\"]",
+   "status": "generated",
+   "id": "7ba35a50920316d553e7d1ab2b2dc2e5d764699dfef3cc5b719cbe9af088126d",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/core/test/lens.test.ts",
+     "path": [
+      "Lens.renderInstructions",
+      "shows the levels below a lens's lowest severity only when its severities stop above P3 and hold no nit"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/pipeline/src/code-hashes.ts",
+   "line": 61,
+   "column": 30,
+   "endLine": 61,
+   "endColumn": 96,
+   "mutatorName": "StringLiteral",
+   "replacement": "\"\"",
+   "status": "ignored",
+   "ignoredBy": "config",
+   "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+   "id": "70f3d26cb1d6edbc19473b0dc61822603c68b881e6c004d15305f2e4e9c23064"
+  }
+ ],
+ "total": 30,
+ "omitted": 0,
+ "unmutated": []
+}

@@ -90,10 +90,32 @@ export class ToolCache {
 
 	/** Returns the extracted executable's digest after re-verifying the cached pin. */
 	async digest(tool: ToolPin, platform: string): Promise<string> {
-		const path = await this.materialise(tool, platform);
-		return createHash("sha256")
-			.update(await readFile(path))
-			.digest("hex");
+		const binary = await this.#read(await this.materialise(tool, platform), binaryLimit);
+		if (binary === undefined)
+			throw new ToolCacheError("invalidOutput", `The cached ${tool.name} changed after its check`);
+		return createHash("sha256").update(binary.bytes).digest("hex");
+	}
+
+	/**
+	 * The pinned executable's bytes and digest, extracted from one read of the cached archive checked against the pin,
+	 * so a cached file changed after the cache's own check never reaches the caller.
+	 */
+	async member(tool: ToolPin, platform: string): Promise<{ bytes: Buffer; digest: string }> {
+		const pin = this.#pin(tool, platform);
+		const entry = dirname(await this.materialise(tool, platform));
+		let archive: Buffer | undefined;
+		try {
+			archive = (await this.#read(join(entry, "archive"), archiveLimit))?.bytes;
+		} catch (cause) {
+			throw new ToolCacheError("toolFailed", `Could not read the cached archive of ${tool.name}`, { cause });
+		}
+		if (archive === undefined)
+			throw new ToolCacheError("invalidOutput", `The cached archive of ${tool.name} changed after its check`);
+		if (createHash("sha256").update(archive).digest("hex") !== pin.sha256)
+			throw new ToolCacheError("invalidOutput", `The cached archive of ${tool.name} changed after its check`);
+		const bytes = pin.binary === undefined ? archive : this.#extract(archive, pin.binary);
+		if (bytes.length > binaryLimit) throw new ToolCacheError("outputTooLarge", "Tool binary exceeds 96 MiB");
+		return { bytes, digest: createHash("sha256").update(bytes).digest("hex") };
 	}
 
 	/** Returns a verified executable, repairing a missing or swapped entry from the pinned download. */
@@ -109,7 +131,9 @@ export class ToolCache {
 			await mkdir(staged);
 			const archive = join(staged, "archive");
 			await this.#fetchPin(pin, archive);
-			const bytes = await readFile(archive);
+			const bytes = (await this.#read(archive, archiveLimit))?.bytes;
+			if (bytes === undefined)
+				throw new ToolCacheError("invalidOutput", "Downloaded tool is not a regular file within 128 MiB");
 			const binary = pin.binary === undefined ? bytes : this.#extract(bytes, pin.binary);
 			if (binary.length > binaryLimit) throw new ToolCacheError("outputTooLarge", "Tool binary exceeds 96 MiB");
 			await writeFile(join(staged, "binary"), binary, { mode: 0o755, flag: "wx" });
@@ -173,40 +197,46 @@ export class ToolCache {
 	async #verified(directory: string, archive: string, wanted?: string): Promise<boolean> {
 		try {
 			if (!(await lstat(directory)).isDirectory()) return false;
-			const receiptPath = join(directory, "receipt.json");
-			const info = await lstat(receiptPath);
-			if (!info.isFile() || info.size > 4096) return false;
-			const receipt: unknown = JSON.parse(await readFile(receiptPath, "utf8"));
+			const read = await this.#read(join(directory, "receipt.json"), 4096);
+			if (read === undefined) return false;
+			const receipt: unknown = JSON.parse(read.bytes.toString("utf8"));
 			if (typeof receipt !== "object" || receipt === null) return false;
 			const stored = receipt as Partial<ToolBinaryReceipt>;
 			if (stored.format_version !== 1 || stored.archive !== archive || !/^[a-f0-9]{64}$/.test(stored.binary ?? ""))
 				return false;
-			const download = await open(join(directory, "archive"), constants.O_RDONLY | constants.O_NOFOLLOW);
-			let bytes: Buffer;
-			try {
-				const stat = await download.stat();
-				if (!stat.isFile() || stat.size > archiveLimit) return false;
-				bytes = await download.readFile();
-			} finally {
-				await download.close();
-			}
+			const bytes = (await this.#read(join(directory, "archive"), archiveLimit))?.bytes;
+			if (bytes === undefined) return false;
 			if (createHash("sha256").update(bytes).digest("hex") !== archive) return false;
 			const extracted = wanted === undefined ? bytes : this.#extract(bytes, wanted);
 			if (extracted.length > binaryLimit) return false;
 			const expected = createHash("sha256").update(extracted).digest("hex");
 			if (stored.binary !== expected) return false;
-			const binary = await open(join(directory, "binary"), constants.O_RDONLY | constants.O_NOFOLLOW);
-			try {
-				const stat = await binary.stat();
-				if (!stat.isFile() || stat.size > binaryLimit || !(stat.mode & 0o111)) return false;
-				const hash = createHash("sha256");
-				for await (const chunk of binary.createReadStream({ autoClose: false })) hash.update(chunk);
-				return hash.digest("hex") === expected;
-			} finally {
-				await binary.close();
-			}
+			const binary = await this.#read(join(directory, "binary"), binaryLimit);
+			if (binary === undefined || !(binary.mode & 0o111)) return false;
+			return createHash("sha256").update(binary.bytes).digest("hex") === expected;
 		} catch {
 			return false;
+		}
+	}
+
+	// Every read of a cache entry's file: its bytes and mode, or nothing when it is not a regular file within `limit`, or
+	// its size changed while it was read. The open never blocks, as one on a FIFO would, and the read runs to the size
+	// checked on the descriptor, so a short read is completed and a file that grows after the check is refused.
+	async #read(path: string, limit: number): Promise<{ bytes: Buffer; mode: number } | undefined> {
+		const file = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+		try {
+			const stat = await file.stat();
+			if (!stat.isFile() || stat.size > limit) return undefined;
+			const bytes = Buffer.alloc(stat.size);
+			for (let read = 0; read < stat.size; ) {
+				const { bytesRead } = await file.read(bytes, read, stat.size - read, read);
+				if (bytesRead === 0) return undefined;
+				read += bytesRead;
+			}
+			if ((await file.read(Buffer.alloc(1), 0, 1, stat.size)).bytesRead !== 0) return undefined;
+			return { bytes, mode: stat.mode };
+		} finally {
+			await file.close();
 		}
 	}
 

@@ -1,18 +1,29 @@
 import {
 	type AccountPayload,
-	type CheckErrorCode,
+	type AccountPayloadV4,
 	type CheckPayload,
 	type CheckRecord,
+	canonicalHash,
 	canonicalJson,
+	type DismissalKind,
 	type DismissalPayload,
 	type EnolaSnapshot,
+	type FileEntries,
 	type FindingSource,
+	hashPattern,
+	isReceipt,
+	isToolVersion,
 	KeyedRequest,
+	type LegacyDismissalPayload,
 	type LensPayload,
 	type NamedRecord,
+	objectIdPattern,
+	type RecordEnvelope,
 	type RecordJson,
 	Revision,
+	type RoundManifest,
 	type RunStage,
+	recordCodes,
 	reviewPayloads,
 	type ScrutinyLevel,
 	type Severity,
@@ -20,21 +31,27 @@ import {
 	type StoredDecision,
 	type StoredFinding,
 	type StoredRunDetails,
+	snapshotIdPattern,
 	type TelemetryPayload,
 	type TriagePayload,
+	telemetryOutcomes,
 	type Verification,
 	type VerificationPayload,
+	type VerificationPayloadV6,
 	type Walkthrough,
 	type WalkthroughPayload,
+	withheld,
 } from "@melian-agent/core";
-import { valid } from "semver";
 import { blindCallers, lightTriage } from "./caveats.ts";
 import type { CheckRunRecord } from "./checks.ts";
 import { DismissError } from "./errors.ts";
+import type { FindingsState } from "./findings.ts";
 import type { StoredBudgetEnd } from "./lens-tools.ts";
+import { probeClaimKey } from "./probing.ts";
 import type { StaticProof } from "./static-proof.ts";
 
-type DecidedCheck = NonNullable<LensPayload["check"]>;
+type DecidedCheck = NonNullable<VerificationPayload["check"]>;
+type LensCheck = NonNullable<LensPayload["check"]>;
 
 // A lens run's outcome as the lens task stores it, with the fields a record keeps.
 export type LensRunOutcome =
@@ -64,13 +81,31 @@ export type LensRunIdentity = {
 	readonly probe: boolean;
 };
 
+type Outcome = VerificationPayload["outcomes"][number]["outcome"];
+/** A candidate's outcome as the verifier ended it, its reason not yet withheld. */
+export type VerificationOutcome = Outcome extends infer Each
+	? Each extends { reason: unknown }
+		? Omit<Each, "reason"> & { reason: string }
+		: Each
+	: never;
+
 /** A verification's claims, the dismissals its verifier was shown, and each candidate's outcome, as its record holds them. */
 export type VerificationFacts = {
-	readonly claims: readonly { id: string; source: FindingSource; verification: Verification }[];
+	readonly claims: readonly {
+		id: string;
+		source: FindingSource;
+		verification: Verification;
+		cited: readonly FileEntries[];
+	}[];
 	readonly dismissals: readonly { finding: string; record: string }[];
-	readonly outcomes: VerificationPayload["outcomes"];
+	// Each candidate's outcome, with the report IDs of every claim the review sent a verifier for it.
+	readonly outcomes: readonly { candidate: string; members: readonly string[]; outcome: VerificationOutcome }[];
 	// The verifier's check as the review decided it, or none while its run has not ended.
 	readonly check?: CheckRecord;
+	// The lens records whose findings the verifier was shown.
+	readonly shown: readonly SharedRecord[];
+	// The `probeClaimKey` of each claim whose verifier was shown its probe; none when absent.
+	readonly probed?: ReadonlySet<string>;
 };
 
 /** A dismissal as the findings document's lifecycle keeps it, with what a dismissal record needs present. */
@@ -83,56 +118,52 @@ export type DismissalFacts = {
 	// `run` is the request key the sighting's check run stamped when it was dismissed, which no payload carries.
 	readonly sighting: { readonly revision: string; readonly finding: StoredFinding; readonly run?: string };
 	readonly rounds: readonly string[];
+	// The rounds of the changeset the writer's store held as the dismissal was made, which only `made` knows.
+	readonly frontier?: readonly string[];
 	readonly trigger: { readonly hash: string; readonly proof: readonly { file: string; hash: string }[] };
+	// Why it was dismissed, the files that mitigate it, and the entries of the files it rests on; absent from a dismissal
+	// made without a kind, whose record is a version 1 record.
+	readonly kind?: DismissalKind;
+	readonly mitigatedBy?: readonly string[];
+	readonly cited?: readonly FileEntries[];
+	readonly mitigating?: readonly FileEntries[];
 };
 
 const micros = (dollars: number): number => Math.round(dollars * 1_000_000);
 const orNull = <T>(value: T | undefined): T | null => value ?? null;
 
-/** What an exported record says in place of text a tool, a provider or the head's code may have written. */
-export const withheld = "Melian shares none of this text, which the reviewing host's store and terminal hold";
+export { withheld };
 
-// The codes a record may carry as they are: a check error's, a task outcome's, and the account's own.
-const codes: ReadonlySet<string> = new Set([
-	...([
-		"unknownCheck",
-		"unknownTier",
-		"tierCycle",
-		"unknownConversation",
-		"notCompleted",
-		"noEnvironment",
-		"worktreeFailed",
-		"toolMissing",
-		"toolFailed",
-		"timeout",
-		"aborted",
-		"nothingToCheck",
-		"outputTooLarge",
-		"invalidOutput",
-		"unreadable",
-		"tooLarge",
-	] satisfies CheckErrorCode[]),
-	"failed",
-	"orphaned",
-	"faulted",
-	"no record",
-	"unexpected",
-	"withheld",
-	"unkeyed",
-]);
-const shared = (text: string): string => (codes.has(text) ? text : withheld);
-// A tool's version comes from its installed manifest, which the head can write, so only a version in semver's own
-// form of at most 64 characters, or Melian's `unavailable`, leaves the machine. A lens's version is Melian's own.
+const codes: ReadonlySet<string> = new Set(recordCodes);
+const outcomes: ReadonlySet<string> = new Set(telemetryOutcomes);
+const shared = <T extends string>(text: string): T => (codes.has(text) ? text : withheld) as T;
+// A tool's version comes from its installed manifest, which the head can write, so only one core's `isToolVersion`
+// takes leaves the machine. A lens's version and the verifier's are Melian's own.
 const toolVersion = (version: string | undefined): string | null =>
-	version === undefined
-		? null
-		: version === "unavailable" || (version.length <= 64 && valid(version) === version)
-			? version
-			: withheld;
+	version === undefined ? null : isToolVersion(version) ? version : withheld;
 const sharedVersion = ({ check, version }: FindingSource): string | null =>
-	check.startsWith("lens.") ? orNull(version) : toolVersion(version);
-const caveat = (text: string): string =>
-	text.startsWith(blindCallers) ? blindCallers : text === lightTriage ? text : withheld;
+	check.startsWith("lens.") || check === "verifier" ? orNull(version) : toolVersion(version);
+const hashed = new RegExp(hashPattern);
+const coverageId = (id: string | undefined): string | null => (id !== undefined && hashed.test(id) ? id : null);
+const caveat = (text: string): typeof blindCallers | typeof lightTriage | typeof withheld =>
+	text.startsWith(blindCallers) ? blindCallers : text === lightTriage ? lightTriage : withheld;
+/** A finding a lens run reported, with the tree entries of every file it cites. */
+export type CitedSighting = { readonly finding: StoredFinding; readonly cited: readonly FileEntries[] };
+
+/**
+ * What a lens run was shown: the coverage version, the number of merge bases the round saw, and each changed file it was
+ * shown any line of, with the sha256 of its diff rows, whether it was shown every row, and its policy digest.
+ */
+export type LensDelivery = {
+	readonly coverageVersion: number;
+	readonly mergeBases: number;
+	readonly shown: readonly (FileEntries & {
+		readonly rows: string;
+		readonly whole: boolean;
+		readonly policy: string | null;
+	})[];
+};
+
 const byId = (a: StoredFinding, b: StoredFinding): number =>
 	a.properties.id < b.properties.id ? -1 : a.properties.id > b.properties.id ? 1 : 0;
 
@@ -165,7 +196,7 @@ export class ReviewRecords {
 	 */
 	check(request: string | null, result: CheckRunRecord, sightings: readonly StoredFinding[]): SharedRecord {
 		const key = KeyedRequest.of("check.record", { request, base: this.base, head: this.head, name: result.name }).key;
-		if (result.status === "ran" && result.snapshots?.some((each) => !hashed(each))) {
+		if (result.status === "ran" && result.snapshots?.some((each) => !minted(each))) {
 			const withheld: CheckRunRecord = { name: result.name, status: "failed", reason: "withheld", error: "" };
 			return this.#record("check", key, { v: 1, result: checkResult(withheld), sightings: [] });
 		}
@@ -173,47 +204,100 @@ export class ReviewRecords {
 	}
 
 	/**
-	 * A lens run's record, keyed by its request's key, with the findings it reported at this revision and, once the review
-	 * has decided it, the check the run stands for.
+	 * A lens run's record, keyed by its request's key, with the findings it reported at this revision, each with the tree
+	 * entries of every file it cites, and, once the review has decided it, the check the run stands for. `delivery` is what
+	 * the run was shown, `null` where the review could not name it.
 	 */
 	lens(
 		run: LensRunIdentity,
 		outcome: LensRunOutcome,
-		sightings: readonly StoredFinding[],
+		sightings: readonly CitedSighting[],
 		check?: CheckRecord,
+		delivery: LensDelivery | null = null,
 	): SharedRecord {
 		const payload: LensPayload = {
-			v: 1,
+			v: 4,
 			name: run.name,
 			version: run.version,
 			level: run.level,
 			probe: run.probe,
 			outcome: lensOutcome(outcome),
-			sightings: sorted(sightings),
-			// Delivery evidence waits on the coverage ledger, which works it out from the transcript.
-			delivery: null,
-			check: check === undefined ? null : (decided(check) as DecidedCheck),
+			sightings: [...sightings]
+				.sort((a, b) => byId(a.finding, b.finding))
+				.map(({ finding, cited }) => ({ finding: shareable(sighting(finding)), cited: cited.map(entriesOf) })),
+			delivery:
+				delivery === null
+					? null
+					: {
+							coverageVersion: delivery.coverageVersion,
+							mergeBases: delivery.mergeBases,
+							shown: [...delivery.shown]
+								.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))
+								.map((file) => ({
+									...entriesOf(file),
+									rows: file.rows,
+									whole: file.whole,
+									policy: file.policy,
+								})),
+						},
+			check:
+				check === undefined
+					? null
+					: ({
+							...decided(check),
+							unreached: check.unreached === undefined ? null : [...check.unreached],
+						} as LensCheck),
 		};
 		return this.#record("lens", run.request, payload);
 	}
 
 	/** A verification's record, keyed by its request's key. */
 	verification(key: string, facts: VerificationFacts): SharedRecord {
-		const payload: VerificationPayload = {
-			v: 1,
+		const texts = facts.shown.flatMap(({ id: record, kind, payload }) => {
+			if (kind !== "lens") throw new TypeError(`a verifier is shown lens records, not a ${kind} record`);
+			return (payload as LensPayload).sightings.map(({ finding }) => ({
+				record,
+				probe: (payload as LensPayload).probe,
+				id: (finding as StoredFinding).properties.id,
+				source: (finding as StoredFinding).properties.source,
+				finding: canonicalHash(finding),
+			}));
+		});
+		const payload: VerificationPayloadV6 = {
+			v: 6,
 			claims: [...facts.claims]
 				.sort((a, b) => compare(claimOrder(a), claimOrder(b)))
-				.map(({ id, source, verification }) => ({
-					id,
-					source: { check: source.check, version: sharedVersion(source) },
-					verification,
-				})),
+				.map(({ id, source, verification, cited }) => {
+					// A verifier is shown a claim's text under the claim's own source, never another level's sighting of the finding.
+					const own = texts.filter(
+						(text) =>
+							text.id === id && text.source.check === source.check && text.source.version === source.version,
+					);
+					// A claim with no text closes nothing, so a lens finding's claim without one would be a judgement lost unseen.
+					if (own.length === 0 && source.check.startsWith("lens."))
+						throw new TypeError(`the claim on lens finding ${id} names no text its verifier was shown`);
+					return {
+						id,
+						source: { check: source.check, version: sharedVersion(source) },
+						verification,
+						cited: cited.map(entriesOf),
+						from: [
+							...new Map(
+								own.map(({ record, finding }) => [`${record} ${finding}`, { record, finding }]),
+							).values(),
+						].sort((a, b) => compare(a.record, b.record) || compare(a.finding, b.finding)),
+						probed: facts.probed?.has(probeClaimKey({ id, source }))
+							? [...new Set(own.filter(({ probe }) => probe).map(({ record }) => record))].sort(compare)
+							: [],
+					};
+				}),
 			dismissals: [...facts.dismissals].sort((a, b) => compare(a.finding, b.finding)),
 			outcomes: [...facts.outcomes]
 				.sort((a, b) => compare(a.candidate, b.candidate))
-				.map(({ candidate, outcome }) => ({
+				.map(({ candidate, members, outcome }) => ({
 					candidate,
-					outcome: "reason" in outcome ? { ...outcome, reason: shared(outcome.reason) } : outcome,
+					members: [...new Set(members)].sort(),
+					outcome: ("reason" in outcome ? { ...outcome, reason: shared(outcome.reason) } : outcome) as Outcome,
 				})),
 			check: facts.check === undefined ? null : (decided(facts.check) as DecidedCheck),
 		};
@@ -286,6 +370,8 @@ export class ReviewRecords {
 		readonly allowSkip: readonly string[];
 		readonly producers: readonly (FindingSource & { readonly ids?: readonly string[] })[];
 		readonly resolutionPolicy: string | null;
+		// The policy commit and the store state the round's answer read, or none for a round that read no answer.
+		readonly basis: AccountPayloadV4["basis"];
 	}): SharedRecord {
 		const records = [...new Set(facts.records.map((record) => record.id))].sort(compare);
 		// Two versions withheld alike name one producer, whose findings are both producers' findings.
@@ -304,15 +390,33 @@ export class ReviewRecords {
 			(a, b) =>
 				compare(a.check, b.check) || compare(`${a.check}@${a.version ?? ""}`, `${b.check}@${b.version ?? ""}`),
 		);
-		const payload: AccountPayload = {
-			v: 2,
+		const basis = facts.basis;
+		const payload: AccountPayloadV4 = {
+			v: 4,
+			basis:
+				basis === null
+					? null
+					: {
+							policy: basis.policy,
+							store:
+								"git" in basis.store
+									? { git: basis.store.git }
+									: { dir: [...new Set(basis.store.dir)].sort(compare) },
+						},
 			checks: [...new Set(facts.checks)],
 			records,
 			// Two records alike in every field fill one entry, since an account names each once.
 			filled: [
 				...new Map(
 					facts.filled.map((record) => {
-						const entry = { ...decided(record), status: record.status };
+						const entry =
+							record.status === "skipped"
+								? {
+										...legacy(decided(record)),
+										status: record.status,
+										cause: record.cause === "unjudged" ? null : orNull(record.cause),
+									}
+								: { ...legacy(decided(record)), status: record.status };
 						return [canonicalJson(entry), entry] as const;
 					}),
 				),
@@ -328,9 +432,9 @@ export class ReviewRecords {
 	}
 
 	/**
-	 * A round's record: every record it read, its walkthrough, the rounds of this revision it replaces, and the rounds
-	 * of the revision before, each read once in ID order, as core requires. Its key is a request of the revision and
-	 * the IDs it read, so a round that read the same records is the same record.
+	 * A round's record, at version 2: every record it read, its walkthrough, the rounds of this revision it replaces,
+	 * the rounds it follows, and no earlier record it relied on, each read once in ID order, as core requires. Its key is
+	 * a request of the revision and the IDs it read, so a round that read the same records is the same record.
 	 */
 	round(
 		read: readonly SharedRecord[],
@@ -340,29 +444,173 @@ export class ReviewRecords {
 	): SharedRecord {
 		const byId = new Map(read.map(({ kind, key, id }) => [id, { kind, key, id }]));
 		const named: NamedRecord[] = [...byId.values()].sort((a, b) => compare(a.id, b.id));
-		const manifest = {
+		const manifest: RoundManifest = {
+			v: 2,
 			read: named,
 			walkthrough: walkthrough === undefined ? null : { key: walkthrough.key, id: walkthrough.id },
 			replaces: [...new Set(replaces)].sort(),
 			before: [...new Set(before)].sort(),
+			relied: [],
 		};
 		const key = KeyedRequest.of("round", { revision: this.revision, read: named.map((each) => each.id) }).key;
 		return this.#record("round", key, manifest);
 	}
 
 	/**
-	 * A dismissal's record, keyed by the finding's ID; it carries no revision, by rule 5. A static finding's is shared
-	 * only when `proof` shows the run its sighting was stamped with stored none of its tool's text.
+	 * The record of the dismissal of `id`, a finding `state` holds, that `melian dismiss` wrote to the store and `held`
+	 * holds, so every round shares the same bytes; `undefined` for a finding with no frozen sighting, which a dismissal
+	 * stored before findings document version 11 lacks and every reopen drops. It throws `DismissError`
+	 * `madeWithoutStore` when `held` holds no such record: only the writer, as it dismissed, could name the rounds its
+	 * store held then.
 	 */
-	dismissal(facts: DismissalFacts, proof?: StaticProof): SharedRecord {
-		const { check } = facts.sighting.finding.properties.source;
+	dismissalOf(
+		state: FindingsState,
+		id: string,
+		held: readonly RecordEnvelope[],
+		proof?: StaticProof,
+	): SharedRecord | undefined {
+		const facts = ReviewRecords.#dismissalFacts(state, id);
+		return facts === undefined ? undefined : this.dismissal(facts, held, proof);
+	}
+
+	/** The record `held` holds of the dismissal `facts` describe, as for `dismissalOf`. */
+	dismissal(facts: DismissalFacts, held: readonly RecordEnvelope[], proof?: StaticProof): SharedRecord {
+		const copy = this.#heldCopy(this.#dismissalEnvelope(facts, proof), held);
+		if (copy !== undefined) return copy;
+		throw new DismissError(
+			"madeWithoutStore",
+			`The dismissal of ${facts.finding} was made with no record store, so no record names the rounds its host held then, and it is not shared.`,
+			{ revision: facts.sighting.revision, finding: facts.finding },
+		);
+	}
+
+	/**
+	 * What tells the dismissal of `id`, a finding `state` holds, from any other: the ID of the record `held` holds of
+	 * it, or for a dismissal made with no store, the ID its record would have with no frontier and no supersedes.
+	 * `undefined` as for `dismissalOf`.
+	 */
+	dismissalIdentity(state: FindingsState, id: string, held: readonly RecordEnvelope[]): string | undefined {
+		const facts = ReviewRecords.#dismissalFacts(state, id);
+		if (facts === undefined) return undefined;
+		const envelope = this.#dismissalEnvelope(facts);
+		return this.#heldCopy(envelope, held)?.id ?? ReviewRecords.#bare(envelope);
+	}
+
+	/** The record `made` writes for the dismissal of `id` that `state` holds, or `undefined` as for `dismissalOf`. */
+	madeOf(
+		state: FindingsState,
+		id: string,
+		listing: readonly RecordEnvelope[],
+		proof?: StaticProof,
+	): SharedRecord | undefined {
+		const facts = ReviewRecords.#dismissalFacts(state, id);
+		return facts === undefined ? undefined : this.made(facts, listing, proof);
+	}
+
+	static #dismissalFacts(state: FindingsState, id: string): DismissalFacts | undefined {
+		const { lifecycle } = state.items[id]!;
+		const sighting = lifecycle.dismissedSighting;
+		if (sighting === undefined) return undefined;
+		return {
+			finding: id,
+			by: lifecycle.dismissedBy!,
+			reason: lifecycle.dismissedReason!,
+			at: lifecycle.dismissedAt!,
+			severity: lifecycle.dismissedSeverity!,
+			// A sighting holds no lifecycle, so it reads as new, as `dismissedRoots` reads it.
+			sighting: {
+				revision: sighting.revision,
+				finding: { ...sighting.sighting, properties: { ...sighting.sighting.properties, status: "new" } },
+				...(sighting.run === undefined ? {} : { run: sighting.run }),
+			},
+			rounds: [],
+			trigger: lifecycle.dismissedTrigger!,
+			...(lifecycle.dismissedKind === undefined
+				? {}
+				: {
+						kind: lifecycle.dismissedKind,
+						...(lifecycle.dismissedMitigatedBy === undefined
+							? {}
+							: { mitigatedBy: lifecycle.dismissedMitigatedBy }),
+						...(lifecycle.dismissedCited === undefined
+							? {}
+							: { cited: lifecycle.dismissedCited, mitigating: lifecycle.dismissedMitigating ?? [] }),
+					}),
+		};
+	}
+
+	/**
+	 * The record of a dismissal `melian dismiss` has just made, written once, keyed by the finding's ID; it carries no
+	 * revision, by rule 5, and names the head of its own sighting. `listing` holds the records the writer's store holds
+	 * as the dismissal is made: the record names every round of the changeset there as its frontier, and supersedes each
+	 * dismissal of its finding that stands there: of those, a version 2 record supersedes only a version 2 record whose
+	 * sighting cites the same files at the same entries, since one that rests on other code may still hold where it does
+	 * not, and a version 1 record only a version 1 record. The record `listing` already holds for this dismissal is
+	 * returned as it is, so a dismissal made again writes nothing new.
+	 */
+	made(facts: DismissalFacts, listing: readonly RecordEnvelope[], proof?: StaticProof): SharedRecord {
+		const frontier = listing
+			.filter((each) => each.kind === "round" && each.changeset === this.changeset)
+			.map((each) => SharedRecord.parseEnvelope(each).id);
+		const envelope = this.#dismissalEnvelope({ ...facts, frontier }, proof);
+		const copy = this.#heldCopy(envelope, listing);
+		if (copy !== undefined) return copy;
+		const own = SharedRecord.parse(envelope, reviewPayloads).id;
+		// Only a record in the same slot supersedes, as `RecordSet` rules, so an edge from any other is no replacement.
+		const cited = (each: RecordEnvelope) => {
+			const payload = each.payload as { v?: unknown; cited?: unknown };
+			return payload.v === 2 ? canonicalJson(payload.cited as RecordJson) : undefined;
+		};
+		const citing = cited(envelope);
+		const slot = listing.filter(
+			(each) =>
+				each.kind === "dismissal" &&
+				each.changeset === this.changeset &&
+				each.key === facts.finding &&
+				cited(each) === citing,
+		);
+		const replaced = new Set(slot.flatMap((each) => each.supersedes ?? []));
+		const standing = slot.flatMap((each) => {
+			const { id } = SharedRecord.parseEnvelope(each);
+			return id === own || replaced.has(id) ? [] : [id];
+		});
+		if (standing.length === 0) return SharedRecord.parse(envelope, reviewPayloads);
+		return SharedRecord.parse({ ...envelope, supersedes: [...new Set(standing)].sort() }, reviewPayloads);
+	}
+
+	// A record in `held` that is this dismissal, whatever its writer's listing let it supersede or name as its frontier.
+	#heldCopy(envelope: RecordEnvelope, held: readonly RecordEnvelope[]): SharedRecord | undefined {
+		const own = ReviewRecords.#bare(envelope);
+		const copy = held.find(
+			(each) =>
+				each.kind === "dismissal" &&
+				each.changeset === this.changeset &&
+				each.key === envelope.key &&
+				ReviewRecords.#bare(each) === own,
+		);
+		return copy === undefined ? undefined : SharedRecord.parse(copy, reviewPayloads);
+	}
+
+	static #bare(envelope: RecordEnvelope): string {
+		const { supersedes: _, payload, ...rest } = envelope;
+		const { frontier: __, ...kept } = payload as { frontier?: unknown };
+		return SharedRecord.parseEnvelope({ ...rest, payload: kept as RecordJson }).id;
+	}
+
+	// A static finding's dismissal is shared only when `proof` shows the run its sighting was stamped with stored none of
+	// its tool's text.
+	#dismissalEnvelope(facts: DismissalFacts, proof?: StaticProof): RecordEnvelope {
+		const { id, source } = facts.sighting.finding.properties;
+		// A reader refuses a set holding such a record, so writing one would cost every round that reads it.
+		if (id !== facts.finding) throw new Error(`a dismissal of ${facts.finding} holds a sighting of ${id}`);
+		const { check } = source;
 		if (check.startsWith("static.") && proof?.asks(check, facts.sighting.run) !== true)
 			throw new DismissError(
 				"unprovenRun",
 				`The dismissed ${check} finding carries no proof that the run which sighted it stored none of its tool's text, so its dismissal is not shared.`,
 				{ revision: facts.sighting.revision, finding: facts.finding },
 			);
-		const payload: DismissalPayload = {
+		const legacy: LegacyDismissalPayload = {
 			v: 1,
 			by: facts.by,
 			reason: facts.reason,
@@ -372,14 +620,32 @@ export class ReviewRecords {
 				revision: facts.sighting.revision,
 				finding: shareable(sighting(facts.sighting.finding)) as unknown as RecordJson,
 			},
-			head: this.head,
+			head: Revision.parseKey(facts.sighting.revision)!.head,
 			rounds: [...new Set(facts.rounds)].sort(),
+			...(facts.frontier === undefined ? {} : { frontier: [...new Set(facts.frontier)].sort() }),
 			trigger: { hash: facts.trigger.hash, proof: facts.trigger.proof.map(({ file, hash }) => ({ file, hash })) },
 		};
-		return SharedRecord.parse(
-			{ v: 1, changeset: this.changeset, kind: "dismissal", key: facts.finding, payload },
-			reviewPayloads,
-		);
+		const { kind, cited } = facts;
+		if (kind !== undefined && cited === undefined)
+			throw new Error(`a dismissal of ${facts.finding} has a kind and no entries of the files it rests on`);
+		const payload: LegacyDismissalPayload | DismissalPayload =
+			kind === undefined
+				? legacy
+				: {
+						...legacy,
+						v: 2,
+						kind,
+						mitigatedBy: facts.mitigatedBy === undefined ? null : [...facts.mitigatedBy],
+						cited: cited!.map(entriesOf),
+						mitigating: (facts.mitigating ?? []).map(entriesOf),
+					};
+		return {
+			v: 1,
+			changeset: this.changeset,
+			kind: "dismissal",
+			key: facts.finding,
+			payload: payload as unknown as RecordJson,
+		};
 	}
 
 	#record(kind: string, key: string, payload: unknown): SharedRecord {
@@ -390,15 +656,27 @@ export class ReviewRecords {
 	}
 }
 
+// Which check an account's filled entry stands for, compared with a record's check, so the exporter fills no check a
+// record holds. Two folder variants of a lens share its name, so a lens's check is the whole check, its absent and null
+// fields left out; any other check is its name.
+export function checkIdentity(check: { readonly name: string }): string {
+	return check.name.startsWith("lens.") ? sortedJson(check) : check.name;
+}
+
 /**
- * An account's key: a request of its revision, the IDs of the records it counts, and the fingerprint of the policy it
- * decided under. The rest of its payload follows from those records and that policy.
+ * An account's key: a request of its revision, the IDs of the records it counts, the fingerprint of the policy it
+ * decided under, and the basis its answer read, where it read one. The rest of its payload follows from those.
  */
 export function accountKey(
 	revision: string | null,
-	{ records, resolutionPolicy }: Pick<AccountPayload, "records" | "resolutionPolicy">,
+	{
+		records,
+		resolutionPolicy,
+		basis = null,
+	}: Pick<AccountPayload, "records" | "resolutionPolicy"> & { readonly basis?: AccountPayloadV4["basis"] },
 ): string {
-	return KeyedRequest.of("account", { revision, records, resolutionPolicy }).key;
+	// A round that read no answer keys as version 3 did, since its account means what a version 3 account meant.
+	return KeyedRequest.of("account", { revision, records, resolutionPolicy, ...(basis === null ? {} : { basis }) }).key;
 }
 
 /**
@@ -441,6 +719,11 @@ function sorted(sightings: readonly StoredFinding[]): RecordJson[] {
 	return [...sightings].map((finding) => shareable(sighting(finding))).sort(byId) as unknown as RecordJson[];
 }
 
+function entriesOf({ path, base, head }: FileEntries): FileEntries {
+	const entry = (each: FileEntries["base"]) => (each === null ? null : { mode: each.mode, oid: each.oid });
+	return { path, base: entry(base), head: entry(head) };
+}
+
 // A static finding keeps its rule, place, snippet and trigger, which are the head's own, and none of its tool's text. Biome
 // and tsc are rewritten too: a build from before issue #281 stored their text, and the label cannot say which build wrote it.
 function sighting(finding: StoredFinding): StoredFinding {
@@ -454,7 +737,7 @@ function sighting(finding: StoredFinding): StoredFinding {
 	};
 }
 
-// Melian checks only these three fields of Enola's receipt; the rest is Enola's text.
+// Melian checks only these three fields of Enola's receipt, in the form core's schema takes; the rest is Enola's text.
 function receipt(text: string): string {
 	let parsed: { format_version?: unknown; snapshot_id?: unknown; enola_version?: unknown };
 	try {
@@ -463,21 +746,19 @@ function receipt(text: string): string {
 		return withheld;
 	}
 	const { format_version, snapshot_id, enola_version } = parsed ?? {};
-	if (
-		format_version !== 1 ||
-		typeof snapshot_id !== "string" ||
-		!/^sha256:[a-f0-9]{64}$/.test(snapshot_id) ||
-		typeof enola_version !== "string" ||
-		!/^[0-9][0-9A-Za-z.+-]{0,63}$/.test(enola_version)
-	)
-		return withheld;
-	return JSON.stringify({ format_version, snapshot_id, enola_version });
+	const kept = JSON.stringify({ format_version, snapshot_id, enola_version });
+	return isReceipt(kept) ? kept : withheld;
 }
 
-// Melian computes each of a snapshot's identities as a SHA-256 hash, so anything else in one is text it did not write.
-function hashed({ snapshotId, cacheKey, coverage }: EnolaSnapshot): boolean {
+// Melian computes each of a snapshot's identities as a SHA-256 hash, and its commit is a git object ID, so anything else
+// in one is text Melian did not write.
+function minted({ commit, snapshotId, cacheKey, coverage }: EnolaSnapshot): boolean {
 	const ids = [cacheKey, coverage?.graph, coverage?.review, coverage?.test].filter((id) => id !== undefined);
-	return /^sha256:[a-f0-9]{64}$/.test(snapshotId) && ids.every((id) => /^[a-f0-9]{64}$/.test(id));
+	return (
+		new RegExp(objectIdPattern).test(commit) &&
+		new RegExp(snapshotIdPattern).test(snapshotId) &&
+		ids.every((id) => hashed.test(id))
+	);
 }
 
 function shareable(finding: StoredFinding): StoredFinding {
@@ -534,7 +815,7 @@ function checkResult(result: CheckRunRecord): CheckPayload["result"] {
 			return {
 				name: result.name,
 				status: "failed",
-				reason: codes.has(result.reason) ? result.reason : "unexpected",
+				reason: codes.has(result.reason) ? (result.reason as (typeof recordCodes)[number]) : "unexpected",
 				error: withheld,
 			};
 	}
@@ -545,9 +826,10 @@ function decided(record: CheckRecord): Omit<DecidedCheck, "status"> & { status: 
 	return {
 		name: record.name,
 		status: record.status,
-		reason: record.reason === undefined ? null : shared(record.reason),
+		// A verifier that left a claim unjudged says so by its cause, whatever its reason's text names.
+		reason: record.cause === "unjudged" ? "unjudged" : record.reason === undefined ? null : shared(record.reason),
 		error: record.error === undefined ? null : shared(record.error),
-		version: orNull(record.version),
+		version: sharedVersion({ check: record.name, version: record.version }),
 		level: orNull(record.level),
 		budgetEnded:
 			budgetEnded === undefined
@@ -562,7 +844,11 @@ function decided(record: CheckRecord): Omit<DecidedCheck, "status"> & { status: 
 		coverage:
 			coverage === undefined
 				? null
-				: { graph: orNull(coverage.graph), review: orNull(coverage.review), test: orNull(coverage.test) },
+				: {
+						graph: coverageId(coverage.graph),
+						review: coverageId(coverage.review),
+						test: coverageId(coverage.test),
+					},
 		lineage:
 			lineage === undefined
 				? null
@@ -573,8 +859,18 @@ function decided(record: CheckRecord): Omit<DecidedCheck, "status"> & { status: 
 						by: lineage.by,
 						moved: lineage.moved === undefined ? null : { ...lineage.moved },
 						outside: lineage.outside,
+						answeredAt: orNull(lineage.answeredAt),
 					},
 	};
+}
+
+// An account's filled check keeps the lineage without `answeredAt`, so one that names a level cannot be written there.
+function legacy<T extends { name: string; lineage: DecidedCheck["lineage"] }>(check: T) {
+	if (check.lineage === null) return { ...check, lineage: null };
+	const { answeredAt, ...lineage } = check.lineage;
+	if (answeredAt !== null)
+		throw new Error(`${check.name}'s lineage names the level its model answered at, which an account cannot hold`);
+	return { ...check, lineage };
 }
 
 function lensOutcome(outcome: LensRunOutcome): LensPayload["outcome"] {
@@ -621,7 +917,7 @@ function stage(each: RunStage): TelemetryPayload["stages"][number] {
 		tokens: orNull(each.tokens),
 		cacheRead: orNull(each.cacheRead),
 		costMicros: each.cost === undefined ? null : micros(each.cost),
-		outcome: each.outcome,
+		outcome: outcomes.has(each.outcome) ? (each.outcome as (typeof telemetryOutcomes)[number]) : withheld,
 		tools: orNull(each.tools),
 		limits:
 			each.limits === undefined ? null : { tokens: orNull(each.limits.tokens), tools: orNull(each.limits.tools) },

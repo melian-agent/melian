@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { Changeset, evaluateGuardrails } from "@melian-agent/core";
+import { changesetWithUnsafePaths } from "@melian-agent/core/testing";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { gitIn, isolatedGitEnv, removeDirectory, temporaryDirectory, writeFiles } from "./fixtures/repo.ts";
 
@@ -47,7 +48,9 @@ it.each(["policy", "unrelated"])("does not mistake a non-UTF-8 %s name for an ab
 		encoding: "utf8",
 	}).trim();
 	gitIn(repo, "update-ref", "refs/heads/feature", head);
-	const { revision } = await Changeset.resolve(repo, "main...feature");
+	await expect(Changeset.resolve(repo, "main...feature")).rejects.toMatchObject({ code: "unsafePath" });
+	// A store written before Melian refused such names, or a library caller, can still hand the guardrails this revision.
+	const { revision } = await changesetWithUnsafePaths(repo, "main", "feature");
 	expect(revision.files.find((file) => file.path.startsWith("docs%FF/"))?.percentEncoded).toBe(true);
 	const report = evaluateGuardrails({ repoRoot: repo, revision, source: { kind: "revision", commit: revision.base } });
 	if (kind === "policy") {

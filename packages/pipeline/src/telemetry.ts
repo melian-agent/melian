@@ -9,12 +9,14 @@ import {
 	RunDetails,
 	type RunStage,
 	type StoredRunDetails,
+	type telemetryOutcomes,
 	thinkingLevelSchema,
 	visibleText,
 } from "@melian-agent/core";
 import Value from "typebox/value";
 import { type CheckRunRecord, CheckSources, ChecksDocument, type RunIdentity } from "./checks.ts";
 import { DecisionDocument } from "./decisions.ts";
+import { DiffReads } from "./diff-reads.ts";
 import {
 	backgroundContext,
 	type Context,
@@ -35,7 +37,7 @@ import { probeLimits } from "./probe.ts";
 import { type Attack, type ProbeRecord, ProbingDocument, probeConclusive, probeFailed } from "./probing.ts";
 import { ReviewTranscript } from "./review-coverage.ts";
 import { ReviewIndex } from "./review-index.ts";
-import { RoundsDocument } from "./rounds.ts";
+import { type Round, RoundsDocument } from "./rounds.ts";
 import { PrepareDocument, type PrepareRecord } from "./spans.ts";
 import { SummaryIndex } from "./summarize.ts";
 import { TimingDocument } from "./task-timing.ts";
@@ -75,7 +77,10 @@ function interval(
 	};
 }
 
-function outcome(task: TaskRecord): { outcome: string; error?: string } {
+// Typed to core's set, so a status Pi adds fails to compile here before a record can carry it.
+type Outcome = (typeof telemetryOutcomes)[number];
+
+function outcome(task: TaskRecord): { outcome: Outcome; error?: string } {
 	const state = task.state;
 	if (state.status !== "terminal" && state.status !== "completing") return { outcome: "running" };
 	const result = state.outcome;
@@ -87,7 +92,7 @@ function outcome(task: TaskRecord): { outcome: string; error?: string } {
 	return { outcome: "completed" };
 }
 
-function checkOutcome(record: CheckRecord): { outcome: string; error?: string } {
+function checkOutcome(record: CheckRecord): { outcome: Outcome; error?: string } {
 	switch (record.status) {
 		case "ran":
 			return { outcome: "completed" };
@@ -137,6 +142,10 @@ export type Stage = {
 	coverage?: LensCoverage;
 	/** For a lens, the head path of each file whose diff its prompt carried whole; absent from a lens an older Melian created. */
 	shown?: string[];
+	/** For a lens, each file whose whole diff `read_diff` returned, by its head path, or its base path when deleted. */
+	diffRead?: { path: string }[];
+	/** For a lens, how many times it called `read_diff`. */
+	diffReads?: number;
 	/** For a lens, the head lines of each changed file that `read_file` delivered to it, as first and last line of each run. */
 	read?: { path: string; ranges: [number, number][] }[];
 	/**
@@ -523,6 +532,15 @@ function delivered(records: readonly EntryRecord[], lens: LensPolicy): NonNullab
 	});
 }
 
+/**
+ * Whether `stage`, a lens run, reached `path`'s whole diff: its prompt carried it, or `read_diff` returned every row of
+ * it. `path` is the file's key, its head path or a deletion's base path; a renamed file's base path matches nothing.
+ * A file read only in part was not reached.
+ */
+export function reachedWhole(stage: Pick<Stage, "shown" | "diffRead">, path: string): boolean {
+	return (stage.shown?.includes(path) ?? false) || (stage.diffRead?.some((file) => file.path === path) ?? false);
+}
+
 /** Reads durable records without opening a harness or scheduler. */
 export class TelemetryReader {
 	private readonly storage: Storage;
@@ -594,6 +612,18 @@ export class TelemetryReader {
 			if (stored.run !== undefined) return;
 			stored.run = { ...telemetry.runDetails(), roundId };
 		}, context);
+	}
+
+	/**
+	 * The stages of `round`'s own run, or nothing when this storage does not hold it: the round has not decided, or a
+	 * later review of its revision has replaced it in the review index.
+	 */
+	async round(round: Round, context: Context = backgroundContext): Promise<StageTelemetry | undefined> {
+		const scope = { kind: "conversation", conversationId: ROOT_CONVERSATION_ID } as const;
+		const owner = (await this.document(ReviewIndex, scope, context))?.reviews[round.revisionKey()]?.adjudication
+			?.task;
+		if (round.stored.verdict === undefined || !round.stored.tasks.some((task) => task === owner)) return undefined;
+		return this.read(round.revisionKey(), undefined, context);
 	}
 
 	/** Select the revision's stages, marking reuse against the optional call start. */
@@ -900,23 +930,28 @@ export class TelemetryReader {
 		const usage = await this.document(UsageDoc, { kind: "conversation", conversationId: id }, context);
 		// An answer without a duration leaves the wait unknown, so the stage reports none rather than a short one.
 		let modelMs: number | undefined = 0;
+		let diffReads = 0;
 		const records: EntryRecord[] = [];
 		let entries = await this.storage.scanEntries({ conversationId: id }, 200, undefined, context);
 		for (;;) {
 			records.push(...entries.items);
 			for (const entry of entries.items)
 				for (const message of entry.model ?? [])
-					if (message.role === "assistant")
+					if (message.role === "assistant") {
+						for (const block of message.content)
+							if (block.type === "toolCall" && block.name === "read_diff") diffReads++;
 						modelMs =
 							modelMs === undefined || message.durationMs === undefined
 								? undefined
 								: modelMs + message.durationMs;
+					}
 			if (entries.next === undefined) break;
 			entries = await this.storage.scanEntries({ conversationId: id }, 200, entries.next, context);
 		}
 		// A stored policy that names no revision gives no paths or nonce to read against.
 		const read =
 			name !== "melian.lens" || policy?.lens?.revision === undefined ? [] : delivered(records, policy.lens);
+		const diffRead = DiffReads.of(policy?.diffRead ?? []).whole();
 		return {
 			id: `conversation:${id}`,
 			name,
@@ -938,6 +973,8 @@ export class TelemetryReader {
 						...(policy.lens?.coverage === undefined ? {} : { coverage: structuredClone(policy.lens.coverage) }),
 						...(policy.lens?.shown === undefined ? {} : { shown: [...policy.lens.shown] }),
 						...(read.length === 0 ? {} : { read }),
+						...(diffRead.length === 0 ? {} : { diffRead }),
+						...(diffReads === 0 ? {} : { diffReads }),
 						...(probes === undefined
 							? {}
 							: { probes: proberStage(probed!, probes, probing!.timeout ?? probeLimits.timeout.default) }),
@@ -975,11 +1012,11 @@ export class TelemetryError extends Error {
 	readonly code = "unreadable";
 }
 
-// Integer keys list in ascending order. An attack skipped and then probed was probed.
+// Integer keys list in ascending order. An attack skipped and then probed conclusively was probed.
 function unprobedSkips(skips: Record<string, string> | undefined, probes: [string, ProbeRecord][]): number[] {
 	return Object.keys(skips ?? {})
 		.map(Number)
-		.filter((attack) => !probes.some(([, probe]) => probe.attack === attack));
+		.filter((attack) => !probes.some(([, probe]) => probe.attack === attack && probeConclusive(probe.result)));
 }
 
 // A prober's stage: its probes and how each ended, the size of the plan it was given, and the attacks it skipped.

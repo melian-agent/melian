@@ -1,0 +1,5 @@
+# Lens and verification records main wrote before they stated the files they were shown and cite
+
+`recorded.json` holds the records one range review exported, written by main at `7b247773f` with fake models, the merge of [pull request #753](https://github.com/melian-agent/melian/pull/753). A preference file moves the heavy and verifier tiers off the committed model, and the verifier confirms the one claim. Its lens payloads are version 3 and its verification payload is version 3: no lens record names a delivery's files or a sighting's cited entries, and no claim names its cited entries. No record was assembled by hand.
+
+`capture.mjs` is `../lens-payload-v2-main/capture.mjs` with a scripted verifier, so the verification record holds a claim. To reproduce, extract `git archive 7b247773f` to an isolated source directory, install that tree's locked dependencies, and copy `capture.mjs` to its root. Run Node 24 with `--conditions=@melian-agent/source`, followed by the script path, an absolute output directory and the commit.

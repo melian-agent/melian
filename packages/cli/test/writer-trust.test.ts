@@ -2,6 +2,8 @@ import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { Changeset } from "@melian-agent/core";
 import { createGitHubProvider } from "@melian-agent/github";
+import type * as Pipeline from "@melian-agent/pipeline";
+import { NpmSource } from "@melian-agent/pipeline";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeGitHub } from "../../github/test/fixtures/fake-github.ts";
 import { moveTo, pullRequestState } from "../../github/test/fixtures/scenario.ts";
@@ -14,8 +16,29 @@ import * as targets from "../src/target.ts";
 let repo: string;
 let calls: string;
 
+// Who each review is told vouches for the head, which decides how the head's package configuration applies.
+const writers = vi.hoisted(() => [] as unknown[]);
+const sources = vi.hoisted(() => [] as unknown[]);
+
+vi.mock("@melian-agent/pipeline", async (importOriginal) => {
+	const actual = await importOriginal<typeof Pipeline>();
+	return {
+		...actual,
+		reviewChangeset: (options: Parameters<typeof actual.reviewChangeset>[0]) => {
+			writers.push(options.writer);
+			return actual.reviewChangeset(options);
+		},
+		openReviewHarness: (...args: Parameters<typeof actual.openReviewHarness>) => {
+			sources.push(args[2]?.dependencySources);
+			return actual.openReviewHarness(...args);
+		},
+	};
+});
+
 beforeEach(() => {
 	fakeMutationProcesses();
+	writers.length = 0;
+	sources.length = 0;
 	for (const [key, value] of Object.entries(isolatedGitEnv)) vi.stubEnv(key, value);
 });
 
@@ -37,6 +60,7 @@ async function open(
 		pushers?: string[];
 		failActivity?: boolean;
 		failPermission?: boolean;
+		repositoryPermissions?: Record<string, boolean>;
 		// A provider that names neither a pusher nor a reason it has none.
 		noPusher?: boolean;
 	} = {},
@@ -70,6 +94,7 @@ echo '{"files":{}}' > reports/mutation/mutation.json`,
 	state.headRepository = identity.repository;
 	state.failActivity = identity.failActivity;
 	state.failPermission = identity.failPermission;
+	state.repositoryPermissions = identity.repositoryPermissions;
 	// The author pushed the head unless the test names its pushers.
 	const pushers =
 		identity.pushers ?? (identity.pusher === undefined ? (author === undefined ? [] : [author]) : [identity.pusher]);
@@ -224,6 +249,24 @@ describe("static.mutation and the writer of a pull request", { timeout: 60_000 }
 	it("records unreadable permission as untrusted", async () => {
 		const { io, output } = await open("maintainer", { maintainer: "admin" }, {}, "static.mutation", {
 			failPermission: true,
+		});
+		expect(await review(io, "#7", { rerun: false, walkthrough: false })).toBe(notReviewed);
+		expect(ran()).toBe(false);
+		expect(output()).toContain("maintainer has no known permission");
+	});
+	// A cloud session's proxy refuses the collaborator endpoint, as failPermission does here.
+	it("trusts the viewer's own push from the repository's permissions when the collaborator endpoint is refused", async () => {
+		const { io } = await open("melian-user", {}, {}, "static.mutation", {
+			failPermission: true,
+			repositoryPermissions: { admin: false, maintain: false, push: true, triage: true, pull: true },
+		});
+		expect(await review(io, "#7", { rerun: false, walkthrough: false })).toBe(0);
+		expect(ran()).toBe(1);
+	});
+	it("does not take the viewer's repository permissions for another pusher", async () => {
+		const { io, output } = await open("maintainer", {}, {}, "static.mutation", {
+			failPermission: true,
+			repositoryPermissions: { admin: true, maintain: true, push: true, triage: true, pull: true },
 		});
 		expect(await review(io, "#7", { rerun: false, walkthrough: false })).toBe(notReviewed);
 		expect(ran()).toBe(false);
@@ -435,5 +478,26 @@ describe("a head that forges mutation kills", { timeout: 60_000 }, () => {
 		const { io, output } = await open("octocat", { octocat: "admin" }, {}, "guardrails, static.mutation");
 		expect(await review(io, "main...feature", { rerun: false, walkthrough: false, trustHead: true })).toBe(0);
 		expect(output()).toContain("Verdict: passed");
+	});
+});
+
+describe("the head's package configuration and who vouches for the head", { timeout: 60_000 }, () => {
+	it("tells the review a writer, not the reviewer, vouches for a head a writer pushed", async () => {
+		const { io } = await open("octocat", { octocat: "write" });
+		expect(await review(io, "#7", { rerun: false, walkthrough: false })).toBe(0);
+		expect(writers).toEqual([expect.objectContaining({ trusted: true, by: "writer" })]);
+		expect(sources).toEqual([[expect.any(NpmSource)]]);
+	});
+
+	it("tells the review the reviewer does not vouch for a range without --trust-head", async () => {
+		const { io } = await open("octocat", { octocat: "write" });
+		await review(io, "main...feature", { rerun: false, walkthrough: false });
+		expect(writers).toEqual([expect.not.objectContaining({ by: "reviewer" })]);
+	});
+
+	it("tells the review the reviewer vouches for a head under --trust-head", async () => {
+		const { io } = await open("octocat", { octocat: "read" });
+		expect(await review(io, "main...feature", { rerun: false, walkthrough: false, trustHead: true })).toBe(0);
+		expect(writers).toEqual([expect.objectContaining({ trusted: true, by: "reviewer" })]);
 	});
 });

@@ -1,0 +1,1437 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "7d3f9ba683b9060d475b814fbad418ce0cd7ebbc",
+		"head": "ff9dc3fb74809cbaf8fab9121ad6de956efda802"
+	},
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "e888760ad3e377e5ad50ebcd7761ac365cb33fb3f5ff3ded06e521892a1a707b",
+	"mutants": [
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 328,
+			"column": 21,
+			"endLine": 328,
+			"endColumn": 84,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "8d968a7d15a49a5ba6ff815380874c13d05917b905607f37788d406f9b00a054",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/writer-trust.test.ts",
+					"path": [
+						"the head's package configuration and who vouches for the head",
+						"tells the review a writer, not the reviewer, vouches for a head a writer pushed"
+					]
+				}
+			},
+			"survivorClasses": [
+				"seeded-default"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 29,
+			"column": 38,
+			"endLine": 29,
+			"endColumn": 104,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "83893d116adc7573f0b95861c32ec0418926e20e1471fafbfea1a97b846c1a8d"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 171,
+			"column": 46,
+			"endLine": 171,
+			"endColumn": 112,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "b08a353ec27ccad670aca227459136499a1ec43abc881a64e98c4953240b116d"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 191,
+			"column": 42,
+			"endLine": 191,
+			"endColumn": 108,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "9860d0a0ee6575240b3e38a8ad3d40b64735091b152b184be401c20a1d882aab"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 195,
+			"column": 40,
+			"endLine": 195,
+			"endColumn": 106,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "ec0496ba15946228cf9d6657247da8a7bce5c7bfb0c9cd4937989e515d8516b1"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 217,
+			"column": 40,
+			"endLine": 217,
+			"endColumn": 106,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "4a9a23b3c95d95d8794c172b27002f1e4104d077ac0959a5d9be49348453afcf"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 241,
+			"column": 36,
+			"endLine": 241,
+			"endColumn": 102,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "aad824f8d42316a25ac5b0acad62c84a7eb27d00de5716a2ae13ac3decb41f8a"
+		},
+		{
+			"file": "packages/pipeline/src/dependency-reads.ts",
+			"line": 27,
+			"column": 29,
+			"endLine": 27,
+			"endColumn": 59,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "37669af3ff08a82be6d3134bf731646ea43ed07d1be8c7a26f962b0b10c028f5",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dependency-tools.test.ts",
+					"path": [
+						"a lens reading a dependency",
+						"reads the file from the version the head's lockfile pins, and another version's text for another lockfile"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dependency-reads.ts",
+			"line": 27,
+			"column": 30,
+			"endLine": 27,
+			"endColumn": 38,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "02e072550f980ce83b8e11509805559b3a0cb812f99b94b5e777a4cd605f91ed"
+		},
+		{
+			"file": "packages/pipeline/src/dependency-reads.ts",
+			"line": 27,
+			"column": 40,
+			"endLine": 27,
+			"endColumn": 48,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "79d73cfe55ff3d3c35299f68e552acc5bb8f6b312666d4a0f052d09aabae8be3"
+		},
+		{
+			"file": "packages/pipeline/src/dependency-reads.ts",
+			"line": 27,
+			"column": 50,
+			"endLine": 27,
+			"endColumn": 58,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "ae70cb2264a59b3f120ddf63c6dd9f7d8e80886a641e35c11ee145bc708a486b"
+		},
+		{
+			"file": "packages/pipeline/src/dependency-reads.ts",
+			"line": 83,
+			"column": 14,
+			"endLine": 83,
+			"endColumn": 87,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "57f33dec0cf24bf03b8d1739301e31e9248c0bb938e0257c3e036bcc96cf8b06"
+		},
+		{
+			"file": "packages/pipeline/src/dependency-reads.ts",
+			"line": 83,
+			"column": 71,
+			"endLine": 83,
+			"endColumn": 85,
+			"mutatorName": "LogicalOperator",
+			"replacement": "pin.hash && \"\"",
+			"status": "generated",
+			"id": "38243ef781b687eb072466d551d71cb8b21b67657a6d4d6900fe046c7efcd623",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dependency-tools.test.ts",
+					"path": [
+						"DependencyReads",
+						"fetches one pin once per hash"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dependency-reads.ts",
+			"line": 83,
+			"column": 83,
+			"endLine": 83,
+			"endColumn": 85,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"Stryker was here!\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "ec25b5dd40c5e843a993bd48db10f5534b3fe061c38a484da64f5012bcee98d8"
+		},
+		{
+			"file": "packages/pipeline/src/dependency-reads.ts",
+			"line": 110,
+			"column": 14,
+			"endLine": 110,
+			"endColumn": 41,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "93b3f744bb11eb581b4d773488ca2db5ff69a2375aa1f0c4636efea3c62295e5",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dependency-tools.test.ts",
+					"path": [
+						"a lens reading a dependency",
+						"reads the file from the version the head's lockfile pins, and another version's text for another lockfile"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dependency-reads.ts",
+			"line": 110,
+			"column": 14,
+			"endLine": 110,
+			"endColumn": 41,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "324914d22b70e564b1afe796e4956f465f56b65359665178faff75cd9d701b77",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dependency-tools.test.ts",
+					"path": [
+						"a lens reading a dependency",
+						"says when the head's lockfile records no hash to vouch for the package"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dependency-reads.ts",
+			"line": 110,
+			"column": 14,
+			"endLine": 110,
+			"endColumn": 41,
+			"mutatorName": "EqualityOperator",
+			"replacement": "hashAlgorithm !== undefined",
+			"status": "generated",
+			"id": "a2b5d475b3f385ccb8b3d16af74580339e28f98f67328a8ce5cff5c1eb80a413",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dependency-tools.test.ts",
+					"path": [
+						"a lens reading a dependency",
+						"reads the file from the version the head's lockfile pins, and another version's text for another lockfile"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dependency-reads.ts",
+			"line": 110,
+			"column": 44,
+			"endLine": 110,
+			"endColumn": 53,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "e26e6fa7701c847402409768c5f8dfd2ec8c38ed63636ff55660c99c17eb6064"
+		},
+		{
+			"file": "packages/pipeline/src/dependency-reads.ts",
+			"line": 110,
+			"column": 56,
+			"endLine": 110,
+			"endColumn": 81,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "87344d278cd306a0d451287c2b4823fe9cd6605eb2019d2c0724db187e528d9c"
+		},
+		{
+			"file": "packages/pipeline/src/dependency-reads.ts",
+			"line": 112,
+			"column": 4,
+			"endLine": 112,
+			"endColumn": 75,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "a4e85129c28b99c0aff8e27b1481a1d4fd2efa283fbee2b36dcd6ee1a98e9a07"
+		},
+		{
+			"file": "packages/pipeline/src/dependency-reads.ts",
+			"line": 113,
+			"column": 4,
+			"endLine": 113,
+			"endColumn": 75,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "92293d6371287515a099a18589fbe598e383762e89a1e038c3e6ff54c7cfff8f"
+		},
+		{
+			"file": "packages/pipeline/src/dependency-reads.ts",
+			"line": 115,
+			"column": 2,
+			"endLine": 115,
+			"endColumn": 29,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "d7d47c8e37f5f152d3fa39c907aeaf17079c21e878623408b2eb5adb55551527",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dependency-tools.test.ts",
+					"path": [
+						"a lens reading a dependency",
+						"reads the file from the version the head's lockfile pins, and another version's text for another lockfile"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dependency-reads.ts",
+			"line": 115,
+			"column": 2,
+			"endLine": 115,
+			"endColumn": 29,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "c7008bbcab1de392fb074a7b5298424f67a5d6bf287f84817102aee9be211c6e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dependency-tools.test.ts",
+					"path": [
+						"a lens reading a dependency",
+						"says when the head's lockfile records no hash to vouch for the package"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dependency-reads.ts",
+			"line": 115,
+			"column": 2,
+			"endLine": 115,
+			"endColumn": 29,
+			"mutatorName": "EqualityOperator",
+			"replacement": "hashAlgorithm !== undefined",
+			"status": "generated",
+			"id": "7857ba500a312191620cf24d9b5def6dc5f277a23aa24ce5bfd6e5a5c1dd8ff4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dependency-tools.test.ts",
+					"path": [
+						"a lens reading a dependency",
+						"reads the file from the version the head's lockfile pins, and another version's text for another lockfile"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dependency-reads.ts",
+			"line": 116,
+			"column": 5,
+			"endLine": 116,
+			"endColumn": 50,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "3e6184bcb79f8c1b59492f95026bb7be0c2181f94e8baa5d9527563b68a9bc37"
+		},
+		{
+			"file": "packages/pipeline/src/dependency-reads.ts",
+			"line": 118,
+			"column": 6,
+			"endLine": 118,
+			"endColumn": 49,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "57475f0cc9f38c815fac76a339181e51865792ad160ccd78ed647f0d545f3500"
+		},
+		{
+			"file": "packages/pipeline/src/dependency-reads.ts",
+			"line": 119,
+			"column": 6,
+			"endLine": 119,
+			"endColumn": 85,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "c8ab1b4c52e275ec67cd8bc00a7f163ca5ba15cedee4001c31af9b6b03e7aa7a"
+		},
+		{
+			"file": "packages/pipeline/src/dependency-reads.ts",
+			"line": 121,
+			"column": 17,
+			"endLine": 121,
+			"endColumn": 29,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "0238a418bb39fa7aefdeb83ffa9639fba682cd74cbbec81aa678efc44f389fc1"
+		},
+		{
+			"file": "packages/pipeline/src/dependency-reads.ts",
+			"line": 121,
+			"column": 31,
+			"endLine": 121,
+			"endColumn": 92,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "54dadc3c54fd3fd5ae89fc8bd766231bec9dffb46ec7cd01837252c7e78e2d6c"
+		},
+		{
+			"file": "packages/pipeline/src/dependency-reads.ts",
+			"line": 122,
+			"column": 2,
+			"endLine": 122,
+			"endColumn": 117,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "85d98fb3096e67c4e32781677db67a1e7e0908e98c2cb39c4c7af1faef43f2e1"
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 641,
+			"column": 55,
+			"endLine": 641,
+			"endColumn": 81,
+			"mutatorName": "LogicalOperator",
+			"replacement": "review.tree && \"sanitised\"",
+			"status": "generated",
+			"id": "78e1d45966766901f12c14e2b8780f4c023f4871c8f5f8854d62eba0d28b5316",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dependency-tools.test.ts",
+					"path": [
+						"a lens reading a dependency",
+						"fetches under the mode the lens task stored: asWritten"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 641,
+			"column": 70,
+			"endLine": 641,
+			"endColumn": 81,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "73e08c794f0a55ed4909770f19fe2fe6bfdff9cd3028171525b4fee1a05f057e"
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 133,
+			"column": 19,
+			"endLine": 133,
+			"endColumn": 61,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "9a56e357ada3a86d9006bf33ddfea713467e5a17ac69dbedd248d13ce98e3182",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source's configuration",
+						"ignores a registry the head's .npmrc names over plain http, so no login reaches it unencrypted"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 133,
+			"column": 19,
+			"endLine": 133,
+			"endColumn": 61,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "764be4621a1988cf1101c1659b9afc2a4a24f2c98484b291c3c8ea32d105b47a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source",
+						"fetches a pin from the registry the user's configuration names, verified, and stores its files"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 133,
+			"column": 19,
+			"endLine": 133,
+			"endColumn": 61,
+			"mutatorName": "LogicalOperator",
+			"replacement": "text === undefined && tree === \"asWritten\"",
+			"status": "generated",
+			"id": "dde6f1f44609e3cfe1129e668a62a5855fd6dbcec5928d1fd177348712da5480",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source",
+						"fetches a pin from the registry the user's configuration names, verified, and stores its files"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 133,
+			"column": 19,
+			"endLine": 133,
+			"endColumn": 37,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "f4985f525c8981dc7561c43a0cb1ad7e4498b58b9279e9782aa1a90be41aa445",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source",
+						"fetches a pin from the registry the user's configuration names, verified, and stores its files"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 133,
+			"column": 19,
+			"endLine": 133,
+			"endColumn": 37,
+			"mutatorName": "EqualityOperator",
+			"replacement": "text !== undefined",
+			"status": "generated",
+			"id": "d3ddd3bdc14c2c76a31867a8dd622c14a415fafd320518b4547c4a42d293f6cb",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source",
+						"fetches a pin from the registry the user's configuration names, verified, and stores its files"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 133,
+			"column": 41,
+			"endLine": 133,
+			"endColumn": 61,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "3eac5a62b1540b56402ec9a36e14411e0989d4d70f0fbd670fadd5ccfb336087",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source's configuration for a head as written and sanitised",
+						"applies a line of another key as written only when written"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 133,
+			"column": 41,
+			"endLine": 133,
+			"endColumn": 61,
+			"mutatorName": "EqualityOperator",
+			"replacement": "tree !== \"asWritten\"",
+			"status": "generated",
+			"id": "5a2775a48c7b43a70ccdccbf1e0c5d366d70c5882a43e814f49b2533317a4c87",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source's configuration",
+						"ignores a registry the head's .npmrc names over plain http, so no login reaches it unencrypted"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 133,
+			"column": 50,
+			"endLine": 133,
+			"endColumn": 61,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "7b6584a001ba5e769a96c6b50f3ec55fb22da0352d6d235bc1fea7cf44a2617c"
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 147,
+			"column": 26,
+			"endLine": 147,
+			"endColumn": 93,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "6021cabef09b6afd5af3ae56c8ee096ea1d585dd675fa901585899c169f80102",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source",
+						"fetches a pin from the registry the user's configuration names, verified, and stores its files"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 147,
+			"column": 26,
+			"endLine": 147,
+			"endColumn": 93,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "d02d475e065c7e836bf6d3ca417deeb78b841ac6ba1e49f95b2875ef8fcadb74",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source",
+						"says the head's sanitised configuration had a say when it names the registry, whatever the hash"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 147,
+			"column": 26,
+			"endLine": 147,
+			"endColumn": 93,
+			"mutatorName": "LogicalOperator",
+			"replacement": "written !== undefined || Object.keys(ini.parse(written)).length > 0",
+			"status": "generated",
+			"id": "aba69de5a4be3721000c794069b511a6cb773b4da23dc8010ea1da4f7ddde8b4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source",
+						"fetches a pin from the registry the user's configuration names, verified, and stores its files"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 147,
+			"column": 26,
+			"endLine": 147,
+			"endColumn": 47,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "8917972079c892af31c3c9ac0cc377d3a99a795e04b0f49420cfb9df5882964d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source",
+						"fetches a pin from the registry the user's configuration names, verified, and stores its files"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 147,
+			"column": 26,
+			"endLine": 147,
+			"endColumn": 47,
+			"mutatorName": "EqualityOperator",
+			"replacement": "written === undefined",
+			"status": "generated",
+			"id": "b7b264458fb6eebf78c6e79f0054791f40713361b617020b3daf238bf6381566",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source",
+						"fetches a pin from the registry the user's configuration names, verified, and stores its files"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 147,
+			"column": 51,
+			"endLine": 147,
+			"endColumn": 93,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "139dd23fd9fc21df208ccd7c5239689ad90e9b5154b0e63a6a6131c4a6f4890c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source's configuration for a head as written and sanitised",
+						"says the head's configuration had no say when the sanitised mode applies nothing of its .npmrc"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 147,
+			"column": 51,
+			"endLine": 147,
+			"endColumn": 93,
+			"mutatorName": "EqualityOperator",
+			"replacement": "Object.keys(ini.parse(written)).length >= 0",
+			"status": "generated",
+			"id": "37b2d32bf5affa1efa7edb316f5e89368a3baa86ced91887d5e61b84023fabe0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source's configuration for a head as written and sanitised",
+						"says the head's configuration had no say when the sanitised mode applies nothing of its .npmrc"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 147,
+			"column": 51,
+			"endLine": 147,
+			"endColumn": 93,
+			"mutatorName": "EqualityOperator",
+			"replacement": "Object.keys(ini.parse(written)).length <= 0",
+			"status": "generated",
+			"id": "08d6d73a592b2a222678dd2710ed5ce27089c1a709789a17721502f5dcc50ba2",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source",
+						"says the head's sanitised configuration had a say when it names the registry, whatever the hash"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 148,
+			"column": 17,
+			"endLine": 152,
+			"endColumn": 4,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "dee18e5e0714a00c71377b64532d6e189c8ee49600bb38eff3adefa6bbec53a4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source",
+						"fetches a pin from the registry the user's configuration names, verified, and stores its files"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 151,
+			"column": 8,
+			"endLine": 151,
+			"endColumn": 31,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "b548af4948653788550e72f39f51727e6037ea0b30075cf37d09b81ebdb9a9f9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source",
+						"fetches a pin from the registry the user's configuration names, verified, and stores its files"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 151,
+			"column": 8,
+			"endLine": 151,
+			"endColumn": 31,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "4712e7ee9bf431a38e419e8a0884a8bb62b19354bc3ea17b1e42fdc16d8ef5cb",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source",
+						"serves a pin with no hash, saying so, and keeps what two registries serve apart"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 151,
+			"column": 8,
+			"endLine": 151,
+			"endColumn": 31,
+			"mutatorName": "EqualityOperator",
+			"replacement": "integrity !== undefined",
+			"status": "generated",
+			"id": "53bef5db3d0683fecde332fab1ebec2e93000f2d91d88acda54f94014ccb1a4c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source",
+						"fetches a pin from the registry the user's configuration names, verified, and stores its files"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 151,
+			"column": 39,
+			"endLine": 151,
+			"endColumn": 83,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "b52138769e441fcff4fc75632c3226b8385cf648251f34b4586f697586caf0ce",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source",
+						"fetches a pin from the registry the user's configuration names, verified, and stores its files"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 160,
+			"column": 27,
+			"endLine": 160,
+			"endColumn": 105,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "8838b72ce4e2d7b42ba2d43656ee0d9737024c01d1045c0a67efebad42c14bbe",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source",
+						"serves a pin with no hash, saying so, and keeps what two registries serve apart"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 160,
+			"column": 51,
+			"endLine": 160,
+			"endColumn": 78,
+			"mutatorName": "LogicalOperator",
+			"replacement": "integrity?.toString() && \"\"",
+			"status": "generated",
+			"id": "65c4e9da27cebc708aaf8148da8302fe6f993d6885f727efc3c60add70d5b283",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source",
+						"never answers a pin from what one registry stored under another hash of the version"
+					]
+				}
+			},
+			"survivorClasses": [
+				"nullish-logical"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 160,
+			"column": 51,
+			"endLine": 160,
+			"endColumn": 70,
+			"mutatorName": "OptionalChaining",
+			"replacement": "integrity.toString",
+			"status": "generated",
+			"id": "16598ce2feaca98971db99c46caf291dd5c6c86ee37182a753c444141f4a1b8d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source",
+						"serves a pin with no hash, saying so, and keeps what two registries serve apart"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 160,
+			"column": 76,
+			"endLine": 160,
+			"endColumn": 78,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"Stryker was here!\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "4b906893a1eaca8e3f56be6004b43442f4af49ef0841f0fa6ffd6d2404502f0f"
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 163,
+			"column": 7,
+			"endLine": 163,
+			"endColumn": 24,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "495d2c79a94b415f7c3c976a960356b54135a9ff76528b062bab56e6313d3dd9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source",
+						"fetches a pin from the registry the user's configuration names, verified, and stores its files"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 163,
+			"column": 7,
+			"endLine": 163,
+			"endColumn": 24,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "1ee90c4ea52fa7881a6a9e74fbb280bbaa0ecadf3c3c0c71438a8b4aa3231f44",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source",
+						"reuses a stored pin without asking the registry only when a read would be made under the same facts"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 163,
+			"column": 7,
+			"endLine": 163,
+			"endColumn": 24,
+			"mutatorName": "EqualityOperator",
+			"replacement": "cached.code !== 0",
+			"status": "generated",
+			"id": "3b8a786d9fb592e810ec179ff9c7b7cc0af31a67995b82012bb36fcd13421562",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source",
+						"fetches a pin from the registry the user's configuration names, verified, and stores its files"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 163,
+			"column": 33,
+			"endLine": 163,
+			"endColumn": 92,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "4b7645be9cd3a338a219f73b77eeadba2f28be574f82d5b5be2a1881aaa2e88e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source",
+						"reuses a stored pin without asking the registry only when a read would be made under the same facts"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 163,
+			"column": 60,
+			"endLine": 163,
+			"endColumn": 80,
+			"mutatorName": "MethodExpression",
+			"replacement": "cached.stdout",
+			"status": "generated",
+			"id": "609c205a7b847fd7a251cd83307e1505a7fd1b1ed231822ed66e4abb7cd9d08f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source",
+						"stores a pin with no hash once for a registry however many slashes end its URL"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/npm-source.ts",
+			"line": 169,
+			"column": 10,
+			"endLine": 169,
+			"endColumn": 85,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "52a0805ce414375a359b3c252fe657a033adc4588f18dd7957f09164bead795e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/npm-source.test.ts",
+					"path": [
+						"the npm source",
+						"fetches a pin from the registry the user's configuration names, verified, and stores its files"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 2743,
+			"column": 2,
+			"endLine": 2743,
+			"endColumn": 70,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "cbe86452762e96be7e948732a4108af665f84e890d63b26180b838c506fe3d97",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review.test.ts",
+					"path": [
+						"reviewChangeset",
+						"on a repeat review at the same head and inputs",
+						"asks the lenses again after a review under the reviewer's word, then none, and stores each run's mode"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 2743,
+			"column": 2,
+			"endLine": 2743,
+			"endColumn": 70,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "7e0b0268052600d27dc6b1632044c51c8f5bddc8cf9626f43b27b3ae339bca96",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review.test.ts",
+					"path": [
+						"reviewChangeset",
+						"on a repeat review at the same head and inputs",
+						"asks the lenses again after a review under the reviewer's word, then none, and stores each run's mode"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 2743,
+			"column": 2,
+			"endLine": 2743,
+			"endColumn": 70,
+			"mutatorName": "LogicalOperator",
+			"replacement": "options.writer?.trusted === true || options.writer.by === \"reviewer\"",
+			"status": "generated",
+			"id": "0c5642b10200cf9b51d7f608d99f33ea8db8f72c7f6d2fd70d71aef7c6bb14a2",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/lens-reuse-review.test.ts",
+					"path": [
+						"a repeat review copies each lens run whose request is unchanged",
+						"asks only the lens whose instructions changed, keeps the copied lens's finding, and charges it nothing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 2743,
+			"column": 2,
+			"endLine": 2743,
+			"endColumn": 34,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "a7843dcb81cc3e6294487cbed4592ab8f6a23d5e601f835d582e31c76eed47e6",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/lens-reuse-review.test.ts",
+					"path": [
+						"a repeat review copies each lens run whose request is unchanged",
+						"asks only the lens whose instructions changed, keeps the copied lens's finding, and charges it nothing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 2743,
+			"column": 2,
+			"endLine": 2743,
+			"endColumn": 34,
+			"mutatorName": "EqualityOperator",
+			"replacement": "options.writer?.trusted !== true",
+			"status": "generated",
+			"id": "bbbd5a60f7582ad88e9747cf70256cecb5dbf1b8d1129cf04648ad651e3aabf4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dependency-review.test.ts",
+					"path": [
+						"a lens run that read a dependency",
+						"is reused by the next review when the dependency was read"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 2743,
+			"column": 2,
+			"endLine": 2743,
+			"endColumn": 25,
+			"mutatorName": "OptionalChaining",
+			"replacement": "options.writer.trusted",
+			"status": "generated",
+			"id": "b1eef279487ba36a8137bcb80cbfe064349f05fca870383c95f2185fedbca51a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dependency-review.test.ts",
+					"path": [
+						"a lens run that read a dependency",
+						"is reused by the next review when the dependency was read"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 2743,
+			"column": 30,
+			"endLine": 2743,
+			"endColumn": 34,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "false",
+			"status": "generated",
+			"id": "4c0ba65c8a72edc231f74b6f53bd8971f082f4fb79ba9474a50c6a55b63aaa6c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review.test.ts",
+					"path": [
+						"reviewChangeset",
+						"on a repeat review at the same head and inputs",
+						"asks the lenses again after a review under the reviewer's word, then none, and stores each run's mode"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 2743,
+			"column": 38,
+			"endLine": 2743,
+			"endColumn": 70,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "1c067ea16504c40285af3ec2351d0a0c1a6c48c9ac1580e865d76458ca903dd2",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review.test.ts",
+					"path": [
+						"reviewChangeset",
+						"on a repeat review at the same head and inputs",
+						"attaches a review a writer vouches for to the one no one vouched for, both sanitised"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 2743,
+			"column": 38,
+			"endLine": 2743,
+			"endColumn": 70,
+			"mutatorName": "EqualityOperator",
+			"replacement": "options.writer.by !== \"reviewer\"",
+			"status": "generated",
+			"id": "0eaca24584d5110582d6c6955064d1c51d13800f4b8af6307d141b0bcca0a571",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review.test.ts",
+					"path": [
+						"reviewChangeset",
+						"on a repeat review at the same head and inputs",
+						"asks the lenses again after a review under the reviewer's word, then none, and stores each run's mode"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 2743,
+			"column": 60,
+			"endLine": 2743,
+			"endColumn": 70,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "260c52848559fb63a64e18872560b09e0601785de1a3e8267c62cd505db27ad9"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 2743,
+			"column": 73,
+			"endLine": 2743,
+			"endColumn": 84,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "1a5baa336d9075bdedc8772020e24732adf9679205733d3e1dce2dfe1dd364ba"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 2743,
+			"column": 87,
+			"endLine": 2743,
+			"endColumn": 98,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "7f3099f478c5766d4ec19950a024a17276e82db079b4fd4c091584530a738511"
+		}
+	],
+	"total": 75,
+	"omitted": 0,
+	"unmutated": []
+}

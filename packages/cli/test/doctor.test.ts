@@ -6,7 +6,7 @@ import * as githubProvider from "@melian-agent/github";
 import * as pipeline from "@melian-agent/pipeline";
 import { createFakeModels } from "@melian-agent/pipeline/testing";
 import { GitRecordStore } from "@melian-agent/state-git";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { gitIn, isolatedGitEnv } from "../../core/test/fixtures/repo.ts";
 import { fakeGitHub, fakeState } from "../../github/test/fixtures/fake-github.ts";
 import type { Io } from "../src/commands.ts";
@@ -16,8 +16,16 @@ let repo: string;
 let home: string;
 
 beforeEach(() => {
+	// Every test here reads as a host with no container tool, unless it names one, so the Mac it runs on decides nothing.
+	vi.spyOn(pipeline.ContainerAdapter, "find").mockResolvedValue({
+		kind: "container",
+		reach: "internet-and-host",
+		leftovers: async () => undefined,
+		unavailable: async () => "the container adapter runs on macOS",
+	} as unknown as pipeline.ContainerAdapter);
 	// A real empty probe takes seconds on a loaded runner; the probes line has tests of its own below.
 	vi.spyOn(pipeline.Probe, "availability").mockResolvedValue({ available: true });
+	vi.spyOn(pipeline.Probe, "gitAvailability").mockResolvedValue({ available: true });
 	// The origin below is GitHub's; the record store line has tests of its own against a local remote.
 	vi.spyOn(GitRecordStore.prototype, "strays").mockResolvedValue([]);
 	const fallback = github();
@@ -35,7 +43,16 @@ beforeEach(() => {
 	gitIn(repo, "symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/main");
 });
 
+// Directories outside any git repository, which a test makes and afterEach removes.
+const outside: string[] = [];
+const outsideGit = () => {
+	const made = realpathSync(mkdtempSync(join(tmpdir(), "melian-doctor-nogit-")));
+	outside.push(made);
+	return made;
+};
+
 afterEach(() => {
+	for (const each of outside.splice(0)) rmSync(each, { recursive: true, force: true });
 	vi.useRealTimers();
 	vi.unstubAllEnvs();
 	vi.unstubAllGlobals();
@@ -85,7 +102,7 @@ async function run(
 }
 
 describe("doctor model routes", () => {
-	it.each([true, false])("prints the conditional same-family fallback notice, accepted %s", async (accepted) => {
+	it.each([true, false])("prints the conditional own-model fallback notice, accepted %s", async (accepted) => {
 		const fake = createFakeModels({
 			models: [
 				{ id: "finder", name: "GPT Finder" },
@@ -97,16 +114,23 @@ describe("doctor model routes", () => {
 		const provider = fake.ref("finder").provider;
 		const finder = `${provider}/finder`;
 		const claude = `${provider}/claude`;
-		const terra = `${provider}/gpt-5.6-terra`;
 		writeFileSync(
 			join(repo, "melian.yaml"),
-			`models:\n  heavy: { model: ${finder} }\n  verifier: { model: ${claude}, fallbacks: [${terra}], accept: [${accepted ? `${claude}, ${terra}` : claude}] }\n`,
+			`models:\n  heavy: { model: ${finder} }\n  verifier: { model: ${claude}, fallbacks: [${finder}], accept: [${accepted ? `${claude}, ${finder}` : claude}] }\n`,
 		);
 		const result = await run(github());
 		expect(result.stdout.split("\n")).toContain(
-			`${accepted ? "ok  " : "warn"}  plan        ${finder} could be judged by ${terra} (same family) if ${claude} fails${accepted ? ", by the maintainer's choice" : ""}`,
+			`${accepted ? "ok  " : "warn"}  plan        ${finder} could be judged by ${finder} (its own model) if ${claude} fails${accepted ? ", by the maintainer's choice" : ""}`,
 		);
 		expect(fake.provider.state.callCount).toBe(0);
+	});
+
+	it("reports a route name with stray whitespace as a configuration failure, not a crash", async () => {
+		writeFileSync(join(repo, "melian.yaml"), 'models:\n  heavy: { model: "faux/a " }\n');
+		const result = await run(github());
+		expect(result.stdout.split("\n")).toContain(
+			'warn  plan        melian.yaml: "models.heavy.model": "faux/a " is not provider/model-id',
+		);
 	});
 
 	it("names the subscription verifier and its provider on the routes line", async () => {
@@ -175,6 +199,20 @@ describe("doctor writer trust", () => {
 			if (!writable) expect(result.trust).toContain("melian publish cannot set a status here");
 		},
 	);
+
+	it("names the viewer's own permission when the collaborator endpoint is refused", async () => {
+		writeFileSync(join(repo, "melian.yaml"), "trust: { writers: true }\n");
+		gitIn(repo, "add", "melian.yaml");
+		gitIn(repo, "commit", "--quiet", "-m", "trust writers");
+		gitIn(repo, "update-ref", "refs/remotes/origin/main", "HEAD");
+		const state = github();
+		state.failPermission = true;
+		state.repositoryPermissions = { admin: true, maintain: true, push: true, triage: true, pull: true };
+		const result = await run(state);
+		expect(result.status).toBe(0);
+		expect(result.trust).toMatch(/^ok /);
+		expect(result.trust).toContain("viewer melian-user (admin)");
+	});
 
 	it.each(["viewer", "permission"])("warns on a refused %s read", async (refusal) => {
 		writeFileSync(join(repo, "melian.yaml"), "trust: { writers: true }\n");
@@ -345,6 +383,7 @@ describe("doctor trust boundaries", () => {
 		expect(result.trust).toMatch(/^warn /);
 		expect(result.trust).toContain("not inside a git repository; root policy is unknown");
 		expect(result.stdout).not.toMatch(/ {2}mutation\s/);
+		expect(result.stdout).not.toMatch(/ {2}evidence\s/);
 		expect(state.calls).toEqual([]);
 	});
 
@@ -590,26 +629,476 @@ describe("doctor clone check", () => {
 	});
 });
 
-describe("doctor probes", () => {
-	const line = (stdout: string) => stdout.split("\n").find((each) => / {2}probes\s+/.test(each));
+describe("doctor packages", () => {
+	const installWith = (outside: string[], unrecognised: string[] = []) =>
+		({
+			outside,
+			unrecognised,
+			identified: outside.length === 0 && unrecognised.length === 0,
+			digest: "e".repeat(64),
+			entries: [],
+		}) as unknown as ReturnType<typeof pipeline.melianInstall>;
+	const line = (stdout: string) => stdout.split("\n").find((each) => / {2}packages\s+/.test(each));
 
-	it("says probes run when an empty one ran", async () => {
-		const availability = vi.spyOn(pipeline.Probe, "availability").mockResolvedValue({ available: true });
+	it("says nothing links outside the install when no link leaves it", async () => {
+		vi.spyOn(pipeline, "melianInstall").mockReturnValue(installWith([]));
+		const { stdout } = await run(github());
+		expect(line(stdout)).toMatch(/^ok {4}packages\s+nothing in Melian's install links outside it$/);
+	});
+
+	it.each([
+		[["node_modules/yaml"], "node_modules/yaml links"],
+		[["node_modules/typescript", "node_modules/yaml"], "node_modules/typescript, node_modules/yaml link"],
+	])("warns, without failing, which places %j leave the install unidentified", async (outside, named) => {
+		vi.spyOn(pipeline, "melianInstall").mockReturnValue(installWith(outside));
 		const { status, stdout } = await run(github());
-		expect(availability).toHaveBeenCalledOnce();
-		expect(line(stdout)).toMatch(/^ok {4}probes\s+run under sandbox-runtime$/);
+		expect(line(stdout)?.replace(/^warn {2}packages {2,}/, "")).toBe(
+			`${named} outside Melian's install, so no review reuses a run`,
+		);
 		expect(status).toBe(0);
 	});
 
-	it("warns, without failing, that every probe is refused where none can run", async () => {
+	it.each([
+		[[], [".pnp.cjs"], ".pnp.cjs is not laid out as npm lays out an install"],
+		[[], [".pnp.cjs", "cache/pi.zip"], ".pnp.cjs, cache/pi.zip are not laid out as npm lays out an install"],
+		[
+			["node_modules/yaml"],
+			[".pnp.cjs"],
+			"node_modules/yaml links outside Melian's install; .pnp.cjs is not laid out as npm lays out an install",
+		],
+	])(
+		"warns, without failing, which links %j and layouts %j leave the install unidentified",
+		async (outside, unrecognised, named) => {
+			vi.spyOn(pipeline, "melianInstall").mockReturnValue(installWith(outside, unrecognised));
+			const { status, stdout } = await run(github());
+			expect(line(stdout)?.replace(/^warn {2}packages {2,}/, "")).toBe(`${named}, so no review reuses a run`);
+			expect(status).toBe(0);
+		},
+	);
+
+	it("fails with the reason when a package cannot be read", async () => {
+		vi.spyOn(pipeline, "melianInstall").mockImplementation(() => {
+			throw new pipeline.InstalledPackagesError("Melian cannot read the installed package \u001b[2Jyaml.");
+		});
+		const { status, stdout } = await run(github());
+		expect(line(stdout)).toMatch(/^fail {2}packages\s+Melian cannot read the installed package \\u001b\[2Jyaml\.$/);
+		expect(status).toBe(1);
+	});
+});
+
+describe("doctor probes", () => {
+	const line = (stdout: string) => stdout.split("\n").find((each) => / {2}probes\s+/.test(each));
+
+	it("says probes run, git included, when an empty one and one running git ran", async () => {
+		const availability = vi.spyOn(pipeline.Probe, "availability").mockResolvedValue({ available: true });
+		const git = vi.spyOn(pipeline.Probe, "gitAvailability").mockResolvedValue({ available: true });
+		const { status, stdout } = await run(github());
+		expect(availability).toHaveBeenCalledOnce();
+		expect(git).toHaveBeenCalledOnce();
+		expect(line(stdout)).toMatch(/^ok {4}probes\s+run under sandbox-runtime, git included$/);
+		expect(status).toBe(0);
+	});
+
+	it("warns, without failing, that every probe is refused where none can run, and asks nothing of git", async () => {
 		vi.spyOn(pipeline.Probe, "availability").mockResolvedValue({
 			available: false,
 			reason: "sandbox-runtime cannot run here: bubblewrap\u001b[2J not found",
 		});
+		const git = vi.spyOn(pipeline.Probe, "gitAvailability").mockResolvedValue({ available: true });
 		const { status, stdout } = await run(github());
 		expect(line(stdout)).toMatch(
 			/^warn {2}probes\s+cannot run here, so every probe is refused: sandbox-runtime cannot run here: bubblewrap\\u001b\[2J not found$/,
 		);
+		expect(git).not.toHaveBeenCalled();
 		expect(status).toBe(0);
+	});
+
+	it("warns, without failing, when probes run and git cannot run in one", async () => {
+		vi.spyOn(pipeline.Probe, "availability").mockResolvedValue({ available: true });
+		vi.spyOn(pipeline.Probe, "gitAvailability").mockResolvedValue({
+			available: false,
+			reason: "a probe's git init exited 1: fatal: unable to access '/etc/gitconfig'\u001b[2J",
+		});
+		const { status, stdout } = await run(github());
+		expect(line(stdout)).toMatch(
+			/^warn {2}probes\s+run under sandbox-runtime, but git cannot run in one, so a probe that calls it fails: a probe's git init exited 1: fatal: unable to access '\/etc\/gitconfig'\\u001b\[2J$/,
+		);
+		expect(status).toBe(0);
+	});
+});
+
+describe("doctor workspace", () => {
+	const line = (stdout: string) => stdout.split("\n").find((each) => / {2}workspace\s+/.test(each));
+	const image = `docker.io/library/node@sha256:${"a".repeat(64)}`;
+
+	// The base's policy, committed and named by origin/main, never the working tree's.
+	function commitPolicy(text: string): string {
+		writeFileSync(join(repo, "melian.yaml"), text);
+		gitIn(repo, "commit", "--quiet", "-am", "workspace policy");
+		gitIn(repo, "update-ref", "refs/remotes/origin/main", "HEAD");
+		return gitIn(repo, "rev-parse", "--short=7", "HEAD");
+	}
+
+	// Each platform's adapter, found as `kind`; Linux takes sandbox-runtime's and every other platform the container's.
+	function found(kind: string, reach: pipeline.NetworkReach = "none") {
+		const adapter = { kind, reach, leftovers: async () => undefined } as unknown as pipeline.ContainerAdapter &
+			pipeline.SandboxAdapter;
+		vi.spyOn(pipeline.ContainerAdapter, "find").mockResolvedValue(adapter);
+		vi.spyOn(pipeline.SandboxAdapter, "find").mockReturnValue(adapter);
+		return adapter;
+	}
+
+	function onPlatform(platform: string) {
+		const real = Object.getOwnPropertyDescriptor(process, "platform")!;
+		Object.defineProperty(process, "platform", { ...real, value: platform });
+		onTestFinished(() => {
+			Object.defineProperty(process, "platform", real);
+		});
+	}
+
+	it("says, outside a git repository, that the policy is unknown", async () => {
+		const cwd = outsideGit();
+		const { status, stdout } = await run(github(), undefined, { cwd });
+		expect(line(stdout)?.split(/ {2,}/)).toEqual([
+			"warn",
+			"workspace",
+			"not inside a git repository; its policy is unknown",
+		]);
+		expect(status).toBe(0);
+	});
+
+	it("says none opens when the base names no image, and opens nothing to say so", async () => {
+		found("container 1.7.1");
+		const sandbox = vi.spyOn(pipeline.SandboxAdapter, "find");
+		const availability = vi.spyOn(pipeline.Workspace, "availability");
+		writeFileSync(join(repo, "melian.yaml"), `workspace: { image: '${image}' }\n`);
+		const { status, stdout } = await run(github());
+		expect(line(stdout)).toMatch(
+			/^ok {4}workspace\s+none opens: policy origin\/HEAD \([0-9a-f]{7}\) names no workspace.image$/,
+		);
+		expect(sandbox).not.toHaveBeenCalled();
+		expect(availability).not.toHaveBeenCalled();
+		expect(status).toBe(0);
+	});
+
+	it("says a workspace opens under the adapter it found, with the base's image", async () => {
+		const short = commitPolicy(`workspace: { image: '${image}' }\n`);
+		const adapter = found("container 1.7.1");
+		const availability = vi.spyOn(pipeline.Workspace, "availability").mockResolvedValue({ available: true });
+		const { status, stdout } = await run(github());
+		expect(availability).toHaveBeenCalledWith({ image, prepare: [] }, adapter);
+		expect(line(stdout)?.split(/ {2,}/)).toEqual([
+			"ok",
+			"workspace",
+			`opens under container 1.7.1 with ${image}, by policy origin/HEAD (${short})`,
+		]);
+		expect(status).toBe(0);
+	});
+
+	// Finding 033f2b2db53394d5: a recipe read from local main or the branch's own HEAD is not settled base policy.
+	it("warns when the recipe comes from local main or committed HEAD, saying so", async () => {
+		const short = commitPolicy(`workspace: { image: '${image}' }\n`);
+		gitIn(repo, "symbolic-ref", "--delete", "refs/remotes/origin/HEAD");
+		gitIn(repo, "update-ref", "-d", "refs/remotes/origin/main");
+		found("container 1.7.1");
+		vi.spyOn(pipeline.Workspace, "availability").mockResolvedValue({ available: true });
+		const { status, stdout } = await run(github());
+		expect(line(stdout)?.split(/ {2,}/)).toEqual([
+			"warn",
+			"workspace",
+			`opens under container 1.7.1 with ${image}, by policy main (${short}); base policy may be stale; using local main`,
+		]);
+		expect(status).toBe(0);
+	});
+
+	// The maintainer's ruling of 2026-12-13: prepare may reach the host on macOS, and the reviewer is told.
+	it("warns that the base's prepare commands can reach this Mac, though a workspace opens", async () => {
+		onPlatform("darwin");
+		const short = commitPolicy(`workspace: { image: '${image}', prepare: [npm ci] }\n`);
+		found("container 1.7.1", "internet-and-host");
+		const availability = vi.spyOn(pipeline.Workspace, "availability").mockResolvedValue({ available: true });
+		const { status, stdout } = await run(github());
+		expect(availability.mock.calls[0]![0]).toEqual({ image, prepare: ["npm ci"] });
+		expect(line(stdout)?.split(/ {2,}/)).toEqual([
+			"warn",
+			"workspace",
+			`opens under container 1.7.1 with ${image}, by policy origin/HEAD (${short}); its prepare commands run with a network that can reach this Mac and its local network`,
+		]);
+		expect(status).toBe(0);
+	});
+
+	it.each([
+		["a recipe with no prepare commands", "", "internet-and-host"],
+		["an adapter whose prepare network reaches the internet alone", ", prepare: [npm ci]", "internet"],
+	])("warns of no reach for %s", async (_, prepare, reach) => {
+		onPlatform("darwin");
+		const short = commitPolicy(`workspace: { image: '${image}'${prepare} }\n`);
+		found("container 1.7.1", reach as pipeline.NetworkReach);
+		vi.spyOn(pipeline.Workspace, "availability").mockResolvedValue({ available: true });
+		const { stdout } = await run(github());
+		expect(line(stdout)?.split(/ {2,}/)).toEqual([
+			"ok",
+			"workspace",
+			`opens under container 1.7.1 with ${image}, by policy origin/HEAD (${short})`,
+		]);
+	});
+
+	describe("prepare leftovers", () => {
+		const leftoverLine = (stdout: string) =>
+			stdout
+				.split("\n")
+				.find((each) => / {2}leftovers\s+/.test(each))
+				?.split(/ {2,}/);
+		const found = (leftovers: pipeline.ContainerAdapter["leftovers"]) => {
+			commitPolicy(`workspace: { image: '${image}' }\n`);
+			vi.spyOn(pipeline.ContainerAdapter, "find").mockResolvedValue({
+				kind: "container 1.7.1",
+				reach: "internet-and-host",
+				leftovers,
+			} as pipeline.ContainerAdapter);
+			vi.spyOn(pipeline.Workspace, "availability").mockResolvedValue({ available: true });
+		};
+
+		// Leftovers belong to the Mac, not to the repository doctor runs in, so no policy state may hide them.
+		describe.each([
+			["outside a git repository", () => ({ cwd: outsideGit() })],
+			[
+				"under a policy doctor cannot read",
+				() => {
+					commitPolicy("workspace: { bogus: 1 }\n");
+					return {};
+				},
+			],
+			[
+				"under a policy that names no image",
+				() => {
+					commitPolicy("trust: { writers: true }\n");
+					return {};
+				},
+			],
+			[
+				"where no workspace can open",
+				() => {
+					commitPolicy(`workspace: { image: '${image}' }\n`);
+					vi.spyOn(pipeline.Workspace, "availability").mockResolvedValue({ available: false, reason: "no image" });
+					return {};
+				},
+			],
+		])("%s", (_, setup) => {
+			it("still lists a leftover", async () => {
+				const overrides = setup();
+				const leftovers: pipeline.ContainerAdapter["leftovers"] = async () => [
+					{ network: "melian-prepare-0123456789abcdef", machines: [] },
+				];
+				vi.spyOn(pipeline.ContainerAdapter, "find").mockResolvedValue({
+					kind: "container 1.7.1",
+					reach: "internet-and-host",
+					leftovers,
+				} as pipeline.ContainerAdapter);
+				const { stdout } = await run(github(), undefined, overrides);
+				expect(leftoverLine(stdout)?.slice(0, 2)).toEqual(["warn", "leftovers"]);
+				expect(leftoverLine(stdout)?.[2]).toMatch(/^melian-prepare-0123456789abcdef with no machine; /);
+			});
+		});
+
+		it("says none when no prepare left anything", async () => {
+			found(async () => []);
+			const { status, stdout } = await run(github());
+			expect(leftoverLine(stdout)).toEqual(["ok", "leftovers", "no prepare network or machine left"]);
+			expect(status).toBe(0);
+		});
+
+		it("names a leftover network, its machine, and the commands that remove them", async () => {
+			found(async () => [{ network: "melian-prepare-0123456789abcdef", machines: ["melian-ws-00112233445566aa"] }]);
+			const { status, stdout } = await run(github());
+			expect(leftoverLine(stdout)).toEqual([
+				"warn",
+				"leftovers",
+				"melian-prepare-0123456789abcdef with melian-ws-00112233445566aa; a prepare that did not finish, or one still running, left them; remove them with `container delete --force melian-ws-00112233445566aa` then `container network delete melian-prepare-0123456789abcdef`",
+			]);
+			expect(status).toBe(0);
+		});
+
+		it("names several leftovers, a network with no machine among them", async () => {
+			found(async () => [
+				{
+					network: "melian-prepare-0123456789abcdef",
+					machines: ["melian-ws-00112233445566aa", "melian-ws-bbccddeeff001122"],
+				},
+				{ network: "melian-prepare-fedcba9876543210", machines: [] },
+			]);
+			const { stdout } = await run(github());
+			expect(leftoverLine(stdout)).toEqual([
+				"warn",
+				"leftovers",
+				"melian-prepare-0123456789abcdef with melian-ws-00112233445566aa, melian-ws-bbccddeeff001122; melian-prepare-fedcba9876543210 with no machine; a prepare that did not finish, or one still running, left them; remove them with `container delete --force melian-ws-00112233445566aa melian-ws-bbccddeeff001122` then `container network delete melian-prepare-0123456789abcdef melian-prepare-fedcba9876543210`",
+			]);
+		});
+
+		it("names only the networks when no machine is left", async () => {
+			found(async () => [{ network: "melian-prepare-fedcba9876543210", machines: [] }]);
+			const { stdout } = await run(github());
+			expect(leftoverLine(stdout)?.[2]).toBe(
+				"melian-prepare-fedcba9876543210 with no machine; a prepare that did not finish, or one still running, left them; remove them with `container network delete melian-prepare-fedcba9876543210`",
+			);
+		});
+
+		// The names come from the tool's listing, so a command is printed only for a name of the exact form Melian makes.
+		it.each([
+			["a space", "melian-prepare-0123456789abcde f"],
+			["a semicolon", "melian-prepare-0123456789abcde;"],
+			["a command substitution", "melian-prepare-$(touch x)"],
+			["a leading dash", "-melian-prepare-0123456789abcdef"],
+			["one character too many", "melian-prepare-0123456789abcdef0"],
+			["one hex digit too few", "melian-prepare-0123456789abcde"],
+			["letters past f", "melian-prepare-gggggggggggggggg"],
+		])("prints no command for a network whose name has %s", async (_, network) => {
+			found(async () => [{ network, machines: [] }]);
+			const { stdout } = await run(github());
+			expect(leftoverLine(stdout)?.[2]).toBe(
+				`${JSON.stringify(network)}, a name Melian did not make, with no machine; a prepare that did not finish, or one still running, left them; doctor prints no command for a name Melian did not make`,
+			);
+		});
+
+		it.each([
+			["a space", "melian-ws-00112233445566a a"],
+			["a semicolon", "melian-ws-00112233445566a;"],
+			["a command substitution", "melian-ws-$(touch x)"],
+			["a leading dash", "-melian-ws-00112233445566aa"],
+			["one character too many", "melian-ws-00112233445566aa0"],
+			["one hex digit too few", "melian-ws-00112233445566a"],
+			["letters past f", "melian-ws-gggggggggggggggg"],
+		])("prints no command for a machine whose name has %s", async (_, machine) => {
+			found(async () => [{ network: "melian-prepare-0123456789abcdef", machines: [machine] }]);
+			const { stdout } = await run(github());
+			expect(leftoverLine(stdout)?.[2]).toBe(
+				`melian-prepare-0123456789abcdef with ${JSON.stringify(machine)}, a name Melian did not make; a prepare that did not finish, or one still running, left them; remove the ones Melian named with \`container network delete melian-prepare-0123456789abcdef\`; doctor prints no command for a name Melian did not make`,
+			);
+		});
+
+		it("says it could not look when the tool cannot list them, never none", async () => {
+			found(async () => {
+				throw new Error("the tool could not list its networks: XPC error\u001b[2J");
+			});
+			const { status, stdout } = await run(github());
+			expect(leftoverLine(stdout)).toEqual([
+				"warn",
+				"leftovers",
+				"could not look: the tool could not list its networks: XPC error\\u001b[2J",
+			]);
+			expect(status).toBe(0);
+		});
+
+		it("prints no line where there is no tool to ask", async () => {
+			found(async () => undefined);
+			const { stdout } = await run(github());
+			expect(leftoverLine(stdout)).toBeUndefined();
+		});
+	});
+
+	it("warns, without failing, why none can open, the base's prepare commands included", async () => {
+		commitPolicy(`workspace: { image: '${image}', prepare: [npm ci] }\n`);
+		found("container 1.7.1");
+		const availability = vi
+			.spyOn(pipeline.Workspace, "availability")
+			.mockResolvedValue({ available: false, reason: "prepare reaches the host\u001b[2J" });
+		const { status, stdout } = await run(github());
+		expect(availability.mock.calls[0]![0]).toEqual({ image, prepare: ["npm ci"] });
+		expect(line(stdout)?.split(/ {2,}/)).toEqual([
+			"warn",
+			"workspace",
+			"none can open here: prepare reaches the host\\u001b[2J",
+		]);
+		expect(status).toBe(0);
+	});
+
+	it("opens a Linux workspace under sandbox-runtime, denying it the checkout and its git directory", async () => {
+		onPlatform("linux");
+		commitPolicy(`workspace: { image: '${image}', read: ['~/.nvm', /opt/tools] }\n`);
+		found("container 1.7.1");
+		const adapter = { kind: "sandbox-runtime 0.0.81 reading /opt/tools, ~/.nvm" } as pipeline.SandboxAdapter;
+		const sandbox = vi.spyOn(pipeline.SandboxAdapter, "find").mockReturnValue(adapter);
+		const availability = vi.spyOn(pipeline.Workspace, "availability").mockResolvedValue({ available: true });
+		const { stdout } = await run(github());
+		const root = realpathSync(repo);
+		expect(sandbox.mock.calls).toEqual([
+			[["~/.nvm", "/opt/tools"], { listed: [root, join(root, ".git")], checkout: root }],
+		]);
+		expect(availability.mock.calls).toEqual([[{ image, prepare: [] }, adapter]]);
+		expect(line(stdout)).toContain("opens under sandbox-runtime 0.0.81 reading /opt/tools, ~/.nvm with");
+	});
+
+	it("says no Linux workspace opens when Melian runs as root", async () => {
+		onPlatform("linux");
+		commitPolicy(`workspace: { image: '${image}' }\n`);
+		vi.spyOn(process, "getuid").mockReturnValue(0);
+		const { stdout } = await run(github());
+		expect(line(stdout)?.split(/ {2,}/)).toEqual([
+			"warn",
+			"workspace",
+			"none can open here: Melian runs as root, so each command would run as root and read files no workspace may, such as /etc/shadow; run Melian as another user",
+		]);
+	});
+
+	it("denies a Linux workspace a linked worktree's checkout and the git directory it shares", async () => {
+		onPlatform("linux");
+		commitPolicy(`workspace: { image: '${image}' }\n`);
+		const linked = join(home, "linked");
+		gitIn(repo, "worktree", "add", "--quiet", "--detach", linked);
+		const sandbox = vi
+			.spyOn(pipeline.SandboxAdapter, "find")
+			.mockReturnValue({ kind: "sandbox-runtime" } as pipeline.SandboxAdapter);
+		vi.spyOn(pipeline.Workspace, "availability").mockResolvedValue({ available: true });
+		await run(github(), undefined, { cwd: linked });
+		const root = realpathSync(linked);
+		expect(sandbox.mock.calls).toEqual([[[], { listed: [root, join(realpathSync(repo), ".git")], checkout: root }]]);
+	});
+
+	// Finding cfb953cd: a git that answers where the checkout is, and where Melian's store is, but refuses doctor's lookup.
+	it("warns, without failing, that it could not read the checkout's git directory", async () => {
+		onPlatform("linux");
+		commitPolicy(`workspace: { image: '${image}' }\n`);
+		const bin = join(home, "bin");
+		mkdirSync(bin);
+		const real = gitIn(repo, "--exec-path");
+		writeFileSync(
+			join(bin, "git"),
+			`#!/bin/sh\ncase "$*" in *"--path-format=absolute --git-common-dir"*) echo 'fatal: refused' >&2; exit 128;; esac\nexec '${real}/git' "$@"\n`,
+		);
+		chmodSync(join(bin, "git"), 0o755);
+		vi.stubEnv("PATH", `${bin}:${process.env.PATH}`);
+		const sandbox = vi.spyOn(pipeline.SandboxAdapter, "find");
+		const { status, stdout } = await run(github());
+		expect(sandbox).not.toHaveBeenCalled();
+		expect(line(stdout)?.split(/ {2,}/)).toEqual([
+			"warn",
+			"workspace",
+			"none can open here: Melian could not read the checkout's git directory: git rev-parse failed: fatal: refused",
+		]);
+		expect(status).toBe(0);
+	});
+
+	it("prints an opened directory's control characters as escapes", async () => {
+		onPlatform("linux");
+		commitPolicy(`workspace: { image: '${image}', read: ["/opt/\\e[2Jtools"] }\n`);
+		const adapter = { kind: "sandbox-runtime 0.0.81 reading /opt/\u001b[2Jtools" } as pipeline.SandboxAdapter;
+		vi.spyOn(pipeline.SandboxAdapter, "find").mockReturnValue(adapter);
+		vi.spyOn(pipeline.Workspace, "availability").mockResolvedValue({ available: true });
+		const { stdout } = await run(github());
+		expect(stdout).not.toContain("\u001b");
+		expect(line(stdout)).toContain("opens under sandbox-runtime 0.0.81 reading /opt/\\u001b[2Jtools with");
+	});
+
+	it("opens a workspace under the container adapter off Linux", async () => {
+		onPlatform("darwin");
+		commitPolicy(`workspace: { image: '${image}' }\n`);
+		const sandbox = vi.spyOn(pipeline.SandboxAdapter, "find");
+		const container = vi
+			.spyOn(pipeline.ContainerAdapter, "find")
+			.mockResolvedValue({ kind: "container 1.7.1" } as pipeline.ContainerAdapter);
+		vi.spyOn(pipeline.Workspace, "availability").mockResolvedValue({ available: true });
+		await run(github());
+		expect(container).toHaveBeenCalledOnce();
+		expect(sandbox).not.toHaveBeenCalled();
 	});
 });

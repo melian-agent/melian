@@ -104,7 +104,7 @@ You see the rule, its severity, and a notice when the change altered the rules t
 It produces candidate findings with evidence and a concrete failure scenario for one review focus.
 You see which lenses ran, their level and budget, and any findings they reported.
 
-**The verifier.** A second model, from a different family where the route allows, reads each candidate claim and its own evidence.
+**The verifier.** A second model, the first of its route that is not the finder's own, reads each candidate claim and its own evidence.
 It produces a confirmed, plausible, or refuted judgement with a reason, and may lower a severity one step, never more.
 A trust floor holds a lowered or refuted trust-boundary or test claim at the requirement it would carry if confirmed, up to acknowledgement.
 You see that judgement beside the finding, so an unverified claim is never mistaken for proof.
@@ -143,7 +143,7 @@ You see `not reviewed`, with the reason, when a configured check did not run; a 
 
 ## Bring your own models
 
-Melian does not sell you model access. You bring your own subscriptions and API keys, and decide which model does which job. A strong model takes the lenses and a cheap one triage. Routing is configurable per repository, and a repository's `melian.yaml` may commit the team's default routes. A contributor without a route's credentials gets the same model from a provider they do hold, or the nearest by price, and every check run that way says so. A route may also set a reasoning level with `thinking`, and Melian's own committed routes run the heavy tier and triage at `low`. Run `melian doctor` to see which model and reasoning level each tier would use, and from which credential. Stacking several credentials for one provider, rotating on a rate limit, arrives with the credential pool in milestone 3.
+Melian does not sell you model access. You bring your own subscriptions and API keys, and decide which model does which job. A strong model takes the lenses and a cheap one triage. Routing is configurable per repository, and a repository's `melian.yaml` may commit the team's default routes. A contributor without a route's credentials gets the same model from a provider they do hold, or the nearest by price, and every check run that way says so. A route may also set a reasoning level with `thinking`, and Melian's own committed routes run the heavy, medium and light tiers, and so triage, at `high`. Run `melian doctor` to see which model and reasoning level each tier would use, and from which credential. Stacking several credentials for one provider, rotating on a rate limit, arrives with the credential pool in milestone 3.
 
 ### Your credentials
 

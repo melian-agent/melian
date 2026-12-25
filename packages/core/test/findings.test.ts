@@ -30,6 +30,86 @@ const sarifSchema = JSON.parse(
 
 const evalCall = { file: "src/run.ts", rule: "no-eval", snippet: "eval(input)", occurrence: 0 };
 
+describe("Finding.claimAs", () => {
+	it("gives the claim a finding makes as each check that reported it, a kept copy first", () => {
+		const quick = { check: "lens.tests", version: "quick" };
+		const careful = { check: "lens.tests", version: "careful" };
+		const finding = Finding.create({ ...evalInput, source: quick, failureScenario: "Unchecked input runs." });
+		const own = {
+			id: finding.id,
+			ruleId: finding.ruleId,
+			severity: "P1" as const,
+			failureScenario: "Unchecked input runs.",
+		};
+		expect(finding.claimAs()).toEqual({ ...own, source: quick });
+		expect(finding.claimAs(careful)).toEqual({ ...own, source: careful });
+		const copy = { ...own, source: careful, failureScenario: "Kept by the merge." };
+		const merged = Finding.from({ ...finding.toJSON(), properties: { ...finding.properties, otherClaims: [copy] } });
+		expect(merged.claimAs(careful)).toBe(merged.properties.otherClaims![0]);
+		expect(merged.claimAs()).toEqual({ ...own, source: quick });
+		expect(merged.claims()).toEqual([{ ...own, source: quick }]);
+	});
+});
+
+describe("Finding.cited", () => {
+	const at = (file: string) => ({
+		file,
+		startLine: 1,
+		role: "context" as const,
+		revision: "head" as const,
+		snippet: "x",
+	});
+
+	it("names the finding's own file alone when it has no evidence", () => {
+		expect(Finding.create(evalInput).cited()).toEqual([evalInput.file]);
+	});
+
+	it("names each file its evidence and each merged claim's evidence cites, in order, once", () => {
+		const finding = Finding.create(evalInput);
+		const claim = { ...finding.claimAs(), source: { check: "lens.tests" }, evidence: [at("z.ts"), at("a.ts")] };
+		const merged = Finding.from({
+			...finding.toJSON(),
+			properties: {
+				...finding.properties,
+				evidence: [at("lib/b.ts"), at(evalInput.file), at("a.ts")],
+				otherClaims: [claim, { ...claim, evidence: undefined }],
+			},
+		});
+		expect(merged.cited()).toEqual(["a.ts", "lib/b.ts", evalInput.file, "z.ts"].sort());
+	});
+
+	it("gives as regions its own lines at the head, then each location of its evidence and each merged claim's, on its side", () => {
+		const finding = Finding.create(evalInput);
+		const [line, endLine] = finding.lines();
+		const claim = {
+			...finding.claimAs(),
+			source: { check: "lens.tests" },
+			evidence: [{ ...at("z.ts"), startLine: 4, endLine: 6, revision: "base" as const }],
+		};
+		const merged = Finding.from({
+			...finding.toJSON(),
+			properties: {
+				...finding.properties,
+				evidence: [{ ...at("lib/b.ts"), startLine: 2 }],
+				otherClaims: [claim, { ...claim, evidence: undefined }],
+			},
+		});
+		expect(merged.regions()).toEqual([
+			{ path: evalInput.file, side: "head", startLine: line, endLine },
+			{ path: "lib/b.ts", side: "head", startLine: 2, endLine: 2 },
+			{ path: "z.ts", side: "base", startLine: 4, endLine: 6 },
+		]);
+	});
+
+	it("gives as regions its own lines alone when it holds no evidence and no merged claims", () => {
+		const finding = Finding.create(evalInput);
+		const [line, endLine] = finding.lines();
+		const { evidence: _, otherClaims: __, ...rest } = finding.properties;
+		const bare = Finding.from({ ...finding.toJSON(), properties: rest });
+		expect(bare.regions()).toEqual([{ path: evalInput.file, side: "head", startLine: line, endLine }]);
+	});
+});
+
 describe("Finding.decision", () => {
 	it("counts the source check without reportedBy beside a protected display-only claim", () => {
 		const trust = Finding.create({
@@ -301,6 +381,33 @@ describe("dismissalReason", () => {
 			"invalidFinding",
 		);
 	});
+
+	it.each(["dismissal", "pastDismissals"])(
+		"accepts a %s naming the files that mitigate its finding, and refuses one naming an empty list of them",
+		(field) => {
+			const finding = Finding.create(minimalInput);
+			const mitigated = (mitigatedBy: string[]) => {
+				const dismissal = {
+					by: "Tal",
+					reason: "Checked upstream.",
+					at: "2026-10-04T00:00:00Z",
+					kind: "mitigated-elsewhere",
+				};
+				const stated = { ...dismissal, mitigatedBy };
+				return {
+					...finding,
+					properties: {
+						...finding.properties,
+						status: "dismissed" as const,
+						dismissal: field === "dismissal" ? stated : dismissal,
+						...(field === "pastDismissals" ? { pastDismissals: [stated] } : {}),
+					},
+				};
+			};
+			expect(Finding.parse(mitigated(["src/guard.ts"])).properties.status).toBe("dismissed");
+			expect(rejection(mitigated([])).code).toBe("invalidFinding");
+		},
+	);
 
 	it("accepts an inherited dismissal naming its root by ID, and a proposal naming a likely root, and nothing looser", () => {
 		const finding = Finding.create(minimalInput);

@@ -1,0 +1,1276 @@
+{
+  "melianMutants": 2,
+  "range": {
+    "base": "7b247773f9c1fd1fd5692e60f57bca83a914fdb8",
+    "head": "d914f1ea4a8ba85d34cd5d10710b2694efbdafca"
+  },
+  "claimsIn": [
+    "packages/core/src/plan.ts"
+  ],
+  "adapters": [
+    {
+      "name": "typescript",
+      "version": "1",
+      "toolVersion": "10.0.0",
+      "source": "checkout"
+    }
+  ],
+  "installation": "cddf183e2be432ec5f4d303de7a4a4d8f919598860c2d437f47f60e2af835143",
+  "mutants": [
+    {
+      "file": "packages/core/src/plan.ts",
+      "line": 357,
+      "column": 9,
+      "endLine": 357,
+      "endColumn": 35,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "6cf82277aff722a65a7c1ab19b96074204036a2252e63d558a7b25159f18937c",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/plan.test.ts",
+          "path": [
+            "the verifier's route order",
+            "counts the finder's model under another provider's name as the finder's own"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/plan.ts",
+      "line": 357,
+      "column": 9,
+      "endLine": 357,
+      "endColumn": 35,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "331b225c5de7d735c0044a1ff76656c5d5b045f4ec6db2c4b06b1d2fa98eba1a",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/plan.test.ts",
+          "path": [
+            "a resolved plan",
+            "escapes a model name from melian.yaml in every line it prints"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/plan.ts",
+      "line": 357,
+      "column": 9,
+      "endLine": 357,
+      "endColumn": 35,
+      "mutatorName": "EqualityOperator",
+      "replacement": "entry(model) !== undefined",
+      "status": "generated",
+      "id": "74d8e1d0db219daafaa651d07bc60069781d5ee639137df0006a0ae84f31d226",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/plan.test.ts",
+          "path": [
+            "the verifier's route order",
+            "counts the finder's model under another provider's name as the finder's own"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/plan.ts",
+      "line": 357,
+      "column": 43,
+      "endLine": 357,
+      "endColumn": 71,
+      "mutatorName": "ObjectLiteral",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "b83277b804bb22e8d8636291faae8af887b7da443a1abe76a52037cf06454c97",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/plan.test.ts",
+          "path": [
+            "the verifier's route order",
+            "counts the finder's model under another provider's name as the finder's own"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/plan.ts",
+      "line": 622,
+      "column": 9,
+      "endLine": 622,
+      "endColumn": 82,
+      "mutatorName": "ArrayDeclaration",
+      "replacement": "[]",
+      "status": "generated",
+      "id": "9315f29037dd77c6e08358de76b5a163d8c5dcae8010c86f9c1d1cdf1af25171",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/plan.test.ts",
+          "path": [
+            "the verifier's route order",
+            "verifies with a route whose one model is the finder's own, and notes it"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/plan.ts",
+      "line": 622,
+      "column": 13,
+      "endLine": 622,
+      "endColumn": 54,
+      "mutatorName": "MethodExpression",
+      "replacement": "models",
+      "status": "generated",
+      "id": "3aee4f421d455b3008105b76f1b3f64c5a61f926c21ebe160acd53abae01b0cc",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/plan.test.ts",
+          "path": [
+            "the verifier's route order",
+            "verifies with a route whose one model is the finder's own, and notes it"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/plan.ts",
+      "line": 622,
+      "column": 27,
+      "endLine": 622,
+      "endColumn": 53,
+      "mutatorName": "ArrowFunction",
+      "replacement": "() => undefined",
+      "status": "generated",
+      "id": "cbef1c042400c19f403c3d5b62d1d0f4a43437b609105319d47ab1ec545b637a",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/plan.test.ts",
+          "path": [
+            "the verifier's route order",
+            "counts the finder's model under another provider's name as the finder's own"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/plan.ts",
+      "line": 622,
+      "column": 38,
+      "endLine": 622,
+      "endColumn": 53,
+      "mutatorName": "BooleanLiteral",
+      "replacement": "finders(model)",
+      "status": "generated",
+      "id": "f30208ee2b59a3d6e694531b954596a6991189452e4b42a7011d2c11e80b8ec7",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/plan.test.ts",
+          "path": [
+            "the verifier's route order",
+            "verifies with a route whose one model is the finder's own, and notes it"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/plan.ts",
+      "line": 622,
+      "column": 59,
+      "endLine": 622,
+      "endColumn": 81,
+      "mutatorName": "MethodExpression",
+      "replacement": "models",
+      "status": "generated",
+      "id": "d3aeab6d404bcc0b38641a2e949311c53539f65029370a34f52ecaeb725aa8d1",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/plan.test.ts",
+          "path": [
+            "the verifier's route order",
+            "counts the finder's model under another provider's name as the finder's own"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/plan.ts",
+      "line": 628,
+      "column": 15,
+      "endLine": 628,
+      "endColumn": 50,
+      "mutatorName": "ArrayDeclaration",
+      "replacement": "[]",
+      "status": "generated",
+      "id": "983f13d8541253e66592ffb298a195d13447c25652ac29f340217b28ffc3d223",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/plan.test.ts",
+          "path": [
+            "the verifier's route order",
+            "counts the finder's model under another provider's name as the finder's own"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/plan.ts",
+      "line": 630,
+      "column": 9,
+      "endLine": 630,
+      "endColumn": 42,
+      "mutatorName": "ArrowFunction",
+      "replacement": "() => undefined",
+      "status": "generated",
+      "id": "572dfbf07fe608c7af37706099e9010b611c2ce93c22ca3140037224f6becc3e",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/plan.test.ts",
+          "path": [
+            "the verifier's route order",
+            "counts the finder's model under another provider's name as the finder's own"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/plan.ts",
+      "line": 630,
+      "column": 20,
+      "endLine": 630,
+      "endColumn": 42,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "b129935c1a2a1f39f363d53ddcd6aa09213f602a49b17037681390ecae653942",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/plan.test.ts",
+          "path": [
+            "ReviewPlan.resolve",
+            "routes the committed route, keeping only the models the catalogue holds and some credential covers"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/plan.ts",
+      "line": 630,
+      "column": 20,
+      "endLine": 630,
+      "endColumn": 42,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "c1316df1c8985dc48a15a21163e099672495888194d3368583011a202640b5aa",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/plan.test.ts",
+          "path": [
+            "the verifier's route order",
+            "counts the finder's model under another provider's name as the finder's own"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/plan.ts",
+      "line": 630,
+      "column": 20,
+      "endLine": 630,
+      "endColumn": 42,
+      "mutatorName": "EqualityOperator",
+      "replacement": "model.model !== finder",
+      "status": "generated",
+      "id": "d59fbd4d68037a45962be476fbad4b9b81b76db154b290b77206daff380af3d5",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/plan.test.ts",
+          "path": [
+            "the verifier's route order",
+            "notes a failover that ends on the finder's own model"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/plan.ts",
+      "line": 631,
+      "column": 9,
+      "endLine": 633,
+      "endColumn": 96,
+      "mutatorName": "ArrowFunction",
+      "replacement": "() => undefined",
+      "status": "generated",
+      "id": "9ba465946660a69aa5e6efbae2449e65f08ed8b55459d6f8de957c2093a21591",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/plan.test.ts",
+          "path": [
+            "the verifier's route order",
+            "verifies with a route whose one model is the finder's own, and notes it"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/plan.ts",
+      "line": 632,
+      "column": 3,
+      "endLine": 633,
+      "endColumn": 96,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "3ac848cb5c614d2505c03cca438efd7cf02e2f66ea00c507137ee6d79a9af67c",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/plan.test.ts",
+          "path": [
+            "the verifier's route order",
+            "counts the finder's model under another provider's name as the finder's own"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/plan.ts",
+      "line": 632,
+      "column": 3,
+      "endLine": 633,
+      "endColumn": 96,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "3012dd164c806bc00efa153e405a4d13e1ae5e586d419a24491ea033cb507698",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/plan.test.ts",
+          "path": [
+            "the verifier's route order",
+            "verifies with a route whose one model is the finder's own, and notes it"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/plan.ts",
+      "line": 632,
+      "column": 3,
+      "endLine": 633,
+      "endColumn": 96,
+      "mutatorName": "LogicalOperator",
+      "replacement": "model.model === finder && name !== undefined && model.name !== undefined && sameModel(model.name) === sameModel(name)",
+      "status": "generated",
+      "id": "402c2798aeae61e9f629b7cce8f371b876f4325f300d7c70215810fcc83d6c02",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/plan.test.ts",
+          "path": [
+            "the verifier's route order",
+            "counts the finder's model under another provider's name as the finder's own"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "compound-condition"
+      ]
+    },
+    {
+      "file": "packages/core/src/plan.ts",
+      "line": 632,
+      "column": 3,
+      "endLine": 632,
+      "endColumn": 25,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "ccaf5592c39335acc1195509c52202dfa78189dc2124466dc3622e70d2147f1d",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/plan.test.ts",
+          "path": [
+            "a lens route",
+            "tells the finder's own model in a stored plan with no catalogue names by its reference alone"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "compound-condition"
+      ]
+    },
+    {
+      "file": "packages/core/src/plan.ts",
+      "line": 632,
+      "column": 3,
+      "endLine": 632,
+      "endColumn": 25,
+      "mutatorName": "EqualityOperator",
+      "replacement": "model.model !== finder",
+      "status": "generated",
+      "id": "98d3f286d911a35c8f180ea370949774fa5f503ab83b0b3b9f09f53e068ec9a8",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/plan.test.ts",
+          "path": [
+            "the verifier's route order",
+            "counts the finder's model under another provider's name as the finder's own"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/plan.ts",
+      "line": 633,
+      "column": 4,
+      "endLine": 633,
+      "endColumn": 95,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "f025eabf78ce65790593fb91b1a57c913fb172c3975ea709316ee307134ff4be",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/plan.test.ts",
+          "path": [
+            "the verifier's route order",
+            "counts the finder's model under another provider's name as the finder's own"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "compound-condition"
+      ]
+    },
+    {
+      "file": "packages/core/src/plan.ts",
+      "line": 633,
+      "column": 4,
+      "endLine": 633,
+      "endColumn": 95,
+      "mutatorName": "LogicalOperator",
+      "replacement": "name !== undefined && model.name !== undefined || sameModel(model.name) === sameModel(name)",
+      "status": "generated",
+      "id": "0392ee5c700691711cf4468b202a160e6603a66eb76b819935444374255698da",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/plan.test.ts",
+          "path": [
+            "the verifier's route order",
+            "counts the finder's model under another provider's name as the finder's own"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "compound-condition"
+      ]
+    },
+    {
+      "file": "packages/core/src/plan.ts",
+      "line": 633,
+      "column": 4,
+      "endLine": 633,
+      "endColumn": 50,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "fe8fd69c6ebbc9a5ea37a4e0408c595f0cf282cd3bf852cf44d87d6a555095b9",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/plan.test.ts",
+          "path": [
+            "a resolved plan",
+            "prints each routed tier, each lens's levels, and every warning for doctor"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "compound-condition"
+      ]
+    },
+    {
+      "file": "packages/core/src/plan.ts",
+      "line": 633,
+      "column": 4,
+      "endLine": 633,
+      "endColumn": 50,
+      "mutatorName": "LogicalOperator",
+      "replacement": "name !== undefined || model.name !== undefined",
+      "status": "generated",
+      "id": "1015a7242895baa4a62a3c491093eccce04ca70c4528070921974cc043b87988",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/plan.test.ts",
+          "path": [
+            "the verifier's route order",
+            "counts the finder's model under another provider's name as the finder's own"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "compound-condition"
+      ]
+    },
+    {
+      "file": "packages/core/src/plan.ts",
+      "line": 633,
+      "column": 4,
+      "endLine": 633,
+      "endColumn": 22,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "eb698048f71c73176476895498db7bdaed3410cac245c44ffafe05135a7f3554",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/plan.test.ts",
+          "path": [
+            "a resolved plan",
+            "prints each routed tier, each lens's levels, and every warning for doctor"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "compound-condition"
+      ]
+    },
+    {
+      "file": "packages/core/src/plan.ts",
+      "line": 633,
+      "column": 4,
+      "endLine": 633,
+      "endColumn": 22,
+      "mutatorName": "EqualityOperator",
+      "replacement": "name === undefined",
+      "status": "generated",
+      "id": "dfa4f79e9efce4f9503c73c67934902d53306440d6aa7e63bb12c383123a9138",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/plan.test.ts",
+          "path": [
+            "the verifier's route order",
+            "counts the finder's model under another provider's name as the finder's own"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/plan.ts",
+      "line": 633,
+      "column": 26,
+      "endLine": 633,
+      "endColumn": 50,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "5bae75e8163e692ffb100b37589b740c6f20c4e220a49f28c8de72eb075451c4",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/plan.test.ts",
+          "path": [
+            "a lens route",
+            "orders a stored plan in which the finder's model keeps its catalogue name and another model has none"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "nullish-logical"
+      ]
+    },
+    {
+      "file": "packages/core/src/plan.ts",
+      "line": 633,
+      "column": 26,
+      "endLine": 633,
+      "endColumn": 50,
+      "mutatorName": "EqualityOperator",
+      "replacement": "model.name === undefined",
+      "status": "generated",
+      "id": "c83336dd200085f9cbd19b6c994aa400a629bd80b1a9b229e19e4befe4487494",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/plan.test.ts",
+          "path": [
+            "the verifier's route order",
+            "counts the finder's model under another provider's name as the finder's own"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "compound-condition"
+      ]
+    },
+    {
+      "file": "packages/core/src/plan.ts",
+      "line": 633,
+      "column": 54,
+      "endLine": 633,
+      "endColumn": 95,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "2adb88a416ddbbb1b56bcdb80a84b6d33763b535efee5b12c9a583bb629cced8",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/plan.test.ts",
+          "path": [
+            "the verifier's route order",
+            "counts the finder's model under another provider's name as the finder's own"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/plan.ts",
+      "line": 633,
+      "column": 54,
+      "endLine": 633,
+      "endColumn": 95,
+      "mutatorName": "EqualityOperator",
+      "replacement": "sameModel(model.name) !== sameModel(name)",
+      "status": "generated",
+      "id": "7ef3f12b58697b229f91125cb20f5d05551d723336e16f21b504ea158d8665fc",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/plan.test.ts",
+          "path": [
+            "the verifier's route order",
+            "counts the finder's model under another provider's name as the finder's own"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/plan.ts",
+      "line": 994,
+      "column": 3,
+      "endLine": 994,
+      "endColumn": 49,
+      "mutatorName": "CallExpression",
+      "replacement": ";",
+      "status": "generated",
+      "id": "a1dd258c0d480f04334010dc1eba06e28f3ebff23b1464cd673a644ad19b8984",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/plan.test.ts",
+          "path": [
+            "the verifier's route order",
+            "verifies with a route whose one model is the finder's own, and notes it"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/plan.ts",
+      "line": 1009,
+      "column": 20,
+      "endLine": 1009,
+      "endColumn": 61,
+      "mutatorName": "MethodExpression",
+      "replacement": "route",
+      "status": "generated",
+      "id": "72793ef33ee88e527d92c4854bdf4f9b0fca8f60a874fd6f59bbbca22fd628fc",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/plan.test.ts",
+          "path": [
+            "the verifier's route order",
+            "notes a failover that ends on the finder's own model"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/plan.ts",
+      "line": 1011,
+      "column": 20,
+      "endLine": 1016,
+      "endColumn": 4,
+      "mutatorName": "ArrayDeclaration",
+      "replacement": "[]",
+      "status": "generated",
+      "id": "83ec106f666abdba9cddb527fd7d220f998b5dd6dd9bbf24603ceefb3dcc2cdc",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/plan.test.ts",
+          "path": [
+            "the verifier's route order",
+            "notes a failover that ends on the finder's own model"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/plan.ts",
+      "line": 1012,
+      "column": 15,
+      "endLine": 1015,
+      "endColumn": 5,
+      "mutatorName": "ArrayDeclaration",
+      "replacement": "[]",
+      "status": "generated",
+      "id": "8fdb434094a2f6fb2fedeb04f03c8ed69aeb407c1e8ccc429c0f8d5ae34097e6",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/plan.test.ts",
+          "path": [
+            "the verifier's route order",
+            "notes a failover that ends on the finder's own model"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/plan.ts",
+      "line": 1013,
+      "column": 8,
+      "endLine": 1013,
+      "endColumn": 54,
+      "mutatorName": "MethodExpression",
+      "replacement": "route",
+      "status": "generated",
+      "id": "4f4a7d3b7d0ba4045bb760901c0fd202201af8c51725b0747015f24511805cae",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/plan.test.ts",
+          "path": [
+            "the verifier's route order",
+            "verifies with a route whose one model is the finder's own, and notes it"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/plan.ts",
+      "line": 1013,
+      "column": 23,
+      "endLine": 1013,
+      "endColumn": 53,
+      "mutatorName": "ArithmeticOperator",
+      "replacement": "route.length + matching.length",
+      "status": "generated",
+      "id": "2c4e22685a4363ba7d4f473dfabb86e109f2e749ba14b1f0235269a11fd8ce14",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/plan.test.ts",
+          "path": [
+            "the verifier's route order",
+            "verifies with a route whose one model is the finder's own, and notes it"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/plan.ts",
+      "line": 1013,
+      "column": 59,
+      "endLine": 1013,
+      "endColumn": 79,
+      "mutatorName": "ArrowFunction",
+      "replacement": "() => undefined",
+      "status": "generated",
+      "id": "cdd2b637de51ac999b70e8a34ab9754c138da76c39eae910dd20b2976b887ebf",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/plan.test.ts",
+          "path": [
+            "the verifier's route order",
+            "notes a failover that ends on the finder's own model"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/plan.ts",
+      "line": 1014,
+      "column": 9,
+      "endLine": 1014,
+      "endColumn": 40,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "d342a0b348b365cfe6667764f997ae4f4196c1f6777639a92f2c606d824d441d",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/plan.test.ts",
+          "path": [
+            "verifier routing",
+            "reports a finder fallback whose own model verifies, accepted true"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/plan.ts",
+      "line": 1014,
+      "column": 9,
+      "endLine": 1014,
+      "endColumn": 40,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "0a952b589f0d68cb9938f843de590b2fb3ad5b059ca94fa5094d96fffca2d818",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/plan.test.ts",
+          "path": [
+            "the verifier's route order",
+            "verifies with a route whose one model is the finder's own, and notes it"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/plan.ts",
+      "line": 1014,
+      "column": 9,
+      "endLine": 1014,
+      "endColumn": 40,
+      "mutatorName": "EqualityOperator",
+      "replacement": "finder.model !== finder.primary",
+      "status": "generated",
+      "id": "d93235ce046c734310238e2446877b674cd088424cec23155d441be9ab83c03d",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/plan.test.ts",
+          "path": [
+            "the verifier's route order",
+            "verifies with a route whose one model is the finder's own, and notes it"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/plan.ts",
+      "line": 1014,
+      "column": 43,
+      "endLine": 1014,
+      "endColumn": 45,
+      "mutatorName": "ArrayDeclaration",
+      "replacement": "[\"Stryker was here\"]",
+      "status": "generated",
+      "id": "2548ec9d2048f636eeea7bf7805f6219d48e1014dc256e7e7ba2a35ddc423739",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/plan.test.ts",
+          "path": [
+            "the verifier's route order",
+            "verifies with a route whose one model is the finder's own, and notes it"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/plan.ts",
+      "line": 1014,
+      "column": 48,
+      "endLine": 1014,
+      "endColumn": 64,
+      "mutatorName": "ArrayDeclaration",
+      "replacement": "[]",
+      "status": "generated",
+      "id": "95305f4ab81294fc28cb9f20808046e0a76b1cd8057913834a2a234826ec0c21",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/plan.test.ts",
+          "path": [
+            "verifier routing",
+            "reports a finder fallback whose own model verifies, accepted true"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/plan.ts",
+      "line": 1027,
+      "column": 11,
+      "endLine": 1027,
+      "endColumn": 220,
+      "mutatorName": "StringLiteral",
+      "replacement": "``",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "d2a48b54f51eb3de4c83d370d9cab7bdb17eab24a02b87edd24bbb12ffc11e3f"
+    },
+    {
+      "file": "packages/core/src/plan.ts",
+      "line": 1027,
+      "column": 69,
+      "endLine": 1027,
+      "endColumn": 89,
+      "mutatorName": "ArrowFunction",
+      "replacement": "() => undefined",
+      "status": "generated",
+      "id": "2767277defcd1fe70dad3becbed71a21411cd3d194709a5e542a5744a2b371f1",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/plan.test.ts",
+          "path": [
+            "the verifier's route order",
+            "notes a failover that ends on the finder's own model"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/plan.ts",
+      "line": 1027,
+      "column": 127,
+      "endLine": 1027,
+      "endColumn": 154,
+      "mutatorName": "ArrowFunction",
+      "replacement": "() => undefined",
+      "status": "generated",
+      "id": "7fced7bb16dee4e0d3ac61c61db904980f08223bbdcd95f268300e24018e981d",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/plan.test.ts",
+          "path": [
+            "the verifier's route order",
+            "notes a failover that ends on the finder's own model"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/plan.ts",
+      "line": 1027,
+      "column": 138,
+      "endLine": 1027,
+      "endColumn": 154,
+      "mutatorName": "StringLiteral",
+      "replacement": "``",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "11c04124fa9aa30d7ac9d7b3da3a77b099ee7c36e0d6ed92556bafd57b62308f"
+    },
+    {
+      "file": "packages/core/src/plan.ts",
+      "line": 1027,
+      "column": 161,
+      "endLine": 1027,
+      "endColumn": 168,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "32e592f68bcd3947dca793b9b9438c2ecafc497920dcee5a53ccef7f565526a5"
+    },
+    {
+      "file": "packages/core/src/plan.ts",
+      "line": 1027,
+      "column": 183,
+      "endLine": 1027,
+      "endColumn": 213,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "283fdfd88ac8bf68e8d5a3f48a30cc06c9fe18159fcaf6137660a330c2b0a180"
+    },
+    {
+      "file": "packages/core/src/plan.ts",
+      "line": 1027,
+      "column": 216,
+      "endLine": 1027,
+      "endColumn": 218,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"Stryker was here!\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "ea078bef353dc8172c7b0482bd435e3277ab09e8bd64ac215720856841f111f1"
+    },
+    {
+      "file": "packages/core/src/plan.ts",
+      "line": 1037,
+      "column": 7,
+      "endLine": 1037,
+      "endColumn": 74,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "ba795affa303795b38fc6f87de603f6b6c9cfcf4d7b0e1e095f78a84ba121bb6"
+    },
+    {
+      "file": "packages/core/src/plan.ts",
+      "line": 1039,
+      "column": 8,
+      "endLine": 1039,
+      "endColumn": 80,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "b2f8050e140a2fc7ff5b8712234ce39d2a4e8d51be7df84bf20e034a691c913b"
+    },
+    {
+      "file": "packages/core/src/plan.ts",
+      "line": 1040,
+      "column": 8,
+      "endLine": 1040,
+      "endColumn": 82,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "c0dce0164d35ef74d7dccffb6f332268b06ade79056ca9c2e5c7888f83879f93"
+    },
+    {
+      "file": "packages/core/src/plan.ts",
+      "line": 1079,
+      "column": 5,
+      "endLine": 1080,
+      "endColumn": 85,
+      "mutatorName": "ArrowFunction",
+      "replacement": "() => undefined",
+      "status": "generated",
+      "id": "684503810403736fdb0ec6753f9f036266d30da70291461f7f0c7809d439d204",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/plan.test.ts",
+          "path": [
+            "ReviewPlan.resolve",
+            "tells doctor a derived route was derived, and an accept-only route that it left accept"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/plan.ts",
+      "line": 1080,
+      "column": 6,
+      "endLine": 1080,
+      "endColumn": 85,
+      "mutatorName": "StringLiteral",
+      "replacement": "``",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "b35faca8cc9e89770199130b5a8df02855730944921e66fc01b1e57667a6bb44"
+    },
+    {
+      "file": "packages/core/src/plan.ts",
+      "line": 1080,
+      "column": 17,
+      "endLine": 1080,
+      "endColumn": 39,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "21e303ebbe06e2c84332b866548db756bec78578640efdf569b6af9146672acd",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/plan.test.ts",
+          "path": [
+            "a fallback's level in melian doctor",
+            "prints a fallback's own level beside it, and none for a bare fallback"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/plan.ts",
+      "line": 1080,
+      "column": 17,
+      "endLine": 1080,
+      "endColumn": 39,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "cb91a94c429cc80484d99546556f7adf1ab3d6ca3ac3191cf3964abaf591bc0c",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/plan.test.ts",
+          "path": [
+            "ReviewPlan.resolve",
+            "tells doctor a derived route was derived, and an accept-only route that it left accept"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/plan.ts",
+      "line": 1080,
+      "column": 17,
+      "endLine": 1080,
+      "endColumn": 39,
+      "mutatorName": "EqualityOperator",
+      "replacement": "thinking !== undefined",
+      "status": "generated",
+      "id": "0b87027d8a0f53f806082aa58f6d69b0e2d29e58bb0879079517b4dcc2e2f60e",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/plan.test.ts",
+          "path": [
+            "ReviewPlan.resolve",
+            "tells doctor a derived route was derived, and an accept-only route that it left accept"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/core/src/plan.ts",
+      "line": 1080,
+      "column": 42,
+      "endLine": 1080,
+      "endColumn": 44,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"Stryker was here!\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "6878be564e8335c28bf6a25e91881e3c44fb14fb9f6aaa19fed0bae5b4948b62"
+    },
+    {
+      "file": "packages/core/src/plan.ts",
+      "line": 1080,
+      "column": 47,
+      "endLine": 1080,
+      "endColumn": 64,
+      "mutatorName": "StringLiteral",
+      "replacement": "``",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "e822091e3582b70fb0a02c04ea6443ef3d2e763e7379a325230e7f17ccc4afd0"
+    },
+    {
+      "file": "packages/core/src/plan.ts",
+      "line": 1114,
+      "column": 9,
+      "endLine": 1114,
+      "endColumn": 29,
+      "mutatorName": "ArrowFunction",
+      "replacement": "() => undefined",
+      "status": "generated",
+      "id": "2c33bdef0fbbd489fadbf558eb492f25fac6ce0c8b6914d8913bba1fb1429ecc",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/core/test/plan.test.ts",
+          "path": [
+            "a resolved plan",
+            "prints each routed tier, each lens's levels, and every warning for doctor"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/code-hashes.ts",
+      "line": 81,
+      "column": 30,
+      "endLine": 81,
+      "endColumn": 96,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "adda995953bd82267c024c55a0d5d17ca4c586cd4db9310bee49b24f6067ce66"
+    }
+  ],
+  "total": 61,
+  "omitted": 0,
+  "unmutated": []
+}

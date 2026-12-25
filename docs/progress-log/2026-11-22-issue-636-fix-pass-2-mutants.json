@@ -1,0 +1,182 @@
+{
+  "melianMutants": 2,
+  "range": {
+    "base": "0b17b122b9d0bb1f4fb72a31b07bb28bd78fb308",
+    "head": "732ecc68a6a0f1f82d95b699b3251daeeaac4120"
+  },
+  "claimsIn": [
+    "packages/pipeline/src/summarize.ts",
+    "packages/core/src/record-payloads.ts"
+  ],
+  "adapters": [
+    {
+      "name": "typescript",
+      "version": "1",
+      "toolVersion": "10.0.0",
+      "source": "checkout"
+    }
+  ],
+  "installation": "6cbefebedd4847ccbec473193b98eff7aa6373d4bad44f6e562e23e2c45904e1",
+  "mutants": [
+    {
+      "file": "packages/core/src/record-payloads.ts",
+      "line": 24,
+      "column": 24,
+      "endLine": 24,
+      "endColumn": 89,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "5e01a5d8084da7d4d501a6715cc7120ce81325954494e8ab2f1510ddf3b93028"
+    },
+    {
+      "file": "packages/pipeline/src/code-hashes.ts",
+      "line": 87,
+      "column": 41,
+      "endLine": 87,
+      "endColumn": 107,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "51c6163a172b8973b8b3416ab2d56a1840fb10787c34632c69a161efcb87b169"
+    },
+    {
+      "file": "packages/pipeline/src/code-hashes.ts",
+      "line": 217,
+      "column": 39,
+      "endLine": 217,
+      "endColumn": 105,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "be886166fe3e4d0b74c5281607569885324fb67aed7590b7846058b577c9a449"
+    },
+    {
+      "file": "packages/pipeline/src/summarize.ts",
+      "line": 191,
+      "column": 1,
+      "endLine": 191,
+      "endColumn": 134,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "705305846728078851fa26380f7f575716ccc4587df2aa56dd3a128996fda0de"
+    },
+    {
+      "file": "packages/pipeline/src/summarize.ts",
+      "line": 225,
+      "column": 20,
+      "endLine": 225,
+      "endColumn": 33,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "1e8df45a0c92eb3c82e696238133ccfe03255baffa28de55454eade2603990b6",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/summarize.test.ts",
+          "path": [
+            "walkthrough summaries",
+            "on a light route whose first model refuses",
+            "hands the next model the prompt once, with a line saying the model before it failed"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/summarize.ts",
+      "line": 225,
+      "column": 20,
+      "endLine": 225,
+      "endColumn": 33,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "bcb49515488c708ddca426d86c60a8436edb4adf498c47fc4a22343e39128330",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/summarize.test.ts",
+          "path": [
+            "walkthrough summaries",
+            "on a light route whose first model refuses",
+            "hands the next model the prompt once, with a line saying the model before it failed"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/summarize.ts",
+      "line": 225,
+      "column": 20,
+      "endLine": 225,
+      "endColumn": 33,
+      "mutatorName": "EqualityOperator",
+      "replacement": "attempt !== 0",
+      "status": "generated",
+      "id": "7215bff0df62c4eeed998d8d3c1bab8725c472c5cd60c5c3e1c33f8f5935be1b",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/summarize.test.ts",
+          "path": [
+            "walkthrough summaries",
+            "on a light route whose first model refuses",
+            "hands the next model the prompt once, with a line saying the model before it failed"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/summarize.ts",
+      "line": 226,
+      "column": 40,
+      "endLine": 226,
+      "endColumn": 77,
+      "mutatorName": "ObjectLiteral",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "94bb395cd9921f6af1829f5dda17a1040e8c867758d9d6b7a1f856a346002a74",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/summarize.test.ts",
+          "path": [
+            "walkthrough summaries",
+            "on a light route whose first model refuses",
+            "hands the next model the prompt once, with a line saying the model before it failed"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/summarize.ts",
+      "line": 226,
+      "column": 48,
+      "endLine": 226,
+      "endColumn": 55,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "eb9fd2c5e6343a423a42eac6630750de0acb3293b26029b8d748f3f27f0dc2d4"
+    }
+  ],
+  "total": 9,
+  "omitted": 0,
+  "unmutated": []
+}

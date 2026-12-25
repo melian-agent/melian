@@ -9,7 +9,8 @@ export type ChangesetErrorCode =
 	| "gitTooOld"
 	| "gitFailed"
 	| "gitOutputTooLarge"
-	| "unknownScope";
+	| "unknownScope"
+	| "unsafePath";
 
 /** A changeset could not be resolved. `code` says why; `ref` and `paths` carry the offending input where there is one. */
 export class ChangesetError extends Error {
@@ -338,14 +339,18 @@ export type RecordErrorCode =
 	| "unreachable"
 	| "unknownFile"
 	| "closed"
-	| "trustUnstated";
+	| "trustUnstated"
+	| "recordTooLarge"
+	| "offBranch"
+	| "ontoRefused";
 
 /**
  * A shared record was refused, or a record store could not answer. `invalidRecord`, `unknownKind` and
  * `supersedesNotAllowed` refuse an envelope; `notCanonical` and `idMismatch` refuse stored bytes that are not the
  * canonical bytes of the ID they are stored under. `disposed` refuses a write to a disposed changeset. `unreachable`
  * means the store cannot answer fresh, and `unknownFile` that it holds something no record or cell explains.
- * `trustUnstated` refuses a record set whose caller named no trust. `path`
+ * `trustUnstated` refuses a record set whose caller named no trust. `ontoRefused` refuses a write onto a tip the caller's check of it failed. `recordTooLarge` refuses findings that cannot fit a
+ * record even with their detail left out. `path`
  * names the offending file or field, where there is one.
  */
 export class RecordError extends Error {

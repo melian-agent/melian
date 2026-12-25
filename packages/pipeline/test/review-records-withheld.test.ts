@@ -10,7 +10,13 @@ const records = ReviewRecords.of("c".repeat(64), { base: "a".repeat(40), head: "
 const bytes = (record: SharedRecord) => JSON.stringify(record.toJSON());
 const payload = (record: SharedRecord) => record.toJSON().payload as Record<string, unknown>;
 
-const run = { name: "correctness", version: "1", level: "careful", request: "d".repeat(64), probe: false } as const;
+const run = {
+	name: "correctness",
+	version: "0123456789ab",
+	level: "careful",
+	request: "d".repeat(64),
+	probe: false,
+} as const;
 const decided = (record: CheckRecord) => ({
 	reason: null,
 	error: null,
@@ -22,6 +28,9 @@ const decided = (record: CheckRecord) => ({
 	lineage: null,
 	...record,
 });
+
+// A lens record's check names the attacks its prober never reached; a check record's result has no such field.
+const lensDecided = (record: CheckRecord) => ({ ...decided(record), unreached: null });
 
 const sighting = (version: string | undefined, check = "static.biome"): StoredFinding =>
 	Finding.create({
@@ -41,7 +50,7 @@ const verdict = {
 	reason: "It runs",
 	executor: "llm",
 	model: "anthropic/claude",
-	version: "1",
+	version: "0123456789abcdef",
 } as const;
 
 const checks: CheckRunRecord[] = [
@@ -67,7 +76,7 @@ describe("an exported record holds no text a tool, a provider or the head wrote"
 	it("as a lens that did not answer, gave up, or failed with a provider's message and caveats", () => {
 		const check: CheckRecord = {
 			name: "lens.correctness",
-			version: "1",
+			version: "0123456789ab",
 			level: "careful",
 			status: "failed",
 			reason: token,
@@ -83,24 +92,51 @@ describe("an exported record holds no text a tool, a provider or the head wrote"
 
 	it("as a verification whose candidate failed with a provider's message", () => {
 		const record = records.verification("f".repeat(64), {
+			shown: [],
 			claims: [],
 			dismissals: [],
-			outcomes: [{ candidate: "anthropic/claude", outcome: { status: "unanswered", reason: token } }],
+			outcomes: [
+				{
+					candidate: "1111111111111111",
+					members: ["1111111111111111"],
+					outcome: { status: "unanswered", reason: token },
+				},
+			],
 			check: { name: "verifier", status: "failed", reason: token, error: token },
 		});
 		expect(bytes(record)).not.toContain(token);
+	});
+
+	it("save the code that the verifier left a claim unjudged, which its failed check carries", () => {
+		const record = records.verification("f".repeat(64), {
+			shown: [],
+			claims: [],
+			dismissals: [],
+			outcomes: [],
+			check: { name: "verifier", status: "failed", reason: `${token} unjudged`, cause: "unjudged" },
+		});
+		expect(bytes(record)).not.toContain(token);
+		expect(payload(record).check).toMatchObject({ status: "failed", reason: "unjudged" });
 	});
 
 	it("as a tool version that names a finding's source, wherever the finding goes", () => {
 		const finding = sighting(token);
 		const result = { name: "static.biome", status: "ran", findings: 1, notes: [], version: token } as CheckRunRecord;
 		expect(bytes(records.check("e".repeat(64), result, [finding]))).not.toContain(token);
-		const claims = [{ id: finding.properties.id, source: finding.properties.source, verification: verdict }];
-		expect(bytes(records.verification("f".repeat(64), { claims, dismissals: [], outcomes: [] }))).not.toContain(
-			token,
-		);
+		const claims = [
+			{
+				id: finding.properties.id,
+				source: finding.properties.source,
+				verification: verdict,
+				cited: [{ path: finding.properties.path, base: null, head: { mode: "100644", oid: "c".repeat(40) } }],
+			},
+		];
+		expect(
+			bytes(records.verification("f".repeat(64), { shown: [], claims, dismissals: [], outcomes: [] })),
+		).not.toContain(token);
 		const producers = [{ check: "static.biome", version: token }];
 		const account = {
+			basis: null,
 			checks: ["static.biome"],
 			records: [],
 			filled: [],
@@ -109,17 +145,20 @@ describe("an exported record holds no text a tool, a provider or the head wrote"
 			resolutionPolicy: null,
 		};
 		expect(bytes(records.account(account))).not.toContain(token);
-		const dismissal = records.dismissal({
-			finding: finding.properties.id,
-			by: "writer",
-			reason: "fine",
-			at: "2026-11-16T00:00:00.000Z",
-			severity: "P2",
-			// A static finding's dismissal is shared only with its run's proof, so a guardrail's carries the version here.
-			sighting: { revision: `${"a".repeat(40)}..${"b".repeat(40)}`, finding: sighting(token, "guardrails") },
-			rounds: [],
-			trigger: { hash: "h", proof: [{ file: "src/run.ts", hash: "f" }] },
-		});
+		const dismissal = records.made(
+			{
+				finding: finding.properties.id,
+				by: "writer",
+				reason: "fine",
+				at: "2026-11-16T00:00:00.000Z",
+				severity: "P2",
+				// A static finding's dismissal is shared only with its run's proof, so a guardrail's carries the version here.
+				sighting: { revision: `${"a".repeat(40)}..${"b".repeat(40)}`, finding: sighting(token, "guardrails") },
+				rounds: [],
+				trigger: { hash: "a".repeat(64), proof: [{ file: "src/run.ts", hash: "f".repeat(64) }] },
+			},
+			[],
+		);
 		expect(bytes(dismissal)).not.toContain(token);
 	});
 
@@ -129,9 +168,10 @@ describe("an exported record holds no text a tool, a provider or the head wrote"
 
 	it("as an account that filled a check with a reason and an error", () => {
 		const record = records.account({
-			checks: ["static.enola"],
+			basis: null,
+			checks: ["lens.tests"],
 			records: [],
-			filled: [{ name: "static.enola", status: "failed", reason: token, error: token }],
+			filled: [{ name: "lens.tests", status: "failed", reason: token, error: token }],
 			allowSkip: [],
 			producers: [],
 			resolutionPolicy: null,
@@ -238,18 +278,38 @@ describe("an exported record keeps what Melian defines", () => {
 	});
 
 	it("keeps a lens's own version where a finding's source names it", () => {
-		const finding = sighting("abc@careful", "lens.security");
-		const claims = [{ id: finding.properties.id, source: finding.properties.source, verification: verdict }];
-		const record = records.verification("f".repeat(64), { claims, dismissals: [], outcomes: [] });
+		const finding = sighting("0123456789ab@careful", "lens.security");
+		const claims = [
+			{
+				id: finding.properties.id,
+				source: finding.properties.source,
+				verification: verdict,
+				cited: [{ path: finding.properties.path, base: null, head: { mode: "100644", oid: "c".repeat(40) } }],
+			},
+		];
+		const lens = records.lens(
+			{ name: "security", version: "0123456789ab", level: "careful", request: "e".repeat(64), probe: false },
+			{ status: "unanswered", reason: "no reply" },
+			[{ finding, cited: claims[0]!.cited }],
+		);
+		const record = records.verification("f".repeat(64), { shown: [lens], claims, dismissals: [], outcomes: [] });
 		expect((payload(record).claims as { source: unknown }[])[0]!.source).toEqual({
 			check: "lens.security",
-			version: "abc@careful",
+			version: "0123456789ab@careful",
 		});
-		const producers = [{ check: "lens.security", version: "abc@careful" }];
+		const producers = [{ check: "lens.security", version: "0123456789ab@careful" }];
 		const account = payload(
-			records.account({ checks: [], records: [], filled: [], allowSkip: [], producers, resolutionPolicy: null }),
+			records.account({
+				basis: null,
+				checks: [],
+				records: [],
+				filled: [],
+				allowSkip: [],
+				producers,
+				resolutionPolicy: null,
+			}),
 		);
-		expect((account.producers as { version: string }[])[0]!.version).toBe("abc@careful");
+		expect((account.producers as { version: string }[])[0]!.version).toBe("0123456789ab@careful");
 	});
 
 	it.each([
@@ -262,22 +322,38 @@ describe("an exported record keeps what Melian defines", () => {
 			{ check: "static.biome", version: "v2", ...(second === undefined ? {} : { ids: second }) },
 		];
 		const account = payload(
-			records.account({ checks: [], records: [], filled: [], allowSkip: [], producers, resolutionPolicy: null }),
+			records.account({
+				basis: null,
+				checks: [],
+				records: [],
+				filled: [],
+				allowSkip: [],
+				producers,
+				resolutionPolicy: null,
+			}),
 		);
 		expect(account.producers).toEqual([{ check: "static.biome", version: withheld, ids }]);
 	});
 
 	it("keeps apart two producers of one check whose versions it keeps", () => {
 		const producers = [
-			{ check: "lens.security", version: "b@careful" },
-			{ check: "lens.security", version: "a@careful" },
+			{ check: "lens.security", version: "bbbbbbbbbbbb@careful" },
+			{ check: "lens.security", version: "aaaaaaaaaaaa@careful" },
 		];
 		const account = payload(
-			records.account({ checks: [], records: [], filled: [], allowSkip: [], producers, resolutionPolicy: null }),
+			records.account({
+				basis: null,
+				checks: [],
+				records: [],
+				filled: [],
+				allowSkip: [],
+				producers,
+				resolutionPolicy: null,
+			}),
 		);
 		expect(account.producers).toEqual([
-			{ check: "lens.security", version: "a@careful", ids: null },
-			{ check: "lens.security", version: "b@careful", ids: null },
+			{ check: "lens.security", version: "aaaaaaaaaaaa@careful", ids: null },
+			{ check: "lens.security", version: "bbbbbbbbbbbb@careful", ids: null },
 		]);
 	});
 
@@ -309,22 +385,23 @@ describe("an exported record keeps what Melian defines", () => {
 
 	it("keeps the code of a check no record holds", () => {
 		const record = records.account({
-			checks: ["static.enola"],
+			basis: null,
+			checks: ["lens.tests"],
 			records: [],
-			filled: [{ name: "static.enola", status: "skipped", reason: "no record" }],
+			filled: [{ name: "lens.tests", status: "skipped", reason: "no record" }],
 			allowSkip: [],
 			producers: [],
 			resolutionPolicy: null,
 		});
 		expect(payload(record).filled).toEqual([
-			decided({ name: "static.enola", status: "skipped", reason: "no record" }),
+			{ ...decided({ name: "lens.tests", status: "skipped", reason: "no record" }), cause: null },
 		]);
 	});
 
 	it("keeps Melian's own caveats and withholds the rest of a lens's text", () => {
 		const check: CheckRecord = {
 			name: "lens.correctness",
-			version: "1",
+			version: "0123456789ab",
 			level: "careful",
 			status: "failed",
 			reason: token,
@@ -334,9 +411,9 @@ describe("an exported record keeps what Melian defines", () => {
 		const record = records.lens(run, { status: "unanswered", reason: token }, [], check);
 		expect(payload(record).outcome).toEqual({ status: "unanswered", reason: withheld });
 		expect(payload(record).check).toEqual(
-			decided({
+			lensDecided({
 				name: "lens.correctness",
-				version: "1",
+				version: "0123456789ab",
 				level: "careful",
 				status: "failed",
 				reason: withheld,
@@ -348,18 +425,36 @@ describe("an exported record keeps what Melian defines", () => {
 
 	it("withholds a verifier candidate's reason and a triage failure, and keeps their codes", () => {
 		const record = records.verification("f".repeat(64), {
+			shown: [],
 			claims: [],
 			dismissals: [],
 			outcomes: [
-				{ candidate: "openai-codex/sol", outcome: { status: "done", model: "openai-codex/sol" } },
-				{ candidate: "anthropic/claude", outcome: { status: "unanswered", reason: token } },
-				{ candidate: "openai-codex/gpt", outcome: { status: "exhausted", reason: "timeout" } },
+				{
+					candidate: "3333333333333333",
+					members: ["4444444444444444", "3333333333333333", "4444444444444444"],
+					outcome: { status: "done", model: "openai-codex/sol" },
+				},
+				{ candidate: "1111111111111111", members: [], outcome: { status: "unanswered", reason: token } },
+				{
+					candidate: "2222222222222222",
+					members: ["2222222222222222"],
+					outcome: { status: "exhausted", reason: "timeout" },
+				},
 			],
 		});
+		// Each candidate's members in ID order, once each, so one set of members is one record.
 		expect(payload(record).outcomes).toEqual([
-			{ candidate: "anthropic/claude", outcome: { status: "unanswered", reason: withheld } },
-			{ candidate: "openai-codex/gpt", outcome: { status: "exhausted", reason: "timeout" } },
-			{ candidate: "openai-codex/sol", outcome: { status: "done", model: "openai-codex/sol" } },
+			{ candidate: "1111111111111111", members: [], outcome: { status: "unanswered", reason: withheld } },
+			{
+				candidate: "2222222222222222",
+				members: ["2222222222222222"],
+				outcome: { status: "exhausted", reason: "timeout" },
+			},
+			{
+				candidate: "3333333333333333",
+				members: ["3333333333333333", "4444444444444444"],
+				outcome: { status: "done", model: "openai-codex/sol" },
+			},
 		]);
 		expect(payload(records.triage("f".repeat(64), { failure: token })).failure).toBe(withheld);
 		expect(payload(records.triage("f".repeat(64), {})).failure).toBeNull();
@@ -378,11 +473,11 @@ describe("an exported record keeps what Melian defines", () => {
 		const record = records.lens(run, { status: "done" }, [], {
 			name: "lens.correctness",
 			status: "ran",
-			version: "1",
+			version: "0123456789ab",
 			level: "careful",
 		});
 		expect(payload(record).check).toEqual(
-			decided({ name: "lens.correctness", status: "ran", version: "1", level: "careful" }),
+			lensDecided({ name: "lens.correctness", status: "ran", version: "0123456789ab", level: "careful" }),
 		);
 	});
 });

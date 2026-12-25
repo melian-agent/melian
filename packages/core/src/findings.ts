@@ -17,6 +17,7 @@ import type { DiffLines, Placement } from "./publication.ts";
 import {
 	describeDecision,
 	describeInheritance,
+	describeKind,
 	evidenceLines,
 	messageContinuation,
 	plural,
@@ -94,9 +95,27 @@ export const findingExplanationSchema = Type.Object({ what: text, whyHere: text,
 /** The JSON Schema of a {@link FindingSource}. */
 export const findingSourceSchema = Type.Object({ check: text, version: Type.Optional(text) }, strict);
 
+/** Why a finding was dismissed: the finding is wrong, it is right and stays, or other code handles it. */
+export const dismissalKinds = ["false-positive", "wont-fix", "mitigated-elsewhere"] as const;
+export type DismissalKind = (typeof dismissalKinds)[number];
+
+/** The JSON Schema of a {@link DismissalKind}. */
+export const dismissalKindSchema = Type.Union([
+	Type.Literal("false-positive"),
+	Type.Literal("wont-fix"),
+	Type.Literal("mitigated-elsewhere"),
+]);
+
 /** The JSON Schema of a {@link FindingDismissal}. */
 export const findingDismissalSchema = Type.Object(
-	{ by: text, reason: text, at: text, inheritedFrom: Type.Optional(idSchema) },
+	{
+		by: text,
+		reason: text,
+		at: text,
+		inheritedFrom: Type.Optional(idSchema),
+		kind: Type.Optional(dismissalKindSchema),
+		mitigatedBy: Type.Optional(Type.Array(text, { minItems: 1 })),
+	},
 	strict,
 );
 
@@ -133,6 +152,8 @@ export const pastDismissalSchema = Type.Object(
 		by: Type.String(),
 		reason: Type.String(),
 		at: Type.String(),
+		kind: Type.Optional(dismissalKindSchema),
+		mitigatedBy: Type.Optional(Type.Array(text, { minItems: 1 })),
 		reopenedRevision: Type.Optional(text),
 		replacedAt: Type.Optional(text),
 	},
@@ -468,6 +489,14 @@ export type ProvingHunk = Static<typeof provingHunkSchema>;
 /** What an evidence location says about its lines: `cause` blames them for the failure, `context` only reads them. */
 export type EvidenceRole = Static<typeof evidenceRoleSchema>;
 
+/** A run of lines a finding rests on, both ends inclusive and 1-based, in one file on one side of its revision. */
+export type CitedRegion = {
+	readonly path: string;
+	readonly side: EvidenceRevision;
+	readonly startLine: number;
+	readonly endLine: number;
+};
+
 /** Which commit an evidence location's lines are read from: the head, or the base for lines the change deleted. */
 export type EvidenceRevision = Static<typeof evidenceRevisionSchema>;
 
@@ -492,8 +521,8 @@ export type FindingEvidence = Static<typeof findingEvidenceSchema>;
 export type FindingDismissal = Static<typeof findingDismissalSchema>;
 
 /**
- * A dismissal that no longer stands, kept so its reason is not lost: `reopenedRevision` names the revision whose
- * trigger changed materially and reopened the finding, and `replacedAt` the time a later dismissal replaced it.
+ * A dismissal that no longer stands, kept so its reason and kind are not lost: `reopenedRevision` names the revision
+ * whose trigger changed materially and reopened the finding, and `replacedAt` the time a later dismissal replaced it.
  */
 export type PastDismissal = Static<typeof pastDismissalSchema>;
 
@@ -678,6 +707,11 @@ export function snippetHash(snippet: string): string {
 	return createHash("sha256").update(normaliseSnippet(snippet)).digest("hex");
 }
 
+/** How many hex digits of its hash a finding's ID keeps. */
+export const findingIdDigits = 16;
+/** A finding's ID, which keys its dismissal. */
+export const findingIdPattern = `^[0-9a-f]{${findingIdDigits}}$`;
+
 /**
  * The stable ID of a finding: the first 16 hex characters of a sha256 over the length-prefixed file, rule,
  * {@link normaliseSnippet} of the snippet, and the occurrence or discriminator.
@@ -710,7 +744,7 @@ export function findingId({ file, rule, snippet, occurrence, discriminator }: Fi
 	}
 	// Length-prefixed, so no character inside a field, NUL included, can move text from one field to the next.
 	const input = [file, rule, normalised, distinguisher].map((field) => `${field.length}:${field}`).join("");
-	return createHash("sha256").update(input).digest("hex").slice(0, 16);
+	return createHash("sha256").update(input).digest("hex").slice(0, findingIdDigits);
 }
 
 /** Where a snippet sits in a file: its first line and, optionally, its first column and last line. 1-based. */
@@ -1255,25 +1289,51 @@ export class Finding {
 	// Who dismissed the finding and why, and each dismissal before that no longer stands.
 	#dismissals(rendering: Rendering): string[] {
 		const { dismissal, pastDismissals = [] } = this.properties;
-		const said = ({ by, at, reason }: { by: string; at: string; reason: string }) =>
-			`by ${visibleText(by)} at ${visibleText(at)}: ${prose(reason, "      ")}`;
+		const said = ({ by, at, reason }: { by: string; at: string; reason: string }, kind = "") =>
+			`by ${visibleText(by)} at ${visibleText(at)}${kind}: ${prose(reason, "      ")}`;
 		const mark = rendering.show(outcomeMarks.dismissed);
+		const kind = dismissal === undefined ? "" : describeKind(dismissal);
 		return [
 			...(dismissal === undefined
 				? []
 				: dismissal.inheritedFrom === undefined
-					? [`    ${mark} ${said(dismissal)}`]
+					? [`    ${mark} ${said(dismissal, kind)}`]
 					: [
-							`    ${mark}${describeInheritance(dismissal)}, at ${visibleText(dismissal.at)}: ${prose(dismissal.reason, "      ")}`,
+							`    ${mark}${describeInheritance(dismissal)}, at ${visibleText(dismissal.at)}${kind}: ${prose(dismissal.reason, "      ")}`,
 						]),
 			...pastDismissals.map((past) => {
 				const ended =
 					past.replacedAt === undefined
 						? `reopened at ${visibleText(past.reopenedRevision ?? "a later revision")}`
 						: `replaced at ${visibleText(past.replacedAt)}`;
-				return `    Earlier dismissal, ${ended}, ${said(past)}`;
+				return `    Earlier dismissal, ${ended}, ${said(past, describeKind(past))}`;
 			}),
 		];
+	}
+
+	/**
+	 * The code the finding rests on, as {@link CitedRegion}s: its own lines at the head, then each location of its
+	 * evidence and of each merged claim's evidence, on the side the location names.
+	 */
+	regions(): CitedRegion[] {
+		const [startLine, endLine] = this.lines();
+		const { path, evidence = [], otherClaims = [] } = this.properties;
+		const located = [...evidence, ...otherClaims.flatMap((claim) => claim.evidence ?? [])].map(
+			(location): CitedRegion => ({
+				path: location.file,
+				side: location.revision,
+				startLine: location.startLine,
+				endLine: location.endLine ?? location.startLine,
+			}),
+		);
+		return [{ path, side: "head", startLine, endLine }, ...located];
+	}
+
+	/** Every file the finding names, in order: its own, and each file its evidence or a merged claim's evidence cites. */
+	cited(): string[] {
+		const { path, evidence = [], otherClaims = [] } = this.properties;
+		const files = [...evidence, ...otherClaims.flatMap((claim) => claim.evidence ?? [])].map(({ file }) => file);
+		return [...new Set([path, ...files])].sort();
 	}
 
 	// Every verification the finding carries: the one it shows, then each claim's own.
@@ -1433,14 +1493,22 @@ export class Finding {
 
 	/** The finding's own failure scenario and evidence, as a finding it merges into keeps them; none without either. */
 	claims(): MemberClaim[] {
-		const { id, source, failureScenario, evidence, verification } = this.properties;
+		const claim = this.claimAs();
+		const kept = this.properties.otherClaims?.includes(claim) ?? false;
+		return kept || claim.failureScenario !== undefined || claim.evidence !== undefined ? [claim] : [];
+	}
+
+	/**
+	 * The claim this finding makes as `source`, a check that reported it: the copy a merge kept among its other claims, or
+	 * the finding's own fields.
+	 */
+	claimAs(source: FindingSource = this.properties.source): MemberClaim {
+		const { id, failureScenario, evidence, verification } = this.properties;
 		const original = this.properties.otherClaims?.find(
 			(claim) => claim.id === id && claim.source.check === source.check && claim.source.version === source.version,
 		);
-		if (original !== undefined) return [original];
-		if (failureScenario === undefined && evidence === undefined) return [];
-		return [
-			{
+		return (
+			original ?? {
 				id,
 				ruleId: this.ruleId,
 				source,
@@ -1448,8 +1516,8 @@ export class Finding {
 				...(failureScenario === undefined ? {} : { failureScenario }),
 				...(evidence === undefined ? {} : { evidence }),
 				...(verification === undefined ? {} : { verification }),
-			},
-		];
+			}
+		);
 	}
 
 	/**
@@ -1735,7 +1803,7 @@ export class Finding {
 	likelyDismissalNotes(target = "<range or #N>", quote = (command: string) => command): string[] {
 		const { likelyDismissedAs, id } = this.properties;
 		if (likelyDismissedAs === undefined) return [];
-		const command = `melian dismiss '${target.replaceAll("'", "'\\''")}' ${id} --reason '<reason>'`;
+		const command = `melian dismiss '${target.replaceAll("'", "'\\''")}' ${id} --kind '<kind>' --reason '<reason>'`;
 		return [
 			`Likely the same as dismissed finding ${likelyDismissedAs.id}. To accept the match, dismiss only on the user's instruction: ${quote(command)}`,
 		];
@@ -1879,19 +1947,26 @@ export class Finding {
 	// The reports the finding holds, as the walk reads them.
 	#claims(): ResolutionClaim[] {
 		const { severity, source, reportedBy = [source], guardrail } = this.properties;
-		if (source.check !== "guardrails") {
-			return reportedBy.map(
+		// Every other reporter keeps its claim whichever sighting speaks, so the answer does not depend on which won.
+		const own = reportedBy
+			.filter(({ check }) => check !== "guardrails")
+			.map(
 				({ check, version }) =>
 					withoutUndefined({ check, rule: this.ruleId, severity, variant: version }) as ResolutionClaim,
 			);
-		}
-		const whole = { check: source.check, group: this.ruleId, severity };
-		if (guardrail === undefined) return [whole];
-		if ("rules" in guardrail) return guardrail.rules.map((rule) => ({ ...whole, rule: `${this.ruleId}/${rule}` }));
+		// A guardrail notice another check raised, as Enola's Packwerk notice is, resolves under both, the stricter standing.
+		if (guardrail === undefined)
+			return source.check === "guardrails" ? [...own, { check: "guardrails", group: this.ruleId, severity }] : own;
+		const whole = { check: "guardrails", group: this.ruleId, severity };
+		if ("rules" in guardrail)
+			return [...own, ...guardrail.rules.map((rule) => ({ ...whole, rule: `${this.ruleId}/${rule}` }))];
 		const classed = { ...whole, rule: `${this.ruleId}/${guardrail.notice}` };
 		// A notice of a changed resolution also resolves through the tables alone, and the stricter result stands: no
 		// entry under `guardrails` lowers it, and one the base wrote to ask more of a policy notice still applies.
-		return this.#resolutionNotice() ? [{ check: source.check, severity, tableOnly: true }, classed] : [classed];
+		return [
+			...own,
+			...(this.#resolutionNotice() ? [{ check: "guardrails", severity, tableOnly: true }, classed] : [classed]),
+		];
 	}
 
 	// Whether the finding is a notice of a changed `resolution` key, or of a lens's changed declared resolution.
@@ -1917,6 +1992,23 @@ export class Finding {
 			...this.toJSON(),
 			properties: { ...properties, resolution, ...(held ? { resolvedAtOriginal: true as const } : {}), decidedBy },
 		}) as ResolvedFinding;
+	}
+
+	/**
+	 * This finding with its detail left out for `note`: What becomes its headline, unless its What is the shorter in
+	 * UTF-8 bytes, `note` stands as Why here, and What to do is kept. Nothing its ID, severity, resolution or place comes
+	 * from changes.
+	 */
+	abridged(note: string): Finding {
+		const { explanation } = this.properties;
+		const what =
+			Buffer.byteLength(explanation.what) < Buffer.byteLength(this.message.text)
+				? explanation.what
+				: this.message.text;
+		return Finding.parse({
+			...this.toJSON(),
+			properties: { ...this.properties, explanation: { ...explanation, what, whyHere: note } },
+		});
 	}
 
 	/** The finding as it is stored: a SARIF result, its fields in their stored order. */
@@ -2008,3 +2100,5 @@ export class FindingsLog {
 		return { $schema, version, runs };
 	}
 }
+
+// What a dismissal's kind adds after its time: ", a false positive", ", won't fix", or the files that mitigate it.

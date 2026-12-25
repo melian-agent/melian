@@ -60,7 +60,7 @@ Melian states certainty with the verifier's word and nothing else.
 |---|---|---|
 | confirmed | ✅ Verifier confirmed | The scenario is stated as fact. |
 | plausible | ⚠️ Verifier plausible | Say what is missing: "It did not establish that a caller reaches this line." |
-| no verdict | ❔ Not verified | Advisory at most, as policy caps it, except where a floor applies. The unverified cap applies first, then the policy and trust floors, so an unverified `melian/injection-attempt` finding stays ✋ Needs acknowledgement. |
+| no verdict | ❔ Not verified | Advisory at most, as policy caps it, except where a floor applies, when the verifier was not asked about it. One the verifier was asked about leaves the review not reviewed, at its own severity. The unverified cap applies first, then the policy and trust floors, so an unverified `melian/injection-attempt` finding stays ✋ Needs acknowledgement. |
 | refuted, protected, minimum `acknowledge` | ✖️ Refuted | Posted, with the verifier's reason and "Trust floor: acknowledge required; maintainer dismissal needed." |
 | refuted, protected, minimum `advisory` | ✖️ Refuted | Posted as an advisory in the review body. Its entry keeps the verifier's reason and "Trust floor: reported-severity policy requires no acknowledgement." under the footer. |
 | refuted, protected, minimum `silent`, or unprotected | ✖️ Refuted | Not posted. The ledger lists it with this marker. |
@@ -68,6 +68,19 @@ Melian states certainty with the verifier's word and nothing else.
 A refutation is protected when the refuted claim came from `lens.trust-boundary`, `lens.trust-boundary-probes` or `lens.tests`, or reports `untested-behaviour` or `melian/injection-attempt` from any lens. `Finding.trustFloor` replays such a claim's confirmed outcome, capped at `acknowledge`, as [Lowering a severity](../design.md#lowering-a-severity) sets out. The minimum is whatever that outcome resolves to: `acknowledge` for a wholly refuted injection attempt, which still fails the status until a maintainer dismisses it; `advisory` for a refuted P3 test gap; and `silent` where the table hides the confirmed outcome, which stays hidden. Only a protected refutation with a visible minimum posts, and its note comes from `trustFloorNotes`, which reads that minimum. The finding states the refutation and the obligation together.
 
 When Melian is unsure, it says what it read and what it did not find, then how to settle it: "Melian read `writeOrder` and `syncOrder`. It found no other writer of `posId`. If one exists, this finding stands; if not, dismiss it." That sentence replaces every "may".
+
+## The severity scale
+
+Every lens rates a finding by what happens once the change is merged, never by how sure it is or how much the code matters. A lens's own text defines its levels, each on a `- P<n>:` line, and the lens instructions define on this scale each level the lens leaves out. The verifier judges every finding by this scale, and lowers by one step a finding whose own scenario does not meet its level, as [the decision of 2026-11-28](../decisions/2026-11-28-lenses-report-every-real-defect.md) sets out.
+
+- **P0.** It loses or corrupts stored data, leaks a secret, or runs code an outside party supplied, on an input the code meets in ordinary use.
+- **P1.** A concrete input makes merged code lose data, expose what it must protect, approve or pass what it must refuse, or stop working for its users.
+- **P2.** A real wrong result that is narrower: it needs an unusual input or state, has a workaround, or misleads without losing anything. A missing test for a guard on trust or stored data is P2 too.
+- **P3.** Any other missing test, a wrong message or document, a case that fails safely, or a design concern.
+
+## A defect no rule fits
+
+A lens reports every real defect it meets, whichever lens would own it. When none of its own rules fits, it reports under `melian/other-defect`, a rule Melian defines for every lens, as it defines `melian/injection-attempt`. The review adds both to every lens's rules, the policy section lists them with their descriptions, and the policy hook accepts them. A finding under `melian/other-defect` keeps to the lens's own severities; only an injection attempt at P1 passes outside them. The lens writes `melian/other-defect`, and `report_finding` stores the finding under `melian/other-defect:<lens>`, with the name of the lens that reported it, so two lenses' catch-all findings on one line keep two IDs. It reads like any other finding: the rule segment names `melian/other-defect:<lens>`, and the check segment names the lens again. A golden's expectation matches file and rule, so a golden whose defect a lens may report this way lists `melian/other-defect:<lens>` among its `alternativeRules`, and a misses file names it the same way.
 
 ## Severity and tone
 

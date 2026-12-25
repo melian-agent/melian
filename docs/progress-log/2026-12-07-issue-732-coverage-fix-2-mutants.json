@@ -1,0 +1,934 @@
+{
+  "melianMutants": 2,
+  "range": {
+    "base": "58797c77765f89ee9d5303f0872f1c75238b37c5",
+    "head": "f3877aa8f09537c5ee2f69e4d7c58d4027cc62cd"
+  },
+  "claimsIn": [
+    "packages/pipeline/src/file-coverage.ts",
+    "packages/pipeline/src/adjudication.ts"
+  ],
+  "adapters": [
+    {
+      "name": "typescript",
+      "version": "1",
+      "toolVersion": "10.0.0",
+      "source": "checkout"
+    }
+  ],
+  "installation": "cddf183e2be432ec5f4d303de7a4a4d8f919598860c2d437f47f60e2af835143",
+  "mutants": [
+    {
+      "file": "packages/cli/src/coverage.ts",
+      "line": 55,
+      "column": 31,
+      "endLine": 55,
+      "endColumn": 59,
+      "mutatorName": "ObjectLiteral",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "20fb5b475e2168880c9265a3a72c1fff3b7b9e7b5c6f928d82273bbc3ab09e79"
+    },
+    {
+      "file": "packages/pipeline/src/adjudication.ts",
+      "line": 358,
+      "column": 19,
+      "endLine": 358,
+      "endColumn": 112,
+      "mutatorName": "ArrayDeclaration",
+      "replacement": "[]",
+      "status": "generated",
+      "id": "c2e6215b3c4c79a3ba4c416a3d7db923d8b975e480f88c0d7cfb9773e99b0fc0",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/file-coverage-review.test.ts",
+          "path": [
+            "a review's round whose findings merge",
+            "stores every merged report's cited pairs under the verdict's finding"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/adjudication.ts",
+      "line": 358,
+      "column": 89,
+      "endLine": 358,
+      "endColumn": 110,
+      "mutatorName": "LogicalOperator",
+      "replacement": "verdict.refuted && []",
+      "status": "generated",
+      "id": "1c8bbe8a88133fb6e6990d22673ce378d5779b01987d6b023e558ceb994d1ec8",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/file-coverage-review.test.ts",
+          "path": [
+            "a review's round whose findings merge",
+            "stores every merged report's cited pairs under the verdict's finding"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "nullish-logical"
+      ]
+    },
+    {
+      "file": "packages/pipeline/src/adjudication.ts",
+      "line": 358,
+      "column": 108,
+      "endLine": 358,
+      "endColumn": 110,
+      "mutatorName": "ArrayDeclaration",
+      "replacement": "[\"Stryker was here\"]",
+      "status": "generated",
+      "id": "243733b2e5ac0d5963e8eacc451396de2763813d7bb415cb719ca33d5402e156",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/file-coverage-review.test.ts",
+          "path": [
+            "a review's round whose findings merge",
+            "stores every merged report's cited pairs under the verdict's finding"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "seeded-default"
+      ]
+    },
+    {
+      "file": "packages/pipeline/src/adjudication.ts",
+      "line": 359,
+      "column": 21,
+      "endLine": 359,
+      "endColumn": 46,
+      "mutatorName": "ArrayDeclaration",
+      "replacement": "[]",
+      "status": "generated",
+      "id": "28a6e28f543f0f12a423282bca12e58dfa853807d83d5dfbfedbcc641b82d14f",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/file-coverage-review.test.ts",
+          "path": [
+            "a review's round whose findings merge",
+            "stores every merged report's cited pairs under the verdict's finding"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/adjudication.ts",
+      "line": 359,
+      "column": 51,
+      "endLine": 359,
+      "endColumn": 93,
+      "mutatorName": "ArrowFunction",
+      "replacement": "() => undefined",
+      "status": "generated",
+      "id": "4d32b758f70691a3d7c02d4b2893318b68b9eb99c103d19f9791d94194a65076",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/file-coverage-review.test.ts",
+          "path": [
+            "a review's round whose findings merge",
+            "stores every merged report's cited pairs under the verdict's finding"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/code-hashes.ts",
+      "line": 141,
+      "column": 42,
+      "endLine": 141,
+      "endColumn": 108,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "31f6cee7e152bbc41fd4f28284cb0370f5c39ed9cd6425c9c06627e12ec2d003"
+    },
+    {
+      "file": "packages/pipeline/src/code-hashes.ts",
+      "line": 181,
+      "column": 43,
+      "endLine": 181,
+      "endColumn": 109,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "9a99b50f3d2de91a5d2eb626aa62d963e7bf974a1ed044ee0cca303af675d7b7"
+    },
+    {
+      "file": "packages/pipeline/src/file-coverage.ts",
+      "line": 214,
+      "column": 24,
+      "endLine": 214,
+      "endColumn": 69,
+      "mutatorName": "MethodExpression",
+      "replacement": "findings",
+      "status": "generated",
+      "id": "611dafa97f01838715f6b0c5f8aca2ed7a2e79151a8584ff2a995b10607e7469",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/file-coverage.test.ts",
+          "path": [
+            "evidence that cites a path outside the change",
+            "owes the finding's file to its lens once a merge of main changes the cited path, and carries it once it holds"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/file-coverage.ts",
+      "line": 214,
+      "column": 40,
+      "endLine": 214,
+      "endColumn": 68,
+      "mutatorName": "ArrowFunction",
+      "replacement": "() => undefined",
+      "status": "generated",
+      "id": "5886024fe87cd5829cdf98762a25ce67c4e582716f3c854f8c291685c05bd4a0",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/file-coverage.test.ts",
+          "path": [
+            "an injection attempt",
+            "spends every changed file it cites, beside its own"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/file-coverage.ts",
+      "line": 214,
+      "column": 78,
+      "endLine": 214,
+      "endColumn": 98,
+      "mutatorName": "ArrowFunction",
+      "replacement": "() => undefined",
+      "status": "generated",
+      "id": "592f1a2d7e89ce0e42aa89d267d622d63c5c1a6f712b14dcbd20add6949501b4",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/file-coverage.test.ts",
+          "path": [
+            "an injection attempt",
+            "spends every changed file it cites, beside its own"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/file-coverage.ts",
+      "line": 216,
+      "column": 16,
+      "endLine": 219,
+      "endColumn": 3,
+      "mutatorName": "ArrayDeclaration",
+      "replacement": "[]",
+      "status": "generated",
+      "id": "a76a9d61f7b29ded1da9c90c7560a9673a927eea2e8e8a1e2ebf81f9a54e5c29",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/file-coverage.test.ts",
+          "path": [
+            "an injection attempt's cited paths",
+            "naming a renamed file by its old path",
+            "spends the file under its head path in a round that records coverage"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/file-coverage.ts",
+      "line": 217,
+      "column": 39,
+      "endLine": 217,
+      "endColumn": 80,
+      "mutatorName": "ArrowFunction",
+      "replacement": "() => undefined",
+      "status": "generated",
+      "id": "640ebe3835ccb6fd368858af42aacd16867da9d1a6e85f282209dd12c3433646",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/file-coverage.test.ts",
+          "path": [
+            "an injection attempt's cited paths",
+            "naming a renamed file by its old path",
+            "spends the file under its head path in a round with no pending entry"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/file-coverage.ts",
+      "line": 218,
+      "column": 21,
+      "endLine": 218,
+      "endColumn": 41,
+      "mutatorName": "LogicalOperator",
+      "replacement": "pending?.pairs && {}",
+      "status": "generated",
+      "id": "e36ddaa3db4fa96fe130aff42fcbb99d32d0a4a0b6f03a1073cfe26202a5714f",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/file-coverage.test.ts",
+          "path": [
+            "an injection attempt's cited paths",
+            "naming a renamed file by its old path",
+            "spends the file under its head path in a round with no pending entry"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "nullish-logical"
+      ]
+    },
+    {
+      "file": "packages/pipeline/src/file-coverage.ts",
+      "line": 218,
+      "column": 21,
+      "endLine": 218,
+      "endColumn": 35,
+      "mutatorName": "OptionalChaining",
+      "replacement": "pending.pairs",
+      "status": "generated",
+      "id": "d7645f37d573e68084e7d1e1fd6a7164e36fde44539c55440f92a7fc52713470",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/file-coverage.test.ts",
+          "path": [
+            "an injection attempt's cited paths",
+            "naming a renamed file by its old path",
+            "spends the file under its head path in a round with no pending entry"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "optional-chain"
+      ]
+    },
+    {
+      "file": "packages/pipeline/src/file-coverage.ts",
+      "line": 220,
+      "column": 27,
+      "endLine": 223,
+      "endColumn": 3,
+      "mutatorName": "ArrayDeclaration",
+      "replacement": "[]",
+      "status": "generated",
+      "id": "ecc6dd59d2c708a8c825a67104540865ffe80d885ea22d5166322f7c2f6912e0",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/file-coverage.test.ts",
+          "path": [
+            "an injection attempt",
+            "spends every changed file it cites, beside its own"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/file-coverage.ts",
+      "line": 222,
+      "column": 6,
+      "endLine": 222,
+      "endColumn": 81,
+      "mutatorName": "MethodExpression",
+      "replacement": "pairs",
+      "status": "generated",
+      "id": "b0ac3f1a6ecbac8ee2607711d5753f8bf45efab0426747be9f53cbb894a52e97",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/file-coverage.test.ts",
+          "path": [
+            "an injection attempt",
+            "promotes no record for its file, and spends the records an earlier round made"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/file-coverage.ts",
+      "line": 222,
+      "column": 19,
+      "endLine": 222,
+      "endColumn": 80,
+      "mutatorName": "ArrowFunction",
+      "replacement": "() => undefined",
+      "status": "generated",
+      "id": "159526f5c8f17517b6fd316b30a9f98a41a8d404b4a66f6154e88a0a5488bb3e",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/file-coverage.test.ts",
+          "path": [
+            "an injection attempt's cited paths",
+            "naming a renamed file by its old path",
+            "spends the file under its head path in a round that records coverage"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/file-coverage.ts",
+      "line": 222,
+      "column": 33,
+      "endLine": 222,
+      "endColumn": 80,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "18baf5457f72de5ad2d9adfbda5150b0be7aed83d3f3783dd36ff98be916de5c",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/file-coverage.test.ts",
+          "path": [
+            "an injection attempt",
+            "promotes no record for its file, and spends the records an earlier round made"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "compound-condition"
+      ]
+    },
+    {
+      "file": "packages/pipeline/src/file-coverage.ts",
+      "line": 222,
+      "column": 33,
+      "endLine": 222,
+      "endColumn": 80,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "7e0c42cc00b62232610c0c3b2d23000264e552beb6eb946033fa2362d949f5f3",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/file-coverage.test.ts",
+          "path": [
+            "an injection attempt's cited paths",
+            "naming a renamed file by its old path",
+            "spends the file under its head path in a round that records coverage"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "compound-condition"
+      ]
+    },
+    {
+      "file": "packages/pipeline/src/file-coverage.ts",
+      "line": 222,
+      "column": 33,
+      "endLine": 222,
+      "endColumn": 80,
+      "mutatorName": "LogicalOperator",
+      "replacement": "pair.base !== null || named.has(pair.base.path)",
+      "status": "generated",
+      "id": "0a523a4666f8042a1864305a13d6d9bf999112d74a09c653dbd3594f5748b3a6",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/file-coverage.test.ts",
+          "path": [
+            "an injection attempt",
+            "promotes no record for its file, and spends the records an earlier round made"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "compound-condition"
+      ]
+    },
+    {
+      "file": "packages/pipeline/src/file-coverage.ts",
+      "line": 222,
+      "column": 33,
+      "endLine": 222,
+      "endColumn": 51,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "f864cce344cb968459799a6954de318b46887c94333fcc047d7910ebaa1fc49e",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/file-coverage.test.ts",
+          "path": [
+            "the rows coverage answers",
+            "owes a path that is not UTF-8 whatever is recorded, though its encoding spells another file's name"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "compound-condition"
+      ]
+    },
+    {
+      "file": "packages/pipeline/src/file-coverage.ts",
+      "line": 222,
+      "column": 33,
+      "endLine": 222,
+      "endColumn": 51,
+      "mutatorName": "EqualityOperator",
+      "replacement": "pair.base === null",
+      "status": "generated",
+      "id": "51005c9c375ec2153c8e08ac2c8d338d9852ea8c0ab984e475c998d95dc43d89",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/file-coverage.test.ts",
+          "path": [
+            "an injection attempt's cited paths",
+            "naming a renamed file by its old path",
+            "spends the file under its head path in a round that records coverage"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/file-coverage.ts",
+      "line": 222,
+      "column": 86,
+      "endLine": 222,
+      "endColumn": 100,
+      "mutatorName": "ArrowFunction",
+      "replacement": "() => undefined",
+      "status": "generated",
+      "id": "1b83d616ad95dae677c1584eb3915cf9dd844c9fe98dddbb1a5d86c9fc7471f9",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/file-coverage.test.ts",
+          "path": [
+            "an injection attempt's cited paths",
+            "naming a renamed file by its old path",
+            "spends the file under its head path in a round that records coverage"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/file-coverage.ts",
+      "line": 227,
+      "column": 48,
+      "endLine": 231,
+      "endColumn": 4,
+      "mutatorName": "BlockStatement",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "d4d49a20cd6da61fb552a5dc07c5829d38b4bfb4ac4e81def81d518315b3fe57",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/file-coverage.test.ts",
+          "path": [
+            "a record covers a file",
+            "spends a file a decided round's diff no longer holds, so restoring its reviewed content owes it"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/file-coverage.ts",
+      "line": 228,
+      "column": 8,
+      "endLine": 228,
+      "endColumn": 41,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "65cd7e1d69d317522bb2c6b54c10eeee00d793d4c1400cd530092da8e1eb4d6c",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/file-coverage.test.ts",
+          "path": [
+            "a record covers a file",
+            "spends a file a decided round's diff no longer holds, so restoring its reviewed content owes it"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "negative-test"
+      ]
+    },
+    {
+      "file": "packages/pipeline/src/file-coverage.ts",
+      "line": 228,
+      "column": 8,
+      "endLine": 228,
+      "endColumn": 41,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "dcc304d993509251482dee73a4ad5a61ee821c1670af8a984f46f8db0d75a2f1",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/file-coverage.test.ts",
+          "path": [
+            "a record covers a file",
+            "keeps a file covered across a later round that read only another file"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "negative-test"
+      ]
+    },
+    {
+      "file": "packages/pipeline/src/file-coverage.ts",
+      "line": 331,
+      "column": 22,
+      "endLine": 331,
+      "endColumn": 41,
+      "mutatorName": "OptionalChaining",
+      "replacement": "store.findDocument",
+      "status": "generated",
+      "id": "5810dbeffb289d7fc4c774edbb6c95322d225d40322705533f9830a809506f7a",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/file-coverage.test.ts",
+          "path": [
+            "the rows coverage answers",
+            "owes every file when no store is given, whatever a store holds"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "optional-chain"
+      ]
+    },
+    {
+      "file": "packages/pipeline/src/file-coverage.ts",
+      "line": 331,
+      "column": 42,
+      "endLine": 331,
+      "endColumn": 91,
+      "mutatorName": "ObjectLiteral",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "6d11c21b3dc917a1d4979dda35b8e13cced7d987375d37dfb249a54c1b473069",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/file-coverage.test.ts",
+          "path": [
+            "a record covers a file",
+            "covers every file a round with a verdict staged, and only after the verdict"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/file-coverage.ts",
+      "line": 331,
+      "column": 93,
+      "endLine": 331,
+      "endColumn": 102,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "e054660cb31672241df342e47b18da14f51202655d7585c41cb903370a247b39"
+    },
+    {
+      "file": "packages/pipeline/src/file-coverage.ts",
+      "line": 332,
+      "column": 19,
+      "endLine": 332,
+      "endColumn": 38,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "1d44cba8596fa0d5ac197621bb063814c78890da99d2662c93f0d4beac833ce7",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/file-coverage.test.ts",
+          "path": [
+            "a record covers a file",
+            "covers every file a round with a verdict staged, and only after the verdict"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/file-coverage.ts",
+      "line": 332,
+      "column": 19,
+      "endLine": 332,
+      "endColumn": 38,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "8474d04fd82cc33865c9d36d6e4cb48a354c00b69ab713081e16794786d5925e",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/file-coverage.test.ts",
+          "path": [
+            "a record covers a file",
+            "covers every file a round with a verdict staged, and only after the verdict"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/file-coverage.ts",
+      "line": 332,
+      "column": 19,
+      "endLine": 332,
+      "endColumn": 38,
+      "mutatorName": "EqualityOperator",
+      "replacement": "found !== undefined",
+      "status": "generated",
+      "id": "3e27beab9775876db73bc8dd4b3cd01b38ce7c53a339729f29c77f1ddc9c9056",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/file-coverage.test.ts",
+          "path": [
+            "a record covers a file",
+            "covers every file a round with a verdict staged, and only after the verdict"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/file-coverage.ts",
+      "line": 332,
+      "column": 85,
+      "endLine": 332,
+      "endColumn": 94,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "12012bfc09d7c17c1535536db073fd416e2652484095c177114ac98c791794e9"
+    },
+    {
+      "file": "packages/pipeline/src/file-coverage.ts",
+      "line": 335,
+      "column": 3,
+      "endLine": 335,
+      "endColumn": 60,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "08075bd5a0d9776d8b3b9fe7a4647744693b1a5eadccd9d9ec8e3f57c0180695",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/file-coverage.test.ts",
+          "path": [
+            "a record covers a file",
+            "covers every file a round with a verdict staged, and only after the verdict"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/file-coverage.ts",
+      "line": 335,
+      "column": 3,
+      "endLine": 335,
+      "endColumn": 60,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "a01d0560c36be1fbed63d66caca52c4ce9427882fc0b45d92950a0670bcf8702",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/file-coverage.test.ts",
+          "path": [
+            "a record covers a file",
+            "covers every file a round with a verdict staged, and only after the verdict"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/file-coverage.ts",
+      "line": 335,
+      "column": 3,
+      "endLine": 335,
+      "endColumn": 60,
+      "mutatorName": "EqualityOperator",
+      "replacement": "document?.version !== CoverageDocument.definition.version",
+      "status": "generated",
+      "id": "a45277a9631f8cf523765068c00fee0906cb602b4597f5a5245bf465d0abb6a7",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/file-coverage.test.ts",
+          "path": [
+            "a record covers a file",
+            "covers every file a round with a verdict staged, and only after the verdict"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/file-coverage.ts",
+      "line": 335,
+      "column": 3,
+      "endLine": 335,
+      "endColumn": 20,
+      "mutatorName": "OptionalChaining",
+      "replacement": "document.version",
+      "status": "generated",
+      "id": "81ca958e1f474921aa3ed3bbdd22cc7174a1e3a19876349f7f12e806b4f1e0bc",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/file-coverage.test.ts",
+          "path": [
+            "a record covers a file",
+            "covers every file a round with a verdict staged, and only after the verdict"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "optional-chain"
+      ]
+    },
+    {
+      "file": "packages/pipeline/src/file-coverage.ts",
+      "line": 360,
+      "column": 20,
+      "endLine": 360,
+      "endColumn": 48,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "b001d54f46faffbac3caf2b00e4024633c906d683447c6228998269d15f6a9bf",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/file-coverage.test.ts",
+          "path": [
+            "the rows coverage answers",
+            "owes a path that is not UTF-8 whatever is recorded, though its encoding spells another file's name"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/file-coverage.ts",
+      "line": 360,
+      "column": 20,
+      "endLine": 360,
+      "endColumn": 48,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "38a64a141d882d9552babb85e496b548eabc18ad641b44c075918217800ed93b",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/file-coverage.test.ts",
+          "path": [
+            "the rows coverage answers",
+            "owes a path that is not UTF-8 whatever is recorded, though its encoding spells another file's name"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/file-coverage.ts",
+      "line": 360,
+      "column": 20,
+      "endLine": 360,
+      "endColumn": 48,
+      "mutatorName": "EqualityOperator",
+      "replacement": "file.percentEncoded === true",
+      "status": "generated",
+      "id": "339853a1439b789213bb32793565296afa06ee7f58ba25a9d6919219eac51a1b",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/file-coverage.test.ts",
+          "path": [
+            "the rows coverage answers",
+            "owes a path that is not UTF-8 whatever is recorded, though its encoding spells another file's name"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/pipeline/src/file-coverage.ts",
+      "line": 360,
+      "column": 44,
+      "endLine": 360,
+      "endColumn": 48,
+      "mutatorName": "BooleanLiteral",
+      "replacement": "false",
+      "status": "generated",
+      "id": "208ccb1c039bf19a63bf3e06939e56ece942645b76a995311ca2d5c38fb8c8ad",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/file-coverage.test.ts",
+          "path": [
+            "the rows coverage answers",
+            "owes a path that is not UTF-8 whatever is recorded, though its encoding spells another file's name"
+          ]
+        }
+      },
+      "survivorClasses": []
+    }
+  ],
+  "total": 42,
+  "omitted": 0,
+  "unmutated": []
+}

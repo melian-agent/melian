@@ -1,5 +1,17 @@
 import { existsSync } from "node:fs";
-import { type AlsoReportedAs, type Finding, Revision, Verdict } from "@melian-agent/core";
+import {
+	type AlsoReportedAs,
+	type FileEntries,
+	Finding,
+	FindingError,
+	type RecordEnvelope,
+	type RecordStore,
+	Revision,
+	type StoredFinding,
+	TreeEntries,
+	type TreeEntry,
+	Verdict,
+} from "@melian-agent/core";
 import {
 	type AdjudicationResult,
 	AdjudicationTask,
@@ -9,12 +21,13 @@ import {
 	VerdictDocument,
 } from "./adjudication.ts";
 import { withLegacyCaveats } from "./caveats.ts";
-import { codeVersion } from "./code-version.ts";
+import { codeVersion, melianInstall } from "./code-version.ts";
 import { DismissError } from "./errors.ts";
 import { type Dismissal, dismissFinding, FindingsDocument, siteAt } from "./findings.ts";
 import {
 	backgroundContext,
 	type Context,
+	type ConversationId,
 	createRegistry,
 	defineExtension,
 	type Harness,
@@ -23,8 +36,11 @@ import {
 	type TaskId,
 } from "./harness.ts";
 import { modelsOf, type ReviewModels } from "./models.ts";
+import type { UnsharedDismissal } from "./review.ts";
 import { attachable, ReviewIndex, undecided } from "./review-index.ts";
+import { ReviewRecords } from "./review-records.ts";
 import { RoundWriter } from "./rounds.ts";
+import { StaticProof } from "./static-proof.ts";
 
 // The adjudication task alone, so a dismissal decides the verdict again without resuming a review a crash interrupted.
 const adjudicationExtension = defineExtension({ name: "melian.adjudication", tasks: [AdjudicationTask] });
@@ -86,6 +102,13 @@ export interface DismissalOptions {
 	 * been a worktree since removed.
 	 */
 	readonly repoRoot: string;
+	/**
+	 * The record store to write each dismissal's record to, once, as it is made, and the changeset's ID there. Its record
+	 * supersedes the dismissals of the finding that stand in the store. Without it, no record is written, and a later
+	 * export leaves the dismissal unshared, as `madeWithoutStore`: only the writer, as it dismissed, can name the rounds
+	 * it held.
+	 */
+	readonly records?: { readonly store: RecordStore; readonly changeset: string };
 	readonly context?: Context;
 }
 
@@ -103,19 +126,60 @@ export interface RecordedDismissal {
 	/** The dismissal this one replaced, when the finding was dismissed already with another reason or dismisser. */
 	readonly replaced?: Dismissal;
 	readonly verdict: Verdict;
+	/** The dismissals given `records` could not share, each left for no review to export either. */
+	readonly unshared: readonly UnsharedDismissal[];
+}
+
+// The entries of every file a sighting at the revision cites, and of each mitigating file, read before the commit since
+// git cannot run inside one: the commit picks which sighting stands for each report it dismisses. None for a dismissal
+// with no kind, which keeps no entries.
+async function restingOn(
+	harness: Harness,
+	root: ConversationId,
+	{ dismissal, revision, repoRoot }: DismissalOptions,
+	context: Context,
+): Promise<ReadonlyMap<string, FileEntries> | undefined> {
+	if (dismissal.kind === undefined) return undefined;
+	const state = await harness.snapshot(FindingsDocument, root, context);
+	const key = Revision.key(revision);
+	const sightings = Object.values(state?.items ?? {}).flatMap((record) => Object.values(record.sightings[key] ?? {}));
+	const cited = sightings.flatMap((each) =>
+		Finding.from({ ...each, properties: { ...each.properties, status: "new" } } as StoredFinding).cited(),
+	);
+	const mitigatedBy = dismissal.mitigatedBy ?? [];
+	const paths = [...new Set([...cited, ...mitigatedBy])];
+	const [base, head] = await Promise.all([
+		TreeEntries.at(repoRoot, revision.base, paths),
+		TreeEntries.at(repoRoot, revision.head, paths),
+	]);
+	const entry = (each: TreeEntry | null) => (each === null ? null : { mode: each.mode, oid: each.oid });
+	for (const path of mitigatedBy) {
+		const held = head.get(path);
+		if (held === null || held.mode === "040000") {
+			throw new FindingError("invalidDismissal", `the head holds no file at ${path}, which the dismissal names`, {
+				path: "/properties/dismissal/mitigatedBy",
+			});
+		}
+	}
+	return new Map(paths.map((path) => [path, { path, base: entry(base.get(path)), head: entry(head.get(path)) }]));
 }
 
 /**
  * Dismisses a finding of a stored review and decides the review's verdict again. The dismissal is lifecycle status on
- * the changeset's findings document, so it holds across reruns and new heads until the finding's trigger changes
- * materially. Adjudication, which alone writes resolution, then reads it: the commit that records the dismissal also
+ * the changeset's findings document, so it holds across reruns and new heads while it has a kind, its trigger is
+ * unchanged, the code it cites is untouched and every later sighting cites lines inside it. Adjudication, which alone writes resolution, then reads it: the commit that records the dismissal also
  * creates an adjudication task over the review's own input, with the findings version the dismissal moved to, and
  * names it in the review index, so a later review of the revision attaches to it rather than deciding a third time.
  *
- * Throws core's `FindingError` `invalidDismissal` for a dismissal it refuses, and {@link DismissError}: `notReviewed`
- * when no verdict is stored for the revision, `unknownFinding` when the verdict holds no finding with the ID,
- * `notInstalled` when the harness does not define the adjudication task, and `adjudicationFailed` when the dismissal
- * was recorded but the verdict could not be decided again.
+ * A dismissal with a `kind` keeps the tree entries, at the revision's base and head, of the files the finding's sighting
+ * cites and of each file in `mitigatedBy`, read from the checkout at `repoRoot` before the commit.
+ *
+ * Throws core's `FindingError` `invalidDismissal` for a dismissal it refuses, a file in `mitigatedBy` the head holds
+ * none at included, and {@link DismissError}: `notReviewed` when no verdict is stored for the revision,
+ * `unknownFinding` when the verdict holds no finding with the ID, `notNewest` when the revision is not the newest the
+ * changeset was reviewed at, or the store records no order for it, `reviewChanged` when a review changed the finding's
+ * sightings while the dismissal read their files, `notInstalled` when the harness does not define the adjudication
+ * task, and `adjudicationFailed` when the dismissal was recorded but the verdict could not be decided again.
  */
 export async function recordDismissal(options: DismissalOptions): Promise<RecordedDismissal> {
 	const { harness, id, dismissal, repoRoot } = options;
@@ -124,6 +188,41 @@ export async function recordDismissal(options: DismissalOptions): Promise<Record
 	const where = { revision, finding: id };
 	const root = await harness.root(context);
 	const again = "run melian review again";
+	// With a store, all or nothing: the record reaches the store inside the dismissal's commit, so a store that fails
+	// leaves no dismissal on the host. A commit that fails after the write leaves the record saying dismissed while the
+	// host still blocks, so a reader of the record passes what the host blocks until the same dismissal again commits
+	// it; that run writes the same record.
+	// A write the store reports failed may have landed, as its port allows, so its refusal says to run dismiss again.
+	const refusing = <T>(step: () => Promise<T>, wrote = false) =>
+		step().catch((error: unknown) => {
+			const why = error instanceof Error ? error.message : String(error);
+			const again = wrote ? "; the store may hold its record, so run the command again" : "";
+			throw new DismissError(
+				"storeFailed",
+				`the dismissal is not recorded, because the record store failed: ${why}${again}`,
+				{
+					...where,
+					cause: error,
+				},
+			);
+		});
+	const { records: target } = options;
+	const listing = target && (await refusing(() => target.store.list(target.changeset)));
+	// Read before the commit: a static finding's dismissal is shared only when a stored request proves its run.
+	const proof = target && (await StaticProof.read(harness, root.id, context));
+	const entries = await restingOn(harness, root.id, options, context);
+	const lookup =
+		entries &&
+		((path: string): FileEntries => {
+			const found = entries.get(path);
+			if (found !== undefined) return found;
+			throw new DismissError(
+				"reviewChanged",
+				`a review of ${revision} changed the finding while the dismissal read the files it cites; run melian dismiss again`,
+				where,
+			);
+		});
+	const unshared: UnsharedDismissal[] = [];
 	const { replaced, also, live, task } = await root.commit(async (tx) => {
 		// Read in the commit, so a review that recorded another verdict a moment before decides what the ID names.
 		const stored = (await tx.doc(VerdictDocument, root.id)).verdicts[revision];
@@ -140,6 +239,24 @@ export async function recordDismissal(options: DismissalOptions): Promise<Record
 		}
 		const previous = JSON.parse(known.input) as AdjudicationTaskInput;
 		const findings = await tx.doc(FindingsDocument, root.id);
+		// A dismissal at an older revision could land after a newer review's reopen commit and escape its rule. A Melian
+		// before this one listed a revision only once a review created a lens task, so a store it wrote can list none,
+		// which leaves no other review to be newer, or list others but not this one, which leaves no order to read.
+		const newest = findings.revisions.at(-1);
+		if (newest !== undefined && !findings.revisions.includes(revision)) {
+			throw new DismissError(
+				"notNewest",
+				`Melian recorded no order for the review of ${revision} beside the review of ${newest}, so it cannot tell which is newer; run melian review again, then dismiss the finding in the verdict of the newest revision`,
+				where,
+			);
+		}
+		if (newest !== undefined && newest !== revision) {
+			throw new DismissError(
+				"notNewest",
+				`Melian has reviewed ${newest} since ${revision}; dismiss the finding in the verdict of ${newest}`,
+				where,
+			);
+		}
 		const recorded = findings.items;
 		// A report's site at this revision, as the snippet pass groups by, among the producers the review selected. A
 		// member at another site joined the speaker only through a hunk, so its text was never the speaker's, and
@@ -169,8 +286,24 @@ export async function recordDismissal(options: DismissalOptions): Promise<Record
 				revision,
 				shown.get(report),
 				previous.producers,
+				lookup,
 			);
 			if (report === own) replaced = before;
+		}
+		if (target !== undefined) {
+			const state = await tx.doc(FindingsDocument, root.id);
+			const records = ReviewRecords.of(target.changeset, options.revision);
+			const made: RecordEnvelope[] = [];
+			for (const report of dismissed) {
+				try {
+					const record = records.madeOf(state, report, listing!, proof);
+					if (record !== undefined) made.push(record.toJSON());
+				} catch (error) {
+					if (!(error instanceof DismissError) || error.code !== "unprovenRun") throw error;
+					unshared.push({ finding: report, code: error.code });
+				}
+			}
+			await refusing(() => target.store.add(made), true);
 		}
 		// The review's own input with the findings version the dismissal moved to, so a later review that computes the same
 		// input attaches to this task. The review's checkout stays while it exists, since
@@ -183,6 +316,8 @@ export async function recordDismissal(options: DismissalOptions): Promise<Record
 			repoRoot: checkout,
 			findingsVersion,
 			code: codeVersion("adjudication"),
+			packages: melianInstall().digest,
+			identified: melianInstall().identified,
 		};
 		const key = adjudicationKey(input);
 		// Copies: the stored verdict is the commit's own view, unusable once the commit settles.
@@ -194,7 +329,11 @@ export async function recordDismissal(options: DismissalOptions): Promise<Record
 			.map((other) => ({ ...other }));
 		// The same dismissal again, as after a dismiss a crash cut short, waits for the adjudication it started, unless
 		// that ended without deciding, failed included, as a review would rerun it.
-		if (known.input === key && (await attachable(tx, known.task, [...undecided, "failed"]))) {
+		if (
+			melianInstall().identified &&
+			known.input === key &&
+			(await attachable(tx, known.task, [...undecided, "failed"]))
+		) {
 			return { replaced, also, live, task: known.task as TaskId<AdjudicationResult> };
 		}
 		const task = await tx.createTask(AdjudicationTask, input, { ownership: { kind: "conversation" } });
@@ -238,5 +377,5 @@ export async function recordDismissal(options: DismissalOptions): Promise<Record
 			where,
 		);
 	}
-	return { finding, also, live, ...(replaced === undefined ? {} : { replaced }), verdict };
+	return { finding, also, live, ...(replaced === undefined ? {} : { replaced }), verdict, unshared };
 }

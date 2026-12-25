@@ -7,7 +7,7 @@ src/note.ts
     Failure scenario: A note opens with a header whose title line is `title: "Plans: 2027"`. title() in src/cli.ts calls readHeader, which returns the title with its quotation marks kept, `"Plans: 2027"`. yaml's parse returns Plans: 2027. The comment says the module runs before the dependencies are installed, but src/cli.ts imports it beside loadConfig, which calls yaml's parse in the same process, and package.json runs no script before install.
     Evidence:
       cause: src/note.ts:8-11
-          for (const line of block.split("\n")) {
+          for (const line of block.split(/\r?\n/)) {
             const colon = line.indexOf(":");
             if (colon === -1) continue;
             header[line.slice(0, colon).trim()] = line.slice(colon + 1).trim();

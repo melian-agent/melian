@@ -1,6 +1,7 @@
 import {
 	Adjudication,
 	type ChangedFile,
+	type CheckCause,
 	type CheckRecord,
 	type CheckStatus,
 	ConfigError,
@@ -8,7 +9,6 @@ import {
 	LensError,
 	type MelianConfig,
 	type ModelRoute,
-	type MutationSkipCause,
 	openSource,
 	type PreExistingCap,
 	type PublicationDetails,
@@ -25,7 +25,7 @@ import {
 } from "@melian-agent/core";
 import { verdictWithLegacyCaveats, withLegacyCaveats } from "./caveats.ts";
 import type { RunIdentity } from "./checks.ts";
-import { codeVersion } from "./code-version.ts";
+import { codeVersion, melianInstall } from "./code-version.ts";
 import { configsFor } from "./configurations.ts";
 import {
 	FindingsDocument,
@@ -48,7 +48,7 @@ type StoredCheck = {
 	name: string;
 	status: CheckStatus;
 	reason?: string;
-	cause?: MutationSkipCause;
+	cause?: CheckCause;
 	error?: string;
 	version?: string;
 	level?: ScrutinyLevel;
@@ -62,6 +62,7 @@ type StoredCheck = {
 		model: string;
 		wanted?: string;
 		by: string;
+		answeredAt?: NonNullable<ModelRoute["thinking"]>;
 		moved?: { by: string; from: string; to: string };
 		outside: boolean;
 	};
@@ -96,6 +97,7 @@ export type VerdictProvenance = ReviewOrigin & {
 	readonly lenses: readonly string[];
 	readonly plan?: StoredPlan;
 	readonly verifierVersion?: string;
+	readonly walkthrough?: string;
 };
 
 type StoredProvenance = {
@@ -109,6 +111,8 @@ type StoredProvenance = {
 	lenses: string[];
 	plan?: StoredPlan;
 	verifierVersion?: string;
+	// The key of the walkthrough request the review asked beside its verdict, whose walkthrough publication posts.
+	walkthrough?: string;
 };
 
 // The adjudication task that recorded a verdict, and the findings version it read before deciding. Absent for a verdict
@@ -126,9 +130,13 @@ export type StoredVerdictState = {
 	walkthroughNotes?: Record<string, string>;
 	// Finished or replaced summariser attempts since the last success; pending tasks spend no attempt.
 	walkthroughAttempts?: Record<string, number>;
-	// Each revision's walkthroughs by the light route that wrote them, as `provider/model@thinking`, so a review on one
-	// route never replaces the walkthrough another round's route wrote. `walkthroughs` holds those an older Melian stored.
-	routedWalkthroughs?: Record<string, Record<string, Walkthrough>>;
+	// Each revision's walkthroughs by the key of the request that wrote them, with the light route, as
+	// `provider/model@thinking`, of the model that answered, so a review never replaces another request's walkthrough.
+	// `walkthroughs` holds those an older Melian stored without a route.
+	routedWalkthroughs?: Record<string, Record<string, { walkthrough: Walkthrough; by: string }>>;
+	// Walkthroughs a version 15 or 16 Melian stored by the light route that wrote them, which only a verdict that names
+	// no request posts.
+	slotWalkthroughs?: Record<string, Record<string, Walkthrough>>;
 };
 
 class VerdictState {
@@ -156,8 +164,14 @@ class VerdictState {
 				return [revision, from >= 13 ? upgraded : verdictWithLegacyCaveats(upgraded)];
 			}),
 		);
+		// Only a document older than version 17 reaches here. Version 15 and 16 store walkthroughs by route alike, so
+		// both move aside with one conversion; an older document has none.
+		const { routedWalkthroughs, ...rest } = state as StoredVerdictState & {
+			routedWalkthroughs?: Record<string, Record<string, Walkthrough>>;
+		};
 		return new VerdictState({
-			...state,
+			...rest,
+			...(routedWalkthroughs === undefined ? {} : { slotWalkthroughs: routedWalkthroughs }),
 			verdicts,
 			...(state.walkthroughs === undefined ? {} : { walkthroughs }),
 			...(Object.keys(walkthroughNotes).length === 0 ? {} : { walkthroughNotes }),
@@ -171,7 +185,14 @@ class VerdictState {
 
 export const VerdictDocument = defineDoc<StoredVerdictState>({
 	kind: "melian.verdicts",
-	version: 15,
+	version: 18,
+	// Version 18 lets a finding's dismissal hold its kind and mitigating files, so an older build refuses a store this
+	// one wrote rather than fail on them; a version 17 document reads unchanged.
+	// Version 17 keeps walkthroughs by the key of the request that wrote them, and the verdict's provenance names the
+	// request it was decided beside; a version 15 or 16 document's walkthroughs move to `slotWalkthroughs`, and a version
+	// 16 reader refuses this one.
+	// Version 16 lets a check's lineage name `answeredAt`, the level its model's own route entry ran it at, so an older
+	// build refuses a store this one wrote rather than drop that level; a version 15 document reads unchanged.
 	// Version 15 keeps walkthroughs by the light route that wrote them, so an older build refuses a store this one wrote
 	// rather than write a route-less walkthrough beside them; a version 14 or 13 document reads unchanged.
 	// Version 14 lets a provenance's plan hold lens routes; a version 13 plan has none and reads unchanged.
@@ -187,7 +208,7 @@ export const VerdictDocument = defineDoc<StoredVerdictState>({
 	// version 7 finding holds neither and reads unchanged.
 	// Version 7 lets a verdict list its important pre-existing findings and a finding hold an original severity; a
 	// version 6 verdict has neither and reads unchanged. Older records keep head-only keys and leave per-lens standards absent.
-	migrate: (value, from) => VerdictState.upgrade(value, from),
+	migrate: (value, from) => (from >= 17 ? (value as StoredVerdictState) : VerdictState.upgrade(value, from)),
 });
 
 // What the adjudication task decides from. Everything is fixed when the review creates it, so a rerun decides alike.
@@ -223,7 +244,12 @@ export type AdjudicationTaskInput = {
 	producers: { check: string; version?: string; ids?: string[] }[];
 	// Recorded with the verdict, so publishing can refuse one that came from a range or from the working tree.
 	provenance: StoredProvenance;
+	// Absent from a task created before `asked`, whose `true` capped every lens report no verifier judged at advisory.
 	verificationRan?: boolean;
+	// The report IDs of every claim the review sent its verifier, or, in a task created before the verify phase recorded
+	// them, each candidate's speaker alone. A defect any of them reports owes a judgement, and one no verifier gave leaves
+	// the review not reviewed; any other lens report no verifier judged is capped at advisory.
+	asked?: string[];
 	// What the review ran, recorded in the commit that records the verdict.
 	details?: PublicationDetails;
 	// The changed files the findings name, with each hunk's ranges, so lens reports one hunk caused merge. Absent from a
@@ -232,6 +258,11 @@ export type AdjudicationTaskInput = {
 	// `codeVersion("adjudication")` of the build that created the task, which only that code may decide. Absent from a
 	// task created before version 8.
 	code?: string;
+	// The digest of Melian's install the task was created on, which only that install may decide. Absent
+	// from a task created before it was keyed, which then fails to decide.
+	packages?: string;
+	// Whether Melian could identify that install, so a task on one it could not stands for no task on one it can.
+	identified?: boolean;
 	// The review's own check run, whose stamp a static check's sightings must carry to count, or `null` when the caller
 	// handed in check records with no run. Absent from a task created before version 9, which the code check refuses.
 	run?: { identity: RunIdentity; request: string } | null;
@@ -248,7 +279,8 @@ export function adjudicationKey(input: AdjudicationTaskInput): string {
 	return canonicalJson(JSON.parse(JSON.stringify(input)));
 }
 
-// `superseded` when a later review of the revision created another adjudication task before this one recorded.
+// `superseded` when a later review of the revision created another adjudication task before this one recorded, or a
+// review of another revision started since.
 export type AdjudicationResult = "recorded" | "superseded";
 
 // Adjudicates the findings the root conversation holds at the revision under review and records the verdict in
@@ -288,9 +320,9 @@ export const AdjudicationTask = defineTask<
 				}, context);
 			};
 			// Builds share a store, so one can resume a task another created. Its verdict would sit under the other's code.
-			if (task.input.code !== codeVersion("adjudication")) {
+			if (task.input.code !== codeVersion("adjudication") || task.input.packages !== melianInstall().digest) {
 				await fail(
-					"another build's adjudication code created this task, so this build decides nothing; run melian review again to decide it here",
+					"another build's adjudication code, or another install's packages, created this task, so this build decides nothing; run melian review again to decide it here",
 				);
 				return;
 			}
@@ -301,6 +333,7 @@ export const AdjudicationTask = defineTask<
 			const seen = await findingsVersion(runtime, root, revision, context);
 			const findings = await readFindings(runtime, root, revision, context, { producers });
 			const carried = await seenBefore(runtime, root, revision, context);
+			const asked = new Set(task.input.asked);
 			// A static check counts only when the stamp on its sightings is this review's own run, by the maintainer's ruling
 			// of 2026-11-18 on issue #562; one another run has since written reads as not run. Records handed in with no run
 			// are the caller's word. The deciding commit proves it again, since a run can write after this read.
@@ -346,7 +379,13 @@ export const AdjudicationTask = defineTask<
 						),
 						config: policies ?? (() => config),
 						allowSkip,
-						verificationRan: task.input.verificationRan,
+						...(task.input.asked === undefined
+							? { verificationRan: task.input.verificationRan, unverifiedLevel: task.input.verificationRan }
+							: {
+									// A dismissal can hand a defect to another of its reports, so the verifier's question names any of them.
+									verificationRan: (_, defect) => defect.reportIds().some((id) => asked.has(id)),
+									unverifiedLevel: (_, defect) => !defect.reportIds().some((id) => asked.has(id)),
+								}),
 						seenBefore: carried,
 						// A version 1 input holds no files, so no hunk merges it and the snippet rule decides alone.
 						revision: Revision.from({ base, head, files: task.input.files ?? [] }),
@@ -365,6 +404,17 @@ export const AdjudicationTask = defineTask<
 				const current = (await tx.doc(ReviewIndex, root)).reviews[revision]?.adjudication?.task;
 				// An entry without an adjudication task was replaced by a review that has not created one yet.
 				if (current !== runtime.taskId) {
+					return { status: "terminal", outcome: { status: "completed", result: "superseded" } };
+				}
+				// A review of another revision that started since may have had a dismissal made on it, which this verdict
+				// would read untested against this revision's code, so a stale review records none.
+				// A store that has recorded no revision has no newer one.
+				const newest = (await tx.doc(FindingsDocument, root)).revisions.at(-1);
+				if (newest !== undefined && newest !== revision) {
+					// This task never decides, so a review of the revision run again must start a fresh one, not attach here.
+					const index = await tx.doc(ReviewIndex, root);
+					const { adjudication: _, ...entry } = index.reviews[revision]!;
+					index.reviews = { ...index.reviews, [revision]: entry };
 					return { status: "terminal", outcome: { status: "completed", result: "superseded" } };
 				}
 				const inCommit = await StaticProof.inCommit(tx, root, run?.identity);
@@ -407,9 +457,11 @@ export function adjudicationInput(options: {
 	lenses: readonly string[];
 	plan?: ReviewPlan | undefined;
 	verifierVersion?: string;
-	verificationRan?: boolean;
+	asked?: readonly string[];
 	files?: readonly ChangedFile[];
 	run: { readonly identity: RunIdentity; readonly request: string } | null;
+	/** The key of the walkthrough request the review asked, which publication posts beside the verdict. */
+	walkthrough?: string | undefined;
 }): AdjudicationTaskInput {
 	const { root, repoRoot, base, head, policy, config, manifest, checks, findingsVersion, allowSkip, producers } =
 		options;
@@ -429,6 +481,7 @@ export function adjudicationInput(options: {
 		manifest: [...manifest],
 		lenses: [...options.lenses].sort(),
 		...(options.plan === undefined ? {} : { plan: options.plan.toJSON() }),
+		...(options.walkthrough === undefined ? {} : { walkthrough: options.walkthrough }),
 	};
 	return {
 		root,
@@ -450,9 +503,11 @@ export function adjudicationInput(options: {
 			...(ids === undefined ? {} : { ids: [...ids] }),
 		})),
 		provenance,
-		...(options.verificationRan === undefined ? {} : { verificationRan: options.verificationRan }),
+		...(options.asked === undefined ? {} : { asked: [...options.asked].sort() }),
 		...(options.files === undefined ? {} : { files: structuredClone([...options.files]) }),
 		code: codeVersion("adjudication"),
+		packages: melianInstall().digest,
+		identified: melianInstall().identified,
 		run: options.run === null ? null : { identity: { ...options.run.identity }, request: options.run.request },
 	};
 }
