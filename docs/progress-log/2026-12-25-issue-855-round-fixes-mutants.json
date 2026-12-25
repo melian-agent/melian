@@ -1,0 +1,617 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "3ea97b2371c8ec87aed2eb897e59eacb223fef16",
+		"head": "4f46383dfaf52d4b93e0e3d1f6709b3724624438"
+	},
+	"claimsIn": [
+		"packages/core/src/record-payloads.ts",
+		"packages/pipeline/src/coverage-reader.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "889815dbc411ef48e0448956f77f1baf18c27b6d038a6145e3794865414a9654",
+	"mutants": [
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 722,
+			"column": 34,
+			"endLine": 722,
+			"endColumn": 63,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "e08848de585dbe2d1277e8701fec55b824c7594241bd801bc2d4363f5b40ba53",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/lens-payload-v5.test.ts",
+					"path": [
+						"lens record payload version 5",
+						"raises no finding for a fixed report, but shows one that flags an injection attempt"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 724,
+			"column": 16,
+			"endLine": 724,
+			"endColumn": 81,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "9dce611d3cf3381b5088c578f8b722e352227da60f58fbf8d44282d0debf576b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/lens-payload-v5.test.ts",
+					"path": [
+						"lens record payload version 5",
+						"raises no finding for a fixed report, but shows one that flags an injection attempt"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 724,
+			"column": 35,
+			"endLine": 724,
+			"endColumn": 81,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "2cbddcd210f2208e799cec91e9128ac671375bfa331912ed9916ee4af272a461",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/lens-payload-v5.test.ts",
+					"path": [
+						"lens record payload version 5",
+						"raises no finding for a fixed report, but shows one that flags an injection attempt"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 724,
+			"column": 35,
+			"endLine": 724,
+			"endColumn": 81,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "3d1a0bb08eeeec7e574faf275ba5332be2ca80073a98505ece0bfddd12b76b9b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/lens-payload-v5.test.ts",
+					"path": [
+						"lens record payload version 5",
+						"raises no finding for a fixed report, but shows one that flags an injection attempt"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 724,
+			"column": 35,
+			"endLine": 724,
+			"endColumn": 81,
+			"mutatorName": "EqualityOperator",
+			"replacement": "seen.size <= seen.add(canonicalHash(each)).size",
+			"status": "generated",
+			"id": "0708f8469bcab2b274487c94a841434929da2456add90e70a7aa9ff3a74281e5",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/lens-payload-v5.test.ts",
+					"path": [
+						"lens record payload version 5",
+						"raises no finding for a fixed report, but shows one that flags an injection attempt"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 724,
+			"column": 35,
+			"endLine": 724,
+			"endColumn": 81,
+			"mutatorName": "EqualityOperator",
+			"replacement": "seen.size >= seen.add(canonicalHash(each)).size",
+			"status": "generated",
+			"id": "d73024deb0c53c92af3cdd1ac52c3a14b674f02b8fae7095f22c03bfdbe0ecdd",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/lens-payload-v5.test.ts",
+					"path": [
+						"lens record payload version 5",
+						"raises no finding for a fixed report, but shows one that flags an injection attempt"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 93,
+			"column": 41,
+			"endLine": 93,
+			"endColumn": 107,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "5fc3ba6cbbcaecd05d7d0acfe939402bec2f519ef8925186e3e9b9ba4bd5ddf6"
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 885,
+			"column": 15,
+			"endLine": 885,
+			"endColumn": 79,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "4afeadef1f37a80f6554a6816aab28513f9129e63377599830197cf3ec725771",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"a confirmed fix check ends a fallen sighting's debt",
+						"names each check that ended a debt, in the text and in no plan"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 895,
+			"column": 9,
+			"endLine": 895,
+			"endColumn": 57,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "3620f3746bef91fe9255be7429989915bdc67466aed58f534988d789e4050ee3",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"a confirmed fix check ends a fallen sighting's debt",
+						"a standing sighting",
+						"closes on a confirmed check, as a verifier's refutation closes one, and is named beside the checks"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 898,
+			"column": 18,
+			"endLine": 898,
+			"endColumn": 45,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "b22fa41d44f01a1dda4300ddba89a9424cc98c7793de63e7899f345bd6e0388d",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"a confirmed fix check ends a fallen sighting's debt",
+						"a standing sighting",
+						"needs a check from every present variant that owns its record, each for itself"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 898,
+			"column": 18,
+			"endLine": 898,
+			"endColumn": 45,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "52bbe619483bde51c40df329b073e726be4f830e4d471adc876234f9ffb136a5",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"a confirmed fix check ends a fallen sighting's debt",
+						"a standing sighting",
+						"closes on a confirmed check, as a verifier's refutation closes one, and is named beside the checks"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 898,
+			"column": 18,
+			"endLine": 898,
+			"endColumn": 45,
+			"mutatorName": "EqualityOperator",
+			"replacement": "all.length !== found.length",
+			"status": "generated",
+			"id": "a1be7c546e60b94ce8020e25ec09779cce9b6f3f8e7f40bd20b2b75ca1159d10",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"a confirmed fix check ends a fallen sighting's debt",
+						"a standing sighting",
+						"closes on a confirmed check, as a verifier's refutation closes one, and is named beside the checks"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 898,
+			"column": 54,
+			"endLine": 898,
+			"endColumn": 56,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "59f9f8b276be4fa0b3c860ea49b16c155180bbfbeb874d643c075c34884dd064",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 1: a lens record counts when a round of its own revision names it",
+						"keeps the sightings of a v4 record with no delivery, though it has no read to cover from"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 899,
+			"column": 31,
+			"endLine": 899,
+			"endColumn": 43,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "d47e015db51c5e77d4c8a0d57a38429a5e3b55c5f4f578b768d3a08b03c1748f",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"a confirmed fix check ends a fallen sighting's debt",
+						"a standing sighting",
+						"closes on a confirmed check, as a verifier's refutation closes one, and is named beside the checks"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 902,
+			"column": 18,
+			"endLine": 902,
+			"endColumn": 95,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "967ffe995b66c6b5fabcd5814c26c28d3431106ad285e89be4fdf87f887258c1",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"a confirmed fix check ends a fallen sighting's debt",
+						"a standing sighting",
+						"closes on a confirmed check, as a verifier's refutation closes one, and is named beside the checks"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 902,
+			"column": 41,
+			"endLine": 902,
+			"endColumn": 94,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "3f4ccd3e48fd75cc4f902c29720fd6acf59f6431e87a13b71698a349e0fce005",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"a confirmed fix check ends a fallen sighting's debt",
+						"a standing sighting",
+						"closes on a confirmed check, as a verifier's refutation closes one, and is named beside the checks"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 918,
+			"column": 82,
+			"endLine": 923,
+			"endColumn": 3,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "0005d1fa50b22e7eb0774ea92404269eb83ebb69a399a5c0cd6b180f6750412d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"the five cases moved from issue #757: the reader's answer, beside today's rules unchanged",
+						"2: a dismissal made again at a second state leaves the first state's dismissal standing at the first"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 919,
+			"column": 7,
+			"endLine": 919,
+			"endColumn": 33,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "e85d860c3beaaed9851bbf01a8f3672b612ac2947b60f537cf7fa38f6e41b763",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 4: a sighting stands when every file it cites is at the entries it states",
+						"hands a finding's file back when a cited file changed (748-6)"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 919,
+			"column": 7,
+			"endLine": 919,
+			"endColumn": 33,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "7670bd2e6674f2e0e27023b06f83b3ca6b5fccf4cbdd287387f1a16ea8f8b7aa",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"the five cases moved from issue #757: the reader's answer, beside today's rules unchanged",
+						"2: a dismissal made again at a second state leaves the first state's dismissal standing at the first"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 919,
+			"column": 42,
+			"endLine": 919,
+			"endColumn": 46,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "false",
+			"status": "generated",
+			"id": "4ad74f31437c26930eb14fe3458c36d54c52716ebb16cca1cf18ef64655408a9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"the five cases moved from issue #757: the reader's answer, beside today's rules unchanged",
+						"2: a dismissal made again at a second state leaves the first state's dismissal standing at the first"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 921,
+			"column": 7,
+			"endLine": 921,
+			"endColumn": 26,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "9e6a78d691234ac9277b1a427921d8daad2dc70cff26cdd763eac83b6ca6583a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 4: a sighting stands when every file it cites is at the entries it states",
+						"hands a finding's file back when a cited file changed (748-6)"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 921,
+			"column": 7,
+			"endLine": 921,
+			"endColumn": 26,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "cf1bb6abeaa1f08f42f9cf8c18468e849059ca8f3520d5ab8cbded74158d5402",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"a confirmed fix check ends a fallen sighting's debt",
+						"names each check that ended a debt, in the text and in no plan"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 921,
+			"column": 7,
+			"endLine": 921,
+			"endColumn": 26,
+			"mutatorName": "EqualityOperator",
+			"replacement": "check === undefined",
+			"status": "generated",
+			"id": "bee892089bc9eaf469403640aa3ac9f9e2ada05894e9a849356839c41f2ad7ec",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 4: a sighting stands when every file it cites is at the entries it states",
+						"hands a finding's file back when a cited file changed (748-6)"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 921,
+			"column": 28,
+			"endLine": 921,
+			"endColumn": 40,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "a77fbc426ee9eaba33eda727fe70ecd71c92e0e6009e01351041a7f1cb326e33",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"a confirmed fix check ends a fallen sighting's debt",
+						"names each check that ended a debt, in the text and in no plan"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 922,
+			"column": 10,
+			"endLine": 922,
+			"endColumn": 29,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "709fc4a25df210472c60cb50ca0319351bbb9fbdfee84c12d52ac53cbc55e063",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 4: a sighting stands when every file it cites is at the entries it states",
+						"hands a finding's file back when a cited file changed (748-6)"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 922,
+			"column": 10,
+			"endLine": 922,
+			"endColumn": 29,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "641db8de69c8b0d2eec8b30bdc60b6294074290a78c8608a21cba777407f4041",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"a confirmed fix check ends a fallen sighting's debt",
+						"ends the debt when the verifier refutes the earlier finding at the code the check rests on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 922,
+			"column": 10,
+			"endLine": 922,
+			"endColumn": 29,
+			"mutatorName": "EqualityOperator",
+			"replacement": "check === undefined",
+			"status": "generated",
+			"id": "be8c19169f0c2b3293435cca3e685dc39902b08ba69d90feb05c2377bd8849eb",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 4: a sighting stands when every file it cites is at the entries it states",
+						"hands a finding's file back when a cited file changed (748-6)"
+					]
+				}
+			},
+			"survivorClasses": []
+		}
+	],
+	"total": 27,
+	"omitted": 0,
+	"unmutated": []
+}
