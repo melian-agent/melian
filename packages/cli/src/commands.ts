@@ -799,6 +799,7 @@ export class StoredReview {
 export class ReviewSource {
 	readonly changeset: Changeset;
 	readonly source: RepositorySource;
+	#historyBase: Promise<string> | undefined;
 
 	private constructor(changeset: Changeset, source: RepositorySource) {
 		this.changeset = changeset;
@@ -806,10 +807,12 @@ export class ReviewSource {
 	}
 
 	// The commit of the base whose branch must once have been at a basis's policy commit: a pull request's base branch, or
-	// the base a range names. A three-dot range's merge base can sit on the head's own line instead.
-	async historyBase(): Promise<string> {
+	// the base a range names. A three-dot range's merge base can sit on the head's own line instead. It is read once, so
+	// every round a command decides is held to one base, though the branch moves.
+	historyBase(): Promise<string> {
 		const { repoRoot, spec } = this.changeset;
-		return git(repoRoot, ["rev-parse", "--verify", "--end-of-options", `${spec.base}^{commit}`]);
+		this.#historyBase ??= git(repoRoot, ["rev-parse", "--verify", "--end-of-options", `${spec.base}^{commit}`]);
+		return this.#historyBase;
 	}
 
 	// Whether the base's branch was ever at `commit`, by its first parents. A merge brings in a pull request's own commits,

@@ -1077,6 +1077,16 @@ describe("ReviewSource.onBase", { timeout: 60_000 }, () => {
 		}
 	});
 
+	it("holds to the base it first read, though the branch moves while the command runs", async () => {
+		const changeset = await Changeset.resolve(repo, "main...feature");
+		const source = ReviewSource.of(changeset, { kind: "worktree" });
+		const before = await source.historyBase();
+		gitIn(repo, "checkout", "--quiet", "main");
+		const later = file("later.txt");
+
+		expect([await source.historyBase(), await source.onBase(later)]).toEqual([before, false]);
+	});
+
 	it("ignores a grafts file that gives a branch commit the base as its child", async () => {
 		const base = gitIn(repo, "rev-parse", "main");
 		const branch = gitIn(repo, "rev-parse", "feature");

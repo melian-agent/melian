@@ -10,7 +10,7 @@ A round whose account names a basis is read under the policy commit the basis na
 
 ## Choice
 
-A reader accepts the policy commit a basis names only when that commit is on the history of the base: for a pull request, the base branch's tip; for a range, the base it names, never the merge base, which can sit on the head's own line. Any other reads as not reviewed.
+A reader accepts the policy commit a basis names only when that commit is on the history of the base. For a pull request that is the base branch's tip. For a range it is the base the range names, never the merge base, which can sit on the head's own line. Any other reads as not reviewed.
 
 Being an ancestor of the base is not enough. A pull request can hold one commit that weakens `melian.yaml` and a later one that restores it. Once it merges, the weak commit is an ancestor of the base branch, though the branch itself was never at it. So the commit must be one the branch was once at, which git calls its first-parent history. A merge queue lands a group as one merge commit for each pull request, each the branch's tip in turn, so each one counts. The coordinator chose this reading on 2026-12-25, [on issue #877](https://github.com/melian-agent/melian/issues/877#issuecomment-8053842734). It is not a ruling, and it is only ever stricter than the ruling's words.
 

@@ -8,6 +8,7 @@ import {
 	defaultConfig,
 	everyRecordCounts,
 	Finding,
+	Lens,
 	LensError,
 	LevelBand,
 	type RecordEnvelope,
@@ -1586,6 +1587,40 @@ describe("what a read at a basis shares and refuses", () => {
 			"not-reviewed",
 			`round ${roundOf(written)} names policy commit ${basePolicy} for its basis, whose policy does not load (${error.code})`,
 		]);
+	});
+
+	// Reading a basis's coverage loads the lenses of the changed files, and deciding the round loads every lens.
+	it("reads a round not reviewed when only deciding it finds that its basis policy does not load", async () => {
+		const found = sighting();
+		const { run, judged } = await earlier(found);
+		const written = await skipping(basisOf());
+		const before = await dismissal(found, [], Revision.key({ base: basePolicy, head: "6".repeat(40) } as never));
+		const finding: ReadFinding = {
+			id: found.properties.id,
+			standing: true,
+			sightings: [nameOf(run, found)],
+			verified: [judged!.id],
+			refuted: [],
+			dismissed: [],
+			candidate: false,
+			open: [],
+			advice: [],
+		};
+		const failed = (error: Error) => {
+			vi.spyOn(Lens, "everywhere").mockRejectedValueOnce(error);
+			const { state } = stateOf([run, judged!], { findings: [finding] });
+			return read(written, state, { envelopes: [...written, before] });
+		};
+
+		const decided = await failed(new LensError("missingFrontMatter", "x/LENS.md", "secret-words"));
+
+		expect([reasonOf(decided.verdict), decided.at, decided.basis]).toEqual([
+			`round ${roundOf(written)} names policy commit ${basePolicy} for its basis, whose policy does not load (missingFrontMatter)`,
+			stateOf([]).state.tip,
+			basisCommit,
+		]);
+		expect(decided.ended.map(({ record }) => record)).toEqual([before.id]);
+		await expect(failed(new Error("the disk went away"))).rejects.toThrow("the disk went away");
 	});
 
 	it("passes on any other failure to read a round at its basis", async () => {
