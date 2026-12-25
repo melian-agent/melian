@@ -12,4 +12,4 @@ Every pull request is reviewed by Melian itself, and for now also by other revie
 
 ## Process
 
-One pull request per issue. Stack commits inside it. `npm run check` must pass, and `main` is protected: nothing lands without the check and a pull request.
+One pull request per issue, or per group of related issues, as [AGENTS.md](AGENTS.md) says. Stack commits inside it. `npm run check` must pass, and `main` is protected: nothing lands without the check and a pull request.
