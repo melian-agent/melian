@@ -293,11 +293,9 @@ describe("melian findings --records git:<remote>, for a round with a basis", { t
 
 		const printed = io.stdout.mock.calls.map(([text]) => text).join("");
 		expect(printed).toContain(
-			`Round ${roundId(round)}\nread a remote that names no GitHub repository at melian/state ${tip}; basis ${basis}; dismissals applied: none\n`,
+			`Round ${roundId(round)}\nread at melian/state ${tip}; basis ${basis}; dismissals applied: none\n`,
 		);
-		expect(printed).toContain(
-			`Round ${roundId(first)}\nread a remote that names no GitHub repository at melian/state ${tip}; dismissals applied: none\n`,
-		);
+		expect(printed).toContain(`Round ${roundId(first)}\nread at melian/state ${tip}; dismissals applied: none\n`);
 	});
 
 	it("names the repository it read beside each verdict, and nothing else of its URL", async () => {
@@ -312,7 +310,7 @@ describe("melian findings --records git:<remote>, for a round with a basis", { t
 		gitIn(repo, "remote", "set-url", "shared", url);
 
 		expect((await findingsOf(roundId(round))).read).toEqual({
-			repository: "github:acme/app",
+			repository: "acme/app",
 			at: tip,
 			basis: null,
 			dismissals: [],
@@ -320,7 +318,7 @@ describe("melian findings --records git:<remote>, for a round with a basis", { t
 		io.stdout.mockClear();
 		expect(await main(["findings", "main...feature", "--records", "git:shared"], io)).toBe(0);
 		const printed = [...io.stdout.mock.calls, ...io.stderr.mock.calls].map(([text]) => text).join("");
-		expect(printed).toContain(`Round ${roundId(round)}\nread github:acme/app at melian/state ${tip};`);
+		expect(printed).toContain(`Round ${roundId(round)}\nread acme/app at melian/state ${tip};`);
 		expect(printed).not.toContain("canary");
 	});
 
@@ -478,7 +476,7 @@ describe("melian findings --records git:<remote>, for a round with a basis", { t
 		io.stdout.mockClear();
 		expect(await main(["findings", "main...feature", "--records", "git:shared"], io)).toBe(0);
 		expect(io.stdout.mock.calls.map(([text]) => text).join("")).toContain(
-			`read a remote that names no GitHub repository at melian/state ${tip}; basis ${basis}; dismissals applied: ${kept
+			`read at melian/state ${tip}; basis ${basis}; dismissals applied: ${kept
 				.map(({ id }) => id)
 				.sort()
 				.join(", ")}\n`,

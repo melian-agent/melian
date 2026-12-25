@@ -245,7 +245,11 @@ async function answerOf(fields: Answered, held: readonly SharedRecord[], envelop
 	);
 	const lenses = [...new Set(set.records().filter(({ kind }) => kind === "lens"))].map(
 		({ payload }) =>
-			({ name: (payload as LensPayload).name, version: "0123456789ab", levels: {} }) as unknown as Lens,
+			({
+				name: (payload as LensPayload).name,
+				version: "0123456789ab",
+				levels: { quick: { verify: false }, careful: { verify: true } },
+			}) as unknown as Lens,
 	);
 	const present = await PresentChange.read(changeset, set);
 	const real = CoverageReader.of(set, changeset.id).read(present, {
@@ -1039,6 +1043,52 @@ describe("a finding one lens sighted more than once", () => {
 		const verdict = await carrying([one!, refuted, two!, confirmed], [elsewhere]);
 
 		expect(shownAs(verdict)).toEqual([["advisory", "P3", "confirmed"]]);
+	});
+
+	// By the maintainer's ruling "901 quick stays advice", a report from a level no verifier follows needs no judgement and
+	// stays capped at advisory.
+	describe("beside a report that is advice", () => {
+		const quick = sighting("P1", "wrong-result", { level: "quick" });
+
+		it("caps advice alone at advisory, whatever an earlier verifier said of it", async () => {
+			const run = (await earlier(quick, null, { level: "quick" })).run;
+			const lapsed = await judgement([run], [{ found: quick, verdict: "refuted" }], "b", "0123456789abcdef");
+
+			expect(shownAs(await carrying([run, lapsed], [], [quick]))).toEqual([["advisory", "P1", undefined]]);
+		});
+
+		it.each([
+			["refuted", "findings", [["advisory", "P1", undefined]]],
+			["confirmed", "findings", [["block", "P1", "confirmed"]]],
+			[null, "not-reviewed", [["block", "P1", undefined]]],
+		] as const)("owes a judgement of the round's own deeper report alone, %s", async (outcome, status, shown) => {
+			const { run } = await earlier(quick, null, { level: "quick" });
+			const deeper = await seen([serious], "c");
+			const judged = await judgement([deeper], outcome === null ? [] : [{ found: serious, verdict: outcome }], "e");
+			const written = await ranRound([deeper, judged], [source("careful")], [quick, serious]);
+
+			const { verdict } = await read(written, stateOf([run]).state);
+
+			expect([verdict.status, shownAs(verdict)]).toEqual([status, shown]);
+		});
+
+		it.each([true, false])(
+			"never speaks over a confirmed report of its own producer, its record first: %s",
+			async (first) => {
+				const judged = await earlier(quick, "confirmed", { level: "quick" });
+				const severe = sighting("P0", "wrong-result", { level: "quick" });
+				for (let request = 0; ; request++) {
+					const { run } = await earlier(severe, null, {
+						level: "quick",
+						request: request.toString(16).padStart(8, "b"),
+					});
+					if (run.id < judged.run.id !== first) continue;
+					const verdict = await carrying([judged.run, judged.judged!, run], [], [quick, severe]);
+					expect(shownAs(verdict)).toEqual([["block", "P1", "confirmed"]]);
+					return;
+				}
+			},
+		);
 	});
 
 	it("reads a round with two sightings of one finding not reviewed when it has no checkout to decide under", async () => {

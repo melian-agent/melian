@@ -19,9 +19,13 @@ The account's producers select the round's own reports. They selected the carrie
 - A policy commit must be one the base's branch was once at, by the coordinator's reading [the decision](../decisions/2026-12-24-a-basis-policy-is-on-the-base-history.md) records. The check ignores a grafts file, as every other history read does.
 - `GitRecordStore.readAt` takes the tip an earlier read gave, so a round and its basis come from one state of the branch.
 - Each round's basis is read once for all the rounds a command reads, where it was read again for each. A basis policy that does not load stops its own round alone.
-- Each round read from a `git:` store names the GitHub repository its records came from, by the coordinator's request on 2026-12-25: a clone's `origin` can be a fork, and no check can tell. The command reads its store through `RecordSource`, which [pull request #874](https://github.com/melian-agent/melian/pull/874) added, and no longer opens one itself.
+- Each round read from a `git:` store names the GitHub repository its records came from. For a pull request the store must be that repository, by the check [pull request #906](https://github.com/melian-agent/melian/pull/906) gave `coverage`, which both commands now share as `RecordSource.ofTarget`. A directory store still asks GitHub nothing.
 - The hint to dismiss again named a command that a `git:` store refuses. It now says that no command shares a dismissal there yet.
 
 ## Tests that proved too little
 
 The older base commit in the command's test held the same policy as the base, so the test passed under either. It now holds a policy that runs no lens. A dismissal is now tested against two carried reports of which it answered one, and past a later round that carries a report on other lines or for another trigger. [The first entry](2026-12-21-issue-877-basis-reader.md) says both test files rebuild the answer after the local copy is deleted; only `findings-basis.test.ts` does.
+
+## Advice
+
+[Pull request #907](https://github.com/melian-agent/melian/pull/907) merged while this was in review, and changed what the reader rests on. By [its decision](../decisions/2026-12-25-a-quick-report-stays-advice.md), a report from a level no verifier follows stays advice: it leaves a finding decided though nobody judged it. This reader took every report of a decided finding as closed. It could so have read a lapsed refutation of advice as current, and it blocked on advice. A carried report now knows whether the answer calls it advice. Advice is capped at advisory, never stands before a report of its own lens and level that asks for more, and owes no judgement when this round's verifier was asked about its finding. A finding that holds an unjudged deeper report beside advice still owes one.

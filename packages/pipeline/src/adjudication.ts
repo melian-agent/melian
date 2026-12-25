@@ -24,13 +24,22 @@ import {
 	type Walkthrough,
 } from "@melian-agent/core";
 import { verdictWithLegacyCaveats, withLegacyCaveats } from "./caveats.ts";
+import type { RunIdentity } from "./checks.ts";
 import { codeVersion, melianInstall } from "./code-version.ts";
 import { configsFor } from "./configurations.ts";
-import { FindingsDocument, findingsVersion, type Producer, readFindings, seenBefore } from "./findings.ts";
+import {
+	FindingsDocument,
+	type FindingsState,
+	findingsVersion,
+	type Producer,
+	readFindings,
+	seenBefore,
+} from "./findings.ts";
 import { type Context, type ConversationId, type DocumentReader, defineDoc, defineTask } from "./harness.ts";
 import type { StoredBudgetEnd } from "./lens-tools.ts";
 import { ReviewIndex } from "./review-index.ts";
 import { RoundWriter } from "./rounds.ts";
+import { StaticProof } from "./static-proof.ts";
 import { TaskTiming } from "./task-timing.ts";
 
 // Type aliases with mutable arrays, not core's interfaces: a document's value must satisfy Pi's JsonObject.
@@ -254,7 +263,14 @@ export type AdjudicationTaskInput = {
 	packages?: string;
 	// Whether Melian could identify that install, so a task on one it could not stands for no task on one it can.
 	identified?: boolean;
+	// The review's own check run, whose stamp a static check's sightings must carry to count, or `null` when the caller
+	// handed in check records with no run. Absent from a task created before version 9, which decides nothing.
+	run?: { identity: RunIdentity; request: string } | null;
 };
+
+// The reason a verdict gives a static check, or the guardrails, whose findings another run wrote after this review's run.
+export const replacedReason =
+	"another run replaced this check's findings after this review's run wrote them, so a repeat review runs it again";
 
 // What a stored adjudication is reused for: its input, whose `code` names the code that decides it, so a build whose
 // deciding code differs decides again. The dismissal, compare and publish read the input back from the key. The JSON
@@ -281,7 +297,8 @@ export const AdjudicationTask = defineTask<
 	// so its task decides by snippet, as it did. Version 6 lets a check record carry caveats; an older one has none.
 	// Version 7 lets the provenance's plan hold lens routes; a version 6 input has none and reads unchanged. Version 8
 	// adds `code`, so a build before it refuses a task it cannot check; an older input has none, and fails to decide.
-	version: 8,
+	// Version 9 names the review's check run; an older input names none, and its code fails the same check.
+	version: 9,
 	initial: () => ({ phase: "adjudicate" }),
 	migrate: (input, checkpoint, from) => ({
 		input:
@@ -309,6 +326,22 @@ export const AdjudicationTask = defineTask<
 				);
 				return;
 			}
+			// A dismissal repeats the stored review's input under this build's code, and an earlier build's names no run.
+			const { run } = task.input;
+			if (run === undefined) {
+				const message =
+					"an earlier build of Melian made this review and did not record which check run its findings came from";
+				await runtime.commit(async (tx) => {
+					await timing.end(tx);
+					// A later review that replaced this task decides the verdict, so its caller reads that one.
+					const { root, base, head } = task.input;
+					const entry = (await tx.doc(ReviewIndex, root)).reviews[Revision.key({ base, head })];
+					return entry?.adjudication?.task === runtime.taskId
+						? { status: "terminal", outcome: { status: "failed", error: { message } } }
+						: { status: "terminal", outcome: { status: "completed", result: "superseded" } };
+				}, context);
+				return;
+			}
 			const { root, repoRoot, base, head, policy, config, manifest, checks, allowSkip, producers } = task.input;
 			const revision = Revision.key({ base, head });
 			// Read before the findings, so a write that lands between the two reads makes the verdict look older, never
@@ -317,6 +350,14 @@ export const AdjudicationTask = defineTask<
 			const findings = await readFindings(runtime, root, revision, context, { producers });
 			const carried = await seenBefore(runtime, root, revision, context);
 			const asked = new Set(task.input.asked);
+			// A static check counts only when the stamp on its sightings is this review's own run, by the maintainer's ruling
+			// of 2026-11-18 on issue #562, and so do the guardrails; one another run has since written reads as not run. Records handed in with no run
+			// are the caller's word. The deciding commit proves it again, since a run can write after this read.
+			const replacedIn = (proof: StaticProof, state: FindingsState | undefined) =>
+				run === null ? [] : proof.replaced(state, revision, checks, run.request);
+			const proof = await StaticProof.read(runtime, root, context, run?.identity);
+			const replaced = replacedIn(proof, await runtime.snapshot(FindingsDocument, root, context));
+			let decide: (replaced: readonly string[]) => Verdict;
 			let verdict: Verdict;
 			try {
 				const policies = policy === undefined ? undefined : await configsFor(repoRoot, policy, findings);
@@ -342,23 +383,29 @@ export const AdjudicationTask = defineTask<
 						);
 					}
 				}
-				verdict = new Adjudication({
-					findings,
-					manifest,
-					checks,
-					config: policies ?? (() => config),
-					allowSkip,
-					...(task.input.asked === undefined
-						? { verificationRan: task.input.verificationRan, unverifiedLevel: task.input.verificationRan }
-						: {
-								// A dismissal can hand a defect to another of its reports, so the verifier's question names any of them.
-								verificationRan: (_, defect) => defect.reportIds().some((id) => asked.has(id)),
-								unverifiedLevel: (_, defect) => !defect.reportIds().some((id) => asked.has(id)),
-							}),
-					seenBefore: carried,
-					// A version 1 input holds no files, so no hunk merges it and the snippet rule decides alone.
-					revision: Revision.from({ base, head, files: task.input.files ?? [] }),
-				}).adjudicate();
+				decide = (gone) =>
+					new Adjudication({
+						findings: findings.filter((finding) => !gone.includes(finding.properties.source.check)),
+						manifest,
+						checks: checks.map((check) =>
+							gone.includes(check.name) && check.status !== "failed"
+								? { name: check.name, status: "failed" as const, reason: replacedReason }
+								: check,
+						),
+						config: policies ?? (() => config),
+						allowSkip,
+						...(task.input.asked === undefined
+							? { verificationRan: task.input.verificationRan, unverifiedLevel: task.input.verificationRan }
+							: {
+									// A dismissal can hand a defect to another of its reports, so the verifier's question names any of them.
+									verificationRan: (_, defect) => defect.reportIds().some((id) => asked.has(id)),
+									unverifiedLevel: (_, defect) => !defect.reportIds().some((id) => asked.has(id)),
+								}),
+						seenBefore: carried,
+						// A version 1 input holds no files, so no hunk merges it and the snippet rule decides alone.
+						revision: Revision.from({ base, head, files: task.input.files ?? [] }),
+					}).adjudicate();
+				verdict = decide(replaced);
 			} catch (error) {
 				// A policy that cannot be read is the task's outcome rather than a fault. It may not fail the same way next
 				// time, as when a shallow clone fetches the base later, so the next review starts a new task.
@@ -385,6 +432,9 @@ export const AdjudicationTask = defineTask<
 					index.reviews = { ...index.reviews, [revision]: entry };
 					return { status: "terminal", outcome: { status: "completed", result: "superseded" } };
 				}
+				const inCommit = await StaticProof.inCommit(tx, root, run?.identity);
+				const now = replacedIn(inCommit.proof, inCommit.state);
+				if (now.some((name) => !replaced.includes(name))) verdict = decide([...new Set([...replaced, ...now])]);
 				const document = await tx.doc(VerdictDocument, root);
 				await new RoundWriter(tx, root).record(revision, runtime.taskId, verdict.toJSON(), task.input.provenance);
 				document.verdicts[revision] = structuredClone(verdict.toJSON());
@@ -424,6 +474,7 @@ export function adjudicationInput(options: {
 	verifierVersion?: string;
 	asked?: readonly string[];
 	files?: readonly ChangedFile[];
+	run: { readonly identity: RunIdentity; readonly request: string } | null;
 	/** The key of the walkthrough request the review asked, which publication posts beside the verdict. */
 	walkthrough?: string | undefined;
 }): AdjudicationTaskInput {
@@ -472,6 +523,7 @@ export function adjudicationInput(options: {
 		code: codeVersion("adjudication"),
 		packages: melianInstall().digest,
 		identified: melianInstall().identified,
+		run: options.run === null ? null : { identity: { ...options.run.identity }, request: options.run.request },
 	};
 }
 

@@ -87,6 +87,7 @@ function decidedHere() {
 		code: codeVersion("adjudication"),
 		packages: melianInstall().digest,
 		identified: melianInstall().identified,
+		run: null,
 	};
 }
 
@@ -104,7 +105,7 @@ async function review() {
 	});
 }
 
-it("decides main's stored verdict again once, under a key that adds the code and package versions to the same input", async () => {
+it("decides main's stored verdict again once, under a key that adds the code and package versions and the run to the same input", async () => {
 	await open("decided.sqlite");
 	expect(await stored()).toEqual(recorded.adjudication);
 

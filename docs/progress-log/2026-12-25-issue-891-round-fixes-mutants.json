@@ -1,0 +1,582 @@
+{
+  "melianMutants": 2,
+  "range": {
+    "base": "cd477aa164721379fa3293da9db4eb0b14fdf093",
+    "head": "8b7309193da882a64a01ea9f666edf41c7551bb9"
+  },
+  "claimsIn": [
+    "packages/cli/src/relay.ts",
+    "packages/cli/src/coverage.ts"
+  ],
+  "adapters": [
+    {
+      "name": "typescript",
+      "version": "1",
+      "toolVersion": "10.0.0",
+      "source": "checkout"
+    }
+  ],
+  "installation": "889815dbc411ef48e0448956f77f1baf18c27b6d038a6145e3794865414a9654",
+  "mutants": [
+    {
+      "file": "packages/cli/src/coverage.ts",
+      "line": 63,
+      "column": 10,
+      "endLine": 66,
+      "endColumn": 4,
+      "mutatorName": "ObjectLiteral",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "2519c30e8a9fc5e188e38bff3d6d1636a8658464ade2c1367f98d920bd2c7b6f",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/coverage.test.ts",
+          "path": [
+            "melian coverage \"#7\" --records",
+            "reads either store for a head in the pull request's own repository, and names that repository"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/cli/src/coverage.ts",
+      "line": 64,
+      "column": 16,
+      "endLine": 64,
+      "endColumn": 70,
+      "mutatorName": "MethodExpression",
+      "replacement": "`${repository.owner}/${repository.name}`.toUpperCase()",
+      "status": "generated",
+      "id": "c24e37fa8a9049533dbd425f7e5ba83a665e6aca9ba21d1e2cdcc4dc012604c9",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/coverage.test.ts",
+          "path": [
+            "melian coverage \"#7\" --records",
+            "names the repository in lower case, and prints what GitHub calls it only as visible text"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/cli/src/coverage.ts",
+      "line": 64,
+      "column": 16,
+      "endLine": 64,
+      "endColumn": 56,
+      "mutatorName": "StringLiteral",
+      "replacement": "``",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "dd598681013800606823dd1a88f7d9e86be19d21d184161a19b5aa6cdc3b6a36"
+    },
+    {
+      "file": "packages/cli/src/coverage.ts",
+      "line": 70,
+      "column": 7,
+      "endLine": 70,
+      "endColumn": 96,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "bea005ddd867099cf0d0f38686887733691c7aa45dbc4477a65156f580ac42ac",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/coverage.test.ts",
+          "path": [
+            "melian coverage",
+            "names no repository for a range's dir: store, whose records no repository is known to hold"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "compound-condition"
+      ]
+    },
+    {
+      "file": "packages/cli/src/coverage.ts",
+      "line": 70,
+      "column": 7,
+      "endLine": 70,
+      "endColumn": 96,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "28f1ffa337066a55f91d1185e72cc483eacecfe37221e61add806289cfaf5353",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/coverage.test.ts",
+          "path": [
+            "melian coverage --records git:<remote>",
+            "names two repositories as two stores"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "compound-condition"
+      ]
+    },
+    {
+      "file": "packages/cli/src/coverage.ts",
+      "line": 70,
+      "column": 7,
+      "endLine": 70,
+      "endColumn": 96,
+      "mutatorName": "LogicalOperator",
+      "replacement": "store.kind === \"git\" && store.name !== undefined || store.unauthenticated() === undefined",
+      "status": "generated",
+      "id": "b316411662aa801718e3a625b6896315d2af3ef4bb20fc82a0ed088354660696",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/coverage.test.ts",
+          "path": [
+            "melian coverage",
+            "names no repository for a range's dir: store, whose records no repository is known to hold"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "compound-condition"
+      ]
+    },
+    {
+      "file": "packages/cli/src/coverage.ts",
+      "line": 70,
+      "column": 7,
+      "endLine": 70,
+      "endColumn": 55,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "04d266ceeff8f85180cc39a14cb55d93c2ffd8977d143195b3a4255002363bfb",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/coverage.test.ts",
+          "path": [
+            "melian coverage",
+            "names no repository for a range's dir: store, whose records no repository is known to hold"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "compound-condition"
+      ]
+    },
+    {
+      "file": "packages/cli/src/coverage.ts",
+      "line": 70,
+      "column": 7,
+      "endLine": 70,
+      "endColumn": 55,
+      "mutatorName": "LogicalOperator",
+      "replacement": "store.kind === \"git\" || store.name !== undefined",
+      "status": "generated",
+      "id": "0ddd51571d4ea500ec5772b0aecd6f577e2325852c9e89dc24a889e2d1f550b4",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/coverage.test.ts",
+          "path": [
+            "melian coverage",
+            "names no repository for a range's dir: store, whose records no repository is known to hold"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "compound-condition"
+      ]
+    },
+    {
+      "file": "packages/cli/src/coverage.ts",
+      "line": 70,
+      "column": 7,
+      "endLine": 70,
+      "endColumn": 27,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "fced2893b99ee64ececffd1f3f2c5ea512fda68f9e143c35ee7705af17be6060",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/coverage.test.ts",
+          "path": [
+            "melian coverage",
+            "names no repository for a range's dir: store, whose records no repository is known to hold"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "compound-condition"
+      ]
+    },
+    {
+      "file": "packages/cli/src/coverage.ts",
+      "line": 70,
+      "column": 7,
+      "endLine": 70,
+      "endColumn": 27,
+      "mutatorName": "EqualityOperator",
+      "replacement": "store.kind !== \"git\"",
+      "status": "generated",
+      "id": "8693580e9030d8ffc4b80bd8c1740845f5c891d247e0a92da6ce372307a5407a",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/coverage.test.ts",
+          "path": [
+            "melian coverage --records git:<remote>",
+            "names two repositories as two stores"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "compound-condition"
+      ]
+    },
+    {
+      "file": "packages/cli/src/coverage.ts",
+      "line": 70,
+      "column": 22,
+      "endLine": 70,
+      "endColumn": 27,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "219a7402f381a21f79282a130d092ee5bc780ee300739de22d24e05184aad2f5"
+    },
+    {
+      "file": "packages/cli/src/coverage.ts",
+      "line": 70,
+      "column": 31,
+      "endLine": 70,
+      "endColumn": 55,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "72e11b044b3ab346dc9c33856d4cf0367b570206b41d4be5257c253a74d415aa",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/coverage.test.ts",
+          "path": [
+            "melian coverage --records git:<remote>",
+            "reads the records melian/state holds on that remote, and pushes nothing"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "compound-condition"
+      ]
+    },
+    {
+      "file": "packages/cli/src/coverage.ts",
+      "line": 70,
+      "column": 31,
+      "endLine": 70,
+      "endColumn": 55,
+      "mutatorName": "EqualityOperator",
+      "replacement": "store.name === undefined",
+      "status": "generated",
+      "id": "bd4b3ada41b5239a532973ecd5d7c51fbd058c38b4bd3bc24cadf54252c46752",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/coverage.test.ts",
+          "path": [
+            "melian coverage --records git:<remote>",
+            "names two repositories as two stores"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "compound-condition"
+      ]
+    },
+    {
+      "file": "packages/cli/src/coverage.ts",
+      "line": 70,
+      "column": 59,
+      "endLine": 70,
+      "endColumn": 96,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "bae3a8cf4875eefd774df789d07af9c5d33e0ce6c90684b51c35fb03fd0eca60",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/coverage.test.ts",
+          "path": [
+            "melian coverage --records git:<remote>",
+            "names no repository for a remote whose server no one authenticates, since anyone could have answered"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "compound-condition"
+      ]
+    },
+    {
+      "file": "packages/cli/src/coverage.ts",
+      "line": 70,
+      "column": 59,
+      "endLine": 70,
+      "endColumn": 96,
+      "mutatorName": "EqualityOperator",
+      "replacement": "store.unauthenticated() !== undefined",
+      "status": "generated",
+      "id": "a906e495256b0c8c86d60647dc955ba0780d5e0a2c5cc463cd4b3f0686623d29",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/coverage.test.ts",
+          "path": [
+            "melian coverage --records git:<remote>",
+            "names two repositories as two stores"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "compound-condition"
+      ]
+    },
+    {
+      "file": "packages/cli/src/coverage.ts",
+      "line": 142,
+      "column": 5,
+      "endLine": 142,
+      "endColumn": 142,
+      "mutatorName": "StringLiteral",
+      "replacement": "``",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "d5c3e6d1cc30e1846544c006e7e750ecf1de2091d5c33dc8e6a42cd6333a86c4"
+    },
+    {
+      "file": "packages/cli/src/coverage.ts",
+      "line": 142,
+      "column": 21,
+      "endLine": 142,
+      "endColumn": 51,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "ffb6aa6a4f77489dc995341e561a92b4df62dbaaf370ed004553a0770368834e",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/coverage.test.ts",
+          "path": [
+            "melian coverage \"#7\" --records",
+            "reads either store for a head in the pull request's own repository, and names that repository"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/cli/src/coverage.ts",
+      "line": 142,
+      "column": 21,
+      "endLine": 142,
+      "endColumn": 51,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "391d00544f2cb9ed97f0b41a7b9f9b8d1c8863c9125ea7b359d6197f7b660c21",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/coverage.test.ts",
+          "path": [
+            "melian coverage --records git:<remote>",
+            "names two repositories as two stores"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/cli/src/coverage.ts",
+      "line": 142,
+      "column": 21,
+      "endLine": 142,
+      "endColumn": 51,
+      "mutatorName": "EqualityOperator",
+      "replacement": "read.pullRequest !== undefined",
+      "status": "generated",
+      "id": "6b0cf9efb07d73b4fe1b83fc41616f0cb34c0a3c1840f53ee31f10c21dab552d",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/coverage.test.ts",
+          "path": [
+            "melian coverage \"#7\" --records",
+            "reads either store for a head in the pull request's own repository, and names that repository"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/cli/src/coverage.ts",
+      "line": 142,
+      "column": 54,
+      "endLine": 142,
+      "endColumn": 60,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "eca6d35db0ddfa9d8f70d24f530ceaee0c8ffb397d3bee7e2b639c3173d4b0ad"
+    },
+    {
+      "file": "packages/cli/src/coverage.ts",
+      "line": 142,
+      "column": 63,
+      "endLine": 142,
+      "endColumn": 105,
+      "mutatorName": "StringLiteral",
+      "replacement": "``",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "41cee358781e0c30ab4041e94c0b06c8f014e27c8e38287238b7c07fae3b39cb"
+    },
+    {
+      "file": "packages/cli/src/relay.ts",
+      "line": 89,
+      "column": 4,
+      "endLine": 89,
+      "endColumn": 296,
+      "mutatorName": "StringLiteral",
+      "replacement": "``",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "6d20f0b7bb5ec88d1f432469e61db455e61411459ebdb0681de40f43f96f6961"
+    },
+    {
+      "file": "packages/cli/src/relay.ts",
+      "line": 89,
+      "column": 126,
+      "endLine": 89,
+      "endColumn": 154,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "fc0432173594871c55fcb751722efa19d277d4ffd8226a4c738d54bf90d33291",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/relay.test.ts",
+          "path": [
+            "melian records relay",
+            "says nothing of pushes when the store fails for another reason"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/cli/src/relay.ts",
+      "line": 89,
+      "column": 126,
+      "endLine": 89,
+      "endColumn": 154,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "3b9df06055e4820025966bdf902df5065bcdf1cfb3e50d460a4df4c1ff89271e",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/relay.test.ts",
+          "path": [
+            "melian records relay",
+            "names only the store's code when the push fails, never git's words"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/cli/src/relay.ts",
+      "line": 89,
+      "column": 126,
+      "endLine": 89,
+      "endColumn": 154,
+      "mutatorName": "EqualityOperator",
+      "replacement": "error.code !== \"unreachable\"",
+      "status": "generated",
+      "id": "41d42152001a0d83195623dbd0676d8352e4c39d88320533ecb5c8fa2652ec56",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/relay.test.ts",
+          "path": [
+            "melian records relay",
+            "names only the store's code when the push fails, never git's words"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/cli/src/relay.ts",
+      "line": 89,
+      "column": 141,
+      "endLine": 89,
+      "endColumn": 154,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "b8de2008c6e74c8bb77a83fef69b1a6ecd075cc1686533d6bde91bfa417dce70"
+    },
+    {
+      "file": "packages/cli/src/relay.ts",
+      "line": 89,
+      "column": 157,
+      "endLine": 89,
+      "endColumn": 289,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "4f62cbfdcd413e8fd397e81f25bc3887f7a4dbfb3a6a05ae6d5d5ad01164ee03"
+    },
+    {
+      "file": "packages/cli/src/relay.ts",
+      "line": 89,
+      "column": 292,
+      "endLine": 89,
+      "endColumn": 294,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"Stryker was here!\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "8d6f6593eb45ee77329cb95d6a5376b18ccce6793755d81652e082f53e8f2d75"
+    }
+  ],
+  "total": 28,
+  "omitted": 0,
+  "unmutated": []
+}
