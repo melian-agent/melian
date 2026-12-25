@@ -8,4 +8,4 @@ Problem: `scripts/macos-tests.json` lists the tests that run on macOS. Any pull 
 
 Choice: the coordinator reads a policy notice on that one file and records the read on the pull request, quoting the lines. It tells the maintainer the same day, in one line. It never reads one on a pull request it wrote.
 
-What it costs: an entry that wrongly excuses a test from macOS can pass on the coordinator's read. The check on macOS still names every test Linux skipped that did not pass there.
+What it costs: the coordinator's read is the only guard on this file. An entry under `allowed` tells the macOS check to accept that a test did not pass there, and removing a file stops its tests from running there at all. So the coordinator reads each of those for its reason, and takes any it doubts to the maintainer.
