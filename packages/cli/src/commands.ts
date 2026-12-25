@@ -90,7 +90,6 @@ import {
 	CliError,
 	git,
 	openStorage,
-	pullRequestRefs,
 	roundChangeset,
 	stateDirectory,
 	storagePath,
@@ -831,8 +830,7 @@ export class ReviewSource {
 	static async ofStored(stored: StoredReview, env: Io["env"]): Promise<ReviewSource> {
 		const target = parseTarget(stored.argument);
 		if (target.kind !== "pullRequest") return ReviewSource.ofRange(stored.changeset, env);
-		const commit = await git(stored.changeset.repoRoot, ["rev-parse", pullRequestRefs(target.number).base]);
-		return ReviewSource.of(stored.changeset, { kind: "revision", commit });
+		return ReviewSource.of(stored.changeset, { kind: "revision", commit: await stored.changeset.namedBase() });
 	}
 
 	// A range reads the working tree when its head is checked out, so the reviewer's own edits count, and otherwise the

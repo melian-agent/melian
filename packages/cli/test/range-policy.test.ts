@@ -5,9 +5,10 @@ import { fileURLToPath } from "node:url";
 import { Changeset } from "@melian-agent/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { commit, createRepository, gitIn, removeRepository } from "../../pipeline/test/fixtures/repo.ts";
-import { type Io, ReviewSource } from "../src/commands.ts";
+import { type Io, ReviewSource, StoredReview } from "../src/commands.ts";
 import { main } from "../src/main.ts";
 import { OwedAnswer } from "../src/owed-answer.ts";
+import { pullRequestRefs } from "../src/repository.ts";
 
 const bin = fileURLToPath(new URL("../bin/melian.js", import.meta.url));
 const mutation = (enabled: boolean) => `static:\n  mutation:\n    enabled: ${enabled}\n`;
@@ -188,16 +189,16 @@ describe("ReviewSource.ofRange", { timeout: 60_000 }, () => {
 		expect(await reviewed.onBase(tip("main"))).toBe(false);
 	});
 
-	it("reads the commit of the one ref it checked, though a tag that shares the name goes meanwhile", async () => {
+	it("refuses a shared name by the read that gives its commit, though the tag goes straight after", async () => {
 		gitIn(repo, "update-ref", "refs/tags/main", "feature");
 		const real = spawnSync("sh", ["-c", "command -v git"], { encoding: "utf8" }).stdout.trim();
-		// Deletes the tag just before the first look at the name in full, as a fetch that prunes tags could.
+		// Deletes the tag before git is asked for the name in full, as a fetch that prunes tags could.
 		const racing = `case "$*" in *--symbolic-full-name*) '${real}' update-ref -d refs/tags/main ;; esac\nexec '${real}' "$@"\n`;
 		mkdirSync(join(repo, "bin"));
 		writeFileSync(join(repo, "bin", "git"), `#!/bin/sh\n${racing}`, { mode: 0o755 });
 		vi.stubEnv("PATH", `${join(repo, "bin")}:${process.env.PATH}`);
 
-		expect(await (await Changeset.resolve(repo, "main...feature")).namedBase()).toBe(tip("main"));
+		await expect(Changeset.resolve(repo, "main...feature")).rejects.toMatchObject({ code: "ambiguousRef" });
 	});
 
 	// git reads a tag before a branch of the same name, and warns.
@@ -232,7 +233,7 @@ describe("ReviewSource.ofRange", { timeout: 60_000 }, () => {
 		const real = spawnSync("sh", ["-c", "command -v git"], { encoding: "utf8" }).stdout.trim();
 		const translated = `if [ "$LC_ALL" = C ]; then exec '${real}' "$@"; fi
 case "$*" in
-*--symbolic-full-name*) { '${real}' "$@" 2>&1 1>&3 | sed 's/is ambiguous/ist mehrdeutig/' >&2; } 3>&1 ;;
+*--verify*) { '${real}' "$@" 2>&1 1>&3 | sed 's/is ambiguous/ist mehrdeutig/' >&2; } 3>&1 ;;
 *) exec '${real}' "$@" ;;
 esac
 `;
@@ -249,6 +250,27 @@ esac
 		writeFileSync(join(repo, ".git", "info", "grafts"), `${tip("main")}\n`);
 
 		await expect(Changeset.resolve(repo, "main~0...feature")).resolves.toBeDefined();
+	});
+
+	it("refuses a shared name when a changeset from a store reads its base again", async () => {
+		const changeset = Changeset.from((await Changeset.resolve(repo, "main...feature")).toJSON());
+		gitIn(repo, "update-ref", "refs/tags/main", "feature");
+
+		await expect(ReviewSource.ofRange(changeset, io.env)).rejects.toMatchObject({ code: "ambiguousRef" });
+		await expect(changeset.mergeBases()).rejects.toMatchObject({ code: "ambiguousRef" });
+	});
+
+	it("takes a pull request's policy from the commit its changeset was read at", async () => {
+		const refs = pullRequestRefs(7);
+		gitIn(repo, "update-ref", refs.base, "main");
+		gitIn(repo, "update-ref", refs.head, "feature");
+		gitIn(repo, "remote", "add", "origin", "https://github.com/melian-agent/example.git");
+		const before = tip("main");
+		const stored = await StoredReview.open(io, "#7");
+		commit(repo, { "melian.yaml": weak });
+		gitIn(repo, "update-ref", refs.base, "main");
+
+		expect((await ReviewSource.ofStored(stored, io.env)).source).toEqual({ kind: "revision", commit: before });
 	});
 
 	it.each(["nosuch", "refs/heads/nosuch"])("refuses %s, which names no ref", async (name) => {
