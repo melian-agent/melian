@@ -432,12 +432,9 @@ export class RecordedRound {
 		const verifies = await verifyingAt(repoRoot, policy);
 		// One finding can hold advice beside a report that owes a judgement, so all it holds unjudged must be advice.
 		const advises = (report: Finding) => {
-			const { id, source, reportedBy = [source] } = report.properties;
-			const { claims } = VerificationState.from(report);
-			const unjudged =
-				claims.length === 0
-					? reportedBy.map((each) => ({ id, source: each }))
-					: claims.filter(({ verification }) => verification === undefined);
+			const unjudged = VerificationState.from(report).claims.filter(
+				({ verification }) => verification === undefined,
+			);
 			return unjudged.length > 0 && unjudged.every((each) => advice.has(`${each.id} ${producerOf(each.source)}`));
 		};
 		return new Adjudication({
