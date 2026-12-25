@@ -27,3 +27,5 @@ The brief allowed that too: a reader would then read every such round as not rev
 ## What this does not change
 
 A failed check shares no finding. Its round reads as not reviewed on every host, whatever it raised.
+
+One limit stands. A record an earlier build stored has already lost the finding, and nothing in it says so. A reader takes it at its word, so it can still pass a round its host blocked. Example: an older build shares a round whose mutation run timed out, and an upgraded machine reads it. No merge rests on a reader's answer until [issue #806](https://github.com/melian-agent/melian/issues/806) lands, and this repository's tiers do not run the mutation check. The other way was to read such a skip, one whose cause is `timeout` or `unmutated` and that holds no finding, as not reviewed.
