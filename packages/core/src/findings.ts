@@ -489,6 +489,14 @@ export type ProvingHunk = Static<typeof provingHunkSchema>;
 /** What an evidence location says about its lines: `cause` blames them for the failure, `context` only reads them. */
 export type EvidenceRole = Static<typeof evidenceRoleSchema>;
 
+/** A run of lines a finding rests on, both ends inclusive and 1-based, in one file on one side of its revision. */
+export type CitedRegion = {
+	readonly path: string;
+	readonly side: EvidenceRevision;
+	readonly startLine: number;
+	readonly endLine: number;
+};
+
 /** Which commit an evidence location's lines are read from: the head, or the base for lines the change deleted. */
 export type EvidenceRevision = Static<typeof evidenceRevisionSchema>;
 
@@ -1301,6 +1309,24 @@ export class Finding {
 				return `    Earlier dismissal, ${ended}, ${said(past, describeKind(past))}`;
 			}),
 		];
+	}
+
+	/**
+	 * The code the finding rests on, as {@link CitedRegion}s: its own lines at the head, then each location of its
+	 * evidence and of each merged claim's evidence, on the side the location names.
+	 */
+	regions(): CitedRegion[] {
+		const [startLine, endLine] = this.lines();
+		const { path, evidence = [], otherClaims = [] } = this.properties;
+		const located = [...evidence, ...otherClaims.flatMap((claim) => claim.evidence ?? [])].map(
+			(location): CitedRegion => ({
+				path: location.file,
+				side: location.revision,
+				startLine: location.startLine,
+				endLine: location.endLine ?? location.startLine,
+			}),
+		);
+		return [{ path, side: "head", startLine, endLine }, ...located];
 	}
 
 	/** Every file the finding names, in order: its own, and each file its evidence or a merged claim's evidence cites. */

@@ -201,6 +201,7 @@ export {
 	type AlsoReportedAs,
 	alsoReportedAsSchema,
 	type Cause,
+	type CitedRegion,
 	capSnippet,
 	causeSchema,
 	type DecidedBy,

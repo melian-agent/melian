@@ -1,0 +1,59 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "22a7395f3731cab89e9f255b9bb654c14b237271",
+		"head": "72c44b2d27bf4f85892da2c04636b7d13ad7bd43"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/findings.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "889815dbc411ef48e0448956f77f1baf18c27b6d038a6145e3794865414a9654",
+	"mutants": [
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 189,
+			"column": 38,
+			"endLine": 189,
+			"endColumn": 104,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "3e868cb229d97ccf5f04c73f145b452373823d907e807c329478462c3974ffb7"
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 438,
+			"column": 6,
+			"endLine": 438,
+			"endColumn": 10,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "false",
+			"status": "generated",
+			"id": "6911224b37008f10aa4ad1ed6651e90e94ca47a4dbeb583499f7005d39c64f1d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissal-regions.test.ts",
+					"path": [
+						"a review's reopen commit, by the code a dismissal cites",
+						"tests only the sightings of the producers the review selected"
+					]
+				}
+			},
+			"survivorClasses": []
+		}
+	],
+	"total": 2,
+	"omitted": 0,
+	"unmutated": []
+}

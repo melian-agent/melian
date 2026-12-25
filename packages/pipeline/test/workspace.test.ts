@@ -702,7 +702,12 @@ describe("read", () => {
 	it("reads a whole file when no limit is given", async () => {
 		const workspace = await open();
 		await workspace.write([{ name: "big", bytes: Buffer.alloc(1024 * 1024, 1) }]);
-		expect(await workspace.read("big")).toEqual({ bytes: Buffer.alloc(1024 * 1024, 1), truncated: false });
+		const { bytes, ...read } = await workspace.read("big");
+		// Vitest compares a Buffer byte by byte, which takes seconds at 1 MiB, so the bytes are compared as one string.
+		expect({ ...read, bytes: Buffer.from(bytes).toString("base64") }).toEqual({
+			bytes: Buffer.alloc(1024 * 1024, 1).toString("base64"),
+			truncated: false,
+		});
 	});
 
 	it("reads a file a command left, within the read limit", async () => {

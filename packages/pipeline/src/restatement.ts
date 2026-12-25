@@ -9,6 +9,7 @@ import {
 	snippetHash,
 	VerificationState,
 } from "@melian-agent/core";
+import type { DismissedFindings } from "./dismissed-code.ts";
 import {
 	type DismissedRoot,
 	dismissedRoots,
@@ -35,6 +36,7 @@ export class Predecessors {
 	readonly #proof: (ids: readonly string[]) => ProvingHunk[];
 	readonly #review: ReviewState;
 	readonly #state: FindingsState;
+	readonly #dismissed: DismissedFindings;
 	readonly #maps = new Map<string, Promise<LineMap>>();
 
 	private constructor(
@@ -42,26 +44,30 @@ export class Predecessors {
 		proof: (ids: readonly string[]) => ProvingHunk[],
 		review: ReviewState,
 		state: FindingsState,
+		dismissed: DismissedFindings,
 	) {
 		this.#roots = roots;
 		this.#state = state;
+		this.#dismissed = dismissed;
 		this.#proof = proof;
 		this.#review = review;
 	}
 
-	/** Reads the roots the findings document holds now, for a review of `review`, stored under `revision`. */
+	// Reads the roots the findings document holds now, for a review of `review`, stored under `revision`. `dismissed` is
+	// the code each dismissed finding rests on, as the review read it.
 	static async open(
 		reader: Pick<Harness, "snapshot">,
 		root: ConversationId,
 		revision: string,
 		review: ReviewState,
+		dismissed: DismissedFindings,
 		context: Context,
 	): Promise<Predecessors> {
 		const state = (await reader.snapshot(FindingsDocument, root, context)) ?? FindingsDocument.definition.initial();
 		// A root dismissed at a revision whose review began after this one's would carry a later ruling backwards.
 		const at = state.revisions.indexOf(revision);
 		const roots = dismissedRoots(state).filter((each) => state.revisions.indexOf(each.revision) <= at);
-		return new Predecessors(roots, (ids) => proofAt(state, ids, revision), review, state);
+		return new Predecessors(roots, (ids) => proofAt(state, ids, revision), review, state, dismissed);
 	}
 
 	/**
@@ -106,6 +112,8 @@ export class Predecessors {
 		const [line, endLine] = speaker.lines();
 		const current = { startLine: line, endLine };
 		const path = speaker.properties.path;
+		// The merged speaker keeps its own span alone, so each report's own regions count too.
+		const cited = defect.reports.flatMap((report) => report.regions());
 		const proof = this.#proof(members);
 		const found: DismissedRoot[] = [];
 		for (const root of this.#roots) {
@@ -117,6 +125,10 @@ export class Predecessors {
 			const mapped = map?.map(old);
 			if (map === undefined || mapped === undefined || !map.untouched(old, current)) continue;
 			if (!this.#stands(root, mapped)) continue;
+			// A root passes its dismissal on only while the code it cites is untouched and holds every region the restatement cites.
+			// Every root comes from this state's dismissed items.
+			const { lifecycle } = this.#state.items[root.id]!;
+			if (this.#dismissed.holds(root.id, lifecycle, cited, "overlapping") !== true) continue;
 			const at = (span: LineSpan) => ({ path, ruleId: first.ruleId, line: span.startLine, endLine: span.endLine });
 			if (!overlapsSite(at(mapped), at(current))) continue;
 			found.push(root);
