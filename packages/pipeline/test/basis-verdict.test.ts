@@ -18,7 +18,6 @@ import {
 	SharedRecord,
 	StandardsReading,
 	type StoredFinding,
-	snippetHash,
 	TierAccount,
 	type VerificationPayload,
 } from "@melian-agent/core";
