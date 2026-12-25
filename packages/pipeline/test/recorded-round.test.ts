@@ -2,6 +2,7 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
 	type AccountPayload,
+	type AccountPayloadV4,
 	Changeset,
 	type CheckPayload,
 	type DismissalPayload,
@@ -519,7 +520,12 @@ describe("a round read back from its records", () => {
 			harness: harness!,
 			revision: reviewed.changeset.revision,
 			id: finding.properties.id,
-			dismissal: { by: "maintainer", reason: "a is meant to be 2", at: "2026-11-16T00:00:00.000Z" },
+			dismissal: {
+				by: "maintainer",
+				reason: "a is meant to be 2",
+				at: "2026-11-16T00:00:00.000Z",
+				kind: "false-positive",
+			},
 			repoRoot: repo,
 		});
 		expect(dismissed.verdict.status).toBe("passed");
@@ -557,7 +563,13 @@ async function dismissedAndReviewedAgain(reported: object = changedReturn, judge
 		harness: harness!,
 		revision: first.changeset.revision,
 		id,
-		dismissal: { by: "maintainer", reason: "a is meant to be 2", at: "2026-11-16T00:00:00.000Z", ...judged },
+		dismissal: {
+			by: "maintainer",
+			reason: "a is meant to be 2",
+			at: "2026-11-16T00:00:00.000Z",
+			kind: "false-positive",
+			...judged,
+		},
 		repoRoot: repo,
 		records: { store, changeset: first.changeset.id },
 	});
@@ -586,7 +598,11 @@ describe("a round read with the dismissals shared beside it", () => {
 			JSON.parse(JSON.stringify(each.toJSON(), (key, value) => (key === "verification" ? undefined : value)));
 		expectSharedVerdict(unverified(verdict), unverified(reviewed.verdict));
 		expect(standingOf(verdict)).toEqual([
-			[id, "dismissed", { by: "maintainer", reason: "a is meant to be 2", at: "2026-11-16T00:00:00.000Z" }],
+			[
+				id,
+				"dismissed",
+				{ by: "maintainer", reason: "a is meant to be 2", at: "2026-11-16T00:00:00.000Z", kind: "false-positive" },
+			],
 		]);
 	});
 
@@ -676,7 +692,12 @@ async function dismissedBesideAVerifiedFinding(shared: boolean) {
 		harness: harness!,
 		revision: first.changeset.revision,
 		id,
-		dismissal: { by: "maintainer", reason: "a is meant to be 2", at: "2026-11-16T00:00:00.000Z" },
+		dismissal: {
+			by: "maintainer",
+			reason: "a is meant to be 2",
+			at: "2026-11-16T00:00:00.000Z",
+			kind: "false-positive",
+		},
 		repoRoot: repo,
 		...(shared ? { records: { store, changeset: first.changeset.id } } : {}),
 	});
@@ -699,6 +720,14 @@ describe("a dismissed finding the host's verifier never judged, beside one it di
 		const verdict = await read(reviewed);
 		expect(resolutions(verdict)).toContainEqual([id, "new", "block"]);
 		expect(verdict.blocking).toBe(true);
+	});
+
+	it("keeps a shared dismissal whatever another finding of the round read cites", async () => {
+		const { reviewed, id } = await dismissedBesideAVerifiedFinding(true);
+		// The other finding cites src/b.ts, which the dismissed finding's sighting never cited.
+		const verdict = await read(reviewed);
+		expect(verdict.dismissed.map(({ properties }) => properties.id)).toEqual([id]);
+		expect(resolutions(verdict).map(([each]) => each)).not.toContain(id);
 	});
 
 	it("blocks on the reader when the shared dismissal no longer holds there, as the host would were it live", async () => {
@@ -873,7 +902,12 @@ describe("a merged finding the verifier left partly unjudged, once a dismissal t
 			harness: harness!,
 			revision: first.changeset.revision,
 			id: shown.properties.id,
-			dismissal: { by: "maintainer", reason: "a is meant to be 2", at: "2026-11-16T00:00:00.000Z" },
+			dismissal: {
+				by: "maintainer",
+				reason: "a is meant to be 2",
+				at: "2026-11-16T00:00:00.000Z",
+				kind: "false-positive",
+			},
 			only: true,
 			repoRoot: repo,
 			records: { store, changeset: first.changeset.id },
@@ -980,7 +1014,12 @@ describe("a lens finding the verifier was never asked about", () => {
 			harness: harness!,
 			revision: first.changeset.revision,
 			id: properties.id,
-			dismissal: { by: "maintainer", reason: "a is meant to be 2", at: "2026-11-16T00:00:00.000Z" },
+			dismissal: {
+				by: "maintainer",
+				reason: "a is meant to be 2",
+				at: "2026-11-16T00:00:00.000Z",
+				kind: "false-positive",
+			},
 			repoRoot: repo,
 		});
 		const reviewed = await review(store, scenario);
@@ -999,7 +1038,12 @@ describe("a lens finding the verifier was never asked about", () => {
 			harness: harness!,
 			revision: first.changeset.revision,
 			id: properties.id,
-			dismissal: { by: "maintainer", reason: "a is meant to be 2", at: "2026-11-16T00:00:00.000Z" },
+			dismissal: {
+				by: "maintainer",
+				reason: "a is meant to be 2",
+				at: "2026-11-16T00:00:00.000Z",
+				kind: "false-positive",
+			},
 			repoRoot: repo,
 		});
 		const reviewed = await review(store, scenario);
@@ -1116,7 +1160,7 @@ describe("what a round's records hold", () => {
 		const records = reviewed.stored.map((each) => SharedRecord.parseEnvelope(each));
 		const round = records.find(({ id: each }) => each === roundOf(reviewed.stored))!;
 		const dismissal = records.find(({ kind }) => kind === "dismissal")!;
-		const { by, reason, at, trigger, sighting: seen } = dismissal.payload as DismissalPayload;
+		const { by, reason, at, kind, trigger, sighting: seen } = dismissal.payload as DismissalPayload;
 		const contents = await RecordedRound.of(reviewed.stored, round.id, everyRecordCounts).contents(
 			reviewed.changeset.revision,
 		);
@@ -1133,6 +1177,7 @@ describe("what a round's records hold", () => {
 					by,
 					reason,
 					at,
+					kind,
 					trigger,
 				},
 			],
@@ -1176,6 +1221,289 @@ function redismissed(reviewed: Reviewed, payload: Partial<DismissalJson> = {}, c
 const reasonOf = async (reviewed: Reviewed, records: readonly RecordEnvelope[]) =>
 	(await read(reviewed, records)).dismissed.map(({ properties }) => properties.dismissal?.reason);
 
+describe("a shared dismissal tested against what the round's account counts", { timeout: 60_000 }, () => {
+	const twenty = Array.from({ length: 20 }, (_, i) => `// b ${i}`);
+	const triage = () =>
+		new RecordedDecider({
+			triage: {
+				version: "1",
+				answers: { contracts: { distribution: { quick: 1 } }, correctness: { distribution: { careful: 1 } } },
+			},
+		});
+	// The quick run cites src/b.ts too. Careful restates the finding without it, so no producer the account counts for
+	// that finding is the quick run.
+	const quickly = {
+		...changedReturn,
+		evidence: [...changedReturn.evidence, { file: "src/b.ts", line: 10, role: "context" }],
+	};
+	const call = (finding: object) =>
+		fauxAssistantMessage(fauxToolCall("report_finding", finding as never), { stopReason: "toolUse" });
+	const done = () => fauxAssistantMessage("Done.");
+
+	// Reviews twice under `contracts`, dismissing the first finding the first review reports in between, and returns the
+	// second review with the dismissed finding's ID.
+	async function dismissedAcrossEscalation(
+		contracts: readonly ScriptedReply[],
+		again: readonly ScriptedReply[] = contracts,
+	) {
+		rmSync(repo, { recursive: true, force: true });
+		repo = baseAndHead(
+			{ "src/a.ts": lines("export const a = 1;"), "src/b.ts": lines(...twenty) },
+			{ "src/a.ts": lines("export const a = 2;"), "src/b.ts": lines(...twenty) },
+		);
+		const store = exported();
+		const first = await review(store, { triage: triage(), contracts: [...contracts] });
+		const id = Object.values(first.verdict.findings)
+			.flat()
+			.find(({ ruleId }) => ruleId === changedReturn.rule)!.properties.id;
+		await recordDismissal({
+			harness: harness!,
+			revision: first.changeset.revision,
+			id,
+			dismissal: {
+				by: "maintainer",
+				reason: "a is meant to be 2",
+				at: "2026-11-16T00:00:00.000Z",
+				kind: "false-positive",
+			},
+			repoRoot: repo,
+			records: { store, changeset: first.changeset.id },
+		});
+		return { reviewed: await review(store, { triage: triage(), contracts: [...again] }), id };
+	}
+
+	// The host's round ran no verifier on a dismissed finding, so its records hold no claim of the first round's.
+	const unverified = (each: Verdict) =>
+		JSON.parse(JSON.stringify(each.toJSON(), (key, value) => (key === "verification" ? undefined : value)));
+	const dismissedOf = (verdict: Verdict, id: string) => standingOf(verdict).filter(([each]) => each === id);
+
+	it("keeps the finding dismissed, as the host does, when a run the account does not count cites other code", async () => {
+		const { reviewed, id } = await dismissedAcrossEscalation([
+			reports(quickly),
+			quiet,
+			reports(changedReturn),
+			quiet,
+			quiet,
+		]);
+		const held = [[id, "dismissed", expect.objectContaining({ by: "maintainer" })]];
+		expect(dismissedOf(reviewed.verdict, id)).toEqual(held);
+		const verdict = await read(reviewed);
+		expect(dismissedOf(verdict, id)).toEqual(held);
+		expectSharedVerdict(unverified(verdict), unverified(reviewed.verdict));
+	});
+
+	it("ends the dismissal, as the host does, when a run the account does not count sights it under another trigger", async () => {
+		const { reviewed, id } = await dismissedAcrossEscalation([
+			reports(quickly),
+			quiet,
+			reports(changedReturn),
+			quiet,
+			quiet,
+		]);
+		const records = reviewed.stored.map((each) => SharedRecord.parseEnvelope(each));
+		const round = records.find(({ id: each }) => each === roundOf(reviewed.stored))!;
+		const named = new Set(round.manifest()!.read.map(({ id: each }) => each));
+		const quick = records.find(
+			(record) =>
+				record.kind === "lens" &&
+				named.has(record.id) &&
+				findingsOf(record).some(({ properties }) => properties.source.version?.endsWith("@quick")),
+		)!;
+		// A round between the dismissal and the round read, whose quick run sights the finding with `change` made.
+		const between = (change: (properties: StoredFinding["properties"]) => object) => {
+			const sightings = findingsOf(quick).map((each) =>
+				each.properties.id === id ? { ...each, properties: change(each.properties) } : each,
+			);
+			const changed = rebuilt(reviewed, records, round, quick, holding(quick, sightings));
+			const held = new Set(records.map(({ id: each }) => each));
+			const added = changed.records.filter((each) => !held.has(SharedRecord.parseEnvelope(each).id));
+			return [...reviewed.stored, ...added];
+		};
+		// The host reopens on a trigger the dismissal never accepted, whatever the account counts.
+		const retriggered = between((properties) => ({
+			...properties,
+			trigger: { ...properties.trigger!, hash: "f".repeat(64) },
+		}));
+		const reworded = between((properties) => ({ ...properties, failureScenario: "A caller reads 2." }));
+		const held = [[id, "dismissed", expect.objectContaining({ by: "maintainer" })]];
+		expect(dismissedOf(await read(reviewed, reworded, round.id), id)).toEqual(held);
+		const verdict = await read(reviewed, retriggered, round.id);
+		expect(verdict.notRun.filter(({ name }) => name === "records")).toEqual([]);
+		expect(dismissedOf(verdict, id)).toEqual([[id, "new", undefined]]);
+	});
+
+	// A round between the dismissal and the round read, reading what the round read does, with its account changed by
+	// `change`. A run that account leaves out cites src/b.ts, which the dismissal never cited.
+	async function betweenWithAccount(change: (account: SharedRecord, round: SharedRecord) => SharedRecord) {
+		const { reviewed, id } = await dismissedAcrossEscalation([
+			reports(quickly),
+			quiet,
+			reports(changedReturn),
+			quiet,
+			quiet,
+		]);
+		const records = reviewed.stored.map((each) => SharedRecord.parseEnvelope(each));
+		const round = records.find(({ id: each }) => each === roundOf(reviewed.stored))!;
+		const account = namedOf(records, round, "account");
+		const changed = rebuiltWith(reviewed, records, round, account, change(account, round));
+		const held = new Set(records.map(({ id: each }) => each));
+		const added = changed.records.filter((each) => !held.has(SharedRecord.parseEnvelope(each).id));
+		expect(added).toHaveLength(2);
+		const verdict = await read(reviewed, [...reviewed.stored, ...added], round.id);
+		expect(verdict.notRun.filter(({ name }) => name === "records")).toEqual([]);
+		return { verdict, id };
+	}
+	const rekeyed = (account: SharedRecord, payload: AccountPayload, key?: string) =>
+		SharedRecord.parseEnvelope({
+			...account.toJSON(),
+			key: key ?? accountKey(account.revision ?? null, payload),
+			payload,
+		});
+
+	it("keeps it dismissed past a round between whose account names its own records", async () => {
+		const { verdict, id } = await betweenWithAccount((account) =>
+			rekeyed(account, { ...(account.payload as AccountPayload), resolutionPolicy: "3:0000000000000000" }),
+		);
+		expect(dismissedOf(verdict, id)).toEqual([[id, "dismissed", expect.objectContaining({ by: "maintainer" })]]);
+	});
+
+	it("ends the dismissal past a round between whose account names a basis, since no reader reads a round at its basis yet", async () => {
+		const { verdict, id } = await betweenWithAccount((account) =>
+			rekeyed(account, {
+				...(account.payload as AccountPayload),
+				resolutionPolicy: "3:0000000000000000",
+				v: 4,
+				basis: { policy: "c".repeat(40), store: { git: "e".repeat(40) } },
+			} as unknown as AccountPayload),
+		);
+		expect(dismissedOf(verdict, id)).toEqual([[id, "new", undefined]]);
+	});
+
+	it("keeps it dismissed past a round between whose account, at version 3, names no basis", async () => {
+		const { verdict, id } = await betweenWithAccount((account) => {
+			const { basis: _, ...payload } = account.payload as AccountPayloadV4;
+			return rekeyed(account, { ...payload, v: 3, resolutionPolicy: "3:0000000000000000" });
+		});
+		expect(dismissedOf(verdict, id)).toEqual([[id, "dismissed", expect.objectContaining({ by: "maintainer" })]]);
+	});
+
+	it("ends the dismissal past a round between that names two accounts, one of which names a basis", async () => {
+		const { reviewed, id } = await dismissedAndReviewedAgain(blocks);
+		const records = reviewed.stored.map((each) => SharedRecord.parseEnvelope(each));
+		const round = records.find(({ id: each }) => each === roundOf(reviewed.stored))!;
+		const account = namedOf(records, round, "account");
+		const payload = account.payload as AccountPayloadV4;
+		const based = { ...payload, basis: { policy: "c".repeat(40), store: { git: "e".repeat(40) } } };
+		const other = SharedRecord.parseEnvelope({
+			...account.toJSON(),
+			key: accountKey(account.revision ?? null, based),
+			payload: based,
+		});
+		const changed = renamed(reviewed, [...records, other], round, (read) => [...read, other]);
+		const added = changed.records.filter(
+			(each) => !records.some((record) => record.id === SharedRecord.parseEnvelope(each).id),
+		);
+		expect(added).toHaveLength(2);
+		// The round read is the one the review wrote, with the two-account round beside it since the dismissal.
+		const verdict = await read(reviewed, [...reviewed.stored, ...added], round.id);
+		expect(verdict.notRun.filter(({ name }) => name === "records")).toEqual([]);
+		expect(dismissedOf(verdict, id)).toEqual([[id, "new", undefined]]);
+	});
+
+	it("keeps it dismissed beside an account with a basis that no round since names", async () => {
+		const { reviewed, id } = await dismissedAndReviewedAgain(blocks);
+		const records = reviewed.stored.map((each) => SharedRecord.parseEnvelope(each));
+		const round = records.find(({ id: each }) => each === roundOf(reviewed.stored))!;
+		const account = namedOf(records, round, "account");
+		const based = {
+			...(account.payload as AccountPayloadV4),
+			basis: { policy: "c".repeat(40), store: { git: "e".repeat(40) } },
+		};
+		const loose = SharedRecord.parseEnvelope({
+			...account.toJSON(),
+			key: accountKey(account.revision ?? null, based),
+			payload: based,
+		});
+		const verdict = await read(reviewed, [...reviewed.stored, loose.toJSON()], round.id);
+		expect(verdict.notRun.filter(({ name }) => name === "records")).toEqual([]);
+		expect(dismissedOf(verdict, id)).toEqual([[id, "dismissed", expect.objectContaining({ by: "maintainer" })]]);
+	});
+
+	it("counts every sighting of a round between that names no account", async () => {
+		const { reviewed, id } = await dismissedAcrossEscalation([
+			reports(quickly),
+			quiet,
+			reports(changedReturn),
+			quiet,
+			quiet,
+		]);
+		const records = reviewed.stored.map((each) => SharedRecord.parseEnvelope(each));
+		const round = records.find(({ id: each }) => each === roundOf(reviewed.stored))!;
+		const changed = renamed(reviewed, records, round, (read) => read.filter(({ kind }) => kind !== "account"));
+		const added = changed.records.filter(
+			(each) => !records.some((record) => record.id === SharedRecord.parseEnvelope(each).id),
+		);
+		expect(added).toHaveLength(1);
+		const verdict = await read(reviewed, [...reviewed.stored, ...added], round.id);
+		expect(verdict.notRun.filter(({ name }) => name === "records")).toEqual([]);
+		expect(dismissedOf(verdict, id)).toEqual([[id, "new", undefined]]);
+	});
+
+	it("counts every sighting of a round between whose account is keyed for another account", async () => {
+		const { verdict, id } = await betweenWithAccount((account) =>
+			rekeyed(account, account.payload as AccountPayload, "0".repeat(64)),
+		);
+		expect(dismissedOf(verdict, id)).toEqual([[id, "new", undefined]]);
+	});
+
+	it("counts every sighting of a round between whose account counts other records than it reads", async () => {
+		const { verdict, id } = await betweenWithAccount((account) => {
+			const payload = account.payload as AccountPayload;
+			return rekeyed(account, { ...payload, records: payload.records.slice(1) });
+		});
+		expect(dismissedOf(verdict, id)).toEqual([[id, "new", undefined]]);
+	});
+
+	it("counts every sighting of a round between whose account was written before accounts named their resolution policy", async () => {
+		const { verdict, id } = await betweenWithAccount((account) => {
+			// Version 1 names no resolution policy and no basis.
+			const { resolutionPolicy: _, basis: __, filled, ...payload } = account.payload as AccountPayloadV4;
+			// Version 1 names no skip's cause.
+			const causeless = filled.map((each) =>
+				Object.fromEntries(Object.entries(each).filter(([key]) => key !== "cause")),
+			);
+			return SharedRecord.parseEnvelope({ ...account.toJSON(), payload: { ...payload, filled: causeless, v: 1 } });
+		});
+		expect(dismissedOf(verdict, id)).toEqual([[id, "new", undefined]]);
+	});
+
+	it("keeps it dismissed when the account counts that run only for another finding it kept", async () => {
+		const kept = { ...changedReturn, rule: "changed-error" };
+		const { reviewed, id } = await dismissedAcrossEscalation([
+			call(quickly),
+			call(kept),
+			done,
+			reports(changedReturn),
+			quiet,
+			quiet,
+		]);
+		const records = reviewed.stored.map((each) => SharedRecord.parseEnvelope(each));
+		const named = new Set(
+			records
+				.find(({ id }) => id === roundOf(reviewed.stored))!
+				.manifest()!
+				.read.map(({ id }) => id),
+		);
+		const account = records.find(({ kind, id }) => kind === "account" && named.has(id))!.payload as AccountPayload;
+		const quick = account.producers.filter(({ version }) => version?.includes("@quick"));
+		expect(quick.length).toBeGreaterThan(0);
+		expect(quick.every(({ ids }) => ids?.length === 1 && !ids.includes(id))).toBe(true);
+		const held = [[id, "dismissed", expect.objectContaining({ by: "maintainer" })]];
+		expect(dismissedOf(reviewed.verdict, id)).toEqual(held);
+		expect(dismissedOf(await read(reviewed), id)).toEqual(held);
+	});
+});
+
 describe("the dismissal records a reader applies", () => {
 	it("applies no dismissal record of another changeset", async () => {
 		const { reviewed, id } = await dismissedAndReviewedAgain(blocks);
@@ -1183,6 +1511,106 @@ describe("the dismissal records a reader applies", () => {
 		expect((await read(reviewed, withDismissals(reviewed, [redismissed(reviewed)]))).status).toBe("passed");
 		const verdict = await read(reviewed, withDismissals(reviewed, [elsewhere]));
 		expect([verdict.status, verdict.blocking]).toEqual(["findings", true]);
+		expect(standingOf(verdict)).toEqual([[id, "new", undefined]]);
+	});
+
+	it("applies no version 1 dismissal record, which names no kind", async () => {
+		const { reviewed, id } = await dismissedAndReviewedAgain(blocks);
+		const envelope = reviewed.stored.find(isDismissal)!;
+		const {
+			kind: _,
+			mitigatedBy: __,
+			cited: ___,
+			mitigating: ____,
+			...legacy
+		} = envelope.payload as Record<string, unknown>;
+		const v1 = SharedRecord.parseEnvelope({ ...envelope, payload: { ...legacy, v: 1 } }).toJSON();
+		expect((await read(reviewed, withDismissals(reviewed, [redismissed(reviewed)]))).status).toBe("passed");
+		const verdict = await read(reviewed, withDismissals(reviewed, [v1]));
+		expect([verdict.status, verdict.blocking]).toEqual(["findings", true]);
+		expect(standingOf(verdict)).toEqual([[id, "new", undefined]]);
+	});
+
+	it("applies no dismissal record that names no frontier, though every round reviewed its revision", async () => {
+		const { reviewed, id } = await dismissedAndReviewedAgain(blocks);
+		const envelope = reviewed.stored.find(isDismissal)!;
+		const { frontier: _, ...unbounded } = envelope.payload as Record<string, unknown>;
+		const record = SharedRecord.parseEnvelope({ ...envelope, payload: unbounded }).toJSON();
+		const verdict = await read(reviewed, withDismissals(reviewed, [record]));
+		expect([verdict.status, verdict.blocking]).toEqual(["findings", true]);
+		expect(standingOf(verdict)).toEqual([[id, "new", undefined]]);
+	});
+
+	it("applies no dismissal record to a round since it that sights the finding on lines its sighting did not cite", async () => {
+		const { reviewed, id } = await dismissedAndReviewedAgain(blocks);
+		const envelope = reviewed.stored.find(isDismissal)!;
+		const payload = envelope.payload as { sighting: { finding: unknown } };
+		// The dismissed sighting's lines moved 50 down: the same finding ID, at code the round since never cited.
+		const moved = JSON.parse(JSON.stringify(payload.sighting.finding), (key, value) =>
+			(key === "startLine" || key === "endLine") && typeof value === "number" ? value + 50 : value,
+		);
+		const elsewhere = SharedRecord.parseEnvelope({
+			...envelope,
+			payload: { ...payload, sighting: { ...payload.sighting, finding: moved } },
+		}).toJSON();
+		const verdict = await read(reviewed, withDismissals(reviewed, [elsewhere]));
+		expect([verdict.status, verdict.blocking]).toEqual(["findings", true]);
+		expect(standingOf(verdict)).toEqual([[id, "new", undefined]]);
+	});
+
+	it("applies no dismissal record to a round since it whose sighting cites lines past the dismissed ones, though they overlap", async () => {
+		rmSync(repo, { recursive: true, force: true });
+		repo = baseAndHead(
+			{ "src/a.ts": lines("export const a = 1;", "export const b = a;") },
+			{ "src/a.ts": lines("export const a = 2;", "export const b = a;") },
+		);
+		const { reviewed, id } = await dismissedAndReviewedAgain({ ...blocks, endLine: 2 });
+		const envelope = reviewed.stored.find(isDismissal)!;
+		const payload = envelope.payload as { sighting: { finding: unknown } };
+		const narrowed = (endLine: number) =>
+			SharedRecord.parseEnvelope({
+				...envelope,
+				payload: {
+					...payload,
+					sighting: {
+						...payload.sighting,
+						finding: JSON.parse(JSON.stringify(payload.sighting.finding), (key, value) =>
+							key === "endLine" && value === 2 ? endLine : value,
+						),
+					},
+				},
+			}).toJSON();
+		expect(standingOf(await read(reviewed, withDismissals(reviewed, [narrowed(2)])))).toEqual([
+			[id, "dismissed", expect.objectContaining({ by: "maintainer" })],
+		]);
+		// The dismissal names line 1 alone; the round since cites lines 1 to 2.
+		expect(standingOf(await read(reviewed, withDismissals(reviewed, [narrowed(1)])))).toEqual([
+			[id, "new", undefined],
+		]);
+	});
+
+	it("applies no dismissal record to a round its writer held that sights the finding on lines its sighting did not cite", async () => {
+		const { reviewed, id } = await dismissedAndReviewedAgain(blocks);
+		const envelope = reviewed.stored.find(isDismissal)!;
+		const payload = envelope.payload as { sighting: { finding: unknown }; frontier: string[] };
+		const rounds = reviewed.stored
+			.filter(({ kind }) => kind === "round")
+			.map((each) => SharedRecord.parseEnvelope(each).id)
+			.sort();
+		// The writer held every round, the one read among them, so no round since tests the dismissal's regions.
+		const held = { ...payload, frontier: rounds };
+		const at = (finding: unknown) =>
+			SharedRecord.parseEnvelope({
+				...envelope,
+				payload: { ...held, sighting: { ...held.sighting, finding } },
+			}).toJSON();
+		expect(standingOf(await read(reviewed, withDismissals(reviewed, [at(payload.sighting.finding)])))).toEqual([
+			[id, "dismissed", expect.objectContaining({ by: "maintainer" })],
+		]);
+		const moved = JSON.parse(JSON.stringify(payload.sighting.finding), (key, value) =>
+			(key === "startLine" || key === "endLine") && typeof value === "number" ? value + 50 : value,
+		);
+		const verdict = await read(reviewed, withDismissals(reviewed, [at(moved)]));
 		expect(standingOf(verdict)).toEqual([[id, "new", undefined]]);
 	});
 
@@ -1875,6 +2303,33 @@ describe("the dismissal records a reader applies", () => {
 		const { id, elsewhere, first, second, handedAfter, revision } = await citedAcross("lens");
 		const contents = await handedAfter([second], [first, second, elsewhere], [first]);
 		expect("refused" in contents ? contents.refused : contents.dismissals).toEqual([]);
+		expect("refused" in contents ? contents.refused : contents.ended).toEqual([
+			{
+				finding: id,
+				record: expect.any(String),
+				madeAt: Revision.key(revision),
+				round: second.id,
+				at: revisionOf("1", "2"),
+			},
+		]);
+	});
+
+	it("reads a dismissal as ended, naming the round, once a round at another revision whose account names a basis reviewed it", async () => {
+		const { id, elsewhere, first, roundAt, handedAfter, revision } = await citedAcross("lens");
+		const account = ReviewRecords.of(SharedRecord.parseEnvelope(elsewhere.toJSON()).changeset, {
+			base: side("1"),
+			head: side("2"),
+		}).account({
+			checks: [],
+			records: [elsewhere],
+			filled: [],
+			allowSkip: [],
+			producers: [],
+			resolutionPolicy: null,
+			basis: { policy: "c".repeat(40), store: { git: "e".repeat(40) } },
+		});
+		const second = roundAt("1", "2", [elsewhere, account], [first]);
+		const contents = await handedAfter([second], [first, second, elsewhere, account], [first]);
 		expect("refused" in contents ? contents.refused : contents.ended).toEqual([
 			{
 				finding: id,

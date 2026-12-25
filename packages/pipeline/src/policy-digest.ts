@@ -140,21 +140,25 @@ export class FilePolicies {
 	readonly #applying: ReadonlyMap<string, readonly Lens[]>;
 	readonly #digests: ReadonlyMap<string, FileDigest>;
 	readonly #verifier: ReadonlySet<string | undefined>;
+	readonly #unchanged: ReadonlyMap<string, readonly string[]>;
 
 	private constructor(
 		applying: ReadonlyMap<string, readonly Lens[]>,
 		digests: ReadonlyMap<string, FileDigest>,
 		verifier: ReadonlySet<string | undefined>,
+		unchanged: ReadonlyMap<string, readonly string[]>,
 	) {
 		this.#applying = applying;
 		this.#digests = digests;
 		this.#verifier = verifier;
+		this.#unchanged = unchanged;
 	}
 
 	/**
 	 * Reads each changed file's policy from `policy`, a revision. A file's lenses are those of `lenses` that cover its
 	 * path or its old path. Its band is taken across both paths, each end at `floor` where no file sets it, from the
 	 * `melian.yaml` nearest each. `config` is the configuration the review routes its lenses with.
+	 * `unchanged` gives the names of the lenses that cover each file outside the change a reader asks about.
 	 */
 	static async read(options: {
 		readonly changeset: Changeset;
@@ -163,6 +167,7 @@ export class FilePolicies {
 		readonly standards: Standards;
 		readonly floor: TriageChoice;
 		readonly config: MelianConfig;
+		readonly unchanged?: ReadonlyMap<string, readonly string[]>;
 	}): Promise<FilePolicies> {
 		const { changeset, policy, lenses } = options;
 		const lookup = configLookup(changeset.repoRoot, policy);
@@ -197,7 +202,7 @@ export class FilePolicies {
 		const accepted = routes.flatMap(
 			(route) => route.accept ?? [route.model, ...(route.fallbacks ?? []).map(fallbackModel)],
 		);
-		return new FilePolicies(applying, digests, new Set(accepted));
+		return new FilePolicies(applying, digests, new Set(accepted), options.unchanged ?? new Map());
 	}
 
 	/**
@@ -211,6 +216,14 @@ export class FilePolicies {
 	/** The lenses that cover the changed file keyed `key`, in selection order; none for a file outside the change. */
 	lenses(key: string): readonly Lens[] {
 		return this.#applying.get(key) ?? [];
+	}
+
+	/**
+	 * The names of the lenses that cover `path`, a file outside the change. A file the policy was not read for has none,
+	 * so a reader takes its lens as gone and leaves the finding open.
+	 */
+	unchanged(path: string): readonly string[] {
+		return this.#unchanged.get(path) ?? [];
 	}
 
 	/**

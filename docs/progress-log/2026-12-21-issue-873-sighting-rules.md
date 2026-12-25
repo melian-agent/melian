@@ -20,7 +20,7 @@ The reader applied a claim to a finding once the claims named every standing sig
 
 ## Left for issue 889
 
-By the coordinator's answer of 2026-12-21, no dismissal closes a fallen sighting here; the sighting stays owed. Three rows of the decision's table are left for that issue: "131a39ba, a fallen sighting dismissed", "Edited after a dismissal" and "Restored after a dismissal". The decision's "Probing check" row stays unbuilt until [issue #865](https://github.com/melian-agent/melian/issues/865).
+By the coordinator's answer of 2026-12-21, no dismissal closes a fallen sighting here; the sighting stays owed. Three rows of the decision's table are left for [issue #889](https://github.com/melian-agent/melian/issues/889): "131a39ba, a fallen sighting dismissed", "Edited after a dismissal" and "Restored after a dismissal". The decision's "Probing check" row stays unbuilt until [issue #865](https://github.com/melian-agent/melian/issues/865).
 
 ## Choices of the builder's
 
@@ -67,6 +67,51 @@ A round of this branch's build over d27bee9...f294cca, on 2026-12-24, ran every 
 - 5cb6713: the records named beside a verification came from every round that listed its ID, whatever that round's revision (findings 1197b464b71795d9 and c0752f0db1300053). A round at another revision could so vouch for probes the claim's own round never named. Before the fix the new test read `refuted: 1`; the probing sighting now stays open. One map, keyed by the revision, key and ID that make a record count, replaces the set and the map keyed by ID alone.
 - The arrival-order loop of the round-naming test proved nothing, since a record set sorts its records by ID (finding eced69903ebb020e). The test now builds rounds whose IDs sort each way.
 - Findings 1720584c78935fe6 and ea413ac64b67ee18 ask for the "Not yet built" marks back in the earlier decision's table. They stay out. The table lists the tests each part owes, and another entry's file is not this change's to edit. Instead [the decision this change adds](../decisions/2026-12-21-what-the-sighting-rules-settle-and-leave.md) amends that one, and says which three rows wait for [issue #889](https://github.com/melian-agent/melian/issues/889).
-- Finding 6c836479ea06554b is a named limit. The policy answers which lenses apply to a changed file only. So a standing sighting on an unchanged file never reads as left by its lens, and a claim still closes it.
+- Finding 6c836479ea06554b is a part of the rule not built yet. The policy answers which lenses apply to a changed file only. So a standing sighting on an unchanged file never reads as left by its lens, and a claim still closes it. [issue #897](https://github.com/melian-agent/melian/issues/897) builds it.
 
 The mutation proof covers `coverage-reader.ts` over f294cca...5cb6713, in `2026-12-21-issue-873-fix-pass-2-mutants.json`. Of 29 mutants, one is an equivalent placeholder seed. The other 28 each failed their named test, run alone with the rewritten test in place. Each of the 5 named tests was collected alone and passed unmutated.
+
+## Fix pass on the first final rounds
+
+On 2026-12-24 a full round of this branch's build over 7716019 ran every check, and blocked nothing. The `melian round` workflow's round over the same head read not reviewed, since the prober asked for a probe Melian refused. `main` now holds the fix for [issue #893](https://github.com/melian-agent/melian/issues/893), and this pass merges it. No code that decides anything changed here.
+
+- The decision's example said this repository's `melian.yaml` gives the verifier no route (finding 34e0782a67282afd). It gives one. The example now names no repository.
+- Finding e0417a073bdb6b2c showed that the limit named in the pass above loosened the earlier decision. By the coordinator's answer of 2026-12-24, the rule stands whole, and its part on an unchanged file is marked not built. [Issue #897](https://github.com/melian-agent/melian/issues/897) builds it.
+- Three tests passed because their claim was version 5 or an earlier verifier's, not for the reason they name (findings e951091e16d59ec6, ae3ca18c43595ccc and 13c0bd4527e4f5c2). Each now uses a claim that only the named rule stops.
+- New tests cover a claim whose `from` names two sightings (finding 8202da1ac563ae9c), a dismissal after a lens leaves the policy, a re-sighting both refuted and confirmed, and the light tier the verifier borrows.
+
+Nine mutants, one or more for each test above, each failed their named test run alone at 7e25915, where every named test passed unmutated:
+
+| Mutant | Test |
+| --- | --- |
+| `from` matched with `every`, not `some` | closes each sighting a claim's from names, two records of one source included |
+| The cited-entries check removed | applies no refutation that carries another finding's entries (1e) |
+| The cited-entries check removed | 1e: a refutation of X carrying Y's entries |
+| A claim with no `from` closes | closes nothing with a version 5 claim, though its round names both texts |
+| Only a re-sighting every claim refutes keeps the debt | keeps a fallen sighting's debt when one claim refutes the sighting again and another confirms it |
+| No dismissal once the lens has left | closes a standing sighting whose lens has left the policy by a dismissal |
+| The light tier not borrowed | borrows the light tier's model and fallbacks beside the other tiers' models |
+| A borrowed tier's fallbacks dropped | the same |
+| A borrowed tier's `accept` list ignored | borrows the light tier's accept list beside the other tiers' models |
+
+## Fix pass on the second final rounds
+
+On 2026-12-24 both full rounds over c3f5a43 completed with nothing blocking. The workflow's round raised one acknowledge finding, and this branch's own build raised seven advisories. Two were defects.
+
+- Finding 7387786a727dfdcb: the reader tracked what is open by lens record. A probing run's record can hold its planner's report and its prober's report of one finding. When a claim closed the planner's and the prober's stayed open, the verifier was offered the planner's again. Before the fix the new test read `candidate: true`; it now reads false, with no candidate.
+- The rest of that class: the answer's `sightings` and `open`, and the plan's `open`, named a sighting by its record alone. Each now holds the pair a claim's `from` uses, the record's ID and the finding's hash. `probed` still names a record, since probes belong to the run. Every other decision in the reader compares the sighting itself.
+- Finding 0084b49609bfe99c: no test showed that the verifier's route is read at the policy commit. The code was right, so the new test passes from the start. It fails when the route is read at the change's head, and when it is read at the change's base.
+- Finding bb26f76526bab56a repeats what [issue #897](https://github.com/melian-agent/melian/issues/897) builds, and adds a fallen sighting on an unchanged file. The decision now says so.
+
+The mutation proof covers `coverage-reader.ts` over c3f5a43...9d208cb, in `2026-12-21-issue-873-fix-pass-4-mutants.json`. All 37 mutants failed their named test run alone. Each of the 3 named tests was collected alone and passed unmutated.
+
+## Fix for a lens that left the policy in an unchanged file
+
+The maintainer ruled on 2026-12-24, in the coordinator's session, that finding e0417a073bdb6b2c is fixed here and not in [issue #897](https://github.com/melian-agent/melian/issues/897). [The coordinator's comment](https://github.com/melian-agent/melian/pull/892#issuecomment-8050100744) records it. The entries above that leave this part to that issue are out of date.
+
+- The reader asked the policy which lenses apply to changed files only. So a finding in any other file kept its lens for good, and an earlier judgement closed it after the lens had gone. The new test of the whole command read `candidate: true` for such a finding at fc24d55, where its twin, whose lens still applies, passed. Both pass now.
+- `CoverageReader.unchangedFiles` names each file outside the change that a report sits in now, and `lensNamesByPath` reads the lenses that cover it from the policy commit. A fallen report's file is followed through renames.
+- A fallen report in an unchanged file whose lens has gone now stays open too.
+- The relay's check of a skipped lens reads the rows alone, which name changed files only, so it asks about no other file.
+
+The mutation proof covers the four source files that changed and hold a mutant, over fc24d55...a186855, in `2026-12-21-issue-873-fix-pass-5-mutants.json`. Of 46 mutants, one is equivalent: the relay reads no policy of a file outside the change. The other 45 each failed their named test run alone. Each of the 13 named tests was collected alone and passed unmutated. The first run found four gaps: a check such as `guardrails` read as a lens name, and three in the step that follows a renamed file. Each has a test now, or its code is gone.

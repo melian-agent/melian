@@ -400,11 +400,22 @@ describe("publishing a review", { timeout: 30_000 }, () => {
 		const manager = first.find((finding) => finding.ruleId === "null-dereference")!;
 		await (await harness!.root(context)).commit(
 			(tx) =>
-				dismissFinding(tx, root, retries.properties.id, {
-					by: "author",
-					reason: "RETRIES is always set in deployment.",
-					at: "2026-10-03T00:00:00.000Z",
-				}),
+				dismissFinding(
+					tx,
+					root,
+					retries.properties.id,
+					{
+						by: "author",
+						reason: "RETRIES is always set in deployment.",
+						at: "2026-10-03T00:00:00.000Z",
+						kind: "false-positive",
+					},
+					Revision.key(changeset.revision),
+					retries.properties.severity,
+					undefined,
+					// No record store shares this dismissal and it names no mitigating file, so nothing reads its entries.
+					(path) => ({ path, base: null, head: null }),
+				),
 			context,
 		);
 
@@ -431,7 +442,7 @@ describe("publishing a review", { timeout: 30_000 }, () => {
 		expect(greeting!.body).toContain("trim\\(\\) changes the greeting.");
 		// The dismissed finding was posted in the body, so it has no thread, and the next body says why it went.
 		expect(state.reviews[1]!.body).toContain(
-			"Dismissed since the last review:\n\n- `unhandled-error` in `src/config.ts` line 1: RETRIES is always set in deployment.",
+			"Dismissed since the last review:\n\n- `unhandled-error` in `src/config.ts` line 1, a false positive: RETRIES is always set in deployment.",
 		);
 		expect(state.reviews[1]!.body).not.toContain("RETRIES may be unset.");
 		expect(state.reviews[1]!.body).toContain("1 of them was posted on an earlier revision.");
@@ -629,7 +640,7 @@ describe("publishing a review", { timeout: 30_000 }, () => {
 				harness: harness!,
 				revision: changeset.revision,
 				id,
-				dismissal: { by, reason, at },
+				dismissal: { by, reason, at, kind: "false-positive" },
 				repoRoot: repo,
 			});
 		const first = await reviewPublish([], [changedReturn]);
@@ -652,10 +663,10 @@ describe("publishing a review", { timeout: 30_000 }, () => {
 				.map((comment) => comment.body.split("\n")[1]);
 		const [before, after] = [first, second].map((each) => each.changeset.revision.head.slice(0, 12));
 		expect(answers(first.threadOf("changed-return"))).toEqual([
-			`Dismissed at \`${before}\`: Contracts never promised a manager.`,
+			`Dismissed at \`${before}\`, a false positive: Contracts never promised a manager.`,
 		]);
 		expect(answers(second.threadOf("null-dereference"))).toEqual([
-			`Dismissed at \`${after}\`: Every user here has a manager.`,
+			`Dismissed at \`${after}\`, a false positive: Every user here has a manager.`,
 		]);
 	});
 

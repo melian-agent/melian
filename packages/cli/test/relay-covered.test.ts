@@ -85,7 +85,7 @@ async function pullRequest() {
 	const records = ReviewRecords.of(changeset.id, changeset.revision);
 	const source = { kind: "revision", commit: changeset.revision.base } as const;
 	// The careful floor is the one a pull request's review takes, so its digests are those the relay reads.
-	const { policies } = await ReviewSource.of(changeset, source).filePolicies("careful");
+	const { policies } = await ReviewSource.of(changeset, source).filePolicies("careful", []);
 	const pairs = await TreePairs.ofChange(changeset);
 	// A counted correctness run that read `keys` whole at careful, with its round, as an earlier round left them.
 	const earlier = (keys: string[], request: string) => {

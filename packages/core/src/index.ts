@@ -197,11 +197,12 @@ export {
 	StandardsError,
 	type StandardsErrorCode,
 } from "./errors.ts";
-export { FindingKey } from "./finding-key.ts";
+export { FindingKey, type FindingPair } from "./finding-key.ts";
 export {
 	type AlsoReportedAs,
 	alsoReportedAsSchema,
 	type Cause,
+	type CitedRegion,
 	capSnippet,
 	causeSchema,
 	type DecidedBy,

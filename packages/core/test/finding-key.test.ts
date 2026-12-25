@@ -11,6 +11,11 @@ describe("FindingKey", () => {
 		expect(key.text).toBe(JSON.stringify([record, canonicalHash(finding)]));
 	});
 
+	it("states the plain pair a record holds, which core stores as JSON", () => {
+		const pair = FindingKey.of(record, finding).pair();
+		expect(pair).toStrictEqual({ record, finding: canonicalHash(finding) });
+	});
+
 	it("matches the same report and no other", () => {
 		const key = FindingKey.of(record, finding);
 		expect(key.equals(FindingKey.of(record, structuredClone(finding)))).toBe(true);

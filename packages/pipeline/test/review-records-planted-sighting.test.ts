@@ -33,6 +33,7 @@ import { createFakeModels, fauxAssistantMessage, scriptConversations } from "@me
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CheckSources, ChecksDocument, identityKey } from "../src/checks.ts";
 import { DismissError } from "../src/errors.ts";
+import { TreePairs } from "../src/file-coverage.ts";
 import { FindingsDocument, replaceCheckFindings, stampOf } from "../src/findings.ts";
 import { type DismissalFacts, ReviewRecords } from "../src/review-records.ts";
 import { StaticProof } from "../src/static-proof.ts";
@@ -345,15 +346,29 @@ describe("a dismissal of a static finding whose sighting its run stamped", { tim
 		const revision = Revision.key(changeset.revision);
 		const before = await harness.snapshot(FindingsDocument, root.id, context);
 		const [id] = Object.keys(before!.items);
+		const { base, head, files } = changeset.revision;
+		const pairs = await TreePairs.ofPaths(
+			repo,
+			base,
+			head,
+			files.map((file) => file.path),
+		);
 		await root.commit(
 			(tx) =>
 				dismissFinding(
 					tx,
 					root.id,
 					id!,
-					{ by: "maintainer", reason: "Intended.", at: "2026-11-16T00:00:00.000Z" },
+					{
+						by: "maintainer",
+						reason: "Intended.",
+						at: "2026-11-16T00:00:00.000Z",
+						kind: "false-positive" as const,
+					},
 					revision,
 					"P1",
+					undefined,
+					(path) => pairs.entries(path),
 				),
 			context,
 		);
@@ -375,6 +390,9 @@ describe("a dismissal of a static finding whose sighting its run stamped", { tim
 			},
 			rounds: [],
 			trigger: lifecycle.dismissedTrigger!,
+			kind: lifecycle.dismissedKind!,
+			cited: lifecycle.dismissedCited!,
+			mitigating: lifecycle.dismissedMitigating ?? [],
 		};
 	}
 
