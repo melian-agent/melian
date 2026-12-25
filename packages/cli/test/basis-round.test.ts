@@ -14,10 +14,15 @@ import {
 	Standards,
 	type Verdict,
 } from "@melian-agent/core";
+import { createGitHubProvider } from "@melian-agent/github";
 import {
 	backgroundContext as context,
 	createMemoryStorage,
+	createReviewRegistry,
+	openHarness,
 	openReviewHarness,
+	publishExtension,
+	publishReview,
 	type ReviewHarness,
 	readVerdict,
 	recordDismissal,
@@ -32,6 +37,8 @@ import {
 } from "@melian-agent/pipeline/testing";
 import { GitRecordStore } from "@melian-agent/state-git";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { fakeGitHub } from "../../github/test/fixtures/fake-github.ts";
+import { moveTo, pullRequestState } from "../../github/test/fixtures/scenario.ts";
 import { verifierMarker } from "../../pipeline/src/verification-instructions.ts";
 import { commit, createRepository, gitIn, lines, removeRepository } from "../../pipeline/test/fixtures/repo.ts";
 import type { Io } from "../src/commands.ts";
@@ -61,7 +68,8 @@ let repo: string;
 let outside: string;
 let remote: string;
 let env: NodeJS.ProcessEnv;
-const open: ReviewHarness[] = [];
+type Machine = { harness: Pick<ReviewHarness, "harness" | "close">; fake: ReturnType<typeof createFakeModels> };
+const open: Machine["harness"][] = [];
 
 beforeEach(() => {
 	repo = createRepository();
@@ -101,7 +109,7 @@ async function withRemote<T>(use: (store: GitRecordStore) => Promise<T>): Promis
 	}
 }
 
-async function host() {
+async function host(): Promise<Machine> {
 	const fake = createFakeModels({ provider: "fake", models: [{ id: "heavy" }, { id: "judge" }] });
 	const harness = await openReviewHarness(createMemoryStorage(), fake.review, { retry: false });
 	open.push(harness);
@@ -111,19 +119,21 @@ async function host() {
 type Round = {
 	readonly reports?: readonly Report[];
 	readonly verifier?: VerifierScript | false;
-	readonly on?: Awaited<ReturnType<typeof host>>;
+	readonly on?: Machine;
 	// The store the answer is read from: melian/state by default, `null` for a full review.
 	readonly owedFrom?: null;
 	// What the store the review writes to holds already.
 	readonly holding?: readonly RecordEnvelope[];
 	// The records of static checks the caller hands in, which prove no run of their own.
 	readonly checks?: readonly CheckRecord[];
+	// Whether the branch is pull request #7, so its verdict may be published.
+	readonly pull?: true;
 };
 
 // One review of the branch as it stands, its records then relayed to the remote's melian/state.
-async function review({ reports = [], verifier = {}, on, owedFrom, holding = [], checks = [] }: Round = {}) {
+async function review({ reports = [], verifier = {}, on, owedFrom, holding = [], checks = [], pull }: Round = {}) {
 	const machine = on ?? (await host());
-	const { harness, fake } = machine;
+	const { fake } = machine;
 	const changeset = await Changeset.resolve(repo, "main...feature");
 	const source = { kind: "revision", commit: changeset.revision.base } as const;
 	const paths = changeset.revision.paths();
@@ -163,7 +173,7 @@ async function review({ reports = [], verifier = {}, on, owedFrom, holding = [],
 	await store.add([...holding]);
 	const before = new Set(holding.map((each) => SharedRecord.parseEnvelope(each).id));
 	const outcome = await reviewChangeset({
-		harness,
+		harness: machine.harness.harness,
 		changeset,
 		config,
 		lenses: await Lens.load(repo, source, paths),
@@ -172,6 +182,17 @@ async function review({ reports = [], verifier = {}, on, owedFrom, holding = [],
 		policy: source,
 		checks,
 		records: store,
+		...(pull === undefined
+			? {}
+			: {
+					origin: {
+						kind: "pull-request" as const,
+						repository: { owner: "melian-agent", name: "example" },
+						pullRequest: 7,
+						base: changeset.revision.base,
+						head: changeset.revision.head,
+					},
+				}),
 		...(owed === undefined ? {} : { owed }),
 	}).then(
 		({ verdict }) => verdict,
@@ -406,6 +427,49 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 			"failed",
 			"withheld",
 		]);
+	});
+
+	it("posts an earlier round's finding on the pull request once, and never again while it stands", async () => {
+		await (await review({ reports: [report], owedFrom: null })).relay();
+		push({ "c.ts": thirty("c") });
+		const state = pullRequestState();
+		const { owner, repo: name } = state;
+		const provider = createGitHubProvider({ owner, repo: name, token: "t", fetch: fakeGitHub(state) });
+		const fake = createFakeModels({ provider: "fake", models: [{ id: "heavy" }, { id: "judge" }] });
+		const registry = createReviewRegistry();
+		registry.install(publishExtension(provider));
+		const harness = await openHarness(createMemoryStorage(), {
+			models: fake.models,
+			registry,
+			settings: { retry: { enabled: false } },
+		});
+		const machine = { harness: { harness, close: harness.close.bind(harness) }, fake };
+		open.push(machine.harness);
+		const publish = async (round: Reviewed) => {
+			moveTo(state, round.changeset);
+			await publishReview({
+				harness,
+				provider,
+				changeset: round.changeset,
+				pullRequest: await provider.pullRequest(7),
+				base: round.changeset.revision.base,
+				trustedWriters: true,
+			});
+			return state.comments.filter((comment) => comment.in_reply_to_id === undefined);
+		};
+
+		const carrying = await review({ on: machine, pull: true });
+		expect(await agreed(carrying)).toBe("failure");
+		const posted = await publish(carrying);
+		expect(posted.map(({ path, line, body }) => [path, line, body.includes("wrong-result")])).toEqual([
+			["a.ts", 5, true],
+		]);
+		// The next push owes a.ts again, whose lens reports the same finding itself.
+		push({ "a.ts": thirty("a", { 5: "a five", 20: "a twenty" }) });
+		const again = await review({ on: machine, pull: true, reports: [report] });
+
+		expect(shown(again.verdict)).toEqual(shown(carrying.verdict));
+		expect(await publish(again)).toEqual(posted);
 	});
 
 	it("decides the same again on the host that decided it, asking no model and writing no other round", async () => {
