@@ -7,7 +7,7 @@ import { type CheckErrorCode, FindingError } from "./errors.ts";
 import { FindingKey } from "./finding-key.ts";
 import { dismissalKindSchema, Finding, findingIdPattern, type StoredFinding } from "./findings.ts";
 import { lensVersionDigits, type ScrutinyLevel, scrutinyLevels } from "./lens.ts";
-import { canonicalJson, hashPattern, type PayloadChecks, type RecordJson } from "./record.ts";
+import { canonicalHash, canonicalJson, hashPattern, type PayloadChecks, type RecordJson } from "./record.ts";
 import { verificationSchema } from "./verification.ts";
 
 /** What an exported record says in place of text a tool, a provider or the head's code may have written. */
@@ -709,7 +709,7 @@ export type LensPayloadV3 = Static<typeof lensPayloadV3Schema>;
 /**
  * The findings a lens record's payload of any version holds, without the entries a version 4 sighting states. A version 5
  * record's fixed reports are no findings, but an injection attempt one flags is listed after its sightings, unless the
- * record already lists that finding from that producer.
+ * record already lists the same report, word for word.
  */
 export function lensFindings(payload: LensPayload | LensPayloadV3 | LegacyLensPayload): unknown[] {
 	if (payload.v !== 4 && payload.v !== 5) return payload.sightings;
@@ -719,13 +719,9 @@ export function lensFindings(payload: LensPayload | LensPayloadV3 | LegacyLensPa
 	const flagged = payload.checked
 		.map(({ finding }) => finding)
 		.filter((each) => Finding.parse(each).injectionAttempt());
-	const producer = (each: unknown) => {
-		const { id, source } = Finding.parse(each).properties;
-		return canonicalJson([id, source.version ?? null]);
-	};
-	const seen = new Set(sighted.map(producer));
+	const seen = new Set(sighted.map((each) => canonicalHash(each)));
 	// A set keeps its size when it holds the value already.
-	const unseen = (each: unknown) => seen.size < seen.add(producer(each)).size;
+	const unseen = (each: unknown) => seen.size < seen.add(canonicalHash(each)).size;
 	return [...sighted, ...flagged.filter(unseen)];
 }
 export type VerificationPayload = Static<typeof verificationPayloadSchema>;

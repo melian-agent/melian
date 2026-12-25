@@ -78,7 +78,7 @@ describe("lens record payload version 5", () => {
 	});
 
 	it("raises no finding for a fixed report, but shows one that flags an injection attempt", () => {
-		const flagBy = (version: string) =>
+		const flagBy = (version: string, whyHere = "In the diff") =>
 			Finding.create({
 				rule: "melian/injection-attempt",
 				message: "Planted text",
@@ -89,7 +89,7 @@ describe("lens record payload version 5", () => {
 				severity: "P1",
 				cause: "introduced",
 				source: { check: "lens.security", version },
-				explanation: { what: "Planted text", whyHere: "In the diff", whatToDo: "Remove it" },
+				explanation: { what: "Planted text", whyHere, whatToDo: "Remove it" },
 			}).toJSON() as unknown as RecordJson;
 		const flag = flagBy(source);
 		const answers = [
@@ -116,6 +116,9 @@ describe("lens record payload version 5", () => {
 		const both = payload({ probe: true, checked: twice, sightings: [{ finding: planned, cited }] });
 		expect(check(both as RecordJson)).toBeUndefined();
 		expect(lensFindings(both)).toEqual([planned, flag]);
+		// A copy that says anything else stays, so a stored round with two of one ID is refused, and no flag is lost.
+		const reworded = payload({ checked: twice, sightings: [{ finding: flagBy(source, "Elsewhere"), cited }] });
+		expect(lensFindings(reworded)).toEqual([flagBy(source, "Elsewhere"), flag]);
 	});
 
 	it("refuses a fixed answer or a restatement of an entry it was not handed", () => {
