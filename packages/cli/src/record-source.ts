@@ -153,13 +153,7 @@ export class RecordSource {
 				await store.close();
 			}
 		}
-		let store: GitRecordStore | undefined;
-		try {
-			store = await GitRecordStore.open({
-				directory: await stateDirectory(changeset.repoRoot, env),
-				remote: location.url,
-				payloads: reviewPayloads,
-			});
+		return this.#withStore(changeset, env, location.url, async (store) => {
 			if (at === undefined) return await store.read(changeset.id);
 			const { tip, ...pinned } = await store.readAtAndTip(changeset.id, at);
 			// Step 5 of the rebuild decision: a commit is read only while the tip holds no record of the changeset it lacks,
@@ -170,6 +164,44 @@ export class RecordSource {
 			const left = [...held].filter((record) => !atTip.has(record)).length;
 			if (landed > 0 || left > 0) throw new StaleRead(at, landed, left);
 			return pinned;
+		});
+	}
+
+	/**
+	 * The records of `changeset` as a `git:` store's `commit` held them, within the history of `tip`, a commit an earlier
+	 * read gave, or `undefined` when `commit` is not `tip` or an ancestor of it.
+	 */
+	async readWithin(
+		changeset: Changeset,
+		env: NodeJS.ProcessEnv,
+		commit: string,
+		tip: string,
+	): Promise<readonly RecordEnvelope[] | undefined> {
+		const location = this.#location;
+		if (location.kind === "dir") return undefined;
+		return this.#withStore(changeset, env, location.url, async (store) => {
+			const { records } = await store.readAt(changeset.id, commit, tip);
+			return records;
+		}).catch((error: unknown) => {
+			if (error instanceof OffBranchRead) return undefined;
+			throw error;
+		});
+	}
+
+	async #withStore<T>(
+		changeset: Changeset,
+		env: NodeJS.ProcessEnv,
+		url: string,
+		read: (store: GitRecordStore) => Promise<T>,
+	): Promise<T> {
+		let store: GitRecordStore | undefined;
+		try {
+			store = await GitRecordStore.open({
+				directory: await stateDirectory(changeset.repoRoot, env),
+				remote: url,
+				payloads: reviewPayloads,
+			});
+			return await read(store);
 		} catch (error) {
 			// A store's message can quote git's own words, which a public log must not carry.
 			if (error instanceof RecordError) {

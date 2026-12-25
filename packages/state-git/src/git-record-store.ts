@@ -231,25 +231,28 @@ export class GitRecordStore implements RecordStore {
 	}
 
 	/**
-	 * The records of `changeset` as `commit` held them. It fetches the branch first and refuses, as `offBranch`, a
-	 * commit that is not its tip or an ancestor of the tip, so a commit fetched from another remote or branch never
-	 * reads. Reads and never pushes.
+	 * The records of `changeset` as `commit` held them. It refuses, as `offBranch`, a commit that is not the branch's tip
+	 * or an ancestor of the tip, so a commit fetched from another remote or branch never reads. The tip is the one it
+	 * fetches first, or `within`, a tip an earlier read gave, so that a caller's two reads see one state of the branch.
+	 * Reads and never pushes.
 	 */
 	async readAt(
 		changeset: string,
 		commit: string,
+		within?: string,
 	): Promise<{ readonly commit: string; readonly records: RecordEnvelope[] }> {
-		const { tip: _, ...pinned } = await this.readAtAndTip(changeset, commit);
+		const { tip: _, ...pinned } = await this.readAtAndTip(changeset, commit, within);
 		return pinned;
 	}
 
 	/**
-	 * {@link GitRecordStore.readAt}'s records, with the changeset's records at the tip the same fetch found, so a caller
+	 * {@link GitRecordStore.readAt}'s records, with the changeset's records at the tip it read within, so a caller
 	 * compares the two as one state of the branch.
 	 */
 	async readAtAndTip(
 		changeset: string,
 		commit: string,
+		within?: string,
 	): Promise<{
 		readonly commit: string;
 		readonly records: RecordEnvelope[];
@@ -259,7 +262,7 @@ export class GitRecordStore implements RecordStore {
 		if (!/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(commit))
 			throw new RecordError("offBranch", `${JSON.stringify(commit)} is no commit ID`);
 		const deadline = this.#deadline();
-		const tip = await this.#repository.fetch(this.#remote, this.#branch, deadline);
+		const tip = within ?? (await this.#repository.fetch(this.#remote, this.#branch, deadline));
 		const held = tip !== undefined && (commit === tip || (await this.#repository.hasCommit(commit, deadline)));
 		if (!held || !(commit === tip || (await this.#repository.isAncestor(commit, tip, deadline))))
 			throw new RecordError("offBranch", `${commit} is not ${this.#branch}'s tip or an ancestor of it`);

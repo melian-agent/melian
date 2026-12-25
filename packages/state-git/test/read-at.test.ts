@@ -55,6 +55,30 @@ describe("reading a changeset at a commit of the branch", { timeout: 60_000 }, (
 		await expect(store.readAt(changeset, earlier)).rejects.toMatchObject({ code: "unreachable" });
 	});
 
+	it("reads within a tip it is given, whatever the branch holds since", async () => {
+		const store = await remote.open();
+		await store.add([check("a")]);
+		const earlier = remote.tip()!;
+		await store.add([check("b")]);
+		const { commit: tip } = await store.read(changeset);
+		await store.add([check("c")]);
+		const later = remote.tip()!;
+
+		await expect(store.readAt(changeset, later, tip!)).rejects.toMatchObject({ code: "offBranch" });
+		expect(keys((await store.readAt(changeset, tip!, tip!)).records)).toEqual(["a", "b"]);
+		rewrite();
+		expect(keys((await store.readAt(changeset, earlier, tip!)).records)).toEqual(["a"]);
+	});
+
+	it("fails within a tip it does not hold", async () => {
+		const store = await remote.open();
+		await store.add([check("a")]);
+
+		await expect(store.readAt(changeset, remote.tip()!, "e".repeat(40))).rejects.toMatchObject({
+			code: "unreachable",
+		});
+	});
+
 	it("reads the tip itself", async () => {
 		const store = await remote.open();
 		await store.add([check("a"), check("b")]);

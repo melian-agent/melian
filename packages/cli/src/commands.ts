@@ -23,6 +23,7 @@ import {
 	type ReviewProvider,
 	Revision,
 	reviewPayloads,
+	git as runGit,
 	SharedRecord,
 	Standards,
 	type StoredRunDetails,
@@ -35,6 +36,7 @@ import {
 import {
 	CallerContext,
 	ChangeLenses,
+	type CoverageAnswer,
 	CoverageReader,
 	backgroundContext as context,
 	createNodeExecutionEnv,
@@ -52,6 +54,7 @@ import {
 	type Publication,
 	PublishError,
 	publishReview,
+	type RecordedRead,
 	RecordedRound,
 	type Review,
 	ReviewError,
@@ -65,6 +68,7 @@ import {
 	reviewChangeset,
 	runChecks,
 	StageTelemetry,
+	type StoredState,
 	summarizeReview,
 	TelemetryReader,
 	triageFloor,
@@ -801,6 +805,23 @@ export class ReviewSource {
 		this.source = source;
 	}
 
+	// The base whose branch must once have been at a basis's policy commit: a pull request's base branch tip, which is
+	// its source, or a range's base.
+	get historyBase(): string {
+		return this.source.kind === "revision" ? this.source.commit : this.changeset.revision.base;
+	}
+
+	// Whether the base's branch was ever at `commit`, by its first parents. A merge brings in a pull request's own commits,
+	// one of which may weaken the policy a later one restores, and the branch was never at those. A grafts file would give a
+	// commit parents other than the ones it names. In a clone too shallow to hold `commit`, no parent leads to it.
+	async onBase(commit: string): Promise<boolean> {
+		const args = ["rev-list", "--first-parent", "--end-of-options", this.historyBase];
+		const { stdout } = await runGit(this.changeset.repoRoot, args, {
+			env: { GIT_GRAFT_FILE: "/dev/null/none" },
+		});
+		return stdout.split("\n").includes(commit);
+	}
+
 	static of(changeset: Changeset, source: RepositorySource): ReviewSource {
 		return new ReviewSource(changeset, source);
 	}
@@ -888,6 +909,18 @@ export class ReviewSource {
 		// Only the rows decide this, and no row reads the policy of a file outside the change.
 		const { policies } = await this.filePolicies(triageFloor({ policy: this.source }), []);
 		return CoverageReader.of(set, this.changeset.id).read(present, policies).covered(lenses);
+	}
+
+	// The coverage answer `records` alone give under the source.
+	async answer(records: readonly RecordEnvelope[]): Promise<CoverageAnswer> {
+		const set = RecordSet.of(records, { counts: everyRecordCounts, payloads: reviewPayloads });
+		const present = await PresentChange.read(this.changeset, set);
+		const reader = CoverageReader.of(set, this.changeset.id);
+		const { policies } = await this.filePolicies(
+			triageFloor({ policy: this.source }),
+			reader.unchangedFiles(present),
+		);
+		return reader.read(present, policies);
 	}
 }
 
@@ -995,15 +1028,47 @@ async function recordedFindings(
 	const { config } = await loadConfig(repoRoot, source, ".");
 	if (!(await reviewed.trustsWriters()))
 		throw new CliError("the base's melian.yaml does not set trust.writers: true, so no record in the store counts");
-	const path = resolve(io.cwd, store.slice("dir:".length));
-	if (!existsSync(path)) throw new CliError(`no record store at ${path}`);
-	const records = await DirectoryRecordStore.open(path, reviewPayloads);
-	let stored: RecordEnvelope[];
-	try {
-		stored = await records.list(changeset.id);
-	} finally {
-		await records.close();
-	}
+	const from = await RecordSource.resolve(store, repoRoot, io.cwd);
+	const { commit, records } = await from.read(changeset, io.env);
+	if (from.kind === "git" && commit === null)
+		throw new CliError(`${store.slice("git:".length)} has no melian/state, so it holds no round`);
+	const state = commit === null ? undefined : storedState(from, reviewed, commit, io.env);
+	return await decideRounds(io, argument, store, options, { review, reviewed, config, stored: records, state, from });
+}
+
+// What a round read from `from` at `tip` reads at its basis: the changeset's records at a commit of the history `tip`
+// has, whether the base was ever at a policy commit, and the tier and coverage answer the policy at a commit gives.
+function storedState(from: RecordSource, reviewed: ReviewSource, tip: string, env: Io["env"]): StoredState {
+	const { changeset } = reviewed;
+	const under = (commit: string) => ReviewSource.of(changeset, { kind: "revision", commit });
+	return {
+		tip,
+		base: reviewed.historyBase,
+		onBase: (commit) => reviewed.onBase(commit),
+		at: (commit) => from.readWithin(changeset, env, commit, tip),
+		tier: (policy) => under(policy).tierAccount(),
+		answer: (policy, records) => under(policy).answer(records),
+	};
+}
+
+async function decideRounds(
+	io: Io,
+	argument: string,
+	store: string,
+	options: { readonly all: boolean; readonly json: boolean; readonly notes?: boolean },
+	read: {
+		readonly review: StoredReview;
+		readonly reviewed: ReviewSource;
+		readonly config: MelianConfig;
+		readonly stored: readonly RecordEnvelope[];
+		readonly state: StoredState | undefined;
+		readonly from: RecordSource;
+	},
+): Promise<number> {
+	const { review, reviewed, config, stored, state, from } = read;
+	const { changeset } = review;
+	const { repoRoot } = changeset;
+	const { source } = reviewed;
 	const revision = Revision.key(changeset.revision);
 	const rounds = stored
 		.map((each) => SharedRecord.parseEnvelope(each))
@@ -1021,35 +1086,63 @@ async function recordedFindings(
 		notes: options.notes,
 		target: argument,
 	});
-	const decided: { round: string; verdict: Verdict }[] = [];
+	// A remote may be a fork, whose writers are not the repository's, so each round says whose records it was read from.
+	// Its URL may hold a credential, so only the name parsed from it is printed.
+	const repository = from.name ?? null;
+	const decided: { round: string; read: RecordedRead }[] = [];
 	for (const { id } of rounds) {
 		const round = RecordedRound.of(stored, id, () => true);
-		const contents = round.contents(changeset.revision);
-		for (const ended of "refused" in contents ? [] : contents.ended)
-			io.stderr(
-				`melian: finding ${ended.finding} is live again in round ${id}: it was dismissed at revision ${ended.madeAt}, and round ${ended.round} reviewed ${ended.at}, as after a push. A shared dismissal holds only at the revision it was made at. To share it at this one, dismiss it again: melian dismiss ${shellQuote(argument)} ${ended.finding} --kind "<kind>" --reason "<text>" --records ${shellQuote(store)}\n`,
-			);
-		decided.push({
-			round: id,
-			verdict: await round.verdict({
-				revision: changeset.revision,
-				config,
-				repoRoot,
-				policy: source,
-				tier,
-			}),
+		const read = await round.read({
+			revision: changeset.revision,
+			config,
+			repoRoot,
+			policy: source,
+			tier,
+			...(state === undefined ? {} : { state }),
 		});
+		// Only `melian dismiss` shares a dismissal, and it writes to a directory store.
+		const again = store.startsWith("git:")
+			? () => "No command shares a dismissal to a git: store yet."
+			: (finding: string) =>
+					`To share it at this one, dismiss it again: melian dismiss ${shellQuote(argument)} ${finding} --kind "<kind>" --reason "<text>" --records ${shellQuote(store)}`;
+		for (const ended of read.ended)
+			io.stderr(
+				`melian: finding ${ended.finding} is live again in round ${id}: it was dismissed at revision ${ended.madeAt}, and round ${ended.round} reviewed ${ended.at}, as after a push. A shared dismissal holds only at the revision it was made at. ${again(ended.finding)}\n`,
+			);
+		decided.push({ round: id, read });
 	}
 	io.stdout(
 		options.json
 			? `${JSON.stringify(
-					decided.map(({ round, verdict }) => ({ round, verdict: JSON.parse(verdict.renderJson()) as unknown })),
+					decided.map(({ round, read: { verdict, at, basis, dismissals } }) => ({
+						round,
+						...(at === null && basis === null
+							? {}
+							: { read: { ...(at === null ? {} : { repository }), at, basis, dismissals } }),
+						verdict: JSON.parse(verdict.renderJson()) as unknown,
+					})),
 					null,
 					2,
 				)}\n`
-			: decided.map(({ round, verdict }) => `Round ${round}\n${verdict.render(render)}`).join("\n"),
+			: decided
+					.map(({ round, read }) => `Round ${round}\n${readLine(read, repository)}${read.verdict.render(render)}`)
+					.join("\n"),
 	);
 	return 0;
+}
+
+// What a round's reading rested on beyond its own records, as one line; none for a round read from a directory store
+// with no basis, which rests on nothing else.
+function readLine({ at, basis, dismissals }: RecordedRead, repository: string | null): string {
+	if (at === null && basis === null) return "";
+	const parts = [
+		...(at === null
+			? []
+			: [`read ${repository ?? "a remote that names no GitHub repository"} at melian/state ${at}`]),
+		...(basis === null ? [] : [`basis ${basis}`]),
+		`dismissals applied: ${dismissals.length === 0 ? "none" : dismissals.join(", ")}`,
+	];
+	return `${parts.join("; ")}\n`;
 }
 
 async function roundFindings(
