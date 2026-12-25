@@ -158,6 +158,35 @@ describe("a static check whose findings a stale run replaced", { timeout: 120_00
 			spy.mockRestore();
 		}
 	});
+
+	it("reads both checks as not run when one was replaced before the verdict was decided and one after", async () => {
+		commit(repo, { "melian.yaml": lines("tiers:", "  fast: [static.tsc, guardrails]") });
+		commit(repo, { "src/a.ts": lines("export const a: number = 'two';") });
+		const { check, review, stale } = await setup();
+		const { stale: staleGuardrails } = await setup("guardrails");
+		const run = await check();
+		await stale(9_999);
+		const original = StaticProof.prototype.replaced;
+		let written: Promise<unknown> | undefined;
+		const spy = vi.spyOn(StaticProof.prototype, "replaced").mockImplementation(function (this: StaticProof, ...args) {
+			const result = original.apply(this, args);
+			written ??= staleGuardrails(9_998);
+			return result;
+		});
+
+		try {
+			const verdict = await review(run);
+			await written;
+
+			expect(spy.mock.results[0]?.value).toEqual(["static.tsc"]);
+			expect(verdict.notRun).toEqual([
+				{ name: "static.tsc", status: "failed", reason: replacedReason },
+				{ name: "guardrails", status: "failed", reason: replacedReason },
+			]);
+		} finally {
+			spy.mockRestore();
+		}
+	});
 });
 
 // Guardrails read the policy change itself, so the head's one edit to melian.yaml is a finding.

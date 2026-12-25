@@ -8,7 +8,7 @@ import {
 } from "@melian-agent/pipeline";
 import { createFakeModels } from "@melian-agent/pipeline/testing";
 import { afterEach, describe, expect, it } from "vitest";
-import { CheckSources, ChecksDocument } from "../src/checks.ts";
+import { CheckSources, ChecksDocument, identityKey } from "../src/checks.ts";
 import { FindingsDocument, replaceCheckFindings } from "../src/findings.ts";
 import { StaticProof } from "../src/static-proof.ts";
 
@@ -175,5 +175,25 @@ describe("the proof the checks document's requests give", () => {
 				asked.key,
 			),
 		).toEqual(["guardrails", "static.tsc"]);
+	});
+
+	it("reads in a commit the same requests, check tasks and records as outside one", async () => {
+		const made = await root();
+		const revision = "a".repeat(40);
+		const run = { base: "b", head: "h", tier: "full", policy: "p", task: 1 };
+		const record = { name: "static.biome", status: "ran" as const, findings: 0, notes: [] };
+		await made.commit(async (tx) => {
+			const checks = await tx.doc(ChecksDocument, made.id);
+			checks.requests = { [asked.key]: asked.request };
+			checks.runs[identityKey(run)] = { "static.biome": record };
+			(await tx.doc(CheckSources, made.id, "1", null)).tasks = { "static.biome": 2 };
+			await replaceCheckFindings(tx, made.id, "static.biome", revision, [], { request: asked.key, task: 2 });
+		}, context);
+
+		const { proof, state } = await made.commit((tx) => StaticProof.inCommit(tx, made.id, run), context);
+
+		expect(proof.proves(state, revision, "static.biome", asked.key)).toBe(true);
+		expect(proof.recorded("static.biome")).toEqual(record);
+		expect(state).toEqual(await harness!.snapshot(FindingsDocument, made.id, context));
 	});
 });
