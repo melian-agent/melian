@@ -558,12 +558,6 @@ it("records legacy ownership in the dismissal transaction before its adjudicatio
 	const { storage } = await oldStorage("decided");
 	const opened = await DismissHarness.open(storage, fake.review);
 	try {
-		// The old build named no run, which a dismissal refuses beside static checks, so its records stand as the caller's word.
-		const root = await opened.harness.root(context);
-		await root.commit(async (tx) => {
-			const adjudication = (await tx.doc(ReviewIndex, root.id)).reviews[legacy.key]!.adjudication!;
-			adjudication.input = JSON.stringify({ ...JSON.parse(adjudication.input), run: null });
-		}, context);
 		vi.spyOn(opened.harness, "resume").mockImplementation(() => undefined);
 		vi.spyOn(opened.harness, "waitForTask").mockImplementation(async (task) => {
 			const state = await opened.harness.snapshot(rounds, (await opened.harness.root(context)).id, context);

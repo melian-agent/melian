@@ -257,7 +257,7 @@ it("keeps the published Reach caveat after dismissing a finding from main's pre-
 				});
 				expect(input.checks.every((check) => check.caveats === undefined)).toBe(true);
 				// Relocate the recorded policy to the same tree in this test's repository; keep the old checks intact. The old
-				// build named no run, which a dismissal refuses beside static checks, so its records stand as the caller's word.
+				// build named no run, so a dismissal beside static checks decides nothing; here its records are the caller's word.
 				adjudication.input = JSON.stringify({
 					...input,
 					repoRoot: repo,

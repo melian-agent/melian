@@ -320,15 +320,17 @@ export const AdjudicationTask = defineTask<
 				}, context);
 			};
 			// Builds share a store, so one can resume a task another created. Its verdict would sit under the other's code.
-			// An input that does not say whether it had a run is an earlier build's whatever code it names.
-			const { run } = task.input;
-			if (
-				run === undefined ||
-				task.input.code !== codeVersion("adjudication") ||
-				task.input.packages !== melianInstall().digest
-			) {
+			if (task.input.code !== codeVersion("adjudication") || task.input.packages !== melianInstall().digest) {
 				await fail(
 					"another build's adjudication code, or another install's packages, created this task, so this build decides nothing; run melian review again to decide it here",
+				);
+				return;
+			}
+			// A dismissal repeats the stored review's input under this build's code, and an earlier build's names no run.
+			const { run } = task.input;
+			if (run === undefined) {
+				await fail(
+					"an earlier build of Melian made this review and did not record which check run its findings came from",
 				);
 				return;
 			}
