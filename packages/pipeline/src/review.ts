@@ -4096,7 +4096,6 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		const record = task === undefined ? undefined : await tx.task(task as TaskId);
 		if (record === undefined || record.state.status === "terminal") return false;
 		index.reviews[reviewed] = { lenses: [] };
-		delete (await tx.doc(VerificationWavesDocument, root)).reviews[reviewed];
 		return true;
 	}, context);
 	if (endsEarlier) await abortReplacedRuns(harness, context);

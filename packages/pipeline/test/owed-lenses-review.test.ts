@@ -78,6 +78,7 @@ async function review(
 	replies: Parameters<typeof scriptConversations>[1][number]["replies"] = [fauxAssistantMessage("Done.")],
 	hash = "e".repeat(64),
 	again = false,
+	lensesStarted?: () => unknown,
 ) {
 	const route = (id: string) => ({ model: `${fake.ref(id).provider}/${id}` });
 	const config: MelianConfig = {
@@ -117,6 +118,7 @@ async function review(
 		checks: ran,
 		policy,
 		records,
+		...(lensesStarted === undefined ? {} : { lensesStarted }),
 		...(rows === undefined ? {} : { owed: { rows, hash, basis: null } }),
 	});
 	return { result, requests: requests[correctness]!, verifier: requests[verifierMarker]!, changeset };
@@ -218,6 +220,21 @@ describe("a review with an owed answer", { timeout: 60_000 }, () => {
 			release();
 			await first;
 		}
+	});
+
+	it("keeps an earlier attempt's finished lens run named until a review that runs no lens decides", async () => {
+		const rows = (owed: boolean) => (version: string) =>
+			["src/a.ts", "src/b.ts"].map((key) => ({ key, lens: "correctness", version, owed }));
+		await review(rows(true));
+		const root = await harness.root(context);
+		const revision = Revision.key((await Changeset.resolve(repo, "main...feature")).revision);
+		const task = async () => (await harness.snapshot(ReviewIndex, root.id, context))!.reviews[revision]!.task;
+		const finished = await task();
+		const named: unknown[] = [];
+		await review(rows(false), [], "f".repeat(64), true, async () => named.push(await task()));
+
+		expect(finished).toBeDefined();
+		expect(named).toEqual([finished]);
 	});
 
 	it("asks a lens again under another answer's hash, and attaches under the same", async () => {
