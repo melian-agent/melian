@@ -765,11 +765,10 @@ function liveEnded(pieces: Decided, held: readonly SharedDismissalRecord[]): End
 	);
 }
 
-// Why an answer at a round's basis decides no round, or `undefined`: a head with no merge base, or a row still owed.
+// Why an answer at a round's basis decides no round, or `undefined`: no review of it counts, or a row is still owed.
 function answerGap(answer: CoverageAnswer): string | undefined {
-	if (answer.mergeBases === "none") return "shares no merge base with its base";
 	const owed = answer.rows.find((row) => row.owed);
-	return owed && `still owes ${owed.key} to lens.${owed.lens} (${owed.reasons.join(", ")})`;
+	return answer.stopped() ?? (owed && `still owes ${owed.key} to lens.${owed.lens} (${owed.reasons.join(", ")})`);
 }
 
 // Whether a dismissal closes every open sighting of `open`. One that holds for the finding met each sighting of it that
@@ -953,7 +952,8 @@ function ownAccount(
 // `round` as one that names a basis, or `undefined` when it names none. Every account it names is read, so a round that
 // names two, one with a basis, cannot pass as naming none.
 function basisRound(set: RecordSet, round: SharedRecord): BasisRound | undefined {
-	const ids = new Set(round.manifest()!.read.map((entry) => entry.id));
+	const { read, walkthrough } = round.manifest()!;
+	const ids = new Set([...read, ...(walkthrough === null ? [] : [walkthrough])].map((entry) => entry.id));
 	const named = set.records().filter((record) => ids.has(record.id));
 	if (!named.some(({ payload }) => (payload as Partial<AccountPayloadV4>).basis)) return undefined;
 	return {
