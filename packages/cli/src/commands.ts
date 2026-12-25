@@ -41,6 +41,7 @@ import {
 	DismissError,
 	DismissHarness,
 	FilePolicies,
+	lensNamesByPath,
 	NpmSource,
 	OwedRead,
 	openPublishHarness,
@@ -842,8 +843,12 @@ export class ReviewSource {
 		return TierAccount.of(config, tier, selection.tierLenses());
 	}
 
-	// The policy of each changed file and lens a coverage answer reads under the source, with the source's tier.
-	async filePolicies(floor: "careful" | "quick"): Promise<{ readonly policies: FilePolicies; readonly tier: string }> {
+	// The policy of each changed file and lens a coverage answer reads under the source, with the source's tier, and the
+	// lenses that cover each of `unchanged`, the files outside the change its findings sit in.
+	async filePolicies(
+		floor: "careful" | "quick",
+		unchanged: readonly string[],
+	): Promise<{ readonly policies: FilePolicies; readonly tier: string }> {
 		const { changeset, source } = this;
 		// Coverage holds only under committed policy, so a working tree's has none to give.
 		if (source.kind !== "revision") throw new CliError("coverage reads only a committed policy");
@@ -865,15 +870,23 @@ export class ReviewSource {
 			config,
 			standards: await Standards.load(changeset.repoRoot, source, paths),
 			floor,
+			unchanged: await lensNamesByPath({
+				repoRoot: changeset.repoRoot,
+				policy: source,
+				config,
+				tier,
+				paths: unchanged,
+			}),
 		});
 		return { policies, tier };
 	}
 
 	// The lenses of `lenses` that owe nothing by the coverage answer `records` alone give under the source.
 	async covered(records: readonly RecordEnvelope[], lenses: readonly string[]): Promise<string[]> {
-		const { policies } = await this.filePolicies(triageFloor({ policy: this.source }));
 		const set = RecordSet.of(records, { counts: everyRecordCounts, payloads: reviewPayloads });
 		const present = await PresentChange.read(this.changeset, set);
+		// Only the rows decide this, and no row reads the policy of a file outside the change.
+		const { policies } = await this.filePolicies(triageFloor({ policy: this.source }), []);
 		return CoverageReader.of(set, this.changeset.id).read(present, policies).covered(lenses);
 	}
 }
