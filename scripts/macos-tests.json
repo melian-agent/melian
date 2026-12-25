@@ -18,7 +18,8 @@
 		"packages/core/test/worktree-spelling.test.ts",
 		"packages/pipeline/test/probe-git.test.ts",
 		"packages/pipeline/test/probe-links-independent.test.ts",
-		"packages/pipeline/test/container-workspace-real.test.ts"
+		"packages/pipeline/test/container-workspace-real.test.ts",
+		"packages/pipeline/test/docker-workspace-real.test.ts"
 	],
 	"allowed": [
 		{
@@ -116,6 +117,72 @@
 			"ancestorTitles": ["a workspace in Apple's container tool"],
 			"title": "says a workspace can open here, its recipe's prepare commands included, and makes no network to say so",
 			"reason": "Apple's container tool runs on Apple silicon under macOS 26 with its service started, and neither runner has it; run the file on a Mac that does."
+		},
+		{
+			"file": "packages/pipeline/test/docker-workspace-real.test.ts",
+			"ancestorTitles": ["a workspace in Docker on gVisor"],
+			"title": "names runsc and its release in its kind, and runs on gVisor's kernel",
+			"reason": "Docker on gVisor runs on Linux with Docker Engine and runsc registered as a runtime, and neither runner has runsc; run the file on a Linux host that does, with MELIAN_WORKSPACE_DOCKER=1."
+		},
+		{
+			"file": "packages/pipeline/test/docker-workspace-real.test.ts",
+			"ancestorTitles": ["a workspace in Docker on gVisor"],
+			"title": "runs a command with no capabilities, as nobody under a root Melian, seeing nothing of the host",
+			"reason": "Docker on gVisor runs on Linux with Docker Engine and runsc registered as a runtime, and neither runner has runsc; run the file on a Linux host that does, with MELIAN_WORKSPACE_DOCKER=1."
+		},
+		{
+			"file": "packages/pipeline/test/docker-workspace-real.test.ts",
+			"ancestorTitles": ["a workspace in Docker on gVisor"],
+			"title": "reaches nothing on the network, the host's own listener included",
+			"reason": "Docker on gVisor runs on Linux with Docker Engine and runsc registered as a runtime, and neither runner has runsc; run the file on a Linux host that does, with MELIAN_WORKSPACE_DOCKER=1."
+		},
+		{
+			"file": "packages/pipeline/test/docker-workspace-real.test.ts",
+			"ancestorTitles": ["a workspace in Docker on gVisor"],
+			"title": "leaves no container behind once a command ends, whatever it started",
+			"reason": "Docker on gVisor runs on Linux with Docker Engine and runsc registered as a runtime, and neither runner has runsc; run the file on a Linux host that does, with MELIAN_WORKSPACE_DOCKER=1."
+		},
+		{
+			"file": "packages/pipeline/test/docker-workspace-real.test.ts",
+			"ancestorTitles": ["a workspace in Docker on gVisor"],
+			"title": "ends a command at its time bound and removes its container",
+			"reason": "Docker on gVisor runs on Linux with Docker Engine and runsc registered as a runtime, and neither runner has runsc; run the file on a Linux host that does, with MELIAN_WORKSPACE_DOCKER=1."
+		},
+		{
+			"file": "packages/pipeline/test/docker-workspace-real.test.ts",
+			"ancestorTitles": ["a workspace in Docker on gVisor"],
+			"title": "holds /tmp to 1 GiB: a file of 1023 MiB fits, and one of 1025 MiB does not",
+			"reason": "Docker on gVisor runs on Linux with Docker Engine and runsc registered as a runtime, and neither runner has runsc; run the file on a Linux host that does, with MELIAN_WORKSPACE_DOCKER=1."
+		},
+		{
+			"file": "packages/pipeline/test/docker-workspace-real.test.ts",
+			"ancestorTitles": ["a workspace in Docker on gVisor"],
+			"title": "holds memory to 4 GiB with no swap past it, and cpu to four",
+			"reason": "Docker on gVisor runs on Linux with Docker Engine and runsc registered as a runtime, and neither runner has runsc; run the file on a Linux host that does, with MELIAN_WORKSPACE_DOCKER=1."
+		},
+		{
+			"file": "packages/pipeline/test/docker-workspace-real.test.ts",
+			"ancestorTitles": ["a workspace in Docker on gVisor"],
+			"title": "gives a command at least 512 processes under the host's limit of 1280, and fails past it",
+			"reason": "Docker on gVisor runs on Linux with Docker Engine and runsc registered as a runtime, and neither runner has runsc; run the file on a Linux host that does, with MELIAN_WORKSPACE_DOCKER=1."
+		},
+		{
+			"file": "packages/pipeline/test/docker-workspace-real.test.ts",
+			"ancestorTitles": ["a root Melian's copy in Docker on gVisor"],
+			"title": "lets nobody write the copy after a reset and after a write",
+			"reason": "Docker on gVisor runs on Linux with Docker Engine and runsc registered as a runtime, and neither runner has runsc; run the file on a Linux host that does, with MELIAN_WORKSPACE_DOCKER=1."
+		},
+		{
+			"file": "packages/pipeline/test/docker-workspace-real.test.ts",
+			"ancestorTitles": ["a root Melian's copy in Docker on gVisor"],
+			"title": "lets nobody add a file beside one a root write put in new directories",
+			"reason": "Docker on gVisor runs on Linux with Docker Engine and runsc registered as a runtime, and neither runner has runsc; run the file on a Linux host that does, with MELIAN_WORKSPACE_DOCKER=1."
+		},
+		{
+			"file": "packages/pipeline/test/docker-workspace-real.test.ts",
+			"ancestorTitles": ["a root Melian's copy in Docker on gVisor"],
+			"title": "keeps a host process running as nobody out of the copy while a container writes it",
+			"reason": "Docker on gVisor runs on Linux with Docker Engine and runsc registered as a runtime, and neither runner has runsc; run the file on a Linux host that does, with MELIAN_WORKSPACE_DOCKER=1."
 		}
 	]
 }
