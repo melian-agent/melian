@@ -357,6 +357,21 @@ describe("a static check's sightings, exported from a run that does not prove th
 			expect(statuses(reviewed)).toEqual(["failed withheld", "failed toolFailed"]);
 			expect(bytes(reviewed.stored)).not.toContain(token);
 		});
+
+		// A failed check's task clears its slot, so only a store another build wrote could hold a finding under one.
+		it("share no finding of a check that failed", async () => {
+			const records = checks.map((check) =>
+				check.name === "static.biome"
+					? { name: check.name, status: "failed" as const, reason: "toolFailed", error: "Biome exited 2" }
+					: check,
+			);
+			const reviewed = await review(fresh(), { checkRun: { ...runUnder(current), records } }, undefined, proven);
+
+			expect(biomeRecord(reviewed.stored)).toMatchObject({
+				result: { status: "failed", reason: "toolFailed" },
+				sightings: [],
+			});
+		});
 	});
 
 	// A request that could not key the install starts a new run each time it is asked, so run B under run A's key can
