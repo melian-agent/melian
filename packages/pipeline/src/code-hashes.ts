@@ -90,7 +90,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/pull-request-rounds.ts": "7c9d6332e8acd3abe68c144e73b9ba8d9a47c68e15abb87a343f3f9b78309af9",
 
-	"packages/core/src/record-payloads.ts": "98f54dfe7b1cf7870c655d5f73842d0610c41a8a45db05c39c88d166931e0782",
+	"packages/core/src/record-payloads.ts": "b994207649486535917992ac72e80e20b41ccea1e879b2e0742b01d75300d9a6",
 
 	"packages/core/src/record-store.ts": "cf22d37a4f0b82f5e63ee9b0661df3b5a32b0af9287de86dc1629ede2705fc13",
 
@@ -174,7 +174,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/coverage-identity.ts": "13d999595ef1a1bf347835503f324d899ff1a12a882fe4598d341b697d20fa6c",
 
-	"packages/pipeline/src/coverage-reader.ts": "c4c97a3ea970b494f314324501924330e281e9a89cd053eaab72ed8d92fd9ccc",
+	"packages/pipeline/src/coverage-reader.ts": "39e06d1bbbc885aadb965a4f4ca1f595937c763acda62078d09849bd3326ee79",
 
 	"packages/pipeline/src/credentials.ts": "6c2e84358b4f90ae4454bf819b79bf8bd4e018f894dadbc9efdb31415b0d0595",
 

@@ -60,14 +60,9 @@ const naming = (kind: string, path: string, value: string): RecordJson => {
 
 describe("recordsNamed", () => {
 	it("has a rule for every field of every payload that holds a record ID", () => {
-		const found = Object.entries(payloads).flatMap(([name, schema]) => {
-			const kind = /(account|check|dismissal|lens|telemetry|triage|verification|walkthrough)Payload/i.exec(
-				name,
-			)?.[1];
-			return name.endsWith("Schema") && kind !== undefined
-				? idPaths(schema as unknown as Schema).map((path) => `${kind.toLowerCase()} ${path}`)
-				: [];
-		});
+		const found = Object.entries(payloads.payloadSchemas).flatMap(([kind, schemas]) =>
+			schemas.flatMap((schema) => idPaths(schema as unknown as Schema).map((path) => `${kind} ${path}`)),
+		);
 		expect([...new Set(found)].sort()).toEqual(Object.keys(fields).sort());
 	});
 
@@ -89,6 +84,10 @@ describe("recordsNamed", () => {
 		expect(recordsNamed(record("round", { ...manifest, walkthrough: null, read: [] }))).toEqual(
 			["3", "4", "5"].map(id),
 		);
+	});
+
+	it("names the round a telemetry record is keyed by", () => {
+		expect(recordsNamed(record("telemetry", {}))).toEqual([id("f")]);
 	});
 
 	it("names nothing for an older record that states none, or a kind that names no record", () => {

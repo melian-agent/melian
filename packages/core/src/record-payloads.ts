@@ -756,6 +756,8 @@ export function recordsNamed(record: SharedRecord): string[] {
 			...relied,
 		];
 	}
+	// A round names no telemetry, so the round's ID, its key, is all that ties the two together.
+	if (record.kind === "telemetry") return [record.key];
 	if (record.kind === "account") return [...(record.payload as AccountPayload).records];
 	if (record.kind === "lens") {
 		const payload = record.payload as LensPayload | LensPayloadV3 | LegacyLensPayload;
@@ -925,6 +927,30 @@ const namedSource = (source: { check: string; version: string | null }, where: s
 		? undefined
 		: `names a version at ${where} that is not one Melian writes`;
 
+// Every payload schema a reader takes, by kind, version 1 first. `recordsNamed`'s test walks them all, and the checks
+// below take a schema from nowhere else, so none can hold a record ID that test never sees.
+export const payloadSchemas = {
+	check: [checkPayloadSchema],
+	lens: [legacyLensPayloadSchema, lensPayloadV2Schema, lensPayloadV3Schema, lensPayloadSchema, lensPayloadV5Schema],
+	verification: [
+		legacyVerificationPayloadSchema,
+		verificationPayloadV2Schema,
+		verificationPayloadV3Schema,
+		verificationPayloadV4Schema,
+		verificationPayloadSchema,
+		verificationPayloadV6Schema,
+	],
+	walkthrough: [walkthroughPayloadSchema],
+	triage: [triagePayloadSchema],
+	telemetry: [telemetryPayloadSchema],
+	account: [legacyAccountPayloadSchema, accountPayloadV2Schema, accountPayloadSchema, accountPayloadV4Schema],
+	dismissal: [legacyDismissalPayloadSchema, dismissalPayloadSchema],
+} satisfies Record<string, readonly TSchema[]>;
+
+// The schema of version `v`, or the newest for a version Melian never wrote, which that schema then refuses.
+const atVersion = (schemas: readonly TSchema[], v: RecordJson | undefined): TSchema =>
+	(typeof v === "number" ? schemas[v - 1] : undefined) ?? schemas.at(-1)!;
+
 /**
  * The payload check of each kind a review writes, and of a dismissal, for {@link SharedRecord.parse}
  * and {@link RecordSet.of}. Each refuses a payload missing any field, holding one more, or of a version it does not
@@ -938,7 +964,7 @@ const namedSource = (source: { check: string; version: string | null }, where: s
  */
 export const reviewPayloads: PayloadChecks = {
 	check: (payload) => {
-		const refused = shape(checkPayloadSchema, payload);
+		const refused = shape(atVersion(payloadSchemas.check, 1), payload);
 		if (refused !== undefined) return refused;
 		const { result, sightings } = payload as CheckPayload;
 		// Such a record would pass for a producer whose own kind of record proves more, as a lens's proves its delivery.
@@ -955,17 +981,7 @@ export const reviewPayloads: PayloadChecks = {
 	},
 	lens: (payload) => {
 		const named = versioned(payload);
-		const schema =
-			named === 1
-				? legacyLensPayloadSchema
-				: named === 2
-					? lensPayloadV2Schema
-					: named === 3
-						? lensPayloadV3Schema
-						: named === 4
-							? lensPayloadSchema
-							: lensPayloadV5Schema;
-		const refused = shape(schema, payload);
+		const refused = shape(atVersion(payloadSchemas.lens, named), payload);
 		if (refused !== undefined) return refused;
 		const { name, version, level, probe, sightings, check } = payload as LensPayloadV3 | LegacyLensPayload;
 		if (check !== null && (check.name !== `lens.${name}` || check.version !== version || check.level !== level))
@@ -992,19 +1008,7 @@ export const reviewPayloads: PayloadChecks = {
 	},
 	verification: (payload) => {
 		const named = versioned(payload);
-		const schema =
-			named === 1
-				? legacyVerificationPayloadSchema
-				: named === 2
-					? verificationPayloadV2Schema
-					: named === 3
-						? verificationPayloadV3Schema
-						: named === 4
-							? verificationPayloadV4Schema
-							: named === 5
-								? verificationPayloadSchema
-								: verificationPayloadV6Schema;
-		const refused = shape(schema, payload);
+		const refused = shape(atVersion(payloadSchemas.verification, named), payload);
 		if (refused !== undefined) return refused;
 		const { claims, dismissals, check, outcomes } = payload as VerificationPayload | LegacyVerificationPayload;
 		if (check !== null && check.name !== "verifier") return "holds the check of another check than the verifier";
@@ -1055,20 +1059,12 @@ export const reviewPayloads: PayloadChecks = {
 		}
 		return undefined;
 	},
-	walkthrough: (payload) => shape(walkthroughPayloadSchema, payload),
-	triage: (payload) => shape(triagePayloadSchema, payload),
-	telemetry: (payload) => shape(telemetryPayloadSchema, payload),
+	walkthrough: (payload) => shape(atVersion(payloadSchemas.walkthrough, 1), payload),
+	triage: (payload) => shape(atVersion(payloadSchemas.triage, 1), payload),
+	telemetry: (payload) => shape(atVersion(payloadSchemas.telemetry, 1), payload),
 	account: (payload) => {
-		const v = typeof payload === "object" && payload !== null && "v" in payload ? payload.v : undefined;
-		const schema =
-			v === 1
-				? legacyAccountPayloadSchema
-				: v === 2
-					? accountPayloadV2Schema
-					: v === 3
-						? accountPayloadSchema
-						: accountPayloadV4Schema;
-		const refused = shape(schema, payload);
+		const v = versioned(payload);
+		const refused = shape(atVersion(payloadSchemas.account, v), payload);
 		if (refused !== undefined) return refused;
 		const { basis } = payload as Partial<AccountPayloadV4>;
 		if (basis && "dir" in basis.store && !ordered(basis.store.dir, byText))
@@ -1100,7 +1096,7 @@ export const reviewPayloads: PayloadChecks = {
 	},
 	dismissal: (payload) => {
 		const legacy = versioned(payload) === 1;
-		const refused = shape(legacy ? legacyDismissalPayloadSchema : dismissalPayloadSchema, payload);
+		const refused = shape(atVersion(payloadSchemas.dismissal, versioned(payload)), payload);
 		if (refused !== undefined) return refused;
 		const { at, sighting, head, frontier } = payload as DismissalPayload | LegacyDismissalPayload;
 		if (!stampedTime(at)) return "holds an `at` that is not a time as Melian stamps one";
