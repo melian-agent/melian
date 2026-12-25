@@ -266,6 +266,9 @@ type LensSpend = {
 	answers?: number[];
 	// The tool task of every report refused because its text was too large to store.
 	oversized?: number[];
+	// The severity a finding stood at when a lower report of it was refused for not saying it corrects, by that report's
+	// tool task: what the replay of the report answers, whatever a later report has made of the finding since.
+	unsaid?: Record<number, Severity>;
 	// The highest severity the lens reported each finding at, for one it then corrected to a lower.
 	lowered?: Record<string, Severity>;
 	refuted?: string[];
@@ -2183,13 +2186,15 @@ async function recordFinding(args: ReportFindingInput, api: ToolExecutionApi, le
 			document.spend.reports[id] = [...calls, api.taskId];
 			if (answers) document.spend.answers = [...(document.spend.answers ?? []), api.taskId];
 		}
-		if (unsaid) {
-			kept = held;
-			return true;
-		}
 		// This report's own commit stored all it had to, and a later report of the finding may have followed it since.
 		if (replayed) {
-			replaced = undefined;
+			kept = document.spend.unsaid?.[api.taskId];
+			if (kept === undefined) replaced = undefined;
+			return true;
+		}
+		if (unsaid) {
+			kept = held;
+			document.spend.unsaid = { ...document.spend.unsaid, [api.taskId]: held };
 			return true;
 		}
 		const highest = document.spend.lowered?.[id];
