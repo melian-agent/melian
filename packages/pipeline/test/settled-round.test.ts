@@ -17,7 +17,7 @@ import {
 type Fields = {
 	rule?: string;
 	line?: number;
-	severity?: "P0" | "P1" | "P3";
+	severity?: "P0" | "P1" | "P2" | "P3";
 	check?: string;
 	version?: string;
 	trigger?: string;
@@ -192,6 +192,8 @@ it("lets no dismissed or refuted report speak over a live one, nor advice over a
 		[[closed(p0), judging(p3, "confirmed")], "P3"],
 		[[judging(p0, "refuted"), judging(p3, "confirmed")], "P3"],
 		[[counted(p0, "advice"), judging(p1, "confirmed")], "P1"],
+		// Only advice is capped, so a report still open outranks one confirmed lower.
+		[[counted(p0, "open"), judging(reported({ severity: "P2" }), "confirmed")], "P0"],
 		// Both advisory, so severity decides.
 		[[counted(p0, "advice"), judging(p3, "confirmed")], "P0"],
 	] as const)
