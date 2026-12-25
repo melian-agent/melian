@@ -766,11 +766,10 @@ function liveEnded(pieces: Decided, held: readonly SharedDismissalRecord[]): End
 	);
 }
 
-// Why an answer at a round's basis decides no round, or `undefined`: a head with no merge base, or a row still owed.
+// Why an answer at a round's basis decides no round, or `undefined`: no review of it counts, or a row is still owed.
 function answerGap(answer: CoverageAnswer): string | undefined {
-	if (answer.mergeBases === "none") return "shares no merge base with its base";
 	const owed = answer.rows.find((row) => row.owed);
-	return owed && `still owes ${owed.key} to lens.${owed.lens} (${owed.reasons.join(", ")})`;
+	return answer.stopped() ?? (owed && `still owes ${owed.key} to lens.${owed.lens} (${owed.reasons.join(", ")})`);
 }
 
 // Whether a dismissal closes every open sighting of `open`. One that holds for the finding met each sighting of it that

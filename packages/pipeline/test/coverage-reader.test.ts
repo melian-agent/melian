@@ -2152,6 +2152,16 @@ describe("covered: a lens name with no owed row", () => {
 		expect(answer("one").covered(["tests", "contracts", "correctness"])).toEqual(["tests", "correctness"]);
 	});
 
+	it.each([
+		["a record another names is missing", { missing: [{ namedBy: "a", record: "b" }] }],
+		["a report of planted text is unanswered", { planted: [{ record: "a", finding: "b" }] }],
+	])("names none while %s, though no row is owed", (_, fields) => {
+		const whole = answer("one");
+		const stopped = new CoverageAnswer({ ...whole, rows: [], ...fields });
+		expect(new CoverageAnswer({ ...whole, rows: [] }).covered(["tests"])).toEqual(["tests"]);
+		expect(stopped.covered(["tests"])).toEqual([]);
+	});
+
 	it("names none for a head with no merge base, which nothing covers", () => {
 		expect(answer("none").covered(["tests", "correctness"])).toEqual([]);
 	});

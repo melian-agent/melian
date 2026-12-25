@@ -166,7 +166,7 @@ export class CoverageAnswer {
 	 */
 	readonly relied: readonly string[];
 
-	constructor(fields: Omit<CoverageAnswer, "render" | "plan" | "covered">) {
+	constructor(fields: Omit<CoverageAnswer, "render" | "plan" | "covered" | "stopped">) {
 		this.revision = fields.revision;
 		this.mergeBases = fields.mergeBases;
 		this.rows = fields.rows;
@@ -213,11 +213,22 @@ export class CoverageAnswer {
 	}
 
 	/**
-	 * Which of `lenses` have no owed row, the meaning `covered` has everywhere. A head with no merge base has no rows, and
-	 * nothing covers it, so no lens is covered.
+	 * Why no review of the changeset counts, or `undefined`: a head with no merge base, a record the store lacks, or a
+	 * report of planted text nobody has answered. The rows alone do not say so where no lens owes a file a read.
 	 */
+	stopped(): string | undefined {
+		const [lost] = this.missing;
+		const [report] = this.planted;
+		if (this.mergeBases === "none") return "shares no merge base with its base";
+		if (lost !== undefined) return `lacks record ${lost.record}, which record ${lost.namedBy} names`;
+		return (
+			report && `holds an unanswered report of planted text, finding ${report.finding} in record ${report.record}`
+		);
+	}
+
+	/** Which of `lenses` have no owed row, the meaning `covered` has everywhere; none while no review counts. */
 	covered(lenses: readonly string[]): string[] {
-		if (this.mergeBases === "none") return [];
+		if (this.stopped() !== undefined) return [];
 		const owed = new Set(this.rows.filter((row) => row.owed).map((row) => row.lens));
 		return lenses.filter((lens) => !owed.has(lens));
 	}

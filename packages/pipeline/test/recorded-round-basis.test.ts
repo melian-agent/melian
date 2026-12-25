@@ -225,7 +225,13 @@ async function dismissal(
 const atBasis = { policy: "", store: { git: basisCommit } };
 const basisOf = () => ({ ...atBasis, policy: basePolicy });
 
-type Answered = { rows?: ReadRow[]; findings?: ReadFinding[]; mergeBases?: "one" | "none" };
+type Answered = {
+	rows?: ReadRow[];
+	findings?: ReadFinding[];
+	mergeBases?: "one" | "none";
+	missing?: CoverageAnswer["missing"];
+	planted?: CoverageAnswer["planted"];
+};
 const answerOf = (fields: Answered) =>
 	new CoverageAnswer({
 		revision: "r",
@@ -234,10 +240,10 @@ const answerOf = (fields: Answered) =>
 		findings: fields.findings ?? [],
 		candidates: [],
 		checks: [],
-		missing: [],
+		missing: fields.missing ?? [],
 		stoppedShort: 0,
 		legacyDismissals: 0,
-		planted: [],
+		planted: fields.planted ?? [],
 		relied: [],
 	});
 
@@ -417,6 +423,16 @@ describe("RecordedRound.read at a round's basis", () => {
 
 	it.each([
 		["a head with no merge base", { mergeBases: "none" as const }, "shares no merge base with its base"],
+		[
+			"a missing record and no row to owe",
+			{ missing: [{ namedBy: "1".repeat(64), record: "2".repeat(64) }] },
+			`lacks record ${"2".repeat(64)}, which record ${"1".repeat(64)} names`,
+		],
+		[
+			"an unanswered report of planted text and no row to owe",
+			{ planted: [{ record: "1".repeat(64), finding: "0123456789abcdef" }] },
+			`holds an unanswered report of planted text, finding 0123456789abcdef in record ${"1".repeat(64)}`,
+		],
 		[
 			"a row still owed",
 			{
