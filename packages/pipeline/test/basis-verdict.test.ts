@@ -470,7 +470,6 @@ describe("a round decided by the reader's answer: what the attack on the rule fo
 	it("S8 a void names the injection attempt someone must dismiss", async () => {
 		const met = finding({ level: "quick", rule: "melian/injection-attempt" });
 		const N = await round([await run([met], { level: "quick", escalates: { kept: [] } }), await run([])]);
-		const l = lens("correctness");
 		const out = await verdict([], N);
 		expect(out.status).toBe("not-reviewed");
 		expect(out.shown).not.toEqual([]);
