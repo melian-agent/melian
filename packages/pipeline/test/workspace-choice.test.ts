@@ -33,7 +33,7 @@ describe("the adapter a Linux workspace opens under", () => {
 		])("is Docker for %s, and sandbox-runtime is never looked for", async (_, writer, trustWriters) => {
 			const { docker, sandbox, adapter, asked } = host(undefined);
 			const adapters = await LinuxAdapters.ask({ recipe, docker, sandbox });
-			expect(adapters.choose({ writer, trustWriters })).toEqual({ route: "docker", adapter });
+			expect(adapters.choose({ writer, trustWriters })).toStrictEqual({ route: "docker", adapter });
 			expect(asked.mock.calls).toEqual([[recipe]]);
 			expect(sandbox).not.toHaveBeenCalled();
 		});
@@ -45,7 +45,7 @@ describe("the adapter a Linux workspace opens under", () => {
 			["a writer's head", pushed, true],
 		])("falls back to sandbox-runtime for %s, and says why", async (_, writer, trustWriters) => {
 			const adapters = await LinuxAdapters.ask({ recipe, ...host(refusal) });
-			expect(adapters.choose({ writer, trustWriters })).toEqual({
+			expect(adapters.choose({ writer, trustWriters })).toStrictEqual({
 				route: "sandbox",
 				adapter: sandbox,
 				fallback: refusal,
@@ -62,7 +62,7 @@ describe("the adapter a Linux workspace opens under", () => {
 			],
 		])("is none for %s", async (_, writer, trustWriters, untrusted) => {
 			const adapters = await LinuxAdapters.ask({ recipe, ...host(refusal) });
-			expect(adapters.choose({ writer, trustWriters })).toEqual({ route: "none", docker: refusal, untrusted });
+			expect(adapters.choose({ writer, trustWriters })).toStrictEqual({ route: "none", docker: refusal, untrusted });
 		});
 	});
 
@@ -90,14 +90,17 @@ describe("the adapter a Linux workspace opens under", () => {
 		it("is Docker where it is available, for an untrusted head too", async () => {
 			const { docker, sandbox, adapter } = host(undefined);
 			const adapters = await LinuxAdapters.ask({ recipe, docker, sandbox, named: "docker" });
-			expect(adapters.choose({ writer: stranger, trustWriters: true })).toEqual({ route: "docker", adapter });
+			expect(adapters.choose({ writer: stranger, trustWriters: true })).toStrictEqual({ route: "docker", adapter });
 		});
 
 		it("falls back for no head", async () => {
 			const { docker, sandbox } = host(refusal);
 			const adapters = await LinuxAdapters.ask({ recipe, docker, sandbox, named: "docker" });
-			expect(adapters.choose({ writer: vouched, trustWriters: true })).toEqual({ route: "none", docker: refusal });
-			expect(adapters.choose({ writer: stranger, trustWriters: true })).toEqual({
+			expect(adapters.choose({ writer: vouched, trustWriters: true })).toStrictEqual({
+				route: "none",
+				docker: refusal,
+			});
+			expect(adapters.choose({ writer: stranger, trustWriters: true })).toStrictEqual({
 				route: "none",
 				docker: refusal,
 				untrusted: "the head's code may not run here: stranger has read permission",
@@ -110,7 +113,7 @@ describe("the adapter a Linux workspace opens under", () => {
 		it("is sandbox-runtime for a trusted head, never asks Docker, and is no fallback", async () => {
 			const { docker, sandbox: found, asked } = host(undefined);
 			const adapters = await LinuxAdapters.ask({ recipe, docker, sandbox: found, named: "sandbox" });
-			expect(adapters.choose({ writer: vouched, trustWriters: true })).toEqual({
+			expect(adapters.choose({ writer: vouched, trustWriters: true })).toStrictEqual({
 				route: "sandbox",
 				adapter: sandbox,
 			});
@@ -120,7 +123,7 @@ describe("the adapter a Linux workspace opens under", () => {
 
 		it("is none for an untrusted head, though Docker could open", async () => {
 			const adapters = await LinuxAdapters.ask({ recipe, ...host(undefined), named: "sandbox" });
-			expect(adapters.choose({ writer: stranger, trustWriters: true })).toEqual({
+			expect(adapters.choose({ writer: stranger, trustWriters: true })).toStrictEqual({
 				route: "none",
 				untrusted: "the head's code may not run here: stranger has read permission",
 			});
