@@ -71,6 +71,11 @@ export interface ReadFinding {
 	 * decided, and `verified`, `refuted` and `dismissed` are empty.
 	 */
 	readonly open: readonly SightingName[];
+	/**
+	 * Its standing sightings from a run at `quick` that no judgement names, which are advice: no verifier is asked about
+	 * them, and they leave the finding decided. While it has any, `refuted` and `dismissed` are empty.
+	 */
+	readonly advice: readonly SightingName[];
 }
 
 /** A finding the verifier would be asked about: each open standing sighting it can judge, as its lens record holds it. */
@@ -101,7 +106,7 @@ export interface PlanInputs {
 
 /** A plan as {@link CoverageAnswer.plan} writes it. */
 export type CoveragePlan = Omit<PlanInputs, "records"> & {
-	readonly v: 2;
+	readonly v: 3;
 	readonly revision: string;
 	readonly records: PlanInputs["records"];
 	readonly rows: readonly ReadRow[];
@@ -147,12 +152,12 @@ export class CoverageAnswer {
 	/**
 	 * The plan a round of this change acts on, by [the plan decision](../../../docs/decisions/2026-12-13-a-plan-names-what-it-was-computed-from.md):
 	 * what it was computed from, each row, each finding that stands or is open with the judgements that apply and its open
-	 * sightings, and the candidates. Version 2 added the open findings and sightings, which a version 1 plan left out.
+	 * sightings and its advice, and the candidates. Version 2 added the open findings and sightings, and version 3 the advice.
 	 * Every list is in a fixed order, so the same inputs give the same canonical JSON.
 	 */
 	plan(inputs: PlanInputs): CoveragePlan {
 		return {
-			v: 2,
+			v: 3,
 			changeset: inputs.changeset,
 			revision: this.revision,
 			base: inputs.base,
@@ -163,12 +168,13 @@ export class CoverageAnswer {
 			rows: this.rows,
 			findings: this.findings
 				.filter(({ standing, open }) => standing || open.length > 0)
-				.map(({ id, verified, refuted, dismissed, open, candidate }) => ({
+				.map(({ id, verified, refuted, dismissed, open, advice, candidate }) => ({
 					id,
 					verified,
 					refuted,
 					dismissed,
 					open,
+					advice,
 					candidate,
 				})),
 			candidates: this.candidates,
@@ -204,7 +210,9 @@ export class CoverageAnswer {
 							? `verified by ${finding.verified.join(", ")}`
 							: finding.refuted.length > 0
 								? `refuted by ${finding.refuted.join(", ")}`
-								: "a candidate for the verifier";
+								: finding.candidate
+									? "a candidate for the verifier"
+									: "advice from a quick look, which no verifier judges";
 			lines.push(visible(`finding ${finding.id}: ${state}`));
 		}
 		if (this.mergeBases === "several")
@@ -444,6 +452,23 @@ class Sighting {
 		return this.record.payload.probe && !(this.finding.properties.source.version ?? "").endsWith("@planner");
 	}
 
+	/**
+	 * Whether it is advice, by the maintainer's ruling "901 quick stays advice": its run was at `quick`, which no verifier
+	 * follows unless `lenses` says that lens's quick level has one. A verifier judges what a run that escalated reported.
+	 */
+	advises(lenses: Lenses, keys: readonly string[]): boolean {
+		const { name, version, level, outcome } = this.record.payload;
+		return (
+			level === "quick" &&
+			!(outcome.status === "done" && outcome.escalation !== null) &&
+			!keys.some((key) =>
+				lenses
+					.lenses(key)
+					.some((lens) => lens.name === name && lens.version === version && lens.level(level).verify),
+			)
+		);
+	}
+
 	/** Rule 4: each file it cites is at its entries now; the record's validation holds that it cites every file its finding does (1d). */
 	stands(present: PresentChange): boolean {
 		return this.cited.every((entry) => same(entry, present.cited(entry.path)));
@@ -583,7 +608,7 @@ class Judgements {
 		standing: readonly Sighting[],
 		fallen: readonly Sighting[],
 		left: (sighting: Sighting) => boolean,
-	): Omit<ReadFinding, "id" | "standing" | "sightings" | "candidate"> {
+	): Omit<ReadFinding, "id" | "standing" | "sightings" | "candidate" | "advice"> {
 		const verified: string[] = [];
 		const refuted: string[] = [];
 		const dismissed: string[] = [];
@@ -755,8 +780,11 @@ export class CoverageReader {
 			});
 		// A fallen sighting's debt ends once a sighting of its finding by the variant stands again at its severity or higher,
 		// unless a claim that applies to the re-sighting refutes it, by the maintainer's answer "855 refuted resight keeps debt".
+		const advises = new Set(counted.sightings.filter((sighting) => sighting.advises(lenses, present.keys)));
+		// Advice never needed a judgement, so once its file changes it leaves nothing to check, and it ends no other's debt.
+		const judged = counted.sightings.filter((sighting) => !advises.has(sighting));
 		const resighted = (variant: { name: string; version: string }, fallen: Sighting) =>
-			counted.sightings.some(
+			judged.some(
 				(each) =>
 					each.finding.id === fallen.finding.id &&
 					each.record.payload.name === variant.name &&
@@ -766,16 +794,15 @@ export class CoverageReader {
 					!judgements.closing(each.finding.id, each).some(({ claim }) => claim.verification.verdict === "refuted"),
 			);
 		const owing = new Set<Sighting>();
-		const { rows, stopped } = this.#rows(present, lenses, voids, resighted, owing);
+		const { rows, stopped } = this.#rows(present, lenses, voids, judged, resighted, owing);
 		const ids = sorted(counted.sightings.map(({ finding }) => finding.id));
 		const candidates: ReadCandidate[] = [];
 		const rested = [...rows.filter(({ owed }) => !owed).flatMap(({ coveredBy }) => coveredBy), ...voids.lifts];
 		const findings = ids.map((id): ReadFinding => {
 			const standing = counted.sightings.filter((each) => each.finding.id === id && each.stands(present));
-			const fallen = counted.sightings.filter(
+			const fallen = judged.filter(
 				(each) => each.finding.id === id && !each.stands(present) && (owing.has(each) || left(each)),
 			);
-			const judged = judgements.of(id, standing, fallen, left);
 			rested.push(...standing.map(({ record }) => record.id), ...judgements.applying(id, standing, left));
 			// A verifier may judge an open sighting, but no reader can show it a probing sighting's probes, which only its own
 			// round holds, nor a lens's evidence once the lens has left the policy; either keeps the finding undecided.
@@ -786,7 +813,21 @@ export class CoverageReader {
 					judgements.closing(id, sighting).length === 0 &&
 					judgements.dismissed(id, [sighting]).length === 0,
 			);
-			const candidate = asked.length > 0;
+			const candidate = asked.some((sighting) => !advises.has(sighting));
+			// A verifier asked about a deeper report is shown the quick one beside it, as the review's own verifier is.
+			const advice = standing.filter(
+				(sighting) =>
+					advises.has(sighting) &&
+					!(candidate && asked.includes(sighting)) &&
+					judgements.closing(id, sighting).length === 0 &&
+					judgements.dismissed(id, [sighting]).length === 0,
+			);
+			const state = judgements.of(
+				id,
+				standing.filter((sighting) => !advice.includes(sighting)),
+				fallen,
+				left,
+			);
 			if (candidate)
 				candidates.push({
 					id,
@@ -796,7 +837,10 @@ export class CoverageReader {
 				id,
 				standing: standing.length > 0,
 				sightings: namesOf(standing),
-				...judged,
+				...state,
+				// What closes another report of the finding says nothing of this text.
+				...(advice.length === 0 ? {} : { refuted: [], dismissed: [] }),
+				advice: namesOf(advice),
 				candidate,
 			};
 		});
@@ -817,6 +861,7 @@ export class CoverageReader {
 		present: PresentChange,
 		lenses: Lenses,
 		voids: InjectionVoids,
+		sightings: readonly Sighting[],
 		resighted: (variant: { name: string; version: string }, fallen: Sighting) => boolean,
 		owing: Set<Sighting>,
 	): { rows: ReadRow[]; stopped: number } {
@@ -851,7 +896,7 @@ export class CoverageReader {
 					if (reasons.length === 0) covering.push(read);
 				}
 				if (given.size === 0 && covering.length === 0) give("noRecord");
-				for (const sighting of counted.sightings)
+				for (const sighting of sightings)
 					if (
 						sighting.fallenAt(present, key) &&
 						// The run was shown the finding's file under its own path, which a rename since may have changed.
