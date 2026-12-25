@@ -1,0 +1,103 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "e18a3722396412a047d54cf89f2338ceae7ce5ea",
+		"head": "5089bdae9ec3abdafe730466d406a078f7f0f22d"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/docker-workspace.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "889815dbc411ef48e0448956f77f1baf18c27b6d038a6145e3794865414a9654",
+	"mutants": [
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 183,
+			"column": 46,
+			"endLine": 183,
+			"endColumn": 112,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "f22bed4f69856d4be51b4454bea24da4e667abb6320ae4028571c811f40518dd"
+		},
+		{
+			"file": "packages/pipeline/src/docker-workspace.ts",
+			"line": 486,
+			"column": 7,
+			"endLine": 486,
+			"endColumn": 30,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "b570435617be563aa260912fb27f2007305577f6b185cb3efcd826de551f9466",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/docker-workspace-client.test.ts",
+					"path": [
+						"the Docker client as the adapter runs it",
+						"starts a command with an empty environment, a configuration directory it removes, and no standard input"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/docker-workspace.ts",
+			"line": 486,
+			"column": 7,
+			"endLine": 486,
+			"endColumn": 30,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "43dd4f76914dcac35c6ccb185ef8305aa0f5489add00864364b28f25d32efe60",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/docker-workspace.test.ts",
+					"path": [
+						"a command's deadline",
+						"ends a command at once while its image's inspection runs, and starts nothing after it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/docker-workspace.ts",
+			"line": 486,
+			"column": 7,
+			"endLine": 486,
+			"endColumn": 30,
+			"mutatorName": "EqualityOperator",
+			"replacement": "inspected !== undefined",
+			"status": "generated",
+			"id": "882304fa81b5a60f7854f8dba9956e25e44bdbc28a0da67cdfda44d494309e2f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/docker-workspace-client.test.ts",
+					"path": [
+						"the Docker client as the adapter runs it",
+						"starts a command with an empty environment, a configuration directory it removes, and no standard input"
+					]
+				}
+			},
+			"survivorClasses": []
+		}
+	],
+	"total": 4,
+	"omitted": 0,
+	"unmutated": []
+}
