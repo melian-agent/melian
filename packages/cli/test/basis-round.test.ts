@@ -29,6 +29,7 @@ import {
 	readVerdict,
 	recordDismissal,
 	reviewChangeset,
+	runChecks,
 	TreePairs,
 } from "@melian-agent/pipeline";
 import {
@@ -119,7 +120,7 @@ async function withRemote<T>(use: (store: GitRecordStore) => Promise<T>): Promis
 
 async function host(): Promise<Machine> {
 	const fake = createFakeModels({ provider: "fake", models: [{ id: "heavy" }, { id: "judge" }] });
-	const harness = await openReviewHarness(createMemoryStorage(), fake.review, { retry: false });
+	const harness = await openReviewHarness(createMemoryStorage(), fake.review, { retry: false, checkout: repo });
 	open.push(harness);
 	return { harness, fake };
 }
@@ -132,8 +133,8 @@ type Round = {
 	readonly owedFrom?: null;
 	// What the store the review writes to holds already.
 	readonly holding?: readonly RecordEnvelope[];
-	// The records of static checks the caller hands in, which prove no run of their own.
-	readonly checks?: readonly CheckRecord[];
+	// The records of static checks the caller hands in, which prove no run of their own, or `run` to run the tier's.
+	readonly checks?: readonly CheckRecord[] | "run";
 	// The files the lens reads: every changed one by default.
 	readonly reads?: readonly string[];
 	// Whether the branch is pull request #7, so its verdict may be published.
@@ -204,7 +205,22 @@ async function review({
 		standards: await Standards.load(repo, source, paths),
 		models: fake.review,
 		policy: source,
-		checks,
+		checks:
+			checks !== "run"
+				? checks
+				: (
+						await runChecks(
+							machine.harness.harness,
+							{
+								rootConversationId: (await machine.harness.harness.root(context)).id,
+								changeset,
+								config,
+								source,
+								tier: "full",
+							},
+							context,
+						)
+					).records,
 		records: store,
 		...(pull === undefined
 			? {}
@@ -528,6 +544,62 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 		const { verdict } = await dismiss(round, one!);
 
 		expect([state(verdict), ids(verdict.dismissed)]).toEqual(["failure", [one]]);
+	});
+
+	it("keeps what the round counted when the store holds only some of the records it read", async () => {
+		const first = await review({ reports: [report], owedFrom: null });
+		await first.relay();
+		push({ "b.ts": thirty("b", { 5: "b six" }) });
+		const round = await review({ reports: [second] });
+		const [one] = shown(first.verdict);
+
+		const { counted } = (await round.input()).settled!;
+
+		await expect(dismiss(round, one!)).rejects.toMatchObject({
+			code: "adjudicationFailed",
+			message: expect.stringContaining(`the dismissal is recorded, and ${one} stays live`),
+		});
+
+		expect(counted).toHaveLength(2);
+		expect((await round.input()).settled!.counted).toEqual(counted);
+	});
+
+	it("still says what the round owes once a finding of it is dismissed in the store", async () => {
+		await (await review({ owedFrom: null })).relay();
+		push({ "a.ts": thirty("a", { 5: "a six" }), "b.ts": thirty("b", { 5: "b six" }) });
+		const round = await review({ reports: [report], reads: ["a.ts"] });
+		await round.relay();
+		const owed = (await round.input()).settled!.owing;
+
+		await expect(dismiss(round, shown(round.verdict)[0]!)).resolves.toMatchObject({ finding: {} });
+
+		expect(owed).toContain("still owes b.ts to lens.correctness");
+		expect((await round.input()).settled!.owing).toBe(owed);
+	});
+
+	it("keeps the guardrails' notice, which no lens record holds, when a finding beside it is dismissed", async () => {
+		gitIn(repo, "checkout", "--quiet", "main");
+		commit(repo, { "melian.yaml": policy.replace("[lens.correctness]", "[guardrails, lens.correctness]") });
+		gitIn(repo, "checkout", "--quiet", "feature");
+		gitIn(repo, "merge", "--quiet", "--no-edit", "main");
+		gitIn(repo, "checkout", "--quiet", "--detach", "main");
+		await (await review({ owedFrom: null, checks: "run" })).relay();
+		push({ "a.ts": thirty("a", { 5: "a six" }), "biome.json": "{}\n" });
+		const round = await review({ reports: [report], checks: "run" });
+		await round.relay();
+		const counted = async () =>
+			(await round.input())
+				.settled!.counted.map((each) => (each as unknown as CountedSighting).sighting.properties)
+				.map(({ id, source }) => [source.check, id])
+				.sort();
+		const before = await counted();
+		expect(before.map(([check]) => check)).toEqual(["guardrails", "lens.correctness"]);
+
+		const { verdict } = await dismiss(round, before[1]![1]!);
+
+		expect(await counted()).toEqual(before);
+		expect([ids(verdict.dismissed), shown(verdict)]).toEqual([[before[1]![1]], [before[0]![1]]]);
+		expect(decided(await later(round.id))).toEqual(decided(verdict));
 	});
 
 	it("refuses it too on the host that reported it at an earlier revision", async () => {
