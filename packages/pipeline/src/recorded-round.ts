@@ -212,8 +212,6 @@ type BasisRead =
 			readonly counted: readonly CountedSighting[];
 			// What it counted when it ran, before any dismissal made since.
 			readonly decidedOn: readonly CountedSighting[];
-			// The findings with a sighting an earlier round made, which a dismissal must also hold for.
-			readonly carried: readonly StoredFinding[];
 			// The merge base or file its answer still owes, `undefined` when it owes none.
 			readonly owing: string | undefined;
 	  };
@@ -466,7 +464,7 @@ export class RecordedRound {
 		const { refusal } = pieces;
 		return new Adjudication({
 			findings,
-			manifest: refusal === undefined ? pieces.account.checks : [...pieces.account.checks, refusal.name],
+			manifest: pieces.account.checks,
 			checks: refusal === undefined ? pieces.checks : [...pieces.checks, refusal],
 			config: policies,
 			allowSkip: context.tier.allowSkip(pieces.facts, covered),
@@ -682,7 +680,6 @@ async function readUnder(
 	const since = dismissals.filter((record) => !ran.has(SharedRecord.parseEnvelope(record).id));
 	const before = await state.answer(policy, [...ran.values()]);
 	const answer = since.length === 0 ? before : await state.answer(policy, [...ran.values(), ...since]);
-	const own = new Set(named.map((record) => SharedRecord.parseEnvelope(record).id));
 	const reported = named
 		.filter((record) => record.kind === "check")
 		.flatMap((record) => (record.payload as CheckPayload).sightings as unknown as StoredFinding[]);
@@ -694,13 +691,12 @@ async function readUnder(
 		covered,
 		counted,
 		decidedOn: countedSightings(before, counting),
-		carried: counted.flatMap(({ record, sighting }) => (record === undefined || own.has(record) ? [] : [sighting])),
 		owing: owing(answer),
 	};
 }
 
 // Whether a dismissal holds at the round read. A round that names a basis counts sightings its records do not hold, so
-// each one the dismissal must hold past is read at its own basis, and the dismissal ends where one cannot be. A carried
+// each one the dismissal must hold past is read at its own basis, and the dismissal ends where one cannot be. A counted
 // sighting stands, so the files it cites are what they were at the dismissal's revision, and so are its lines.
 async function holdsPastBases(
 	{ dismissal, sightings, code, based }: Exclude<PendingDismissal, { readonly ended: EndedDismissal }>,
@@ -708,17 +704,17 @@ async function holdsPastBases(
 	readBasis: (round: BasisRound) => Promise<BasisRead>,
 ): Promise<boolean> {
 	const ofFinding = ({ properties }: StoredFinding) => properties.id === dismissal.finding;
-	const carried: StoredFinding[] = [];
+	const reported: StoredFinding[] = [];
 	for (const round of based) {
 		const read = await readBasis(round);
 		if ("refused" in read || read.owing !== undefined) return false;
-		carried.push(...read.carried.filter(ofFinding));
+		reported.push(...read.counted.map(({ sighting }) => sighting).filter(ofFinding));
 	}
 	return (
-		carried.every((each) => code.covers(DismissedFindings.regionsOf(each))) &&
+		reported.every((each) => code.covers(DismissedFindings.regionsOf(each))) &&
 		sharedDismissalHolds(
 			dismissal,
-			[...sightings, ...carried, ...contents.sightings.filter(ofFinding)],
+			[...sightings, ...reported, ...contents.sightings.filter(ofFinding)],
 			contents.hunks,
 		)
 	);

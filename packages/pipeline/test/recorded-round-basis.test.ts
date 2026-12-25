@@ -774,6 +774,75 @@ describe("a dismissal past a round that names a basis", () => {
 		]);
 	});
 
+	it("answers with the basis, the round's own records and the changeset's dismissals, and nothing else the store holds", async () => {
+		const { found, written, state, asked } = await standing();
+		const made = await dismissal(found);
+		const foreign = SharedRecord.parse({ ...made.toJSON(), changeset: "f".repeat(64) }, reviewPayloads);
+		const other = await earlier(sighting("P1", "other-result"), null, { request: "d" });
+		const later = await skipping(basisOf(), { counted: [other.run], fingerprint: "3:0123456789abcdef" });
+
+		await read(written, state, { envelopes: [...written, ...later, made, foreign] });
+
+		const held = asked[0]!.records;
+		const own = [...held, ...written.map(({ id }) => id)];
+		expect(asked.map(({ records }) => records)).toEqual([held, own.sort(), [...own, made.id].sort()]);
+	});
+
+	it("reads a round again when the store holds another dismissal in place of the one it read before", async () => {
+		const { found, written, state } = await standing();
+		const elsewhere = sighting("P1", "wrong-result", { startLine: 2 });
+		const [covers, misses] = [await dismissal(found), await dismissal(elsewhere)];
+
+		const first = await read(written, state, { envelopes: [...written, misses] });
+		const second = await read(written, state, { envelopes: [...written, covers] });
+
+		expect([first.dismissals, second.dismissals]).toEqual([[], [covers.id]]);
+	});
+
+	it("counts no report of a check its account names no producer for", async () => {
+		const found = Finding.create({
+			...{ rule: "static/wrong-type", message: "Wrong type", file: "src/a.ts", startLine: 1, occurrence: 0 },
+			...{ snippet: "export const a = 2;", severity: "P1", cause: "introduced" },
+			explanation: { what: "Wrong", whyHere: "Here", whatToDo: "Fix it" },
+			source: { check: "guardrails", version: "1.0.0" },
+		}).toJSON();
+		const ran = records().check(
+			"r",
+			{
+				name: "guardrails",
+				status: "ran",
+				version: "1.0.0",
+				findings: 1,
+				notes: [],
+				reason: "",
+				error: "",
+			} as never,
+			[found],
+		);
+		const checks = ["guardrails", "lens.correctness"];
+		const given = () =>
+			TierAccount.of({ ...defaultConfig, tiers: { relay: checks } }, "relay", {
+				loaded: ["correctness"],
+				selected: [{ name: "correctness", covers: ["src/a.ts"], band: LevelBand.of(undefined) }],
+			});
+		const blocked = async (producers: { check: string; version: string }[]) => {
+			const written = await skipping(basisOf(), {
+				counted: [ran],
+				checks,
+				producers,
+				resolves: producers.length === 0 ? [] : [found],
+			});
+			const { verdict } = await read(written, stateOf([], {}, {}, given).state);
+			return [verdict.notRun.map(({ name }) => name), verdict.findings.block.map(({ properties }) => properties.id)];
+		};
+
+		expect(await blocked([{ check: "guardrails", version: "1.0.0" }])).toEqual([
+			["lens.correctness"],
+			[found.properties.id],
+		]);
+		expect(await blocked([])).toEqual([["lens.correctness"], []]);
+	});
+
 	it("reports a dismissal a push ended only while no other holds its finding", async () => {
 		const { found, written, state } = await standing();
 		const before = await dismissal(found, [], Revision.key({ base: basePolicy, head: "6".repeat(40) } as never));

@@ -357,6 +357,19 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 		expect(round.verdict.dismissed).toEqual([]);
 	});
 
+	it("asks the verifier about a report made again that only this host's dismissal answers", async () => {
+		const machine = await host();
+		const first = await review({ reports: [report], verifier: false, on: machine, owedFrom: null });
+		await first.relay();
+		await dismiss(first, shown(first.verdict)[0]!, { local: true });
+		push({ "a.ts": thirty("a", { 5: "a five", 20: "a twenty" }) });
+
+		const round = await review({ reports: [report], on: machine });
+
+		expect(round.asked).toBeGreaterThan(0);
+		expect(await agreed(round)).toBe("failure");
+	});
+
 	it("counts no dismissal that only the store it writes to holds", async () => {
 		const first = await review({ reports: [report], owedFrom: null });
 		await first.relay();
