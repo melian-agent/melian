@@ -202,7 +202,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/graph-memo.ts": "a5406d7a8eb458d756ea496c032a71fe524f0b712ad0320a1cd3e76192d5f6ac",
 
-	"packages/pipeline/src/harness.ts": "26af0c737cb88716edd3b7ff331dda2ab7ab46a8cf565ec491ea8c065dc56e16",
+	"packages/pipeline/src/harness.ts": "a658d9e9867776f8c3a99b91c4020b744477b179f2f3ab8a47ca0e32758385a2",
 
 	"packages/pipeline/src/installed-packages.ts": "c627751005e2a66e48909f2b3de55ebc5a5ff9a3d183be44b58e7ff83e3698a5",
 
@@ -212,7 +212,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/lens-reuse.ts": "4625c50dc5ba027de2ec36b8062cc190125913cd6464685d3888dd5e7b2ca926",
 
-	"packages/pipeline/src/lens-tools.ts": "1a44f96bdfb2356c3e8b0827f0659f166bbb9c30b0cf41e5836e02b5b4a7e43c",
+	"packages/pipeline/src/lens-tools.ts": "a2b74897608cf6caa6e5e1b7f4e32d5d48a60654b9c4e7ef22f33d91907ea55d",
 
 	"packages/pipeline/src/link-dependencies.ts": "81e454dfff8c83528569ad7da7da8172c0f5c64db3ed8f45d77121c2fcff39b2",
 
@@ -274,7 +274,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/static.ts": "7ed2b5c656e5932ad7308b5e42e0ef732b7ce3a8abc2cb9ad59942fc20de8864",
 
-	"packages/pipeline/src/summarize.ts": "6091f9996edfb353520cb9e3cc802f5885dcebcb78a128bdcd2161b3d735b41a",
+	"packages/pipeline/src/summarize.ts": "b45b2c4dafce32c457752250f1f9347d04ab488259571e14a352d3808f2aade2",
 
 	"packages/pipeline/src/supersession.ts": "5bc57a9f8c1d31f62eac8bf85d80eac78f47c885062de6255c052a346e4db321",
 

@@ -1614,6 +1614,38 @@ describe("walkthrough summaries", () => {
 		expect(requests[1]?.map(textOf).join("\n")).toContain("unexpected");
 		expect(requests[2]?.map(textOf).join("\n")).toContain("unexpected");
 	});
+	// A record holds no lone surrogate, so a walkthrough that kept one would fail the review as it exports.
+	it("stores half of a character as the replacement character, whether the model wrote it or the cut made it", async () => {
+		const pairs = `x${"\u{1F600}".repeat(999)}`;
+		scriptConversations(models, [
+			{
+				match: "You write Melian's walkthrough",
+				replies: [
+					fauxAssistantMessage(
+						[
+							fauxToolCall("record_walkthrough", {
+								summary: "s\ud800",
+								files: ["a", pairs, pairs, pairs, pairs].map((summary) => ({ path: "src/a.ts", summary })),
+								diagram: "d\udc00",
+							}),
+						],
+						{ stopReason: "toolUse" },
+					),
+				],
+			},
+		]);
+		const walkthrough = written(await summarize(), Revision.key(changeset.revision))!;
+		expect(walkthrough).toMatchObject({ summary: "s\ufffd", diagram: "d\ufffd" });
+		// The first four entries and the last one's path leave 1,962 of the 8,000 units, which end inside a pair.
+		expect(walkthrough.files.map(({ summary }) => summary)).toEqual([
+			"a",
+			pairs,
+			pairs,
+			pairs,
+			`${pairs.slice(0, 1961)}\ufffd`,
+		]);
+	});
+
 	describe("started alongside the review, before its verdict records a provenance", () => {
 		const pullRequest = {
 			kind: "pull-request",

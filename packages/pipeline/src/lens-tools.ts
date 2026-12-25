@@ -307,12 +307,6 @@ const outputLimits = { maxBytes: 64 * 1024, maxLines: maxReadLines + 50 } as con
 /** The bounds every lens tool cuts what it shows to, below Pi's output limits, which a lens run's key holds. */
 export const lensToolLimits = Object.freeze({ shownBytes: maxShownBytes, readLines: maxReadLines });
 
-// Half of a character in a model's arguments becomes the replacement character before any tool reads them, since no record
-// holds a lone surrogate and an argument kept as written would fail the review as it exports.
-function wellFormed(args: unknown): unknown {
-	return JSON.parse(JSON.stringify(args), (_, value) => (typeof value === "string" ? value.toWellFormed() : value));
-}
-
 // `argumentBytes` rides on the registration as data, beside `outputLimits`, so a lens run's key can hold it.
 function defineLensTool<T extends TSchema>(tool: ToolRegistration<T>, limit = 8192) {
 	return Object.assign(
@@ -329,7 +323,7 @@ function defineLensTool<T extends TSchema>(tool: ToolRegistration<T>, limit = 81
 						type: "toolCall",
 						id: "",
 						name: tool.name,
-						arguments: wellFormed(args) as ToolCall["arguments"],
+						arguments: args as ToolCall["arguments"],
 					});
 				} catch (error) {
 					throw new Error(
@@ -1658,7 +1652,7 @@ const reportFindingTool = defineTool({
 	prepareArguments: (args) => {
 		const problem = malformed(args);
 		if (problem !== undefined) throw new Error(problem);
-		return wellFormed(args) as ReportFindingInput;
+		return args as ReportFindingInput;
 	},
 	replay: "safe",
 	execute: async (args, api, context) => {
@@ -1687,7 +1681,7 @@ const reportVerdictTool = defineTool({
 			throw new Error(
 				`report_verdict needs claim c1 (or another supplied label), answers { code, guard, base } each yes, no or unknown, verdict confirmed, plausible or refuted, reason (1–2000 characters), optional correction (1–2000 characters), and evidence locations { file, line, endLine?, role, revision? }, and matches { <dismissed finding ID>: same or different } for each dismissed finding listed. It takes an optional lower, { severity, reason } to lower one step or "none" to keep the severity: ${error.instancePath} ${error.message}`,
 			);
-		const prepared = wellFormed(args) as ReportVerdictInput;
+		const prepared = args as ReportVerdictInput;
 		if (prepared.verdict === "refuted" && (prepared.evidence?.length ?? 0) === 0)
 			throw new Error("a refuted verdict requires evidence locations naming the code that prevents the failure");
 		return prepared;

@@ -86,7 +86,8 @@ const recordWalkthrough = defineTool({
 				.flatMap(({ path, summary }) => {
 					if (path.length > remaining) return [];
 					remaining -= path.length;
-					const text = summary.slice(0, Math.min(2000, remaining));
+					// The cut can end inside a character of two units, whose first half no record holds.
+					const text = summary.slice(0, Math.min(2000, remaining)).toWellFormed();
 					remaining -= text.length;
 					return [{ path, summary: text }];
 				});
