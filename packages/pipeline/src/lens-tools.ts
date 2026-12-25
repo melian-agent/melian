@@ -89,7 +89,7 @@ import {
 } from "./harness.ts";
 import { describeMutant, MutantListing, maxListedMutants, maxReplacementChars } from "./mutant-listing.ts";
 import { enumerable, MutationEnumeration } from "./mutation-enumeration.ts";
-import { type ProbeSandbox, probeLimits } from "./probe.ts";
+import { type ProbeSandbox, probeLimits, validFiles } from "./probe.ts";
 import type { ProbeToolSource } from "./probe-tools.ts";
 import {
 	type ProbeRecord,
@@ -1958,6 +1958,8 @@ export function runProbeTool(sandbox?: ProbeSandbox, tools?: ProbeToolSource, to
 					const bytes = files.reduce((sum, file) => sum + Buffer.byteLength(file.text), 0);
 					if (bytes > probingLimits.fileBytes)
 						throw new Error(`a probe's files hold at most ${probingLimits.fileBytes} bytes; these hold ${bytes}`);
+					// An argument error is the prober's to correct, so it must fail before an attempt is recorded and counted.
+					validFiles({ script: args.script, files });
 					const state = await probingOf(api, context);
 					const plan = state.plan ?? [];
 					if (args.attack > plan.length)

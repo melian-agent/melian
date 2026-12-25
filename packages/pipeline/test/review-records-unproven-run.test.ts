@@ -382,7 +382,12 @@ describe("a dismissed static finding, exported by a later round", () => {
 			repoRoot: repo,
 			revision: first.changeset.revision,
 			id,
-			dismissal: { by: "maintainer", reason: "the debugger is meant to stay", at: "2026-11-18T00:00:00.000Z" },
+			dismissal: {
+				by: "maintainer",
+				reason: "the debugger is meant to stay",
+				at: "2026-11-18T00:00:00.000Z",
+				kind: "false-positive" as const,
+			},
 		});
 
 		const second = await review(store, {}, undefined);
@@ -411,7 +416,12 @@ describe("a dismissed static finding, exported by a later round", () => {
 			repoRoot: repo,
 			revision: first.changeset.revision,
 			id,
-			dismissal: { by: "maintainer", reason: "the debugger is meant to stay", at: "2026-11-18T00:00:00.000Z" },
+			dismissal: {
+				by: "maintainer",
+				reason: "the debugger is meant to stay",
+				at: "2026-11-18T00:00:00.000Z",
+				kind: "false-positive" as const,
+			},
 		});
 		const thrown = error();
 		vi.spyOn(ReviewRecords.prototype, "dismissalOf").mockImplementation(() => {
@@ -423,7 +433,12 @@ describe("a dismissed static finding, exported by a later round", () => {
 });
 
 describe("a dismissed static finding, made with the store", () => {
-	const dismissal = { by: "maintainer", reason: "the debugger is meant to stay", at: "2026-11-18T00:00:00.000Z" };
+	const dismissal = {
+		by: "maintainer",
+		reason: "the debugger is meant to stay",
+		at: "2026-11-18T00:00:00.000Z",
+		kind: "false-positive" as const,
+	};
 
 	it("is recorded, written to no store, and named by its code", async () => {
 		const store = new MemoryRecordStore({ payloads: reviewPayloads });
@@ -476,7 +491,12 @@ describe("a dismissed static finding, made with the store", () => {
 });
 
 describe("a dismissed static finding whose run the store proves", () => {
-	const dismissal = { by: "maintainer", reason: "the debugger is meant to stay", at: "2026-11-18T00:00:00.000Z" };
+	const dismissal = {
+		by: "maintainer",
+		reason: "the debugger is meant to stay",
+		at: "2026-11-18T00:00:00.000Z",
+		kind: "false-positive" as const,
+	};
 
 	it("is recorded in the store, exported by a later round, and read back as dismissed", async () => {
 		const store = new MemoryRecordStore({ payloads: reviewPayloads });

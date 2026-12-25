@@ -93,6 +93,7 @@ import {
 } from "./decisions.ts";
 import { DependencyReads } from "./dependency-reads.ts";
 import { DiffReads } from "./diff-reads.ts";
+import { DismissedFindings } from "./dismissed-code.ts";
 import { cutDiffNote, EnclosingFunctions } from "./enclosing-functions.ts";
 import { DismissError, ReviewError, type UnsharedCode } from "./errors.ts";
 import { coverageVersion, TreePairs } from "./file-coverage.ts";
@@ -2295,7 +2296,6 @@ async function runLenses(
 			? await copiesFrom(previous, input.lenses, input.callers, refused, (id) => tx.doc(ProbingDocument, id))
 			: {};
 		if (checked && Object.keys(reused).join("\n") !== unlockedFor) return undefined;
-		await recordRevision(tx, root.id, revision);
 		// A copied lens keeps the caller notes of the task it came from, which say what its model was shown.
 		const copiedNotes = new Set(
 			input.lenses.filter((lens) => reused[lens.key] !== undefined).map((lens) => `${lens.name}@${lens.version}`),
@@ -3502,10 +3502,27 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		: undefined;
 	// The verification candidates of what `producers` sighted, each with the finder its lens run and outcome name. A
 	// wave asks for the lenses that have ended, and the final step for every lens.
+	const readDismissed = async () => {
+		const failed = (what: string) => (error: unknown) => {
+			throw new ReviewError(
+				"adjudicationFailed",
+				`${what}: ${error instanceof Error ? error.message : String(error)}`,
+				{ lenses: lenses.map((lens) => lens.name) },
+			);
+		};
+		const state = await harness
+			.snapshot(FindingsDocument, root, context)
+			.catch(failed("Melian could not read the findings whose dismissals this review tests"));
+		return DismissedFindings.read(repoRoot, changeset.revision, state ?? FindingsDocument.definition.initial()).catch(
+			failed("git could not read the code a dismissed finding rests on"),
+		);
+	};
+	// `dismissed` is what the review read before its reopen commit; an earlier wave reads its own.
 	const candidatesFor = async (
 		producers: Producer[],
 		lensResult: LensResult | undefined,
 		runs: readonly LensRun[],
+		dismissed?: DismissedFindings,
 	) => {
 		// As the lenses reported them: a lowering stored by a verification this review attaches to must not change which
 		// finding speaks for a defect, or the candidates would read as new input and the stored judgements be cleared.
@@ -3537,7 +3554,14 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		);
 		let decisionsAtBase: string | undefined;
 		let designAtBase: VerificationCandidate["designAtBase"];
-		const predecessors = await Predecessors.open(harness, root, reviewed, state, context);
+		const predecessors = await Predecessors.open(
+			harness,
+			root,
+			reviewed,
+			state,
+			dismissed ?? (await readDismissed()),
+			context,
+		);
 		const restating = new Map<string, Restating>();
 		for (const defect of new Merge(storedFindings, configFor, changeset.revision).defects()) {
 			if (defect.speaker.properties.status === "dismissed") continue;
@@ -4060,6 +4084,9 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 	const reusable =
 		melianInstall().identified && (listed === undefined || listed === "unavailable" || listed.identified);
 	spans.end();
+	// A review takes its place in the changeset's order before its lenses run, in a commit of its own, so one that
+	// started earlier stays older however late it finishes, whether its lenses attach, copy or run afresh.
+	await (await harness.root(context)).commit((tx) => recordRevision(tx, root, reviewed), context);
 	if (lenses.length === 0) startWalkthrough?.();
 	const {
 		result: lensResult,
@@ -4266,23 +4293,50 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		covered,
 	);
 	const producers = producersOf(manifest, settled, options);
-	await (await harness.root(context)).commit(
-		(tx) =>
-			reopenDismissals(
-				tx,
-				root,
-				reviewed,
-				state.files.flatMap((file) => file.hunks.map(provingHunk)),
-			),
-		context,
-	);
-	const { storedFindings, policies, candidates, restating } = await candidatesFor(producers, lensResult, ran.lenses);
 	const replaced = () =>
 		new ReviewError(
 			"superseded",
 			`a later review of ${reviewed} replaced this one's lens run or verification, so this review records no verdict`,
 			{ lenses: lenses.map((lens) => lens.name) },
 		);
+	// Git cannot run inside a commit, so the code each dismissal rests on is read first, and a dismissal made after this
+	// read leaves the review not reviewed rather than escape the rule.
+	const dismissed = await readDismissed();
+	// A review another attempt replaced reopens nothing on its sightings, which the replacing review may not make.
+	const reopened = await (await harness.root(context)).commit(
+		async (tx) =>
+			stillOwns((await tx.doc(ReviewIndex, root)).reviews[reviewed], lensTask)
+				? reopenDismissals(
+						tx,
+						root,
+						reviewed,
+						state.files.flatMap((file) => file.hunks.map(provingHunk)),
+						dismissed,
+						producers,
+					)
+				: undefined,
+		context,
+	);
+	if (reopened === undefined) throw replaced();
+	const { unread, newer } = reopened;
+	if (newer !== undefined)
+		throw new ReviewError(
+			"superseded",
+			`a review of ${newer} started after this review of ${reviewed}, so this one records no verdict; run melian review again for one`,
+			{ lenses: lenses.map((lens) => lens.name) },
+		);
+	if (unread.length > 0)
+		throw new ReviewError(
+			"adjudicationFailed",
+			`${unread.join(", ")} was dismissed while this review read the code dismissals rest on, so this review records no verdict; run melian review again`,
+			{ lenses: lenses.map((lens) => lens.name) },
+		);
+	const { storedFindings, policies, candidates, restating } = await candidatesFor(
+		producers,
+		lensResult,
+		ran.lenses,
+		dismissed,
+	);
 	let verificationCheck: CheckRecord | undefined;
 	// The verification task's request key and the outcomes it reached, which its record carries.
 	let verified:
@@ -4581,6 +4635,13 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 	const findings = await readFindings(harness, root, reviewed, context, { producers });
 	const verdict = await readVerdict(harness, root, reviewed, context);
 	const superseded = adjudicated.status === "completed" && adjudicated.result === "superseded";
+	const newest = superseded ? (await harness.snapshot(FindingsDocument, root, context))!.revisions.at(-1) : reviewed;
+	if (newest !== reviewed)
+		throw new ReviewError(
+			"superseded",
+			`a review of ${newest} started after this review of ${reviewed}, so this one records no verdict; run melian review again for one`,
+			{ lenses: [], findings },
+		);
 	if (adjudicated.status !== "completed" || superseded || verdict === undefined) {
 		const why =
 			adjudicated.status === "failed"

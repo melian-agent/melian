@@ -34,10 +34,12 @@ import {
 	type VerificationPayloadV4,
 } from "@melian-agent/core";
 import { configsFor } from "./configurations.ts";
+import { DismissedCode, DismissedFindings } from "./dismissed-code.ts";
 import {
 	mergeSightings,
 	type Producer,
 	type SharedDismissal,
+	selected,
 	sharedDismissalHolds,
 	type VerificationClaim,
 } from "./findings.ts";
@@ -208,15 +210,10 @@ export class RecordedRound {
 				"names a basis, and no reader of a round's records reads a store at one yet",
 				context,
 			);
-		const producers: Producer[] = pieces.account.producers.map(({ check, version, ids }) => ({
-			check,
-			...(version === null ? {} : { version }),
-			...(ids === null ? {} : { ids }),
-		}));
 		const findings = mergeSightings(
 			contents.sightings,
 			pieces.claims,
-			producers,
+			producersOf(pieces.account),
 			byFinding(contents.dismissals),
 			contents.hunks,
 		);
@@ -325,11 +322,9 @@ function piecesOf(set: RecordSet, id: string): Pieces {
 	if (accountRecord === undefined) return { refused: "names no account, or more than one" };
 	if ((accountRecord.payload as { v: number }).v === 1)
 		return { refused: "names an account written before accounts named their resolution policy" };
-	const account = accountRecord.payload as AccountPayloadV4 | AccountPayload | AccountPayloadV2;
+	const account = ownAccount(set, round);
+	if (account === undefined) return { refused: "names an account of other records than its own" };
 	const named = round.manifest()!.read.filter((entry) => entry.kind !== "account");
-	const ids = named.map((entry) => entry.id).sort();
-	if (accountRecord.key !== accountKey(round.revision ?? null, account) || account.records.join() !== ids.join())
-		return { refused: "names an account of other records than its own" };
 	const byId = new Map(set.records().map((record) => [record.id, record]));
 	const facts = roundFacts(
 		account.records.map((id) => byId.get(id)!),
@@ -413,7 +408,8 @@ function dismissalsOf(set: RecordSet, round: SharedRecord): PendingDismissal[] {
 		.filter((record) => record.kind === "dismissal" && record.changeset === round.changeset)
 		.flatMap((record): PendingDismissal[] => {
 			const { by, reason, at, trigger, sighting, frontier, ...judged } = record.payload as DismissalPayload;
-			if (frontier === undefined) return [];
+			// A version 1 record names no kind, so nothing says what its dismissal rested on.
+			if (frontier === undefined || !("kind" in judged)) return [];
 			const since = roundsSince(set, round, frontier);
 			if (since === undefined) return [];
 			const { id, key, supersedes } = record;
@@ -425,6 +421,9 @@ function dismissalsOf(set: RecordSet, round: SharedRecord): PendingDismissal[] {
 						ended: { finding: key, record: id, madeAt: sighting.revision, round: moved.id, at: moved.revision! },
 					},
 				];
+			// A round that names a basis leans on an answer this reader cannot read, as `verdict` says, so no dismissal holds
+			// past it, and its finding stays live, until issue #877 reads a round at its basis.
+			if ([round, ...since].some((each) => namesBasis(set, each))) return [];
 			const dismissal = {
 				record: id,
 				finding: key,
@@ -433,14 +432,21 @@ function dismissalsOf(set: RecordSet, round: SharedRecord): PendingDismissal[] {
 				by,
 				reason,
 				at,
-				...("kind" in judged ? { kind: judged.kind } : {}),
+				kind: judged.kind,
 				// A version 2 payload writes `null` for no mitigating files, and version 1 has no field.
 				...(judged.mitigatedBy ? { mitigatedBy: judged.mitigatedBy } : {}),
 				trigger,
 			};
-			const sightings = since
-				.flatMap((each) => sightingsOf(set, each))
-				.filter(({ properties }) => properties.id === key);
+			// The host reopens on any producer's trigger, and on regions only for the runs the account counts.
+			const sightings = since.flatMap((each) =>
+				sightingsOf(set, each).filter(({ properties }) => properties.id === key),
+			);
+			// Every round since reviewed the dismissal's own revision, so its regions need no git to map. The round read is
+			// tested too, though its writer held it: the dismissal answered only the lines its own sighting cited.
+			// The record's own check parsed its sighting as a finding.
+			const dismissed = DismissedCode.atRevision(DismissedFindings.regionsOf(sighting.finding as StoredFinding));
+			const cited = [round, ...since].flatMap((each) => countedOf(set, each, key));
+			if (!cited.every((each) => dismissed.covers(DismissedFindings.regionsOf(each)))) return [];
 			return [{ dismissal, sightings }];
 		});
 }
@@ -483,6 +489,62 @@ function sightingsOf(set: RecordSet, round: SharedRecord): StoredFinding[] {
 					? lensFindings(record.payload as LensPayload | LensPayloadV3)
 					: (record.payload as CheckPayload).sightings) as StoredFinding[],
 		);
+}
+
+// `round`'s sightings of the finding `key` that its account counts, as the verdict and the host's `selected` count
+// them. A run the account leaves out, such as an escalated lens's quick run, cites no region. Every sighting counts
+// when `round` names no account of its own, which tests the dismissal against more and never lets it hold where the
+// host's would not.
+function countedOf(set: RecordSet, round: SharedRecord, key: string): StoredFinding[] {
+	const account = ownAccount(set, round);
+	const counts = selected(account === undefined ? undefined : producersOf(account));
+	return sightingsOf(set, round).filter(
+		(sighting) =>
+			sighting.properties.id === key &&
+			counts(`${sighting.properties.source.check}@${sighting.properties.source.version ?? ""}`, sighting),
+	);
+}
+
+// `round`'s account when it names its resolution policy and counts exactly the other records `round` reads, under the
+// key those decide.
+function ownAccount(
+	set: RecordSet,
+	round: SharedRecord,
+): AccountPayloadV4 | AccountPayload | AccountPayloadV2 | undefined {
+	const record = set.account(round);
+	if (record === undefined || (record.payload as { v: number }).v === 1) return undefined;
+	const account = record.payload as AccountPayloadV4 | AccountPayload | AccountPayloadV2;
+	const ids = round
+		.manifest()!
+		.read.filter((entry) => entry.kind !== "account")
+		.map((entry) => entry.id)
+		.sort();
+	return record.key === accountKey(round.revision ?? null, account) && account.records.join() === ids.join()
+		? account
+		: undefined;
+}
+
+// Every account `round` names is read, so a round that names two, one with a basis, cannot pass as naming none.
+function namesBasis(set: RecordSet, round: SharedRecord): boolean {
+	const named = new Set(
+		round
+			.manifest()!
+			.read.filter((entry) => entry.kind === "account")
+			.map((entry) => entry.id),
+	);
+	return set.records().some((record) => {
+		if (record.kind !== "account" || !named.has(record.id)) return false;
+		const { basis } = record.payload as Partial<AccountPayloadV4>;
+		return basis !== undefined && basis !== null;
+	});
+}
+
+function producersOf(account: AccountPayloadV4 | AccountPayload | AccountPayloadV2): Producer[] {
+	return account.producers.map(({ check, version, ids }) => ({
+		check,
+		...(version === null ? {} : { version }),
+		...(ids === null ? {} : { ids }),
+	}));
 }
 
 // The standing dismissals of each finding, in ID order, so of two made at one time the greater ID stands.
