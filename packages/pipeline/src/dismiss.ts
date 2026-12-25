@@ -23,7 +23,15 @@ import {
 import { withLegacyCaveats } from "./caveats.ts";
 import { codeVersion, melianInstall } from "./code-version.ts";
 import { DismissError } from "./errors.ts";
-import { type Dismissal, dismissFinding, FindingsDocument, siteAt } from "./findings.ts";
+import {
+	type Dismissal,
+	dismissFinding,
+	FindingsDocument,
+	type FindingsState,
+	selected,
+	sightingsOf,
+	siteAt,
+} from "./findings.ts";
 import {
 	backgroundContext,
 	type Context,
@@ -31,6 +39,7 @@ import {
 	createRegistry,
 	defineExtension,
 	type Harness,
+	type JsonObject,
 	openHarness,
 	type Storage,
 	type TaskId,
@@ -40,6 +49,7 @@ import type { UnsharedDismissal } from "./review.ts";
 import { attachable, ReviewIndex, undecided } from "./review-index.ts";
 import { ReviewRecords } from "./review-records.ts";
 import { RoundWriter } from "./rounds.ts";
+import type { DismissalSince } from "./settled-round.ts";
 import { StaticProof } from "./static-proof.ts";
 
 // The adjudication task alone, so a dismissal decides the verdict again without resuming a review a crash interrupted.
@@ -164,6 +174,25 @@ async function restingOn(
 	return new Map(paths.map((path) => [path, { path, base: entry(base.get(path)), head: entry(head.get(path)) }]));
 }
 
+// Each dismissal `state` holds of `findings`, as the round that counted their sightings decides again with it.
+function madeSince(state: FindingsState, findings: readonly string[]): JsonObject[] {
+	return findings.map((finding) => {
+		const { lifecycle } = state.items[finding]!;
+		const since: DismissalSince = {
+			finding,
+			by: lifecycle.dismissedBy!,
+			reason: lifecycle.dismissedReason!,
+			at: lifecycle.dismissedAt!,
+			...(lifecycle.dismissedKind === undefined ? {} : { kind: lifecycle.dismissedKind }),
+			...(lifecycle.dismissedMitigatedBy === undefined ? {} : { mitigatedBy: lifecycle.dismissedMitigatedBy }),
+			trigger: lifecycle.dismissedTrigger!,
+			sighting: lifecycle.dismissedSighting!.sighting as unknown as StoredFinding,
+		};
+		// A commit's document view refuses structuredClone, so the copy goes through JSON.
+		return JSON.parse(JSON.stringify(since)) as JsonObject;
+	});
+}
+
 /**
  * Dismisses a finding of a stored review and decides the review's verdict again. The dismissal is lifecycle status on
  * the changeset's findings document, so it holds across reruns and new heads while it has a kind, its trigger is
@@ -223,7 +252,7 @@ export async function recordDismissal(options: DismissalOptions): Promise<Record
 			);
 		});
 	const unshared: UnsharedDismissal[] = [];
-	const { replaced, also, live, task } = await root.commit(async (tx) => {
+	const { replaced, also, live, task, settled } = await root.commit(async (tx) => {
 		// Read in the commit, so a review that recorded another verdict a moment before decides what the ID names.
 		const stored = (await tx.doc(VerdictDocument, root.id)).verdicts[revision];
 		if (stored === undefined) throw new DismissError("notReviewed", `Melian has no review of ${revision}`, where);
@@ -257,7 +286,8 @@ export async function recordDismissal(options: DismissalOptions): Promise<Record
 				where,
 			);
 		}
-		const recorded = findings.items;
+		const counts = selected(previous.producers);
+		const settled = previous.settled !== undefined;
 		// A report's site at this revision, as the snippet pass groups by, among the producers the review selected. A
 		// member at another site joined the speaker only through a hunk, so its text was never the speaker's, and
 		// dismissing the speaker leaves it live.
@@ -270,7 +300,16 @@ export async function recordDismissal(options: DismissalOptions): Promise<Record
 		// the one report alone.
 		const reports = found.dismiss(id, options.only, apart);
 		const [own] = reports;
-		const dismissed = [...new Set(reports)].filter((report) => Object.hasOwn(recorded, report));
+		// A round with a basis also shows findings only the store's records hold, and none of those is this host's yet.
+		const dismissed = [...new Set(reports)].filter(
+			(report) => sightingsOf(findings, revision, report, counts).length > 0,
+		);
+		if (settled && !dismissed.includes(id))
+			throw new DismissError(
+				"unknownFinding",
+				`only another round's records report ${id}, and this host can dismiss only what its own review of ${revision} reported, until issue #889 lands`,
+				where,
+			);
 		// The severity the verdict showed each report at, which bounds the restatements its dismissal may carry to.
 		const shown = new Map([
 			[found.speaker.id, found.speaker.properties.severity],
@@ -290,6 +329,7 @@ export async function recordDismissal(options: DismissalOptions): Promise<Record
 			);
 			if (report === own) replaced = before;
 		}
+		const since = previous.settled && madeSince(await tx.doc(FindingsDocument, root.id), dismissed);
 		if (target !== undefined) {
 			const state = await tx.doc(FindingsDocument, root.id);
 			const records = ReviewRecords.of(target.changeset, options.revision);
@@ -320,6 +360,9 @@ export async function recordDismissal(options: DismissalOptions): Promise<Record
 			checks: previous.checks.map(withLegacyCaveats),
 			repoRoot: checkout,
 			findingsVersion,
+			...(previous.settled === undefined
+				? {}
+				: { settled: { ...previous.settled, since: [...previous.settled.since, ...since!] } }),
 			code: codeVersion("adjudication"),
 			packages: melianInstall().digest,
 			identified: melianInstall().identified,
@@ -339,12 +382,12 @@ export async function recordDismissal(options: DismissalOptions): Promise<Record
 			known.input === key &&
 			(await attachable(tx, known.task, [...undecided, "failed"]))
 		) {
-			return { replaced, also, live, task: known.task as TaskId<AdjudicationResult> };
+			return { replaced, also, live, task: known.task as TaskId<AdjudicationResult>, settled };
 		}
 		const task = await tx.createTask(AdjudicationTask, input, { ownership: { kind: "conversation" } });
 		await new RoundWriter(tx, root.id).keep(revision, task);
 		index.reviews = { ...index.reviews, [revision]: { ...entry, adjudication: { task, input: key } } };
-		return { replaced, also, live, task };
+		return { replaced, also, live, task, settled };
 	}, context);
 	harness.resume();
 	const blocked = (await harness.inspect(context)).tasks.some(
@@ -369,12 +412,14 @@ export async function recordDismissal(options: DismissalOptions): Promise<Record
 	}
 	const verdict = await readVerdict(harness, root.id, revision, context);
 	const finding = verdict?.defect(id)?.speaker;
-	if (
-		outcome.status !== "completed" ||
-		outcome.result !== "recorded" ||
-		finding?.properties.status !== "dismissed" ||
-		verdict === undefined
-	) {
+	const decided = outcome.status === "completed" && outcome.result === "recorded";
+	if (!decided || finding?.properties.status !== "dismissed" || verdict === undefined) {
+		if (settled && decided)
+			throw new DismissError(
+				"adjudicationFailed",
+				`the dismissal is recorded, and ${id} stays live: another round reported it on lines this dismissal does not answer`,
+				where,
+			);
 		const why = outcome.status === "failed" ? `: ${outcome.error.message}` : "";
 		throw new DismissError(
 			"adjudicationFailed",

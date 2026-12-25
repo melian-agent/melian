@@ -1,0 +1,13 @@
+# A review on the store's answer decides as a later reader does
+
+[Issue #861](https://github.com/melian-agent/melian/issues/861), with [issue #862](https://github.com/melian-agent/melian/issues/862). [The decision](../decisions/2026-12-25-a-review-on-the-stores-answer-decides-as-a-later-reader-does.md) says what decides such a review and why.
+
+- The coverage reader settles each report alone, and `settled-round.ts` holds the one rule that turns settled reports into findings. The review with `--owed-from` and `RecordedRound` both call it.
+- Such a review makes its records before its verdict, reads them beside the store's, and decides from that answer. It is not reviewed while a file is owed, a report is open, or a check in its records did not run.
+- The adjudication task is version 10 and carries what the answer settled. A version 9 task reopens from a fixture version 9 wrote.
+- A dismissal filed under another finding than its own sighting's is skipped, and the output counts how many were.
+- **A removed lens's findings are advice**, by the maintainer's ruling of 26 December 2026, his time. The reader asks the policy's commit which lenses its tier still has, in any folder. The older test, that no lens of the name covers the file now, is one a push can make true by moving the file. Failing first: two tests in `basis-round.test.ts` read `error` where the ruling says `success`.
+- **A confirmed fix check** closes a report, by [pull request #902](https://github.com/melian-agent/melian/pull/902). Its claim is filed under the report that answered the check, so the verdict read the closed report as never judged. Each claim is now read as its own report's. The test fails without that.
+- Of [issue #862](https://github.com/melian-agent/melian/issues/862)'s three parts, the maintainer's ruling of 2026-12-20, "805 drop fresh probes", removed the first. "Removed lens advises" replaced the second. The third, publishing an earlier round's finding once, needed a test and no code.
+- Two gaps stay. A finding only an earlier round reported cannot be dismissed on this host until [issue #889](https://github.com/melian-agent/melian/issues/889). A probing finding no verifier can judge reads not reviewed until [issue #865](https://github.com/melian-agent/melian/issues/865)'s check, a dismissal, or an edit ends it.
+- `npm run check` passed on `41e64f003`, before the last merge of `main`: 16,581 tests passed and 127 were skipped. The mutation inventory joins this branch when its runs end.

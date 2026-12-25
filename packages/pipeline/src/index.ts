@@ -149,6 +149,7 @@ export {
 	ChangePrompt,
 	createReviewRegistry,
 	lensExtension,
+	type OwedReader,
 	openReviewHarness,
 	type ProbeGap,
 	type ProbeGapCause,

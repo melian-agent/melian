@@ -162,7 +162,7 @@ export const FindingsDocument = defineDoc<FindingsState>({
 	},
 });
 
-function producerKey(source: FindingSource): string {
+export function producerKey(source: FindingSource): string {
 	return `${source.check}@${source.version ?? ""}`;
 }
 
@@ -247,6 +247,21 @@ function sightingsWhere(
 				return [{ ...copy, properties: { ...copy.properties, status: "new" as const } }];
 			}),
 		);
+}
+
+// Every sighting of finding `id` at `revision` that `counts` takes, each as `producerSightings` reads one.
+export function sightingsOf(
+	state: FindingsState | undefined,
+	revision: string,
+	id: string,
+	counts: ReturnType<typeof selected>,
+): StoredFinding[] {
+	return Object.entries(state?.items[id]?.sightings[revision] ?? {})
+		.filter(([key, sighting]) => counts(key, sighting))
+		.map(([, sighting]) => {
+			const { properties, ...rest } = JSON.parse(JSON.stringify(sighting)) as ProducerFinding;
+			return { ...rest, properties: { ...properties, status: "new" } };
+		});
 }
 
 // How many findings any of `sources` has sighted at `revision`, each once, so a probing run's planner and prober share

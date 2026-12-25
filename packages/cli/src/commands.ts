@@ -345,13 +345,7 @@ export async function review(
 				throw new CliError(
 					`the owed answer owes ${unselected.lens} a read of ${unselected.key}, which no lens this review selects covers; review without --owed-from`,
 				);
-			const unsettled = owed.unsettled();
-			// Until issue #861 carries an earlier round's findings into this one, a review that skipped a file would drop them.
-			if (unsettled > 0)
-				throw new CliError(
-					`the record store holds ${unsettled} ${unsettled === 1 ? "finding that stands or stays" : "findings that stand or stay"} open, which a review with --owed-from cannot yet carry; review without --owed-from until issue #861 lands`,
-				);
-			owedAnswer = { rows: owed.answer.rows, hash: owed.hash(), basis: owed.basis() };
+			owedAnswer = owed.owed();
 			if (keeps && owed.read.commit !== null) owedCommit = owed.read.commit;
 		}
 	}

@@ -1351,10 +1351,14 @@ describe("the verifier", () => {
 		expect([...new Set(named)]).toEqual(["kept"]);
 	});
 
-	it("writes no verification record when git fails for the lens records alone", async () => {
+	it.each([
+		["the lens records alone", "lensRecords", []],
+		["the verification record alone", "recordsOf", ["lens"]],
+	])("writes no verification record when git fails for %s", async (_, caller, others) => {
 		const ofPaths = TreePairs.ofPaths.bind(TreePairs);
+		// The lens records are read below `recordsOf` too, so only the nearest of the two names decides.
 		vi.spyOn(TreePairs, "ofPaths").mockImplementation((...args) =>
-			(new Error().stack ?? "").includes("lensRecords")
+			/lensRecords|recordsOf/.exec(new Error().stack ?? "")?.[0] === caller
 				? Promise.reject(new ChangesetError("gitFailed", "git failed"))
 				: ofPaths(...args),
 		);
@@ -1382,7 +1386,7 @@ describe("the verifier", () => {
 		});
 		expect(result.verdict.attention()).toHaveLength(1);
 		const kinds = (await records.list(changeset.id)).map(({ kind }) => kind);
-		expect(kinds.sort()).toEqual(["account", "round"]);
+		expect([...new Set(kinds)].sort()).toEqual(["account", ...others, "round"]);
 	});
 
 	it.each([
@@ -4756,6 +4760,37 @@ describe("verification ownership and budgets", () => {
 		expect(unlocked[1]).toBe(first);
 		await harness.waitForTask(next, context);
 	});
+
+	it("takes a revision from the finished lens task a review that runs no lens named, and from no later one", async () => {
+		const stored = await input();
+		const root = await harness.root(context);
+		const revision = Revision.key(changeset.revision);
+		const entry = async () => (await harness.snapshot(ReviewIndex, root.id, context))!.reviews[revision]!;
+		const { task, lenses } = await entry();
+		const start = (ended: number | undefined) =>
+			startVerification(
+				harness,
+				{ ...stored, version: "v1" },
+				[],
+				false,
+				context,
+				undefined,
+				undefined,
+				undefined,
+				undefined,
+				ended,
+			);
+
+		expect(lenses.length).toBeGreaterThan(0);
+		expect([await start(undefined), await start(task! + 1)]).toEqual([undefined, undefined]);
+		expect(await entry()).toMatchObject({ task, lenses });
+		scripts();
+		const started = await start(task);
+		expect(started).toBeDefined();
+		expect(await entry()).toEqual({ lenses: [], verification: { task: started, input: expect.any(String) } });
+		await harness.waitForTask(started!, context);
+	});
+
 	it("unlocks a new verifier route when the indexed task is absent", async () => {
 		const stored = await input();
 		stored.version = "v1";

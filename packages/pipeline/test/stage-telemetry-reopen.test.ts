@@ -144,7 +144,7 @@ it.each(["melian.check", "melian.decision", "melian.adjudication", "melian.publi
 		);
 		const record = await storage.task(id, context);
 		expect(record!.version).toBe(
-			{ "melian.check": 6, "melian.decision": 3, "melian.adjudication": 9, "melian.publish": 7 }[kind],
+			{ "melian.check": 6, "melian.decision": 3, "melian.adjudication": 10, "melian.publish": 7 }[kind],
 		);
 		const timing = await storage.findDocument(
 			{
@@ -228,7 +228,7 @@ it.each([
 			},
 		});
 		const task = (await storage.task(id, context))!;
-		expect(task.version).toBe(9);
+		expect(task.version).toBe(10);
 		expect(await readVerdict(second, root.id, revision, context)).toBeUndefined();
 		expect(task.input).toEqual(previous.task.input);
 		const telemetry = await TelemetryReader.open(storage).read(revision);

@@ -52,7 +52,9 @@ import {
 	mergeSightings,
 	replaceCheckFindings,
 	seenBefore,
+	selected,
 	sharedDismissalHolds,
+	sightingsOf,
 	sightingVerification,
 	upsertVerification,
 } from "../src/findings.ts";
@@ -1956,4 +1958,25 @@ describe("a dismissal's kind", () => {
 			},
 		]);
 	});
+});
+
+it("reads each counted sighting of one finding at one revision as new, and none where the state holds none", () => {
+	const by = (check: string) => {
+		const { properties, ...rest } = Finding.create({ ...input, source: { check, version: "1" } }).toJSON();
+		return { ...rest, properties: { ...properties, status: "carried" as const } };
+	};
+	const [one, other] = [by("lens.one"), by("lens.other")];
+	const id = one.properties.id;
+	const state = {
+		items: { [id]: { sightings: { rev1: { "lens.one@1": one, "lens.other@1": other } } } },
+	} as unknown as Parameters<typeof sightingsOf>[0];
+	const counts = selected([{ check: "lens.one" }]);
+
+	expect(sightingsOf(state, "rev1", id, counts)).toEqual([
+		{ ...one, properties: { ...one.properties, status: "new" } },
+	]);
+	expect(sightingsOf(state, "rev1", id, selected(undefined))).toHaveLength(2);
+	expect(sightingsOf(state, "rev2", id, counts)).toEqual([]);
+	expect(sightingsOf(state, "rev1", "f".repeat(16), counts)).toEqual([]);
+	expect(sightingsOf(undefined, "rev1", id, counts)).toEqual([]);
 });
