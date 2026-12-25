@@ -4,9 +4,10 @@ import Value from "typebox/value";
 import { noRecord } from "./adjudication.ts";
 import { severitySchema, thinkingLevelSchema } from "./config.ts";
 import { type CheckErrorCode, FindingError } from "./errors.ts";
+import { FindingKey } from "./finding-key.ts";
 import { dismissalKindSchema, Finding, findingIdPattern, type StoredFinding } from "./findings.ts";
 import { lensVersionDigits, type ScrutinyLevel, scrutinyLevels } from "./lens.ts";
-import { canonicalJson, hashPattern, type PayloadChecks, type RecordJson } from "./record.ts";
+import { canonicalHash, canonicalJson, hashPattern, type PayloadChecks, type RecordJson } from "./record.ts";
 import { verificationSchema } from "./verification.ts";
 
 /** What an exported record says in place of text a tool, a provider or the head's code may have written. */
@@ -349,6 +350,57 @@ export const lensPayloadSchema = Type.Object(
 	strict,
 );
 
+// A report a run was handed, named as a claim's `from` names it: its lens record's ID and the hash of the finding there.
+const reportPair = Type.Object({ record: hash, finding: hash }, strict);
+/**
+ * A lens record's payload at version 5, which keeps every field of version 4. Its delivery names each report the run was
+ * handed, by its lens record and the hash of its finding, with its finding ID, its list, how the run's variant claims its
+ * record and whether its diff was cut. `checked` holds each "fixed" answer: the entry, the report that answers it, which
+ * carries its own explanation and evidence, the entries of the files the check rests on, and, for a probing entry, the
+ * ID `run_probe` returned for a probe of this record's own run, `null` otherwise. Those files are every file the report
+ * cites and every file the fallen sighting cites, in path order; core cannot see the sighting, so the reader checks it.
+ * `held` names each entry a re-report restated.
+ */
+export const lensPayloadV5Schema = Type.Object(
+	{
+		...lensPayloadSchema.properties,
+		v: Type.Literal(5),
+		delivery: nullable(
+			Type.Object(
+				{
+					...deliverySchema.properties,
+					handed: Type.Array(
+						Type.Object(
+							{
+								...reportPair.properties,
+								id: findingId,
+								list: Type.Union([Type.Literal(1), Type.Literal(2)]),
+								claims: Type.Union([Type.Literal("version"), Type.Literal("digest"), Type.Literal("fallback")]),
+								cut: Type.Boolean(),
+							},
+							strict,
+						),
+					),
+				},
+				strict,
+			),
+		),
+		checked: Type.Array(
+			Type.Object(
+				{
+					entry: reportPair,
+					finding: Type.Unknown(),
+					cited: Type.Array(fileEntriesSchema),
+					probe: nullable(Type.String({ pattern: "^p[0-9]+$" })),
+				},
+				strict,
+			),
+		),
+		held: Type.Array(reportPair),
+	},
+	strict,
+);
+
 /** A lens record's payload as version 3 wrote it, whose sightings state no cited entries. */
 const lensPayloadV3Schema = Type.Object(
 	{ ...lensPayloadSchema.properties, v: Type.Literal(3), sightings, delivery: Type.Null() },
@@ -398,8 +450,8 @@ export const verificationPayloadSchema = Type.Object(
 
 // A verification record's payload at version 6: each claim also names, in `from`, the lens record and finding hash of
 // every text its verifier was shown, none for a finding no lens record holds, and in `probed`, the lens records whose
-// probe evidence its verifier was shown. A claim may name in `checks` the one lens record whose check made it, for the
-// fix check of issue #865; it then judges one text, and no reader gives it meaning until that check is built.
+// probe evidence its verifier was shown. A claim on a fix check names in `checks` the one lens record whose check made it;
+// it then judges one text, and its `doubts` name the verification records whose doubts about that text it answers.
 export const verificationPayloadV6Schema = Type.Object(
 	{
 		...verificationPayloadSchema.properties,
@@ -412,6 +464,7 @@ export const verificationPayloadV6Schema = Type.Object(
 					from: Type.Array(Type.Object({ record: recordId, finding: hash }, strict)),
 					probed: Type.Array(recordId),
 					checks: Type.Optional(recordId),
+					doubts: Type.Optional(Type.Array(recordId)),
 				},
 				strict,
 			),
@@ -644,14 +697,31 @@ export const accountPayloadV2Schema = Type.Object({ v: Type.Literal(2), ...accou
 export const legacyAccountPayloadSchema = Type.Object({ v, ...accountFields }, strict);
 
 export type CheckPayload = Static<typeof checkPayloadSchema>;
-export type LensPayload = Static<typeof lensPayloadSchema>;
+/** A lens record's payload as version 4 wrote it, before a run could be handed reports to check. */
+export type LensPayloadV4 = Static<typeof lensPayloadSchema>;
+export type LensPayloadV5 = Static<typeof lensPayloadV5Schema>;
+/** A lens record's payload at version 4 or 5, whose sightings state their cited entries. */
+export type LensPayload = LensPayloadV4 | LensPayloadV5;
 export type LegacyLensPayload = Static<typeof legacyLensPayloadSchema>;
 /** A lens record's payload as version 3 wrote it, its sightings bare findings. */
 export type LensPayloadV3 = Static<typeof lensPayloadV3Schema>;
 
-/** The findings a lens record's payload of any version holds, without the entries a version 4 sighting states. */
+/**
+ * The findings a lens record's payload of any version holds, without the entries a version 4 sighting states. A version 5
+ * record's fixed reports are no findings, but an injection attempt one flags is listed after its sightings, unless the
+ * record already lists the same report, word for word.
+ */
 export function lensFindings(payload: LensPayload | LensPayloadV3 | LegacyLensPayload): unknown[] {
-	return payload.v === 4 ? payload.sightings.map(({ finding }) => finding) : payload.sightings;
+	if (payload.v !== 4 && payload.v !== 5) return payload.sightings;
+	const sighted = payload.sightings.map(({ finding }) => finding);
+	if (payload.v === 4) return sighted;
+	// A fixed report answers a handed entry and raises no finding, but an injection attempt it flags is shown, never hidden.
+	const flagged = payload.checked
+		.map(({ finding }) => finding)
+		.filter((each) => Finding.parse(each).injectionAttempt());
+	const seen = new Set(sighted.map((each) => canonicalHash(each)));
+	// A set keeps its size when it holds the value already.
+	return [...sighted, ...flagged.filter((each) => seen.size < seen.add(canonicalHash(each)).size)];
 }
 export type VerificationPayload = Static<typeof verificationPayloadSchema>;
 /** A verification record's payload at version 6, whose claims name the texts and probes their verifier was shown. */
@@ -718,14 +788,58 @@ function sightingsOf(
 	check: string,
 	versions: readonly (string | undefined)[],
 	field = "",
+	list = "/sightings",
 ): string | undefined {
 	for (const [index, value] of values.entries()) {
-		const parsed = finding(value, `/sightings/${index}${field}`);
+		const parsed = finding(value, `${list}/${index}${field}`);
 		if (typeof parsed === "string") return parsed;
 		const { source } = parsed.properties;
 		if (source.check !== check || !versions.includes(source.version))
-			return `holds a sighting at /sightings/${index} from another producer than the record's`;
+			return `holds a sighting at ${list}/${index} from another producer than the record's`;
 	}
+	return undefined;
+}
+
+const byPair = (a: { record: string; finding: string }, b: { record: string; finding: string }) =>
+	byText(a.record, b.record) || byText(a.finding, b.finding);
+
+// A version 5 record's answers: each names an entry its delivery handed, once. A "fixed" answer is the run's own report,
+// never its planner's, to an entry shown whole. It names a probe only where the run probed, and states the entries of
+// every file it cites, and of any other file the check rests on, in path order.
+function answersOf(payload: LensPayloadV5, check: string, run: string): string | undefined {
+	const handed = payload.delivery?.handed ?? [];
+	if (!ordered(handed, byPair))
+		return "lists the reports it was handed at /delivery/handed out of order, or one twice";
+	const named = new Set(handed.map((each) => FindingKey.from(each).text));
+	const unhanded = (pair: { record: string; finding: string }) => !named.has(FindingKey.from(pair).text);
+	if (!ordered(payload.checked, (a, b) => byPair(a.entry, b.entry)))
+		return "lists its fixed answers at /checked out of order, or one entry twice";
+	const stray = payload.checked.findIndex(({ entry }) => unhanded(entry));
+	if (stray !== -1) return `answers at /checked/${stray}/entry a report it was not handed`;
+	const cut = new Set(handed.filter((each) => each.cut).map((each) => FindingKey.from(each).text));
+	const partial = payload.checked.findIndex(({ entry }) => cut.has(FindingKey.from(entry).text));
+	if (partial !== -1) return `answers at /checked/${partial}/entry a report whose diff was cut`;
+	const unprobed = payload.probe ? -1 : payload.checked.findIndex(({ probe }) => probe !== null);
+	if (unprobed !== -1) return `names a probe at /checked/${unprobed}/probe, though its run did not probe`;
+	const foreign = sightingsOf(
+		payload.checked.map(({ finding }) => finding),
+		check,
+		[run],
+		"/finding",
+		"/checked",
+	);
+	if (foreign !== undefined) return foreign;
+	const unordered = payload.checked.findIndex(({ cited }) => !ordered(cited, (a, b) => byText(a.path, b.path)));
+	if (unordered !== -1) return `lists the files at /checked/${unordered}/cited out of path order, or one twice`;
+	const uncited = payload.checked.findIndex(({ finding, cited }) =>
+		Finding.parse(finding)
+			.cited()
+			.some((path) => !cited.some((each) => each.path === path)),
+	);
+	if (uncited !== -1) return `leaves out at /checked/${uncited}/cited the entries of a file its report cites`;
+	if (!ordered(payload.held, byPair)) return "lists the reports it restated at /held out of order, or one twice";
+	const unheld = payload.held.findIndex(unhanded);
+	if (unheld !== -1) return `restates at /held/${unheld} a report it was not handed`;
 	return undefined;
 }
 
@@ -762,10 +876,11 @@ const namedSource = (source: { check: string; version: string | null }, where: s
 /**
  * The payload check of each kind a review writes, and of a dismissal, for {@link SharedRecord.parse}
  * and {@link RecordSet.of}. Each refuses a payload missing any field, holding one more, or of a version it does not
- * know: a lens payload takes version 4, and versions 3, 2 and 1, whose sightings state no cited entries, whose versions
- * 2 and 1 name no `answeredAt` in a lineage, and whose version 1 names no unreached attacks; a version 4 sighting must state
- * the entries of exactly the files it cites; a verification payload takes version 5, and version 4, whose outcomes name
- * no members, and versions 3, 2 and 1, whose claims state no entries, whose versions 2 and 1 state no choice of severity, and whose version 1 lineage names no `answeredAt`; an account takes version 2 and version 1, which names no resolution policy; a dismissal takes version
+ * know: a lens payload takes version 5, whose fixed answers must each keep the fix-check decision's rules, version 4, which
+ * holds none, and versions 3, 2 and 1, whose sightings state no cited entries, whose versions 2 and 1 name no `answeredAt`
+ * in a lineage, and whose version 1 names no unreached attacks; a sighting of version 4 or 5 must state the entries of
+ * exactly the files it cites; a verification payload takes version 6, whose claims name the texts their verifier was shown,
+ * version 5, version 4, whose outcomes name no members, and versions 3, 2 and 1, whose claims state no entries, whose versions 2 and 1 state no choice of severity, and whose version 1 lineage names no `answeredAt`; an account takes version 2 and version 1, which names no resolution policy; a dismissal takes version
  * 2, and version 1, which states no kind and no entries; every other is version 1. A version 2 dismissal must state the
  * entries of exactly the files its sighting cites.
  */
@@ -793,7 +908,9 @@ export const reviewPayloads: PayloadChecks = {
 					? lensPayloadV2Schema
 					: named === 3
 						? lensPayloadV3Schema
-						: lensPayloadSchema;
+						: named === 4
+							? lensPayloadSchema
+							: lensPayloadV5Schema;
 		const refused = shape(schema, payload);
 		if (refused !== undefined) return refused;
 		const { name, version, level, probe, sightings, check } = payload as LensPayloadV3 | LegacyLensPayload;
@@ -802,7 +919,7 @@ export const reviewPayloads: PayloadChecks = {
 		// Only a run that probes has a planner of its own, so only its record holds the planner's sightings.
 		const run = `${version}@${level}`;
 		const versions = probe ? [run, `${run}@${plannerRole}`] : [run];
-		if (named !== 4) return sightingsOf(sightings, `lens.${name}`, versions);
+		if (named !== 4 && named !== 5) return sightingsOf(sightings, `lens.${name}`, versions);
 		const cited = (payload as LensPayload).sightings;
 		const foreign = sightingsOf(
 			cited.map(({ finding }) => finding),
@@ -817,7 +934,7 @@ export const reviewPayloads: PayloadChecks = {
 		const { delivery } = payload as LensPayload;
 		if (delivery !== null && !ordered(delivery.shown, (a, b) => byText(a.path, b.path)))
 			return "lists the files it was shown at /delivery/shown out of path order, or one twice";
-		return undefined;
+		return named === 5 ? answersOf(payload as LensPayloadV5, `lens.${name}`, run) : undefined;
 	},
 	verification: (payload) => {
 		const named = versioned(payload);
@@ -859,10 +976,21 @@ export const reviewPayloads: PayloadChecks = {
 		);
 		if (unordered !== -1) return `lists the members at /outcomes/${unordered}/members out of order, or one twice`;
 		for (const [index, claim] of (claims as readonly Partial<VerificationClaimV6>[]).entries()) {
-			const { from, probed, checks } = claim;
+			const { from, probed, checks, doubts } = claim;
 			if (from === undefined || probed === undefined) continue;
 			if (checks !== undefined && from.length !== 1)
 				return `names a check at /claims/${index}/checks beside no text, or more than one, at /claims/${index}/from`;
+			if (doubts !== undefined && checks === undefined)
+				return `names doubts at /claims/${index}/doubts, and no check`;
+			if (!ordered(doubts ?? [], byText))
+				return `lists the doubts at /claims/${index}/doubts out of order, or one twice`;
+			if (checks !== undefined) {
+				const { evidence, verdict } = claim.verification!;
+				if (verdict === "refuted" && evidence === undefined)
+					return `refutes at /claims/${index} a report on a check, and gives no evidence`;
+				if ((evidence ?? []).some(({ file }) => !claim.cited!.some(({ path }) => path === file)))
+					return `leaves out at /claims/${index}/cited the entries of a file its evidence names`;
+			}
 			if (!ordered(from, (a, b) => byText(a.record, b.record) || byText(a.finding, b.finding)))
 				return `lists the texts at /claims/${index}/from out of order, or one twice`;
 			if (!ordered(probed, byText))

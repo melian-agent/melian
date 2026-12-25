@@ -320,7 +320,15 @@ export class RecordedRound {
 		if (basis !== undefined) {
 			const read = await readBasis(basis);
 			if ("refused" in read) return refuse(read.refused, commit, contents.ended);
-			return await this.#atBasis(pieces, read, context, commit!);
+			try {
+				return await this.#atBasis(pieces, read, context, commit!);
+			} catch (error) {
+				// Deciding a round loads more of its basis's policy than reading its coverage does: the melian.yaml nearest
+				// each finding.
+				const reason = unloadable(basis.account!.basis!.policy, error);
+				if (reason === undefined) throw error;
+				return refuse(reason, commit, contents.ended);
+			}
 		}
 		const dismissals: SharedDismissalRecord[] = [];
 		for (const pending of pieces.dismissals)
@@ -646,13 +654,18 @@ async function readAtBasis(
 	try {
 		return await readUnder(state, basis.policy, held, account, { named, counts, dismissals });
 	} catch (error) {
-		// One round's policy decides that round alone, so a policy that does not load leaves the others to be read.
-		if (error instanceof ConfigError || error instanceof LensError || error instanceof StandardsError)
-			return {
-				refused: `names policy commit ${basis.policy} for its basis, whose policy does not load (${error.code})`,
-			};
-		throw error;
+		const refused = unloadable(basis.policy, error);
+		if (refused === undefined) throw error;
+		return { refused };
 	}
+}
+
+// Why a round cannot be read when `error` says that its basis's policy, at commit `policy`, does not load. One round's
+// policy decides that round alone, so the others are still read.
+function unloadable(policy: string, error: unknown): string | undefined {
+	return error instanceof ConfigError || error instanceof LensError || error instanceof StandardsError
+		? `names policy commit ${policy} for its basis, whose policy does not load (${error.code})`
+		: undefined;
 }
 
 // What a round reads at a basis whose records are `held`, under the policy at commit `policy`.

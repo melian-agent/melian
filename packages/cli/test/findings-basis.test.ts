@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
-import { rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import {
 	type AccountPayloadV4,
 	Changeset,
@@ -576,6 +576,82 @@ describe("melian findings --records git:<remote>, for a round with a basis", { t
 			"not-reviewed",
 			`round ${roundId(bad)} names policy commit ${broken} for its basis, whose policy does not load (invalidYaml)`,
 		]);
+	});
+
+	// The policy's own lenses load for the changed files, and one in a folder the change leaves alone does not.
+	it("reads a round whose basis policy holds a broken lens elsewhere not reviewed, and still decides the others", async () => {
+		const found = await sighting("a.ts");
+		gitIn(repo, "checkout", "--quiet", "main");
+		const lens = join("docs", ".melian", "lenses", "style", "LENS.md");
+		mkdirSync(join(repo, dirname(lens)), { recursive: true });
+		writeFileSync(join(repo, lens), "no front matter\n");
+		gitIn(repo, "add", "--", lens);
+		gitIn(repo, "commit", "--quiet", "-m", "break", "--", lens);
+		const broken = gitIn(repo, "rev-parse", "HEAD");
+		gitIn(repo, "rm", "--quiet", "--", lens);
+		gitIn(repo, "commit", "--quiet", "-m", "mend", "--", lens);
+		const basis = await share(await earlier(["a.ts", "b.ts"], found));
+		const good = await skipping({ policy: changeset.revision.base, store: { git: basis } }, [found]);
+		const bad = await skipping({ policy: broken, store: { git: basis } }, [found]);
+		await share(good, bad);
+
+		expect((await findingsOf(roundId(good))).verdict.status).toBe("findings");
+		const decided = await findingsOf(roundId(bad));
+		expect([decided.verdict.status, refusal(decided), decided.read.basis]).toEqual([
+			"not-reviewed",
+			`round ${roundId(bad)} names policy commit ${broken} for its basis, whose policy does not load (missingFrontMatter)`,
+			basis,
+		]);
+	});
+
+	it.each([
+		["http://", "http://"],
+		["Git://", "git://"],
+		["ftp://", "ftp://"],
+		["HTTP::http://", "http::"],
+		["https::http://", "https::"],
+	])("refuses a range's store over %s, which anyone could have answered", async (transport, named) => {
+		gitIn(repo, "remote", "set-url", "shared", `${transport}user:secret-token@127.0.0.1:9/acme/app.git`);
+
+		expect(await refused()).toEqual([
+			1,
+			`melian: --records reads over ${named}, which authenticates no server; name an https:// or ssh remote\n`,
+		]);
+	});
+
+	it.each([
+		"https://example.com/app.git",
+		"ssh://example.com/app.git",
+		"git+ssh://example.com/app.git",
+		"SSH+git://example.com/app.git",
+		"file:///example/app.git",
+		"git@example.com:app.git",
+		"git@example.com:mirror/http://app.git",
+	])("reads a range's store at %s", async (url) => {
+		vi.spyOn(GitRecordStore, "open").mockRejectedValue(new RecordError("unreachable", "no network in a test"));
+		gitIn(repo, "remote", "set-url", "shared", url);
+
+		expect(await refused()).toEqual([1, "melian: melian/state could not be read from shared (unreachable)\n"]);
+	});
+
+	// The base branch has merged part of the head, so the merge base is one of the head's own commits.
+	it("names the branch a range names in a refusal, not the merge base", async () => {
+		const weak = gitIn(repo, "rev-parse", "feature");
+		gitIn(repo, "checkout", "--quiet", "main");
+		gitIn(repo, "merge", "--quiet", "--no-ff", "--no-edit", "feature");
+		const tip = gitIn(repo, "rev-parse", "HEAD");
+		gitIn(repo, "checkout", "--quiet", "feature");
+		writeFileSync(join(repo, "a.ts"), "a3\n");
+		gitIn(repo, "commit", "--quiet", "-m", "later", "--", "a.ts");
+		changeset = await Changeset.resolve(repo, "main...feature");
+		expect(changeset.revision.base).toBe(weak);
+		const basis = await share(await earlier(["a.ts"]));
+		const round = await skipping({ policy: weak, store: { git: basis } });
+		await share(round);
+
+		expect(refusal(await findingsOf(roundId(round)))).toBe(
+			`round ${roundId(round)} names policy commit ${weak} for its basis, which is no commit that the base ${tip} was ever at in this clone's history`,
+		);
 	});
 
 	it("reads a basis within the melian/state commit it read the round at, whatever the branch holds since", async () => {

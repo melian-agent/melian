@@ -1,7 +1,7 @@
 import { chmodSync, mkdtempSync, realpathSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Changeset, defaultConfig, Lens, Revision } from "@melian-agent/core";
+import { Changeset, defaultConfig, Lens, maxPathBytes, Revision } from "@melian-agent/core";
 import {
 	ChangePrompt,
 	backgroundContext as context,
@@ -584,47 +584,19 @@ describe("a lens reads each file's diff with read_diff", { timeout: 60_000 }, ()
 		expect(stage.diffRead).toEqual([{ path: "src/a.ts" }]);
 	});
 
-	it("bounds a rename's title so a diff at the byte bound still arrives whole", async () => {
+	it("shows a rename's title whole at the longest paths a review takes, with a diff at the byte bound", async () => {
 		const same = Array.from({ length: 2000 }, (_, index) => `export const same${index} = 1;`);
 		const was = Array.from({ length: 900 }, (_, index) => `export const was${index} = 1;`);
 		const now = Array.from({ length: 900 }, (_, index) => `export const now${index} = 1;`);
-		// The new path stays under the 8 KiB a tool's arguments may take.
-		const renamed = pathOf(7000, "new.ts");
-		repo = renameRepo(pathOf(12000, "old.ts"), lines(...same, ...was), renamed, lines(...same, ...now));
+		const [old, renamed] = [pathOf(maxPathBytes, "old.ts"), pathOf(maxPathBytes, "new.ts")];
+		repo = renameRepo(old, lines(...same, ...was), renamed, lines(...same, ...now));
 
 		const { stage, results } = await review([readDiff(renamed)]);
 
 		expect(Buffer.byteLength(results[0]!)).toBeLessThanOrEqual(64 * 1024);
-		expect(results[0]).toContain("[path cut]");
+		expect(results[0]).toContain(`${old} -> ${renamed} (renamed)`);
 		expect(results[0]).toContain("+export const now899 = 1;");
 		expect(stage.diffRead).toEqual([{ path: renamed }]);
-	});
-
-	it("cuts a rename's title between characters, never inside one", async () => {
-		// Each directory holds 84 three-byte characters, so the cut at byte 8176 falls inside one.
-		const old = `xy/${`${"\u20ac".repeat(84)}/`.repeat(40)}o.ts`;
-		repo = renameRepo(old, added(20), "n.ts", `${added(20)}export const x = 1;\n`);
-
-		const { results } = await review([readDiff("n.ts")]);
-
-		expect(results[0]).toContain("\u20ac [path cut]");
-		expect(results[0]).not.toContain("\ufffd");
-	});
-
-	it("shows a rename's title of exactly 8 KiB whole, and cuts one a byte past it", async () => {
-		// The title is the old path, " -> " and "n.ts", so an old path of 8184 bytes makes a title of 8192.
-		const titled = async (oldBytes: number) => {
-			repo = renameRepo(pathOf(oldBytes, "o.ts"), added(20), "n.ts", `${added(20)}export const x = 1;\n`);
-			return (await review([readDiff("n.ts")])).results[0]!;
-		};
-
-		const at = await titled(8184);
-		rmSync(repo!, { recursive: true, force: true });
-		const past = await titled(8185);
-
-		expect(at).toContain(`o.ts -> n.ts (renamed)`);
-		expect(at).not.toContain("[path cut]");
-		expect(past).toContain(`\n${pathOf(8185, "o.ts").slice(0, 8192 - 16)} [path cut] (renamed)\n`);
 	});
 
 	it("keys a renamed file by its head path alone, and refuses its old path", async () => {

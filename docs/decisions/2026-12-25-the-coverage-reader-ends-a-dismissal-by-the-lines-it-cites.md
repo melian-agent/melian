@@ -24,7 +24,7 @@ A dismissal superseded by another of equal `cited` entries still does not count.
 
 - **Where the maps come from.** `PresentChange.read` reads them from the clone before the reader answers, as it reads each cited file's entries. A commit the clone lacks, or a file git cannot map, counts as touched.
 - **A sighting that still stands** cites the lines it named, since every file it cites is at its entries.
-- **An injection attempt** voids runs after its own file has changed. So the reader follows the lines it cited from the revision that sighted it, and a dismissal lifts the void while those lines and the dismissal's own are untouched. An edit inside them ends the lift, even one that deletes the injected text: the runs that met the text are void again, and their files are read again.
+- **An injection attempt** voids runs after its own file has changed. So does one a run flags in a report it answered as fixed, and any attempt that no dismissal lifts stops every fix check in the changeset. The reader follows all of them alike. So the reader follows the lines it cited from the revision that sighted it, and a dismissal lifts the void while those lines and the dismissal's own are untouched. An edit inside them ends the lift, even one that deletes the injected text: the runs that met the text are void again, and their files are read again.
 - **A revert** brings the dismissal back in the reader, which derives its answer, and not on the host, which stores that it reopened the finding. [The dismissal decision](2026-12-13-a-dismissal-holds-while-the-code-it-cites-is-untouched.md) names this difference, and it stays.
 
 ## A dismissal filed under another finding

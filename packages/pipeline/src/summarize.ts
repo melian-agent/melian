@@ -57,6 +57,11 @@ export const SummaryResult = defineDoc<{
 	fork: "asOf",
 	initial: () => ({}),
 });
+// A cut can end inside a character of two units, whose first half no record holds.
+function cut(text: string, units: number): string {
+	return text.slice(0, units).toWellFormed();
+}
+
 const recordWalkthrough = defineTool({
 	name: "record_walkthrough",
 	description: "Record the change summary and finish.",
@@ -86,14 +91,14 @@ const recordWalkthrough = defineTool({
 				.flatMap(({ path, summary }) => {
 					if (path.length > remaining) return [];
 					remaining -= path.length;
-					const text = summary.slice(0, Math.min(2000, remaining));
+					const text = cut(summary, Math.min(2000, remaining));
 					remaining -= text.length;
 					return [{ path, summary: text }];
 				});
 			result.walkthrough = {
-				summary: args.summary.slice(0, 4000),
+				summary: cut(args.summary, 4000),
 				files,
-				...(args.diagram === undefined ? {} : { diagram: args.diagram.slice(0, 4000) }),
+				...(args.diagram === undefined ? {} : { diagram: cut(args.diagram, 4000) }),
 			};
 		}, context);
 		return {

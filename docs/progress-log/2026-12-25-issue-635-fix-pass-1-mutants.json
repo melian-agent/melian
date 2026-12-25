@@ -1,0 +1,770 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "6462ea8967d5f7a2d9db79ad4000fb9a9ae4f530",
+		"head": "66391d460ef54c6207d4ede72abc8fce5bf61575"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/lens-tools.ts",
+		"packages/core/src/changeset.ts",
+		"packages/core/src/paths.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "889815dbc411ef48e0448956f77f1baf18c27b6d038a6145e3794865414a9654",
+	"mutants": [
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 412,
+			"column": 38,
+			"endLine": 412,
+			"endColumn": 85,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "b700cfe91398332e56ca343557744809143488da9faab1679d491ab9a5cfb758",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/finding-head-bytes.test.ts",
+					"path": [
+						"the bound on a changed file's path",
+						"reviews a change with a path of exactly the bound added, and refuses one byte more"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 412,
+			"column": 54,
+			"endLine": 412,
+			"endColumn": 85,
+			"mutatorName": "MethodExpression",
+			"replacement": "Math.min(most, pathBytes(path))",
+			"status": "generated",
+			"id": "6a8feb6193732b7085ca8a9232ce0ceeb1035d861b339a926ff2860172cf06cc",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/finding-head-bytes.test.ts",
+					"path": [
+						"the bound on a changed file's path",
+						"reviews a change with a path of exactly the bound added, and refuses one byte more"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 416,
+			"column": 4,
+			"endLine": 416,
+			"endColumn": 190,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "f9f3a49c7305f52c3ce17603e2bf1fe402cd138a92077baa4ce087d325afb96e"
+		},
+		{
+			"file": "packages/core/src/paths.ts",
+			"line": 14,
+			"column": 48,
+			"endLine": 16,
+			"endColumn": 1,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "dd16209175f7504d7cf7e12892033c124770410f767803a40d21079cc3fb0caa",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/finding-head-bytes.test.ts",
+					"path": [
+						"the bound on a changed file's path",
+						"reviews a change with a path of exactly the bound added, and refuses one byte more"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/paths.ts",
+			"line": 15,
+			"column": 8,
+			"endLine": 15,
+			"endColumn": 51,
+			"mutatorName": "ArithmeticOperator",
+			"replacement": "Buffer.byteLength(JSON.stringify(path)) + 2",
+			"status": "generated",
+			"id": "e297217af202cc855826ff0f13f521ef9f581595a68c0a234e3f2e9c0f50799a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/finding-head-bytes.test.ts",
+					"path": [
+						"the bound on a changed file's path",
+						"reviews a change with a path of exactly the bound added, and refuses one byte more"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 11,
+			"column": 35,
+			"endLine": 11,
+			"endColumn": 101,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "ae4a554e1710bc637c9b0957d0d16d9ec282369bd0ad455a5aaae5ced8e30287"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 59,
+			"column": 31,
+			"endLine": 59,
+			"endColumn": 97,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "9f07120ca738cd3655fc743471b5a3b03aa6d83fdedf5d62271ce34508398dcb"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 77,
+			"column": 31,
+			"endLine": 77,
+			"endColumn": 97,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "4d0d3d640fcef085430197cc296cb0204d8578c063f8649691357a355a258874"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 215,
+			"column": 40,
+			"endLine": 215,
+			"endColumn": 106,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "47afb2efe2e1d30300b26b6ea96abadb5672d8d3ffc1ab649ec197f24d6fbe20"
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1534,
+			"column": 3,
+			"endLine": 1534,
+			"endColumn": 158,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "9758a20b8f8252005c3a9c0506a180c916d1bd48cc76e5e0c5572d238e61f522"
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1784,
+			"column": 9,
+			"endLine": 1784,
+			"endColumn": 38,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "e7f194737871111b693bfa19f2e8b920e559987e0bfdf496981024980666f2fe",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"lowering a severity through report_verdict",
+						"keeps half of a character a verifier wrote as a replacement character, which a record can hold"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1784,
+			"column": 9,
+			"endLine": 1784,
+			"endColumn": 38,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "c46c891de8421a98b0af73a02b16c856ea0a87b7a61e76024aa8dc9da42c5d51",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-crash.test.ts",
+					"path": [
+						"report_finding across a crash",
+						"keeps the abandoned provider locked while a live verifier-failover task attaches after a real kill"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1784,
+			"column": 9,
+			"endLine": 1784,
+			"endColumn": 38,
+			"mutatorName": "EqualityOperator",
+			"replacement": "args.correction !== undefined",
+			"status": "generated",
+			"id": "7b27b49eadd6cb67f6b475c926fcce2035f012cf656702c2d3811bf7472d5500",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-crash.test.ts",
+					"path": [
+						"report_finding across a crash",
+						"keeps the abandoned provider locked while a live verifier-failover task attaches after a real kill"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1784,
+			"column": 46,
+			"endLine": 1784,
+			"endColumn": 92,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "2d512477b5293f188da12a8450bfa5db9bada403a0ad81b642f03ee4e065d3ac",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"lowering a severity through report_verdict",
+						"keeps half of a character a verifier wrote as a replacement character, which a record can hold"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1788,
+			"column": 8,
+			"endLine": 1788,
+			"endColumn": 98,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "175f5c2175d4b984a0014b7065e2ba24c9a7169389fe00657e3681e2153f80db",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"lowering a severity through report_verdict",
+						"lowers a confirmed claim one step, and stores the answers and the evidence it read back"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1788,
+			"column": 19,
+			"endLine": 1788,
+			"endColumn": 96,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "2df9deb2be32b08d96ffd7137351e67f5e92edcad4771e699fb4209b36bcb247",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"lowering a severity through report_verdict",
+						"lowers a confirmed claim one step, and stores the answers and the evidence it read back"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 2191,
+			"column": 10,
+			"endLine": 2191,
+			"endColumn": 45,
+			"mutatorName": "OptionalChaining",
+			"replacement": "document.spend.unsaid[api.taskId]",
+			"status": "generated",
+			"id": "6cfd52ba7c23eb4d10dbcf1b1660b9a56c9bb04a8342b00d94bbcdbfeae089be",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-crash.test.ts",
+					"path": [
+						"report_finding across a crash",
+						"replays and accepts a correction at exactly the lens's full budget"
+					]
+				}
+			},
+			"survivorClasses": [
+				"optional-chain"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 2192,
+			"column": 7,
+			"endLine": 2192,
+			"endColumn": 25,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "77a7d710d060ef93a5cdb3908aa99073ee3562c526bbc50ba37daf5bc61472d0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-crash.test.ts",
+					"path": [
+						"report_finding across a crash",
+						"leaves the newer of two reports standing when a crash replays the older one, which was refused, and the newer corrected"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 2192,
+			"column": 7,
+			"endLine": 2192,
+			"endColumn": 25,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "fa5b327dfdc82bd754f6621fde8642885e2357b8a656c1de1a10d10291f511c3",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-crash.test.ts",
+					"path": [
+						"report_finding across a crash",
+						"leaves the newer of two reports standing when a crash replays the older one, which was recorded, and the newer raised"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 2192,
+			"column": 7,
+			"endLine": 2192,
+			"endColumn": 25,
+			"mutatorName": "EqualityOperator",
+			"replacement": "kept !== undefined",
+			"status": "generated",
+			"id": "e2e8b362862de68dd37a890f3b523b8855a00763477afa5392651ed44f0b0582",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-crash.test.ts",
+					"path": [
+						"report_finding across a crash",
+						"leaves the newer of two reports standing when a crash replays the older one, which was recorded, and the newer raised"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 2193,
+			"column": 10,
+			"endLine": 2193,
+			"endColumn": 14,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "false",
+			"status": "generated",
+			"id": "1916424f835b22deb8cb6035461154b8bbb5f07408c914edcd086d58919cf3b5",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-crash.test.ts",
+					"path": [
+						"report_finding across a crash",
+						"replays and accepts a correction at exactly the lens's full budget"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 2195,
+			"column": 6,
+			"endLine": 2195,
+			"endColumn": 12,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "dd2c3c6a670c73220c8cc683b110d37cdcbf7fa7eaf21c5a65b26e73af5223de",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-crash.test.ts",
+					"path": [
+						"report_finding across a crash",
+						"replays and accepts a correction at exactly the lens's full budget"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 2195,
+			"column": 6,
+			"endLine": 2195,
+			"endColumn": 12,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "27262162e0329aaea7ac6d35f570e0b1c1de9cd6ab61d2a9362f718df55b021c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-crash.test.ts",
+					"path": [
+						"report_finding across a crash",
+						"leaves the newer of two reports standing when a crash replays the older one, which was refused, and the newer corrected"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 2197,
+			"column": 27,
+			"endLine": 2197,
+			"endColumn": 75,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "f43b17807e1ec2ddd821a3d51f62159bb49680dd1401b50fe8d11eeeb7c383dd",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-crash.test.ts",
+					"path": [
+						"report_finding across a crash",
+						"leaves the newer of two reports standing when a crash replays the older one, which was refused, and the newer corrected"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 2200,
+			"column": 18,
+			"endLine": 2200,
+			"endColumn": 46,
+			"mutatorName": "OptionalChaining",
+			"replacement": "document.spend.lowered[id]",
+			"status": "generated",
+			"id": "093c3a49b005d43201f9bfee167958259809cfe59b93208849367e8a669ab5d0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-crash.test.ts",
+					"path": [
+						"report_finding across a crash",
+						"replays and accepts a correction at exactly the lens's full budget"
+					]
+				}
+			},
+			"survivorClasses": [
+				"optional-chain"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 2201,
+			"column": 6,
+			"endLine": 2201,
+			"endColumn": 57,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "ee42f2a090bdecf48db35440430b475e4cc8d47446c4f6464063a69abc1dc2a1",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-crash.test.ts",
+					"path": [
+						"report_finding across a crash",
+						"replays and accepts a correction at exactly the lens's full budget"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 2201,
+			"column": 6,
+			"endLine": 2201,
+			"endColumn": 57,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "9878ba27bd5d1fe45b7c983748a94d941e1a86d971238d77f678dced2c1f0c03",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review.test.ts",
+					"path": [
+						"reviewChangeset",
+						"a second report of one finding",
+						"takes the lower one that says it corrects, and the run says so"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 2201,
+			"column": 6,
+			"endLine": 2201,
+			"endColumn": 57,
+			"mutatorName": "LogicalOperator",
+			"replacement": "lowers || highest === undefined || held < highest",
+			"status": "generated",
+			"id": "aa9afffa3d0291da2952ad2f1b9c35d67f58be1e53098b0b944e8ca1838106e2",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-crash.test.ts",
+					"path": [
+						"report_finding across a crash",
+						"replays and accepts a correction at exactly the lens's full budget"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 2201,
+			"column": 17,
+			"endLine": 2201,
+			"endColumn": 56,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "1447dd44a34a18bd0b0ebb00245634f9cb0e931a690bafde899108b380afe85f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review.test.ts",
+					"path": [
+						"reviewChangeset",
+						"a second report of one finding",
+						"names the highest severity it held after two corrections"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 2201,
+			"column": 17,
+			"endLine": 2201,
+			"endColumn": 56,
+			"mutatorName": "LogicalOperator",
+			"replacement": "highest === undefined && held < highest",
+			"status": "generated",
+			"id": "af60955bb6d88d1178205f023c838d6e330fa8488b1d1401fb92c348276c409e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review.test.ts",
+					"path": [
+						"reviewChangeset",
+						"a second report of one finding",
+						"takes the lower one that says it corrects, and the run says so"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 2201,
+			"column": 17,
+			"endLine": 2201,
+			"endColumn": 38,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "949ea7edf8d5e051a715d3d2943c388c00eaf7c5f9dfbdf0116b41f665cbe651",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review.test.ts",
+					"path": [
+						"reviewChangeset",
+						"a second report of one finding",
+						"takes the lower one that says it corrects, and the run says so"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 2201,
+			"column": 17,
+			"endLine": 2201,
+			"endColumn": 38,
+			"mutatorName": "EqualityOperator",
+			"replacement": "highest !== undefined",
+			"status": "generated",
+			"id": "07c71b484349d347ab49a98da9902e753365d82fa10ef9adde898b61620a55f9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review.test.ts",
+					"path": [
+						"reviewChangeset",
+						"a second report of one finding",
+						"takes the lower one that says it corrects, and the run says so"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 2201,
+			"column": 42,
+			"endLine": 2201,
+			"endColumn": 56,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "1224c5749de439aae7a6f4f94c4269c94bf5efaa9bbf768be4c07a4c76effe2b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review.test.ts",
+					"path": [
+						"reviewChangeset",
+						"a second report of one finding",
+						"names the highest severity it held when it was raised between two corrections, back to the severity it first came down from"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 2201,
+			"column": 42,
+			"endLine": 2201,
+			"endColumn": 56,
+			"mutatorName": "EqualityOperator",
+			"replacement": "held <= highest",
+			"status": "generated",
+			"id": "951564ec81a26db985730c0612d17d03f1881ceb654a1e1a08409479ebd032c9",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "At an equal severity the mutant writes the severity that is already there."
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 2201,
+			"column": 42,
+			"endLine": 2201,
+			"endColumn": 56,
+			"mutatorName": "EqualityOperator",
+			"replacement": "held >= highest",
+			"status": "generated",
+			"id": "3e972b4f7096c6b1b741a21521cfcce3f11e354b6f7c95ad813d5a887f07ea7a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review.test.ts",
+					"path": [
+						"reviewChangeset",
+						"a second report of one finding",
+						"names the highest severity it held after two corrections"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 2202,
+			"column": 28,
+			"endLine": 2202,
+			"endColumn": 69,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "19ce98280519f66293159d8e29f4fcebb3db4f4005e0a4bfcfb01ed5e5fdf1c9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review.test.ts",
+					"path": [
+						"reviewChangeset",
+						"a second report of one finding",
+						"takes the lower one that says it corrects, and the run says so"
+					]
+				}
+			},
+			"survivorClasses": []
+		}
+	],
+	"total": 36,
+	"omitted": 0,
+	"unmutated": []
+}

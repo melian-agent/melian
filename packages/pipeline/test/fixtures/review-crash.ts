@@ -76,6 +76,8 @@ const [scenario, repo, database, log] = process.argv.slice(2) as [
 		| "verifier-failover"
 		| "wave"
 		| "again-verdict"
+		| "reports"
+		| "refused-report"
 	),
 	string,
 	string,
@@ -90,6 +92,33 @@ const parkedReport = defineTool({
 		const result = await reportFinding.execute(args, api, context);
 		record(log, { event: "finding-committed" });
 		await park();
+		return result;
+	},
+});
+// `reports` and `refused-report` have correctness report one finding twice in one round. The older report commits first
+// and parks before its result is stored; the newer one then commits and settles. In `reports` the newer one raises the
+// finding. In `refused-report` a first round held it at P0, the older one is refused for not saying it corrects, and the
+// newer one says so.
+let olderCommitted = () => {};
+const older = new Promise<void>((resolve) => {
+	olderCommitted = resolve;
+});
+const orderedReport = defineTool({
+	...reportFinding,
+	execute: async (args, api, context) => {
+		if (args.explanation.what === "First.") return reportFinding.execute(args, api, context);
+		const newer = args.explanation.what === "Newer.";
+		if (newer) await older;
+		const result = await reportFinding.execute(args, api, context);
+		if (!newer) {
+			olderCommitted();
+			await park();
+		}
+		const settled = setInterval(async () => {
+			if ((await harness.getTask(api.taskId, backgroundContext))?.state.status !== "terminal") return;
+			clearInterval(settled);
+			record(log, { event: "newer-settled" });
+		}, 10);
 		return result;
 	},
 });
@@ -164,7 +193,9 @@ const parked = defineExtension({
 					? tool
 					: scenario === "legacy"
 						? legacyReport
-						: parkedReport,
+						: scenario === "reports" || scenario === "refused-report"
+							? orderedReport
+							: parkedReport,
 	),
 	tasks: lensExtension.tasks?.map((task) =>
 		scenario === "adjudication" && task === AdjudicationTask ? parkedAdjudication : task,
@@ -194,6 +225,18 @@ const harness = await openHarness(await openSqliteStorage(database), {
 	settings: { retry: { enabled: false } },
 });
 await harness.root(backgroundContext, { agent: { model: fake.ref("orchestrator") } });
+const reported = (...reports: [what: string, severity: string, corrects?: true][]) =>
+	fauxAssistantMessage(
+		reports.map(([what, severity, corrects]) =>
+			fauxToolCall("report_finding", {
+				...crashFinding,
+				severity,
+				explanation: { ...crashFinding.explanation, what },
+				...(corrects === undefined ? {} : { corrects }),
+			}),
+		),
+		{ stopReason: "toolUse" },
+	);
 const requested = (lens: string) => () => {
 	record(log, { event: "model-request", lens });
 	return park();
@@ -210,6 +253,8 @@ const correctness: Readonly<Record<typeof scenario, readonly ScriptedReply[]>> =
 	"lowered-verdict": [toolUse("report_finding", crashFinding), done],
 	finding: [toolUse("report_finding", crashFinding)],
 	legacy: [toolUse("report_finding", legacyCrashFinding)],
+	reports: [reported(["Older.", "P2"], ["Newer.", "P1"])],
+	"refused-report": [reported(["First.", "P0"]), reported(["Older.", "P2"], ["Newer.", "P2", true])],
 	request: [requested("correctness")],
 	callers: [requested("correctness")],
 	functions: [requested("correctness")],

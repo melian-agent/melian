@@ -5,11 +5,12 @@ import {
 	everyRecordCounts,
 	Finding,
 	Lens,
+	type LensPayloadV4,
 	LevelBand,
 	RecordSet,
 	Revision,
 	reviewPayloads,
-	type SharedRecord,
+	SharedRecord,
 	StandardsReading,
 	type StoredFinding,
 	snippetHash,
@@ -350,5 +351,55 @@ describe("a dismissal's lift of an injection attempt, whose file changed since (
 	it("covers an attempt an earlier revision sighted on the same lines, and ends for it at an edit too", async () => {
 		expect(await lifted({ 20: "a twenty" }, true)).toEqual([]);
 		expect(await lifted({ 5: "a five again" }, true)).toEqual(["injection"]);
+	});
+
+	// The run's record as version 5 writes it, holding the attempt as a report it answered "fixed" with or as a sighting.
+	const newest = (record: SharedRecord, fixed: boolean) => {
+		const { sightings, delivery, ...payload } = record.payload as LensPayloadV4;
+		const entry = { record: "1".repeat(64), finding: "2".repeat(64) };
+		const [attempt] = sightings;
+		const handed = [{ ...entry, id: "00000000000000ab", list: 1, claims: "version", cut: false }];
+		return SharedRecord.parse(
+			{
+				...record.toJSON(),
+				payload: {
+					...payload,
+					v: 5,
+					delivery: { ...delivery, handed: fixed ? handed : [] },
+					sightings: fixed ? [] : sightings,
+					checked: fixed ? [{ entry, finding: attempt!.finding, cited: attempt!.cited, probe: null }] : [],
+					held: [],
+				},
+			},
+			reviewPayloads,
+		);
+	};
+
+	it.each([
+		["sighted", false],
+		["flagged in a fixed report", true],
+	])("follows the lines of an attempt a version 5 record %s, from the revision that did", async (_, fixed) => {
+		commit(repo, { "b.ts": "b\n" });
+		const [run] = await sighted(met(), ["a.ts", "b.ts"]);
+		const made = newest(run!, fixed);
+		const round = ReviewRecords.of("pr.1", (await change()).revision).round([made], undefined, [], []);
+		commit(repo, { "a.ts": `new\nnew\n${thirty("a", { 5: "a five" })}` });
+		const lift = (await dismiss(finding([], 7, "melian/injection-attempt"))).record;
+		const reasons = async () => (await reader([made, round, lift])).rows.find(({ key }) => key === "b.ts")!.reasons;
+
+		commit(repo, { "a.ts": thirty("a", { 5: "a five", 20: "a twenty" }) });
+		expect(await reasons()).toEqual([]);
+		commit(repo, { "a.ts": thirty("a", { 5: "a five again" }) });
+		expect(await reasons()).toEqual(["injection"]);
+	});
+
+	it.each([true, false])("reads an attempt no round names, whose record names a revision: %s", async (names) => {
+		const [run] = await sighted(met());
+		const { revision, ...bare } = run!.toJSON();
+		const record = names ? run! : SharedRecord.parse(bare, reviewPayloads);
+		commit(repo, { "a.ts": `new\nnew\n${thirty("a", { 5: "a five" })}` });
+		const lift = (await dismiss(finding([], 7, "melian/injection-attempt"))).record;
+		const { relied, findings } = await reader([record, lift]);
+		expect([relied, findings]).toEqual([[], []]);
 	});
 });

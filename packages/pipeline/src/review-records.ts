@@ -3,12 +3,13 @@ import {
 	type AccountPayloadV4,
 	type CheckPayload,
 	type CheckRecord,
-	canonicalHash,
 	canonicalJson,
 	type DismissalKind,
 	type DismissalPayload,
 	type EnolaSnapshot,
 	type FileEntries,
+	FindingKey,
+	type FindingPair,
 	type FindingSource,
 	hashPattern,
 	isReceipt,
@@ -44,7 +45,6 @@ import {
 } from "@melian-agent/core";
 import { blindCallers, lightTriage } from "./caveats.ts";
 import type { CheckRunRecord } from "./checks.ts";
-import type { SightingName } from "./coverage-reader.ts";
 import { DismissError } from "./errors.ts";
 import type { FindingsState } from "./findings.ts";
 import type { StoredBudgetEnd } from "./lens-tools.ts";
@@ -110,7 +110,7 @@ export type VerificationFacts = {
 	// The `probeClaimKey` of each claim whose verifier was shown its probe; none when absent.
 	readonly probed?: ReadonlySet<string>;
 	// The earlier rounds' lens records a carried report is in, and the reports of theirs the verifier was shown.
-	readonly carried?: { readonly records: readonly SharedRecord[]; readonly sightings: readonly SightingName[] };
+	readonly carried?: { readonly records: readonly SharedRecord[]; readonly sightings: readonly FindingPair[] };
 };
 
 /** A dismissal as the findings document's lifecycle keeps it, with what a dismissal record needs present. */
@@ -258,7 +258,7 @@ export class ReviewRecords {
 
 	/** A verification's record, keyed by its request's key. */
 	verification(key: string, facts: VerificationFacts): SharedRecord {
-		const carried = new Set((facts.carried?.sightings ?? []).map(({ record, finding }) => `${record} ${finding}`));
+		const carried = new Set((facts.carried?.sightings ?? []).map((pair) => FindingKey.from(pair).text));
 		const textsOf = ({ id: record, kind, payload }: SharedRecord) => {
 			if (kind !== "lens") throw new TypeError(`a verifier is shown lens records, not a ${kind} record`);
 			return (payload as LensPayload).sightings.map(({ finding }) => ({
@@ -266,7 +266,7 @@ export class ReviewRecords {
 				probe: (payload as LensPayload).probe,
 				id: (finding as StoredFinding).properties.id,
 				source: (finding as StoredFinding).properties.source,
-				finding: canonicalHash(finding),
+				finding: FindingKey.of(record, finding).finding,
 			}));
 		};
 		const texts = [
@@ -274,7 +274,7 @@ export class ReviewRecords {
 			// Of an earlier round's record a verifier is shown the carried reports alone, and never its probe.
 			...(facts.carried?.records ?? [])
 				.flatMap(textsOf)
-				.filter(({ record, finding }) => carried.has(`${record} ${finding}`))
+				.filter((text) => carried.has(FindingKey.from(text).text))
 				.map((text) => ({ ...text, probe: null, earlier: true })),
 		];
 		const payload: VerificationPayloadV6 = {

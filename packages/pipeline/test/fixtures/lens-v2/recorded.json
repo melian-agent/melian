@@ -1,0 +1,67 @@
+{
+  "commit": "94e97e4e",
+  "base": "8b674eb442dadd6cc80e843c2d909d71509b428b",
+  "head": "88fe66db8ae106d6b31d59996a41bfdcaf617a4b",
+  "revision": "8b674eb442dadd6cc80e843c2d909d71509b428b..88fe66db8ae106d6b31d59996a41bfdcaf617a4b",
+  "lensTask": {
+    "id": 9,
+    "version": 11,
+    "result": {
+      "trust-boundary@424df7275942@deep": {
+        "status": "done",
+        "model": "faux/faux-1",
+        "usage": {
+          "models": [
+            "faux/faux-1"
+          ],
+          "tokens": 93195,
+          "cost": 0
+        },
+        "probing": {
+          "prober": 28,
+          "model": "faux/faux-1",
+          "attacks": 5,
+          "probes": 5,
+          "milliseconds": 400,
+          "skipped": [],
+          "unanswered": [],
+          "left": [],
+          "closed": []
+        },
+        "conversation": 10,
+        "prober": 28
+      }
+    }
+  },
+  "prober": 28,
+  "spend": {
+    "calls": [
+      42,
+      46,
+      50,
+      54,
+      58,
+      62,
+      66,
+      70,
+      74,
+      78
+    ],
+    "reports": {
+      "cd185a20c365e248": [
+        62,
+        66,
+        70,
+        74,
+        78
+      ]
+    }
+  },
+  "record": {
+    "name": "lens.trust-boundary",
+    "status": "ran",
+    "level": "deep",
+    "reason": "it planned 5 attacks and ran 5 probes in 0.4 s",
+    "version": "424df7275942"
+  }
+}

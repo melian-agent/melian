@@ -438,6 +438,7 @@ describe("melian coverage", { timeout: 60_000 }, () => {
 			candidates: [],
 			stoppedShort: 0,
 			legacyDismissals: 0,
+			checks: [],
 			repository: null,
 			relied: [],
 		});
@@ -1007,7 +1008,7 @@ describe("melian findings --records, with a lens skipped as covered", { timeout:
 
 describe("ReviewSource.onBase", { timeout: 60_000 }, () => {
 	const at = async (base: string) =>
-		ReviewSource.of(await Changeset.resolve(repo, "main...feature"), { kind: "revision", commit: base });
+		ReviewSource.of(await Changeset.resolve(repo, `${base}...feature`), { kind: "revision", commit: base });
 	const file = (name: string) => {
 		writeFileSync(join(repo, name), name);
 		gitIn(repo, "add", "--", name);
@@ -1047,16 +1048,44 @@ describe("ReviewSource.onBase", { timeout: 60_000 }, () => {
 
 		const source = await at(release);
 
-		expect(source.historyBase).toBe(release);
+		expect(await source.historyBase()).toBe(release);
 		expect(await Promise.all([release, main, later].map((each) => source.onBase(each)))).toEqual([true, true, false]);
 	});
 
-	it("takes a range's own base when the range reads a working tree", async () => {
+	// A merge base can sit on the head's own line, whose first parents are the head's commits and not the base branch's.
+	it.each(["main...feature", "feature...feature"])("reads the branch %s names, not the merge base", async (range) => {
+		const older = gitIn(repo, "rev-parse", "main");
+		gitIn(repo, "checkout", "--quiet", "feature");
+		const weak = file("weak.txt");
+		const restored = file("restored.txt");
+		gitIn(repo, "checkout", "--quiet", "main");
+		gitIn(repo, "merge", "--quiet", "--no-ff", "--no-edit", "feature");
+		const merged = gitIn(repo, "rev-parse", "HEAD");
+		gitIn(repo, "checkout", "--quiet", "feature");
+		file("later.txt");
+		const changeset = await Changeset.resolve(repo, range);
+		const [base] = range.split("...");
+		if (base === "main") expect(changeset.revision.base).toBe(restored);
+
+		for (const checkedOut of ["feature", "main"]) {
+			gitIn(repo, "checkout", "--quiet", checkedOut);
+			const source = await ReviewSource.ofRange(changeset, io.env);
+
+			expect(await source.historyBase()).toBe(gitIn(repo, "rev-parse", base!));
+			expect(await Promise.all([merged, older, weak].map((each) => source.onBase(each)))).toEqual(
+				base === "main" ? [true, true, false] : [false, true, true],
+			);
+		}
+	});
+
+	it("holds to the base it first read, though the branch moves while the command runs", async () => {
 		const changeset = await Changeset.resolve(repo, "main...feature");
 		const source = ReviewSource.of(changeset, { kind: "worktree" });
+		const before = await source.historyBase();
+		gitIn(repo, "checkout", "--quiet", "main");
+		const later = file("later.txt");
 
-		expect(source.historyBase).toBe(changeset.revision.base);
-		expect(await source.onBase(changeset.revision.head)).toBe(false);
+		expect([await source.historyBase(), await source.onBase(later)]).toEqual([before, false]);
 	});
 
 	it("ignores a grafts file that gives a branch commit the base as its child", async () => {

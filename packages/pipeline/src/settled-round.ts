@@ -204,7 +204,10 @@ function strongest(sightings: readonly CountedSighting[], configFor: ConfigFor):
 function merged(sightings: readonly CountedSighting[]): Finding[] {
 	return mergeSightings(
 		sightings.map(({ sighting }) => sighting),
-		sightings.flatMap(({ claim }) => claim ?? []),
+		// A confirmed fix check's claim is about the report that answers it, so each claim is read as its sighting's own.
+		sightings.flatMap(({ claim, sighting: { properties } }) =>
+			claim === undefined ? [] : { ...claim, id: properties.id, source: properties.source },
+		),
 		sightings.map(({ sighting }) => sighting.properties.source),
 		new Map(),
 		[],
