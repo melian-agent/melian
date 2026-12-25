@@ -226,12 +226,19 @@ describe("report_finding across a crash", { timeout: 30_000 }, () => {
 			const lensTask = (await harness.inspect(context)).tasks.find((task) => task.record.kind === "melian.lenses");
 			await harness.waitForTask(lensTask!.record.id, context);
 
-			const results = toolResults(requests["You are the correctness reviewer"]![0]!).slice(-2);
-			expect(results).toHaveLength(2);
-			expect(results[0]).toMatch(answer);
-			expect(results[1]).toMatch(/^recorded finding [0-9a-f]{16} as introduced\n/);
+			const results = toolResults(requests["You are the correctness reviewer"]![0]!);
+			expect(results).toHaveLength(scenario === "reports" ? 2 : 3);
+			const [replayed, newer] = results.slice(-2) as [string, string];
+			expect(replayed).toMatch(answer);
+			// A refusal quotes what the finding said when it was refused, not what the newer report made it say.
+			if (scenario === "refused-report")
+				expect(replayed).toMatch(/\nWhat you reported:\n<untrusted-[^>]+>\nFirst\.\n/);
+			expect(newer).toMatch(/^recorded finding [0-9a-f]{16} as introduced\n/);
 			// The newer one did replace the older; the older's replay replaced nothing.
-			expect(results.map((result) => result.includes("This replaced your earlier finding"))).toEqual([false, true]);
+			expect([replayed, newer].map((result) => result.includes("This replaced your earlier finding"))).toEqual([
+				false,
+				true,
+			]);
 			const root = await harness.root(context);
 			const findings = await readFindings(harness, root.id, reviewedRevision(), context);
 			expect(findings.map((finding) => [finding.message.text, finding.properties.severity])).toEqual([
