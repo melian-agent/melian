@@ -185,7 +185,7 @@ async function answerOf(stored: readonly RecordEnvelope[]): Promise<CoverageAnsw
 	return CoverageReader.of(records, changeset.id).read(await PresentChange.read(changeset, records), {
 		lenses: () => lenses,
 		digest: () => undefined,
-		unchanged: () => ["correctness", "contracts"],
+		unchanged: () => lenses,
 		verifierAccepts: () => true,
 	});
 }

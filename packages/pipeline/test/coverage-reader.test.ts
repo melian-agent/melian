@@ -111,7 +111,7 @@ const lenses = (names = ["correctness"], digests: Record<string, PolicyDigest | 
 	lenses: () => names.map(byName),
 	digest: (key: string, lens: Pick<Lens, "name" | "version">) =>
 		Object.hasOwn(digests, `${key} ${lens.name}`) ? digests[`${key} ${lens.name}`] : digestOf(byName(lens.name)),
-	unchanged: (_path: string): readonly string[] => names,
+	unchanged: (_path: string): readonly Lens[] => names.map(byName),
 	// The committed verifier route accepts the fake verifier alone.
 	verifierAccepts: (model: string) => model === "fake/heavy",
 });
@@ -3743,7 +3743,7 @@ describe("one rule for every sighting: each open sighting is closed on its own",
 			const asked: string[] = [];
 			const unchanged = (path: string) => {
 				asked.push(path);
-				return on.includes(path) ? ["correctness", "trust-boundary"] : ["trust-boundary"];
+				return on.includes(path) ? [correctness, security] : [security];
 			};
 			const read = reader.read(now, { ...lenses(["trust-boundary"]), unchanged });
 			expect(reader.unchangedFiles(now)).toEqual([...new Set(asked)]);

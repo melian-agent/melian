@@ -41,7 +41,7 @@ import {
 	DismissError,
 	DismissHarness,
 	FilePolicies,
-	lensNamesByPath,
+	lensesByPath,
 	NpmSource,
 	OwedRead,
 	openPublishHarness,
@@ -870,7 +870,7 @@ export class ReviewSource {
 			config,
 			standards: await Standards.load(changeset.repoRoot, source, paths),
 			floor,
-			unchanged: await lensNamesByPath({
+			unchanged: await lensesByPath({
 				repoRoot: changeset.repoRoot,
 				policy: source,
 				config,

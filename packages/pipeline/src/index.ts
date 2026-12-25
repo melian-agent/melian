@@ -1,5 +1,5 @@
 export { type ReviewOrigin, readProvenance, readVerdict, type VerdictProvenance } from "./adjudication.ts";
-export { ChangeLenses, type CoveringLens, lensNamesByPath, type OwedRow, triageFloor } from "./change-lenses.ts";
+export { ChangeLenses, type CoveringLens, lensesByPath, type OwedRow, triageFloor } from "./change-lenses.ts";
 export {
 	type CheckRun,
 	type CheckRunRecord,

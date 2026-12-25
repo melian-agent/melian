@@ -771,11 +771,11 @@ export class CoverageReader {
 		const voids = InjectionVoids.of(counted, judgements);
 		// A lens has left the policy for a sighting when no present variant of its name applies to the file it cites now.
 		const changed = new Set(present.keys);
+		const covering = (path: string) => (changed.has(path) ? lenses.lenses(path) : lenses.unchanged(path));
 		const left = (sighting: Sighting) =>
-			sighting.paths(present).every((path) => {
-				const names = changed.has(path) ? lenses.lenses(path).map(({ name }) => name) : lenses.unchanged(path);
-				return !names.includes(sighting.record.payload.name);
-			});
+			!sighting
+				.paths(present)
+				.some((path) => covering(path).some(({ name }) => name === sighting.record.payload.name));
 		// A fallen sighting's debt ends once a sighting of its finding by the variant stands again at its severity or higher,
 		// unless a claim that applies to the re-sighting refutes it, by the maintainer's answer "855 refuted resight keeps debt".
 		const advises = new Set(counted.sightings.filter((sighting) => sighting.advises(lenses, present.keys)));
