@@ -19,3 +19,9 @@ Each began as a test that failed on the code before it.
 - A fixed report may carry another finding ID than the report it answers, since the answer is tied to that report by its record and hash.
 - A doubt still ends when a file only it cites changes, by the maintainer's ruling "855 doubt follows its files".
 - A doubt whose own record is lost is not seen. [Issue #905](https://github.com/melian-agent/melian/issues/905) holds it.
+
+## Mutation proof
+
+The changed lines of `record-payloads.ts` and `coverage-reader.ts` guard trust, so their mutants over b1ab0d051...d37e60cc0 were run by hand. The inventory is [2026-12-25-issue-855-first-head-fixes-mutants.json](2026-12-25-issue-855-first-head-fixes-mutants.json). It holds 219 claims. 212 mutants fall to a named test run alone, which passed unmutated first: 142 to a test from before these fixes and 70 to a new one. Seven are equivalent, each with its reason.
+
+The first run left 14 alive. Seven needed tests, which d37e60cc0 adds. One of those mutants let a confirmation that names a doubt close a finding while the doubt still held.
