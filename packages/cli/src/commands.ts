@@ -805,17 +805,18 @@ export class ReviewSource {
 		this.source = source;
 	}
 
-	// The base whose branch must once have been at a basis's policy commit: a pull request's base branch tip, which is
-	// its source, or a range's base.
-	get historyBase(): string {
-		return this.source.kind === "revision" ? this.source.commit : this.changeset.revision.base;
+	// The commit of the base whose branch must once have been at a basis's policy commit: a pull request's base branch, or
+	// the base a range names. A three-dot range's merge base can sit on the head's own line instead.
+	async historyBase(): Promise<string> {
+		const { repoRoot, spec } = this.changeset;
+		return git(repoRoot, ["rev-parse", "--verify", "--end-of-options", `${spec.base}^{commit}`]);
 	}
 
 	// Whether the base's branch was ever at `commit`, by its first parents. A merge brings in a pull request's own commits,
 	// one of which may weaken the policy a later one restores, and the branch was never at those. A grafts file would give a
 	// commit parents other than the ones it names. In a clone too shallow to hold `commit`, no parent leads to it.
 	async onBase(commit: string): Promise<boolean> {
-		const args = ["rev-list", "--first-parent", "--end-of-options", this.historyBase];
+		const args = ["rev-list", "--first-parent", "--end-of-options", await this.historyBase()];
 		const { stdout } = await runGit(this.changeset.repoRoot, args, {
 			env: { GIT_GRAFT_FILE: "/dev/null/none" },
 		});
@@ -1036,7 +1037,7 @@ async function recordedFindings(
 	const { commit, records } = await from.read(changeset, io.env);
 	if (from.kind === "git" && commit === null)
 		throw new CliError(`${store.slice("git:".length)} has no melian/state, so it holds no round`);
-	const state = commit === null ? undefined : storedState(from, reviewed, commit, io.env);
+	const state = commit === null ? undefined : await storedState(from, reviewed, commit, io.env);
 	return await decideRounds(io, argument, store, options, {
 		review,
 		reviewed,
@@ -1049,12 +1050,17 @@ async function recordedFindings(
 
 // What a round read from `from` at `tip` reads at its basis: the changeset's records at a commit of the history `tip`
 // has, whether the base was ever at a policy commit, and the tier and coverage answer the policy at a commit gives.
-function storedState(from: RecordSource, reviewed: ReviewSource, tip: string, env: Io["env"]): StoredState {
+async function storedState(
+	from: RecordSource,
+	reviewed: ReviewSource,
+	tip: string,
+	env: Io["env"],
+): Promise<StoredState> {
 	const { changeset } = reviewed;
 	const under = (commit: string) => ReviewSource.of(changeset, { kind: "revision", commit });
 	return {
 		tip,
-		base: reviewed.historyBase,
+		base: await reviewed.historyBase(),
 		onBase: (commit) => reviewed.onBase(commit),
 		at: (commit) => from.readWithin(changeset, env, commit, tip),
 		tier: (policy) => under(policy).tierAccount(),
