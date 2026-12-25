@@ -44,6 +44,7 @@ import {
 } from "@melian-agent/core";
 import { blindCallers, lightTriage } from "./caveats.ts";
 import type { CheckRunRecord } from "./checks.ts";
+import type { SightingName } from "./coverage-reader.ts";
 import { DismissError } from "./errors.ts";
 import type { FindingsState } from "./findings.ts";
 import type { StoredBudgetEnd } from "./lens-tools.ts";
@@ -106,6 +107,8 @@ export type VerificationFacts = {
 	readonly shown: readonly SharedRecord[];
 	// The `probeClaimKey` of each claim whose verifier was shown its probe; none when absent.
 	readonly probed?: ReadonlySet<string>;
+	// The earlier rounds' lens records a carried report is in, and the reports of theirs the verifier was shown.
+	readonly carried?: { readonly records: readonly SharedRecord[]; readonly sightings: readonly SightingName[] };
 };
 
 /** A dismissal as the findings document's lifecycle keeps it, with what a dismissal record needs present. */
@@ -253,7 +256,8 @@ export class ReviewRecords {
 
 	/** A verification's record, keyed by its request's key. */
 	verification(key: string, facts: VerificationFacts): SharedRecord {
-		const texts = facts.shown.flatMap(({ id: record, kind, payload }) => {
+		const carried = new Set((facts.carried?.sightings ?? []).map(({ record, finding }) => `${record} ${finding}`));
+		const textsOf = ({ id: record, kind, payload }: SharedRecord) => {
 			if (kind !== "lens") throw new TypeError(`a verifier is shown lens records, not a ${kind} record`);
 			return (payload as LensPayload).sightings.map(({ finding }) => ({
 				record,
@@ -262,7 +266,15 @@ export class ReviewRecords {
 				source: (finding as StoredFinding).properties.source,
 				finding: canonicalHash(finding),
 			}));
-		});
+		};
+		const texts = [
+			...facts.shown.flatMap(textsOf),
+			// Of an earlier round's record a verifier is shown the carried reports alone, and never its probe.
+			...(facts.carried?.records ?? [])
+				.flatMap(textsOf)
+				.filter(({ record, finding }) => carried.has(`${record} ${finding}`))
+				.map((text) => ({ ...text, probe: null })),
+		];
 		const payload: VerificationPayloadV6 = {
 			v: 6,
 			claims: [...facts.claims]
