@@ -409,11 +409,18 @@ describe("the time a read spends on the lines dismissals cite", () => {
 		const records = [...(await sighted(finding())), (await dismiss(finding())).record];
 		commit(repo, { "b.ts": "b\n" });
 		let calls = 0;
-		await reader(records, { clock: () => (calls++, 0) });
+		const counting = () => {
+			calls++;
+			return 1_000;
+		};
+		await reader(records, { clock: counting });
 		// The last look at the clock is the one before the dismissal's lines are read.
 		const dismissed = async (spent: number) => {
 			let call = 0;
-			const answer = await reader(records, { deadlineMs: 100, clock: () => (++call === calls ? spent : 0) });
+			const answer = await reader(records, {
+				deadlineMs: 100,
+				clock: () => (++call === calls ? 1_000 + spent : 1_000),
+			});
 			return answer.findings.map((each) => each.dismissed.length);
 		};
 		expect([await dismissed(99), await dismissed(100)]).toEqual([[1], [0]]);
