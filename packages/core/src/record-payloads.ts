@@ -990,8 +990,6 @@ export const reviewPayloads: PayloadChecks = {
 			if (from === undefined || probed === undefined) continue;
 			if (checks !== undefined && from.length !== 1)
 				return `names a check at /claims/${index}/checks beside no text, or more than one, at /claims/${index}/from`;
-			if (doubts !== undefined && checks === undefined)
-				return `names doubts at /claims/${index}/doubts, and no check`;
 			if (!ordered(doubts ?? [], byText))
 				return `lists the doubts at /claims/${index}/doubts out of order, or one twice`;
 			if (checks !== undefined) {

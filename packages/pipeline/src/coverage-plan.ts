@@ -48,7 +48,7 @@ const sightingNames = Type.Array(
 /** Version 3 of a plan, as `CoverageAnswer.plan` writes it, with no field it does not write. */
 const planSchema = Type.Object(
 	{
-		v: Type.Literal(3),
+		v: Type.Literal(4),
 		changeset: text,
 		revision: text,
 		base: objectId,
@@ -102,6 +102,7 @@ const planSchema = Type.Object(
 							strict,
 						),
 					),
+					answers: recordIds,
 				},
 				strict,
 			),

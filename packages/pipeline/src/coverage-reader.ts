@@ -137,7 +137,7 @@ export interface PlanInputs {
 
 /** A plan as {@link CoverageAnswer.plan} writes it. */
 export type CoveragePlan = Omit<PlanInputs, "records"> & {
-	readonly v: 3;
+	readonly v: 4;
 	readonly revision: string;
 	readonly records: PlanInputs["records"];
 	readonly rows: readonly ReadRow[];
@@ -201,12 +201,12 @@ export class CoverageAnswer {
 	/**
 	 * The plan a round of this change acts on, by [the plan decision](../../../docs/decisions/2026-12-13-a-plan-names-what-it-was-computed-from.md):
 	 * what it was computed from, each row, each finding that stands or is open with the judgements that apply and its open
-	 * sightings and its advice, and the candidates. Version 2 added the open findings and sightings, and version 3 the advice.
+	 * sightings and its advice, and the candidates. Version 2 added the open findings and sightings, version 3 the advice, and version 4 the answers a candidate has had.
 	 * Every list is in a fixed order, so the same inputs give the same canonical JSON.
 	 */
 	plan(inputs: PlanInputs): CoveragePlan {
 		return {
-			v: 3,
+			v: 4,
 			changeset: inputs.changeset,
 			revision: this.revision,
 			base: inputs.base,
