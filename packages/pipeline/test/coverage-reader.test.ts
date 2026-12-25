@@ -1651,6 +1651,21 @@ describe("rule 5: judgements of this changeset apply to the standing sightings t
 		expect(summary(read(kept, now), { F: notice("") }).at(-1)).toBe("F: dismissed");
 	});
 
+	it("keeps a dismissal of a fallen report while the file its debt fell on then is as it was, whatever else moved", () => {
+		const F = finding("a.ts");
+		const fell = run({ world: W1, sightings: [F] });
+		reports.set(canonicalJson([Revision.key(R2), F]), reviewed(fell) as [SharedRecord, SharedRecord]);
+		const then: World = { ...W2, "b.ts": ["3", "4"] };
+		const now: World = { ...then, "b.ts": ["3", "5"] };
+		const made = dismissal(F, then, { sides: R2 });
+		worldAt.set(Revision.key(R2), then);
+		const records = [...reviewed(fell), made];
+		const state = (world: World) =>
+			read(records, { world, sides: R2, keys: ["a.ts", "b.ts"] }).findings[0]!.dismissed;
+		expect([state(then), state(now)]).toEqual([[made.id], [made.id]]);
+		expect(state({ ...now, "a.ts": ["1", "9"] })).toEqual([]);
+	});
+
 	it("meets a dismissal's proof against the change's hunks now", () => {
 		const world: World = { ...W1, "b.ts": ["3", "4"] };
 		const hunk = { file: "b.ts", hash: "e".repeat(64) };

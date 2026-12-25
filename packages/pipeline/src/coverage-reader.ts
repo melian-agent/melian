@@ -511,12 +511,11 @@ export class PresentChange {
 				const pair = `${from} ${to}`;
 				if (!dismissed.has(pair)) dismissed.set(pair, await follow(from, to));
 			}
-		if (standing.length > 0)
-			for (const path of [
-				...revision.files.map((file) => file.path),
-				...[...dismissed.values()].flatMap((to) => [...(to?.values() ?? [])]),
-			])
-				paths.add(path);
+		for (const path of [
+			...revision.files.map((file) => file.path),
+			...[...dismissed.values()].flatMap((to) => [...(to?.values() ?? [])]),
+		])
+			paths.add(path);
 		for (const { payload, reports } of standing) {
 			for (const { finding } of reports) {
 				for (const path of finding.cited()) paths.add(path);
