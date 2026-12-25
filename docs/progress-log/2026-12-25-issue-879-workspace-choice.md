@@ -22,4 +22,4 @@ The real suite, `docker-workspace-real.test.ts`, passed 11 of 11 in the same ses
 
 ## Mutants
 
-Two files guard trust: `packages/pipeline/src/workspace-choice.ts` and `packages/pipeline/src/workspace.ts`. `melian mutants list origin/main...HEAD` lists 51 generated mutants in them, and [the inventory](2026-12-25-issue-879-workspace-choice-mutants.json) records each claim. Each ran against its named test alone, after that test passed unmutated, and all 51 were killed. Three survived the first run. They left a key present with the value `undefined`, which `toEqual` does not see, so the tests now use `toStrictEqual`.
+The first head's 51 mutants, in `workspace-choice.ts` and `workspace.ts`, were all killed. Three survived the first run. They left a key present with the value `undefined`, which `toEqual` does not see, so the tests use `toStrictEqual`. [The fix pass](2026-12-25-issue-879-fix-pass-1.md) replaced most of that code, and its inventory covers the whole pull request.

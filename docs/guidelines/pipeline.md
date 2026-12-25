@@ -319,6 +319,16 @@ The guardrails dispatch adds SupersessionReview to core's policies. It uses Deci
 - No tool text is stored. Biome and tsc quote whatever files a head leads them to, outside the checkout too. A failed Biome or tsc run keeps its exit code and a fixed sentence naming the command that shows why, never its stdout or stderr; core's `staticFindings` gives each finding a fixed message, and drops a tool result's advice, for the same reason. The publish task hands the provider only `publishable()` copies of each verdict, finding and ledger round, so none of the stored prose of a finding that holds a Biome or tsc report, in any member, is rendered, and a Biome or tsc check that did not run says why from its error code alone. [The decision](../decisions/2026-11-06-static-configuration-stays-in-the-checkout.md) records why.
 - Output goes to files, not the shell's stream. `Shell.exec` interleaves stdout and stderr, which would corrupt a JSON report, so the runner redirects each tool to a file in its scratch directory and reads that.
 
+## A workspace's adapter
+
+A workspace runs a reviewer's commands through an adapter: `ContainerAdapter` on macOS, and `DockerAdapter` or `SandboxAdapter` on Linux. On Linux, `chooseLinuxAdapter` in `src/workspace-choice.ts` is the one place that picks. Call it for each open, with the head's `WriterTrust` and the base's `trust.writers`, and never keep its answer or its adapter for a second open.
+
+- Docker on gVisor opens for any head. An untrusted head gets that or nothing.
+- sandbox-runtime opens for a trusted head alone, when Docker refused or the caller named it. It runs the host's programs and ignores the recipe's image.
+- A route of `none` says why. A rejected call means the host failed before Docker accepted or refused, and nothing may open.
+
+`melian doctor` is its only caller until [issue #780](https://github.com/melian-agent/melian/issues/780), which also records a fallback. [The decision](../decisions/2026-12-25-doctor-alone-chooses-a-workspace-adapter-yet.md) holds the rule's table. A refusal's `reason` may go in a record or a prompt; its `detail` serves doctor and the terminal alone. A name an image's publisher wrote enters a detail only through `publisherNames`.
+
 ## Stored rounds
 
 `melian.rounds`, version 5, keeps a storage-wide counter, the current round of each revision, owned adjudication tasks and verdict copies. Storage-local keys are `r<n>` or the legacy key hash; the public ID prefixes the key with the changeset ID. `RoundWriter` preserves a legacy verdict before the first write that touches its key, inside that writer's transaction. It also records comparison-only keys as undecided legacy rounds. The marker and the copy roll back with the write.
