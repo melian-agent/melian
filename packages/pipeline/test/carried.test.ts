@@ -71,7 +71,7 @@ function lens(
 			request: (++requests).toString(16).padStart(64, "0"),
 			probe,
 		},
-		ended ? { status: "exhausted", tried: ["fake/one"], reason: "gone" } : { status: "done", model },
+		ended ? { status: "exhausted", tried: ["fake/one", "fake/two"], reason: "gone" } : { status: "done", model },
 		sightings.map((each) => ({ finding: each, cited: Finding.from(each).cited().map(none) })),
 		undefined,
 	);

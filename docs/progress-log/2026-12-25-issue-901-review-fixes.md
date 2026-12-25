@@ -2,7 +2,7 @@ Two Melian rounds and the review of record read [pull request #907](https://gith
 
 | Commit | What it answers | Red, then green |
 | --- | --- | --- |
-| `46fdabfdd` | A caller could pass one answer's hash and another's earlier reports. The reports now travel inside `owed`, under its one hash and basis. | A refactor: the type refuses the mismatch, and 106 tests passed. |
+| `46fdabfdd` | A caller could pass one answer's hash and another's earlier reports. The reports now travel inside `owed`, under its one hash and basis. | A refactor: the caller passes one answer, not two, and 106 tests passed. |
 | `49aab9448` | The reader could not see the lens settings of a file outside the change. | A refactor that hands the reader the lenses themselves; 410 tests passed. |
 | `5d41855a9` | A quick run stopped by its level's ceiling was not read as advice. Advice was read from the changed files alone, never the report's own file. Advice left a debt when a cited file changed, which the coordinator decided on 2026-12-25 it should not, by [the decision](../decisions/2026-12-25-advice-leaves-no-debt.md). | 3 failed and 243 passed, then 246 passed. |
 | `e94e57779` | The verdict on an earlier quick report was lost when this round's quick run made it again and the deeper run settled it. A verdict on several reports rested on one report's files. A record of another changeset was taken. Storing or clearing a carried verdict did not move the findings version. The verifier was told a cited file was unchanged, which nothing had checked. | 7 failed and 95 passed, then 102 passed. |
