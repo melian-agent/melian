@@ -1800,7 +1800,7 @@ describe("what an earlier Melian left", () => {
 		"--filter",
 		"label=melian.user=1000",
 		"--format",
-		'{{.ID}} {{.Label "melian.owner"}}',
+		'{{json .ID}} {{json (.Label "melian.owner")}}',
 	];
 	const [first, second] = ["a".repeat(64), "b".repeat(64)];
 	const answered = async (stdout: string, code = 0) => {
@@ -1810,15 +1810,17 @@ describe("what an earlier Melian left", () => {
 	};
 
 	it("lists this user's containers with the owner each names, and removes one by Docker's ID", async () => {
-		const { docker, adapter } = await answered(`${first} one\n${second} \n`);
+		// Finding 72805b9a95c50b55: a label printed as it stands could hold a line that names another container.
+		const forged = `x\n${second} dead`;
+		const { docker, adapter } = await answered(`"${first}" ${JSON.stringify(forged)}\n"${second}" "some one"\n`);
 		const left = await adapter.left();
-		expect(left.map(({ owner }) => owner)).toEqual(["one", ""]);
+		expect(left.map(({ owner }) => owner)).toEqual([forged, "some one"]);
 		await left[0]!.end();
 		expect(docker.calls.at(-1)).toEqual(["rm", "-f", first]);
 	});
 
 	it("takes a container already gone as ended, and rejects for one Docker did not remove", async () => {
-		const { docker, adapter } = await answered(`${first} one\n${second} two\n`);
+		const { docker, adapter } = await answered(`"${first}" "one"\n"${second}" "two"\n`);
 		docker.answers.set(`rm -f ${first}`, { code: 1, stdout: "", stderr: `Error: No such container: ${first}` });
 		docker.answers.set(`rm -f ${second}`, { code: 1, stdout: "", stderr: "permission denied" });
 		const left = await adapter.left();
@@ -1828,9 +1830,14 @@ describe("what an earlier Melian left", () => {
 
 	it.each([
 		["Docker does not answer", "", 1, "Docker did not list its containers"],
-		["a line holds no ID", "short one\n", 0, "Docker listed a container Melian cannot read"],
-		["a line holds more before an ID", `x${first} one\n`, 0, "Docker listed a container Melian cannot read"],
-		["a line holds more after an owner", `${first} one two\n`, 0, "Docker listed a container Melian cannot read"],
+		["a line holds no ID", '"short" "one"\n', 0, "Docker listed a container Melian cannot read"],
+		["a line holds more before an ID", `x"${first}" "one"\n`, 0, "Docker listed a container Melian cannot read"],
+		[
+			"a line holds more after an owner",
+			`"${first}" "one" "two"\n`,
+			0,
+			"Docker listed a container Melian cannot read",
+		],
 	])("rejects when %s, so nothing reads as ended", async (_, stdout, code, message) => {
 		const { adapter } = await answered(stdout, code);
 		await expect(adapter.left()).rejects.toThrow(message);

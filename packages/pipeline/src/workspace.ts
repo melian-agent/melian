@@ -1,4 +1,3 @@
-import { randomBytes } from "node:crypto";
 import { lstat, mkdir, rename, statfs } from "node:fs/promises";
 import { join } from "node:path";
 import { KeyedRequest, withoutReplacements, workspaceRecipe } from "@melian-agent/core";
@@ -251,10 +250,12 @@ interface RunContext {
 	readonly unended: (reason: string) => void;
 }
 
-// Refuses bytes that would leave the disk under `path` less than it keeps free. No command's reading watches what Melian
-// itself writes, so each tree asks before it is written.
-function roomAt(path: string, freeSpace: RunContext["freeSpace"]): (bytes: number) => Promise<void> {
+// Refuses bytes past what a workspace may hold, or that would leave the disk under `path` less than it keeps free. No
+// command's reading watches what Melian itself writes, so each tree asks before it is written.
+function roomAt(path: string, freeSpace: RunContext["freeSpace"], size: number): (bytes: number) => Promise<void> {
 	return async (bytes) => {
+		if (bytes > size)
+			throw new WorkspaceError("refused", `a copy would take more than the ${size} bytes a workspace may hold`);
 		if ((await freeSpace(path)) - bytes < workspaceLimits.floor)
 			throw new WorkspaceError(
 				"refused",
@@ -333,12 +334,13 @@ export class Workspace {
 		const recipe = validRecipe(options.recipe);
 		const size = bounded("size", options.size, workspaceLimits.size);
 		await sweepWorkspaces(options.adapter);
+		if (options.keep !== undefined) await sweepWorkspaces({}, undefined, options.keep);
 		const reason = await options.adapter.unavailable(recipe);
 		if (reason !== undefined) throw new WorkspaceError("unavailable", reason);
-		const scratch = ownedFolder(options.adapter.outlives ? workspaceFolders.outlives : workspaceFolders.ends);
+		const scratch = ownedFolder(options.adapter.outlives ? workspaceFolders.workspace : workspaceFolders.sandbox);
 		const freeSpace = options.freeSpace ?? Workspace.freeSpace;
 		const interval = options.interval ?? workspaceLimits.interval;
-		const room = roomAt(scratch, freeSpace);
+		const room = roomAt(scratch, freeSpace, size);
 		let unended: string | undefined;
 		try {
 			const pristine =
@@ -419,7 +421,7 @@ export class Workspace {
 				throw new WorkspaceError("refused", `the kept result ${join(keep, key)} is not a directory`);
 			if (kept !== undefined) return WorkspaceTree.at(join(keep, key));
 		}
-		const prepared = await pristine.clone(join(scratch, "prepare"), roomAt(scratch, context.freeSpace));
+		const prepared = await pristine.clone(join(scratch, "prepare"), roomAt(scratch, context.freeSpace, context.size));
 		const scope = await options.adapter.prepare();
 		// A machine whose ending could not be confirmed may still be on the network, so it is left.
 		let ended = true;
@@ -442,7 +444,7 @@ export class Workspace {
 						{ imageText: toolText(run.output.slice(-2048)) },
 					);
 			}
-			result = keep === undefined ? prepared : await Workspace.#keep(prepared, keep, key, context.freeSpace);
+			result = keep === undefined ? prepared : await Workspace.#keep(prepared, keep, key, context);
 		} catch (error) {
 			failure = { error };
 		} finally {
@@ -464,18 +466,16 @@ export class Workspace {
 		prepared: WorkspaceTree,
 		keep: string,
 		key: string,
-		freeSpace: RunContext["freeSpace"],
+		{ freeSpace, size }: Pick<RunContext, "freeSpace" | "size">,
 	): Promise<WorkspaceTree> {
 		await mkdir(keep, { recursive: true, mode: 0o700 });
-		const staging = await prepared.clone(
-			join(keep, `.staging-${randomBytes(8).toString("hex")}`),
-			roomAt(keep, freeSpace),
-		);
+		const own = ownedFolder(workspaceFolders.staging, keep);
 		try {
-			await rename(staging.path, join(keep, key));
-		} catch {
-			// Another review kept the same result first; its copy answers the same request.
-			await staging.remove();
+			const staging = await prepared.clone(join(own, "tree"), roomAt(keep, freeSpace, size));
+			// Another review may have kept the same result first; its copy answers the same request.
+			await rename(staging.path, join(keep, key)).catch(() => {});
+		} finally {
+			await WorkspaceTree.at(own).remove();
 		}
 		return WorkspaceTree.at(join(keep, key));
 	}
@@ -623,7 +623,7 @@ export class Workspace {
 			this.#copies += 1;
 			this.#copy = await this.#basis.clone(
 				join(this.#scratch, `copy-${this.#copies}`),
-				roomAt(this.#scratch, this.#freeSpace),
+				roomAt(this.#scratch, this.#freeSpace, this.#size),
 			);
 			this.#fresh = true;
 			this.#written = [];

@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:net";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { DockerAdapter, dockerSettings } from "../src/docker-workspace.ts";
@@ -342,9 +342,7 @@ real("a Melian killed mid-command", { timeout: 120_000 }, () => {
 		const [dead, alive] = [await another(), await another()];
 		dead.child.kill("SIGKILL");
 		await until(() => (dead.child.signalCode === "SIGKILL" ? true : undefined));
-		await new Promise((resolve) => setTimeout(resolve, 1_000));
-		expect(ours()).toContain(dead.container);
-		expect(existsSync(dead.folder)).toBe(true);
+		// Nothing is asserted here: any other Melian on this host may already have swept what the dead one left.
 
 		await open();
 
@@ -352,5 +350,35 @@ real("a Melian killed mid-command", { timeout: 120_000 }, () => {
 		expect(existsSync(dead.folder)).toBe(false);
 		expect(ours()).toContain(alive.container);
 		expect(existsSync(alive.folder)).toBe(true);
+	});
+
+	// Finding 72805b9a95c50b55: a label's own line break read as another container, which the sweep then removed.
+	it("removes no container but one whose own label names an owner that is gone", async () => {
+		const { child, folder, container } = await another();
+		const gone = basename(folder).replace("melian-workspace-", "");
+		const label = `melian.user=${process.getuid?.()}`;
+		const make = (...labels: string[]) => {
+			const args = labels.flatMap((each) => ["--label", each]);
+			return call("create", "--name", name(), "--network", "none", ...args, image, "true").stdout.trim();
+		};
+		const bystander = make();
+		expect(bystander).toMatch(/^[0-9a-f]{64}$/);
+		const kept = [
+			bystander,
+			make(label, `melian.owner=x\n${bystander} ${gone}`),
+			make(label, `melian.owner=x"\n"${bystander}" "${gone}`),
+			make(label, `melian.owner=${gone} `),
+			make(label, `melian.owner=${gone}\n`),
+			make(label),
+			make(`melian.user=${process.getuid?.()}0`, `melian.owner=${gone}`),
+		];
+		child.kill("SIGKILL");
+		await until(() => (child.signalCode === "SIGKILL" ? true : undefined));
+
+		await open();
+
+		expect(ours()).not.toContain(container);
+		const left = call("ps", "-a", "--no-trunc", "--format", "{{.ID}}").stdout.split("\n");
+		expect(kept.filter((id) => !left.includes(id))).toEqual([]);
 	});
 });

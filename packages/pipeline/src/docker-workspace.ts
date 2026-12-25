@@ -1,8 +1,8 @@
 import { execFile, spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
-import { lchown, lstat, mkdir, mkdtemp, readdir, rm } from "node:fs/promises";
-import { platform as hostPlatform, tmpdir } from "node:os";
+import { existsSync, rmSync } from "node:fs";
+import { lchown, lstat, mkdir, readdir, rm } from "node:fs/promises";
+import { platform as hostPlatform } from "node:os";
 import { isAbsolute, join } from "node:path";
 import { ContainerCommand, type ContainerEnding, type ToolProcess, type ToolResult } from "./container-command.ts";
 import { type RunscCause, RunscRuntime } from "./docker-runsc.ts";
@@ -17,7 +17,7 @@ import {
 	type WorkspaceRecipe,
 } from "./workspace.ts";
 import { type ToolText, toolText } from "./workspace-files.ts";
-import { type LeftCommand, ownedName } from "./workspace-sweep.ts";
+import { type LeftCommand, ownedFolder, ownedName, workspaceFolders } from "./workspace-sweep.ts";
 
 const gib = 1024 ** 3;
 
@@ -233,7 +233,7 @@ export interface DockerAdapterOptions {
 // The client runs with no variable of the reviewer's and an empty configuration directory of its own, so no host
 // variable, context, proxy setting or plugin chooses a daemon or reaches a container.
 async function called(tool: string, args: readonly string[], timeout: number): Promise<ToolResult> {
-	const config = await mkdtemp(join(tmpdir(), "melian-docker-"));
+	const config = ownedFolder(workspaceFolders.client);
 	try {
 		return await new Promise<ToolResult>((resolve) => {
 			execFile(
@@ -252,7 +252,7 @@ async function called(tool: string, args: readonly string[], timeout: number): P
 }
 
 function spawned(tool: string, args: readonly string[]): ToolProcess {
-	const config = mkdtempSync(join(tmpdir(), "melian-docker-"));
+	const config = ownedFolder(workspaceFolders.client);
 	const child = spawn(tool, ["--config", config, ...args], { env: {}, stdio: ["ignore", "pipe", "pipe"] });
 	const remove = () => rmSync(config, { recursive: true, force: true });
 	child.once("close", remove);
@@ -339,7 +339,7 @@ export class DockerAdapter implements WorkspaceAdapter {
 	readonly #refusal: DockerRefusal | undefined;
 	readonly #user: string;
 	readonly #uid: number;
-	#owner: string | undefined;
+	readonly #owner: string | undefined;
 	readonly #walks: boolean;
 	readonly #walk: (path: string) => Promise<void>;
 	// Each copy's walk, shared by every command in it, so no command starts while a walk an ended one began still runs.
@@ -524,7 +524,7 @@ export class DockerAdapter implements WorkspaceAdapter {
 				"--filter",
 				`label=${user}=${this.#uid}`,
 				"--format",
-				`{{.ID}} {{.Label "${owner}"}}`,
+				`{{json .ID}} {{json (.Label "${owner}")}}`,
 			],
 			this.#callTimeout,
 		);
@@ -533,7 +533,8 @@ export class DockerAdapter implements WorkspaceAdapter {
 			.split("\n")
 			.filter((line) => line !== "")
 			.map((line) => {
-				const found = /^([0-9a-f]{64}) (\S*)$/.exec(line);
+				// Anyone who starts a container writes its labels, so Docker prints one as JSON, on this line alone.
+				const found = /^"([0-9a-f]{64})" ("(?:[^"\\]|\\.)*")$/.exec(line);
 				if (found === null) throw new Error("Docker listed a container Melian cannot read");
 				const id = found[1]!;
 				const end = async () => {
@@ -541,16 +542,15 @@ export class DockerAdapter implements WorkspaceAdapter {
 					if (removed.code !== 0 && !removed.stderr.includes("No such container"))
 						throw new Error(`the container ${id} could not be removed`);
 				};
-				return { owner: found[2]!, end };
+				return { owner: JSON.parse(found[2]!) as string, end };
 			});
 	}
 
 	// Which user's Melian started a container, and which process, so a later run can tell one whose owner is gone. A name
 	// that says no owner is never judged gone.
 	#labels(): string[] {
-		this.#owner ??= ownedName() ?? "unknown";
 		const { user, owner } = dockerSettings.labels;
-		return ["--label", `${user}=${this.#uid}`, "--label", `${owner}=${this.#owner}`];
+		return ["--label", `${user}=${this.#uid}`, "--label", `${owner}=${this.#owner ?? ownedName() ?? "unknown"}`];
 	}
 
 	// The image's `Config`, or "missing" when the daemon holds no such image.
@@ -673,7 +673,7 @@ export class DockerAdapter implements WorkspaceAdapter {
 		try {
 			// Only the inner directory goes to 65534. Its parent stays root's at 0700, as a workspace copy's does, so no host
 			// process running as nobody can reach what root later removes.
-			parent = await mkdtemp(join(tmpdir(), "melian-docker-check-"));
+			parent = ownedFolder(workspaceFolders.check);
 			const directory = join(parent, "work");
 			await mkdir(directory);
 			if (this.#walks) await this.#walk(directory);

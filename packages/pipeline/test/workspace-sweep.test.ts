@@ -1,4 +1,5 @@
 import {
+	chownSync,
 	existsSync,
 	lstatSync,
 	mkdirSync,
@@ -9,7 +10,7 @@ import {
 	writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { Owner, type ProcessEntry } from "@melian-agent/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type LeftCommand, ownedFolder, sweepWorkspaces, workspaceFolders } from "../src/workspace-sweep.ts";
@@ -51,7 +52,7 @@ const command = (owner: string, end = async () => {}): LeftCommand => ({
 	},
 });
 const listing = (...commands: LeftCommand[]) => ({ left: async () => commands });
-const { outlives, ends } = workspaceFolders;
+const { workspace: outlives, sandbox: ends } = workspaceFolders;
 
 describe("sweepWorkspaces", () => {
 	it("ends a dead run's commands, then removes its folders, and touches no live run's", async () => {
@@ -99,6 +100,14 @@ describe("sweepWorkspaces", () => {
 		expect(readdirSync(parent).sort()).toEqual(kept.sort());
 	});
 
+	// Finding R6: where process 1 reaps no child, a killed Melian stays in the table as a zombie for good.
+	it("takes an owner that has exited, and only waits to be reaped, as gone", async () => {
+		folder(outlives, by(live));
+		const list = () => [self, { pid: live, ppid: 1, start: "", state: "Z" }];
+		await sweepWorkspaces(listing(), { list }, parent);
+		expect(readdirSync(parent)).toEqual([]);
+	});
+
 	it.each([
 		[
 			"cannot be read",
@@ -140,23 +149,44 @@ describe("sweepWorkspaces", () => {
 
 	it("finishes a removal that an earlier run began", async () => {
 		mkdirSync(join(parent, `${folder(outlives, by(dead))}.trash`));
-		const half = folder(outlives, by(dead));
-		mkdirSync(join(parent, `${half}.trash`));
-		rmSync(join(parent, half), { recursive: true });
+		mkdirSync(join(parent, `${outlives}${by(dead)}.trash`));
 		await sweepWorkspaces(listing(), table, parent);
 		expect(readdirSync(parent)).toEqual([]);
 	});
 
+	// Findings e8aa1cc7109d0675 and R7: one entry of ours stood for the other beside it, which another user had made.
+	it.each(["", ".trash"])("removes its own folder and leaves another user's beside it: %j", async (theirs) => {
+		if (process.getuid?.() !== 0) {
+			process.stderr.write("skipped: only root can give a folder to another user\n");
+			return;
+		}
+		const name = folder(outlives, by(dead));
+		mkdirSync(join(parent, `${name}.trash`));
+		chownSync(join(parent, `${name}${theirs}`), 65_534, 65_534);
+		await sweepWorkspaces(listing(), table, parent);
+		expect(readdirSync(parent)).toEqual([`${name}${theirs}`]);
+	});
+
+	it.each(["melian-docker-check-", "melian-docker-", "melian-npm-", ".staging-"])(
+		"removes a dead run's %s folder",
+		async (prefix) => {
+			folder(prefix, by(dead));
+			const kept = folder(prefix, by(live));
+			await sweepWorkspaces(listing(), table, parent);
+			expect(readdirSync(parent)).toEqual([kept]);
+		},
+	);
+
 	it("leaves a link and a file under a workspace's name, and anything under another", async () => {
-		const outside = mkdtempSync(join(tmpdir(), "melian-sweep-outside-"));
+		const outside = join(parent, "outside");
+		mkdirSync(outside);
 		writeFileSync(join(outside, "keep"), "x");
 		symlinkSync(outside, join(parent, `${outlives}${by(dead)}`));
 		writeFileSync(join(parent, `${ends}${by(dead)}`), "x");
 		folder("melian-other-", by(dead));
 		await sweepWorkspaces(listing(), table, parent);
-		expect(readdirSync(parent)).toHaveLength(3);
+		expect(readdirSync(parent)).toHaveLength(4);
 		expect(existsSync(join(outside, "keep"))).toBe(true);
-		rmSync(outside, { recursive: true });
 	});
 
 	// A process table can hide another user's processes, so a folder of theirs would read as a dead run's.
@@ -184,8 +214,17 @@ describe("ownedFolder", () => {
 		const fresh = await import("../src/workspace-sweep.ts");
 		expect(fresh.ownedName()).toBeUndefined();
 		const path = fresh.ownedFolder(outlives, parent);
+		// Finding R1: a name the process found later would have named the folder and not the container beside it.
+		vi.restoreAllMocks();
+		expect(fresh.ownedName()).toBeUndefined();
 		expect(readdirSync(parent)).toHaveLength(1);
 		expect(path.slice(path.indexOf(outlives) + outlives.length)).toMatch(/^\w{6}$/);
+	});
+
+	// Finding e816f3ef0e58f6a5: a socket's path holds 107 bytes, and a tool makes its own under a command's TMPDIR.
+	it("leaves room for a socket's path below it", () => {
+		const longest = `/tmp/${basename(ownedFolder(ends, parent)).replace(`-${process.pid}-`, "-4194304-")}/tmp/`;
+		expect(longest.length).toBeLessThanOrEqual(60);
 	});
 
 	it("names this process as its owner, and opens to its user alone", () => {

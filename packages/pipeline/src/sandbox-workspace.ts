@@ -1,7 +1,7 @@
 import { spawn } from "node:child_process";
 import type { Dirent } from "node:fs";
 import { lstatSync, mkdirSync, realpathSync, rmSync } from "node:fs";
-import { lstat, mkdtemp, opendir, rm, writeFile } from "node:fs/promises";
+import { lstat, opendir, rm, writeFile } from "node:fs/promises";
 import { homedir, platform as hostPlatform, tmpdir, userInfo } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import type { Readable } from "node:stream";
@@ -311,7 +311,7 @@ async function npmFiles(
 	host: SandboxHost,
 	scratch: string,
 ): Promise<{ readonly paths: readonly string[] } | { readonly refused: string }> {
-	const project = await mkdtemp(join(scratch, "melian-npm-"));
+	const project = ownedFolder(workspaceFolders.npm, scratch);
 	try {
 		await writeFile(join(project, "package.json"), "{}\n");
 		const execPath = real(host.execPath);
@@ -671,7 +671,7 @@ export class SandboxAdapter implements WorkspaceAdapter {
 		if (request.reach !== "none") throw new WorkspaceError("unavailable", preparesUnruled);
 		if (!isAbsolute(request.directory))
 			throw new WorkspaceError("invalid", `the workspace's path ${request.directory} is not absolute`);
-		const scratch = ownedFolder(workspaceFolders.ends, this.#scratch);
+		const scratch = ownedFolder(workspaceFolders.sandbox, this.#scratch);
 		try {
 			mkdirSync(join(scratch, "home"));
 			mkdirSync(join(scratch, "tmp"));

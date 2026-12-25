@@ -2,6 +2,7 @@ import { execFileSync, spawn } from "node:child_process";
 import {
 	chmodSync,
 	existsSync,
+	linkSync,
 	lstatSync,
 	mkdirSync,
 	mkdtempSync,
@@ -20,6 +21,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { gitIn, rejection } from "../../core/test/fixtures/repo.ts";
+import { git } from "../src/probe.ts";
 import { WorkspaceError, WorkspaceTree } from "../src/workspace-files.ts";
 
 // The host routines a workspace is touched through, each against the hostile fixtures the attacking review of issue #778
@@ -380,6 +382,31 @@ describe("clone", () => {
 		const error = await rejection(tree.clone(join(scratch, "clone")), WorkspaceError);
 		expect(error.code).toBe("refused");
 		expect(existsSync(join(scratch, "clone"))).toBe(false);
+	});
+});
+
+describe("a copy's size", () => {
+	// Finding 9945331a846faff6: du counts a file of many links once, and a copy writes each link out.
+	it("counts every link of a file", async () => {
+		const tree = await WorkspaceTree.empty(join(scratch, "linked"));
+		writeFileSync(join(tree.path, "one"), Buffer.alloc(1024 ** 2, 1));
+		for (let i = 0; i < 9; i += 1) linkSync(join(tree.path, "one"), join(tree.path, `link${i}`));
+		const asked: number[] = [];
+		await tree.clone(join(scratch, "linked-copy"), async (bytes) => {
+			asked.push(bytes);
+		});
+		expect(asked).toHaveLength(1);
+		expect(asked[0]).toBeGreaterThanOrEqual(10 * 1024 ** 2);
+	});
+});
+
+describe("git's output", () => {
+	// Finding 11dd3f1aeaa9b592: a limit passed as undefined took Node's own 1 MiB off every other call.
+	it("stops past 1 MiB unless a caller names another limit", async () => {
+		const print = (limit?: number) => git(scratch, ["config", "--file", "big.ini", "a.b"], scratch, {}, limit);
+		writeFileSync(join(scratch, "big.ini"), `[a]\n\tb = ${"c".repeat(1024 ** 2)}\n`);
+		await expect(print()).rejects.toMatchObject({ code: "ERR_CHILD_PROCESS_STDIO_MAXBUFFER" });
+		expect(await print(2 * 1024 ** 2)).toHaveLength(1024 ** 2);
 	});
 });
 

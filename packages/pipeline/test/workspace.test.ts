@@ -36,6 +36,7 @@ import {
 } from "../src/workspace.ts";
 import { toolText, WorkspaceTree } from "../src/workspace-files.ts";
 import type { LeftCommand } from "../src/workspace-sweep.ts";
+import { ownedName } from "../src/workspace-sweep.ts";
 
 // The port with a fake adapter: each command is a function the test writes, run against the copy's real path on the
 // host. The fake records every request and every end, so a test can see that each bound ends the command.
@@ -198,7 +199,7 @@ describe("open", () => {
 			const before = scratchEntries();
 			expect(await rejection(open({ size: blocks - 1 }), WorkspaceError)).toMatchObject({
 				code: "refused",
-				message: `the head ${commit} takes more than the ${blocks - 1} bytes a workspace may hold`,
+				message: `a copy would take more than the ${blocks - 1} bytes a workspace may hold`,
 			});
 			expect(scratchEntries()).toEqual(before);
 		});
@@ -209,6 +210,23 @@ describe("open", () => {
 			const head = { checkout, commit: gitIn(checkout, "rev-parse", "HEAD") };
 			await open({ head, size: blocks + block });
 			await rejection(open({ head, size: blocks + block - 1 }), WorkspaceError);
+		});
+
+		it("counts an empty file as a block, and an empty head as its root alone", async () => {
+			writeFileSync(join(checkout, "empty"), "");
+			gitIn(checkout, "add", "empty");
+			gitIn(checkout, "commit", "--quiet", "-m", "an empty file");
+			const head = { checkout, commit: gitIn(checkout, "rev-parse", "HEAD") };
+			await open({ head, size: blocks + block });
+			await rejection(open({ head, size: blocks + block - 1 }), WorkspaceError);
+			const none = gitIn(
+				checkout,
+				"commit-tree",
+				gitIn(checkout, "hash-object", "-t", "tree", "-w", "/dev/null"),
+				"-m",
+				"none",
+			);
+			await open({ head: { checkout, commit: none }, size: block });
 		});
 
 		it("refuses a head of a trillion empty folders without listing them all", { timeout: 20_000 }, async () => {
@@ -238,11 +256,45 @@ describe("open", () => {
 		it("writes a head and its copy only where each leaves the floor free", async () => {
 			await open(free(workspaceLimits.floor + blocks));
 			const before = scratchEntries();
-			expect(await rejection(open(free(workspaceLimits.floor + blocks - 1)), WorkspaceError)).toMatchObject({
+			const written: string[][] = [];
+			const freeSpace = async (path: string) => {
+				written.push(readdirSync(join(path, "tree")));
+				return workspaceLimits.floor + blocks - 1;
+			};
+			expect(await rejection(open({ freeSpace }), WorkspaceError)).toMatchObject({
 				code: "refused",
 				message: `the disk has no room for ${blocks} bytes beside the ${workspaceLimits.floor} it keeps free`,
 			});
+			expect(written).toEqual([[]]);
 			expect(scratchEntries()).toEqual(before);
+		});
+
+		it.each([
+			["with a head", {}, 1],
+			["with no head", { head: undefined }, 0],
+		])("makes no first copy where it would not leave the floor free, %s", async (_, options, answered) => {
+			let asked = 0;
+			const freeSpace = async () => {
+				asked += 1;
+				return asked <= answered ? 1024 ** 4 : workspaceLimits.floor;
+			};
+			expect(await rejection(open({ ...options, freeSpace }), WorkspaceError)).toMatchObject({ code: "refused" });
+			expect(asked).toBe(answered + 1);
+		});
+
+		// Finding 299828119f0ca742: a result kept under a larger size opened a workspace past a smaller one.
+		it("refuses a kept prepare result larger than the workspace's size", async () => {
+			const keep = join(scratch, "keep");
+			const recipe = { image, prepare: ["npm ci"] };
+			adapter.script = async (request) => {
+				writeFileSync(join(request.directory, "fill"), Buffer.alloc(2 * 1024 * 1024, 1));
+				return { exitCode: 0, signal: null };
+			};
+			await open({ recipe, keep });
+			expect(await rejection(open({ recipe, keep, size: 1024 ** 2 }), WorkspaceError)).toMatchObject({
+				code: "refused",
+				message: `a copy would take more than the ${1024 ** 2} bytes a workspace may hold`,
+			});
 		});
 
 		it("asks the disk that keeps a prepare result before it writes one there", async () => {
@@ -1276,6 +1328,15 @@ describe("prepare", () => {
 	});
 
 	// Finding 883b930b051c2870: a link at the kept result's name was taken for the result, and its target mounted.
+	// Finding R5: a run that died while it kept a result left the copy, which can hold gigabytes, for good.
+	it("clears the copy a dead run was keeping, and leaves no folder of its own", async () => {
+		const keep = join(scratch, "keep");
+		const dead = join(keep, `.staging-${ownedName()!.replace(`-${process.pid}-`, "-4194303-")}`);
+		mkdirSync(join(dead, "tree"), { recursive: true });
+		await open({ recipe: { image, prepare: ["npm ci"] }, keep });
+		expect(readdirSync(keep)).toEqual([expect.stringMatching(/^[0-9a-f]+$/)]);
+	});
+
 	it("refuses a kept result that is a link, and leaves its target as it was", async () => {
 		const keep = join(scratch, "keep");
 		const recipe = { image, prepare: ["npm ci"] };
