@@ -7,6 +7,7 @@ import {
 	closedAt,
 	countedSightings,
 	type DismissalSince,
+	dismissedAs,
 	dismissedSince,
 	fingerprinted,
 	owing,
@@ -252,6 +253,7 @@ it("gives a dismissed finding its latest dismissal, and of two made at one time 
 	])
 		expect(reasonOf(...made)).toEqual(["Greater.", ["2"]]);
 	expect(reasonOf(early, local)).toEqual(["Local.", []]);
+	expect(reasonOf(local, { ...local, reason: "Made with it." })).toEqual(["Local.", []]);
 });
 
 it("keeps every field of the dismissal that closes a finding", () => {
@@ -265,4 +267,20 @@ it("keeps every field of the dismissal that closes a finding", () => {
 		kind: "mitigated-elsewhere",
 		mitigatedBy: ["guard.ts"],
 	});
+	const { kind: _, ...unnamed } = dismissal();
+	expect(dismissedAs(unnamed, Finding.from(reported())).properties.dismissal).toStrictEqual({
+		by: "maintainer",
+		reason: "Handled.",
+		at: "2026-12-25T00:00:00.000Z",
+	});
+});
+
+it("names the dismissal records it applied in ID order", () => {
+	const [first, second] = [reported(), reported({ rule: "other-result" })].sort((a, b) =>
+		idOf(a) < idOf(b) ? -1 : 1,
+	);
+	const closed = (sighting: StoredFinding, record: string) =>
+		counted(sighting, "dismissed", { dismissals: [dismissal({ record })] });
+
+	expect(settle([closed(first!, "2"), closed(second!, "1")], configFor).dismissals).toEqual(["1", "2"]);
 });
