@@ -449,7 +449,7 @@ class Sighting {
 		if (this.stands(present)) return [path];
 		const now = present.now(this.record.head, path);
 		const keys = present.keys.filter((key) => present.reaches(this.record.head, path, key));
-		return now === undefined || keys.includes(now) ? keys : [...keys, now];
+		return now === undefined ? keys : [...keys, now];
 	}
 
 	// Whether the sighting has fallen and its file, followed through renames from the run's head, is `key` now.

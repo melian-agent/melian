@@ -35,22 +35,12 @@ export interface CoveringLens extends LensSelection {
 	readonly covers: readonly string[];
 }
 
-// The lenses of `tier` that `paths` call for under `config`.
-function selectTier(
-	lenses: readonly Lens[],
-	config: MelianConfig,
-	tier: string,
-	paths: readonly string[],
-): LensSelection[] {
-	const named = new Set(
+// The names of the lenses `tier` runs under `config`.
+function lensNames(config: MelianConfig, tier: string): ReadonlySet<string> {
+	return new Set(
 		checksOfTier(config, tier)
 			.filter((name) => name.startsWith("lens."))
 			.map((name) => name.slice("lens.".length)),
-	);
-	return Lens.select(
-		lenses.filter((lens) => named.has(lens.name)),
-		config,
-		paths,
 	);
 }
 
@@ -66,7 +56,13 @@ export async function lensNamesByPath(options: {
 	readonly paths: readonly string[];
 }): Promise<ReadonlyMap<string, readonly string[]>> {
 	const { repoRoot, policy, config, tier, paths } = options;
-	const selected = selectTier(await Lens.load(repoRoot, policy, paths), config, tier, paths);
+	const named = lensNames(config, tier);
+	const loaded = await Lens.load(repoRoot, policy, paths);
+	const selected = Lens.select(
+		loaded.filter((lens) => named.has(lens.name)),
+		config,
+		paths,
+	);
 	return new Map(
 		paths.map((path) => [path, selected.filter(({ files }) => files.includes(path)).map(({ lens }) => lens.name)]),
 	);
@@ -109,7 +105,12 @@ export class ChangeLenses {
 		readonly floor: ScrutinyLevel;
 	}): Promise<ChangeLenses> {
 		const { changeset, lenses, config, policy, floor } = options;
-		const selected = selectTier(lenses, config, options.tier, changeset.revision.paths());
+		const named = lensNames(config, options.tier);
+		const selected = Lens.select(
+			lenses.filter((lens) => named.has(lens.name)),
+			config,
+			changeset.revision.paths(),
+		);
 		// A lens selected through a file's old path covers its head path for this review, so it can report what it moved.
 		const covering = selected.map((selection) => {
 			const { files } = selection;
