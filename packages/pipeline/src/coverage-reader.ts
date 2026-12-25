@@ -740,30 +740,29 @@ class Judgements {
 
 	/** The dismissals of `id` that apply to `standing`: not superseded at equal cited entries, each mitigating file unchanged. */
 	dismissed(id: string, standing: readonly Sighting[]): string[] {
-		const slot = this.#records.dismissals.filter(({ record }) => record.key === id);
 		return sorted(
-			slot
-				.filter(({ record, payload }) => {
-					const citing = canonicalJson(payload.cited);
-					const superseded = slot.some(
-						(other) =>
-							other.record.supersedes.includes(record.id) && canonicalJson(other.payload.cited) === citing,
-					);
-					return (
-						!superseded &&
-						this.#rests(standing, payload.cited) &&
-						payload.mitigating.every((entry) => same(entry, this.#present.cited(entry.path)))
-					);
-				})
+			this.#said(id, standing)
+				.filter(({ payload }) => payload.mitigating.every((entry) => same(entry, this.#present.cited(entry.path))))
 				.map(({ record }) => record.id),
 		);
 	}
 
-	// Every dismissal that applies must say the report is wrong: two people can disagree, and any other kind says it is right.
+	// Two people can disagree, and any other kind says the report is right. That stays said when its mitigating file
+	// changes, or the change's author could edit the file and leave the false alarm alone.
 	falseAlarms(sighting: Sighting): string[] {
-		const applying = this.dismissed(sighting.finding.id, [sighting]);
-		const alarms = this.#records.dismissals.filter(({ payload }) => payload.kind === "false-positive");
-		return applying.every((id) => alarms.some(({ record }) => record.id === id)) ? applying : [];
+		const said = this.#said(sighting.finding.id, [sighting]);
+		return said.every(({ payload }) => payload.kind === "false-positive") ? said.map(({ record }) => record.id) : [];
+	}
+
+	#said(id: string, standing: readonly Sighting[]) {
+		const slot = this.#records.dismissals.filter(({ record }) => record.key === id);
+		return slot.filter(({ record, payload }) => {
+			const citing = canonicalJson(payload.cited);
+			const superseded = slot.some(
+				(other) => other.record.supersedes.includes(record.id) && canonicalJson(other.payload.cited) === citing,
+			);
+			return !superseded && this.#rests(standing, payload.cited);
+		});
 	}
 }
 

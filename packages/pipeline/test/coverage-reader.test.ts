@@ -1828,6 +1828,19 @@ describe("rule 7: while a report of planted text is unanswered, no run of the ch
 			}
 	});
 
+	it("stays unanswered when the file said to mitigate it changes, since the person still said it was real", () => {
+		const world: World = { ...W1, "lib/guard.ts": ["5", "5"] };
+		const met = injection("a.ts");
+		const real = dismissal(met, world, { mitigating: ["lib/guard.ts"], reason: "It was real." });
+		const records = [
+			...reviewed(run({ world, lens: "trust-boundary", sightings: [met] })),
+			dismissal(met, world),
+			real,
+		];
+		for (const now of [world, { ...world, "lib/guard.ts": ["5", "6"] } as World, W1])
+			expect(summary(read(records, { world: now }, ["trust-boundary"]))[0]).toBe("a.ts trust-boundary: injection");
+	});
+
 	it("is not answered by a verifier's refutation", () => {
 		const met = injection("a.ts");
 		const first = run({ world: W1, lens: "trust-boundary", sightings: [met] });
