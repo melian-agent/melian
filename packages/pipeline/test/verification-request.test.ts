@@ -232,7 +232,9 @@ describe("a verification no probe evidence reaches", () => {
 			packages: melianInstall().digest,
 			identified: melianInstall().identified,
 		});
-		expect(KeyedRequest.of("verification", rest).key).toBe("22d8bac9db13b660bcfee5c43447832b0c7d028937c1fe9d954b3a7f310426a4");
+		expect(KeyedRequest.of("verification", rest).key).toBe(
+			"22d8bac9db13b660bcfee5c43447832b0c7d028937c1fe9d954b3a7f310426a4",
+		);
 	});
 });
 
