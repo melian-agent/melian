@@ -148,11 +148,12 @@ export function reportsOf({ kind, payload }: SharedRecord): readonly StoredFindi
 	return kind === "check" ? ((payload as CheckPayload).sightings as unknown as readonly StoredFinding[]) : [];
 }
 
+// The record holds the report, so the find has an answer.
 const citedBy = ({ kind, payload }: SharedRecord, hash: string) =>
 	kind === "lens" && citesEntries(payload as { v?: unknown })
 		? [...(payload as LensPayload).sightings, ...flaggedBy(payload as LensPayload)].find(
 				({ finding }) => canonicalHash(finding) === hash,
-			)?.cited
+			)!.cited
 		: undefined;
 
 // Whether the coverage reader counts the report, which needs no account of a lens record, or the round's account does.

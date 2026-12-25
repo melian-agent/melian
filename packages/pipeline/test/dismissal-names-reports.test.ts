@@ -2,7 +2,7 @@
 // its first draft, under the names they had then.
 import { rmSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
-import { canonicalHash, Finding, Revision, reviewPayloads, SharedRecord } from "@melian-agent/core";
+import { canonicalHash, Finding, type LensPayload, Revision, reviewPayloads, SharedRecord } from "@melian-agent/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { AnsweredReports } from "../src/answered-reports.ts";
 import { ReviewRecords } from "../src/review-records.ts";
@@ -231,6 +231,61 @@ describe("fail-open", slow, () => {
 		const foreign = SharedRecord.parse({ ...S.at(-1)!.toJSON(), changeset: "pr.999" }, reviewPayloads);
 		const there = { ...d.payload, sightings: [{ ...name!, round: foreign.id }] };
 		expect(said({ payload: there }, [...S, foreign])).toEqual([["its round is not in the store"]]);
+	});
+	describe("the report a dismissal names", () => {
+		const looked = (records: readonly SharedRecord[], d: Naming) => {
+			const { standing, unanswered } = AnsweredReports.of(setOf([...records, recordOf(d)]), d.changeset);
+			return { reports: standing[0]!.reports, reasons: unanswered.flatMap(({ reasons }) => reasons) };
+		};
+		const naming = async (round: SharedRecord, record: SharedRecord, report = finding()): Promise<Naming> => {
+			const d = (await dismiss(await sighted(report), report))!;
+			const sightings = [{ round: round.id, record: record.id, finding: canonicalHash(report) }];
+			return { ...d, payload: { ...d.payload, sightings } };
+		};
+
+		it("is one its own round names, in a record of that round's revision", async () => {
+			const apart = await run([finding()]);
+			const N = await round([await run([])]);
+			const d = await naming(N.at(-1)!, apart);
+			expect(looked([...N, apart], d).reasons).toEqual(["its round holds no such report"]);
+
+			commit(repo, { "z.ts": "z\n" });
+			const cs = await change();
+			const later = ReviewRecords.of(cs.id, cs.revision).round([apart], undefined, [], []);
+			expect(looked([apart, later], await naming(later, apart)).reasons).toEqual(["its round holds no such report"]);
+		});
+
+		it("rests on its record, its round and that round's account, and states the entries of its own files", async () => {
+			const other = finding({ rule: "other", cites: [["lib/x.ts", 3, 3]] });
+			const f = finding();
+			const source = f.properties.source as { check: string; version: string };
+			const made = await run([other, f]);
+			const N = await fullRound([made], [source]);
+			const { reports } = looked(N, await naming(N.at(-1)!, made));
+			const account = N.find(({ kind }) => kind === "account")!;
+			expect(reports[0]!.relied).toEqual([made.id, N.at(-1)!.id, account.id]);
+			expect(reports[0]!.cited!.map(({ path }) => path)).toEqual(["a.ts"]);
+		});
+
+		it("counts from a lens record that states no entries only by its round's account", async () => {
+			const f = finding();
+			const source = f.properties.source as { check: string; version: string };
+			const made = await run([f]);
+			const { sightings, ...payload } = made.payload as unknown as LensPayload;
+			const old = SharedRecord.parse(
+				{
+					...made.toJSON(),
+					payload: { ...payload, v: 3, delivery: null, sightings: sightings.map((each) => each.finding) },
+				},
+				reviewPayloads,
+			);
+			const N = await fullRound([old], [source]);
+			const { reports } = looked(N, await naming(N.at(-1)!, old));
+			expect([reports.length, reports[0]!.cited]).toEqual([1, undefined]);
+
+			const bare = await round([old]);
+			expect(looked(bare, await naming(bare.at(-1)!, old)).reasons).toEqual(["its round does not count it"]);
+		});
 	});
 	it("replaces no dismissal of another finding, or made at another revision, whatever it says", async () => {
 		const S = await sighted();
