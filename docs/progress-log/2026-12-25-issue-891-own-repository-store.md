@@ -22,3 +22,15 @@ Three reviews read 4b479a568: a `melian round` workflow run, a round from this b
 Each fix began with a test that failed on 4b479a568. The push tests found the records in the other repository, the relay's found the refs fetched, and coverage's found no repository named.
 
 [2026-12-25-issue-891-review-fixes-mutants.json](2026-12-25-issue-891-review-fixes-mutants.json) covers 4b479a568...7e7f3b090 with claims in `repository.ts`, `record-source.ts`, `relay.ts` and `coverage.ts`: 34 mutants, all killed, 30 by a test written or changed here. Each ran alone against its named test at the commit after, which adds two tests and no source. Deleting the push's own check of its URL, which the enumerator does not generate, fails its test too.
+
+## The round on those fixes
+
+A round on 4b479a568...cd477aa16, with `--trust-head` so its probes ran, raised four findings above advisory. 8b7309193 answers them:
+
+- Coverage named a range's repository from the remote's address alone, over `http://` too, where anyone could have answered. It now names none there.
+- It printed GitHub's name for the repository raw, terminal escapes included. It now prints visible text, in lower case both there and in `--json`, so one comparison serves a range and a pull request.
+- The relay blamed a push for every unreachable store. It now speaks of the push only if that failed.
+
+The comments the round called TSDoc on internals in `record-source.ts` and the test fixture are now plain ones. The guideline says when `repository` is `null`, and the decision claims only what coverage does.
+
+[2026-12-25-issue-891-round-fixes-mutants.json](2026-12-25-issue-891-round-fixes-mutants.json) covers cd477aa16...8b7309193: 19 mutants, all killed, each alone against its named test at 8b7309193. Printing the name raw, which the enumerator does not generate, fails its test too.
