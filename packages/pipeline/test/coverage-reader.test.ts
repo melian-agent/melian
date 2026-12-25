@@ -4682,6 +4682,25 @@ describe("a confirmed fix check ends a fallen sighting's debt", () => {
 		expect(summary(answer([...reviewed(first), ...reviewed(silent)], now), { F })).toEqual(keeps);
 	});
 
+	it("is no silence a dismissal can rest on while the run restates the report under another ID", () => {
+		const F = finding("a.ts");
+		const made = scenario({ F });
+		// The dismissal names the very run that fell.
+		reports.set(canonicalJson([Revision.key(R1), F]), reviewed(made.first) as [SharedRecord, SharedRecord]);
+		const dismissed = dismissal(F, W1);
+		const again = finding("a.ts", { rule: "other" });
+		const reread = (held: readonly Pair[]) => {
+			const reporting = older(
+				answered(run({ world: W2, sides: R2, sightings: [again] }), made.entry, made.report, W2),
+				() => ({ checked: [], held }),
+			);
+			const records = [...reviewed(made.first), ...reviewed(reporting), dismissed];
+			return summary(answer(records, W2, { "a.ts": unmoved }), { F }).find((row) => row.startsWith("F: "));
+		};
+		expect(reread([])).toBe("F: fallen");
+		expect(reread([made.entry])).toBe("F: fallen,open");
+	});
+
 	it("leaves the debt when the verifier confirms or finds the earlier finding plausible", () => {
 		expect(outcome(scenario({ verdict: "confirmed" }))).toEqual(keeps);
 		expect(outcome(scenario({ verdict: "plausible" }))).toEqual(keeps);
@@ -5498,6 +5517,14 @@ describe("a confirmed fix check ends a fallen sighting's debt", () => {
 			const settled = escalated([met], { refuted: [met.properties.id] });
 			expect(outcome(scenario(), settled)[1]).toBe("F: fallen,open");
 			expect(outcome(scenario(), [...settled, dismissal(met, W1)], W2, { "a.ts": unmoved })).toEqual(ends);
+		});
+
+		it("settles the standing report it closes as refuted, by its own claim, and never as confirmed", () => {
+			const made = scenario({ first: { world: W2, sides: R2 } });
+			const { settled } = answer(made.records, W2);
+			expect(settled.map(({ state, claim }) => [state, claim?.verification.verdict])).toEqual([
+				["refuted", "refuted"],
+			]);
 		});
 
 		it("closes a standing report no verifier follows, which is then no advice", () => {

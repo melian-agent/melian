@@ -42,3 +42,7 @@ The second cut put one condition in place of four for a report that had fallen b
 The two together changed `packages/pipeline/src` by 114 lines added and 468 removed, before that fix. About 2,400 lines of tests went too. They were tests of the copy's rules, among them random histories that compared a shared copy with a host's own lifecycle.
 
 Until the command lands, `melian dismiss --records dir:<path>` still writes version 2, so every reader but the machine that made it goes on blocking.
+
+## With the fix-check reader
+
+`main` brought the reader's half of the fix check, from [pull request #902](https://github.com/melian-agent/melian/pull/902). A verifier's confirmation that a report is fixed closes that one report. The reader of a round at a basis, from [pull request #898](https://github.com/melian-agent/melian/pull/898), would have taken it for a confirmation of the defect. Here each report is settled by the claim that closes it, so a confirmed fix settles it as refuted and a doubted fix leaves it live. `basis-verdict.test.ts` holds both, through to the verdict. No review writes a fix check yet.

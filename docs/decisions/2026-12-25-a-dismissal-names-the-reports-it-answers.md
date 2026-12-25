@@ -72,7 +72,7 @@ Each answered report is tested alone. Two are never joined, so a report that spa
 A report falls when any file it cites changes, even on lines it does not cite. Its lens then owes the finding's file. The dismissal goes on closing that same report, by record and hash, once both of these hold:
 
 - every line the report cites is untouched since `revision`;
-- the same lens finished a read of the finding's file, whole, at a head where every file the report cites was as it is now, and did not report the finding.
+- the same lens finished a read of the finding's file, whole, at a head where every file the report cites was as it is now, and did not report the finding, nor restate that report under another ID.
 
 `CountedRead.silentOn` is the second test, and the only place it is written. Coverage alone would not do. A finding in `a.ts` cites `lib/x.ts`, and only `lib/x.ts` is edited. The lens's old read of `a.ts` still covers it, though it never saw the edit.
 
@@ -147,6 +147,8 @@ A build that knows only version 2 refuses a changeset that holds a version 3 rec
 - **Dismissing a finding this machine alone holds, with `--records`, is refused.** Its round must be in the store first, and the refusal says which command puts it there: `melian review --records`, or `melian records relay`. Today the dismissal's copy stands without it. The coordinator chose this [in the same answer](https://github.com/melian-agent/melian/issues/889#issuecomment-8070585277).
 - **A dismissal needs its round for as long as it is read.** Records leave a store only with their whole changeset, so none is orphaned by Melian itself.
 - **A force push can end one early.** If git no longer holds `revision`, the dismissal closes nothing. Dismissing again at the present head works.
+- **A lens that reports the finding again more mildly, or on other lines where it is refuted, leaves the old report owed.** It was not silent, so a person dismisses the old report again. The coordinator accepted this.
+- **An injection attempt in a record no round names cannot be named.** A dismissal of another report on the same lines lifts it. Until then no fix check counts, and nothing else is held up.
 - **A lens can miss what an edit broke.** Someone dismisses a finding, a push changes a line it does not cite and makes it real, and the lens reads the file again and says nothing. The finding stays dismissed. A full review on the host does the same, by [the dismissal decision](2026-12-13-a-dismissal-holds-while-the-code-it-cites-is-untouched.md).
 - **A report on the same lines that nobody named is owed once it falls.** Another lens's report made after the dismissal is closed while it stands. After an edit it needs a dismissal of its own.
 - **A dismissal written while an owed-only round runs makes that round's relay refuse.** The round is run again. [The owed-only decision](2026-12-19-a-round-acts-on-the-answer-it-rebuilt.md) already names this.
