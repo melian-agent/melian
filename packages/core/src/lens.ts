@@ -70,9 +70,12 @@ export const lensReadScopes = ["hunks", "functions"] as const;
 /** A lens's reading scope at a level. */
 export type LensReads = (typeof lensReadScopes)[number];
 
+// The most findings a lens may report, so that at their largest they fit one record.
+const maxFindings = 64;
+
 const budgetSchema = Type.Object(
 	{
-		findings: Type.Optional(Type.Integer({ minimum: 1 })),
+		findings: Type.Optional(Type.Integer({ minimum: 1, maximum: maxFindings })),
 		tokens: Type.Optional(Type.Union([Type.Integer({ minimum: 1 }), Type.String({ pattern: "^[0-9]+[kKmM]?$" })])),
 		tools: Type.Optional(Type.Integer({ minimum: 1 })),
 	},
@@ -228,13 +231,14 @@ export interface LensFields {
 }
 
 /**
- * The largest `LENS.md` the loader reads; the findings budget of a lens that sets none; and the most files, and bytes of
+ * The largest `LENS.md` the loader reads; the findings budget of a lens that sets none, and the most any may set; and the most files, and bytes of
  * listing, a hand-off names for a neighbour that reviews only some of a lens's files. Past either, the hand-off is left
  * out and the lens keeps the neighbour's defects, so an author cannot grow a system prompt by renaming files.
  */
 export const lensLimits = {
 	fileBytes: 64 * 1024,
 	defaultFindings: 50,
+	maxFindings,
 	handoffFiles: 40,
 	handoffBytes: 4 * 1024,
 	proberBytes: 8 * 1024,
@@ -294,7 +298,12 @@ function validate(file: string, value: unknown): LensFrontMatter {
 	const allowed = errors
 		.filter((error) => error.instancePath === first.instancePath && error.keyword === "const")
 		.map((error) => (error.params as { allowedValue: unknown }).allowedValue);
-	const problem = allowed.length > 0 ? `must be one of ${allowed.join(", ")}` : first.message;
+	const problem =
+		allowed.length > 0
+			? `must be one of ${allowed.join(", ")}`
+			: first.keyword === "maximum" && dotted(first.instancePath).endsWith("budget.findings")
+				? `is ${Value.Pointer.Get(value, first.instancePath)}; a lens may report at most ${maxFindings} findings, so that its record fits the store`
+				: first.message;
 	const { prefix, ...named } = levelPrefix(value, field ?? "");
 	throw new LensError("invalidValue", file, `${file}: ${prefix}"${field ?? "(front matter)"}" ${problem}`, {
 		field,

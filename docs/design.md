@@ -438,6 +438,12 @@ Problem: git allows any byte in a file name but `/` and NUL, and Melian shows ea
 
 Solution: `Changeset.resolve` refuses a change when any changed file's path, on either side of a rename, is not valid UTF-8 or holds a character `visibleText` escapes. `melian review` then exits 2, not reviewed, and stores no round, task or record. The error names each such file by its bytes as git quotes them, such as `"caf\351.ts"`, so the author can find and rename it. `reviewChangeset` checks again for a library caller that builds its changeset another way. With no such name among the changed files, no two files of a review share a printed path. Making such names safe to review across Melian is [issue #755](https://github.com/melian-agent/melian/issues/755). [The decision](decisions/2026-12-11-refuse-paths-melian-cannot-name.md) records the ruling.
 
+### What one finding may hold
+
+Problem: the record store takes at most 4 MiB a record, and nothing bounded a finding. Example: a head adds a file at a path of 200,000 bytes, a finding on it holds the path up to 25 times, and the round reads not reviewed with a message that names neither.
+
+Solution: each part of a finding has a bound, and 64 findings at every bound fit one record. A lens's text takes at most 16 KiB as stored, and a snippet 2 KiB and a path 512 bytes, each as JSON. A change that names a longer path is refused before any check, by its length. A report too large is refused by its sizes, and the lens reports it shorter. A second report of one finding may lower its severity only when it says that it corrects it, so a lesser defect on the same line never takes a worse one's place. [The decision](decisions/2026-12-25-what-one-finding-may-hold.md) gives the numbers, what they were measured from and the limits they leave.
+
 ### Melian stores no Biome or tsc text
 
 Problem: Biome and tsc read whatever files a head's configuration and sources lead them to, outside the checkout too, and quote them, and Melian stored what they printed. Example: a head `biome.json` of `{"extends": ["<absolute path>/environ"]}` had Biome quote that file, a token included, into the check's stored error. A `/// <reference>` to an outside declaration file had tsc quote its types in a finding on the revision's own line.

@@ -312,29 +312,67 @@ export const maxEvidenceLocations = 10;
 /** The most lines one evidence location may span, so it names the code that matters rather than a whole file. */
 export const maxEvidenceLines = 60;
 
-/** The most bytes of UTF-8 a snippet a lens finding stores may hold, the cut marker included. */
+/** The most bytes of JSON, quotes aside, a snippet a lens finding stores may take, the cut marker included. */
 export const maxSnippetBytes = 2048;
 
-const encoder = new TextEncoder();
+// The bytes `text` takes in a stored record.
+function storedBytes(text: string): number {
+	return Buffer.byteLength(JSON.stringify(text));
+}
+
+/**
+ * The most bytes the text a lens writes in one finding may take as Melian stores it. With every snippet at
+ * {@link maxSnippetBytes} and every path at {@link maxPathBytes}, the findings a lens may report then fit one record.
+ */
+export const maxFindingTextBytes = 16_384;
+
+/**
+ * Why a finding's text is past {@link maxFindingTextBytes}, or `undefined` when it is not. It names fields and sizes and
+ * quotes none of the text. A finding's bytes from the head, its paths and snippets, have bounds of their own.
+ */
+export function findingTextRefusal({
+	explanation: { what, why, fix },
+	failureScenario,
+}: Pick<ReportFindingInput, "explanation" | "failureScenario">): string | undefined {
+	const fields = [
+		{ name: "explanation.what", bytes: 2 * storedBytes(what), note: " (stored twice, as the headline too)" },
+		{ name: "explanation.why", bytes: storedBytes(why), note: "" },
+		{ name: "explanation.fix", bytes: storedBytes(fix), note: "" },
+		{ name: "failureScenario", bytes: storedBytes(failureScenario), note: "" },
+	];
+	const total = fields.reduce((sum, { bytes }) => sum + bytes, 0);
+	if (total <= maxFindingTextBytes) return undefined;
+	const [first, second, third] = fields
+		.sort((a, b) => b.bytes - a.bytes)
+		.map(({ name, bytes, note }) => `${name} ${bytes} bytes${note}`);
+	return `report_finding was not recorded: its text takes ${total} bytes as Melian stores it, and a finding may take ${maxFindingTextBytes}. The largest fields are ${first}, ${second} and ${third}. Shorten them and report the finding again; it keeps its ID, and this report did not count against your findings budget.`;
+}
 
 const cutMarker = " [cut at 2 KiB]";
 
 /**
- * A snippet as a finding stores it, for display: the snippet itself when its UTF-8 fits in {@link maxSnippetBytes};
+ * A snippet as a finding stores it, for display: the snippet itself when its JSON fits in {@link maxSnippetBytes};
  * otherwise its longest prefix that ends on a character boundary and leaves room for the marker ` [cut at 2 KiB]`, then
  * the marker. One long line repeated across a finding's locations then stores kilobytes, not megabytes. Identity never
  * reads the cut copy: a finding's ID and its trigger's {@link snippetHash} come from the whole snippet.
  */
 export function capSnippet(snippet: string): string {
-	if (Buffer.byteLength(snippet) <= maxSnippetBytes) return snippet;
-	const { read } = encoder.encodeInto(snippet, new Uint8Array(maxSnippetBytes - cutMarker.length));
-	return `${snippet.slice(0, read)}${cutMarker}`;
+	if (storedBytes(snippet) - 2 <= maxSnippetBytes) return snippet;
+	let kept = "";
+	let left = maxSnippetBytes - cutMarker.length;
+	for (const character of snippet) {
+		left -= storedBytes(character) - 2;
+		if (left < 0) break;
+		kept += character;
+	}
+	return `${kept}${cutMarker}`;
 }
 
 // Whether `text` is a snippet capSnippet cut, so the whole snippet its finding's ID came from is gone. A cut leaves at
-// most three bytes of the cap unused, since no character is longer than four.
+// most five bytes of the cap unused, since JSON writes no character in more than six. An older Melian cut by UTF-8,
+// which is never longer than the JSON, so its cuts pass this too.
 export function wasCut(text: string): boolean {
-	return text.endsWith(cutMarker) && Buffer.byteLength(text) > maxSnippetBytes - 4;
+	return text.endsWith(cutMarker) && storedBytes(text) - 2 > maxSnippetBytes - 6;
 }
 
 /**
@@ -400,6 +438,12 @@ export const reportFindingInputSchema = Type.Object(
 				pattern: "^p[0-9]+$",
 				description:
 					"Only in a level that runs probes: the ID run_probe returned for the probe that shows this finding, one that failed",
+			}),
+		),
+		corrects: Type.Optional(
+			Type.Boolean({
+				description:
+					"Only to lower a finding you already reported: true says this report corrects it. Leave it out for a different defect, and report that one at different lines",
 			}),
 		),
 	},

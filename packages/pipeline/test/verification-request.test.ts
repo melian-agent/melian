@@ -1,7 +1,14 @@
-import { KeyedRequest, type LensProbingWording, lensProbingWording, type RecordJson } from "@melian-agent/core";
+import {
+	KeyedRequest,
+	type LensProbingWording,
+	lensProbingWording,
+	maxVerdictTextBytes,
+	type RecordJson,
+} from "@melian-agent/core";
 import { keyCoverage } from "@melian-agent/core/testing";
 import { describe, expect, it } from "vitest";
 import { codeVersion, melianInstall } from "../src/code-version.ts";
+import { reportVerdict } from "../src/lens-tools.ts";
 import { type ClaimProbe, evidenceWordingOf, probeClaimKey } from "../src/probing.ts";
 import {
 	candidateKey,
@@ -173,6 +180,21 @@ describe("verificationRequest", () => {
 		]);
 	});
 
+	it("keys the bound on a verdict's text, so a verifier is asked again under a new one", () => {
+		const before = verificationRequest(sample);
+		expect((before.request as { text: { verdictTextBytes: number } }).text.verdictTextBytes).toBe(
+			maxVerdictTextBytes,
+		);
+		const tool = reportVerdict as { textBytes: number };
+		try {
+			tool.textBytes = maxVerdictTextBytes + 1;
+			expect(verificationRequest(sample).key).not.toBe(before.key);
+		} finally {
+			tool.textBytes = maxVerdictTextBytes;
+		}
+		expect(verificationRequest(sample).key).toBe(before.key);
+	});
+
 	// Round two of pull request #436: the headings around the base decisions and design, and the bodies' prefixes, were
 	// shown to the verifier and keyed nowhere, so a changed heading reused a verification made under the old one.
 	it("keys the headings and body prefixes the verifier is shown", () => {
@@ -197,7 +219,8 @@ describe("verificationRequest", () => {
 // of how and one that exited 125, so these values moved again. Issue #655 changed the verifier's instructions, and so
 // its version and the key, once more, and issue #688 did again by letting the verifier state "none". Issue #674 moved the
 // key again, by offering the verifier's read tools a dependency argument. Issue #901 moved it by adding the words that
-// say a claim's report, or a further text of it, came from an earlier round.
+// say a claim's report, or a further text of it, came from an earlier round. Issue #635 moved it by the bound on a
+// verdict's text, and left the version alone.
 describe("a verification no probe evidence reaches", () => {
 	it("keeps, less the build, the key and the verifier's version main gave it", () => {
 		const { dismissed: _dismissed, dismissals: _dismissals, ...undismissed } = candidate;
@@ -210,7 +233,7 @@ describe("a verification no probe evidence reaches", () => {
 			identified: melianInstall().identified,
 		});
 		expect(KeyedRequest.of("verification", rest).key).toBe(
-			"f4abcd21786a04f9508226be51b9d77d4cddd215a4dbe4d4707886304de2947d",
+			"22d8bac9db13b660bcfee5c43447832b0c7d028937c1fe9d954b3a7f310426a4",
 		);
 	});
 });
