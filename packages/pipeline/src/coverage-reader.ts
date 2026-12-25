@@ -787,16 +787,22 @@ class Judgements {
 		);
 	}
 
-	/** The dismissals of `id` that apply to every one of `sightings`, none superseded at equal cited entries. */
+	/**
+	 * The dismissals of `id` that apply to every one of `sightings`. One replaces an earlier one it names only at equal
+	 * cited entries and where it answered every line the earlier did, since a sighting on other lines still rests on that.
+	 */
 	dismissed(id: string, sightings: readonly Sighting[]): string[] {
 		const slot = this.#records.dismissals.filter(({ record }) => record.key === id);
 		return sorted(
 			slot
 				.filter(({ record, payload }) => {
 					const citing = canonicalJson(payload.cited);
+					const answered = (each: DismissalPayload) => Finding.parse(each.sighting.finding).regions();
 					const superseded = slot.some(
 						(other) =>
-							other.record.supersedes.includes(record.id) && canonicalJson(other.payload.cited) === citing,
+							other.record.supersedes.includes(record.id) &&
+							canonicalJson(other.payload.cited) === citing &&
+							DismissedCode.atRevision(answered(other.payload)).covers(answered(payload)),
 					);
 					return !superseded && sightings.every((sighting) => this.#covers(payload, sighting));
 				})
