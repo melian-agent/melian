@@ -8,3 +8,7 @@ For [issue #880](https://github.com/melian-agent/melian/issues/880) on [pull req
 - **The first pass's log** gives the failing runs it had left out.
 
 Left: the real Docker test no longer asserts that a dead Melian's container is still there before the next open. Any other Melian on the host may have swept it by then, and the assertion failed at random for that reason.
+
+## Mutants
+
+[The inventory](2026-12-25-issue-880-fix-pass-two-mutants.json) covers `b1b20d802...9031a8ec2`: one mutant, killed by its named test alone, which passes unmutated. Five more were run by hand, each putting a fault back: the measure without its links, the head's repository left in place, the check folder open to removal, the two entries judged together, and a zombie judged alive. Each failed its test.
