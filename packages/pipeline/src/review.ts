@@ -4177,22 +4177,24 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 	spans.end();
 	// A review takes its place in the changeset's order before its lenses run, in a commit of its own, so one that
 	// started earlier stays older however late it finishes, whether its lenses attach, copy or run afresh.
-	const { endsEarlier, endedLenses } = await (await harness.root(context)).commit(async (tx) => {
+	const endedLenses = await (await harness.root(context)).commit(async (tx) => {
 		await recordRevision(tx, root, reviewed);
-		if (lenses.length > 0) return { endsEarlier: false };
+		if (lenses.length > 0) return undefined;
 		// An owed answer can come to owe no lens a file after an earlier attempt started one, and only `runLenses` replaces
 		// that run, so a live one would go on asking models and writing to the revision this review decides. One that ended
 		// stays named until this review asks its verifier or decides.
 		const index = await tx.doc(ReviewIndex, root);
 		const task = index.reviews[reviewed]?.task;
 		const record = task === undefined ? undefined : await tx.task(task as TaskId);
-		if (record === undefined) return { endsEarlier: false };
-		if (record.state.status === "terminal") return { endsEarlier: false, endedLenses: task };
+		if (record === undefined) return undefined;
+		if (record.state.status === "terminal") return task;
 		index.reviews[reviewed] = { lenses: [] };
-		return { endsEarlier: true };
+		return undefined;
 	}, context);
-	if (endsEarlier) await abortReplacedRuns(harness, context);
-	if (lenses.length === 0) startWalkthrough?.();
+	if (lenses.length === 0) {
+		await abortReplacedRuns(harness, context);
+		startWalkthrough?.();
+	}
 	const {
 		result: lensResult,
 		ran,
