@@ -226,10 +226,10 @@ A round between fix passes reviews the fix alone, by the maintainer's ruling of 
 
 - The ranges join up from the last full round's head with no gap. A range ends at each merge of `main`, and the next starts at the merge.
 - No round reads `not reviewed`, and each range that changed code or tests ran every lens at `careful` or deeper.
-- Each merge of `main` since the last full round prints nothing under `git show --remerge-diff --format= <merge>`. Or it prints only a conflict in tests or documents that keeps both sides' lines, or a file a command regenerates, and the coordinator has read it and says so.
+- Each merge of `main` since the last full round prints nothing under `git show --remerge-diff --format= <merge>`. Or it prints only a conflict in tests or documents that keeps both sides' lines, or a file a command regenerates, where the coordinator has run that command on the merge and got the same file. It says which.
 - Every acknowledge finding, of the full round and each range, is fixed, dismissed or recorded as read. Every blocking one is fixed or dismissed. A blocking policy notice may instead be answered by the maintainer's own read, recorded with its lines quoted, and never by the coordinator's, but for the macOS test list, by item 4. A finding a fix round raised is the maintainer's to read or dismiss, unless item 1, 3 or 4 of Who does what covers it by its own conditions. Every injection flag is his.
 - Every finding of Codex's review and the review of record is fixed, or answered on the pull request with the reason it is not. One above P3 left standing is the maintainer's to read.
-- The coordinator has read each fix's change to source code under `packages/` or to a script, since the builder's rounds ran on the pull request's own build.
+- The coordinator has read each fix's change to everything but documents and tests, the lockfile and build configuration included, since the builder's rounds ran on the pull request's own build.
 - CI is green on that head, and no round is queued or running. The coordinator reads the statuses again after it sets one. If a round started in between, it sets `pending` and waits for that round.
 
 The status links the pull request. Its description begins "Coordinator:" and ends `; base <40 lowercase hex>`, naming the base the last full round reviewed against. A pull request the coordinator wrote gets its status from a `melian round` workflow run, never by hand.
@@ -238,7 +238,7 @@ Another full round, of the final head, is needed in any of these cases:
 
 - the fixes since the last one pass 1,000 changed lines, tests included, and documents, inventories and generated files left out;
 - the pull request changes `melian.yaml` or anything under a `.melian/`, or `main` has changed either since the last full round;
-- a merge since the last full round prints anything else under that command: a conflict in source code resolved by hand, or a line neither side had.
+- a merge since the last full round prints anything else under that command: a conflict in source code resolved by hand, or a line neither side had, but for a file regenerated as above.
 
 [The decision of 2026-12-24](docs/decisions/2026-12-24-a-pull-request-merges-on-one-full-review-and-its-fixes.md) and [its further conditions](docs/decisions/2026-12-24-what-the-one-full-review-rule-also-asks.md) say who decided this and why. The rule lasts until the owed-only round can review a fix pass. [The decision](docs/decisions/2026-12-20-a-round-between-fix-passes-reviews-the-fix-alone.md) says why, and what it gives up.
 
