@@ -37,6 +37,7 @@ This page says what Melian must do for the people who use it. Everything else, t
 22. **It remembers, and it asks first.** What it learns goes to the team's own files, by pull request.
 23. **It never merges, never fixes unless asked, and touches nothing on your machine but its own.**
 24. **It stays small enough to understand in full.** When a rule needs a growing list of cases, we look for the simpler rule, or change what we ask of it.
+25. **It can review any language or tech stack.**
 
 ## How this page is used
 
