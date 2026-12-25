@@ -1,7 +1,7 @@
 import {
-	canonicalHash,
 	canonicalJson,
 	Finding,
+	FindingKey,
 	type FindingPair,
 	type FindingSource,
 	type LensPayload,
@@ -74,13 +74,13 @@ export class CarriedFindings {
 		const claims = new Map<string, Earlier[]>();
 		for (const { sightings } of input.candidates)
 			for (const { record: id, finding: stored } of sightings) {
-				const hash = canonicalHash(stored);
+				const report = FindingKey.of(id, stored);
 				const payload = records.find((record) => record.id === id && record.kind === "lens")?.payload as
 					| LensPayload
 					| undefined;
 				if (
 					payload === undefined ||
-					!payload.sightings.some((sighting) => canonicalHash(sighting.finding) === hash)
+					!payload.sightings.some((sighting) => FindingKey.of(id, sighting.finding).equals(report))
 				)
 					throw new TypeError(`the answer carries a report of lens record ${id} that no record given holds`);
 				const finding = Finding.parse(stored);
@@ -93,7 +93,7 @@ export class CarriedFindings {
 				claims.set(key, [
 					...(claims.get(key) ?? []),
 					{
-						name: { record: id, finding: hash },
+						name: report.pair(),
 						finding,
 						text: structuredClone(text),
 						finder: finder ?? undefined,

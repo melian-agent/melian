@@ -258,7 +258,7 @@ export class ReviewRecords {
 
 	/** A verification's record, keyed by its request's key. */
 	verification(key: string, facts: VerificationFacts): SharedRecord {
-		const carried = new Set((facts.carried?.sightings ?? []).map(({ record, finding }) => `${record} ${finding}`));
+		const carried = new Set((facts.carried?.sightings ?? []).map((pair) => FindingKey.from(pair).text));
 		const textsOf = ({ id: record, kind, payload }: SharedRecord) => {
 			if (kind !== "lens") throw new TypeError(`a verifier is shown lens records, not a ${kind} record`);
 			return (payload as LensPayload).sightings.map(({ finding }) => ({
@@ -274,7 +274,7 @@ export class ReviewRecords {
 			// Of an earlier round's record a verifier is shown the carried reports alone, and never its probe.
 			...(facts.carried?.records ?? [])
 				.flatMap(textsOf)
-				.filter(({ record, finding }) => carried.has(`${record} ${finding}`))
+				.filter((text) => carried.has(FindingKey.from(text).text))
 				.map((text) => ({ ...text, probe: null, earlier: true })),
 		];
 		const payload: VerificationPayloadV6 = {

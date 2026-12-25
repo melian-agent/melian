@@ -820,7 +820,7 @@ class FixChecks {
 	readonly #present: PresentChange;
 	readonly #verifier: (model: string) => boolean;
 	readonly #barred: boolean;
-	/** The IDs of the dismissals that lift an injection attempt, without which no check counts. */
+	// The IDs of the dismissals that lift an injection attempt, without which no check counts.
 	readonly lifts: readonly string[];
 
 	constructor(
