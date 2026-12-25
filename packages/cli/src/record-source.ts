@@ -11,6 +11,7 @@ import {
 import { GitHubError, parseGitHubRemote } from "@melian-agent/github";
 import { GitRecordStore } from "@melian-agent/state-git";
 import { CliError, fromCheckout, git, stateDirectory } from "./repository.ts";
+import { gitHubFor, parseTarget } from "./target.ts";
 
 // A `git:` store's commit was asked for after records of the changeset landed on the branch's tip, or left it, as a
 // disposal removes them.
@@ -43,6 +44,12 @@ interface PullRequestRepositories {
 	readonly repository: { readonly owner: string; readonly name: string };
 	readonly head?: { readonly owner: string; readonly name: string } | undefined;
 }
+
+// The GitHub repository records were read from, and the pull request of it they are of, when the target names one.
+export type RecordsRead = { readonly repository: string; readonly pullRequest?: number };
+
+// Git reads the two joined spellings as ssh. A file on this host is the caller's own.
+const authenticatedStarts = ["https://", "ssh://", "git+ssh://", "ssh+git://", "file://"];
 
 /**
  * A record store named `git:<remote>` or `dir:<path>`, opened to be read. Its `name` is how a plan names it: a `git:`
@@ -99,6 +106,33 @@ export class RecordSource {
 		return RecordSource.resolve(text, repoRoot, cwd);
 	}
 
+	// The store `--records` names, for a command that reads the records of `argument`, a pull request or a range, and whose
+	// records they are. The clone's `origin` decides which repository "#N" is in, so an answer names it and says no more.
+	static async ofTarget(
+		text: string,
+		argument: string,
+		io: { readonly cwd: string; readonly env: NodeJS.ProcessEnv },
+		repoRoot: string,
+	): Promise<{ readonly store: RecordSource; readonly read?: RecordsRead }> {
+		const target = parseTarget(argument);
+		if (target.kind === "pullRequest") {
+			// The fetched refs do not say which repository the head came from, so the provider is asked.
+			const { repository, head } = await (await gitHubFor(io.cwd, io.env)).pullRequest(target.number);
+			const repositories = { repository, head: head.repository };
+			return {
+				store: await RecordSource.ofPullRequest(text, repositories, "--records", repoRoot, io.cwd),
+				read: {
+					repository: `${repository.owner}/${repository.name}`.toLowerCase(),
+					pullRequest: target.number,
+				},
+			};
+		}
+		const store = await RecordSource.resolve(text, repoRoot, io.cwd);
+		// Over a transport such as http:// anyone could have answered, so the remote's address says nothing of whose records these are.
+		if (store.kind !== "git" || store.name === undefined || store.unauthenticated() !== undefined) return { store };
+		return { store, read: { repository: store.name.slice("github:".length) } };
+	}
+
 	// The store `text` names, given by the option `flag`, for reading a pull request's records. Its head must sit in the
 	// pull request's own repository, since a fork's records count only when a trusted host signed them and Melian checks no
 	// signature yet, and a `git:` store must be that repository's, by `RecordSource.ofRepository`.
@@ -144,7 +178,7 @@ export class RecordSource {
 		const scheme = store.unauthenticated();
 		if (scheme !== undefined)
 			throw new CliError(
-				`${label} reads over ${scheme}://, which authenticates no server; name an https:// or ssh remote`,
+				`${label} reads over ${scheme}, which authenticates no server; name an https:// or ssh remote`,
 			);
 		return store;
 	}
@@ -159,11 +193,12 @@ export class RecordSource {
 		});
 	}
 
-	// The scheme of a `git:` store's remote when it authenticates no server, `git` or `http`, or `undefined`.
-	unauthenticated(): "git" | "http" | undefined {
+	// How the URL of a `git:` store's remote starts, such as `http://`, unless it is https or ssh, or a file on this host. Git
+	// also fetches over ftp, and through any helper that a URL such as `http::<address>` names, so only those pass.
+	unauthenticated(): string | undefined {
 		if (this.#location.kind !== "git") return undefined;
-		const scheme = /^(git|http):\/\//i.exec(this.#location.url)?.[1];
-		return scheme === undefined ? undefined : scheme.toLowerCase() === "git" ? "git" : "http";
+		const start = /^[a-z][a-z\d+.-]*:(?:\/\/|:)/i.exec(this.#location.url)?.[0].toLowerCase();
+		return start === undefined || authenticatedStarts.includes(start) ? undefined : start;
 	}
 
 	get kind(): "git" | "dir" {
@@ -184,9 +219,7 @@ export class RecordSource {
 				await store.close();
 			}
 		}
-		let store: GitRecordStore | undefined;
-		try {
-			store = await this.open(changeset.repoRoot, env);
+		return this.#withStore(changeset, env, async (store) => {
 			if (at === undefined) return await store.read(changeset.id);
 			const { tip, ...pinned } = await store.readAtAndTip(changeset.id, at);
 			// Step 5 of the rebuild decision: a commit is read only while the tip holds no record of the changeset it lacks,
@@ -197,6 +230,35 @@ export class RecordSource {
 			const left = [...held].filter((record) => !atTip.has(record)).length;
 			if (landed > 0 || left > 0) throw new StaleRead(at, landed, left);
 			return pinned;
+		});
+	}
+
+	// The records of `changeset` as a `git:` store's `commit` held them, within the history of `tip`, a commit an earlier
+	// read gave, or `undefined` when `commit` is not `tip` or an ancestor of it.
+	async readWithin(
+		changeset: Changeset,
+		env: NodeJS.ProcessEnv,
+		commit: string,
+		tip: string,
+	): Promise<readonly RecordEnvelope[] | undefined> {
+		return this.#withStore(changeset, env, async (store) => {
+			const { records } = await store.readAt(changeset.id, commit, tip);
+			return records;
+		}).catch((error: unknown) => {
+			if (error instanceof OffBranchRead) return undefined;
+			throw error;
+		});
+	}
+
+	async #withStore<T>(
+		changeset: Changeset,
+		env: NodeJS.ProcessEnv,
+		read: (store: GitRecordStore) => Promise<T>,
+	): Promise<T> {
+		let store: GitRecordStore | undefined;
+		try {
+			store = await this.open(changeset.repoRoot, env);
+			return await read(store);
 		} catch (error) {
 			// A store's message can quote git's own words, which a public log must not carry.
 			if (error instanceof RecordError) {
