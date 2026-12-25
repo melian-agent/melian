@@ -2209,6 +2209,7 @@ describe("the answer whole", () => {
 					state("F3", { verified: ["v1", "v2"], refuted: ["r"] }),
 					state("F4", { refuted: ["r1", "r2"] }),
 					state("F5", { candidate: true }),
+					state("F6", { standing: false, dismissed: ["d3", "d4"] }),
 				],
 				candidates: [],
 				stoppedShort: 2,
@@ -2224,6 +2225,7 @@ describe("the answer whole", () => {
 			"<finding F3: verified by v1, v2>",
 			"<finding F4: refuted by r1, r2>",
 			"<finding F5: a candidate for the verifier>",
+			"<finding F6: no sighting stands; dismissed by d3, d4>",
 		];
 		const render = (each: CoverageAnswer) => each.render((text) => `<${text}>`);
 		expect(render(answer("one", 0))).toBe(
@@ -5505,6 +5507,12 @@ describe("a confirmed fix check ends a fallen sighting's debt", () => {
 				summary(read(records, { world, sides: R2 }, ["trust-boundary"]));
 			expect(rows(own)).toEqual(["a.ts trust-boundary: injection"]);
 			expect(rows([...own, lifting])).toEqual(["a.ts trust-boundary: covered"]);
+			// A run shown only the other report's file met no attempt, since the attempt does not cite it.
+			const beside = run({ world, sides: R2, lens: "trust-boundary", shown: ["lib/price.ts"] });
+			const now = { world, sides: R2, keys: ["lib/price.ts"] };
+			expect(summary(read([...own, ...reviewed(beside)], now, ["trust-boundary"]))[0]).toBe(
+				"lib/price.ts trust-boundary: covered",
+			);
 		});
 
 		it("lets no check end anything while the changeset holds a version 3 lens record", () => {

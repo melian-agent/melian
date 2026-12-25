@@ -445,8 +445,10 @@ export class PresentChange {
 			if (record.changeset !== changeset.id) continue;
 			const payload = record.payload as { v?: unknown };
 			// Every record of a round shares its revision, so any of them names the head its lens records read.
-			if (record.revision !== undefined) heads.add(Revision.parseKey(record.revision)!.head);
-			if (record.kind === "lens" && record.revision !== undefined) readAt.add(record.revision);
+			if (record.revision !== undefined) {
+				heads.add(Revision.parseKey(record.revision)!.head);
+				readAt.add(record.revision);
+			}
 			const add = (entries: readonly FileEntries[]) => {
 				for (const { path } of entries) paths.add(path);
 			};
@@ -462,8 +464,6 @@ export class PresentChange {
 			if (record.kind === "verification") for (const claim of citingClaims(payload)) add(claim.cited);
 		}
 		const { standing } = AnsweredReports.of(records, changeset.id, lookup.store);
-		for (const { reports } of standing)
-			for (const { revision: made } of reports) heads.add(Revision.parseKey(made)!.head);
 		// One diff per distinct head, in turn, so a changeset of many rounds starts no flood of git processes. The most
 		// heads a changeset on melian/state had on 2026-12-20 was 17, so 60 seconds for all of them is ample.
 		const { deadlineMs = 60_000, clock = () => performance.now() } = lookup;
