@@ -28,3 +28,20 @@ It read `findings`, none blocking, with one acknowledge finding: no test pinned 
 ## The round on 24b9d4028...1251736c7
 
 It read `findings`, none blocking, with two acknowledge findings on one gap: the new `dismiss` and `telemetry` rows of `refused-remote.test.ts` stopped at the pull request's missing refs, before they read the remote. The test now holds those refs, and every row asserts the refusal it prints. With the redaction removed, the 11 rows that print the remote fail. The other two, `doctor` and `coverage --plan`, print fixed text.
+
+## The round on 1251736c7...563ff512c, and one careful round over three ranges
+
+That round read `passed`. But the three rounds from d04b3781f on ran with the head checked out, where triage may put a lens at `quick`, and it did. No quick lens reported anything. At the coordinator's word, one round over d04b3781f...563ff512c replaced them, run from a worktree at another commit, so the policy came from a revision and every lens ran at careful or deep. It read `findings` with three advisories. Two parser cases it named now have tests: an `https` remote with a port and a `git://` one with user info.
+
+776937736 merges `main` with [pull request #858](https://github.com/melian-agent/melian/pull/858); its one conflict, `code-hashes.ts`, was regenerated.
+
+## Fitting the coverage reader's open findings
+
+0337febbf merges `main` with [pull request #892](https://github.com/melian-agent/melian/pull/892). Its conflicts in `coverage.ts`, `change-lenses.ts`, `index.ts` and `design.md` hold both sides, and `code-hashes.ts` is regenerated. What the two needed to work together follows it:
+
+- d1a91f97c: an owed answer reads the policy of files outside the change, as `melian coverage` does since #892. Git merged this without a conflict and dropped it, since the reading had moved into `OwedAnswer.read`. Without it, #892's test e0417a07 fails.
+- 2f4b44d7c: the plan parser reads version 2, which names each finding's open sightings, and refuses every other version.
+- dfaba3938: a review with `--owed-from` refuses a store holding a finding that stands or has an open sighting. Before, it passed over a finding that was open and no longer stood. A fixed finding's sighting stays open until its debt ends, so the review after a fix is refused too, until [issue #861](https://github.com/melian-agent/melian/issues/861).
+- 422e00b0c: a test for #892's `lensNamesByPath`: lens names follow the policy commit when the head and the working tree lack the lens.
+
+[2026-12-25-issue-866-open-findings-mutants.json](2026-12-25-issue-866-open-findings-mutants.json) covers 0337febbf...f9020d670 with claims in `owed-answer.ts`, `commands.ts` and `coverage-plan.ts`: 28 mutants, all killed, each run alone against its named test at f9020d670, which passed unmutated first.
