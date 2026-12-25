@@ -198,7 +198,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/file-coverage.ts": "1554f8df7529867da5452bf65769cab30bf53894420aff06d7d187c6b3307a78",
 
-	"packages/pipeline/src/findings.ts": "dab44fcb8819c582470fdeeced71a8ea25fe2665e37e30d1192b472dd712783a",
+	"packages/pipeline/src/findings.ts": "fbbef7381992c0e2ff70fb7be0d5a88d37ebda1d95cbba5378df7a729fb661a6",
 
 	"packages/pipeline/src/graph-cache.ts": "e1e730c5a1f86852d9159f67664b36abc5fc69fad4c9bf56595e99289d194039",
 
