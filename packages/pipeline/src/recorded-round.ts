@@ -742,16 +742,17 @@ function carriedFrom(answer: CoverageAnswer, records: readonly RecordEnvelope[],
 		const hidden =
 			finding.verified.length > 0 && !set.some((record) => record.kind === "dismissal" && record.key === finding.id);
 		const listed = new Set([...finding.verified, ...finding.refuted]);
+		// A claim names each text it judged by its lens record and hash, so its finding needs no check beside them.
 		const claims = set
 			.filter((record) => record.kind === "verification")
 			.flatMap((record) =>
-				(record.payload as unknown as { claims: (VerificationClaim & { from?: SightingName[] })[] }).claims
-					.filter(({ id }) => id === finding.id)
-					.map((claim) => ({
+				(record.payload as unknown as { claims: (VerificationClaim & { from?: SightingName[] })[] }).claims.map(
+					(claim) => ({
 						claim,
 						listed: listed.has(record.id),
 						refutes: claim.verification.verdict === "refuted",
-					})),
+					}),
+				),
 			);
 		return finding.sightings
 			.filter(({ record }) => !own.has(record))

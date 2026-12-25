@@ -1052,22 +1052,6 @@ describe("a finding one lens sighted more than once", () => {
 		},
 	);
 
-	it("counts a sighting the answer names no judgement of as unjudged where a dismissal may have closed it", async () => {
-		const { one, other } = await pair(true, ["P1", "refuted"], ["P3", "confirmed"]);
-		const made = await dismissal(sighting("P1", "wrong-result", { startLine: 9 }));
-		const names = [nameOf(one.run, sighting("P1")), nameOf(other.run, sighting("P3"))];
-		const written = await skipping(basisOf(), { resolves: [sighting()] });
-		const held = [one.run, one.judged!, other.run, other.judged!, made];
-
-		const { verdict } = await read(
-			written,
-			stateOf(held, { findings: [standing(names, [other.judged!.id])] }).state,
-			{ envelopes: [...written, made] },
-		);
-
-		expect(verdict.blocking).toBe(true);
-	});
-
 	// A round whose own correctness run is `counted`, under an account that counts the producers given.
 	const ranRound = (
 		counted: SharedRecord[],
@@ -1120,16 +1104,14 @@ describe("a finding one lens sighted more than once", () => {
 		expect(blocked(verdict)).toEqual([sighting().properties.id]);
 	});
 
-	// The round's own run sights two findings, and one of them under two sources, each judged on its own.
-	it("keeps each of the round's own claims with the finding and source it judged", async () => {
-		const refuted = sighting();
-		const confirmed = sighting("P1", "other-result");
-		const planned = sighting("P1", "other-result", { level: "careful@planner" });
+	// A lens run that sighted each of `found`, and a verification of one claim for each judgement given.
+	type Judgement = { found: StoredFinding; verdict: Outcome; lowered?: { from: "P1"; to: "P3"; reason: string } };
+	async function seen(found: StoredFinding[], request: string, probe = false) {
 		const cited = (await pairs()).entries("src/a.ts");
-		const run = records().lens(
-			{ name: "correctness", version: "0123456789ab", level: "careful", request: "c".repeat(64), probe: true },
+		return records().lens(
+			{ name: "correctness", version: "0123456789ab", level: "careful", request: request.repeat(64), probe },
 			{ status: "done", model: "fake/heavy" },
-			[refuted, planned, confirmed].map((finding) => ({ finding, cited: [cited] })),
+			found.map((finding) => ({ finding, cited: [cited] })),
 			{
 				name: "lens.correctness",
 				status: "ran",
@@ -1138,42 +1120,173 @@ describe("a finding one lens sighted more than once", () => {
 				lineage: { model: "fake/heavy", by: "melian.yaml", outside: false },
 			},
 		);
-		const claim = (found: StoredFinding, verdict: Outcome) => ({
-			id: found.properties.id,
-			source: found.properties.source,
-			verification: {
-				verdict,
-				reason: verdict,
-				executor: "llm" as const,
-				model: "fake/heavy",
-				version: verifierVersion,
-			},
-			cited: [cited],
-		});
-		const judged = records().verification("e".repeat(64), {
-			shown: [run],
-			claims: [claim(refuted, "refuted"), claim(confirmed, "refuted"), claim(planned, "confirmed")],
+	}
+	async function judgement(shown: SharedRecord[], judgements: Judgement[], key: string) {
+		const cited = (await pairs()).entries("src/a.ts");
+		return records().verification(key.repeat(64), {
+			shown,
+			claims: judgements.map(({ found, verdict, lowered }) => ({
+				id: found.properties.id,
+				source: found.properties.source,
+				verification: {
+					verdict,
+					reason: verdict,
+					executor: "llm" as const,
+					model: "fake/heavy",
+					version: verifierVersion,
+					...(lowered === undefined ? {} : { lowered }),
+				},
+				cited: [cited],
+			})),
 			dismissals: [],
 			outcomes: [],
 			check: { name: "verifier", status: "ran", version: verifierVersion },
 		});
-		const written = await ranRound(
-			[run, judged],
-			[source("careful"), source("careful@planner")],
-			// The fingerprint covers each finding as its reports merge.
-			mergeSightings(
-				[refuted, planned, confirmed],
-				[],
-				[refuted, planned].map(({ properties }) => properties.source),
-				new Map(),
-				[],
-			).map((each) => each.toJSON()),
+	}
+	// Each finding as its reports merge, which is what a round's fingerprint covers.
+	const merged = (found: StoredFinding[]) =>
+		mergeSightings(
+			found,
+			[],
+			found.map(({ properties }) => properties.source),
+			new Map(),
+			[],
+		).map((each) => each.toJSON());
+	const serious = sighting();
+	const planned = sighting("P1", "wrong-result", { level: "careful@planner" });
+
+	// One run holds the finding under two sources and another finding, each judged on its own.
+	it.each([
+		["the prober's", "confirmed", "refuted", serious],
+		["the planner's", "refuted", "confirmed", planned],
+	] as const)(
+		"keeps each of the round's own claims with its finding and source, %s confirmed",
+		async (_, one, two, stands) => {
+			const other = sighting("P1", "other-result");
+			const run = await seen([serious, planned, other], "c", true);
+			const judged = await judgement(
+				[run],
+				[
+					{ found: serious, verdict: one },
+					{ found: planned, verdict: two },
+					{ found: other, verdict: "refuted" },
+				],
+				"e",
+			);
+			const written = await ranRound(
+				[run, judged],
+				[source("careful"), source("careful@planner")],
+				merged([serious, planned, other]),
+			);
+
+			const { verdict } = await read(written, stateOf([]).state);
+
+			expect([reasonOf(verdict), blocked(verdict)]).toEqual([undefined, [serious.properties.id]]);
+			expect(verdict.findings.block[0]!.properties.source).toEqual(stands.properties.source);
+		},
+	);
+
+	// Reads a round whose basis holds `held`, with the finding standing in each of `names`.
+	async function carrying(
+		held: SharedRecord[],
+		names: SightingName[],
+		verified: SharedRecord[],
+		extra: SharedRecord[] = [],
+		reports = [serious],
+	) {
+		const written = await skipping(basisOf(), { resolves: merged(reports) });
+		const answered = standing(
+			names,
+			verified.map(({ id }) => id),
+		);
+		return (
+			await read(written, stateOf([...held, ...extra], { findings: [answered] }).state, {
+				envelopes: [...written, ...extra],
+			})
+		).verdict;
+	}
+	const shownAs = (verdict: Verdict) =>
+		Object.entries({ ...verdict.findings, refuted: verdict.refuted ?? [] }).flatMap(([each, findings]) =>
+			findings.map(({ properties }) => [each, properties.severity, properties.verification?.verdict]),
 		);
 
-		const { verdict } = await read(written, stateOf([]).state);
+	it("judges a record's two reports of a finding each by the claim that names its text", async () => {
+		const mild = sighting("P3", "wrong-result", { level: "careful@planner" });
+		const run = await seen([serious, mild], "a", true);
+		const judged = await judgement(
+			[run],
+			[
+				{ found: serious, verdict: "refuted" },
+				{ found: mild, verdict: "confirmed" },
+			],
+			"b",
+		);
 
-		expect([reasonOf(verdict), blocked(verdict)]).toEqual([undefined, [confirmed.properties.id]]);
-		expect(verdict.findings.block[0]!.properties.source).toEqual(planned.properties.source);
+		const verdict = await carrying(
+			[run, judged],
+			[nameOf(run, serious), nameOf(run, mild)],
+			[judged],
+			[],
+			[serious, mild],
+		);
+
+		expect(shownAs(verdict)).toEqual([["advisory", "P3", "confirmed"]]);
+	});
+
+	it.each([[["a", "b"]], [["b", "a"]]])(
+		"lowers one of two alike reports by its own claim alone, whatever the order: %s",
+		async (keys) => {
+			const [one, two] = [await seen([serious], "a"), await seen([serious], "b")];
+			const lowered = { from: "P1", to: "P3", reason: "Mild." } as const;
+			const less = await judgement([one!], [{ found: serious, verdict: "confirmed", lowered }], keys[0]!);
+			const full = await judgement([two!], [{ found: serious, verdict: "confirmed" }], keys[1]!);
+			const names = [nameOf(one!, serious), nameOf(two!, serious)];
+
+			for (const held of [
+				[one!, less, two!, full],
+				[two!, full, one!, less],
+			])
+				expect(shownAs(await carrying(held, names, [less, full]))).toEqual([["block", "P1", "confirmed"]]);
+		},
+	);
+
+	it("applies a claim to each text it names, and a confirmation before a refutation of the same text", async () => {
+		const [one, two] = [await seen([serious], "a"), await seen([serious], "b")];
+		const lowered = { from: "P1", to: "P3", reason: "Mild." } as const;
+		const both = await judgement([one!, two!], [{ found: serious, verdict: "confirmed", lowered }], "c");
+		const names = [nameOf(one!, serious), nameOf(two!, serious)];
+		expect(shownAs(await carrying([one!, two!, both], names, [both]))).toEqual([["advisory", "P3", "confirmed"]]);
+
+		const refuted = await judgement([one!], [{ found: serious, verdict: "refuted" }], "d");
+		const confirmed = await judgement([one!], [{ found: serious, verdict: "confirmed" }], "e");
+		for (const held of [
+			[one!, refuted, confirmed],
+			[one!, confirmed, refuted],
+		])
+			expect(shownAs(await carrying(held, [nameOf(one!, serious)], [confirmed]))).toEqual([
+				["block", "P1", "confirmed"],
+			]);
+	});
+
+	it("counts a refutation the answer leaves out beside a dismissal of another finding, not beside one of its own", async () => {
+		const mild = sighting("P3");
+		const [one, two] = [await seen([serious], "a"), await seen([mild], "b")];
+		const refuted = await judgement([one!], [{ found: serious, verdict: "refuted" }], "c");
+		const confirmed = await judgement([two!], [{ found: mild, verdict: "confirmed" }], "d");
+		const held = [one!, refuted, two!, confirmed];
+		const names = [nameOf(one!, serious), nameOf(two!, mild)];
+		const of = (found: StoredFinding) => dismissal(found);
+
+		const another = await carrying(held, names, [confirmed], [await of(sighting("P1", "other-result"))]);
+		expect(shownAs(another)).toEqual([["advisory", "P3", "confirmed"]]);
+		// It answered other lines, so it closes nothing here, and the P1 reads unjudged.
+		const own = await carrying(
+			held,
+			names,
+			[confirmed],
+			[await of(sighting("P1", "wrong-result", { startLine: 9 }))],
+		);
+		expect(shownAs(own)).toEqual([["block", "P1", undefined]]);
 	});
 
 	it("reads a round with two sightings of one finding not reviewed when it has no checkout to decide under", async () => {
