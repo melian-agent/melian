@@ -3,7 +3,6 @@ import {
 	type AccountPayloadV2,
 	type AccountPayloadV4,
 	Adjudication,
-	type ChangedFile,
 	type CheckPayload,
 	type CheckRecord,
 	type ConfigFor,
@@ -43,7 +42,7 @@ import {
 	sharedDismissalHolds,
 	type VerificationClaim,
 } from "./findings.ts";
-import { lensSources, provingHunk, reviewFiles } from "./lens-tools.ts";
+import { hunksOf, lensSources } from "./lens-tools.ts";
 import { roundFacts } from "./record-relay.ts";
 import { accountKey, inManifestOrder } from "./review-records.ts";
 
@@ -469,11 +468,6 @@ function roundsSince(set: RecordSet, round: SharedRecord, frontier: readonly str
 		(each) => set.missing(each).length === 0 && each.manifest()!.before.every((id) => held.has(id) || rounds.has(id)),
 	);
 	return known ? tested : undefined;
-}
-
-// The proving hunks of a revision that changes `files`, as a lens cites them.
-function hunksOf(files: readonly ChangedFile[]): ProvingHunk[] {
-	return reviewFiles(files).flatMap((file) => file.hunks.map(provingHunk));
 }
 
 // The sightings of the lens and check records `round` names. A dismissal record's own sighting adds none: its trigger's

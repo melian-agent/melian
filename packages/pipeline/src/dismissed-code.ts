@@ -14,7 +14,7 @@ import { TreePairs } from "./file-coverage.ts";
 import type { FindingsState } from "./findings.ts";
 
 // How one file's lines moved from a dismissed revision to the present one, as `LineMap` answers it.
-type Moves = Pick<LineMap, "map" | "untouchedAt">;
+export type Moves = Pick<LineMap, "map" | "untouchedAt">;
 
 // At the revision a dismissal was made at, nothing moved.
 const still: Moves = { map: (span) => span, untouchedAt: () => true };
@@ -96,24 +96,31 @@ export class DismissedCode {
 		const sides = Revision.parseKey(revision);
 		// A revision no reader can split has no commits to map from, so nothing it rests on can be shown untouched.
 		if (sides === undefined) return new DismissedCode([]);
-		return new DismissedCode(
-			await Promise.all(
-				regions.map(async (region) => ({
-					region,
-					moves: await maps.moves(sides[region.side], region.side, region.path),
-				})),
-			),
-		);
+		const moves = await Promise.all(regions.map(({ side, path }) => maps.moves(sides[side], side, path)));
+		return DismissedCode.mapped(regions, (_, index) => moves[index]!);
+	}
+
+	// `regions`, each with how its file's lines moved to the present, as a caller that already knows gives it.
+	static mapped(regions: readonly CitedRegion[], moves: (region: CitedRegion, index: number) => Moves): DismissedCode {
+		return new DismissedCode(regions.map((region, index) => ({ region, moves: moves(region, index) })));
 	}
 
 	// `regions` at the revision they were seen at, which a reader with no clone tests a sighting of that revision against.
 	static atRevision(regions: readonly CitedRegion[]): DismissedCode {
-		return new DismissedCode(regions.map((region) => ({ region, moves: still })));
+		return DismissedCode.mapped(regions, () => still);
 	}
 
 	// Whether the dismissal rests on any region, and every one maps to the present untouched.
 	untouched(): boolean {
 		return this.#regions.length > 0 && this.#regions.every(({ region, moves }) => moves.map(region) !== undefined);
+	}
+
+	// Where every region is at the present, or `undefined` when one is touched.
+	now(): CitedRegion[] | undefined {
+		const mapped = this.#regions.map(({ region, moves }) => ({ region, span: moves.map(region) }));
+		return mapped.every(({ span }) => span !== undefined)
+			? mapped.map(({ region, span }) => ({ ...region, ...span }))
+			: undefined;
 	}
 
 	// Whether each of `cited`, a sighting's regions at the present revision, rests on untouched code this dismissal names.

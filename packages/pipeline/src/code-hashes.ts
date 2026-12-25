@@ -172,7 +172,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/coverage-identity.ts": "13d999595ef1a1bf347835503f324d899ff1a12a882fe4598d341b697d20fa6c",
 
-	"packages/pipeline/src/coverage-reader.ts": "4e7d9b86a6cd589bd32cdcdb5b52bc36369155556de4f34af8b2c3a6c57f665b",
+	"packages/pipeline/src/coverage-reader.ts": "d156d7bfb32a0cbab294fbb60b11b0972a4aa104e358634bbc1ae9f5d74b0425",
 
 	"packages/pipeline/src/credentials.ts": "6c2e84358b4f90ae4454bf819b79bf8bd4e018f894dadbc9efdb31415b0d0595",
 
@@ -182,7 +182,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/diff-reads.ts": "e600f367f049cc27587925cc5db4505ba0ae341b92ed18417a41eca2c2265b16",
 
-	"packages/pipeline/src/dismissed-code.ts": "0c184034abb0cd4ddb63476a7c1a26a998585c24145f1df99320120b9dadb4ad",
+	"packages/pipeline/src/dismissed-code.ts": "90ff70fe72cb0b5225e9081bfeda83cb6de011b352c23faf8ff5054a431b04a8",
 
 	"packages/pipeline/src/docker-runsc.ts": "d409807dedcf34e0a66e3ab574b338862c31bfbcbef59e1b29b042b922efd07e",
 
@@ -196,7 +196,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/file-coverage.ts": "e855f8c7fc140eee91c721c266259696efdc811965216b6bd468eb2854668d5f",
 
-	"packages/pipeline/src/findings.ts": "dab44fcb8819c582470fdeeced71a8ea25fe2665e37e30d1192b472dd712783a",
+	"packages/pipeline/src/findings.ts": "7369475633dd70f5987ee6c7c3c3a55925d003bcaf1e1a5eb5a84cc5d05bdf4b",
 
 	"packages/pipeline/src/graph-cache.ts": "e1e730c5a1f86852d9159f67664b36abc5fc69fad4c9bf56595e99289d194039",
 
@@ -212,7 +212,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/lens-reuse.ts": "4625c50dc5ba027de2ec36b8062cc190125913cd6464685d3888dd5e7b2ca926",
 
-	"packages/pipeline/src/lens-tools.ts": "ae642347be0f18a1646f53f87ba29de2bcada07e3655db87b391058ff0745c5e",
+	"packages/pipeline/src/lens-tools.ts": "360659de0b8750ce8c2c003737128b66c66cb25710ceaa3f61b3587fe7672a4c",
 
 	"packages/pipeline/src/link-dependencies.ts": "81e454dfff8c83528569ad7da7da8172c0f5c64db3ed8f45d77121c2fcff39b2",
 
