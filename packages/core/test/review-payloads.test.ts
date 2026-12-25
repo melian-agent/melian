@@ -702,6 +702,12 @@ describe("review payload checks", () => {
 		);
 	});
 
+	it("accepts the sighting of a host's own check that ran", () => {
+		const payload = samples[0]?.[1] as { result: Record<string, RecordJson> };
+		const result = { ...payload.result, name: "custom.tool", version: "10.0.0" };
+		expect(check("check", { v: 1, result, sightings: [finding("custom.tool", "10.0.0")] })).toBeUndefined();
+	});
+
 	it("accepts a skipped guardrails' sighting", () => {
 		const result = { ...(settled("skipped").payload.result as object), name: "guardrails" };
 		expect(check("check", { v: 1, result, sightings: [finding("guardrails", undefined)] })).toBeUndefined();
