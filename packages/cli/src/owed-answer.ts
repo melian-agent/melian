@@ -18,6 +18,7 @@ import {
 	type CoveragePlan,
 	CoverageReader,
 	FilePolicies,
+	lensNamesByPath,
 	type OwedRow,
 	PlanBytes,
 	PlanError,
@@ -98,6 +99,11 @@ export class OwedAnswer {
 			policy,
 			floor,
 		});
+		const read: StoreRead =
+			store === undefined ? { commit: null, records: [] } : await store.read(changeset, env, at);
+		const records = RecordSet.of(read.records, { counts: everyRecordCounts, payloads: reviewPayloads });
+		const present = await PresentChange.read(changeset, records);
+		const reader = CoverageReader.of(records, changeset.id);
 		const policies = await FilePolicies.read({
 			changeset,
 			policy,
@@ -105,12 +111,15 @@ export class OwedAnswer {
 			config,
 			standards: await Standards.load(changeset.repoRoot, policy, paths),
 			floor,
+			unchanged: await lensNamesByPath({
+				repoRoot: changeset.repoRoot,
+				policy,
+				config,
+				tier,
+				paths: reader.unchangedFiles(present),
+			}),
 		});
-		const read: StoreRead =
-			store === undefined ? { commit: null, records: [] } : await store.read(changeset, env, at);
-		const records = RecordSet.of(read.records, { counts: everyRecordCounts, payloads: reviewPayloads });
-		const present = await PresentChange.read(changeset, records);
-		const answer = CoverageReader.of(records, changeset.id).read(present, policies);
+		const answer = reader.read(present, policies);
 		return new OwedAnswer({
 			changeset,
 			answer,
