@@ -93,6 +93,8 @@ export interface SettledSighting extends SightingName {
 	readonly state: SightingState;
 	/** The finding as its lens record holds it. */
 	readonly sighting: StoredFinding;
+	/** The lines it cites as they are now, absent once one is touched. */
+	readonly regions?: readonly CitedRegion[];
 	/** The claim that judges a verified or refuted one. */
 	readonly claim?: VerificationClaim;
 	/** The dismissals that cover a dismissed one, in record ID order. */
@@ -266,13 +268,16 @@ const same = (left: FileEntries, right: FileEntries | undefined) =>
 	canonicalJson({ path: left.path, base: left.base, head: left.head }) ===
 		canonicalJson({ path: right.path, base: right.base, head: right.head });
 const rank = (level: string) => scrutinyLevels.indexOf(level as (typeof scrutinyLevels)[number]);
-const unsettled = ({ record, hash, stored }: Sighting): SettledSighting => ({
-	record: record.id,
-	finding: hash,
+const unsettled = (sighting: Sighting, present: PresentChange): SettledSighting => ({
+	record: sighting.record.id,
+	finding: sighting.hash,
 	state: "open",
-	sighting: stored as StoredFinding,
+	sighting: sighting.stored as StoredFinding,
+	// Nothing maps the lines of one that has fallen and no dismissal answers.
+	...regionsNow(sighting.stands(present) ? sighting.finding.regions() : undefined),
 	dismissals: [],
 });
+const regionsNow = (regions: readonly CitedRegion[] | undefined) => (regions === undefined ? {} : { regions });
 const sorted = (values: Iterable<string>) => [...new Set(values)].sort();
 const namesOf = (sightings: readonly Sighting[]): SightingName[] =>
 	sorted(sightings.map(({ record, hash }) => `${record.id} ${hash}`)).map((name) => {
@@ -782,7 +787,8 @@ class Judgements {
 	// A lens that has left the policy has no verifier, so no claim closes its report.
 	settle(sighting: Sighting, advice: boolean, left: boolean): SettledSighting {
 		const { id } = sighting.finding;
-		const dismissals = this.covering(sighting.finding, sighting.regions(this.#present));
+		const regions = sighting.regions(this.#present);
+		const dismissals = this.covering(sighting.finding, regions);
 		const claims = left ? [] : this.closing(id, sighting).map(({ claim }) => claim);
 		const claim = claims.find(({ verification }) => verification.verdict !== "refuted") ?? claims[0];
 		const judged = claim?.verification.verdict === "refuted" ? "refuted" : "verified";
@@ -792,6 +798,7 @@ class Judgements {
 			finding: sighting.hash,
 			state,
 			sighting: sighting.stored as StoredFinding,
+			...regionsNow(regions),
 			...(claim === undefined || state === "dismissed" ? {} : { claim: claim as unknown as VerificationClaim }),
 			dismissals,
 		};
@@ -949,7 +956,7 @@ export class CoverageReader {
 				[...standing, ...fallen].map((sighting) => [
 					`${sighting.record.id} ${sighting.hash}`,
 					fallen.includes(sighting)
-						? unsettled(sighting)
+						? unsettled(sighting, present)
 						: judgements.settle(sighting, advises.has(sighting), left(sighting)),
 				]),
 			);
@@ -969,7 +976,7 @@ export class CoverageReader {
 			const names = new Set(settled.map(({ record, finding }) => `${record} ${finding}`));
 			const attempts = new Map(voids.sightings.map((each) => [`${each.record.id} ${each.hash}`, each]));
 			for (const [name, attempt] of [...attempts].sort(([a], [b]) => (a < b ? -1 : 1)))
-				if (!names.has(name)) settled.push(unsettled(attempt));
+				if (!names.has(name)) settled.push(unsettled(attempt, present));
 		}
 		return new CoverageAnswer({
 			settled,

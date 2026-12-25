@@ -1,7 +1,20 @@
-import { type ConfigFor, Finding, resolutionOrder, type StoredFinding } from "@melian-agent/core";
+import {
+	type CitedRegion,
+	type ConfigFor,
+	Finding,
+	type ProvingHunk,
+	resolutionOrder,
+	type StoredFinding,
+} from "@melian-agent/core";
 import type { CoverageAnswer, SettledSighting } from "./coverage-reader.ts";
-import type { SharedDismissalRecord } from "./dismissed-code.ts";
-import { mergeSightings, severityRank, type VerificationClaim } from "./findings.ts";
+import { DismissedCode } from "./dismissed-code.ts";
+import {
+	mergeSightings,
+	type SharedDismissal,
+	severityRank,
+	sharedDismissalHolds,
+	type VerificationClaim,
+} from "./findings.ts";
 
 /**
  * A sighting a round at a basis counts, settled alone: a lens's as the coverage reader settled it, or one of the
@@ -12,9 +25,17 @@ export type CountedSighting = {
 	readonly state: SettledSighting["state"] | "reported";
 	/** The lens record that holds it, absent for another check's. */
 	readonly record?: string;
+	/** The lines it cites as they are now, absent once one is touched. */
+	readonly regions?: readonly CitedRegion[];
 	readonly claim?: VerificationClaim;
-	readonly dismissals: readonly SharedDismissalRecord[];
+	readonly dismissals: readonly CoveringDismissal[];
 };
+
+/** A dismissal that covers a sighting, and the record that shares it, which one a host has just made may lack. */
+export type CoveringDismissal = SharedDismissal & { readonly record?: string };
+
+/** A dismissal made on this host once a round had counted its sightings, with the sighting it answered. */
+export type DismissalSince = SharedDismissal & { readonly finding: string; readonly sighting: StoredFinding };
 
 /** What a round's counted sightings come to under a policy. */
 export type Settlement = {
@@ -33,10 +54,51 @@ export function countedSightings(answer: CoverageAnswer, reported: readonly Stor
 	return [
 		...answer.settled.map(({ finding: _, ...each }) => each),
 		...reported.map((sighting): CountedSighting => {
-			const dismissals = answer.covering(asNew(sighting));
-			return { sighting, state: dismissals.length > 0 ? "dismissed" : "reported", dismissals };
+			const finding = asNew(sighting);
+			const dismissals = answer.covering(finding);
+			const state = dismissals.length > 0 ? "dismissed" : "reported";
+			return { sighting, state, regions: finding.regions(), dismissals };
 		}),
 	];
+}
+
+/** `counted` once each dismissal of `since` closes the reports of its finding that cite only the lines it answered. */
+export function dismissedSince(
+	counted: readonly CountedSighting[],
+	since: readonly DismissalSince[],
+	hunks: readonly ProvingHunk[],
+): CountedSighting[] {
+	return counted.map((each) => {
+		const { regions, sighting } = each;
+		const made = since.filter(
+			(dismissal) =>
+				dismissal.finding === sighting.properties.id &&
+				regions !== undefined &&
+				DismissedCode.atRevision(asNew(dismissal.sighting).regions()).covers(regions) &&
+				sharedDismissalHolds(dismissal, [sighting], hunks),
+		);
+		if (made.length === 0) return each;
+		// As the reader settles a dismissed sighting, whose verdict decides nothing.
+		const { claim: _, ...closed } = each;
+		return { ...closed, state: "dismissed", dismissals: [...each.dismissals, ...made] };
+	});
+}
+
+/**
+ * `finding` with the lifecycle `answer` gives it: dismissed once a dismissal covers each of its own `sightings`, and
+ * otherwise live, whatever the host's own store holds.
+ */
+export function closedAt(
+	answer: Pick<CoverageAnswer, "covering">,
+	finding: Finding,
+	sightings: readonly StoredFinding[],
+): Finding {
+	const covering = sightings.map((sighting) => answer.covering(asNew(sighting)));
+	if (covering.length > 0 && covering.every((each) => each.length > 0))
+		return dismissedAs(latest(covering.flat()), finding);
+	if (finding.properties.status !== "dismissed") return finding;
+	const { dismissal: _, ...properties } = finding.toJSON().properties;
+	return asNew({ ...finding.toJSON(), properties });
 }
 
 /** The reports a round's policy fingerprint covers: one of each path, rule and producer it counts, whatever closes it. */
@@ -82,10 +144,8 @@ export function settle(counted: readonly CountedSighting[], configFor: ConfigFor
 	);
 	const findings = groups.flatMap(([id, sightings]) => {
 		if (sightings.every(({ state }) => state === "dismissed")) {
-			const dismissal = sightings
-				.flatMap(({ dismissals }) => dismissals)
-				.reduce((kept, each) => (order(kept, each) < 0 ? each : kept));
-			applied.push(dismissal.record);
+			const dismissal = latest(sightings.flatMap(({ dismissals }) => dismissals));
+			if (dismissal.record !== undefined) applied.push(dismissal.record);
 			return merged(strongest(sightings, configFor)).map((finding) => dismissedAs(dismissal, finding));
 		}
 		const undismissed = sightings.filter(({ state }) => state !== "dismissed");
@@ -112,7 +172,8 @@ export function judged({ sighting, claim }: Pick<CountedSighting, "sighting" | "
 	return claim === undefined ? finding : finding.verifiedAs(claim.verification);
 }
 
-const asNew = (sighting: StoredFinding) =>
+/** A sighting as a finding with no lifecycle of its own. */
+export const asNew = (sighting: StoredFinding) =>
 	Finding.from({ ...sighting, properties: { ...sighting.properties, status: "new" } });
 
 // How much a sighting asks for alone: its resolution, then a refuted one after one that stands, then its severity.
@@ -151,10 +212,14 @@ function merged(sightings: readonly CountedSighting[]): Finding[] {
 }
 
 // Of two dismissals the later speaks, and of two made at one time the greater record ID.
-const order = (a: SharedDismissalRecord, b: SharedDismissalRecord) =>
-	a.at === b.at ? (a.record < b.record ? -1 : 1) : a.at < b.at ? -1 : 1;
+const order = (a: CoveringDismissal, b: CoveringDismissal) =>
+	a.at === b.at ? ((a.record ?? "") < (b.record ?? "") ? -1 : 1) : a.at < b.at ? -1 : 1;
 
-function dismissedAs({ by, reason, at, kind, mitigatedBy }: SharedDismissalRecord, finding: Finding): Finding {
+const latest = (dismissals: readonly CoveringDismissal[]) =>
+	dismissals.reduce((kept, each) => (order(kept, each) < 0 ? each : kept));
+
+/** `finding` as `dismissal` closes it. */
+export function dismissedAs({ by, reason, at, kind, mitigatedBy }: CoveringDismissal, finding: Finding): Finding {
 	const { properties, ...rest } = finding.toJSON();
 	return Finding.from({
 		...rest,

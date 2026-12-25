@@ -1,0 +1,421 @@
+import { mkdtempSync, realpathSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import {
+	Changeset,
+	type CheckRecord,
+	Lens,
+	loadConfig,
+	MemoryRecordStore,
+	type RecordEnvelope,
+	Revision,
+	reviewPayloads,
+	SharedRecord,
+	Standards,
+	type Verdict,
+} from "@melian-agent/core";
+import {
+	backgroundContext as context,
+	createMemoryStorage,
+	openReviewHarness,
+	type ReviewHarness,
+	readVerdict,
+	recordDismissal,
+	reviewChangeset,
+} from "@melian-agent/pipeline";
+import {
+	createFakeModels,
+	fauxAssistantMessage,
+	fauxToolCall,
+	scriptConversations,
+	type VerifierScript,
+} from "@melian-agent/pipeline/testing";
+import { GitRecordStore } from "@melian-agent/state-git";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { verifierMarker } from "../../pipeline/src/verification-instructions.ts";
+import { commit, createRepository, gitIn, lines, removeRepository } from "../../pipeline/test/fixtures/repo.ts";
+import type { Io } from "../src/commands.ts";
+import { main } from "../src/main.ts";
+import { OwedAnswer } from "../src/owed-answer.ts";
+import { RecordSource } from "../src/record-source.ts";
+
+// Issue #861: a review that acts on a store's answer decides what `melian findings` later decides from that store.
+
+const policy =
+	"tiers:\n  full: [lens.correctness]\nmodels:\n  medium: { model: fake/heavy }\n  heavy: { model: fake/heavy }\n  verifier: { model: fake/judge }\ntrust:\n  writers: true\n";
+const thirty = (name: string, edits: Record<number, string> = {}) =>
+	lines(...Array.from({ length: 30 }, (_, index) => edits[index + 1] ?? `${name} ${index + 1}`));
+const report = {
+	file: "a.ts",
+	line: 5,
+	rule: "wrong-result",
+	severity: "P1",
+	explanation: { what: "Line 5 is wrong.", why: "This change rewrote it.", fix: "Restore it." },
+	failureScenario: "A caller that reads line 5 gets the wrong text.",
+	evidence: [{ file: "a.ts", line: 5, role: "cause" }],
+};
+type Report = typeof report;
+
+let repo: string;
+// Beside the checkout, whose every file a push commits.
+let outside: string;
+let remote: string;
+let env: NodeJS.ProcessEnv;
+const open: ReviewHarness[] = [];
+
+beforeEach(() => {
+	repo = createRepository();
+	commit(repo, { "melian.yaml": policy, "a.ts": thirty("a"), "b.ts": thirty("b") });
+	gitIn(repo, "checkout", "--quiet", "-b", "feature");
+	commit(repo, { "a.ts": thirty("a", { 5: "a five" }), "b.ts": thirty("b", { 5: "b five" }) });
+	outside = realpathSync(mkdtempSync(join(tmpdir(), "melian-basis-")));
+	remote = join(outside, "remote.git");
+	gitIn(repo, "init", "--quiet", "--bare", remote);
+	// Newer git detaches automatic maintenance after a push, which can still be writing into the remote as it is removed.
+	gitIn(repo, "--git-dir", remote, "config", "maintenance.auto", "false");
+	gitIn(repo, "remote", "add", "shared", remote);
+	gitIn(repo, "checkout", "--quiet", "--detach", "main");
+	env = { XDG_CONFIG_HOME: join(outside, "config"), PI_CODING_AGENT_DIR: join(outside, "pi") };
+});
+
+afterEach(async () => {
+	for (const each of open.splice(0)) await each.close(context);
+	vi.restoreAllMocks();
+	removeRepository(repo);
+	rmSync(outside, { recursive: true, force: true });
+});
+
+// Pushes `files` to the feature branch, leaving the head checked out nowhere.
+function push(files: Record<string, string>): void {
+	gitIn(repo, "checkout", "--quiet", "feature");
+	commit(repo, files);
+	gitIn(repo, "checkout", "--quiet", "--detach", "main");
+}
+
+async function withRemote<T>(use: (store: GitRecordStore) => Promise<T>): Promise<T> {
+	const store = await GitRecordStore.open({ directory: join(outside, "writer"), remote, payloads: reviewPayloads });
+	try {
+		return await use(store);
+	} finally {
+		await store.close();
+	}
+}
+
+async function host() {
+	const fake = createFakeModels({ provider: "fake", models: [{ id: "heavy" }, { id: "judge" }] });
+	const harness = await openReviewHarness(createMemoryStorage(), fake.review, { retry: false });
+	open.push(harness);
+	return { harness, fake };
+}
+
+type Round = {
+	readonly reports?: readonly Report[];
+	readonly verifier?: VerifierScript | false;
+	readonly on?: Awaited<ReturnType<typeof host>>;
+	// The store the answer is read from: melian/state by default, `null` for a full review.
+	readonly owedFrom?: null;
+	// What the store the review writes to holds already.
+	readonly holding?: readonly RecordEnvelope[];
+	// The records of static checks the caller hands in, which prove no run of their own.
+	readonly checks?: readonly CheckRecord[];
+};
+
+// One review of the branch as it stands, its records then relayed to the remote's melian/state.
+async function review({ reports = [], verifier = {}, on, owedFrom, holding = [], checks = [] }: Round = {}) {
+	const machine = on ?? (await host());
+	const { harness, fake } = machine;
+	const changeset = await Changeset.resolve(repo, "main...feature");
+	const source = { kind: "revision", commit: changeset.revision.base } as const;
+	const paths = changeset.revision.paths();
+	const { config } = await loadConfig(repo, source, ".");
+	const requests = scriptConversations(
+		fake,
+		[
+			{
+				match: "You are the correctness reviewer",
+				replies: [
+					fauxAssistantMessage([fauxToolCall("read_diff", { paths: [...paths] })], { stopReason: "toolUse" }),
+					reports.length === 0
+						? fauxAssistantMessage("No findings.")
+						: fauxAssistantMessage(
+								reports.map((each) => fauxToolCall("report_finding", each)),
+								{ stopReason: "toolUse" },
+							),
+					fauxAssistantMessage("Done."),
+				],
+			},
+			...(verifier === false ? [{ match: verifierMarker, replies: [] }] : []),
+		],
+		verifier === false ? {} : verifier,
+	);
+	const owed =
+		owedFrom === null
+			? undefined
+			: (
+					await OwedAnswer.read({
+						changeset,
+						source,
+						store: await RecordSource.resolve("git:shared", repo, repo),
+						env,
+					})
+				).owed();
+	const store = new MemoryRecordStore({ payloads: reviewPayloads });
+	await store.add([...holding]);
+	const before = new Set(holding.map((each) => SharedRecord.parseEnvelope(each).id));
+	const outcome = await reviewChangeset({
+		harness,
+		changeset,
+		config,
+		lenses: await Lens.load(repo, source, paths),
+		standards: await Standards.load(repo, source, paths),
+		models: fake.review,
+		policy: source,
+		checks,
+		records: store,
+		...(owed === undefined ? {} : { owed }),
+	}).then(
+		({ verdict }) => verdict,
+		(error: { verdict?: Verdict }) => {
+			if (error.verdict === undefined) throw error;
+			return error.verdict;
+		},
+	);
+	const written = await store.list(changeset.id);
+	const id = written
+		.map((each) => SharedRecord.parseEnvelope(each))
+		.find((each) => each.kind === "round" && !before.has(each.id))?.id;
+	return {
+		machine,
+		changeset,
+		verdict: outcome,
+		written,
+		id,
+		asked: (requests[verifierMarker] ?? []).length,
+		stored: async () => {
+			const { harness: inner } = machine.harness;
+			return (await readVerdict(inner, (await inner.root(context)).id, Revision.key(changeset.revision), context))!;
+		},
+		relay: () => withRemote((git) => git.add(written)),
+	};
+}
+
+type Printed = {
+	status: string;
+	blocking: boolean;
+	notRun: { name: string; reason?: string }[];
+	findings: Record<string, unknown[]>;
+	dismissed: unknown[];
+	refuted?: unknown[];
+};
+
+// What a verdict decided, whole but for the checks' own records: the two name a gap in their own words.
+const decided = (verdict: Verdict | Printed) => {
+	const { status, blocking, findings, dismissed, refuted, notRun } = JSON.parse(JSON.stringify(verdict)) as Printed;
+	return { status, blocking, findings, dismissed, refuted, notRun: notRun.map(({ name }) => name) };
+};
+
+// What `melian findings` decides for the round `id` from the remote as it stands.
+async function later(id: string | undefined): Promise<Printed> {
+	const io = {
+		cwd: repo,
+		env,
+		color: false,
+		stdout: vi.fn<(text: string) => void>(),
+		stderr: vi.fn<(text: string) => void>(),
+	} satisfies Io;
+	expect(await main(["findings", "main...feature", "--records", "git:shared", "--json"], io)).toBe(0);
+	const rounds = JSON.parse(io.stdout.mock.calls.map(([text]) => text).join("")) as {
+		round: string;
+		verdict: Printed;
+	}[];
+	return rounds.find(({ round }) => round === id)!.verdict;
+}
+
+type Reviewed = Awaited<ReturnType<typeof review>>;
+
+// Relays the round and holds that a later reader decides what the review did. Gives what both decided, in short.
+async function agreed(round: Reviewed) {
+	await round.relay();
+	expect(decided(await later(round.id))).toEqual(decided(round.verdict));
+	return state(round.verdict);
+}
+const state = (verdict: Verdict) => verdict.reviewStatus().state;
+const ids = (findings: readonly { id: string }[]) => findings.map(({ id }) => id);
+const shown = (verdict: Verdict) => ids(Object.values(verdict.findings).flat());
+
+// Dismisses `id` on the host that made `round`, writing the dismissal's record to melian/state unless `local`.
+async function dismiss({ machine, changeset }: Reviewed, id: string, { local = false } = {}) {
+	const dismissing = (records?: { store: GitRecordStore; changeset: string }) =>
+		recordDismissal({
+			harness: machine.harness.harness,
+			revision: changeset.revision,
+			id,
+			dismissal: {
+				by: "Ana <ana@melian.invalid>",
+				reason: "Handled.",
+				at: new Date().toISOString(),
+				kind: "false-positive",
+			},
+			repoRoot: repo,
+			...(records === undefined ? {} : { records }),
+		});
+	return local ? await dismissing() : await withRemote((store) => dismissing({ store, changeset: changeset.id }));
+}
+
+const second: Report = {
+	...report,
+	file: "b.ts",
+	rule: "null-dereference",
+	evidence: [{ file: "b.ts", line: 5, role: "cause" }],
+};
+
+describe("a review that acts on the answer of melian/state", { timeout: 60_000 }, () => {
+	it("carries an earlier round's confirmed finding, asking no verifier, and decides what a later reader does", async () => {
+		await (await review({ reports: [report], owedFrom: null })).relay();
+
+		const round = await review();
+
+		expect(round.asked).toBe(0);
+		expect(round.verdict.ran?.map(({ name }) => name) ?? []).not.toContain("lens.correctness");
+		expect(await agreed(round)).toBe("failure");
+		expect(shown(round.verdict)).toHaveLength(1);
+	});
+
+	it.each([
+		["refuted", "success"],
+		["confirmed", "failure"],
+	] as const)("decides an earlier round's open finding by the verdict asked now: %s", async (verdict, expected) => {
+		const first = await review({ reports: [report], verifier: false, owedFrom: null });
+		await first.relay();
+		const id = shown(first.verdict)[0]!;
+
+		const round = await review({
+			verifier: { [id]: { verdict, evidence: [{ file: "a.ts", line: 5, role: "cause" }] } },
+		});
+
+		expect(round.asked).toBeGreaterThan(0);
+		expect(await agreed(round)).toBe(expected);
+		expect(ids(round.verdict.refuted ?? [])).toEqual(verdict === "refuted" ? [id] : []);
+	});
+
+	it("reads not reviewed while the verifier cannot judge an earlier round's finding, and still shows it", async () => {
+		await (await review({ reports: [report], verifier: false, owedFrom: null })).relay();
+
+		const round = await review({ verifier: false });
+
+		expect(round.verdict.status).toBe("not-reviewed");
+		expect(shown(round.verdict)).toHaveLength(1);
+	});
+
+	it("passes over a finding dismissed in the store, on a host that never saw it", async () => {
+		const first = await review({ reports: [report], owedFrom: null });
+		await first.relay();
+		await dismiss(first, shown(first.verdict)[0]!);
+
+		const round = await review();
+
+		expect(await agreed(round)).toBe("success");
+		expect(round.verdict.dismissed).toHaveLength(1);
+	});
+
+	it("counts no dismissal only this host holds, and asks the verifier about the finding", async () => {
+		const machine = await host();
+		const first = await review({ reports: [report], verifier: false, on: machine, owedFrom: null });
+		await first.relay();
+		const { verdict } = await dismiss(first, shown(first.verdict)[0]!, { local: true });
+		expect(verdict.dismissed).toHaveLength(1);
+
+		const round = await review({ on: machine });
+
+		expect(round.asked).toBeGreaterThan(0);
+		expect(await agreed(round)).toBe("failure");
+		expect(round.verdict.dismissed).toEqual([]);
+	});
+
+	it("counts no dismissal that only the store it writes to holds", async () => {
+		const first = await review({ reports: [report], owedFrom: null });
+		await first.relay();
+		const tip = gitIn(repo, "--git-dir", remote, "rev-parse", "refs/heads/melian/state");
+		await dismiss(first, shown(first.verdict)[0]!);
+		const holding = [...(await withRemote((store) => store.read(first.changeset.id))).records];
+		gitIn(repo, "--git-dir", remote, "update-ref", "refs/heads/melian/state", tip);
+
+		expect(state((await review({ holding })).verdict)).toBe("failure");
+	});
+
+	it("decides again with each dismissal made since, keeping the first, as a later reader does", async () => {
+		await (await review({ owedFrom: null })).relay();
+		push({ "a.ts": thirty("a", { 5: "a six" }), "b.ts": thirty("b", { 5: "b six" }) });
+		const round = await review({ reports: [report, second] });
+		await round.relay();
+		const [one, two] = shown(round.verdict);
+
+		const { verdict: half } = await dismiss(round, one!);
+		expect([state(half), ids(half.dismissed)]).toEqual(["failure", [one]]);
+		expect(decided(await later(round.id))).toEqual(decided(half));
+		const { verdict: whole } = await dismiss(round, two!);
+		expect([state(whole), ids(whole.dismissed).sort()]).toEqual(["success", [one!, two!].sort()]);
+		expect(decided(await later(round.id))).toEqual(decided(whole));
+	});
+
+	it("refuses to dismiss a finding only another round's records report", async () => {
+		const first = await review({ reports: [report], owedFrom: null });
+		await first.relay();
+		const round = await review();
+
+		await expect(dismiss(round, shown(first.verdict)[0]!)).rejects.toMatchObject({
+			code: "unknownFinding",
+			message: expect.stringContaining("until issue #889 lands"),
+		});
+		expect(state(round.verdict)).toBe("failure");
+	});
+
+	it("records a dismissal that leaves another round's report on other lines live, and says so", async () => {
+		const wider = { ...report, evidence: [...report.evidence, { file: "b.ts", line: 5, role: "context" }] };
+		await (await review({ reports: [wider], owedFrom: null })).relay();
+		push({ "c.ts": thirty("c") });
+		const round = await review({
+			reports: [report],
+		});
+		await round.relay();
+		const [id] = shown(round.verdict);
+
+		await expect(dismiss(round, id!)).rejects.toMatchObject({
+			code: "adjudicationFailed",
+			message: expect.stringContaining(`the dismissal is recorded, and ${id} stays live`),
+		});
+		expect(state(await round.stored())).toBe("failure");
+		expect(decided(await later(round.id))).toEqual(decided(await round.stored()));
+	});
+
+	it("fails a static check whose result its record withholds, as the record does", async () => {
+		const tiers = policy.replace("[lens.correctness]", "[static.tsc, lens.correctness]");
+		gitIn(repo, "checkout", "--quiet", "main");
+		commit(repo, { "melian.yaml": tiers });
+		gitIn(repo, "checkout", "--quiet", "feature");
+		gitIn(repo, "merge", "--quiet", "--no-edit", "main");
+		gitIn(repo, "checkout", "--quiet", "--detach", "main");
+		const checks: CheckRecord[] = [{ name: "static.tsc", status: "ran", version: "5.0.0" }];
+		await (await review({ checks, owedFrom: null })).relay();
+
+		const round = await review({ checks });
+
+		expect(await agreed(round)).toBe("error");
+		expect(round.verdict.notRun.map(({ name, status, reason }) => [name, status, reason])).toContainEqual([
+			"static.tsc",
+			"failed",
+			"withheld",
+		]);
+	});
+
+	it("decides the same again on the host that decided it, asking no model and writing no other round", async () => {
+		await (await review({ reports: [report], owedFrom: null })).relay();
+		const machine = await host();
+		const first = await review({ on: machine });
+
+		const again = await review({ on: machine });
+
+		expect(again.asked).toBe(0);
+		expect([decided(again.verdict), again.id]).toEqual([decided(first.verdict), first.id]);
+	});
+});

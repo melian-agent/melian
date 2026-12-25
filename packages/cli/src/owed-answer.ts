@@ -7,9 +7,11 @@ import {
 	everyRecordCounts,
 	Lens,
 	loadConfig,
+	type RecordEnvelope,
 	RecordSet,
 	type RepositorySource,
 	reviewPayloads,
+	SharedRecord,
 	Standards,
 } from "@melian-agent/core";
 import {
@@ -23,6 +25,7 @@ import {
 	PlanBytes,
 	PlanError,
 	PresentChange,
+	type ReviewOptions,
 	triageFloor,
 } from "@melian-agent/pipeline";
 import { OffBranchRead, type RecordSource, StaleRead, type StoreRead } from "./record-source.ts";
@@ -50,6 +53,8 @@ export class OwedAnswer {
 	readonly policyCommit: string;
 	// The review's own lens selection, from the same policy, tier and floor.
 	readonly lenses: ChangeLenses;
+	// The answer of the store's records once it also holds `added`, under the policy this one was read under.
+	readonly #answers: (added: readonly RecordEnvelope[]) => Promise<CoverageAnswer>;
 
 	private constructor(fields: {
 		changeset: Changeset;
@@ -63,6 +68,7 @@ export class OwedAnswer {
 		store: string | null;
 		policyCommit: string;
 		lenses: ChangeLenses;
+		answers: (added: readonly RecordEnvelope[]) => Promise<CoverageAnswer>;
 	}) {
 		this.changeset = fields.changeset;
 		this.answer = fields.answer;
@@ -75,6 +81,7 @@ export class OwedAnswer {
 		this.store = fields.store;
 		this.policyCommit = fields.policyCommit;
 		this.lenses = fields.lenses;
+		this.#answers = fields.answers;
 	}
 
 	/**
@@ -101,25 +108,29 @@ export class OwedAnswer {
 		});
 		const read: StoreRead =
 			store === undefined ? { commit: null, records: [] } : await store.read(changeset, env, at);
-		const records = RecordSet.of(read.records, { counts: everyRecordCounts, payloads: reviewPayloads });
-		const present = await PresentChange.read(changeset, records);
-		const reader = CoverageReader.of(records, changeset.id);
-		const policies = await FilePolicies.read({
-			changeset,
-			policy,
-			lenses,
-			config,
-			standards: await Standards.load(changeset.repoRoot, policy, paths),
-			floor,
-			unchanged: await lensesByPath({
-				repoRoot: changeset.repoRoot,
+		const standards = await Standards.load(changeset.repoRoot, policy, paths);
+		const answering = async (envelopes: readonly RecordEnvelope[]) => {
+			const records = RecordSet.of(envelopes, { counts: everyRecordCounts, payloads: reviewPayloads });
+			const present = await PresentChange.read(changeset, records);
+			const reader = CoverageReader.of(records, changeset.id);
+			const policies = await FilePolicies.read({
+				changeset,
 				policy,
+				lenses,
 				config,
-				tier,
-				paths: reader.unchangedFiles(present),
-			}),
-		});
-		const answer = reader.read(present, policies);
+				standards,
+				floor,
+				unchanged: await lensesByPath({
+					repoRoot: changeset.repoRoot,
+					policy,
+					config,
+					tier,
+					paths: reader.unchangedFiles(present),
+				}),
+			});
+			return { records, present, answer: reader.read(present, policies) };
+		};
+		const { records, present, answer } = await answering(read.records);
 		return new OwedAnswer({
 			changeset,
 			answer,
@@ -132,6 +143,11 @@ export class OwedAnswer {
 			store: store?.name ?? null,
 			policyCommit,
 			lenses,
+			answers: async (added) => {
+				const held = new Set(records.records().map(({ id }) => id));
+				const own = added.filter((each) => !held.has(SharedRecord.parseEnvelope(each).id));
+				return (await answering([...read.records, ...own])).answer;
+			},
 		});
 	}
 
@@ -326,8 +342,20 @@ export class OwedAnswer {
 		return this.lenses.unselected(this.answer.rows);
 	}
 
-	/** How many findings stand or have a sighting still open, which a round that carries no earlier finding would drop. */
-	unsettled(): number {
-		return this.answer.findings.filter(({ standing, open }) => standing || open.length > 0).length;
+	/** What a review acts on: the rows, the findings it carries, and the reader of the store that decides its round. */
+	owed(): NonNullable<ReviewOptions["owed"]> {
+		const { rows, candidates, relied } = this.answer;
+		const carrying = new Set(candidates.flatMap(({ sightings }) => sightings.map(({ record }) => record)));
+		const records = this.records
+			.records()
+			.filter(({ id }) => carrying.has(id))
+			.map((record) => record.toJSON());
+		return {
+			rows,
+			hash: this.hash(),
+			basis: this.basis(),
+			carried: { candidates, records, relied },
+			reader: { answer: this.answer, with: this.#answers },
+		};
 	}
 }

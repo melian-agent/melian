@@ -2,6 +2,7 @@ import { rmSync } from "node:fs";
 import {
 	Changeset,
 	canonicalHash,
+	canonicalJson,
 	defaultConfig,
 	everyRecordCounts,
 	Lens,
@@ -150,7 +151,8 @@ async function round(store: MemoryRecordStore, options: Round) {
 		verifier === false ? {} : verifier,
 	);
 	const changeset = await Changeset.resolve(repo, "main...feature");
-	const before = new Set((await store.list(changeset.id)).map((each) => SharedRecord.parseEnvelope(each).id));
+	const held = await store.list(changeset.id);
+	const before = new Set(held.map((each) => SharedRecord.parseEnvelope(each).id));
 	const reviewing = reviewChangeset({
 		harness,
 		changeset,
@@ -171,6 +173,13 @@ async function round(store: MemoryRecordStore, options: Round) {
 						hash: options.answer ?? answerHash,
 						basis: { policy: "f".repeat(40), store: { dir: [] } },
 						carried,
+						reader: {
+							answer: await answerOf(held),
+							with: async (own) =>
+								await answerOf([
+									...new Map([...held, ...own].map((each) => [canonicalJson(each), each])).values(),
+								]),
+						},
 					},
 				}),
 	});
@@ -236,6 +245,25 @@ describe("a review that carries earlier rounds' findings", { timeout: 60_000 }, 
 		expect(carried.candidates).toHaveLength(1);
 		return { first, carried, id: carried.candidates[0]!.id };
 	}
+
+	it("refuses a round that names a basis and gives no reader of the store there, before any task", async () => {
+		const { harness, fake } = await host();
+		const reviewing = reviewChangeset({
+			harness,
+			changeset: await Changeset.resolve(repo, "main...feature"),
+			config: { ...defaultConfig, tiers: { full: [] } },
+			lenses: [],
+			standards: [],
+			models: fake.review,
+			checks: [],
+			owed: { rows: [], hash: answerHash, basis: { policy: "f".repeat(40), store: { dir: [] } } },
+		});
+
+		await expect(reviewing).rejects.toThrow(
+			new TypeError("a round that names a basis needs the reader of the store there, which decides it"),
+		);
+		expect((await harness.inspect(context)).tasks).toEqual([]);
+	});
 
 	it("asks the verifier about a report this revision does not hold, and records its verdict so the finding is decided", async () => {
 		const store = new MemoryRecordStore({ payloads: reviewPayloads });

@@ -338,19 +338,13 @@ export async function review(
 					? {}
 					: { plan: { path: resolve(io.cwd, options.plan.path), sha256: options.plan.sha256 } }),
 			});
-			const unsettled = owed.unsettled();
-			// Until issue #861 carries an earlier round's findings into this one, a review that skipped a file would drop them.
-			if (unsettled > 0)
-				throw new CliError(
-					`the record store holds ${unsettled} ${unsettled === 1 ? "finding that stands or stays" : "findings that stand or stay"} open, which a review with --owed-from cannot yet carry; review without --owed-from until issue #861 lands`,
-				);
 			// Until issue #875 widens the selection, an owed row no selected lens covers would run nothing and still pass.
 			const [unselected] = owed.unselected();
 			if (unselected !== undefined)
 				throw new CliError(
 					`the owed answer owes ${unselected.lens} a read of ${unselected.key}, which no lens this review selects covers; review without --owed-from`,
 				);
-			owedAnswer = { rows: owed.answer.rows, hash: owed.hash(), basis: owed.basis() };
+			owedAnswer = owed.owed();
 			if (keeps && owed.read.commit !== null) owedCommit = owed.read.commit;
 		}
 	}

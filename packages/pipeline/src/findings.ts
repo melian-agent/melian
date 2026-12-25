@@ -162,7 +162,7 @@ export const FindingsDocument = defineDoc<FindingsState>({
 	},
 });
 
-function producerKey(source: FindingSource): string {
+export function producerKey(source: FindingSource): string {
 	return `${source.check}@${source.version ?? ""}`;
 }
 
@@ -232,6 +232,21 @@ export function producerSightings(state: FindingsState, revision: string, source
 			if (sighting === undefined) return [];
 			const copy = JSON.parse(JSON.stringify(sighting)) as ProducerFinding;
 			return [{ ...copy, properties: { ...copy.properties, status: "new" } }];
+		});
+}
+
+// Every sighting of finding `id` at `revision` that `counts` takes, each as `producerSightings` reads one.
+export function sightingsOf(
+	state: FindingsState | undefined,
+	revision: string,
+	id: string,
+	counts: ReturnType<typeof selected>,
+): StoredFinding[] {
+	return Object.entries(state?.items[id]?.sightings[revision] ?? {})
+		.filter(([key, sighting]) => counts(key, sighting))
+		.map(([, sighting]) => {
+			const { properties, ...rest } = JSON.parse(JSON.stringify(sighting)) as ProducerFinding;
+			return { ...rest, properties: { ...properties, status: "new" } };
 		});
 }
 
