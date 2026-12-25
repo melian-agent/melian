@@ -112,7 +112,7 @@ An earlier version had a second rule here, by revision, trigger and the rounds t
 
 A dismissal replaces another only when it names it in `supersedes`, both are version 3 of one finding at one `revision`, and its `sightings` hold every one the other names. So nothing the older one closed is left open by accident. A replacement can still end sooner, when its `mitigatedBy` file changes. That is what the person said when they changed the reason.
 
-One case reaches past a push. While a dismissal of any other kind stands, a report of planted text is not answered, by "791 simple rule". A person who chose the wrong kind and corrects it after a push would then be stuck, since their first dismissal was made at another revision. So a false alarm takes back each dismissal it names in `supersedes`, wherever that was made. This changes only whether planted text is answered.
+One case reaches past a push. While a dismissal of any other kind stands, a report of planted text is not answered, by "791 simple rule". A person who chose the wrong kind and corrects it after a push would then be stuck, since their first dismissal was made at another revision. So a false alarm takes back each dismissal it names in `supersedes`, wherever that was made. This changes only whether planted text is answered. `melian coverage` says whose dismissal was taken back, and by whom, since it can be someone else's.
 
 ## `melian dismiss`
 

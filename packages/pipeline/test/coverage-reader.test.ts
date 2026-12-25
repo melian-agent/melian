@@ -412,6 +412,7 @@ function dismissal(
 	world: World,
 	options: {
 		mitigating?: readonly string[];
+		by?: string;
 		reason?: string;
 		sides?: Sides;
 		supersedes?: readonly SharedRecord[];
@@ -440,7 +441,7 @@ function dismissal(
 			...(options.supersedes === undefined ? {} : { supersedes: options.supersedes.map(({ id }) => id).sort() }),
 			payload: {
 				v: 3,
-				by: "maintainer",
+				by: options.by ?? "maintainer",
 				reason: options.reason ?? "Handled.",
 				at: "2026-12-12T00:00:00.000Z",
 				kind: options.kind ?? (options.mitigating === undefined ? "false-positive" : "mitigated-elsewhere"),
@@ -2019,10 +2020,29 @@ describe("rule 7: while a report of planted text is unanswered, no run of the ch
 		const met = injection("a.ts");
 		const real = dismissal(met, W1, { kind: "wont-fix" });
 		const records = reviewed(run({ world: W1, sides: R2, lens: "trust-boundary", sightings: [met] }));
-		const row = (...made: SharedRecord[]) =>
-			summary(read([...records, real, ...made], { world: W1, sides: R2 }, ["trust-boundary"]))[0];
-		expect(row(dismissal(met, W1, { sides: R2 }))).toBe("a.ts trust-boundary: injection");
-		expect(row(dismissal(met, W1, { sides: R2, supersedes: [real] }))).toBe("a.ts trust-boundary: covered");
+		const now = (...made: SharedRecord[]) =>
+			read([...records, real, ...made], { world: W1, sides: R2 }, ["trust-boundary"]);
+		const beside = now(dismissal(met, W1, { sides: R2 }));
+		expect([summary(beside)[0], beside.takenBack]).toEqual(["a.ts trust-boundary: injection", []]);
+
+		const alarm = dismissal(met, W1, { sides: R2, by: "ana", supersedes: [real] });
+		const answer = now(alarm);
+		expect(summary(answer)[0]).toBe("a.ts trust-boundary: covered");
+		const finding = met.properties.id;
+		expect(answer.takenBack).toEqual([
+			{ finding, record: real.id, by: "maintainer", alarm: alarm.id, alarmBy: "ana" },
+		]);
+		expect(answer.render((text) => text)).toContain(
+			`dismissal ${real.id} of ${finding} by maintainer is taken back by the false alarm ${alarm.id} by ana\n`,
+		);
+	});
+
+	it("says nothing is taken back for a finding that reports no planted text", () => {
+		const F = finding("a.ts");
+		const real = dismissal(F, W1, { kind: "wont-fix" });
+		const alarm = dismissal(F, W1, { sides: R2, supersedes: [real] });
+		const records = [...reviewed(run({ world: W1, sides: R2, sightings: [F] })), real, alarm];
+		expect(read(records, { world: W1, sides: R2 }).takenBack).toEqual([]);
 	});
 
 	it("stays unanswered while a dismissal that says it was real stands beside the false alarm", () => {
@@ -2319,6 +2339,7 @@ describe("the answer whole", () => {
 				stoppedShort: 2,
 				legacyDismissals,
 				unanswered: [],
+				takenBack: [],
 				checks: [],
 				planted,
 			});
@@ -2381,6 +2402,7 @@ describe("covered: a lens name with no owed row", () => {
 			stoppedShort: 0,
 			legacyDismissals: 0,
 			unanswered: [],
+			takenBack: [],
 			checks: [],
 			planted: [],
 		});

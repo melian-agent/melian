@@ -30,6 +30,7 @@ import {
 	keptBy,
 	type NamingDismissal,
 	names,
+	type TakenBack,
 	type UnansweredDismissal,
 } from "./answered-reports.ts";
 import { DismissedCode, namingDismissal, RegionMaps, type SharedDismissalRecord } from "./dismissed-code.ts";
@@ -172,6 +173,8 @@ export class CoverageAnswer {
 	readonly legacyDismissals: number;
 	/** The dismissals that name the reports they answer, and none that was found, in record ID order. */
 	readonly unanswered: readonly UnansweredDismissal[];
+	/** Each dismissal that called planted text real, and that a later false alarm takes back. */
+	readonly takenBack: readonly TakenBack[];
 	/** Each confirmed fix check that closes a standing sighting or ends a variant's debt. The text shows it, no plan does. */
 	readonly checks: readonly ReadCheck[];
 	/**
@@ -202,6 +205,7 @@ export class CoverageAnswer {
 		this.stoppedShort = fields.stoppedShort;
 		this.legacyDismissals = fields.legacyDismissals;
 		this.unanswered = fields.unanswered;
+		this.takenBack = fields.takenBack;
 		this.checks = fields.checks;
 		this.planted = fields.planted;
 		this.relied = fields.relied;
@@ -301,6 +305,12 @@ export class CoverageAnswer {
 			lines.push(`${this.legacyDismissals} dismissals in the older form close nothing; make each again.`);
 		for (const { record, finding, reasons } of this.unanswered)
 			lines.push(visible(`dismissal ${record} of ${finding} applies to nothing: ${reasons.join("; ")}`));
+		for (const { finding, record, by, alarm, alarmBy } of this.takenBack)
+			lines.push(
+				visible(
+					`dismissal ${record} of ${finding} by ${by} is taken back by the false alarm ${alarm} by ${alarmBy}`,
+				),
+			);
 		return `${lines.join("\n")}\n`;
 	}
 }
@@ -1060,13 +1070,7 @@ class Judgements {
 	// Two people can disagree, and any other kind says the report is right. That stays said wherever its lines or its
 	// mitigating file went, or the change's author could edit them and leave the false alarm alone.
 	falseAlarms(sighting: Sighting): string[] {
-		const { id } = sighting.finding;
-		const made = this.#records.naming.standing.filter(({ record }) => record.key === id);
-		const [alarms, others] = [true, false].map((alarm) =>
-			made.filter(({ payload }) => (payload.kind === "false-positive") === alarm),
-		) as [NamingDismissal[], NamingDismissal[]];
-		// A person can correct the kind after a push, so a false alarm takes back each one it says it replaces.
-		const opposed = others.some(({ record }) => !alarms.some((each) => each.record.supersedes.includes(record.id)));
+		const opposed = this.#records.naming.opposing(sighting.finding.id).some(({ alarm }) => alarm === undefined);
 		return opposed ? [] : this.dismissed(sighting);
 	}
 }
@@ -1391,6 +1395,21 @@ export class CoverageReader {
 			stoppedShort: stopped,
 			legacyDismissals: counted.legacyDismissals,
 			unanswered: counted.naming.unanswered,
+			takenBack: sorted(counted.planted.map(({ finding }) => finding.id)).flatMap((finding) =>
+				counted.naming.opposing(finding).flatMap(({ taken, alarm }) =>
+					alarm === undefined
+						? []
+						: [
+								{
+									finding,
+									record: taken.record.id,
+									by: taken.payload.by,
+									alarm: alarm.record.id,
+									alarmBy: alarm.payload.by,
+								},
+							],
+				),
+			),
 			checks: [...confirmed.keys()].sort().map((key) => confirmed.get(key)!),
 			planted: planted.open,
 			relied: sorted(rested.flatMap((record) => [record, ...(counted.vouchers.get(record) ?? [])])),
