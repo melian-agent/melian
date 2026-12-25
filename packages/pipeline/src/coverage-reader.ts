@@ -1,5 +1,6 @@
 import {
 	type Changeset,
+	ChangesetError,
 	type CitedRegion,
 	canonicalHash,
 	canonicalJson,
@@ -20,9 +21,23 @@ import {
 	type VerificationPayload,
 	type VerificationPayloadV6,
 } from "@melian-agent/core";
-import { DismissedCode, RegionMaps, type SharedDismissalRecord, sharedDismissal, sightedBy } from "./dismissed-code.ts";
+import {
+	type AnsweredReport,
+	AnsweredReports,
+	keptBy,
+	type NamingDismissal,
+	type UnansweredDismissal,
+} from "./answered-reports.ts";
+import {
+	DismissedCode,
+	namingDismissal,
+	RegionMaps,
+	type SharedDismissalRecord,
+	sharedDismissal,
+	sightedBy,
+} from "./dismissed-code.ts";
 import { coverageVersion, FindingCitation, TreePairs } from "./file-coverage.ts";
-import { sharedDismissalHolds, type VerificationClaim } from "./findings.ts";
+import { acceptedTrigger, sharedDismissalHolds, type VerificationClaim } from "./findings.ts";
 import { diffRowsDigest, hunksOf, reviewFiles } from "./lens-tools.ts";
 import type { FilePolicies } from "./policy-digest.ts";
 import { verifierVersion } from "./verification-instructions.ts";
@@ -154,6 +169,8 @@ export class CoverageAnswer {
 	readonly stoppedShort: number;
 	/** Version 1 dismissals of the changeset, which apply nowhere. */
 	readonly legacyDismissals: number;
+	/** The dismissals that name the reports they answer, and none that was found, in record ID order. */
+	readonly unanswered: readonly UnansweredDismissal[];
 	/**
 	 * The IDs, sorted, of the records the answer rested on, as a round that acts on it lists them in `relied`: the reads
 	 * covering each row not owed, the lens record of each standing sighting, the judgements and dismissals that apply, and
@@ -176,6 +193,7 @@ export class CoverageAnswer {
 		this.candidates = fields.candidates;
 		this.stoppedShort = fields.stoppedShort;
 		this.legacyDismissals = fields.legacyDismissals;
+		this.unanswered = fields.unanswered;
 		this.relied = fields.relied;
 		this.settled = fields.settled;
 		this.covering = fields.covering;
@@ -233,7 +251,9 @@ export class CoverageAnswer {
 			const state = !finding.standing
 				? finding.open.length > 0
 					? `no sighting stands; not reviewed while ${open} stays open`
-					: "no sighting stands"
+					: finding.dismissed.length > 0
+						? `no sighting stands; dismissed by ${finding.dismissed.join(", ")}`
+						: "no sighting stands"
 				: !finding.candidate && finding.open.length > 0
 					? `not reviewed while ${open} stays open`
 					: finding.dismissed.length > 0
@@ -253,6 +273,8 @@ export class CoverageAnswer {
 			lines.push("No merge base: the head shares no history with its base. Fetch the history or fix the base.");
 		lines.push(`${this.stoppedShort} covered reads came from runs their budget ended.`);
 		if (this.legacyDismissals > 0) lines.push(`${this.legacyDismissals} version 1 dismissals apply nowhere.`);
+		for (const { record, finding, reasons } of this.unanswered)
+			lines.push(visible(`dismissal ${record} of ${finding} applies to nothing: ${reasons.join("; ")}`));
 		return `${lines.join("\n")}\n`;
 	}
 }
@@ -277,6 +299,15 @@ const unsettled = (sighting: Sighting, present: PresentChange): SettledSighting 
 	...regionsNow(sighting.stands(present) ? sighting.finding.regions() : undefined),
 	dismissals: [],
 });
+// A fallen sighting, closed by the dismissals that name it, or open when none does.
+const waived = (
+	sighting: Sighting,
+	dismissals: readonly SharedDismissalRecord[],
+	present: PresentChange,
+): SettledSighting =>
+	dismissals.length === 0
+		? unsettled(sighting, present)
+		: { ...unsettled(sighting, present), state: "dismissed", dismissals };
 const regionsNow = (regions: readonly CitedRegion[] | undefined) => (regions === undefined ? {} : { regions });
 const sorted = (values: Iterable<string>) => [...new Set(values)].sort();
 const namesOf = (sightings: readonly Sighting[]): SightingName[] =>
@@ -288,6 +319,20 @@ const namesOf = (sightings: readonly Sighting[]): SightingName[] =>
 // refuses a version past the newest, so each later version, version 5 with its members included, reads here as 4 did.
 const citingClaims = (payload: { v?: unknown }): VerificationPayload["claims"] =>
 	(payload.v as number) >= 4 ? (payload as VerificationPayload).claims : [];
+
+const regular = ({ base, head }: FileEntries) =>
+	[base, head].every((entry) => entry === null || entry.mode === "100644" || entry.mode === "100755");
+
+// The entries of `paths` at a revision, or `undefined` when git holds no such revision, as after a force push. A git that
+// cannot start answers nothing, so it fails the read.
+async function entriesAt(repoRoot: string, base: string, head: string, paths: readonly string[]) {
+	try {
+		return await TreePairs.ofPaths(repoRoot, base, head, paths);
+	} catch (error) {
+		if (error instanceof ChangesetError && error.code !== "gitUnavailable") return undefined;
+		throw error;
+	}
+}
 
 // Regions seen at a revision, a {@link Revision.key}, mapped to the present one.
 type CodeNow = (revision: string, regions: readonly CitedRegion[]) => DismissedCode;
@@ -310,6 +355,11 @@ export class PresentChange {
 	readonly hunks: readonly ProvingHunk[];
 	/** Where regions a dismissal or an injection attempt cited at a revision are now. It is asked of no others. */
 	readonly code: CodeNow;
+	/**
+	 * The entries of `path` at a revision a dismissal that names its reports was made at, `undefined` where git holds no
+	 * such revision. It is asked of the files those reports cite, the files that mitigate them, and the changed files.
+	 */
+	readonly at: (revision: string, path: string) => FileEntries | undefined;
 
 	private constructor(fields: {
 		revision: string;
@@ -322,6 +372,7 @@ export class PresentChange {
 		moved: ReadonlyMap<string, ReadonlyMap<string, string> | undefined>;
 		hunks: readonly ProvingHunk[];
 		code: CodeNow;
+		at: PresentChange["at"];
 	}) {
 		this.revision = fields.revision;
 		this.keys = fields.keys;
@@ -333,16 +384,18 @@ export class PresentChange {
 		this.#moved = fields.moved;
 		this.hunks = fields.hunks;
 		this.code = fields.code;
+		this.at = fields.at;
 	}
 
 	/**
 	 * Reads `changeset` now from its clone, with the entries of every path a record of it in `records` cites, and the
 	 * lines each of its dismissals and injection attempts cites, mapped to now. The lookup of where each run's files moved shares one deadline, `deadlineMs` by `clock`; a head past it is looked up nowhere.
+	 * The reports a dismissal names are looked up in `store`, which is `records` unless given.
 	 */
 	static async read(
 		changeset: Changeset,
 		records: RecordSet,
-		lookup: { readonly deadlineMs?: number; readonly clock?: () => number } = {},
+		lookup: { readonly deadlineMs?: number; readonly clock?: () => number; readonly store?: RecordSet } = {},
 	): Promise<PresentChange> {
 		const { repoRoot, revision } = changeset;
 		const paths = new Set<string>();
@@ -375,11 +428,9 @@ export class PresentChange {
 			}
 			if (record.kind === "verification") for (const claim of citingClaims(payload)) add(claim.cited);
 		}
-		const [bases, changed, cited] = await Promise.all([
-			changeset.mergeBases(),
-			TreePairs.ofChange(changeset),
-			TreePairs.ofPaths(repoRoot, revision.base, revision.head, [...paths]),
-		]);
+		const { standing } = AnsweredReports.of(records, changeset.id, lookup.store);
+		for (const { reports } of standing)
+			for (const { revision: made } of reports) heads.add(Revision.parseKey(made)!.head);
 		// One diff per distinct head, in turn, so a changeset of many rounds starts no flood of git processes. The most
 		// heads a changeset on melian/state had on 2026-12-20 was 17, so 60 seconds for all of them is ample.
 		const { deadlineMs = 60_000, clock = () => performance.now() } = lookup;
@@ -389,6 +440,30 @@ export class PresentChange {
 			const left = deadlineMs - (clock() - started);
 			moved.set(head, left > 0 ? await movedPaths(repoRoot, revision.base, head, revision.head, left) : undefined);
 		}
+		// A fallen report's debt falls on a changed file, or on the file its own became.
+		if (standing.length > 0)
+			for (const path of [
+				...revision.files.map((file) => file.path),
+				...[...moved.values()].flatMap((to) => [...(to?.values() ?? [])]),
+			])
+				paths.add(path);
+		for (const { payload, reports } of standing) {
+			for (const path of payload.mitigatedBy ?? []) paths.add(path);
+			for (const { finding } of reports) {
+				for (const path of finding.cited()) paths.add(path);
+				locate(payload.revision, finding);
+			}
+		}
+		const [bases, changed, cited, ...dismissedAt] = await Promise.all([
+			changeset.mergeBases(),
+			TreePairs.ofChange(changeset),
+			TreePairs.ofPaths(repoRoot, revision.base, revision.head, [...paths]),
+			...[...new Set(standing.map(({ payload }) => payload.revision))].map(async (made) => {
+				const { base, head } = Revision.parseKey(made)!;
+				return [made, await entriesAt(repoRoot, base, head, [...paths])] as const;
+			}),
+		]);
+		const then = new Map(dismissedAt);
 		const code = new Map<string, DismissedCode>();
 		const maps = new RegionMaps(repoRoot, revision);
 		for (const [key, [at, regions]] of seen) code.set(key, await DismissedCode.read(maps, at, regions));
@@ -403,13 +478,14 @@ export class PresentChange {
 			moved,
 			hunks: hunksOf(revision.files),
 			code: (at, regions) => code.get(canonicalJson([at, regions]))!,
+			at: (made, path) => then.get(made)?.entries(path),
 		});
 	}
 
 	/**
 	 * A change given whole, for a reader with no clone. `moved` gives, for each head a record names, where each of its
 	 * files that moved is now, or `null` where the caller cannot say; a head it leaves out counts as `null`. `code` maps
-	 * the regions a dismissal or an injection attempt cited at a revision.
+	 * the regions a dismissal or an injection attempt cited at a revision, and `at` gives the entries of a file there.
 	 */
 	static of(fields: {
 		readonly revision: string;
@@ -422,11 +498,13 @@ export class PresentChange {
 		readonly moved: Readonly<Record<string, Readonly<Record<string, string>> | null>>;
 		readonly hunks: readonly ProvingHunk[];
 		readonly code: CodeNow;
+		readonly at?: PresentChange["at"];
 	}): PresentChange {
 		const moved = Object.entries(fields.moved).map(
 			([head, paths]) => [head, paths === null ? undefined : new Map(Object.entries(paths))] as const,
 		);
-		return new PresentChange({ ...fields, rows: new Map(Object.entries(fields.rows)), moved: new Map(moved) });
+		const at = fields.at ?? (() => undefined);
+		return new PresentChange({ ...fields, at, rows: new Map(Object.entries(fields.rows)), moved: new Map(moved) });
 	}
 
 	/** The entries of the changed file keyed `key` now, `undefined` for one with no pair. */
@@ -453,6 +531,12 @@ export class PresentChange {
 	now(from: string, path: string): string | undefined {
 		const moved = this.#moved.get(from);
 		return moved === undefined ? undefined : (moved.get(path) ?? path);
+	}
+
+	/** The files a debt on `path`, as the head `from` held it, falls on now: every changed one where git could not say. */
+	owes(from: string, path: string): readonly string[] {
+		const now = this.now(from, path);
+		return now === undefined ? this.keys : [now];
 	}
 
 	/** The entries of `path` now, as a record that cites it states them. */
@@ -578,6 +662,8 @@ class CountedRecords {
 	readonly claims: readonly { id: string; claim: CountedClaim; named: ReadonlySet<string> }[];
 	readonly dismissals: readonly { record: SharedRecord; payload: DismissalPayload }[];
 	readonly legacyDismissals: number;
+	/** The dismissals that name the reports they answer. */
+	readonly naming: AnsweredReports;
 	/** Each lens and verification record that counts, by ID, with the rounds that make it count and their accounts. */
 	readonly vouchers: ReadonlyMap<string, ReadonlySet<string>>;
 
@@ -588,10 +674,11 @@ class CountedRecords {
 		this.claims = fields.claims;
 		this.dismissals = fields.dismissals;
 		this.legacyDismissals = fields.legacyDismissals;
+		this.naming = fields.naming;
 		this.vouchers = fields.vouchers;
 	}
 
-	static of(records: RecordSet, changeset: string): CountedRecords {
+	static of(records: RecordSet, changeset: string, store: RecordSet): CountedRecords {
 		const own = records.records().filter((record) => record.changeset === changeset);
 		// Only a round has a manifest, and the set is asked only of lens and verification records, whose IDs no other record shares.
 		// A round missing any record it names is not reviewed, so it names nothing. Each record a round of its own revision
@@ -608,13 +695,7 @@ class CountedRecords {
 			}
 		}
 		const vouchers = new Map<string, ReadonlySet<string>>();
-		// Each lens run a round names, by its record's ID, as an escalation names the run it moved to.
-		const runs = new Map(
-			own.flatMap((record): [string, string][] => {
-				const { name, version, level } = record.payload as LensPayload;
-				return record.kind === "lens" ? [[record.id, `${name}@${version}@${level}`]] : [];
-			}),
-		);
+		const byId = new Map(own.map((record) => [record.id, record]));
 		const reads: CountedRead[] = [];
 		const sightings: Sighting[] = [];
 		const met: Sighting[] = [];
@@ -636,20 +717,24 @@ class CountedRecords {
 				if (lens.delivery !== null) reads.push(read);
 				const each = lens.sightings.map(({ finding, cited }) => new Sighting(read, finding, cited));
 				met.push(...each);
-				// An escalated run restated, refuted or left standing each finding its quick run carried, and only those it left
-				// count, as the host's verdict counts them. Without the escalated run's record nothing shows that, so all count.
-				const escalation = lens.outcome.status === "done" ? lens.outcome.escalation : null;
-				const settled = escalation !== null && [...named].some((id) => runs.get(id) === escalation.to);
-				sightings.push(...each.filter(({ finding }) => !settled || escalation.kept.includes(finding.id)));
+				const kept = keptBy(
+					lens,
+					[...named].flatMap((id) => byId.get(id) ?? []),
+				);
+				sightings.push(...each.filter(({ finding }) => kept(finding.id)));
 			} else if (record.kind === "verification" && named !== undefined)
 				for (const claim of citingClaims(payload)) claims.push({ id: record.id, claim, named });
 			else if (record.kind === "dismissal") {
+				if (payload.v === 3) continue;
 				if (payload.v !== 2) legacyDismissals++;
 				else if (sightedBy(payload as DismissalPayload) === record.key)
 					dismissals.push({ record, payload: payload as DismissalPayload });
 			}
 		}
-		return new CountedRecords({ reads, sightings, met, claims, dismissals, legacyDismissals, vouchers });
+		const naming = AnsweredReports.of(records, changeset, store);
+		for (const { record, reports } of naming.standing)
+			vouchers.set(record.id, new Set(reports.flatMap(({ relied }) => relied)));
+		return new CountedRecords({ reads, sightings, met, claims, dismissals, legacyDismissals, naming, vouchers });
 	}
 }
 
@@ -665,26 +750,100 @@ class Judgements {
 		this.#verifier = verifier;
 	}
 
-	// The host's rule for one sighting: the code the dismissal rests on is untouched now, the sighting cites only lines
+	// The host's rule for one report: the code the dismissal rests on is untouched now, the report cites only lines
 	// inside it, and its trigger is the one the dismissal accepted.
 	#covers(
-		{ sighting, trigger, mitigating }: DismissalPayload,
+		answered: {
+			readonly revision: string;
+			readonly finding: Finding;
+			readonly trigger: SharedDismissalRecord["trigger"];
+		},
 		{ finding, cited }: { readonly finding: Finding; readonly cited: readonly CitedRegion[] | undefined },
 	): boolean {
-		const code = this.#present.code(sighting.revision, Finding.parse(sighting.finding).regions());
+		const code = this.#present.code(answered.revision, answered.finding.regions());
 		return (
 			code.untouched() &&
 			cited !== undefined &&
 			code.covers(cited) &&
-			mitigating.every((entry) => same(entry, this.#present.cited(entry.path))) &&
-			sharedDismissalHolds({ trigger }, [finding], this.#present.hunks)
+			sharedDismissalHolds({ trigger: answered.trigger }, [finding], this.#present.hunks)
 		);
+	}
+
+	#unchanged(entries: readonly FileEntries[]): boolean {
+		return entries.every((entry) => same(entry, this.#present.cited(entry.path)));
+	}
+
+	// Whether every file a dismissal says handles the defect was a file when it was made, and is as it was then.
+	#mitigated({ revision, mitigatedBy }: NamingDismissal["payload"]): boolean {
+		return (mitigatedBy ?? []).every((path) => {
+			const entry = this.#present.at(revision, path);
+			return entry !== undefined && entry.head !== null && entry.head.mode !== "040000" && this.#unchanged([entry]);
+		});
+	}
+
+	// Whether a report stood at `revision`, by the entries its own record states. One that states none is a check's, which
+	// stands only at the revision its round reviewed.
+	#stood(report: AnsweredReport, revision: string): boolean {
+		return report.cited === undefined
+			? report.revision === revision
+			: report.cited.every((entry) => same(entry, this.#present.at(revision, entry.path)));
+	}
+
+	// The dismissals that name the reports they answer, and close `finding`, cited at `cited` now, by the lines one of
+	// those reports cites.
+	#covering(finding: Finding, cited: readonly CitedRegion[] | undefined): SharedDismissalRecord[] {
+		return this.#records.naming.standing.flatMap(({ record, payload, reports }) => {
+			if (record.key !== finding.id || !this.#mitigated(payload)) return [];
+			const { revision } = payload;
+			const by = reports.find(
+				(each) =>
+					this.#stood(each, revision) &&
+					this.#covers(
+						{ ...each, revision, trigger: acceptedTrigger(each.finding.properties) },
+						{ finding, cited },
+					),
+			);
+			return by === undefined ? [] : [namingDismissal(record, payload, acceptedTrigger(by.finding.properties))];
+		});
+	}
+
+	/**
+	 * The dismissals that close `sighting`, which has fallen, by naming it. One made after it fell holds while every file
+	 * it cites, and every file its debt falls on now, is as it was then. A link's entry says nothing of what it points to,
+	 * so one that rests on a link holds only at its own revision.
+	 */
+	waiving(sighting: Sighting): SharedDismissalRecord[] {
+		if (sighting.stands(this.#present)) return [];
+		return this.#records.naming.standing.flatMap(({ record, payload, reports }) => {
+			const { revision } = payload;
+			const named = reports.find((each) => each.record === sighting.record.id && each.hash === sighting.hash);
+			if (named === undefined || !this.#mitigated(payload)) return [];
+			const closes = this.#stood(named, revision)
+				? this.#outlives(named, revision)
+				: [...sighting.citation.cited, ...this.#present.owes(sighting.record.head, sighting.citation.path)].every(
+						(path) => {
+							const entry = this.#present.at(revision, path);
+							return (
+								entry !== undefined &&
+								this.#unchanged([entry]) &&
+								(regular(entry) || revision === this.#present.revision)
+							);
+						},
+					);
+			return closes ? [namingDismissal(record, payload, acceptedTrigger(named.finding.properties))] : [];
+		});
+	}
+
+	// Whether a dismissal of a report that stood at `revision` goes on closing it once it has fallen. The maintainer has
+	// not ruled yet, so it never does, and a person dismisses the report again.
+	#outlives(_report: AnsweredReport, _revision: string): boolean {
+		return false;
 	}
 
 	// What closes each of the finding's open sightings, by the one rule of the owed-only round decision: a standing one by a
 	// claim whose `from` names it, or by a dismissal that applies to it, unless its lens has left the policy, when only a
-	// dismissal does. `fallen` are its fallen sightings still owed, which nothing here closes. The finding is decided only
-	// once every open sighting is closed.
+	// dismissal does. `fallen` are its fallen sightings still owed, which only a dismissal that names one closes. The finding
+	// is decided only once every open sighting is closed.
 	of(
 		id: string,
 		standing: readonly Sighting[],
@@ -694,8 +853,14 @@ class Judgements {
 		const verified: string[] = [];
 		const refuted: string[] = [];
 		const dismissed: string[] = [];
-		const open = [...fallen];
+		const open: Sighting[] = [];
 		let byDismissal = 0;
+		for (const sighting of fallen) {
+			const waiving = this.waiving(sighting);
+			if (waiving.length === 0) open.push(sighting);
+			else byDismissal++;
+			dismissed.push(...waiving.map(({ record }) => record));
+		}
 		for (const sighting of standing) {
 			const closing = left(sighting) ? [] : this.closing(id, sighting);
 			const dismissing = this.dismissed(sighting);
@@ -710,7 +875,7 @@ class Judgements {
 			verified: sorted(verified),
 			refuted: verified.length > 0 ? [] : sorted(refuted),
 			// It reads dismissed only when dismissals close every sighting; a dismissal of one never hides another's judgement.
-			dismissed: byDismissal === standing.length ? sorted(dismissed) : [],
+			dismissed: byDismissal === standing.length + fallen.length ? sorted(dismissed) : [],
 			open: [],
 		};
 	}
@@ -751,9 +916,11 @@ class Judgements {
 		);
 	}
 
-	/** The IDs of the dismissals that apply to `sighting`. */
+	/** The IDs of the dismissals that apply to `sighting`: by the lines it cites, or by its name once it has fallen. */
 	dismissed(sighting: Sighting): string[] {
-		return this.covering(sighting.finding, sighting.regions(this.#present)).map(({ record }) => record);
+		return [...this.covering(sighting.finding, sighting.regions(this.#present)), ...this.waiving(sighting)].map(
+			({ record }) => record,
+		);
 	}
 
 	/**
@@ -771,15 +938,25 @@ class Judgements {
 					.map((region) => canonicalJson(region))
 					.sort(),
 			]);
-		return slot
+		const copied = slot
 			.filter(
 				({ record, payload }) =>
 					!slot.some(
 						(other) =>
 							other.record.supersedes.includes(record.id) && answered(other.payload) === answered(payload),
-					) && this.#covers(payload, { finding, cited }),
+					) &&
+					this.#unchanged(payload.mitigating) &&
+					this.#covers(
+						{
+							revision: payload.sighting.revision,
+							finding: Finding.parse(payload.sighting.finding),
+							trigger: payload.trigger,
+						},
+						{ finding, cited },
+					),
 			)
 			.map(({ record, payload }) => sharedDismissal(record, payload));
+		return [...copied, ...this.#covering(finding, cited)].sort((a, b) => (a.record < b.record ? -1 : 1));
 	}
 
 	// What closes `sighting` alone: a dismissal first, whatever judged it, then a confirming claim before a refuting one.
@@ -864,9 +1041,12 @@ export class CoverageReader {
 		this.#counted = counted;
 	}
 
-	/** The reader of `changeset`'s records in `records`; a record of another changeset never counts. */
-	static of(records: RecordSet, changeset: string): CoverageReader {
-		return new CoverageReader(CountedRecords.of(records, changeset));
+	/**
+	 * The reader of `changeset`'s records in `records`; a record of another changeset never counts. The reports a dismissal
+	 * names are looked up in `store`, every record the caller was given, when `records` leaves some out.
+	 */
+	static of(records: RecordSet, changeset: string, store: RecordSet = records): CoverageReader {
+		return new CoverageReader(CountedRecords.of(records, changeset, store));
 	}
 
 	/** The files outside the change that sightings sit in now, whose lenses {@link CoverageReader.read} asks the policy for. */
@@ -911,7 +1091,8 @@ export class CoverageReader {
 					!judgements.closing(each.finding.id, each).some(({ claim }) => claim.verification.verdict === "refuted"),
 			);
 		const owing = new Set<Sighting>();
-		const { rows, stopped } = this.#rows(present, lenses, voids, judged, resighted, owing);
+		const closed = (sighting: Sighting) => judgements.waiving(sighting).length > 0;
+		const { rows, stopped } = this.#rows(present, lenses, voids, judged, { resighted, closed, owing });
 		const ids = sorted(counted.sightings.map(({ finding }) => finding.id));
 		const candidates: ReadCandidate[] = [];
 		const settled: SettledSighting[] = [];
@@ -921,7 +1102,11 @@ export class CoverageReader {
 			const fallen = judged.filter(
 				(each) => each.finding.id === id && !each.stands(present) && (owing.has(each) || left(each)),
 			);
-			rested.push(...standing.map(({ record }) => record.id), ...judgements.applying(id, standing, left));
+			rested.push(
+				...standing.map(({ record }) => record.id),
+				...judgements.applying(id, standing, left),
+				...fallen.flatMap((sighting) => judgements.waiving(sighting).map(({ record }) => record)),
+			);
 			// A verifier may judge an open sighting, but no reader can show it a probing sighting's probes, which only its own
 			// round holds, nor a lens's evidence once the lens has left the policy; either keeps the finding undecided.
 			const asked = standing.filter(
@@ -955,7 +1140,7 @@ export class CoverageReader {
 				[...standing, ...fallen].map((sighting) => [
 					`${sighting.record.id} ${sighting.hash}`,
 					fallen.includes(sighting)
-						? unsettled(sighting, present)
+						? waived(sighting, judgements.waiving(sighting), present)
 						: judgements.settle(sighting, advises.has(sighting), left(sighting)),
 				]),
 			);
@@ -986,18 +1171,27 @@ export class CoverageReader {
 			candidates,
 			stoppedShort: stopped,
 			legacyDismissals: counted.legacyDismissals,
+			unanswered: counted.naming.unanswered,
 			relied: sorted(rested.flatMap((record) => [record, ...(counted.vouchers.get(record) ?? [])])),
 		});
 	}
 
-	// Each changed file's row for each lens that applies to it; `owing` gathers the fallen sightings a row owes a check for.
+	// Each changed file's row for each lens that applies to it; `owing` gathers the fallen sightings a row owes a
+	// check for, or would but for a dismissal that names one.
 	#rows(
 		present: PresentChange,
 		lenses: Lenses,
 		voids: InjectionVoids,
 		sightings: readonly Sighting[],
-		resighted: (variant: { name: string; version: string }, fallen: Sighting) => boolean,
-		owing: Set<Sighting>,
+		{
+			resighted,
+			closed,
+			owing,
+		}: {
+			readonly resighted: (variant: { name: string; version: string }, fallen: Sighting) => boolean;
+			readonly closed: (fallen: Sighting) => boolean;
+			readonly owing: Set<Sighting>;
+		},
 	): { rows: ReadRow[]; stopped: number } {
 		const counted = this.#counted;
 		let stopped = 0;
@@ -1038,7 +1232,7 @@ export class CoverageReader {
 						!resighted(lens, sighting)
 					) {
 						owing.add(sighting);
-						give("changedFinding", sighting.record.id);
+						if (!closed(sighting)) give("changedFinding", sighting.record.id);
 					}
 				if (present.mergeBases === "several") give("mergeBases");
 				const owed = covering.length === 0 || given.has("changedFinding") || present.mergeBases === "several";

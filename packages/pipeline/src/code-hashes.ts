@@ -140,6 +140,8 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/adjudication.ts": "5258cb795790208f906964d33d969420c4162847a31a83dd773aab2243389206",
 
+	"packages/pipeline/src/answered-reports.ts": "42aa26e80c03cfd190a64f991b5c43101980ee595ae7d87631c201e2bf0d05da",
+
 	"packages/pipeline/src/built-by.ts": "b95b74ad7b9ad4cd63628b825856e6e96956b36bf812a311119b9f7a448e4d7e",
 
 	"packages/pipeline/src/cache-scratch.ts": "ec352a49a72f4f172ba451f47cd82e9b8672096d248aca73d0ac84aae07b332d",
@@ -172,7 +174,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/coverage-identity.ts": "13d999595ef1a1bf347835503f324d899ff1a12a882fe4598d341b697d20fa6c",
 
-	"packages/pipeline/src/coverage-reader.ts": "f6d78dc1286bca4a17faf1ae4e123311678c2ea0403cf75946c00849a58691a3",
+	"packages/pipeline/src/coverage-reader.ts": "4e9e36bf4294dc8dbc7ef9fe35f8a3dd1c34be43d6f3acb16d1e73ae58cb0962",
 
 	"packages/pipeline/src/credentials.ts": "6c2e84358b4f90ae4454bf819b79bf8bd4e018f894dadbc9efdb31415b0d0595",
 
@@ -182,7 +184,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/diff-reads.ts": "e600f367f049cc27587925cc5db4505ba0ae341b92ed18417a41eca2c2265b16",
 
-	"packages/pipeline/src/dismissed-code.ts": "0a5f7f05080f00a6b530429ebf9d0bcde705d5e81bd828be00b2cd95409e5960",
+	"packages/pipeline/src/dismissed-code.ts": "34804505a9881a7440d357092c09a2e683b0f35d5936e19eafa3b5af143a4912",
 
 	"packages/pipeline/src/docker-runsc.ts": "d409807dedcf34e0a66e3ab574b338862c31bfbcbef59e1b29b042b922efd07e",
 
@@ -196,7 +198,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/file-coverage.ts": "e855f8c7fc140eee91c721c266259696efdc811965216b6bd468eb2854668d5f",
 
-	"packages/pipeline/src/findings.ts": "7cc36f0e3653eb9e053106db2f855d5e6ac92ad9cbda9a82d1e825995234edde",
+	"packages/pipeline/src/findings.ts": "2ef8bf89d870b44f6c47168236b259f91542894759efb8caf900b1a035b0f3a8",
 
 	"packages/pipeline/src/graph-cache.ts": "e1e730c5a1f86852d9159f67664b36abc5fc69fad4c9bf56595e99289d194039",
 
@@ -264,11 +266,13 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/review.ts": "92cee4010a43674cc438faddb4ee5b4a0244383ead919acd0e2ef3661db8381d",
 
+	"packages/pipeline/src/round-account.ts": "1abb79126f2c1f42d20abd03215bbbc72a3afafebf75f0f636b99374e0d155cc",
+
 	"packages/pipeline/src/rounds.ts": "1e301ae88ee1b6305aaffc4baf10d408a9e4bdb274222f5d1fed01abe73792ab",
 
 	"packages/pipeline/src/sandbox-workspace.ts": "abee55dfbdc7c1a1e246306345a8e742252ce3c65b577112d3521bab5ee005b1",
 
-	"packages/pipeline/src/settled-round.ts": "71398f585326296c7bad85b36531eaf7c059f2ec4d7b910959fec18e63f7edac",
+	"packages/pipeline/src/settled-round.ts": "3fb6d4e62dc5d20ddaf556be213026f5ee166b6ef6f4397c967e6d114a77827b",
 
 	"packages/pipeline/src/spans.ts": "cea8de44b60c2dbb45768ffe2db937a250605b33014d8b003a70c614aeac6f95",
 
@@ -444,6 +448,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 
 		"packages/pipeline/src/adjudication.ts",
 
+		"packages/pipeline/src/answered-reports.ts",
+
 		"packages/pipeline/src/built-by.ts",
 
 		"packages/pipeline/src/cache-scratch.ts",
@@ -541,6 +547,10 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/pipeline/src/review-coverage.ts",
 
 		"packages/pipeline/src/review-index.ts",
+
+		"packages/pipeline/src/review-records.ts",
+
+		"packages/pipeline/src/round-account.ts",
 
 		"packages/pipeline/src/rounds.ts",
 
@@ -708,6 +718,10 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 
 		"packages/decisions/src/recorded.ts",
 
+		"packages/pipeline/src/adjudication.ts",
+
+		"packages/pipeline/src/answered-reports.ts",
+
 		"packages/pipeline/src/built-by.ts",
 
 		"packages/pipeline/src/cache-scratch.ts",
@@ -726,11 +740,17 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 
 		"packages/pipeline/src/code-version.ts",
 
+		"packages/pipeline/src/compare.ts",
+
+		"packages/pipeline/src/configurations.ts",
+
 		"packages/pipeline/src/coverage-cache.ts",
 
 		"packages/pipeline/src/coverage-identity.ts",
 
 		"packages/pipeline/src/coverage-reader.ts",
+
+		"packages/pipeline/src/credentials.ts",
 
 		"packages/pipeline/src/dependency-reads.ts",
 
@@ -739,6 +759,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/pipeline/src/dismissed-code.ts",
 
 		"packages/pipeline/src/enola-static.ts",
+
+		"packages/pipeline/src/errors.ts",
 
 		"packages/pipeline/src/file-coverage.ts",
 
@@ -757,6 +779,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/pipeline/src/lens-tools.ts",
 
 		"packages/pipeline/src/link-dependencies.ts",
+
+		"packages/pipeline/src/models.ts",
 
 		"packages/pipeline/src/mutant-listing.ts",
 
@@ -786,9 +810,23 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 
 		"packages/pipeline/src/probing.ts",
 
+		"packages/pipeline/src/publish.ts",
+
+		"packages/pipeline/src/pull-request-rounds.ts",
+
+		"packages/pipeline/src/reasoning.ts",
+
 		"packages/pipeline/src/review-coverage.ts",
 
 		"packages/pipeline/src/review-index.ts",
+
+		"packages/pipeline/src/review-records.ts",
+
+		"packages/pipeline/src/round-account.ts",
+
+		"packages/pipeline/src/rounds.ts",
+
+		"packages/pipeline/src/settled-round.ts",
 
 		"packages/pipeline/src/spans.ts",
 
@@ -796,9 +834,13 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 
 		"packages/pipeline/src/static.ts",
 
+		"packages/pipeline/src/summarize.ts",
+
 		"packages/pipeline/src/supersession.ts",
 
 		"packages/pipeline/src/task-timing.ts",
+
+		"packages/pipeline/src/token-usage.ts",
 
 		"packages/pipeline/src/tool-cache.ts",
 
@@ -950,6 +992,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 
 		"packages/pipeline/src/adjudication.ts",
 
+		"packages/pipeline/src/answered-reports.ts",
+
 		"packages/pipeline/src/built-by.ts",
 
 		"packages/pipeline/src/cache-scratch.ts",
@@ -1065,6 +1109,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/pipeline/src/review-records.ts",
 
 		"packages/pipeline/src/review.ts",
+
+		"packages/pipeline/src/round-account.ts",
 
 		"packages/pipeline/src/rounds.ts",
 
@@ -1238,6 +1284,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 
 		"packages/pipeline/src/adjudication.ts",
 
+		"packages/pipeline/src/answered-reports.ts",
+
 		"packages/pipeline/src/built-by.ts",
 
 		"packages/pipeline/src/cache-scratch.ts",
@@ -1337,6 +1385,10 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/pipeline/src/review-coverage.ts",
 
 		"packages/pipeline/src/review-index.ts",
+
+		"packages/pipeline/src/review-records.ts",
+
+		"packages/pipeline/src/round-account.ts",
 
 		"packages/pipeline/src/rounds.ts",
 
@@ -1506,6 +1558,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 
 		"packages/pipeline/src/adjudication.ts",
 
+		"packages/pipeline/src/answered-reports.ts",
+
 		"packages/pipeline/src/built-by.ts",
 
 		"packages/pipeline/src/cache-scratch.ts",
@@ -1621,6 +1675,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/pipeline/src/review-records.ts",
 
 		"packages/pipeline/src/review.ts",
+
+		"packages/pipeline/src/round-account.ts",
 
 		"packages/pipeline/src/rounds.ts",
 
@@ -1794,6 +1850,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 
 		"packages/pipeline/src/adjudication.ts",
 
+		"packages/pipeline/src/answered-reports.ts",
+
 		"packages/pipeline/src/built-by.ts",
 
 		"packages/pipeline/src/cache-scratch.ts",
@@ -1891,6 +1949,10 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/pipeline/src/review-coverage.ts",
 
 		"packages/pipeline/src/review-index.ts",
+
+		"packages/pipeline/src/review-records.ts",
+
+		"packages/pipeline/src/round-account.ts",
 
 		"packages/pipeline/src/rounds.ts",
 
@@ -2058,6 +2120,10 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 
 		"packages/decisions/src/recorded.ts",
 
+		"packages/pipeline/src/adjudication.ts",
+
+		"packages/pipeline/src/answered-reports.ts",
+
 		"packages/pipeline/src/built-by.ts",
 
 		"packages/pipeline/src/cache-scratch.ts",
@@ -2076,6 +2142,10 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 
 		"packages/pipeline/src/code-version.ts",
 
+		"packages/pipeline/src/compare.ts",
+
+		"packages/pipeline/src/configurations.ts",
+
 		"packages/pipeline/src/container-command.ts",
 
 		"packages/pipeline/src/container-workspace.ts",
@@ -2085,6 +2155,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/pipeline/src/coverage-identity.ts",
 
 		"packages/pipeline/src/coverage-reader.ts",
+
+		"packages/pipeline/src/credentials.ts",
 
 		"packages/pipeline/src/dependency-reads.ts",
 
@@ -2097,6 +2169,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/pipeline/src/docker-workspace.ts",
 
 		"packages/pipeline/src/enola-static.ts",
+
+		"packages/pipeline/src/errors.ts",
 
 		"packages/pipeline/src/file-coverage.ts",
 
@@ -2115,6 +2189,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/pipeline/src/lens-tools.ts",
 
 		"packages/pipeline/src/link-dependencies.ts",
+
+		"packages/pipeline/src/models.ts",
 
 		"packages/pipeline/src/mutant-listing.ts",
 
@@ -2144,11 +2220,25 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 
 		"packages/pipeline/src/probing.ts",
 
+		"packages/pipeline/src/publish.ts",
+
+		"packages/pipeline/src/pull-request-rounds.ts",
+
+		"packages/pipeline/src/reasoning.ts",
+
 		"packages/pipeline/src/review-coverage.ts",
 
 		"packages/pipeline/src/review-index.ts",
 
+		"packages/pipeline/src/review-records.ts",
+
+		"packages/pipeline/src/round-account.ts",
+
+		"packages/pipeline/src/rounds.ts",
+
 		"packages/pipeline/src/sandbox-workspace.ts",
+
+		"packages/pipeline/src/settled-round.ts",
 
 		"packages/pipeline/src/spans.ts",
 
@@ -2156,9 +2246,13 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 
 		"packages/pipeline/src/static.ts",
 
+		"packages/pipeline/src/summarize.ts",
+
 		"packages/pipeline/src/supersession.ts",
 
 		"packages/pipeline/src/task-timing.ts",
+
+		"packages/pipeline/src/token-usage.ts",
 
 		"packages/pipeline/src/tool-cache.ts",
 

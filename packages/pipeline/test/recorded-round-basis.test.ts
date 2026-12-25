@@ -957,7 +957,7 @@ describe("a dismissal past a round that names a basis", () => {
 
 		const { verdict: _, ...rest } = await read(written, state, { envelopes: written.slice(1) });
 
-		expect(rest).toEqual({ at: tip, basis: null, dismissals: [], ended: [], misfiled: 0 });
+		expect(rest).toEqual({ at: tip, basis: null, dismissals: [], ended: [], misfiled: 0, unanswered: [] });
 	});
 });
 

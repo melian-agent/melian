@@ -905,11 +905,13 @@ export class ReviewSource {
 		return CoverageReader.of(set, this.changeset.id).read(present, policies).covered(lenses);
 	}
 
-	// The coverage answer `records` alone give under the source.
-	async answer(records: readonly RecordEnvelope[]): Promise<CoverageAnswer> {
-		const set = RecordSet.of(records, { counts: everyRecordCounts, payloads: reviewPayloads });
-		const present = await PresentChange.read(this.changeset, set);
-		const reader = CoverageReader.of(set, this.changeset.id);
+	// The coverage answer `records` alone give under the source, with the reports a dismissal names looked up in `store`.
+	async answer(records: readonly RecordEnvelope[], store: readonly RecordEnvelope[]): Promise<CoverageAnswer> {
+		const [set, held] = [records, store].map((each) =>
+			RecordSet.of(each, { counts: everyRecordCounts, payloads: reviewPayloads }),
+		) as [RecordSet, RecordSet];
+		const present = await PresentChange.read(this.changeset, set, { store: held });
+		const reader = CoverageReader.of(set, this.changeset.id, held);
 		const { policies } = await this.filePolicies(
 			triageFloor({ policy: this.source }),
 			reader.unchangedFiles(present),
@@ -1052,7 +1054,7 @@ function storedState(from: RecordSource, reviewed: ReviewSource, tip: string, en
 		onBase: (commit) => reviewed.onBase(commit),
 		at: (commit) => from.readWithin(changeset, env, commit, tip),
 		tier: (policy) => under(policy).tierAccount(),
-		answer: (policy, records) => under(policy).answer(records),
+		answer: (policy, records, store) => under(policy).answer(records, store),
 	};
 }
 
@@ -1115,6 +1117,10 @@ async function decideRounds(
 		if (read.misfiled > 0)
 			io.stderr(
 				`melian: round ${id} was read without ${read.misfiled} dismissal record${read.misfiled === 1 ? "" : "s"} filed under another finding than its own\n`,
+			);
+		for (const { record, finding, reasons } of read.unanswered)
+			io.stderr(
+				`melian: round ${id} was read without the dismissal ${record} of ${finding}, which applies to nothing: ${reasons.join("; ")}\n`,
 			);
 		decided.push({ round: id, read });
 	}

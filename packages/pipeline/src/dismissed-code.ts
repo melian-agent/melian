@@ -3,6 +3,7 @@ import {
 	type CitedRegion,
 	canonicalJson,
 	type DismissalPayload,
+	type DismissalPayloadV3,
 	type FileEntries,
 	Finding,
 	LineMap,
@@ -148,7 +149,7 @@ export type SharedDismissalRecord = SharedDismissal & {
 	readonly record: string;
 	/** The ID of the finding it dismisses. */
 	readonly finding: string;
-	/** The revision the dismissed sighting was seen at. */
+	/** The revision it was made at. */
 	readonly revision: string;
 	/** The IDs of the dismissal records this one names as superseded. */
 	readonly supersedes: readonly string[];
@@ -173,6 +174,24 @@ export function sharedDismissal(
 		trigger,
 	};
 }
+
+/** The dismissal a version 3 `payload` holds, which answers a report that accepts `trigger`, as `record` shares it. */
+export const namingDismissal = (
+	{ id, key, supersedes }: Pick<SharedRecord, "id" | "key" | "supersedes">,
+	{ by, reason, at, kind, mitigatedBy, revision }: DismissalPayloadV3,
+	trigger: SharedDismissal["trigger"],
+): SharedDismissalRecord => ({
+	record: id,
+	finding: key,
+	revision,
+	supersedes,
+	by,
+	reason,
+	at,
+	kind,
+	...(mitigatedBy === null ? {} : { mitigatedBy }),
+	trigger,
+});
 
 type Lifecycle = FindingsState["items"][string]["lifecycle"];
 

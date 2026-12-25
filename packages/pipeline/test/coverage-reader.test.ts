@@ -2153,6 +2153,7 @@ describe("the answer whole", () => {
 				candidates: [],
 				stoppedShort: 2,
 				legacyDismissals,
+				unanswered: [],
 			});
 		const lines = [
 			`<a.ts  correctness ${correctness.version}  covered>`,
@@ -2201,6 +2202,7 @@ describe("covered: a lens name with no owed row", () => {
 			candidates: [],
 			stoppedShort: 0,
 			legacyDismissals: 0,
+			unanswered: [],
 		});
 
 	it("names each lens asked about with no owed row, one with no row at all included, in the order asked", () => {

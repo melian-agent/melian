@@ -1001,6 +1001,12 @@ export function sharedVerdict(stored: Verification, shown: ReadonlySet<string>):
 	return named.length === 0 ? verification : { ...verification, matches: Object.fromEntries(named) };
 }
 
+/** The trigger a dismissal of a finding sighted with `properties` accepts, as `dismissFinding` keeps one. */
+export const acceptedTrigger = ({ cause, trigger }: Pick<StoredFinding["properties"], "cause" | "trigger">) => ({
+	hash: triggerCode(trigger),
+	proof: unionOf(proofOf(cause, trigger)),
+});
+
 /** A dismissal shared as a record: who made it, why, when, of what kind, and the trigger it accepted. */
 export type SharedDismissal = Readonly<Pick<FindingDismissal, "by" | "reason" | "at" | "kind" | "mitigatedBy">> & {
 	readonly trigger: { readonly hash: string; readonly proof: readonly ProvingHunk[] };

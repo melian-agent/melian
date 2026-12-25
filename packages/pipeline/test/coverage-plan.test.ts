@@ -55,6 +55,7 @@ const plan = (): CoveragePlan =>
 		],
 		stoppedShort: 0,
 		legacyDismissals: 0,
+		unanswered: [],
 		relied: [],
 		settled: [],
 		covering: () => [],
