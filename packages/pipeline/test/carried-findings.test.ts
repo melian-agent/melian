@@ -342,6 +342,16 @@ describe("a review that carries earlier rounds' findings", { timeout: 60_000 }, 
 		expect(again.claims[0]!.verification.verdict).toBe("refuted");
 	});
 
+	it("asks again under another answer though no lens runs, so only the verifier's request can tell them apart", async () => {
+		const store = new MemoryRecordStore({ payloads: reviewPayloads });
+		const { carried } = await unjudged(store);
+		const on = await host();
+		const covered = { carried, on, correctness: false, routed: true };
+		expect((await round(store, covered)).asked).toHaveLength(1);
+		expect((await round(store, covered)).asked).toHaveLength(0);
+		expect((await round(store, { ...covered, answer: "b".repeat(64) })).asked).toHaveLength(1);
+	});
+
 	// The model each candidate's verification was routed against.
 	async function finders({ harness }: Awaited<ReturnType<typeof host>>): Promise<string[]> {
 		const root = await harness.root(context);
