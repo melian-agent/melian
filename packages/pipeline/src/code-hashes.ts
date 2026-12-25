@@ -58,7 +58,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/host.ts": "7eed1ca2eddcc8d68d60c069c2b22b55e76b7966664e6b2f41d2942fc5e793a4",
 
-	"packages/core/src/index.ts": "a7955bc8b291203fd2d021d417e134dad3c39d96aca6cada73ccddb30c5fd845",
+	"packages/core/src/index.ts": "9ed46d6d5e72159299cef6eb61ac6f03908090f3ec24382092c4571ba9cce1ad",
 
 	"packages/core/src/lease.ts": "1cb397fc53982d08fad19e8ec54a8032bb30e3c7d7720e9582b0458a2f1bfa4a",
 
@@ -75,6 +75,8 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 	"packages/core/src/mutation.ts": "45ed2f12052fc47d0d8b2ee7bbee9e0613a436e125f32dab272c56122ff5abd6",
 
 	"packages/core/src/overrides.ts": "01e2a39929d6d85f5a52306ed71e80b5b8eb8deb3f38887bfa771b7853d63f0b",
+
+	"packages/core/src/owner.ts": "f3ac60a83dd2b55c331eab6181796c4ed97a188a9573f019dd2c40cb22194055",
 
 	"packages/core/src/paths.ts": "379619ec5941214b948e172c0a8d60a5f9cc6275979d8ebafd5288e86aa434ff",
 
@@ -380,6 +382,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 
 		"packages/core/src/overrides.ts",
 
+		"packages/core/src/owner.ts",
+
 		"packages/core/src/paths.ts",
 
 		"packages/core/src/pattern.ts",
@@ -646,6 +650,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 
 		"packages/core/src/overrides.ts",
 
+		"packages/core/src/owner.ts",
+
 		"packages/core/src/paths.ts",
 
 		"packages/core/src/pattern.ts",
@@ -887,6 +893,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/core/src/mutation.ts",
 
 		"packages/core/src/overrides.ts",
+
+		"packages/core/src/owner.ts",
 
 		"packages/core/src/paths.ts",
 
@@ -1176,6 +1184,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 
 		"packages/core/src/overrides.ts",
 
+		"packages/core/src/owner.ts",
+
 		"packages/core/src/paths.ts",
 
 		"packages/core/src/pattern.ts",
@@ -1443,6 +1453,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/core/src/mutation.ts",
 
 		"packages/core/src/overrides.ts",
+
+		"packages/core/src/owner.ts",
 
 		"packages/core/src/paths.ts",
 
@@ -1732,6 +1744,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 
 		"packages/core/src/overrides.ts",
 
+		"packages/core/src/owner.ts",
+
 		"packages/core/src/paths.ts",
 
 		"packages/core/src/pattern.ts",
@@ -1997,6 +2011,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/core/src/mutation.ts",
 
 		"packages/core/src/overrides.ts",
+
+		"packages/core/src/owner.ts",
 
 		"packages/core/src/paths.ts",
 

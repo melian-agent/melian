@@ -17,10 +17,9 @@ import type * as Fs from "node:fs/promises";
 import { lstat, opendir, readdir } from "node:fs/promises";
 import { hostname, tmpdir } from "node:os";
 import { join } from "node:path";
-import { type ProcessEntry, ProcessTable } from "@melian-agent/core";
+import { Owner, type ProcessEntry, ProcessTable } from "@melian-agent/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Clock } from "../src/deadline.ts";
-import { Owner } from "../src/owner.ts";
 import { RecordRepository, sweepBound } from "../src/repository.ts";
 import { Remote } from "./fixtures/remote.ts";
 

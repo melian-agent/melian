@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { statSync } from "node:fs";
 import { hostname } from "node:os";
-import type { ProcessControl, ProcessEntry } from "@melian-agent/core";
+import type { ProcessControl, ProcessEntry } from "./process-tree.ts";
 
 /** The process table a sweep reads, core's `ProcessTable` unless a test gives another. */
 export type Processes = Pick<ProcessControl, "list">;
