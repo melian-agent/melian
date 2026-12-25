@@ -30,7 +30,7 @@ This is about an honest review and a refusal a writer can act on. A head that st
 
 **Snippets and paths are measured as the store writes them.** A path counted in UTF-8 let 512 quotes through, which JSON writes in 1,024 bytes, and 64 findings on such paths took 5,192,133 bytes. The first reviews of [pull request #912](https://github.com/melian-agent/melian/pull/912) found it. JSON writes a quote or a tab in two bytes and a control character in six, so 2 KiB of UTF-8 could take 12 KiB. A finding's ID and its trigger's hash still come from the whole snippet. A snippet an older Melian cut still reads as cut.
 
-**Half of a character is stored as the replacement character.** A model can write a lone surrogate, which no record holds, so the review once failed as it exported one. `defineTool` in `packages/pipeline/src/harness.ts` mends every argument as a tool runs, so no tool and no field can be missed, and a call replayed after a crash is mended too. It is mended and not refused, so a finding is never lost to it.
+**Half of a character is stored as the replacement character.** A model can write a lone surrogate, which no record holds, so the review once failed as it exported one. `defineTool` in `packages/pipeline/src/harness.ts` mends every argument as a tool runs, so no tool and no field can be missed, and a call replayed after a crash is mended too. The walkthrough's tool then cuts its text to length, and mends each cut, which can end inside a character. It is mended and not refused, so a finding is never lost to it.
 
 ## A second report of one finding
 
