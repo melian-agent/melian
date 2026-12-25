@@ -4,6 +4,7 @@ import { join } from "node:path";
 import {
 	type AccountPayloadV4,
 	Changeset,
+	DirectoryRecordStore,
 	Finding,
 	Lens,
 	loadConfig,
@@ -618,6 +619,16 @@ describe("melian findings --records git:<remote>, for a round with a basis", { t
 		expect(told).toContain(`it was dismissed at revision ${Revision.key(before)}`);
 		expect(told).toContain("No command shares a dismissal to a git: store yet");
 		expect(told).not.toContain("--records");
+
+		const directory = join(repo, "listed");
+		const listed = await DirectoryRecordStore.open(directory, reviewPayloads);
+		await listed.add(await held());
+		await listed.close();
+		io.stderr.mockClear();
+		expect(await main(["findings", "main...feature", "--records", `dir:${directory}`], io)).toBe(0);
+		expect(io.stderr.mock.calls.map(([text]) => text).join("")).toContain(
+			`dismiss it again: melian dismiss main...feature ${found.properties.id} --kind "<kind>" --reason "<text>" --records dir:${directory}\n`,
+		);
 	});
 
 	it("names only the store's error code when the local copy cannot be opened", async () => {

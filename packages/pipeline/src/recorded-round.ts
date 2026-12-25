@@ -323,12 +323,12 @@ export class RecordedRound {
 		// ran.
 		const counts = selected(producersOf(pieces.account));
 		const own = contents.sightings
-			.filter((sighting) => counts(producerOf(sighting), sighting))
+			.filter((sighting) => counts(producerOf(sighting.properties.source), sighting))
 			.map((sighting): Judged => {
 				const { id, source } = sighting.properties;
 				return {
 					sighting,
-					claim: pieces.claims.find((claim) => claim.id === id && sameSource(claim.source, source)),
+					claim: pieces.claims.find((claim) => claim.id === id && producerOf(claim.source) === producerOf(source)),
 				};
 			});
 		const judged = await strictest([...carried, ...own], repoRoot, policy);
@@ -556,9 +556,7 @@ function piecesOf(set: RecordSet, id: string): Pieces {
 // A sighting a round's verdict counts, with the claim that judges it, `undefined` for none.
 type Judged = { readonly sighting: StoredFinding; readonly claim: VerificationClaim | undefined };
 
-const producerOf = ({ properties: { source } }: StoredFinding) => `${source.check}@${source.version ?? ""}`;
-const sameSource = (one: FindingSource, other: FindingSource) =>
-	one.check === other.check && one.version === other.version;
+const producerOf = (source: FindingSource) => `${source.check}@${source.version ?? ""}`;
 
 // One sighting of each finding from each producer, which is all `mergeSightings` holds. Where a producer sighted a
 // finding more than once, the one whose own judgement asks for most under `policy` stands, so no order of the records
@@ -568,9 +566,12 @@ async function strictest(
 	repoRoot: string | undefined,
 	policy: RepositorySource | undefined,
 ): Promise<Judged[]> {
-	// A round read with no checkout or policy is refused later, whatever stands here.
-	if (repoRoot === undefined || policy === undefined) return [...judged];
-	const groups = Map.groupBy(judged, ({ sighting }) => `${sighting.properties.id} ${producerOf(sighting)}`);
+	// A round read with no checkout or policy is refused later, so nothing need stand here.
+	if (repoRoot === undefined || policy === undefined) return [];
+	const groups = Map.groupBy(
+		judged,
+		({ sighting }) => `${sighting.properties.id} ${producerOf(sighting.properties.source)}`,
+	);
 	const as = ({ sighting, claim }: Judged) => {
 		const finding = Finding.from({ ...sighting, properties: { ...sighting.properties, status: "new" } });
 		return claim === undefined ? finding : finding.verifiedAs(claim.verification);
@@ -579,9 +580,9 @@ async function strictest(
 	const rank = (each: Judged) => {
 		const finding = as(each);
 		const { resolution, decidedBy } = finding.decision(policies(finding.properties.path, finding.ruleId));
-		// Adjudication leaves a refuted finding out unless a trust floor still asks for a person's read.
-		const held = decidedBy.trustFloor?.some(({ minimum }) => minimum !== "silent") === true;
-		const asks = finding.refuted() && !held ? "silent" : resolution;
+		// Adjudication leaves a refuted finding out, unless a trust floor asks for a person's read of it, which the
+		// resolution then already says.
+		const asks = finding.refuted() && decidedBy.trustFloor === undefined ? "silent" : resolution;
 		return [resolutionOrder.indexOf(asks), finding.refuted() ? 1 : 0, severityRank[finding.properties.severity]];
 	};
 	return [...groups.values()].map(

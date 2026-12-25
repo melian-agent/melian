@@ -37,14 +37,15 @@ const baseTip = "4".repeat(40);
 let repo: string;
 let changeset: Changeset;
 let basePolicy: string;
-let pairs: ReturnType<typeof TreePairs.ofChange>;
+let treePairs: ReturnType<typeof TreePairs.ofChange> | undefined;
+const pairs = () => (treePairs ??= TreePairs.ofChange(changeset));
 
 beforeEach(async () => {
 	for (const [key, value] of Object.entries(isolatedGitEnv)) vi.stubEnv(key, value);
 	repo = baseAndHead({ "src/a.ts": lines("export const a = 1;") }, { "src/a.ts": lines("export const a = 2;") });
 	changeset = await Changeset.resolve(repo, "main...feature");
 	basePolicy = changeset.revision.base;
-	pairs = TreePairs.ofChange(changeset);
+	treePairs = undefined;
 });
 
 afterEach(() => {
@@ -98,7 +99,7 @@ async function earlier(
 		decided = false,
 	}: { request?: string; level?: "quick" | "careful"; decided?: boolean } = {},
 ) {
-	const cited = (await pairs).entries("src/a.ts");
+	const cited = (await pairs()).entries("src/a.ts");
 	const run = records().lens(
 		{
 			name: found.properties.source.check.slice("lens.".length),
@@ -209,7 +210,7 @@ async function dismissal(
 			rounds: [],
 			trigger: { hash: snippetHash(trigger), proof: [] },
 			kind: "false-positive",
-			cited: [(await TreePairs.ofChange(changeset)).entries("src/a.ts")],
+			cited: [(await pairs()).entries("src/a.ts")],
 			mitigating: [],
 		},
 		listing.map((record) => record.toJSON()),
@@ -424,7 +425,7 @@ describe("RecordedRound.read at a round's basis", () => {
 		const found = sighting();
 		const planned = sighting("P1", "wrong-result", { level: "careful@planner" });
 		expect(planned.properties.id).toBe(found.properties.id);
-		const cited = (await TreePairs.ofChange(changeset)).entries("src/a.ts");
+		const cited = (await pairs()).entries("src/a.ts");
 		const probing = (request: string) =>
 			records().lens(
 				{
@@ -470,7 +471,7 @@ describe("RecordedRound.read at a round's basis", () => {
 	it("carries the one report of a record the answer names, not another the record holds of the same finding", async () => {
 		const found = sighting();
 		const planned = sighting("P3", "wrong-result", { level: "careful@planner" });
-		const cited = (await TreePairs.ofChange(changeset)).entries("src/a.ts");
+		const cited = (await pairs()).entries("src/a.ts");
 		const run = records().lens(
 			{ name: "correctness", version: "0123456789ab", level: "careful", request: "a".repeat(64), probe: true },
 			{ status: "done", model: "fake/heavy" },
@@ -634,7 +635,7 @@ describe("RecordedRound.read at a round's basis", () => {
 	it("counts every finding that stands at the basis, each from its own sighting", async () => {
 		const first = sighting();
 		const second = sighting("P1", "other-result");
-		const cited = (await TreePairs.ofChange(changeset)).entries("src/a.ts");
+		const cited = (await pairs()).entries("src/a.ts");
 		const run = records().lens(
 			{ name: "correctness", version: "0123456789ab", level: "careful", request: "a".repeat(64), probe: false },
 			{ status: "done", model: "fake/heavy" },
@@ -686,7 +687,7 @@ describe("RecordedRound.read at a round's basis", () => {
 	// One lens run that sighted both findings, and one verification that judged them as `outcomes` say.
 	async function both(outcomes: readonly ("confirmed" | "refuted")[]) {
 		const findings = [sighting(), sighting("P1", "other-result")];
-		const cited = (await TreePairs.ofChange(changeset)).entries("src/a.ts");
+		const cited = (await pairs()).entries("src/a.ts");
 		const run = records().lens(
 			{ name: "correctness", version: "0123456789ab", level: "careful", request: "a".repeat(64), probe: false },
 			{ status: "done", model: "fake/heavy" },
@@ -911,7 +912,7 @@ describe("a dismissal past a round that names a basis", () => {
 	it("closes no open sighting of another finding, and is not undone by a finding no dismissal closes", async () => {
 		const dismissed = sighting();
 		const other = sighting("P1", "other-result");
-		const cited = (await TreePairs.ofChange(changeset)).entries("src/a.ts");
+		const cited = (await pairs()).entries("src/a.ts");
 		const run = records().lens(
 			{ name: "correctness", version: "0123456789ab", level: "careful", request: "a".repeat(64), probe: false },
 			{ status: "done", model: "fake/heavy" },
@@ -1124,7 +1125,7 @@ describe("a finding one lens sighted more than once", () => {
 		const refuted = sighting();
 		const confirmed = sighting("P1", "other-result");
 		const planned = sighting("P1", "other-result", { level: "careful@planner" });
-		const cited = (await pairs).entries("src/a.ts");
+		const cited = (await pairs()).entries("src/a.ts");
 		const run = records().lens(
 			{ name: "correctness", version: "0123456789ab", level: "careful", request: "c".repeat(64), probe: true },
 			{ status: "done", model: "fake/heavy" },
@@ -1151,7 +1152,7 @@ describe("a finding one lens sighted more than once", () => {
 		});
 		const judged = records().verification("e".repeat(64), {
 			shown: [run],
-			claims: [claim(refuted, "refuted"), claim(planned, "refuted"), claim(confirmed, "confirmed")],
+			claims: [claim(refuted, "refuted"), claim(confirmed, "refuted"), claim(planned, "confirmed")],
 			dismissals: [],
 			outcomes: [],
 			check: { name: "verifier", status: "ran", version: verifierVersion },
@@ -1172,7 +1173,7 @@ describe("a finding one lens sighted more than once", () => {
 		const { verdict } = await read(written, stateOf([]).state);
 
 		expect([reasonOf(verdict), blocked(verdict)]).toEqual([undefined, [confirmed.properties.id]]);
-		expect(verdict.findings.block[0]!.properties.verification?.verdict).toBe("confirmed");
+		expect(verdict.findings.block[0]!.properties.source).toEqual(planned.properties.source);
 	});
 
 	it("reads a round with two sightings of one finding not reviewed when it has no checkout to decide under", async () => {
