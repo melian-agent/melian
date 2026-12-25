@@ -3,7 +3,7 @@ import { mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { commit, createRepository, removeRepository } from "../../pipeline/test/fixtures/repo.ts";
+import { commit, createRepository, gitIn, removeRepository } from "../../pipeline/test/fixtures/repo.ts";
 import { main } from "../src/main.ts";
 
 let repo: string;
@@ -12,7 +12,11 @@ let outside: string;
 beforeEach(() => {
 	outside = realpathSync(mkdtempSync(join(tmpdir(), "melian-refused-remote-")));
 	repo = createRepository();
-	commit(repo, { "melian.yaml": "trust:\n  writers: true\n" });
+	const base = commit(repo, { "melian.yaml": "trust:\n  writers: true\n" });
+	const head = commit(repo, { "a.ts": "export const a = 1;\n" });
+	// A command on a stored review resolves the pull request's fetched refs before it reads the origin.
+	for (const [name, sha] of Object.entries({ base, head }))
+		gitIn(repo, "update-ref", `refs/melian/pull/7/${name}`, sha);
 	vi.stubEnv("MELIAN_STATE_DIR", join(outside, "state"));
 	vi.stubEnv("XDG_CONFIG_HOME", outside);
 });
@@ -63,7 +67,10 @@ describe("a remote refused for the credential it holds", { timeout: 60_000 }, ()
 			{ cwd: repo, env, color: false, stdout: print, stderr: print },
 		);
 
-		expect(printed).not.toBe("");
+		// Each command reached the remote and refused it, so what it printed is what this checks.
+		expect(printed).toMatch(
+			/github\.com:acme\/app is not a github\.com repository|its remote names no GitHub repository|origin is not on GitHub/,
+		);
 		expect(printed).not.toContain("secret-token");
 	});
 });

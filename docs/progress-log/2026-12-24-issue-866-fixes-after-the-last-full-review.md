@@ -24,3 +24,7 @@ By the maintainer's ruling of 2026-12-24, "delta merge now", [recorded on pull r
 ## The round on d04b3781f...24b9d4028
 
 It read `findings`, none blocking, with one acknowledge finding: no test pinned the redaction across a line break. Tests now pin that, a scheme in upper case, and `%7f` in lower case, and each fails when its part of the pattern is removed. `refused-remote.test.ts` also runs `dismiss`, `telemetry` and `mutants list`. No source file changed.
+
+## The round on 24b9d4028...1251736c7
+
+It read `findings`, none blocking, with two acknowledge findings on one gap: the new `dismiss` and `telemetry` rows of `refused-remote.test.ts` stopped at the pull request's missing refs, before they read the remote. The test now holds those refs, and every row asserts the refusal it prints. With the redaction removed, the 11 rows that print the remote fail. The other two, `doctor` and `coverage --plan`, print fixed text.
