@@ -1,4 +1,4 @@
-// Run from a checkout of main at 16c0d89cb, whose adjudication task is version 8, with this file copied into
+// Run from a checkout of main at 2d767e372, whose adjudication task is version 8, with this file copied into
 // packages/pipeline/test/ and FIXTURE_OUT naming this directory's recorded.json. It is not part of the suite.
 import { writeFileSync } from "node:fs";
 import { Changeset, loadConfig, type RepositorySource } from "@melian-agent/core";
@@ -51,7 +51,7 @@ it("records main's adjudication input for a review that counted a static check",
 			process.env.FIXTURE_OUT!,
 			`${JSON.stringify(
 				{
-					recordedBy: "packages/pipeline/test/fixtures/adjudication-v8-static/capture.test.ts at 16c0d89cb",
+					recordedBy: "packages/pipeline/test/fixtures/adjudication-v8-static/capture.test.ts at 2d767e372",
 					repoRoot: repo,
 					base: changeset.revision.base,
 					head: changeset.revision.head,

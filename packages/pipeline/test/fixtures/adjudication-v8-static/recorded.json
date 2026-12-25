@@ -1,20 +1,20 @@
 {
-	"recordedBy": "packages/pipeline/test/fixtures/adjudication-v8-static/capture.test.ts at 16c0d89cb",
-	"repoRoot": "/tmp/melian-pipeline-ywuOn7",
-	"base": "59823304b67753a3e784dc4a0b667ddcb68ea50d",
-	"head": "541c9dc6d4eea82cd1d1db9b278acb7190a4c6e3",
+	"recordedBy": "packages/pipeline/test/fixtures/adjudication-v8-static/capture.test.ts at 2d767e372",
+	"repoRoot": "/tmp/melian-pipeline-b7izDC",
+	"base": "b05c7495dfa064f84ca4f02f6dda807d8b4ebf95",
+	"head": "dd52935919a98942e4e523e007d7fa411c800ae4",
 	"verdict": "findings",
 	"task": {
 		"kind": "melian.adjudication",
 		"version": 8,
 		"input": {
 			"root": 1,
-			"repoRoot": "/tmp/melian-pipeline-ywuOn7",
-			"base": "59823304b67753a3e784dc4a0b667ddcb68ea50d",
-			"head": "541c9dc6d4eea82cd1d1db9b278acb7190a4c6e3",
+			"repoRoot": "/tmp/melian-pipeline-b7izDC",
+			"base": "b05c7495dfa064f84ca4f02f6dda807d8b4ebf95",
+			"head": "dd52935919a98942e4e523e007d7fa411c800ae4",
 			"policy": {
 				"kind": "revision",
-				"commit": "59823304b67753a3e784dc4a0b667ddcb68ea50d"
+				"commit": "b05c7495dfa064f84ca4f02f6dda807d8b4ebf95"
 			},
 			"resolutionPolicy": "3:141d9e5e0bba4b82",
 			"config": {
@@ -55,15 +55,15 @@
 				}
 			],
 			"provenance": {
-				"verifierVersion": "a19ab2f7fcb43ecc",
+				"verifierVersion": "b6e9bef5c5d8c3b4",
 				"kind": "range",
-				"policy": "revision:59823304b67753a3e784dc4a0b667ddcb68ea50d",
+				"policy": "revision:b05c7495dfa064f84ca4f02f6dda807d8b4ebf95",
 				"manifest": [
 					"static.tsc"
 				],
 				"lenses": []
 			},
-			"verificationRan": true,
+			"asked": [],
 			"files": [
 				{
 					"status": "modified",
@@ -87,9 +87,11 @@
 					]
 				}
 			],
-			"code": "fa988bf306e1966b9120973554dd967f409b122106c8cd7685e2f48508c08df2",
+			"code": "90c0f40e9b14c467c3bc5f0be8b81409db7e2b0843a1091ed5ff75b3eb4bfef6",
+			"packages": "8d75e9e260ad158f99917b7397c67416565e91cd578a43d99d092e45e5019098",
+			"identified": true,
 			"details": {
-				"policy": "revision:59823304b67753a3e784dc4a0b667ddcb68ea50d",
+				"policy": "revision:b05c7495dfa064f84ca4f02f6dda807d8b4ebf95",
 				"manifest": [
 					"static.tsc"
 				],
