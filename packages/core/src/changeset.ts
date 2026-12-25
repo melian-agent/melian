@@ -12,7 +12,7 @@ import {
 	type LocationCause,
 } from "./findings.ts";
 import { git, gitFailure, gitOutput, gitOutputBytes, isNotARepository, requireGitVersion } from "./git.ts";
-import { isPolicyFile } from "./paths.ts";
+import { isPolicyFile, maxPathBytes } from "./paths.ts";
 import { visibleText } from "./render.ts";
 
 /**
@@ -393,6 +393,8 @@ export class Revision {
 	 * Throws `ChangesetError` `unsafePath` when a changed file's path, on either side, is not UTF-8 or holds a character
 	 * {@link visibleText} escapes. Melian then cannot name each file to a lens apart from every other, so it reviews
 	 * none of the change. The error's `paths` name each such file as git quotes it.
+	 *
+	 * Throws `pathTooLong` when one passes {@link maxPathBytes}, naming its length and never the path.
 	 */
 	refuseUnsafePaths(): void {
 		const unsafe = this.files.flatMap((file) => {
@@ -407,6 +409,12 @@ export class Revision {
 				{ paths: unsafe },
 			);
 		}
+		const longest = this.paths().reduce((most, path) => Math.max(most, Buffer.byteLength(path)), 0);
+		if (longest > maxPathBytes)
+			throw new ChangesetError(
+				"pathTooLong",
+				`Melian does not review a change that names a file by a path over ${maxPathBytes} bytes, since its findings could not be stored; the longest here is ${longest} bytes`,
+			);
 	}
 
 	/**
@@ -606,8 +614,8 @@ export class Changeset {
 	 * Resolves a range in the repository containing `repoRoot` to a changeset with one revision.
 	 *
 	 * Shells out to `git`. Throws {@link ChangesetError}: `notARepository`, `invalidRange`, `unknownRef`, `noMergeBase`
-	 * when a three-dot range has unrelated sides, `dirtyWorktree` under `requireClean`, `unsafePath` for a changed
-	 * path {@link Revision.refuseUnsafePaths} refuses, `gitTooOld` before git 2.40, and
+	 * when a three-dot range has unrelated sides, `dirtyWorktree` under `requireClean`, `unsafePath` or
+	 * `pathTooLong` for a changed path {@link Revision.refuseUnsafePaths} refuses, `gitTooOld` before git 2.40, and
 	 * `gitUnavailable` or `gitFailed` when git itself fails. Diff attributes come from the base commit, never from the
 	 * working tree.
 	 */

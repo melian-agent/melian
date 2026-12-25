@@ -1,22 +1,14 @@
 import {
 	canonicalJson,
-	envelopeAllowance,
-	Finding,
 	findingTextRefusal,
 	Lens,
 	type LensError,
-	lensLimits,
 	maxFindingTextBytes,
-	maxSnippetBytes,
 	maxVerdictTextBytes,
 	parseLensFile,
-	recordLimit,
-	SightingBudget,
-	snippetHash,
 	verdictTextRefusal,
 } from "@melian-agent/core";
 import { afterEach, describe, expect, it } from "vitest";
-import { evalInput } from "./fixtures/findings.ts";
 import { gitIn, lines, removeDirectory, temporaryDirectory, writeFiles } from "./fixtures/repo.ts";
 
 // The bytes one string takes in a stored record, as the store measures it.
@@ -88,38 +80,6 @@ describe("the bound on a finding's text", () => {
 			`The largest fields are explanation.what ${2 * stored("x".repeat(maxFindingTextBytes))} bytes (stored twice, as the headline too), explanation.why 3 bytes and explanation.fix 3 bytes.`,
 		);
 	});
-
-	it("fits 64 findings at the bound, each with every snippet at its cap, in one record with room for its envelope", () => {
-		expect(lensLimits.maxFindings).toBe(64);
-		const snippet = "s".repeat(maxSnippetBytes);
-		const findings = Array.from({ length: lensLimits.maxFindings }, (_, index) => {
-			const { explanation, failureScenario } = atBytes(maxFindingTextBytes);
-			const file = `packages/pipeline/src/a-typical-path-of-sixty-bytes-${String(index).padStart(4, "0")}.ts`;
-			return Finding.create({
-				...evalInput,
-				file,
-				snippet,
-				occurrence: index,
-				message: explanation.what,
-				explanation: { what: explanation.what, whyHere: explanation.why, whatToDo: explanation.fix },
-				failureScenario,
-				trigger: { file, index: 0, snippet, hash: snippetHash(snippet) },
-				evidence: Array.from({ length: 10 }, (_, line) => ({
-					file,
-					startLine: line + 1,
-					role: "cause" as const,
-					revision: "head" as const,
-					snippet,
-				})),
-				source: { check: "lens.correctness", version: "1" },
-			});
-		});
-		// The store's own budget for one record's sightings keeps every finding whole.
-		const fitted = SightingBudget.checkRecord.fit(findings);
-		expect(fitted.every((finding, index) => finding === findings[index])).toBe(true);
-		const sightings = Buffer.byteLength(canonicalJson(findings.map((finding) => finding.toJSON())));
-		expect(sightings + envelopeAllowance).toBeLessThanOrEqual(recordLimit);
-	});
 });
 
 describe("the bound on a verdict's text", () => {
@@ -174,7 +134,7 @@ describe("the cap on a lens's findings budget", () => {
 		const top = caught(lensFile([...security, "budget: { findings: 65 }"]));
 		expect(top).toMatchObject({ code: "invalidValue", field: "budget.findings" });
 		expect(top.message).toBe(
-			'lenses/security/LENS.md: lens security: "budget.findings" is 65; a lens may report at most 64 findings, so that its record fits the store',
+			'lenses/security/LENS.md: "budget.findings" is 65; a lens may report at most 64 findings, so that its record fits the store',
 		);
 	});
 

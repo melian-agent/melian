@@ -1,0 +1,113 @@
+import { Changeset, ChangesetError, capSnippet, Finding, maxPathBytes, maxSnippetBytes } from "@melian-agent/core";
+import { afterEach, describe, expect, it } from "vitest";
+import { wasCut } from "../src/findings.ts";
+import { evalInput } from "./fixtures/findings.ts";
+import { gitIn, rejection, removeDirectory, temporaryDirectory, writeFiles } from "./fixtures/repo.ts";
+
+const marker = " [cut at 2 KiB]";
+// The bytes a snippet takes between its quotes in a stored record.
+const stored = (text: string) => Buffer.byteLength(JSON.stringify(text)) - 2;
+
+describe("the bound on a stored snippet", () => {
+	it.each([
+		["plain characters", "a", 1],
+		["quotes", '"', 2],
+		["control characters", "\u0001", 6],
+		["accented characters", "é", 2],
+		["characters outside the basic plane", "\u{1f600}", 4],
+	])("measures %s as the store writes them, keeping the bound whole and cutting past it", (_, character, bytes) => {
+		const most = Math.floor(maxSnippetBytes / bytes);
+		const whole = character.repeat(most);
+		expect(capSnippet(whole)).toBe(whole);
+		const cut = capSnippet(character.repeat(most + 1));
+		expect(cut).toBe(`${character.repeat(Math.floor((maxSnippetBytes - marker.length) / bytes))}${marker}`);
+		expect(stored(cut)).toBeLessThanOrEqual(maxSnippetBytes);
+		expect(wasCut(cut)).toBe(true);
+	});
+
+	it("never cuts a character in two", () => {
+		const cut = capSnippet(`${"a".repeat(maxSnippetBytes - marker.length - 1)}\u{1f600}${"a".repeat(marker.length)}`);
+		expect(cut).toBe(`${"a".repeat(maxSnippetBytes - marker.length - 1)}${marker}`);
+		expect(wasCut(cut)).toBe(true);
+	});
+
+	it("knows a snippet an older Melian cut by its UTF-8, and one that only ends as a cut does", () => {
+		const older = `${'"'.repeat(maxSnippetBytes - marker.length)}${marker}`;
+		expect(Buffer.byteLength(older)).toBe(maxSnippetBytes);
+		expect(wasCut(older)).toBe(true);
+		expect(wasCut(`a line${marker}`)).toBe(false);
+	});
+
+	it("gives a finding the ID of its whole snippet", () => {
+		const snippet = "\u0001".repeat(maxSnippetBytes);
+		const finding = Finding.create({ ...evalInput, snippet });
+		expect(finding.locations[0]!.physicalLocation.region.snippet!.text).toBe(capSnippet(snippet));
+		expect(finding.id).not.toBe(Finding.create({ ...evalInput, snippet: capSnippet(snippet) }).id);
+		expect(finding.id).toBe(Finding.create({ ...evalInput, snippet }).id);
+	});
+});
+
+describe("the bound on a changed file's path", () => {
+	let repo = "";
+	afterEach(() => removeDirectory(repo));
+
+	// Git holds a path no file system would, so each tree is written through the index, with no checkout.
+	function range(base: readonly string[], head: readonly string[]): string {
+		repo = temporaryDirectory();
+		gitIn(repo, "init", "--quiet");
+		const commit = (paths: readonly string[], ...parents: string[]) => {
+			gitIn(repo, "read-tree", "--empty");
+			for (const path of paths) {
+				writeFiles(repo, { blob: "export const a = 1;\nexport const b = 2;\nexport const c = 3;\n" });
+				const blob = gitIn(repo, "hash-object", "-w", "blob");
+				gitIn(repo, "update-index", "--add", "--cacheinfo", `100644,${blob},${path}`);
+			}
+			return gitIn(
+				repo,
+				"commit-tree",
+				gitIn(repo, "write-tree"),
+				"-m",
+				"c",
+				...parents.flatMap((each) => ["-p", each]),
+			);
+		};
+		const from = commit(base);
+		return `${from}..${commit(head, from)}`;
+	}
+
+	const resolved = async ([base, head]: [string[], string[]]) => {
+		const spec = range(base, head);
+		return await Changeset.resolve(repo, spec);
+	};
+
+	// `bytes` of UTF-8, in folders no name of which passes a file system's 255 bytes.
+	const long = (bytes: number, end = "a") => {
+		const folders = `${"d".repeat(99)}/`.repeat(Math.floor((bytes - 1) / 100));
+		return `${folders}${end.repeat((bytes - folders.length) / Buffer.byteLength(end))}`;
+	};
+
+	it.each([
+		["added", (path: string) => [["a.ts"], ["a.ts", path]]],
+		["deleted", (path: string) => [["a.ts", path], ["a.ts"]]],
+		["renamed from", (path: string) => [[path], ["b.ts"]]],
+	])("reviews a change with a path of exactly the bound %s, and refuses one byte more", async (_, trees) => {
+		const at = trees(long(maxPathBytes)) as [string[], string[]];
+		await expect(resolved(at)).resolves.toBeInstanceOf(Changeset);
+		removeDirectory(repo);
+		const over = trees(long(maxPathBytes + 1)) as [string[], string[]];
+		const error = await rejection(resolved(over), ChangesetError);
+		expect(error.code).toBe("pathTooLong");
+		expect(error.paths).toEqual([]);
+		expect(error.message).toBe(
+			`Melian does not review a change that names a file by a path over ${maxPathBytes} bytes, since its findings could not be stored; the longest here is ${maxPathBytes + 1} bytes`,
+		);
+	});
+
+	it("counts bytes and not characters, and names the longest", async () => {
+		const accented = long(maxPathBytes + 100, "é");
+		expect(accented.length).toBeLessThan(maxPathBytes + 100);
+		const trees: [string[], string[]] = [["a.ts"], ["a.ts", long(maxPathBytes + 1), accented]];
+		const error = await rejection(resolved(trees), ChangesetError);
+		expect(error.message).toMatch(new RegExp(`the longest here is ${maxPathBytes + 100} bytes$`));
+	});
+});

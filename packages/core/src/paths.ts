@@ -4,6 +4,12 @@ import { enolaPolicyDirectories, enolaPolicyFiles, enolaPolicyPattern } from "./
 import { OutsideRepositoryError } from "./errors.ts";
 
 /**
+ * The most bytes of UTF-8 the path of a file a change or a finding names may take. A finding holds its path up to 25
+ * times over, percent-encoding included, so a longer one could make a review's findings too large to store.
+ */
+export const maxPathBytes = 512;
+
+/**
  * Where Melian's files live, relative to a directory in the repository. `melian.yaml` and `.melian/` may sit in any
  * directory; `standards` and `lenses` resolve nearest-first like `melian.yaml`. `knowledge` is read only at the root.
  * `localConfig` and `secrets`, beside the root `melian.yaml`, are a maintainer's own, read only from the working tree.
