@@ -234,6 +234,7 @@ const answerOf = (fields: Answered) =>
 		findings: fields.findings ?? [],
 		candidates: [],
 		checks: [],
+		missing: [],
 		stoppedShort: 0,
 		legacyDismissals: 0,
 		relied: [],
