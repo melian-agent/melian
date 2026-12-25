@@ -7,7 +7,14 @@ import { type CheckErrorCode, FindingError } from "./errors.ts";
 import { FindingKey } from "./finding-key.ts";
 import { dismissalKindSchema, Finding, findingIdPattern, type StoredFinding } from "./findings.ts";
 import { lensVersionDigits, type ScrutinyLevel, scrutinyLevels } from "./lens.ts";
-import { canonicalHash, canonicalJson, hashPattern, type PayloadChecks, type RecordJson } from "./record.ts";
+import {
+	canonicalHash,
+	canonicalJson,
+	hashPattern,
+	type PayloadChecks,
+	type RecordJson,
+	type SharedRecord,
+} from "./record.ts";
 import { verificationSchema } from "./verification.ts";
 
 /** What an exported record says in place of text a tool, a provider or the head's code may have written. */
@@ -155,7 +162,9 @@ const text = Type.String({ minLength: 1 });
 const count = Type.Integer({ minimum: 0 });
 const findingId = Type.String({ pattern: findingIdPattern });
 const hash = Type.String({ pattern: hashPattern });
-const recordId = hash;
+// The title marks each field that names another record, so a test can find every one and hold `recordsNamed` to them.
+export const recordIdTitle = "record ID";
+const recordId = Type.String({ pattern: hashPattern, title: recordIdTitle });
 const objectId = "(?:[0-9a-f]{40}|[0-9a-f]{64})";
 const revision = Type.String({ pattern: `^${objectId}\\.\\.${objectId}$` });
 // TypeBox types a union built by `map` as `never`, since it reads literals only from a tuple; the cast names the tuple.
@@ -351,7 +360,7 @@ export const lensPayloadSchema = Type.Object(
 );
 
 // A report a run was handed, named as a claim's `from` names it: its lens record's ID and the hash of the finding there.
-const reportPair = Type.Object({ record: hash, finding: hash }, strict);
+const reportPair = Type.Object({ record: recordId, finding: hash }, strict);
 /**
  * A lens record's payload at version 5, which keeps every field of version 4. Its delivery names each report the run was
  * handed, by its lens record and the hash of its finding, with its finding ID, its list, how the run's variant claims its
@@ -722,6 +731,41 @@ export function lensFindings(payload: LensPayload | LensPayloadV3 | LegacyLensPa
 	const seen = new Set(sighted.map((each) => canonicalHash(each)));
 	// A set keeps its size when it holds the value already.
 	return [...sighted, ...flagged.filter((each) => seen.size < seen.add(canonicalHash(each)).size)];
+}
+
+/**
+ * The ID of every record `record` names that its store should hold, each as often as it is named. It leaves out the names
+ * a store may rightly lack: the rounds and `frontier` a dismissal lists and the records a `dir:` basis lists, since their
+ * writer read another store; the dismissals a verifier was shown, since a host may keep one to itself; and what a record
+ * supersedes, which rule 4 lets be absent.
+ */
+export function recordsNamed(record: SharedRecord): string[] {
+	const manifest = record.manifest();
+	if (manifest !== undefined) {
+		const { read, walkthrough, replaces, before, relied } = manifest;
+		return [
+			...read.map(({ id }) => id),
+			...(walkthrough === null ? [] : [walkthrough.id]),
+			...replaces,
+			...before,
+			...relied,
+		];
+	}
+	if (record.kind === "account") return [...(record.payload as AccountPayload).records];
+	if (record.kind === "lens") {
+		const payload = record.payload as LensPayload | LensPayloadV3 | LegacyLensPayload;
+		if (payload.v !== 5) return [];
+		const answered = payload.checked.map(({ entry }) => entry);
+		return [...(payload.delivery?.handed ?? []), ...answered, ...payload.held].map((report) => report.record);
+	}
+	if (record.kind !== "verification") return [];
+	const claims = (record.payload as unknown as { claims: readonly Partial<VerificationClaimV6>[] }).claims;
+	return claims.flatMap(({ from = [], probed = [], checks, doubts = [] }) => [
+		...from.map((report) => report.record),
+		...probed,
+		...(checks === undefined ? [] : [checks]),
+		...doubts,
+	]);
 }
 export type VerificationPayload = Static<typeof verificationPayloadSchema>;
 /** A verification record's payload at version 6, whose claims name the texts and probes their verifier was shown. */

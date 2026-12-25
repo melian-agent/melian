@@ -633,6 +633,7 @@ export {
 	noTriage,
 	objectIdPattern,
 	recordCodes,
+	recordsNamed,
 	reviewPayloads,
 	snapshotIdPattern,
 	type TelemetryPayload,
