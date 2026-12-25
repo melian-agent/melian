@@ -5973,6 +5973,7 @@ describe("the claims an adjudication was asked about", () => {
 				base: changeset.revision.base,
 				head: changeset.revision.head,
 				policy: undefined,
+				run: null,
 				config: defaultConfig,
 				manifest: [],
 				checks: [],

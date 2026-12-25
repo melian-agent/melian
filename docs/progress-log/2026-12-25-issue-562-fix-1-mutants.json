@@ -1,0 +1,1489 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "ab88145b67239f4449e4dfba0353fff628f925c1",
+		"head": "77b7ac9e3bdebe13c9b9225da98cbc99448a82bd"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/adjudication.ts",
+		"packages/pipeline/src/static-proof.ts",
+		"packages/pipeline/src/checks.ts",
+		"packages/pipeline/src/review.ts",
+		"packages/pipeline/src/dismiss.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "889815dbc411ef48e0448956f77f1baf18c27b6d038a6145e3794865414a9654",
+	"mutants": [
+		{
+			"file": "packages/pipeline/src/adjudication.ts",
+			"line": 331,
+			"column": 7,
+			"endLine": 331,
+			"endColumn": 24,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "63e8c67e8b0bb1f6326dcc67f8b6641223af5e8cc2b42856b9a0415aeba33c71",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/own-run-findings.test.ts",
+					"path": [
+						"a skipped check, which can hold findings of its own",
+						"passes with leave to skip while the run's own result stands"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/adjudication.ts",
+			"line": 331,
+			"column": 7,
+			"endLine": 331,
+			"endColumn": 24,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "d8854badbbeb67a70ee912054495cd63857b2621a62879ef622e0316d5a385d7",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/own-run-findings.test.ts",
+					"path": [
+						"dismissing a finding of a review that ran a covered check",
+						"keeps the dismissal and the old verdict when an earlier build's review names no run, and the next review counts it"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/adjudication.ts",
+			"line": 331,
+			"column": 7,
+			"endLine": 331,
+			"endColumn": 24,
+			"mutatorName": "EqualityOperator",
+			"replacement": "run !== undefined",
+			"status": "generated",
+			"id": "34c066223b94d4755bc57b660b61b20fb036272e556e65b8bff0f841e5beb67b",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/own-run-findings.test.ts",
+					"path": [
+						"a skipped check, which can hold findings of its own",
+						"passes with leave to skip while the run's own result stands"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/adjudication.ts",
+			"line": 331,
+			"column": 26,
+			"endLine": 336,
+			"endColumn": 4,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "06681239712a1ccfac0679b5ac83c3582cc8f562a66b195aed7f37279c2682b6",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/own-run-findings.test.ts",
+					"path": [
+						"dismissing a finding of a review that ran a covered check",
+						"keeps the dismissal and the old verdict when an earlier build's review names no run, and the next review counts it"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/adjudication.ts",
+			"line": 333,
+			"column": 5,
+			"endLine": 333,
+			"endColumn": 108,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "d4d49edd9680f7fb53c103d24cefade0e2a415ac63d8202b9912cbb46eab1a69"
+		},
+		{
+			"file": "packages/pipeline/src/adjudication.ts",
+			"line": 349,
+			"column": 4,
+			"endLine": 349,
+			"endColumn": 16,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "e8424093df9b4481581ebebe6bb2a302911386be244f32cb95d8a0503c72b94c",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/own-run-findings.test.ts",
+					"path": [
+						"a skipped check, which can hold findings of its own",
+						"does not pass once another run clears a finding the skip raised, and runs again when asked"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/adjudication.ts",
+			"line": 349,
+			"column": 4,
+			"endLine": 349,
+			"endColumn": 16,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "adaeb77d5ba01daed02db0da62a3f5c2b5a9c887c8001e00bb297bc91b0a5301",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/own-run-findings.test.ts",
+					"path": [
+						"dismissing a finding of a review that ran a covered check",
+						"decides again when an earlier build's review ran no covered check"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/adjudication.ts",
+			"line": 349,
+			"column": 4,
+			"endLine": 349,
+			"endColumn": 16,
+			"mutatorName": "EqualityOperator",
+			"replacement": "run !== null",
+			"status": "generated",
+			"id": "9c55abaf24364e5c466eedcc73e18e4a1b64e2c8436864ec36c90d45f9d2720e",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/own-run-findings.test.ts",
+					"path": [
+						"a skipped check, which can hold findings of its own",
+						"does not pass once another run clears a finding the skip raised, and runs again when asked"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/adjudication.ts",
+			"line": 349,
+			"column": 19,
+			"endLine": 349,
+			"endColumn": 21,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "12e4e913bffeb948a5ea5d8d74740eb7faa0bbe938c331cb8dabd0eeb7da6988",
+			"survivorClasses": [],
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "The extra name matches no check and no finding's check, so filtering by it drops and fails nothing."
+			}
+		},
+		{
+			"file": "packages/pipeline/src/adjudication.ts",
+			"line": 383,
+			"column": 7,
+			"endLine": 383,
+			"endColumn": 61,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "7f445ae99ac5423ca0278a29311af9a76c3b915231caabc15f318f37a332db2e",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/own-run-findings.test.ts",
+					"path": [
+						"a skipped check, which can hold findings of its own",
+						"passes with leave to skip while the run's own result stands"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/adjudication.ts",
+			"line": 383,
+			"column": 7,
+			"endLine": 383,
+			"endColumn": 61,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "d5d0141b1eaee58ad4713135b1ca7bdc5b9544975a0ad8394e4f6409282ffe65",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/own-run-findings.test.ts",
+					"path": [
+						"a skipped check, which can hold findings of its own",
+						"does not pass once another run clears a finding the skip raised, and runs again when asked"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/adjudication.ts",
+			"line": 383,
+			"column": 7,
+			"endLine": 383,
+			"endColumn": 61,
+			"mutatorName": "LogicalOperator",
+			"replacement": "gone.includes(check.name) || check.status !== \"failed\"",
+			"status": "generated",
+			"id": "b3eba5c69ebf666265962c436871b0ea8fcd2c192606f1bcf4da7a7fb6d715c6",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/own-run-findings.test.ts",
+					"path": [
+						"a skipped check, which can hold findings of its own",
+						"passes with leave to skip while the run's own result stands"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/adjudication.ts",
+			"line": 383,
+			"column": 36,
+			"endLine": 383,
+			"endColumn": 61,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "9e2174167402aeb2974490085255f9fd9679c46b4e9a685af99a84a04d005b33",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/own-run-findings.test.ts",
+					"path": [
+						"counts no finding another run wrote for a check that failed, and keeps the check's own reason"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/adjudication.ts",
+			"line": 383,
+			"column": 36,
+			"endLine": 383,
+			"endColumn": 61,
+			"mutatorName": "EqualityOperator",
+			"replacement": "check.status === \"failed\"",
+			"status": "generated",
+			"id": "ace8d467af7ec316c4196c96bdf5fae1cb8e88bf93ddd6b959fa45daf5fca1d7",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/own-run-findings.test.ts",
+					"path": [
+						"a skipped check, which can hold findings of its own",
+						"does not pass once another run clears a finding the skip raised, and runs again when asked"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/adjudication.ts",
+			"line": 383,
+			"column": 53,
+			"endLine": 383,
+			"endColumn": 61,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "edd251e35339532bf5698fcdd438f101c7820c630693b08d6fbf288ecbbcc356"
+		},
+		{
+			"file": "packages/pipeline/src/checks.ts",
+			"line": 888,
+			"column": 20,
+			"endLine": 890,
+			"endColumn": 5,
+			"mutatorName": "MethodExpression",
+			"replacement": "Object.values(runs.runs[identityKey(own)] ?? {})",
+			"status": "generated",
+			"id": "047112b367f9b83a6784dfd1f5a544e254ad04d73232f2ec11d6c32293793074",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/own-run-findings.test.ts",
+					"path": [
+						"counts no finding another run wrote for a check that failed, and keeps the check's own reason"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/checks.ts",
+			"line": 888,
+			"column": 34,
+			"endLine": 888,
+			"endColumn": 67,
+			"mutatorName": "LogicalOperator",
+			"replacement": "runs.runs[identityKey(own)] && {}",
+			"status": "generated",
+			"id": "be2d8af723a91efb152950ca8f90a7b2d3e5a77bd955b2c8922d56d92d94e5c8",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/own-run-findings.test.ts",
+					"path": [
+						"a skipped check, which can hold findings of its own",
+						"does not pass once another run clears a finding the skip raised, and runs again when asked"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/checks.ts",
+			"line": 889,
+			"column": 5,
+			"endLine": 889,
+			"endColumn": 40,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "38aad882886bb616aa7d49953528099ea304545d8bcb3f5b6f37115c2a021dab",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/own-run-findings.test.ts",
+					"path": [
+						"a skipped check, which can hold findings of its own",
+						"does not pass once another run clears a finding the skip raised, and runs again when asked"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/checks.ts",
+			"line": 889,
+			"column": 21,
+			"endLine": 889,
+			"endColumn": 40,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "ee9561a473d5e7699377afc5c6dfb5e2f4c22d10b6a6be26d410070ae0aa232f",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/own-run-findings.test.ts",
+					"path": [
+						"counts no finding another run wrote for a check that failed, and keeps the check's own reason"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/checks.ts",
+			"line": 889,
+			"column": 21,
+			"endLine": 889,
+			"endColumn": 40,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "a9fef2c566116e38ce12f2f7b7d395e787f3cf7cd81f06a7c9159989e38a4ba3",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/own-run-findings.test.ts",
+					"path": [
+						"a skipped check, which can hold findings of its own",
+						"does not pass once another run clears a finding the skip raised, and runs again when asked"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/checks.ts",
+			"line": 889,
+			"column": 21,
+			"endLine": 889,
+			"endColumn": 40,
+			"mutatorName": "EqualityOperator",
+			"replacement": "status === \"failed\"",
+			"status": "generated",
+			"id": "248d5ea7db85aeb1cb98b88b71962bc7ae5c09766466be3a21fb364cbb3e1055",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/own-run-findings.test.ts",
+					"path": [
+						"a skipped check, which can hold findings of its own",
+						"does not pass once another run clears a finding the skip raised, and runs again when asked"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/checks.ts",
+			"line": 889,
+			"column": 32,
+			"endLine": 889,
+			"endColumn": 40,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "3ccbf4a333de3af1003c81fd0f6e4bb0c068d2a54c48821f5b64efa90d20f6a5"
+		},
+		{
+			"file": "packages/pipeline/src/checks.ts",
+			"line": 891,
+			"column": 17,
+			"endLine": 891,
+			"endColumn": 81,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "84f92098f03457ab3ebbdb02677a4223d26b951ff68738c9690fe99be4057a8a",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/own-run-findings.test.ts",
+					"path": [
+						"a skipped check, which can hold findings of its own",
+						"does not pass once another run clears a finding the skip raised, and runs again when asked"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/checks.ts",
+			"line": 891,
+			"column": 17,
+			"endLine": 891,
+			"endColumn": 81,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "b3f9dafed25c8ce4edfd7713fe14ed99665e49f20f2792550b1ce8b5404d018a",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/own-run-findings.test.ts",
+					"path": [
+						"attaches to a run still going though another run replaced a check it finished"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/checks.ts",
+			"line": 891,
+			"column": 17,
+			"endLine": 891,
+			"endColumn": 81,
+			"mutatorName": "EqualityOperator",
+			"replacement": "(await tx.task(existing as TaskId))!.state.status === \"terminal\"",
+			"status": "generated",
+			"id": "305700cfd32d60c9e8acd4b5855665399108d61112e2c9957e6cdaf4661e94af",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/own-run-findings.test.ts",
+					"path": [
+						"a skipped check, which can hold findings of its own",
+						"does not pass once another run clears a finding the skip raised, and runs again when asked"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/checks.ts",
+			"line": 891,
+			"column": 71,
+			"endLine": 891,
+			"endColumn": 81,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "7e646d6123448cb9180feeb1482abdc6a418baf3098e77125c111022fa995c4b"
+		},
+		{
+			"file": "packages/pipeline/src/checks.ts",
+			"line": 892,
+			"column": 8,
+			"endLine": 892,
+			"endColumn": 78,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "3b91352136b45172efe62f6e2cee1787f2b3dad56b713e82d5f28c93865f94e2",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/own-run-findings.test.ts",
+					"path": [
+						"a skipped check, which can hold findings of its own",
+						"does not pass once another run clears a finding the skip raised, and runs again when asked"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/checks.ts",
+			"line": 892,
+			"column": 8,
+			"endLine": 892,
+			"endColumn": 78,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "6178ed38ef99b5c70475aa24a0223ba8545c4648193380bd8efb9b5b2fca5a63",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/own-run-findings.test.ts",
+					"path": [
+						"a skipped check, which can hold findings of its own",
+						"passes with leave to skip while the run's own result stands"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/checks.ts",
+			"line": 892,
+			"column": 8,
+			"endLine": 892,
+			"endColumn": 78,
+			"mutatorName": "LogicalOperator",
+			"replacement": "live && proof.replaced(state, revision, records, request).length === 0",
+			"status": "generated",
+			"id": "e52abcca8647d2cf7e1ed6aa846403dab514603df727f0af42f6952e368a6b88",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/own-run-findings.test.ts",
+					"path": [
+						"a skipped check, which can hold findings of its own",
+						"passes with leave to skip while the run's own result stands"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/checks.ts",
+			"line": 892,
+			"column": 16,
+			"endLine": 892,
+			"endColumn": 78,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "30081dc5df60645b68128514e28afcc16a11937d77778314b68fa9601ab85667",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/own-run-findings.test.ts",
+					"path": [
+						"a skipped check, which can hold findings of its own",
+						"passes with leave to skip while the run's own result stands"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/checks.ts",
+			"line": 892,
+			"column": 16,
+			"endLine": 892,
+			"endColumn": 78,
+			"mutatorName": "EqualityOperator",
+			"replacement": "proof.replaced(state, revision, records, request).length !== 0",
+			"status": "generated",
+			"id": "fd0d4b9145c5036b855d85de4a54868f7db0c601d85d759e3657a868c47317ec",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/own-run-findings.test.ts",
+					"path": [
+						"a skipped check, which can hold findings of its own",
+						"passes with leave to skip while the run's own result stands"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 141,
+			"column": 42,
+			"endLine": 141,
+			"endColumn": 108,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "31f6cee7e152bbc41fd4f28284cb0370f5c39ed9cd6425c9c06627e12ec2d003"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 155,
+			"column": 36,
+			"endLine": 155,
+			"endColumn": 102,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "aeed240119f8dd1724c7fc5881117f9be54fc6e505766d87b457db77cb76b78e"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 261,
+			"column": 36,
+			"endLine": 261,
+			"endColumn": 102,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "c57ce40b11caa5f70aac04464a878d2653b7b7c6c4a3ca86a8bfd3cdf11b2dd2"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 269,
+			"column": 42,
+			"endLine": 269,
+			"endColumn": 108,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "410cf447e359778a7c09997f6e969c6187736a0566df0e8f94ba1fbec2d5b526"
+		},
+		{
+			"file": "packages/pipeline/src/dismiss.ts",
+			"line": 317,
+			"column": 7,
+			"endLine": 317,
+			"endColumn": 98,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "ece42c06fceeae23b179e339ba7ee94b61cb215db6e58ba7d99fa1e40cfe1233",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/own-run-findings.test.ts",
+					"path": [
+						"dismissing a finding of a review that ran a covered check",
+						"still counts the checks the review's own run ran"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/dismiss.ts",
+			"line": 317,
+			"column": 7,
+			"endLine": 317,
+			"endColumn": 98,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "cabce7ae338c733306cb2fce108daab8523a60ee3fa6183dc4e6ef14cf918e85",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/own-run-findings.test.ts",
+					"path": [
+						"dismissing a finding of a review that ran a covered check",
+						"decides again when an earlier build's review ran no covered check"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/dismiss.ts",
+			"line": 317,
+			"column": 7,
+			"endLine": 317,
+			"endColumn": 98,
+			"mutatorName": "LogicalOperator",
+			"replacement": "previous.run === undefined || !previous.checks.some(({\n  name\n}) => StaticProof.covers(name))",
+			"status": "generated",
+			"id": "9e8643aa9d44b2bc59f5dbaa780f351531828ac46d00331568bedb94daafbedf",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/own-run-findings.test.ts",
+					"path": [
+						"dismissing a finding of a review that ran a covered check",
+						"keeps the dismissal and the old verdict when an earlier build's review names no run, and the next review counts it"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/dismiss.ts",
+			"line": 317,
+			"column": 7,
+			"endLine": 317,
+			"endColumn": 33,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "af100192a2c2b49406cb508b174b4b043c84dd3c977ceb2d18f6f450768b3f38",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/own-run-findings.test.ts",
+					"path": [
+						"dismissing a finding of a review that ran a covered check",
+						"keeps the review's own run in the input when it ran no covered check"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/dismiss.ts",
+			"line": 317,
+			"column": 7,
+			"endLine": 317,
+			"endColumn": 33,
+			"mutatorName": "EqualityOperator",
+			"replacement": "previous.run !== undefined",
+			"status": "generated",
+			"id": "e9eee86054822ef9c087984ef473e2032806d0a6d6dd013a21a8332846601745",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/own-run-findings.test.ts",
+					"path": [
+						"dismissing a finding of a review that ran a covered check",
+						"decides again when an earlier build's review ran no covered check"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/dismiss.ts",
+			"line": 317,
+			"column": 37,
+			"endLine": 317,
+			"endColumn": 98,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "previous.checks.some(({\n  name\n}) => StaticProof.covers(name))",
+			"status": "generated",
+			"id": "4d4c9fa085870298678dca58966049315cde3c2ecae4c24cc5c3df30824101a9",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/own-run-findings.test.ts",
+					"path": [
+						"dismissing a finding of a review that ran a covered check",
+						"keeps the dismissal and the old verdict when an earlier build's review names no run, and the next review counts it"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/dismiss.ts",
+			"line": 317,
+			"column": 38,
+			"endLine": 317,
+			"endColumn": 98,
+			"mutatorName": "MethodExpression",
+			"replacement": "previous.checks.every(({\n  name\n}) => StaticProof.covers(name))",
+			"status": "generated",
+			"id": "6a473743941d65e98331c4e2d4e3b6c151cbc14dd576b664801db2042e47060e",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/own-run-findings.test.ts",
+					"path": [
+						"dismissing a finding of a review that ran a covered check",
+						"decides again when an earlier build's review ran no covered check"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/dismiss.ts",
+			"line": 317,
+			"column": 59,
+			"endLine": 317,
+			"endColumn": 97,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "e2afaf1701b031b5a41c506ffb06d2b78b1fa29468284b43af8ccc719cbdac78",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/own-run-findings.test.ts",
+					"path": [
+						"dismissing a finding of a review that ran a covered check",
+						"keeps the dismissal and the old verdict when an earlier build's review names no run, and the next review counts it"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/dismiss.ts",
+			"line": 318,
+			"column": 6,
+			"endLine": 318,
+			"endColumn": 19,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "65455142af08338b5d0888c868406081f8366782e0dbf13383b805d4318a395c",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/own-run-findings.test.ts",
+					"path": [
+						"dismissing a finding of a review that ran a covered check",
+						"decides again when an earlier build's review ran no covered check"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3923,
+			"column": 18,
+			"endLine": 3923,
+			"endColumn": 38,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "d5beaea6521318b5daab4849087949c72b6d7d6727dffccefb9817aa83c3a94a",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records-planted-sighting.test.ts",
+					"path": [
+						"a static check's sightings, beside the run a host made of the same revision",
+						"are shared when that run's terminal commit wrote them all"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3923,
+			"column": 18,
+			"endLine": 3923,
+			"endColumn": 38,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "6ef76ca49b40e3a49c64826297344968d7626d9c3e3901e9856cd60260c6e6fd",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records-planted-sighting.test.ts",
+					"path": [
+						"a static check's record, handed in beside the run that stored another",
+						"is withheld when its run stored no record of it, though the caller says it ran"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3923,
+			"column": 18,
+			"endLine": 3923,
+			"endColumn": 38,
+			"mutatorName": "EqualityOperator",
+			"replacement": "stored !== undefined",
+			"status": "generated",
+			"id": "eeb5721943c539d88cf0d55d5f5d0fced2d8e1db30347b52971e32ce4ca35a56",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records-planted-sighting.test.ts",
+					"path": [
+						"a static check's sightings, beside the run a host made of the same revision",
+						"are shared when that run's terminal commit wrote them all"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3923,
+			"column": 41,
+			"endLine": 3923,
+			"endColumn": 51,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "e5857c20e2af58ee175d5f7bc23d8ce7bc9564fb01ab7f4071362dd8449b95a1"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3924,
+			"column": 24,
+			"endLine": 3924,
+			"endColumn": 96,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "67ff0bed0dba4fb34c36e482f8845528e3292566f346b939e1a86631eb1c17ee",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records-unproven-run.test.ts",
+					"path": [
+						"a static check's sightings, exported from a run that does not prove the text they hold is Melian's",
+						"beside a check that was skipped or failed",
+						"share both as they were when the run's request was not keyed fully"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3924,
+			"column": 24,
+			"endLine": 3924,
+			"endColumn": 96,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "8d7d3ee78655e053f3094a926d48284e8f831cc3faf58e0df8d4d5a8eb23105a",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records-planted-sighting.test.ts",
+					"path": [
+						"a skipped static check, beside the run a host made of the same revision",
+						"is withheld once another run replaced its slot"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3924,
+			"column": 24,
+			"endLine": 3924,
+			"endColumn": 96,
+			"mutatorName": "LogicalOperator",
+			"replacement": "check.status === \"skipped\" && run !== undefined || proven === \"withheld\"",
+			"status": "generated",
+			"id": "381dc0d2a14978fcef1aec8190ef41d7972abf90b374315d0ffeed52b0d56e96",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records-unproven-run.test.ts",
+					"path": [
+						"a static check's sightings, exported from a run that does not prove the text they hold is Melian's",
+						"beside a check that was skipped or failed",
+						"share both as they were when the run's request was not keyed fully"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3924,
+			"column": 24,
+			"endLine": 3924,
+			"endColumn": 71,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "ae6e3d5b1c23f3bc33004169ff2b574ef1d58e3d234a90e6f36bb06f22016ef4",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records-unproven-run.test.ts",
+					"path": [
+						"a static check's sightings, exported from a run that does not prove the text they hold is Melian's",
+						"beside a check that was skipped or failed",
+						"withhold the skip alone when another run replaced both, and keep the failure's own reason"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3924,
+			"column": 24,
+			"endLine": 3924,
+			"endColumn": 71,
+			"mutatorName": "LogicalOperator",
+			"replacement": "check.status === \"skipped\" || run !== undefined",
+			"status": "generated",
+			"id": "620d01472b02d8ebbf8cb13b6224fbbfb693a256a7ca6da2da69265ecb550be1",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records-unproven-run.test.ts",
+					"path": [
+						"a static check's sightings, exported from a run that does not prove the text they hold is Melian's",
+						"beside a check that was skipped or failed",
+						"share both as they were when the run's request was not keyed fully"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3924,
+			"column": 24,
+			"endLine": 3924,
+			"endColumn": 50,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "95248358f258c8c3e15f440a9ad215f2e93c81f099820a0a131f0e2ced56332c",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records-unproven-run.test.ts",
+					"path": [
+						"a static check's sightings, exported from a run that does not prove the text they hold is Melian's",
+						"beside a check that was skipped or failed",
+						"withhold the skip alone when another run replaced both, and keep the failure's own reason"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3924,
+			"column": 24,
+			"endLine": 3924,
+			"endColumn": 50,
+			"mutatorName": "EqualityOperator",
+			"replacement": "check.status !== \"skipped\"",
+			"status": "generated",
+			"id": "cf27d426d905e9ef536fdda2a59bb1c7fbe8adb0c61098d9dbf69267c250e6b9",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records-planted-sighting.test.ts",
+					"path": [
+						"a skipped static check, beside the run a host made of the same revision",
+						"is withheld once another run replaced its slot"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3924,
+			"column": 41,
+			"endLine": 3924,
+			"endColumn": 50,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "35a48d4c873c852868361380625c782cd815c2f4cfb49312913394b151f4e308"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3924,
+			"column": 54,
+			"endLine": 3924,
+			"endColumn": 71,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "38c7a2af47a3fe759072b3d1ecf4fd15e5baa5c665e2a1f5876e8c0187b1b05e",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records-unproven-run.test.ts",
+					"path": [
+						"a static check's sightings, exported from a run that does not prove the text they hold is Melian's",
+						"beside a check that was skipped or failed",
+						"share a skip handed in with no run as the caller gave it"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3924,
+			"column": 54,
+			"endLine": 3924,
+			"endColumn": 71,
+			"mutatorName": "EqualityOperator",
+			"replacement": "run === undefined",
+			"status": "generated",
+			"id": "4c07b263650613eb76ed02e70357620ccde9c3aff3313e210f825c36a001e9ab",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records-planted-sighting.test.ts",
+					"path": [
+						"a skipped static check, beside the run a host made of the same revision",
+						"is withheld once another run replaced its slot"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3924,
+			"column": 75,
+			"endLine": 3924,
+			"endColumn": 96,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "a43b496923e03bd6dbd908af54ae97cbbdc19e2f4c092fb6da6d5e46985ef2ff",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records-unproven-run.test.ts",
+					"path": [
+						"a static check's sightings, exported from a run that does not prove the text they hold is Melian's",
+						"beside a check that was skipped or failed",
+						"share both as they were when the run's request was not keyed fully"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3924,
+			"column": 75,
+			"endLine": 3924,
+			"endColumn": 96,
+			"mutatorName": "EqualityOperator",
+			"replacement": "proven !== \"withheld\"",
+			"status": "generated",
+			"id": "443606a72518e5d2990455a1886b4d06c14728cf7addb76ba24d3ff6123532bf",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records-planted-sighting.test.ts",
+					"path": [
+						"a skipped static check, beside the run a host made of the same revision",
+						"is withheld once another run replaced its slot"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3924,
+			"column": 86,
+			"endLine": 3924,
+			"endColumn": 96,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "d7ecf45adafe71a30eaf149342c3b5143867d9b5eb6063dd10b2985ed98fcc61"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3925,
+			"column": 18,
+			"endLine": 3925,
+			"endColumn": 54,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "df0ff7d503766a3cb6c8b6fb206cf93458a011ff7a2f5167fec09a7c1b5cd747",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records-unproven-run.test.ts",
+					"path": [
+						"a static check's sightings, exported from a run that does not prove the text they hold is Melian's",
+						"leave no tool text in the record, from bare check records"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3925,
+			"column": 18,
+			"endLine": 3925,
+			"endColumn": 54,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "ee378b27dcd27a55443d7257c4f6c2fc555149b6822074104a6759d44348d449",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records-planted-sighting.test.ts",
+					"path": [
+						"a static check's sightings, beside the run a host made of the same revision",
+						"are withheld when a sighting an older build stored sits beside them"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3925,
+			"column": 18,
+			"endLine": 3925,
+			"endColumn": 54,
+			"mutatorName": "LogicalOperator",
+			"replacement": "covered || counted || skipReplaced",
+			"status": "generated",
+			"id": "7b05aa659620a7dca7d27cd97285b683ddd9e54506c5c12df273af44c00a5847",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records-unproven-run.test.ts",
+					"path": [
+						"a static check's sightings, exported from a run that does not prove the text they hold is Melian's",
+						"leave no tool text in the record, from bare check records"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3925,
+			"column": 30,
+			"endLine": 3925,
+			"endColumn": 53,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "657bac4c579d5d7b6af2969f4c9eb2b32449d2150040319e768bff837ceaeae0",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records-unproven-run.test.ts",
+					"path": [
+						"a static check's sightings, exported from a run that does not prove the text they hold is Melian's",
+						"beside a check that was skipped or failed",
+						"share both as they were when the run's request was not keyed fully"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3925,
+			"column": 30,
+			"endLine": 3925,
+			"endColumn": 53,
+			"mutatorName": "LogicalOperator",
+			"replacement": "counted && skipReplaced",
+			"status": "generated",
+			"id": "32eb3feb1f0cadc8359424e55fae3abdaa743b846b25744bd5282e8ea6e7b05e",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records-planted-sighting.test.ts",
+					"path": [
+						"a static check's sightings, beside the run a host made of the same revision",
+						"are withheld when a sighting an older build stored sits beside them"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/static-proof.ts",
+			"line": 89,
+			"column": 11,
+			"endLine": 89,
+			"endColumn": 97,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "139850b76a17bfe1d459a84f25f0446d46766ec7e1d10cbf576de50586d3edd7",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/own-run-findings.test.ts",
+					"path": [
+						"a skipped check, which can hold findings of its own",
+						"does not pass once another run clears a finding the skip raised, and runs again when asked"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/static-proof.ts",
+			"line": 89,
+			"column": 25,
+			"endLine": 89,
+			"endColumn": 97,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "3bd557087e6a1ea4d52754afdd14d0d429c26e0de4a9fa1fa886bcb1c97a04d1",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/own-run-findings.test.ts",
+					"path": [
+						"a skipped check, which can hold findings of its own",
+						"passes with leave to skip while the run's own result stands"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/static-proof.ts",
+			"line": 89,
+			"column": 25,
+			"endLine": 89,
+			"endColumn": 97,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "3eacaf15709f3339ffc2d99239370124c5a8193da49e1151fa976c18e2c0edb3",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/own-run-findings.test.ts",
+					"path": [
+						"a skipped check, which can hold findings of its own",
+						"does not pass once another run clears a finding the skip raised, and runs again when asked"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/static-proof.ts",
+			"line": 89,
+			"column": 25,
+			"endLine": 89,
+			"endColumn": 97,
+			"mutatorName": "LogicalOperator",
+			"replacement": "StaticProof.covers(name) || !this.proves(state, revision, name, request)",
+			"status": "generated",
+			"id": "a488d16153549a0233ed6960984d82be9268ac71d743bfbb33d9c653839871a6",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/own-run-findings.test.ts",
+					"path": [
+						"a skipped check, which can hold findings of its own",
+						"passes with leave to skip while the run's own result stands"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/static-proof.ts",
+			"line": 89,
+			"column": 53,
+			"endLine": 89,
+			"endColumn": 97,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "this.proves(state, revision, name, request)",
+			"status": "generated",
+			"id": "aec7d85977a6bbfeb7bcebd0441ccfdadc54676e631b09e0ca08c93959939b6c",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/own-run-findings.test.ts",
+					"path": [
+						"a skipped check, which can hold findings of its own",
+						"passes with leave to skip while the run's own result stands"
+					]
+				}
+			}
+		}
+	],
+	"total": 71,
+	"omitted": 0,
+	"unmutated": []
+}
