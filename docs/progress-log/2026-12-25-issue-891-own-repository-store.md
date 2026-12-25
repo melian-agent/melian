@@ -10,3 +10,15 @@ The coordinator chose to ask GitHub, and to leave ranges as they are, on 2026-12
 The relay's tests used a path as `origin`, which the check refuses. They now use the repository's GitHub address, served by a stand-in ssh in `test/fixtures/github-remote.ts`. The two credential tests serve http from the test's own server, so they alone skip the check.
 
 [2026-12-25-issue-891-mutants.json](2026-12-25-issue-891-mutants.json) covers 94e97e4ea...0c7b4f79f with claims in `record-source.ts`, `relay.ts` and `coverage.ts`: 32 mutants, all killed, 6 by a test written here. Each ran alone against its named test at the commit after, which adds one test and no source.
+
+## The first reviews
+
+Three reviews read 4b479a568: a `melian round` workflow run, a round from this branch's own build, and [the review of record](https://github.com/melian-agent/melian/pull/906#issuecomment-8055707173). Codex's login was at its usage limit.
+
+- ae267b11b: the store pushes to the address its caller judged. The review of record gave git a `pushInsteadOf` rule, and the relay wrote the records to another repository and exited 0. The store's push now names a remote of its own with that push URL, and refuses a URL git resolves again to another.
+- 6afebef93: the relay refuses an `origin` read over `http://` or `git://` before it fetches the pull request's refs from it. Before, it fetched them first. A test with the real lookup shows that a clone of another repository refuses this one's round by its changeset ID, and not by the comparison of `origin` with GitHub's answer, as both rounds found.
+- 7e7f3b090: `melian coverage` names the repository whose records it read, in text and in `--json`. In a clone of a fork, "#7" is the fork's.
+
+Each fix began with a test that failed on 4b479a568. The push tests found the records in the other repository, the relay's found the refs fetched, and coverage's found no repository named.
+
+[2026-12-25-issue-891-review-fixes-mutants.json](2026-12-25-issue-891-review-fixes-mutants.json) covers 4b479a568...7e7f3b090 with claims in `repository.ts`, `record-source.ts`, `relay.ts` and `coverage.ts`: 34 mutants, all killed, 30 by a test written or changed here. Each ran alone against its named test at the commit after, which adds two tests and no source. Deleting the push's own check of its URL, which the enumerator does not generate, fails its test too.
