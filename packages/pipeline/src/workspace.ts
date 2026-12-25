@@ -246,7 +246,7 @@ function message(error: unknown): string {
 // The one way an error is wrapped here: `words` follow its own, and an image's stay apart from both.
 function followed(error: unknown, words: string): WorkspaceError {
 	if (!(error instanceof WorkspaceError))
-		return new WorkspaceError("unavailable", `${message(error)}${words}`, { cause: error });
+		return new WorkspaceError("unavailable", `${toolText(message(error))}${words}`, { cause: error });
 	return new WorkspaceError(error.code, `${error.plain}${words}`, { cause: error, imageText: error.imageText });
 }
 

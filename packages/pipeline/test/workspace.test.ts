@@ -734,14 +734,15 @@ describe("an ending that could not be confirmed", () => {
 	};
 
 	it("keeps the host's own error as the cause when the ending fails too", async () => {
-		const failure = new Error("ENOSPC");
+		// A host's error can name a file a prepare command made.
+		const failure = new Error("ENOSPC \u001b[2J");
 		adapter.script = async () => {
 			throw failure;
 		};
 		adapter.endFails = true;
 		const workspace = await open();
 		const failed = await rejection(workspace.run("true"), WorkspaceError);
-		expect(failed).toMatchObject({ code: "unavailable", message: "ENOSPC, and the machine did not stop" });
+		expect(failed).toMatchObject({ code: "unavailable", message: "ENOSPC \\u001b[2J, and the machine did not stop" });
 		expect(failed.cause).toBe(failure);
 		await workspace.close();
 		rmSync(dirname(workspace.path), { recursive: true, force: true });
@@ -1274,6 +1275,16 @@ describe("prepare", () => {
 				plain: "prepare command 1 of 1 exited 1",
 				imageText: words,
 			});
+		});
+
+		it("escaped, when a prepare command printed control characters", async () => {
+			adapter.script = async (_, output) => {
+				output(Buffer.from("\u001b]0;pwned\u0007\u202eevil"));
+				return { exitCode: 1, signal: null };
+			};
+			expect((await rejection(open({ recipe: prepared }), WorkspaceError)).imageText).toBe(
+				"\\u001b]0;pwned\\u0007\\u202eevil",
+			);
 		});
 
 		it("when its network cannot be deleted either", async () => {
