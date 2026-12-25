@@ -16,13 +16,13 @@ import { TreePairs } from "./file-coverage.ts";
 import type { FindingsState, SharedDismissal } from "./findings.ts";
 
 // How one file's lines moved from a dismissed revision to the present one, as `LineMap` answers it.
-export type Moves = Pick<LineMap, "map" | "untouchedAt">;
+export type Moves = Pick<LineMap, "map" | "untouchedAt" | "changedAt">;
 
 // At the revision a dismissal was made at, nothing moved.
-const still: Moves = { map: (span) => span, untouchedAt: () => true };
+const still: Moves = { map: (span) => span, untouchedAt: () => true, changedAt: () => false };
 
-// Lines no map can show untouched.
-const touched: Moves = { map: () => undefined, untouchedAt: () => false };
+// Lines no map can show untouched, nor changed.
+const touched: Moves = { map: () => undefined, untouchedAt: () => false, changedAt: () => false };
 
 // How far a dismissal reaches. A later sighting of its finding is covered only inside the lines it names, by the
 // maintainer's ruling of 2026-12-21 on pull request #858. A restatement, which the verifier judged the same, is covered
@@ -122,6 +122,11 @@ export class DismissedCode {
 		return this.untouched()
 			? this.#regions.map(({ region, moves }) => ({ ...region, ...moves.map(region) }))
 			: undefined;
+	}
+
+	// Whether git shows that a line one of the regions holds at the present is new since. Lines it cannot map show nothing.
+	changed(): boolean {
+		return this.#regions.some(({ region, moves }) => moves.changedAt(region));
 	}
 
 	// Whether each of `cited`, a sighting's regions at the present revision, rests on untouched code this dismissal names.
