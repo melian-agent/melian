@@ -604,53 +604,46 @@ describe("melian review --owed-from git: on a resume", { timeout: 60_000 }, () =
 		]);
 	});
 
+	// The later commit holds the same records of the changeset, so a kept commit would still be read there, and only the
+	// basis says which commit was.
 	it("reads the branch's tip again once a review decided", async () => {
-		const tip = remote.tip()!;
 		remote.git(["update-ref", "refs/heads/melian/state", covering]);
 		started.decide = true;
 		await review();
 		started.decide = false;
-		remote.git(["update-ref", "refs/heads/melian/state", tip]);
+		const later = remote.plant({});
 		await review();
 
-		expect(owes()).toEqual([
-			[false, false],
-			[true, true],
-		]);
+		expect(bases()).toEqual([covering, later]);
 	});
 
 	it.each([
 		["with", ["--owed-from", "git:state"]],
 		["without", []],
 	])("reads the branch's tip again once a review %s --owed-from decided and then failed", async (_, flags) => {
-		const tip = remote.tip()!;
 		remote.git(["update-ref", "refs/heads/melian/state", covering]);
 		await review();
 		started.decide = "throwing";
 		await main(["review", "main...feature", ...flags], io);
 		started.decide = false;
-		remote.git(["update-ref", "refs/heads/melian/state", tip]);
+		const later = remote.plant({});
 		await review();
 
 		// A review without the answer fails as its lens did not finish, a ReviewError with a verdict of its own.
 		expect(errors()).toMatch(/melian: (the review failed after its verdict|lenses did not finish)/);
-		expect(owes().at(-1)).toEqual([true, true]);
+		expect(bases().at(-1)).toBe(later);
 	});
 
 	it("reads the branch's tip again once a review without --owed-from decided", async () => {
-		const tip = remote.tip()!;
 		remote.git(["update-ref", "refs/heads/melian/state", covering]);
 		await review();
 		started.decide = true;
 		await main(["review", "main...feature"], io);
 		started.decide = false;
-		remote.git(["update-ref", "refs/heads/melian/state", tip]);
+		const later = remote.plant({});
 		await review();
 
-		expect(owes()).toEqual([
-			[false, false],
-			[true, true],
-		]);
+		expect(bases()).toEqual([covering, later]);
 	});
 
 	it("reads the tip on a first attempt", async () => {
@@ -885,20 +878,25 @@ describe("melian review --plan", { timeout: 60_000 }, () => {
 		expect(started.checks).toBe(0);
 	});
 
-	it("refuses a plan that is a FIFO with no writer, without waiting on it", { timeout: 15_000 }, async () => {
+	it("refuses a plan that is a FIFO with no writer, without waiting on it", async () => {
 		gitIn(repo, "checkout", "--quiet", "--detach", "main");
 		const path = join(outside, "plan.fifo");
 		execFileSync("mkfifo", [path]);
+		// A read that waits on a writer meets one here, so it ends and the test fails instead of hanging.
+		let waited = false;
+		const writer = setTimeout(() => {
+			try {
+				closeSync(openSync(path, constants.O_WRONLY | constants.O_NONBLOCK));
+				waited = true;
+			} catch {}
+		}, 5_000);
 		try {
 			expect(await reviewWith(owed, { path, sha256: "a".repeat(64) })).toBe(2);
+			expect(waited).toBe(false);
 			expect(errors()).toContain(`the plan at ${path} is not a regular file`);
 			expect(started.checks).toBe(0);
 		} finally {
-			// A read that blocked on the FIFO gets its end here, so nothing is left waiting.
-			try {
-				closeSync(openSync(path, constants.O_WRONLY | constants.O_NONBLOCK));
-			} catch {}
-			unlinkSync(path);
+			clearTimeout(writer);
 		}
 	});
 
