@@ -221,7 +221,7 @@ export class WorkspaceTree {
 		if (existsSync(target)) throw new WorkspaceError("invalid", `${target} already exists`);
 		await this.#refuseSpecialFiles();
 		// A copy writes out each link of a file, so each counts.
-		await room(await this.usage(undefined, undefined, ["-l"]));
+		await room(await this.usage(undefined, undefined, true));
 		if (cloner !== null) {
 			const cloned = await execFileAsync(cloner, ["-c", "-R", "-P", this.path, target], { env: {} }).then(
 				() => true,
@@ -370,9 +370,9 @@ export class WorkspaceTree {
 	async usage(
 		du: string = program(duPaths, "du"),
 		deadline: number = readingDeadline,
-		flags: readonly string[] = [],
+		everyLink = false,
 	): Promise<number> {
-		const read = await execFileAsync(du, ["-s", "-k", "-P", "-x", ...flags, this.path], {
+		const read = await execFileAsync(du, ["-s", "-k", "-P", everyLink ? "-xl" : "-x", this.path], {
 			env: {},
 			maxBuffer: 1_048_576,
 			timeout: deadline,

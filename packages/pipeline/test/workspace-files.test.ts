@@ -397,6 +397,7 @@ describe("a copy's size", () => {
 		});
 		expect(asked).toHaveLength(1);
 		expect(asked[0]).toBeGreaterThanOrEqual(10 * 1024 ** 2);
+		expect(await tree.usage()).toBeLessThan(2 * 1024 ** 2);
 	});
 });
 

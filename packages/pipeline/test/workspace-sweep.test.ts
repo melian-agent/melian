@@ -93,6 +93,7 @@ describe("sweepWorkspaces", () => {
 	it.each([
 		["made on another host or in another process namespace", by(dead, "0".repeat(16))],
 		["that names no owner, as an earlier build's did", "2lExBe"],
+		["that holds .trash before its end", `${by(dead).slice(0, -1)}.trash${by(dead).slice(-1)}`],
 	])("keeps what a run %s left", async (_, name) => {
 		const kept = [folder(outlives, name), folder(ends, name)];
 		await sweepWorkspaces(listing(command(name)), table, parent);
@@ -103,7 +104,7 @@ describe("sweepWorkspaces", () => {
 	// Finding R6: where process 1 reaps no child, a killed Melian stays in the table as a zombie for good.
 	it("takes an owner that has exited, and only waits to be reaped, as gone", async () => {
 		folder(outlives, by(live));
-		const list = () => [self, { pid: live, ppid: 1, start: "", state: "Z" }];
+		const list = () => [self, { pid: live, ppid: 1, start: "", state: "Zs" }];
 		await sweepWorkspaces(listing(), { list }, parent);
 		expect(readdirSync(parent)).toEqual([]);
 	});
@@ -155,10 +156,10 @@ describe("sweepWorkspaces", () => {
 	});
 
 	// Findings e8aa1cc7109d0675 and R7: one entry of ours stood for the other beside it, which another user had made.
-	it.each(["", ".trash"])("removes its own folder and leaves another user's beside it: %j", async (theirs) => {
+	it.for(["", ".trash"])("removes its own folder and leaves another user's beside it: %j", async (theirs, context) => {
 		if (process.getuid?.() !== 0) {
 			process.stderr.write("skipped: only root can give a folder to another user\n");
-			return;
+			context.skip("only root can give a folder to another user");
 		}
 		const name = folder(outlives, by(dead));
 		mkdirSync(join(parent, `${name}.trash`));
