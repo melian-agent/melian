@@ -5,7 +5,6 @@
 		"head": "b972437c14720e08b746123c955af2811c1c1be3"
 	},
 	"claimsIn": [
-		"packages/pipeline/src/lens-tools.ts",
 		"packages/pipeline/src/harness.ts",
 		"packages/pipeline/src/summarize.ts"
 	],
