@@ -3997,10 +3997,11 @@ describe("a confirmed fix check ends a fallen sighting's debt", () => {
 		});
 	});
 
-	it("names the checks of two findings in one order, whatever order the records arrive in", () => {
-		const files = ["a.ts", "b.ts", "c.ts"];
-		const then: World = { ...W1, "b.ts": ["1", "1"], "c.ts": ["1", "1"] };
-		const now: World = { ...W2, "b.ts": ["1", "3"], "c.ts": ["1", "3"] };
+	it("names the checks of several findings in one order, whatever order the records arrive in", () => {
+		// Six, since a few record IDs can fall in order by chance and hide a missing sort.
+		const files = ["a.ts", "b.ts", "c.ts", "d.ts", "e.ts", "f.ts"];
+		const then: World = Object.fromEntries(files.map((file) => [file, ["1", "1"]]));
+		const now: World = Object.fromEntries(files.map((file) => [file, ["1", "3"]]));
 		const pick = (file: string) =>
 			scenario({
 				then,
@@ -4013,7 +4014,7 @@ describe("a confirmed fix check ends a fallen sighting's debt", () => {
 		const records = files.flatMap((file) => pick(file).records);
 		const checks = (each: readonly SharedRecord[]) => read(each, { world: now, sides: R2, keys: files }).checks;
 		const forward = checks(records);
-		expect(forward).toHaveLength(3);
+		expect(forward).toHaveLength(6);
 		expect(checks([...records].reverse())).toEqual(forward);
 		const texts = forward.map((check) => canonicalJson(check));
 		expect(texts).toEqual([...texts].sort());
