@@ -236,6 +236,7 @@ const answerOf = (fields: Answered) =>
 		checks: [],
 		stoppedShort: 0,
 		legacyDismissals: 0,
+		planted: [],
 		relied: [],
 	});
 
