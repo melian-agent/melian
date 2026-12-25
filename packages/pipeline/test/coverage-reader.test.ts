@@ -3939,6 +3939,12 @@ describe("a confirmed fix check ends a fallen sighting's debt", () => {
 			expect(outcome(made, [...doubt, ...rechecked(made, [doubt], ["a.ts"])])).toEqual(ends);
 		});
 
+		it("holds against a confirmation that names it and its files, while its own files stay as they were", () => {
+			const made = scenario();
+			const doubt = doubted(made, ["a.ts"]);
+			expect(outcome(made, [...doubt, ...rechecked(made, [doubt], ["a.ts"])])).toEqual(keeps);
+		});
+
 		// By the coordinator's rule of 2026-12-25 on issue #855, a confirmation answers a doubt by naming it and its files.
 		describe("is answered only by a confirmation", () => {
 			const at8: World = { ...W2, "lib/e.ts": ["8", "8"] };
@@ -4272,6 +4278,48 @@ describe("a confirmed fix check ends a fallen sighting's debt", () => {
 			expect(answer(read.records, W2).findings[0]).toMatchObject({ refuted: [], open: open(read) });
 		});
 
+		const otherVariant = () => ({ ...correctness, name: "correctness", version: "abcdefabcdef" }) as Lens;
+		const policyOf = (
+			variants: Lens[],
+			digest: (key: string, lens: Pick<Lens, "version">) => PolicyDigest | undefined = () => digestOf(correctness),
+		) => ({
+			...lenses(),
+			lenses: () => variants,
+			digest,
+		});
+		const judge = (records: readonly SharedRecord[], policy: ReturnType<typeof lenses>) =>
+			CoverageReader.of(
+				RecordSet.of(records, { counts: everyRecordCounts, payloads: reviewPayloads }),
+				changeset,
+			).read(present({ world: W2, sides: R2 }), policy).findings[0];
+
+		it("asks no check of a variant that does not own its record, and needs no digest for one its version names", () => {
+			const made = standing();
+			const closed = { refuted: [made.verification.id], open: [] };
+			expect(judge(made.records, policyOf([correctness, otherVariant()]))).toMatchObject(closed);
+			expect(
+				judge(
+					made.records,
+					policyOf([correctness], () => undefined),
+				),
+			).toMatchObject(closed);
+		});
+
+		it("belongs to its own lens's variant of the digest it was shown the file under", () => {
+			const version = "fedcba987654";
+			const made = standing({
+				first: { world: W2, sides: R2, version },
+				F: finding("a.ts", { version }),
+				report: finding("a.ts", { why: "Guarded now" }),
+			});
+			const closed = { refuted: [made.verification.id], open: [] };
+			expect(judge(made.records, policyOf([security, correctness]))).toMatchObject(closed);
+			// Of two variants, the one the record's digest names owns it alone.
+			const ownDigest = (_: string, lens: Pick<Lens, "version">) =>
+				digestOf(correctness, lens.version === correctness.version ? {} : { floor: "deep" });
+			expect(judge(made.records, policyOf([correctness, otherVariant()], ownDigest))).toMatchObject(closed);
+		});
+
 		it("needs a check from every present variant that owns its record, each for itself", () => {
 			// The record names a version and a digest neither variant has, so the fallback gives it to both.
 			const version = "fedcba987654";
@@ -4280,17 +4328,8 @@ describe("a confirmed fix check ends a fallen sighting's debt", () => {
 				F: finding("a.ts", { version }),
 				report: finding("a.ts", { why: "Guarded now" }),
 			});
-			const other = { ...correctness, name: "correctness", version: "abcdefabcdef" } as Lens;
-			const both = {
-				...lenses(),
-				lenses: () => [correctness, other],
-				digest: () => digestOf(correctness),
-			};
-			const judge = (records: readonly SharedRecord[], policy: ReturnType<typeof lenses>) =>
-				CoverageReader.of(
-					RecordSet.of(records, { counts: everyRecordCounts, payloads: reviewPayloads }),
-					changeset,
-				).read(present({ world: W2, sides: R2 }), policy).findings[0];
+			const other = otherVariant();
+			const both = policyOf([correctness, other]);
 			expect(judge(made.records, lenses())).toMatchObject({ refuted: [made.verification.id], open: [] });
 			expect(judge(made.records, both)).toMatchObject({ refuted: [], open: open(made) });
 			const report = finding("a.ts", { why: "Guarded now", version: other.version });

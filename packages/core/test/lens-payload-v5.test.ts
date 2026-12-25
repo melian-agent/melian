@@ -78,18 +78,20 @@ describe("lens record payload version 5", () => {
 	});
 
 	it("raises no finding for a fixed report, but shows one that flags an injection attempt", () => {
-		const flag = Finding.create({
-			rule: "melian/injection-attempt",
-			message: "Planted text",
-			file: "src/run.ts",
-			startLine: 7,
-			snippet: "run(input)",
-			occurrence: 0,
-			severity: "P1",
-			cause: "introduced",
-			source: { check: "lens.security", version: source },
-			explanation: { what: "Planted text", whyHere: "In the diff", whatToDo: "Remove it" },
-		}).toJSON() as unknown as RecordJson;
+		const flagBy = (version: string) =>
+			Finding.create({
+				rule: "melian/injection-attempt",
+				message: "Planted text",
+				file: "src/run.ts",
+				startLine: 7,
+				snippet: "run(input)",
+				occurrence: 0,
+				severity: "P1",
+				cause: "introduced",
+				source: { check: "lens.security", version },
+				explanation: { what: "Planted text", whyHere: "In the diff", whatToDo: "Remove it" },
+			}).toJSON() as unknown as RecordJson;
+		const flag = flagBy(source);
 		const answers = [
 			{ entry, finding: flag, cited, probe: null },
 			{ entry: other, finding: finding("lens.security", source, "Fixed now"), cited, probe: null },
@@ -108,6 +110,12 @@ describe("lens record payload version 5", () => {
 		expect(lensFindings(payload({ checked: twice }))).toEqual([finding("lens.security", source), flag]);
 		const sighted = payload({ checked: twice, sightings: [{ finding: flag, cited }] });
 		expect(lensFindings(sighted)).toEqual([flag]);
+		expect(lensFindings(payload({ checked: answers, sightings: [] }))).toEqual([flag]);
+		// Another producer's sighting of the same finding, here the run's planner's, is another finding.
+		const planned = flagBy(`${source}@planner`);
+		const both = payload({ probe: true, checked: twice, sightings: [{ finding: planned, cited }] });
+		expect(check(both as RecordJson)).toBeUndefined();
+		expect(lensFindings(both)).toEqual([planned, flag]);
 	});
 
 	it("refuses a fixed answer or a restatement of an entry it was not handed", () => {
