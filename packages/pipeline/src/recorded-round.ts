@@ -542,8 +542,8 @@ type Carried = { readonly sightings: readonly StoredFinding[]; readonly claims: 
 
 // What `round` reads at its basis in `state`, by the owed-only round decision, or why it cannot be read there.
 async function readAtBasis({ account, named }: BasisRound, state: StoredState | undefined): Promise<BasisRead> {
-	const basis = account?.basis ?? null;
-	if (account === undefined || basis === null) return { refused: "names a basis in an account that is not its own" };
+	if (!account?.basis) return { refused: "names a basis in an account that is not its own" };
+	const { basis } = account;
 	// A list of a directory store's records is the writer's word alone, which backs nothing after its review.
 	if (!("git" in basis.store))
 		return { refused: "names a basis that lists a directory store's records, which no later reader trusts" };
@@ -795,9 +795,7 @@ function ownAccount(
 function basisRound(set: RecordSet, round: SharedRecord): BasisRound | undefined {
 	const ids = new Set(round.manifest()!.read.map((entry) => entry.id));
 	const named = set.records().filter((record) => ids.has(record.id));
-	const basisOf = (payload: object) => (payload as Partial<AccountPayloadV4>).basis ?? null;
-	if (!named.some((record) => record.kind === "account" && basisOf(record.payload as object) !== null))
-		return undefined;
+	if (!named.some(({ payload }) => (payload as Partial<AccountPayloadV4>).basis)) return undefined;
 	return {
 		id: round.id,
 		account: ownAccount(set, round) as AccountPayloadV4 | undefined,

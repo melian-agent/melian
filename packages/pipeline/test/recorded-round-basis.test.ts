@@ -118,7 +118,7 @@ async function skipping(
 		counted?: SharedRecord[];
 		filled?: "covered" | "ran";
 		checks?: string[];
-		extra?: { name: string; status: "skipped"; reason: string; cause: "triage" }[];
+		extra?: { name: string; status: "skipped" | "failed"; reason: string; cause: "triage" | "timeout" }[];
 		resolves?: StoredFinding[];
 	} = {},
 ): Promise<SharedRecord[]> {
@@ -733,15 +733,18 @@ describe("a dismissal past a round that names a basis", () => {
 			open: [],
 		};
 		const written = await skipping(basisOf(), { resolves: [found] });
-		return { found, written, state: stateOf([run, judged!], { findings: [finding] }).state };
+		return { found, written, ...stateOf([run, judged!], { findings: [finding] }) };
 	}
 
 	it("clears the carried sighting it answered, and holds for no reader without a melian/state", async () => {
-		const { found, written, state } = await standing();
+		const { found, written, state, asked } = await standing();
 		const made = await dismissal(found);
 		const envelopes = [...written, made];
 
 		const decided = await read(written, state, { envelopes });
+
+		// The dismissal must hold past the round read, whose basis is read once: its records alone, then with the round's.
+		expect(asked).toHaveLength(2);
 
 		expect([decided.verdict.status, decided.verdict.blocking, decided.dismissals]).toEqual([
 			"passed",
@@ -869,5 +872,75 @@ describe("a dismissal past a round that names a basis", () => {
 		const decided = await read(written, later, { envelopes: [...written, ...since, made] });
 
 		expect([decided.verdict.status, decided.dismissals]).toEqual(["passed", [made.id]]);
+	});
+
+	it("closes no open sighting of another finding, and is not undone by a finding no dismissal closes", async () => {
+		const dismissed = sighting();
+		const other = sighting("P1", "other-result");
+		const cited = (await TreePairs.ofChange(changeset)).entries("src/a.ts");
+		const run = records().lens(
+			{ name: "correctness", version: "0123456789ab", level: "careful", request: "a".repeat(64), probe: false },
+			{ status: "done", model: "fake/heavy" },
+			[dismissed, other].map((finding) => ({ finding, cited: [cited] })),
+		);
+		const unjudged = (found: StoredFinding, open: boolean): ReadFinding => ({
+			id: found.properties.id,
+			standing: true,
+			sightings: [nameOf(run, found)],
+			verified: [],
+			refuted: [],
+			dismissed: [],
+			candidate: false,
+			open: open ? [nameOf(run, found)] : [],
+		});
+		const written = await skipping(basisOf(), { resolves: [dismissed, other] });
+		const envelopes = [...written, await dismissal(dismissed, written)];
+		const at = (open: boolean) =>
+			read(written, stateOf([run], { findings: [unjudged(dismissed, true), unjudged(other, open)] }).state, {
+				envelopes,
+			});
+
+		const undecided = await at(true);
+		expect([undecided.verdict.status, reasonOf(undecided.verdict)]).toEqual([
+			"not-reviewed",
+			`round ${roundOf(written)} at its basis ${basisCommit} leaves finding ${other.properties.id} undecided while ${run.id} stays open`,
+		]);
+		const decided = await at(false);
+		expect(decided.verdict.findings.block.map(({ properties }) => properties.id)).toEqual([other.properties.id]);
+	});
+
+	it("counts none of the round's own sightings its account leaves out, though the answer holds them standing", async () => {
+		const found = sighting();
+		const { run } = await earlier(found, null);
+		const written = await skipping(basisOf(), {
+			counted: [run],
+			filled: "ran",
+			extra: [{ name: "lens.correctness", status: "failed", reason: "ended", cause: "timeout" }],
+		});
+		const standing: ReadFinding = {
+			id: found.properties.id,
+			standing: true,
+			sightings: [nameOf(run, found)],
+			verified: [],
+			refuted: [],
+			dismissed: [],
+			candidate: true,
+			open: [nameOf(run, found)],
+		};
+
+		const { verdict } = await read(written, stateOf([], { findings: [standing] }).state);
+
+		expect([verdict.notRun.map(({ name }) => name), Object.values(verdict.findings).flat()]).toEqual([
+			["lens.correctness"],
+			[],
+		]);
+	});
+
+	it("reads a round its records cannot stand for as reading nothing at a basis", async () => {
+		const { written, state } = await standing();
+
+		const { verdict: _, ...rest } = await read(written, state, { envelopes: written.slice(1) });
+
+		expect(rest).toEqual({ at: tip, basis: null, dismissals: [], ended: [] });
 	});
 });

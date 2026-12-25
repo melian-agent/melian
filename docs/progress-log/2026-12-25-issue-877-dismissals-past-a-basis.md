@@ -11,3 +11,5 @@ Two command-line tests used a dismissal with no kind as a rival. Since pull requ
 A round can also leave an earlier sighting open that no verifier can judge. A dismissal made after the round now closes it there too, when it holds and the sighting stands, by the coordinator's reading that [the decision](../decisions/2026-12-24-a-basis-policy-is-on-the-base-history.md#what-a-later-dismissal-closes) records. Its test failed first with `leaves finding ... undecided while ... stays open` where it wants the round passed. Two neighbours passed before and after: a dismissal that answered other lines, and a fallen sighting, close nothing.
 
 The reader also dropped its guard against a static check's sighting at the basis, with that guard's test. The coverage reader counts lens sightings alone, so the case cannot happen.
+
+The proof found two gaps in the tests, each on a trust guard. Nothing checked that a dismissal closes only its own finding's open sighting, nor that a round's own sighting stays out when its account leaves its run out. Both have a test now, and each fails with its guard removed.
