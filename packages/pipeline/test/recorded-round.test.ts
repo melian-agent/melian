@@ -1367,7 +1367,7 @@ describe("a shared dismissal tested against what the round's account counts", { 
 		expect(dismissedOf(verdict, id)).toEqual([[id, "dismissed", expect.objectContaining({ by: "maintainer" })]]);
 	});
 
-	it("ends the dismissal past a round between whose account names a basis, since no reader reads a round at its basis yet", async () => {
+	it("ends the dismissal past a round between whose account names a basis, when read from no melian/state", async () => {
 		const { verdict, id } = await betweenWithAccount((account) =>
 			rekeyed(account, {
 				...(account.payload as AccountPayload),

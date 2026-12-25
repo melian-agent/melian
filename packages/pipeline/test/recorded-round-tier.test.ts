@@ -431,17 +431,21 @@ describe("a round whose account names a basis", () => {
 			filled: [{ name: "lens.correctness", status: "skipped", reason: "owes nothing", cause: "covered" }],
 			basis,
 		});
+	// `decide` reads no melian/state, so a round at a melian/state commit has nothing to be read at;
+	// `recorded-round-basis.test.ts` reads one at it.
 	const atBasis = (written: readonly SharedRecord[]) =>
-		`round ${roundOf(written)} names a basis, and no reader of a round's records reads a store at one yet`;
+		`round ${roundOf(written)} names melian/state ${git.store.git} as its basis, and was read from no melian/state`;
+	const listed = (written: readonly SharedRecord[]) =>
+		`round ${roundOf(written)} names a basis that lists a directory store's records, which no later reader trusts`;
 
 	it.each([
-		["a melian/state commit, with a skip as covered", () => coveredSkip(git), undefined],
-		["a melian/state commit, with no skip as covered", () => triageSkip(git), "skip"],
-		["a directory store's records", () => triageSkip({ policy: git.policy, store: { dir: [] } }), "skip"],
-	] as const)("reads a round whose basis is %s not reviewed", async (_, write, triage) => {
+		["a melian/state commit, with a skip as covered", () => coveredSkip(git), undefined, atBasis],
+		["a melian/state commit, with no skip as covered", () => triageSkip(git), "skip", atBasis],
+		["a directory store's records", () => triageSkip({ policy: git.policy, store: { dir: [] } }), "skip", listed],
+	] as const)("reads a round whose basis is %s not reviewed", async (_, write, triage, reason) => {
 		const written = write();
 		const verdict = await decide(written, correctnessTier(triage));
-		expect([verdict.status, recordsReason(verdict)]).toEqual(["not-reviewed", atBasis(written)]);
+		expect([verdict.status, recordsReason(verdict)]).toEqual(["not-reviewed", reason(written)]);
 	});
 
 	// A round with a basis is read under its basis policy alone, by the maintainer's answer "805 basis policy decides", so

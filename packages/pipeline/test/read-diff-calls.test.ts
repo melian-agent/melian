@@ -1,3 +1,4 @@
+import { maxPathBytes, visibleText } from "@melian-agent/core";
 import { backgroundContext as context } from "@melian-agent/pipeline";
 import { describe, expect, it } from "vitest";
 import type { StoredDiffRead } from "../src/diff-reads.ts";
@@ -66,6 +67,30 @@ async function call(api: ToolExecutionApi, args: { paths: string[]; startLine?: 
 		...(result.diagnostics ?? []).map((each) => each.message),
 	].join("\n");
 }
+
+// No review reaches the tool with such a path, since `Changeset.resolve` and `reviewChangeset` refuse one that is unsafe
+// or longer. The title is no longer cut, so this holds what the longest one takes at its worst.
+describe("a renamed file's title at the longest paths a review takes", () => {
+	it.each([
+		["plain characters", "a"],
+		["control characters, which print six for one", "\u0001"],
+		["bidirectional overrides", "\u202e"],
+		["bytes that are not UTF-8, percent-encoded", "%FF"],
+	])("fits the tool's output whole beside a diff at its bound, in %s", async (_, unit) => {
+		const path = (end: string) =>
+			`${unit.repeat(Math.floor((maxPathBytes - 1) / Buffer.byteLength(unit)))}${end}`.padEnd(8, "a");
+		const [oldPath, renamed] = [path("o"), path("n")];
+		const rows = Array.from({ length: 1500 }, (_, index) => `+${String(index).padStart(6, "0")}${"x".repeat(40)}`);
+		const { api } = lensApi([changed(renamed, rows, { oldPath, status: "renamed" })]);
+
+		const shown = await call(api, { paths: [renamed] });
+
+		expect(shown).toContain(`${visibleText(oldPath)} -> ${visibleText(renamed)} (renamed)\n`);
+		expect(shown).toContain("onward not shown");
+		expect(Buffer.byteLength(shown)).toBeLessThanOrEqual(readDiff.outputLimits!.maxBytes!);
+		expect(shown.split("\n").length).toBeLessThanOrEqual(readDiff.outputLimits!.maxLines!);
+	});
+});
 
 const outside = (text: string) => text.replace(/<untrusted-([^\s>]+)[^>]*>[\s\S]*?<\/untrusted-\1>/g, "");
 const blocks = (text: string, label: string) => text.split(`<untrusted-${nonce} label="${label}">`).length - 1;

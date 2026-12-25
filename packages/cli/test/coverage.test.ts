@@ -896,8 +896,8 @@ describe("melian coverage --records git:<remote>", { timeout: 60_000 }, () => {
 
 	it.each([
 		["coverage", "git:", 'coverage --records git: takes a remote of the clone, such as "git:origin"'],
-		["findings", "git:origin", '--records takes a store such as "dir:<path>"'],
-		["findings", "xdir:a", '--records takes a store such as "dir:<path>"'],
+		["findings", "git:", 'findings --records git: takes a remote of the clone, such as "git:origin"'],
+		["findings", "xdir:a", '--records takes a store such as "dir:<path>" or "git:origin"'],
 		["coverage", "store", '--records takes a store such as "dir:<path>" or "git:origin"'],
 	])("refuses %s --records %s", async (command, store, message) => {
 		expect(await main([command, "main...feature", "--records", store], io)).toBe(64);
@@ -915,7 +915,8 @@ describe("melian coverage --records git:<remote>", { timeout: 60_000 }, () => {
 // The owed-only round decision's policy commit section: a reader of one directory store decides a round's skip as
 // covered from the records its account's basis lists, alone, when that store holds them all.
 describe("melian findings --records, with a lens skipped as covered", { timeout: 60_000 }, () => {
-	// No reader of a round's records reads a store at a basis yet, issue #877, so every such round reads not reviewed.
+	// A directory store holds no history, so no round with a basis read from one is decided; findings-basis.test.ts reads
+	// one from melian/state.
 	// A round that skips correctness as covered, resting on `store` for the records of the store when it is written.
 	async function skipping(store: string, basis: (listed: string[], base: string) => AccountPayloadV4["basis"]) {
 		const changeset = await Changeset.resolve(repo, "main...feature");
@@ -954,20 +955,24 @@ describe("melian findings --records, with a lens skipped as covered", { timeout:
 		gitIn(repo, "merge", "--quiet", "--no-edit", "main");
 	});
 
+	const listedOnly = "names a basis that lists a directory store's records, which no later reader trusts";
 	it.each([
 		[
 			"lists every record the store holds",
 			(listed: string[], base: string) => ({ policy: base, store: { dir: listed } }),
+			listedOnly,
 		],
 		[
 			"lists a record the store does not hold",
 			(listed: string[], base: string) => ({ policy: base, store: { dir: [...listed, "f".repeat(64)].sort() } }),
+			listedOnly,
 		],
 		[
 			"names a melian/state commit",
 			(_: string[], base: string) => ({ policy: base, store: { git: "e".repeat(40) } }),
+			`names melian/state ${"e".repeat(40)} as its basis, and was read from no melian/state`,
 		],
-	])("reads a round whose basis %s not reviewed", async (_, basis) => {
+	])("reads a round whose basis %s not reviewed", async (_, basis, reason) => {
 		const store = join(repo, "store");
 		await stage(store, "careful", "a.ts");
 		await stage(store, "careful", "b.ts");
@@ -976,7 +981,7 @@ describe("melian findings --records, with a lens skipped as covered", { timeout:
 		const verdict = await verdictOf(store, round);
 		expect([verdict.status, JSON.stringify(verdict.notRun)]).toEqual([
 			"not-reviewed",
-			expect.stringContaining("names a basis, and no reader of a round's records reads a store at one yet"),
+			expect.stringContaining(reason),
 		]);
 	});
 
@@ -986,6 +991,129 @@ describe("melian findings --records, with a lens skipped as covered", { timeout:
 		const round = await skipping(store, (listed, base) => ({ policy: base, store: { dir: listed } }));
 
 		expect((await verdictOf(store, round)).status).toBe("not-reviewed");
+	});
+
+	it("names the basis of a round read from a directory store, and no melian/state commit", async () => {
+		const store = join(repo, "store");
+		await stage(store, "careful", "a.ts");
+		const basis = "e".repeat(40);
+		const round = await skipping(store, (_, base) => ({ policy: base, store: { git: basis } }));
+		gitIn(repo, "checkout", "--quiet", "--detach", "main");
+
+		expect(await main(["findings", "main...feature", "--records", `dir:${store}`, "--json"], io)).toBe(0);
+		const decided = JSON.parse(printed()) as { round: string; read?: unknown }[];
+		// The round `stage` wrote names no basis, so nothing beyond its own records decided it.
+		expect(decided.map((each) => [each.round === round, "read" in each, each.read])).toEqual(
+			expect.arrayContaining([
+				[true, true, { at: null, basis, dismissals: [] }],
+				[false, false, undefined],
+			]),
+		);
+
+		io.stdout.mockClear();
+		expect(await main(["findings", "main...feature", "--records", `dir:${store}`], io)).toBe(0);
+		expect(printed()).toContain(`Round ${round}\nbasis ${basis}; dismissals applied: none\n`);
+		expect(printed().match(/dismissals applied/g)).toHaveLength(1);
+	});
+
+	it("fails for a directory store that is not there", async () => {
+		const missing = join(repo, "absent");
+
+		expect(await main(["findings", "main...feature", "--records", `dir:${missing}`], io)).toBe(1);
+
+		expect(errors()).toBe(`melian: no record store at ${missing}\n`);
+	});
+});
+
+describe("ReviewSource.onBase", { timeout: 60_000 }, () => {
+	const at = async (base: string) =>
+		ReviewSource.of(await Changeset.resolve(repo, `${base}...feature`), { kind: "revision", commit: base });
+	const file = (name: string) => {
+		writeFileSync(join(repo, name), name);
+		gitIn(repo, "add", "--", name);
+		gitIn(repo, "commit", "--quiet", "-m", name);
+		return gitIn(repo, "rev-parse", "HEAD");
+	};
+
+	it("places the base, a commit its branch was at, and none that a merge brought in", async () => {
+		gitIn(repo, "checkout", "--quiet", "main");
+		const older = gitIn(repo, "rev-parse", "HEAD");
+		gitIn(repo, "checkout", "--quiet", "-b", "side");
+		const side = file("side.txt");
+		file("restored.txt");
+		gitIn(repo, "checkout", "--quiet", "main");
+		// The merge queue lands a group as one merge commit for each pull request, each main's tip in turn.
+		gitIn(repo, "merge", "--quiet", "--no-ff", "--no-edit", "side");
+		const middle = gitIn(repo, "rev-parse", "HEAD");
+		gitIn(repo, "checkout", "--quiet", "-b", "next", older);
+		const next = file("next.txt");
+		gitIn(repo, "checkout", "--quiet", "main");
+		gitIn(repo, "merge", "--quiet", "--no-ff", "--no-edit", "next");
+		const tip = gitIn(repo, "rev-parse", "HEAD");
+		const source = await at(tip);
+
+		const placed = await Promise.all(
+			[tip, middle, older, side, next, "e".repeat(40)].map((each) => source.onBase(each)),
+		);
+		expect(placed).toEqual([true, true, true, false, false, false]);
+	});
+
+	it("reads the branch a pull request merges into, not the default one", async () => {
+		const main = gitIn(repo, "rev-parse", "main");
+		gitIn(repo, "checkout", "--quiet", "-b", "release", "main");
+		const release = file("release.txt");
+		gitIn(repo, "checkout", "--quiet", "main");
+		const later = file("later.txt");
+
+		const source = await at(release);
+
+		expect(await source.historyBase()).toBe(release);
+		expect(await Promise.all([release, main, later].map((each) => source.onBase(each)))).toEqual([true, true, false]);
+	});
+
+	// A merge base can sit on the head's own line, whose first parents are the head's commits and not the base branch's.
+	it.each(["main...feature", "feature...feature"])("reads the branch %s names, not the merge base", async (range) => {
+		const older = gitIn(repo, "rev-parse", "main");
+		gitIn(repo, "checkout", "--quiet", "feature");
+		const weak = file("weak.txt");
+		const restored = file("restored.txt");
+		gitIn(repo, "checkout", "--quiet", "main");
+		gitIn(repo, "merge", "--quiet", "--no-ff", "--no-edit", "feature");
+		const merged = gitIn(repo, "rev-parse", "HEAD");
+		gitIn(repo, "checkout", "--quiet", "feature");
+		file("later.txt");
+		const changeset = await Changeset.resolve(repo, range);
+		const [base] = range.split("...");
+		if (base === "main") expect(changeset.revision.base).toBe(restored);
+
+		for (const checkedOut of ["feature", "main"]) {
+			gitIn(repo, "checkout", "--quiet", checkedOut);
+			const source = await ReviewSource.ofRange(changeset, io.env);
+
+			expect(await source.historyBase()).toBe(gitIn(repo, "rev-parse", base!));
+			expect(await Promise.all([merged, older, weak].map((each) => source.onBase(each)))).toEqual(
+				base === "main" ? [true, true, false] : [false, true, true],
+			);
+		}
+	});
+
+	it("holds to the base it first read, though the branch moves while the command runs", async () => {
+		const changeset = await Changeset.resolve(repo, "main...feature");
+		const source = ReviewSource.of(changeset, { kind: "worktree" });
+		const before = await source.historyBase();
+		gitIn(repo, "checkout", "--quiet", "main");
+		const later = file("later.txt");
+
+		expect([await source.historyBase(), await source.onBase(later)]).toEqual([before, false]);
+	});
+
+	it("ignores a grafts file that gives a branch commit the base as its child", async () => {
+		const base = gitIn(repo, "rev-parse", "main");
+		const branch = gitIn(repo, "rev-parse", "feature");
+		mkdirSync(join(repo, ".git", "info"), { recursive: true });
+		writeFileSync(join(repo, ".git", "info", "grafts"), `${base} ${branch}\n`);
+
+		expect(await (await at(base)).onBase(branch)).toBe(false);
 	});
 });
 
