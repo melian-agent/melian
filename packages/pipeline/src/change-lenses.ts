@@ -35,6 +35,43 @@ export interface CoveringLens extends LensSelection {
 	readonly covers: readonly string[];
 }
 
+// The lenses of `tier` that `paths` call for under `config`.
+function selectTier(
+	lenses: readonly Lens[],
+	config: MelianConfig,
+	tier: string,
+	paths: readonly string[],
+): LensSelection[] {
+	const named = new Set(
+		checksOfTier(config, tier)
+			.filter((name) => name.startsWith("lens."))
+			.map((name) => name.slice("lens.".length)),
+	);
+	return Lens.select(
+		lenses.filter((lens) => named.has(lens.name)),
+		config,
+		paths,
+	);
+}
+
+/**
+ * The names of the lenses of `tier` that cover each of `paths`, files outside a change, as `policy` defines them. A
+ * review selects lenses for changed files alone, so this loads the lenses of these files' own folders.
+ */
+export async function lensNamesByPath(options: {
+	readonly repoRoot: string;
+	readonly policy: RepositorySource;
+	readonly config: MelianConfig;
+	readonly tier: string;
+	readonly paths: readonly string[];
+}): Promise<ReadonlyMap<string, readonly string[]>> {
+	const { repoRoot, policy, config, tier, paths } = options;
+	const selected = selectTier(await Lens.load(repoRoot, policy, paths), config, tier, paths);
+	return new Map(
+		paths.map((path) => [path, selected.filter(({ files }) => files.includes(path)).map(({ lens }) => lens.name)]),
+	);
+}
+
 /**
  * The lenses a tier's review selects for a changeset, and the band of levels each one's covered paths set. The review
  * builds its selection here, and a reader that checks a round's account builds the same selection for `TierAccount`.
@@ -72,16 +109,7 @@ export class ChangeLenses {
 		readonly floor: ScrutinyLevel;
 	}): Promise<ChangeLenses> {
 		const { changeset, lenses, config, policy, floor } = options;
-		const named = new Set(
-			checksOfTier(config, options.tier)
-				.filter((name) => name.startsWith("lens."))
-				.map((name) => name.slice("lens.".length)),
-		);
-		const selected = Lens.select(
-			lenses.filter((lens) => named.has(lens.name)),
-			config,
-			changeset.revision.paths(),
-		);
+		const selected = selectTier(lenses, config, options.tier, changeset.revision.paths());
 		// A lens selected through a file's old path covers its head path for this review, so it can report what it moved.
 		const covering = selected.map((selection) => {
 			const { files } = selection;

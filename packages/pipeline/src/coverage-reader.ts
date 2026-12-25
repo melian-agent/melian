@@ -211,7 +211,7 @@ export class CoverageAnswer {
 }
 
 type Shown = NonNullable<LensPayload["delivery"]>["shown"][number];
-type Lenses = Pick<FilePolicies, "lenses" | "digest" | "verifierAccepts">;
+type Lenses = Pick<FilePolicies, "lenses" | "digest" | "unchanged" | "verifierAccepts">;
 type CountedClaim = VerificationPayload["claims"][number] &
 	Partial<Pick<VerificationPayloadV6["claims"][number], "from" | "probed" | "checks">>;
 type Variant = { readonly name: string; readonly version: string; readonly digest: string | undefined };
@@ -361,6 +361,12 @@ export class PresentChange {
 		return key === path || moved === undefined || key === moved.get(path);
 	}
 
+	/** Where git says `path`, as the head `from` held it, is now, or `undefined` where git could not say. */
+	now(from: string, path: string): string | undefined {
+		const moved = this.#moved.get(from);
+		return moved === undefined ? undefined : (moved.get(path) ?? path);
+	}
+
 	/** The entries of `path` now, as a record that cites it states them. */
 	cited(path: string): FileEntries | undefined {
 		return this.#cited.get(path) === undefined ? undefined : this.#cited.entries(path);
@@ -434,6 +440,16 @@ class Sighting {
 	/** Rule 4: each file it cites is at its entries now; the record's validation holds that it cites every file its finding does (1d). */
 	stands(present: PresentChange): boolean {
 		return this.cited.every((entry) => same(entry, present.cited(entry.path)));
+	}
+
+	// The paths whose policy says whether its lens still applies: a standing sighting's file is where it cites it, and a
+	// fallen one's is followed through renames. Where git cannot say, it is every changed file and none outside the change.
+	paths(present: PresentChange): string[] {
+		const { path } = this.citation;
+		if (this.stands(present)) return [path];
+		const now = present.now(this.record.head, path);
+		const keys = present.keys.filter((key) => present.reaches(this.record.head, path, key));
+		return now === undefined || keys.includes(now) ? keys : [...keys, now];
 	}
 
 	// Whether the sighting has fallen and its file, followed through renames from the run's head, is `key` now.
@@ -664,6 +680,14 @@ export class CoverageReader {
 		return new CoverageReader(CountedRecords.of(records, changeset));
 	}
 
+	/** The files outside the change that sightings sit in now, whose lenses {@link CoverageReader.read} asks the policy for. */
+	unchangedFiles(present: PresentChange): string[] {
+		const changed = new Set(present.keys);
+		return sorted(new Set(this.#counted.sightings.flatMap((sighting) => sighting.paths(present)))).filter(
+			(path) => !changed.has(path),
+		);
+	}
+
 	/**
 	 * The answer against `present`, the change as its clone holds it now, and `lenses`, the review's own lens selection
 	 * with the policy digest of each file and lens. No answer depends on the order the records arrived in.
@@ -672,20 +696,13 @@ export class CoverageReader {
 		const counted = this.#counted;
 		const judgements = new Judgements(counted, present, (model) => lenses.verifierAccepts(model));
 		const voids = InjectionVoids.of(counted, judgements);
-		// A lens has left the policy for a sighting when no present variant of its name applies to the file it cites now. A
-		// standing sighting cites its file where it is, so only a fallen one is followed through renames, where git can say.
-		const left = (sighting: Sighting) => {
-			const standing = sighting.stands(present);
-			const keys = present.keys.filter((key) =>
-				standing
-					? key === sighting.citation.path
-					: present.reaches(sighting.record.head, sighting.citation.path, key),
-			);
-			return (
-				keys.length > 0 &&
-				keys.every((key) => !lenses.lenses(key).some(({ name }) => name === sighting.record.payload.name))
-			);
-		};
+		// A lens has left the policy for a sighting when no present variant of its name applies to the file it cites now.
+		const changed = new Set(present.keys);
+		const left = (sighting: Sighting) =>
+			sighting.paths(present).every((path) => {
+				const names = changed.has(path) ? lenses.lenses(path).map(({ name }) => name) : lenses.unchanged(path);
+				return !names.includes(sighting.record.payload.name);
+			});
 		// A fallen sighting's debt ends once a sighting of its finding by the variant stands again at its severity or higher,
 		// unless a claim that applies to the re-sighting refutes it, by the maintainer's answer "855 refuted resight keeps debt".
 		const resighted = (variant: { name: string; version: string }, fallen: Sighting) =>

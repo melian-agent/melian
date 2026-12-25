@@ -111,6 +111,7 @@ const lenses = (names = ["correctness"], digests: Record<string, PolicyDigest | 
 	lenses: () => names.map(byName),
 	digest: (key: string, lens: Pick<Lens, "name" | "version">) =>
 		Object.hasOwn(digests, `${key} ${lens.name}`) ? digests[`${key} ${lens.name}`] : digestOf(byName(lens.name)),
+	unchanged: (_path: string): readonly string[] => names,
 	// The committed verifier route accepts the fake verifier alone.
 	verifierAccepts: (model: string) => model === "fake/heavy",
 });
@@ -893,6 +894,7 @@ describe("the plan a round acts on", () => {
 			lenses: () => [correctness, nearer],
 			digest: (_key: string, lens: Pick<Lens, "name" | "version">) =>
 				digestOf(lens.version === nearer.version ? nearer : correctness),
+			unchanged: () => [],
 			verifierAccepts: () => true,
 		};
 		const answer = CoverageReader.of(
@@ -2386,6 +2388,7 @@ describe("on real git", () => {
 				lenses: () => [A2, B],
 				digest: (_key: string, lens: Pick<Lens, "name" | "version">) =>
 					digestOf([A1, A2, B].find((each) => each.version === lens.version)!),
+				unchanged: () => [],
 				verifierAccepts: () => true,
 			});
 			expect(
@@ -2611,6 +2614,7 @@ describe("variants of one lens name each keep their own sightings", () => {
 				lenses: () => [...applying],
 				digest: (_key: string, lens: Pick<Lens, "name" | "version">) =>
 					digestOf(every.find((each) => each.version === lens.version)!),
+				unchanged: () => [],
 				verifierAccepts: () => true,
 			},
 		);
@@ -2815,6 +2819,7 @@ describe("variants of one lens name each keep their own sightings", () => {
 			lenses: () => [A, B],
 			digest: (_key: string, lens: Pick<Lens, "name" | "version">) =>
 				lens.version === A.version ? undefined : digestOf(B),
+			unchanged: () => [],
 			verifierAccepts: () => true,
 		});
 		expect(answer.rows.map(({ version, records }) => [version, records.changedFinding])).toEqual([
@@ -2830,7 +2835,12 @@ describe("variants of one lens name each keep their own sightings", () => {
 		const answer = CoverageReader.of(
 			RecordSet.of(reviewed(a), { counts: everyRecordCounts, payloads: reviewPayloads }),
 			changeset,
-		).read(present(now), { lenses: () => [A, B], digest: () => undefined, verifierAccepts: () => true });
+		).read(present(now), {
+			lenses: () => [A, B],
+			digest: () => undefined,
+			unchanged: () => [],
+			verifierAccepts: () => true,
+		});
 		expect(answer.rows.map(({ version, records }) => [version, records.changedFinding])).toEqual([
 			[A.version, [a.id]],
 			[B.version, undefined],
@@ -3325,6 +3335,88 @@ describe("one rule for every sighting: each open sighting is closed on its own",
 		});
 		expect(answer.rows.map(({ records }) => records.changedFinding?.length)).toEqual([1]);
 		expect(answer.findings[0]!.open).toHaveLength(1);
+	});
+
+	describe("e0417a07: a finding in a file outside the change", () => {
+		// The change holds a.ts alone. The finding sits in u.ts and cites x.ts too.
+		const F = () => finding("u.ts", { evidence: ["x.ts"] });
+		const W: World = { ...W1, "u.ts": ["3", "3"], "x.ts": ["5", "5"], "v.ts": ["3", "3"] };
+		const edited: World = { ...W, "x.ts": ["5", "6"] };
+		// Lenses as the policy gives them now: correctness on each path of `on`, and trust-boundary everywhere.
+		const answer = (
+			records: readonly SharedRecord[],
+			world: World,
+			on: readonly string[],
+			moved: Record<string, string> | null = {},
+		) => {
+			const reader = CoverageReader.of(
+				RecordSet.of(records, { counts: everyRecordCounts, payloads: reviewPayloads }),
+				changeset,
+			);
+			const now = present({ world, keys: ["a.ts"], moved: { [R1.head]: moved } });
+			const asked: string[] = [];
+			const unchanged = (path: string) => {
+				asked.push(path);
+				return on.includes(path) ? ["correctness", "trust-boundary"] : ["trust-boundary"];
+			};
+			const read = reader.read(now, { ...lenses(["trust-boundary"]), unchanged });
+			expect(reader.unchangedFiles(now)).toEqual([...new Set(asked)]);
+			return read;
+		};
+		const sighted = () => run({ world: W, sightings: [F()] });
+
+		it("is closed by its claim, or asked about, while its lens still applies there", () => {
+			const first = sighted();
+			expect(state(answer(reviewed(first, judged([first], F(), W, "refuted")), W, ["u.ts"]))).toEqual({
+				verified: 0,
+				refuted: 1,
+				dismissed: 0,
+				candidate: false,
+				open: [],
+			});
+			expect(state(answer(reviewed(first), W, ["u.ts"]))).toMatchObject({ candidate: true, open: [first.id] });
+		});
+
+		it("is closed by no claim and is no candidate once its lens has left the policy there", () => {
+			const first = sighted();
+			for (const records of [reviewed(first), reviewed(first, judged([first], F(), W, "refuted"))]) {
+				const read = answer(records, W, ["a.ts"]);
+				expect(state(read)).toEqual({ verified: 0, refuted: 0, dismissed: 0, candidate: false, open: [first.id] });
+				expect(read.candidates).toEqual([]);
+			}
+		});
+
+		it("is closed by a dismissal once its lens has left the policy there", () => {
+			const first = sighted();
+			expect(state(answer([...reviewed(first), dismissal(F(), W)], W, []))).toEqual({
+				verified: 0,
+				refuted: 0,
+				dismissed: 1,
+				candidate: false,
+				open: [],
+			});
+		});
+
+		it("stays open after its evidence changed, once its lens has left the policy there", () => {
+			const first = sighted();
+			const fallen = answer(reviewed(first), edited, []);
+			expect(fallen.findings[0]!.standing).toBe(false);
+			expect(state(fallen)).toMatchObject({ candidate: false, open: [first.id] });
+			expect(state(answer(reviewed(first), edited, ["u.ts"]))).toMatchObject({ candidate: false, open: [] });
+		});
+
+		it("asks about a fallen one where git says its file went, and a standing one where it is", () => {
+			const first = sighted();
+			const moved = { "u.ts": "v.ts" };
+			expect(state(answer(reviewed(first), edited, ["v.ts"], moved))).toMatchObject({ open: [] });
+			expect(state(answer(reviewed(first), edited, ["u.ts"], moved))).toMatchObject({ open: [first.id] });
+			expect(state(answer(reviewed(first), W, ["u.ts"], moved))).toMatchObject({ candidate: true });
+		});
+
+		it("stays open where git cannot say where a fallen one's file went, even if its lens applies where it was", () => {
+			const first = sighted();
+			expect(state(answer(reviewed(first), edited, ["u.ts"], null))).toMatchObject({ open: [first.id] });
+		});
 	});
 
 	it("closes a standing sighting whose lens has left the policy by a dismissal", () => {

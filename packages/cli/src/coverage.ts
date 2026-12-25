@@ -59,7 +59,6 @@ export async function coverage(
 	// The floor the review of this target takes. A pull request's policy is a revision, and no decider the CLI builds is
 	// calibrated, so where its policy comes from decides it.
 	const floor = triageFloor({ policy: reviewed.source });
-	const { policies, tier } = await ReviewSource.of(changeset, policy).filePolicies(floor);
 	let listed: RecordEnvelope[] = [];
 	let stateCommit: string | null = null;
 	if (options.records !== undefined) {
@@ -77,7 +76,12 @@ export async function coverage(
 	}
 	const records = RecordSet.of(listed, { counts: everyRecordCounts, payloads: reviewPayloads });
 	const present = await PresentChange.read(changeset, records);
-	const answer = CoverageReader.of(records, changeset.id).read(present, policies);
+	const reader = CoverageReader.of(records, changeset.id);
+	const { policies, tier } = await ReviewSource.of(changeset, policy).filePolicies(
+		floor,
+		reader.unchangedFiles(present),
+	);
+	const answer = reader.read(present, policies);
 	if (plan !== undefined && answer.mergeBases !== "none") {
 		const written = answer.plan({
 			changeset: changeset.id,

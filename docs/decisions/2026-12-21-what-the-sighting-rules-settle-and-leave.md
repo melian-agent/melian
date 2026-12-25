@@ -12,7 +12,7 @@ First, a judgement applies only while the committed verifier route accepts its c
 
 Second, the table lists tests for a dismissal that closes a fallen sighting, and nothing builds that dismissal yet.
 
-Third, the decision says a finding whose lens has left the policy for its file is no candidate. The reader learns which lenses apply from a policy that answers for changed files only.
+Third, the decision says a finding whose lens has left the policy for its file is no candidate. It does not say how a reader learns that for a file the change leaves alone. Example: `lens.security` reports a finding in `src/session.ts`, caused by a change to `src/token.ts`, and the base branch then takes the lens off `src/`. A review selects lenses for changed files only, so it never asks which lenses cover `src/session.ts`.
 
 ## Decision
 
@@ -20,7 +20,11 @@ Third, the decision says a finding whose lens has left the policy for its file i
 
 **Three rows of the table wait for [issue #889](https://github.com/melian-agent/melian/issues/889).** They are "131a39ba, a fallen sighting dismissed", "Edited after a dismissal" and "Restored after a dismissal". Until that issue builds them, no dismissal closes a fallen sighting, and its finding reads not reviewed.
 
-**The rule on a lens that has left the policy waits for [issue #897](https://github.com/melian-agent/melian/issues/897) on an unchanged file.** The rule stands whole; the reader meets it for a changed file only. Until that issue builds the rest, a claim still closes a standing sighting on an unchanged file after its lens has left that file's folder, and an unjudged one is a candidate. A fallen sighting of such a file, whose evidence elsewhere changed, is not kept open either. Nothing acts on the reader's answer yet, and that issue blocks [issue #806](https://github.com/melian-agent/melian/issues/806), whose workflow would.
+**A lens that has left the policy is noticed in every file.** The reader names each file outside the change that a finding sits in now. A fallen report's file is followed through renames. `lensNamesByPath` in `packages/pipeline/src/change-lenses.ts` then reads which of the tier's lenses cover each file, from the policy commit alone, that file's own lens folders included. Where no lens of the finding's name covers its file, no claim closes the finding and no verifier is asked. It stays open until a dismissal applies.
+
+The reader fails toward not reviewed. A file the policy was not read for has no lens. Where git cannot say where a fallen report's file went, only a changed file its lens covers keeps the lens in the policy. A lens definition that cannot be read stops the command with no answer.
+
+The maintainer ruled on 2026-12-24, in the coordinator's session, that this part is built here and not in [issue #897](https://github.com/melian-agent/melian/issues/897).
 
 ## What this gives up
 

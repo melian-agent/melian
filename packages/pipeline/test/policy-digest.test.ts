@@ -2,7 +2,7 @@ import { mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Changeset, Lens, loadConfig, Standards } from "@melian-agent/core";
-import { ChangeLenses, FilePolicies } from "@melian-agent/pipeline";
+import { ChangeLenses, FilePolicies, lensNamesByPath } from "@melian-agent/pipeline";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { gitIn, isolatedGitEnv, writeFiles } from "./fixtures/repo.ts";
 
@@ -59,7 +59,12 @@ async function lenses(changeset: Changeset, commit = changeset.revision.base) {
 	return [correctness, Lens.from({ ...correctness.toJSON(), name: "twin" })];
 }
 
-async function policiesAt(changeset: Changeset, commit: string, loaded: readonly Lens[]) {
+async function policiesAt(
+	changeset: Changeset,
+	commit: string,
+	loaded: readonly Lens[],
+	unchanged?: ReadonlyMap<string, readonly string[]>,
+) {
 	const source = { kind: "revision", commit } as const;
 	const { config } = await loadConfig(repo, source, ".");
 	return FilePolicies.read({
@@ -76,8 +81,69 @@ async function policiesAt(changeset: Changeset, commit: string, loaded: readonly
 		standards: await Standards.load(repo, source, ["a.ts", "melian.yaml"]),
 		floor: "quick",
 		config,
+		...(unchanged === undefined ? {} : { unchanged }),
 	});
 }
+
+describe("the lenses of a file outside the change", () => {
+	// The policy commit gives lib/ a correctness of its own that reviews only lib/kept.ts, and tests/ no trust-boundary.
+	const named = async (settings: string, tier = "full") => {
+		const { revisions } = await twoPolicies(settings, "", {
+			".melian/lenses/correctness/LENS.md": "---\nname: correctness\nextends: correctness\n---\n",
+			"lib/.melian/lenses/correctness/LENS.md":
+				'---\nname: correctness\nextends: correctness\npaths: ["kept.ts"]\n---\n',
+		});
+		const policy = { kind: "revision", commit: revisions[0] } as const;
+		const { config } = await loadConfig(repo, policy, ".");
+		const paths = ["lib/kept.ts", "lib/left.ts", "src/b.ts"];
+		return Object.fromEntries(
+			await lensNamesByPath({
+				repoRoot: repo,
+				policy,
+				config: {
+					...config,
+					tiers: { full: ["lens.correctness", "lens.trust-boundary"], light: ["lens.correctness"] },
+				},
+				tier,
+				paths,
+			}),
+		);
+	};
+
+	it("are its own folder's, at the policy commit", async () => {
+		expect(await named("")).toEqual({
+			"lib/kept.ts": ["correctness", "trust-boundary"],
+			"lib/left.ts": ["trust-boundary"],
+			"src/b.ts": ["correctness", "trust-boundary"],
+		});
+	});
+
+	it("are those the tier names", async () => {
+		expect(await named("", "light")).toEqual({
+			"lib/kept.ts": ["correctness"],
+			"lib/left.ts": [],
+			"src/b.ts": ["correctness"],
+		});
+	});
+
+	it("leave out a lens configuration switches off or takes off the path", async () => {
+		expect(
+			await named('lenses:\n  correctness: { enabled: false }\n  trust-boundary: { paths: ["src/**"] }'),
+		).toEqual({ "lib/kept.ts": [], "lib/left.ts": [], "src/b.ts": ["trust-boundary"] });
+	});
+
+	it("are what the policy was read with, and none for a file it was not read for", async () => {
+		const { changeset, revisions } = await twoPolicies("", "");
+		const policies = await policiesAt(
+			changeset,
+			revisions[0],
+			await lenses(changeset),
+			new Map([["src/b.ts", ["correctness"]]]),
+		);
+		expect(policies.unchanged("src/b.ts")).toEqual(["correctness"]);
+		expect(policies.unchanged("src/c.ts")).toEqual([]);
+	});
+});
 
 describe("a file's policy digest", () => {
 	it("moves for the lens whose own route changed, and for no other lens", async () => {

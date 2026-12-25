@@ -15,6 +15,7 @@ import {
 	Changeset,
 	canonicalJson,
 	DirectoryRecordStore,
+	Finding,
 	Lens,
 	loadConfig,
 	RecordError,
@@ -169,7 +170,7 @@ describe("melian coverage", { timeout: 60_000 }, () => {
 		const changeset = await Changeset.resolve(repo, "main...feature");
 		const source = ReviewSource.of(changeset, { kind: "worktree", preferences: undefined });
 
-		await expect(source.filePolicies("careful")).rejects.toThrow("coverage reads only a committed policy");
+		await expect(source.filePolicies("careful", [])).rejects.toThrow("coverage reads only a committed policy");
 	});
 
 	it("reads a pull request's policy from its base branch's tip, not from the diff's merge base", async () => {
@@ -264,6 +265,57 @@ describe("melian coverage", { timeout: 60_000 }, () => {
 
 		expect(printed()).toBe("");
 		expect(errors()).not.toBe("");
+	});
+
+	it.each([
+		["asks the verifier about", "still applies there", '["**"]', true],
+		["leaves open, with no candidate,", "has left the policy there", '["*.ts"]', false],
+	])("e0417a07: %s a finding in a file outside the change whose lens %s", async (_, _policy, paths, candidate) => {
+		gitIn(repo, "checkout", "--quiet", "main");
+		commit(repo, {
+			"melian.yaml": `${policy}trust:\n  writers: true\nlenses:\n  correctness: { paths: ${paths} }\n`,
+			"src/session.ts": "x\n",
+		});
+		gitIn(repo, "checkout", "--quiet", "feature");
+		gitIn(repo, "merge", "--quiet", "--no-edit", "main");
+		const changeset = await Changeset.resolve(repo, "main...feature");
+		const { base, head } = changeset.revision;
+		const version = await versionOf("correctness");
+		const finding = Finding.create({
+			rule: "wrong-result",
+			message: "Wrong result",
+			file: "src/session.ts",
+			startLine: 1,
+			snippet: "x",
+			occurrence: 0,
+			severity: "P1",
+			cause: "introduced",
+			source: { check: "lens.correctness", version: `${version}@careful` },
+			explanation: { what: "Wrong", whyHere: "Here", whatToDo: "Fix it" },
+		}).toJSON();
+		const records = ReviewRecords.of(changeset.id, changeset.revision);
+		const run = records.lens(
+			{ name: "correctness", version, level: "careful", request: "a".repeat(64), probe: false },
+			{ status: "done", model: "fake/heavy" },
+			[
+				{
+					finding,
+					cited: [(await TreePairs.ofPaths(repo, base, head, ["src/session.ts"])).entries("src/session.ts")],
+				},
+			],
+		);
+		const store = join(repo, "store");
+		const writer = await DirectoryRecordStore.open(store, reviewPayloads);
+		await writer.add([run, records.round([run], undefined, [], [])].map((record) => record.toJSON()));
+		await writer.close();
+
+		expect(await main(["coverage", "main...feature", "--records", `dir:${store}`, "--json"], io)).toBe(0);
+
+		const answer = JSON.parse(printed());
+		expect(answer.findings).toMatchObject([
+			{ id: finding.properties.id, standing: true, candidate, open: [{ record: run.id }] },
+		]);
+		expect(answer.candidates).toHaveLength(candidate ? 1 : 0);
 	});
 
 	// A review of a range whose head is checked out holds bands to quick, and with the head elsewhere to careful, while
