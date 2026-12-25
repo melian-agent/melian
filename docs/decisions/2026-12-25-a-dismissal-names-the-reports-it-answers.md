@@ -124,8 +124,12 @@ One case reaches past a push. While a dismissal of any other kind stands, a repo
 4. The findings merged into the one named, by one snippet, are dismissed with it, each in a record of its own, as today. The command works the merge out from the store's answer, since there may be no local review to read it from. `--only` dismisses the one alone.
 5. It refuses a finding the store does not report, one the store's answer lists as refuted, and a path in `mitigatedBy` that is no regular file at the head. A refuted report a trust floor keeps for a person to read is not refuted in that sense, and can be dismissed.
 6. It writes nothing when a dismissal that no other replaces says the same, field for field but the time.
+7. The record names in `supersedes` each standing dismissal of the finding made at this `revision`, and holds every report they name, so it replaces them. A false alarm also names each one of another kind made at an earlier revision, which it takes back. Point 6 does not apply while such a dismissal stands unnamed: the same words then write a new record.
+8. A report of planted text is dismissed by its own ID alone, never along with a finding on the same lines. A person who clears an ordinary finding has not said the text beside it is harmless.
 
 If this machine holds a review of the head whose verdict has the finding, the command also records the dismissal there and decides that verdict again, from the store's answer read again with the new record. Both happen or neither does, as today. That verdict may hold a finding only another round reported, which is now dismissed like any other. With no such review, the command says that the next round on this store reads the dismissal.
+
+`decideRecords` in the cli package then decides every round of the revision from the store alone, with no review on the machine and no model. `melian findings --records` prints what it gives. [Issue #806](https://github.com/melian-agent/melian/issues/806) calls it to set the status when a dismissal lands.
 
 Without `--records` nothing changes: the dismissal stays on this machine.
 
@@ -134,8 +138,6 @@ Without `--records` nothing changes: the dismissal stays on this machine.
 A shared dismissal of version 1 or 2 is read without failing, and closes nothing. `melian coverage` and `melian findings` say how many there are, and that each must be made again. No such record is on `melian/state`: its relay always refused them, and on 2026-12-25 it held none among 8,916 files. Only a private `dir:` store could hold one. No stored record is rewritten, since a record is written once. A dismissal on the host that made it, with no store, is untouched.
 
 This took out the rules for a copied dismissal: its frontier, the rounds since it, what a push ended, and which copy replaced another by the entries it cites.
-
-**Until the command that writes version 3 lands**, `melian dismiss --records dir:<path>` still writes version 2. The machine that made it counts it, and every other reader of that store goes on blocking.
 
 A build that knows only version 2 refuses a changeset that holds a version 3 record, as every strict payload does. It fails closed.
 
