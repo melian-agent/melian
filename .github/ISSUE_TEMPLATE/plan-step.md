@@ -6,8 +6,6 @@ labels: plan step
 
 <!-- One or two sentences: what this builds or decides, and why. -->
 
-<!-- If it changes what Melian does: the promise it serves, by its words, from docs/promises.md. If it serves none, do not build it. -->
-
 <!-- About how many changed lines; one issue is one pull request, so split a larger step into an issue per pull request. Link the decisions and the design it follows. -->
 
 ## Done when

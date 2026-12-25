@@ -1,6 +1,6 @@
 # What Melian promises
 
-This page says what Melian must do for the people who use it. Everything else, the design, the decisions and the code, exists to keep these promises. Only the maintainer changes this page, and it never grows past two pages. Where a decision disagrees with it, the decision is wrong, or this page is changed first.
+This page says what Melian must do for the people who use it. Everything else, the design, the decisions and the code, exists to keep these promises. Only the maintainer changes this page, and it never grows past two pages. Where a decision disagrees with it, the decision is wrong, or this page is changed first. Some promises are not kept yet; [the decision that added this page](decisions/2026-12-26-one-page-says-what-melian-promises.md) names them.
 
 ## To the person whose change is reviewed
 
@@ -26,7 +26,7 @@ This page says what Melian must do for the people who use it. Everything else, t
 14. **People decide what blocks.** Models give opinions. The team's settings turn them into a verdict, the same way every time.
 15. **A change never chooses how it is judged.** On GitHub, the branch it merges into sets the rules. On your own machine, you do.
 16. **What a change says is never an instruction.** Text planted to steer a reviewer is reported. A review it could have steered does not count until a person has looked.
-17. **Untrusted code never runs where it can reach the reviewer's machine or secrets.** Code is trusted when a writer pushed it or the machine's owner vouches for it. Owners may weaken their own machine.
+17. **Untrusted code never runs where it can reach the reviewer's machine or secrets.** Code is trusted when a writer pushed it to the repository itself, never a fork, or the machine's owner vouches for it. Owners may weaken their own machine.
 18. **Melian finds what the best reviewers find.** That is measured against them on real changes, not claimed.
 19. **It combines tools and agents.** Static analysis gives the same answer every time. Agents understand what the code means. One review uses both, and each covers what the other misses.
 
@@ -35,7 +35,7 @@ This page says what Melian must do for the people who use it. Everything else, t
 20. **It is one Melian everywhere.** A laptop, a coding agent, a server and GitHub Actions run the same review. Everything it does can be reached from one command line.
 21. **Its rules live in the repository**, as files the team reviews like code. Defaults are sensible, and the team can change them, for the whole repository or one folder.
 22. **It remembers, and it asks first.** What it learns goes to the team's own files, by pull request.
-23. **It never merges, and never fixes unless asked.**
+23. **It never merges, never fixes unless asked, and touches nothing on your machine but its own.**
 24. **It stays small enough to understand in full.** When a rule needs a growing list of cases, we look for the simpler rule, or change what we ask of it.
 
 ## How this page is used
