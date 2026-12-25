@@ -286,7 +286,6 @@ export async function recordDismissal(options: DismissalOptions): Promise<Record
 				where,
 			);
 		}
-		const recorded = findings.items;
 		const counts = selected(previous.producers);
 		const settled = previous.settled !== undefined;
 		// A report's site at this revision, as the snippet pass groups by, among the producers the review selected. A
@@ -302,10 +301,8 @@ export async function recordDismissal(options: DismissalOptions): Promise<Record
 		const reports = found.dismiss(id, options.only, apart);
 		const [own] = reports;
 		// A round with a basis also shows findings only the store's records hold, and none of those is this host's yet.
-		const dismissed = [...new Set(reports)].filter((report) =>
-			previous.settled === undefined
-				? Object.hasOwn(recorded, report)
-				: sightingsOf(findings, revision, report, counts).length > 0,
+		const dismissed = [...new Set(reports)].filter(
+			(report) => sightingsOf(findings, revision, report, counts).length > 0,
 		);
 		if (settled && !dismissed.includes(id))
 			throw new DismissError(

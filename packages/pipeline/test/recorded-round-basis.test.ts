@@ -734,9 +734,12 @@ describe("a dismissal past a round that names a basis", () => {
 		});
 		const made = await dismissal(found, plain);
 		const carried = await earlier(sighting("P1", "wrong-result", { startLine }), "confirmed", { request: "c" });
+		// Another finding there, whatever lines it cites, is no report of the one dismissed.
+		const beside = await earlier(sighting("P1", "other-result", { startLine: 2 }), "confirmed", { request: "d" });
 		const since = await skipping(basisOf(), { resolves: [found] });
 
-		const decided = await read(plain, stateOf([carried.run, carried.judged!]).state, {
+		const { state } = stateOf([carried.run, carried.judged!, beside.run, beside.judged!]);
+		const decided = await read(plain, state, {
 			envelopes: [...plain, ...since, made],
 		});
 
