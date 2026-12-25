@@ -44,11 +44,13 @@ import {
 	snippetHash,
 	snippetOccurrence,
 	type TreeConfiguration,
+	type Verification,
 	verdictTextRefusal,
 	visibleText,
 } from "@melian-agent/core";
 import type { TSchema } from "typebox";
 import Value from "typebox/value";
+import { CarriedVerdicts } from "./carried.ts";
 import {
 	DependencyReads,
 	DependencyRefusal,
@@ -1736,8 +1738,16 @@ const reportVerdictTool = defineTool({
 				if (spent !== undefined || document.spend?.ended !== undefined)
 					throw new Error("the verifier budget ended");
 				const sighting = sightingIn(await tx.doc(FindingsDocument, lens.review), at, claim.id, claim.source);
-				if (sighting === undefined) throw new Error("the claim no longer has a sighting");
-				const { severity } = sighting.properties;
+				// An earlier round's report of the claim, which a carried finding has where this revision holds none. It gives the
+				// strictest severity of every report the verdict answers for.
+				const carried = await CarriedVerdicts.in(tx, lens.review, at);
+				const reported =
+					carried.report(claim) ??
+					(sighting === undefined
+						? undefined
+						: { severity: sighting.properties.severity, ruleId: sighting.ruleId });
+				if (reported === undefined) throw new Error("the claim no longer has a sighting");
+				const { severity } = reported;
 				const lower = args.lower === "none" ? undefined : args.lower;
 				const refusedLowering =
 					lower === undefined
@@ -1746,7 +1756,7 @@ const reportVerdictTool = defineTool({
 								from: severity,
 								to: lower.severity,
 								verdict: args.verdict,
-								rule: sighting.ruleId,
+								rule: reported.ruleId,
 								coReported: claim.fence?.coReported ?? false,
 								silent: claim.fence?.silent,
 								// Lines the change deleted, or that only the base holds, cannot show what narrows the head's failure.
@@ -1761,7 +1771,7 @@ const reportVerdictTool = defineTool({
 							: refusedLowering === undefined
 								? "lowered"
 								: "refused";
-				const taken = await upsertVerification(tx, lens.review, at, claim.id, claim.source, {
+				const verification: Verification = {
 					verdict: args.verdict,
 					reason: args.reason,
 					...(args.correction === undefined ? {} : { correction: args.correction }),
@@ -1775,7 +1785,8 @@ const reportVerdictTool = defineTool({
 					executor: "llm",
 					model: lens.model!,
 					version: lens.version,
-				});
+				};
+				const taken = await upsertVerification(tx, lens.review, at, claim.id, claim.source, verification);
 				if (taken === "answers")
 					return [
 						`recorded verdict for ${args.claim}`,

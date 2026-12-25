@@ -213,6 +213,24 @@ export class VerificationRecord {
 	}
 
 	/**
+	 * Takes `report` after the stored one: the record that stands, and what of the report was kept, `whole`, its `choice`
+	 * of severity, nothing new for a choice already `chosen`, or its `different` sameness `answers` alone. Throws `RangeError` with the
+	 * {@link refusal} of a report that may not follow.
+	 */
+	take(report: Verification): { kept: Verification; taken: "whole" | "choice" | "chosen" | "answers" } {
+		const refusal = this.refusal(report);
+		if (refusal !== undefined) throw new RangeError(refusal);
+		const taken = this.whole(report)
+			? "whole"
+			: this.chooses(report)
+				? this.stored?.choice === undefined
+					? "choice"
+					: "chosen"
+				: "answers";
+		return { kept: this.after(report), taken };
+	}
+
+	/**
 	 * The record that stands once `refusal` takes `report`: `report` when it replaces the stored report; the stored
 	 * report with `report`'s choice, and the lowering and evidence that choice carries, when it states the choice; and
 	 * the stored report otherwise. A `different` sameness answer from either wins, so no report takes one back.

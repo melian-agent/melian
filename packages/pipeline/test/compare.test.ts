@@ -117,6 +117,7 @@ async function reviewedWithTasks(path: string) {
 			repoRoot: directory,
 			...revision,
 			policy: undefined,
+			run: null,
 			config: defaultConfig,
 			manifest: [],
 			checks: [],

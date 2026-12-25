@@ -1,0 +1,106 @@
+{
+	"recordedBy": "packages/pipeline/test/fixtures/adjudication-v8-static/capture.test.ts at 2d767e372",
+	"repoRoot": "/tmp/melian-pipeline-b7izDC",
+	"base": "b05c7495dfa064f84ca4f02f6dda807d8b4ebf95",
+	"head": "dd52935919a98942e4e523e007d7fa411c800ae4",
+	"verdict": "findings",
+	"task": {
+		"kind": "melian.adjudication",
+		"version": 8,
+		"input": {
+			"root": 1,
+			"repoRoot": "/tmp/melian-pipeline-b7izDC",
+			"base": "b05c7495dfa064f84ca4f02f6dda807d8b4ebf95",
+			"head": "dd52935919a98942e4e523e007d7fa411c800ae4",
+			"policy": {
+				"kind": "revision",
+				"commit": "b05c7495dfa064f84ca4f02f6dda807d8b4ebf95"
+			},
+			"resolutionPolicy": "3:141d9e5e0bba4b82",
+			"config": {
+				"resolution": {
+					"P0": "block",
+					"P1": "block",
+					"P2": "acknowledge",
+					"P3": "advisory",
+					"nit": "silent",
+					"preExisting": {
+						"P0": "advisory",
+						"P1": "advisory",
+						"P2": "advisory",
+						"P3": "advisory",
+						"nit": "advisory"
+					}
+				},
+				"ruleAliases": {}
+			},
+			"manifest": [
+				"static.tsc"
+			],
+			"checks": [
+				{
+					"name": "static.tsc",
+					"status": "ran",
+					"version": "7.0.2",
+					"findings": 1,
+					"notes": []
+				}
+			],
+			"findingsVersion": 1,
+			"allowSkip": [],
+			"producers": [
+				{
+					"check": "static.tsc",
+					"version": "7.0.2"
+				}
+			],
+			"provenance": {
+				"verifierVersion": "b6e9bef5c5d8c3b4",
+				"kind": "range",
+				"policy": "revision:b05c7495dfa064f84ca4f02f6dda807d8b4ebf95",
+				"manifest": [
+					"static.tsc"
+				],
+				"lenses": []
+			},
+			"asked": [],
+			"files": [
+				{
+					"status": "modified",
+					"path": "src/a.ts",
+					"oldMode": "100644",
+					"oldKind": "file",
+					"newMode": "100644",
+					"newKind": "file",
+					"binary": false,
+					"hunks": [
+						{
+							"file": "src/a.ts",
+							"index": 0,
+							"oldStart": 1,
+							"oldLines": 1,
+							"newStart": 1,
+							"newLines": 1,
+							"header": "",
+							"text": ""
+						}
+					]
+				}
+			],
+			"code": "90c0f40e9b14c467c3bc5f0be8b81409db7e2b0843a1091ed5ff75b3eb4bfef6",
+			"packages": "8d75e9e260ad158f99917b7397c67416565e91cd578a43d99d092e45e5019098",
+			"identified": true,
+			"details": {
+				"policy": "revision:b05c7495dfa064f84ca4f02f6dda807d8b4ebf95",
+				"manifest": [
+					"static.tsc"
+				],
+				"lenses": [],
+				"standards": []
+			}
+		},
+		"initial": {
+			"phase": "adjudicate"
+		}
+	}
+}

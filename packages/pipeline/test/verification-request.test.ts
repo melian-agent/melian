@@ -161,9 +161,21 @@ describe("verificationRequest", () => {
 				parameters: expect.objectContaining({ type: "object" }),
 			});
 		const [lines] = text.prompt.split("\n\n## Claim c1's probe");
-		expect(lines!.split("\n\n").slice(-3)).toEqual([
+		const alone =
+			"Claim <label> finding <id>, reported at P1. An earlier round reported it, at an earlier head. Judge it against the present head.";
+		const beside =
+			"Claim <label> finding <id>, reported at P1. An earlier round reported it too, at an earlier head. Judge it against the present head.";
+		const answers = "Your one verdict answers for them all, so refute the claim only when every text is wrong.";
+		expect(lines!.split("\n\n").slice(-9)).toEqual([
 			"Claim c1 finding <id>, reported at P1",
 			"Claim c2 finding <id>",
+			alone,
+			`${alone} The claim comes with 1 further text an earlier round gave it. ${answers}`,
+			`${alone} The claim comes with 2 further texts an earlier round gave it. ${answers}`,
+			// An earlier report whose text is this round's own needs no word of its own.
+			"Claim <label> finding <id>, reported at P1",
+			`${beside} The claim comes with 1 further text an earlier round gave it. ${answers}`,
+			`${beside} The claim comes with 2 further texts an earlier round gave it. ${answers}`,
 			"Dismissed d1 finding <id>",
 		]);
 	});
@@ -193,6 +205,7 @@ describe("verificationRequest", () => {
 			"## Design files at base\\n",
 			"Claim c1\\n",
 			"Dismissed d1\\n",
+			"Claim c1, as an earlier round reported it\\n",
 		])
 			expect(keyed).toContain(fragment);
 	});
@@ -205,8 +218,9 @@ describe("verificationRequest", () => {
 // main's code gives it. Issue #493 changed the shared evidence wording on purpose, for a probe that ended with no record
 // of how and one that exited 125, so these values moved again. Issue #655 changed the verifier's instructions, and so
 // its version and the key, once more, and issue #688 did again by letting the verifier state "none". Issue #674 moved the
-// key again, by offering the verifier's read tools a dependency argument. Issue #635 moved it by the bound on a verdict's
-// text, and left the version alone.
+// key again, by offering the verifier's read tools a dependency argument. Issue #901 moved it by adding the words that
+// say a claim's report, or a further text of it, came from an earlier round. Issue #635 moved it by the bound on a
+// verdict's text, and left the version alone.
 describe("a verification no probe evidence reaches", () => {
 	it("keeps, less the build, the key and the verifier's version main gave it", () => {
 		const { dismissed: _dismissed, dismissals: _dismissals, ...undismissed } = candidate;
@@ -218,9 +232,7 @@ describe("a verification no probe evidence reaches", () => {
 			packages: melianInstall().digest,
 			identified: melianInstall().identified,
 		});
-		expect(KeyedRequest.of("verification", rest).key).toBe(
-			"02af45cac9e4f13f67151dd600b5eac6e03cd54b5ae50796df14733b4c48ab6d",
-		);
+		expect(KeyedRequest.of("verification", rest).key).toBe("22d8bac9db13b660bcfee5c43447832b0c7d028937c1fe9d954b3a7f310426a4");
 	});
 });
 
