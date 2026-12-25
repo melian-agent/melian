@@ -1651,6 +1651,30 @@ describe("rule 5: judgements of this changeset apply to the standing sightings t
 		expect(summary(read(kept, now), { F: notice("") }).at(-1)).toBe("F: dismissed");
 	});
 
+	it("leaves a report open until its lens has read again each file its debt falls on", () => {
+		const F = finding("a.ts");
+		const fell = run({ world: W1, sightings: [F] });
+		reports.set(canonicalJson([Revision.key(R1), F]), reviewed(fell) as [SharedRecord, SharedRecord]);
+		const world: World = { "a.ts": ["1", null], "c.ts": [null, "2"] };
+		const now: Now = {
+			world,
+			sides: R2,
+			keys: ["a.ts", "c.ts"],
+			moved: { [R1.head]: { "a.ts": "c.ts" }, [R2.head]: {} },
+			lines: { "a.ts": unmoved },
+		};
+		const state = (shown: string[]) => {
+			const records = [...reviewed(fell), dismissal(F, W1), ...reviewed(run({ world, sides: R2, shown }))];
+			const { open, dismissed } = read(records, now).findings[0]!;
+			return [open.length, dismissed.length];
+		};
+		expect([state(["a.ts"]), state(["c.ts"]), state(["a.ts", "c.ts"])]).toEqual([
+			[1, 0],
+			[1, 0],
+			[0, 1],
+		]);
+	});
+
 	it("keeps a dismissal of a fallen report while the file its debt fell on then is as it was, whatever else moved", () => {
 		const F = finding("a.ts");
 		const fell = run({ world: W1, sightings: [F] });
@@ -2050,6 +2074,18 @@ describe("rule 7: while a report of planted text is unanswered, no run of the ch
 		expect(answer.render((text) => text)).toContain(
 			`dismissal ${real.id} of ${finding} by maintainer is taken back by the false alarm ${alarm.id} by ana\n`,
 		);
+	});
+
+	it("is answered though another finding's dismissal is of another kind", () => {
+		const met = injection("a.ts");
+		const F = finding("a.ts");
+		const records = [
+			...reviewed(run({ world: W1, lens: "trust-boundary", sightings: [met] })),
+			...reviewed(run({ world: W1, sightings: [F] })),
+			dismissal(met, W1),
+			dismissal(F, W1, { kind: "wont-fix" }),
+		];
+		expect(read(records, { world: W1 }, ["trust-boundary"]).planted).toEqual([]);
 	});
 
 	it("says nothing is taken back for a finding that reports no planted text", () => {

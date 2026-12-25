@@ -1442,6 +1442,20 @@ describe("a round its records cannot stand for", () => {
 		},
 	);
 
+	it("applies and counts nothing for a set that fails its checks", async () => {
+		const reviewed = await review(exported());
+		const broken = reviewed.stored.map((each) =>
+			each.kind === "lens" ? { ...each, payload: { v: 4 } as RecordJson } : each,
+		);
+		const { verdict, ...rest } = await RecordedRound.of(broken, roundOf(reviewed.stored), everyRecordCounts).read({
+			revision: reviewed.changeset.revision,
+			config: reviewed.config,
+			tier: reviewed.tier,
+		});
+		expect(verdict.status).toBe("not-reviewed");
+		expect(rest).toEqual({ at: null, basis: null, dismissals: [], legacyDismissals: 0, unanswered: [] });
+	});
+
 	it("reads a round whose records do not count as not reviewed", async () => {
 		const reviewed = await review(exported(), { contracts: [quiet, quiet] });
 		const round = RecordedRound.of(reviewed.stored, roundOf(reviewed.stored), () => false);

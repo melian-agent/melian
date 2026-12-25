@@ -697,6 +697,7 @@ describe("pushes", slow, () => {
 		const d = (await dismiss(T, f))!;
 		const out = await decide(T, { naming: [d] });
 		expect([out.status, out.answer.findings[0]!.dismissed]).toEqual(["success", [idOf(d)]]);
+		expect(out.answer.relied).toContain(idOf(d));
 		const again = await sighted(finding({ cites: [["lib/x.ts", 10, 10]], why: "Again" }));
 		expect(await status([...T, ...again], { naming: [d] })).toBe("failure");
 	});
