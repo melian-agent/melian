@@ -35,7 +35,7 @@ import {
 	type VerificationPayloadV4,
 } from "@melian-agent/core";
 import { configsFor } from "./configurations.ts";
-import type { CoverageAnswer } from "./coverage-reader.ts";
+import type { CoverageAnswer, ReadFinding } from "./coverage-reader.ts";
 import { DismissedCode, DismissedFindings } from "./dismissed-code.ts";
 import {
 	mergeSightings,
@@ -198,6 +198,8 @@ type BasisRead =
 			readonly policy: RepositorySource;
 			readonly covered: readonly string[];
 			readonly carried: Carried;
+			// The findings that earlier rounds' sightings leave open, each with those alone.
+			readonly open: readonly ReadFinding[];
 	  };
 
 /**
@@ -282,14 +284,14 @@ export class RecordedRound {
 	async read(context: RecordedRoundContext): Promise<RecordedRead> {
 		const at = context.state?.tip ?? null;
 		const contents = this.contents(context.revision);
-		if ("refused" in contents)
-			return {
-				verdict: notReviewed(this.id, contents.refused, context),
-				at,
-				basis: null,
-				dismissals: [],
-				ended: [],
-			};
+		const refuse = (reason: string, basis: string | null, ended: readonly EndedDismissal[]): RecordedRead => ({
+			verdict: notReviewed(this.id, reason, context),
+			at,
+			basis,
+			dismissals: [],
+			ended,
+		});
+		if ("refused" in contents) return refuse(contents.refused, null, []);
 		// `contents` refuses whatever the pieces refuse.
 		const pieces = this.#pieces as Decided;
 		const { basis } = pieces;
@@ -304,17 +306,11 @@ export class RecordedRound {
 		let { tier, policy } = context;
 		let covered: readonly string[] = [];
 		let carried: Carried = { sightings: [], claims: [] };
+		let open: readonly ReadFinding[] = [];
 		if (basis !== undefined) {
 			const read = await readBasis(basis);
-			if ("refused" in read)
-				return {
-					verdict: notReviewed(this.id, read.refused, context),
-					at,
-					basis: commit,
-					dismissals: [],
-					ended: contents.ended,
-				};
-			({ tier, policy, covered, carried } = read);
+			if ("refused" in read) return refuse(read.refused, commit, contents.ended);
+			({ tier, policy, covered, carried, open } = read);
 		}
 		const dismissals: SharedDismissalRecord[] = [];
 		for (const pending of pieces.dismissals)
@@ -327,6 +323,15 @@ export class RecordedRound {
 			byFinding(dismissals),
 			contents.hunks,
 		);
+		const undecided = open.find((each) => !closedByDismissal(each, findings));
+		if (undecided !== undefined) {
+			const records = [...new Set(undecided.open.map(({ record }) => record))].join(", ");
+			return refuse(
+				`at its basis ${commit} leaves finding ${undecided.id} undecided while ${records} stays open`,
+				commit,
+				liveEnded(pieces, dismissals),
+			);
+		}
 		const verdict = await this.#decide(
 			pieces,
 			findings,
@@ -572,13 +577,19 @@ async function readAtBasis({ account, named }: BasisRound, state: StoredState | 
 	const records = [...held, ...named];
 	const answer = await state.answer(basis.policy, records);
 	const own = new Set(named.map((record) => SharedRecord.parseEnvelope(record).id));
-	const gap = answerGap(answer, own);
+	const gap = answerGap(answer);
 	if (gap !== undefined) return { refused: `at its basis ${commit} ${gap}` };
+	// The round's own sightings are judged by its own adjudication, as a round with no basis is, so only whose record an
+	// open sighting sits in matters here.
+	const open = answer.findings
+		.map((finding) => ({ ...finding, open: finding.open.filter(({ record }) => !own.has(record)) }))
+		.filter((finding) => finding.open.length > 0);
 	return {
 		tier,
 		policy: { kind: "revision", commit: basis.policy },
 		covered,
 		carried: carriedFrom(answer, records, own),
+		open,
 	};
 }
 
@@ -611,19 +622,21 @@ function liveEnded(pieces: Decided, held: readonly SharedDismissalRecord[]): End
 	);
 }
 
-// Why an answer at a round's basis leaves the round undecided, or `undefined`: a row still owed, a head with no merge
-// base, or a finding with an earlier round's sighting nothing closes, by the owed-only round decision's host verdict.
-// The round's own sightings are judged by its own adjudication, as a round with no basis is, so only the record an open
-// sighting sits in matters here.
-function answerGap(answer: CoverageAnswer, own: ReadonlySet<string>): string | undefined {
+// Why an answer at a round's basis decides no round, or `undefined`: a head with no merge base, or a row still owed.
+function answerGap(answer: CoverageAnswer): string | undefined {
 	if (answer.mergeBases === "none") return "shares no merge base with its base";
 	const owed = answer.rows.find((row) => row.owed);
-	if (owed !== undefined) return `still owes ${owed.key} to lens.${owed.lens} (${owed.reasons.join(", ")})`;
-	for (const finding of answer.findings) {
-		const earlier = new Set(finding.open.map(({ record }) => record).filter((record) => !own.has(record)));
-		if (earlier.size > 0) return `leaves finding ${finding.id} undecided while ${[...earlier].join(", ")} stays open`;
-	}
-	return undefined;
+	return owed && `still owes ${owed.key} to lens.${owed.lens} (${owed.reasons.join(", ")})`;
+}
+
+// Whether a dismissal closes every open sighting of `open`. One that holds for the finding met each sighting of it that
+// stands, so it closes those. A fallen sighting stays open until issue #889 lets a dismissal name one.
+function closedByDismissal({ id, sightings, open }: ReadFinding, findings: readonly Finding[]): boolean {
+	const standing = new Set(sightings.map(({ record, finding }) => `${record} ${finding}`));
+	return (
+		open.every(({ record, finding }) => standing.has(`${record} ${finding}`)) &&
+		findings.some(({ properties }) => properties.id === id && properties.status === "dismissed")
+	);
 }
 
 // Each sighting the answer holds standing that the round did not make, as its lens record holds it, and the claims of
@@ -636,10 +649,9 @@ function carriedFrom(answer: CoverageAnswer, records: readonly RecordEnvelope[],
 	const claims: VerificationClaim[] = [];
 	for (const finding of answer.findings) {
 		for (const { record: id, finding: hash } of finding.sightings) {
-			const record = byId.get(id)!;
-			// A static check's sightings come from its rerun in every round, so only a lens's are carried.
-			if (own.has(id) || record.kind !== "lens") continue;
-			const found = lensFindings(record.payload as LensPayload | LensPayloadV3) as StoredFinding[];
+			if (own.has(id)) continue;
+			// The coverage reader counts sightings in lens records alone.
+			const found = lensFindings(byId.get(id)!.payload as LensPayload | LensPayloadV3) as StoredFinding[];
 			sightings.push(...found.filter((each) => canonicalHash(each) === hash));
 		}
 		for (const id of [...finding.verified, ...finding.refuted]) {

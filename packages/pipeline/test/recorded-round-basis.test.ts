@@ -625,41 +625,6 @@ describe("RecordedRound.read at a round's basis", () => {
 		);
 	});
 
-	it("carries no static check's sighting, since every round runs its checks again", async () => {
-		const found = Finding.create({
-			rule: "lint/style",
-			message: "Lint",
-			file: "src/a.ts",
-			startLine: 1,
-			snippet: "export const a = 2;",
-			occurrence: 0,
-			severity: "P1",
-			cause: "introduced",
-			source: { check: "static.biome", version: "2.0.0" },
-			explanation: { what: "Lint", whyHere: "Here", whatToDo: "Fix it" },
-		}).toJSON();
-		const check = records().check(
-			"c".repeat(64),
-			{ name: "static.biome", status: "ran", version: "2.0.0", findings: 1, notes: [] },
-			[found],
-		);
-		const written = await skipping(basisOf());
-		const standing: ReadFinding = {
-			id: found.properties.id,
-			standing: true,
-			sightings: [nameOf(check, found)],
-			verified: [],
-			refuted: [],
-			dismissed: [],
-			candidate: false,
-			open: [],
-		};
-
-		const decided = await read(written, stateOf([check], { findings: [standing] }).state);
-
-		expect([decided.verdict.status, reasonOf(decided.verdict)]).toEqual(["passed", undefined]);
-	});
-
 	it("refuses only a record of a lens the round skips as covered, not of one it ran or triage skipped", async () => {
 		const both = () =>
 			TierAccount.of({ ...defaultConfig, tiers: { relay: ["lens.correctness", "lens.security"] } }, "relay", {
@@ -837,5 +802,72 @@ describe("a dismissal past a round that names a basis", () => {
 
 		const held = await read(written, state, { envelopes: [...written, before, again] });
 		expect([held.verdict.blocking, held.dismissals, held.ended]).toEqual([false, [again.id], []]);
+	});
+
+	// The coordinator's reading of the owed-only round decision: only a dismissal closes a sighting no verifier can judge,
+	// and one made after the round closes it in that round too.
+	it.each([
+		["closes a sighting that stands with nothing judging it", 1, false, false],
+		["closes nothing when it answered other lines", 2, false, true],
+		["leaves a fallen sighting of its finding open", 1, true, true],
+	])("%s", async (_, startLine, fallen, undecided) => {
+		const found = sighting();
+		const { run } = await earlier(found, null);
+		const old: SightingName = { record: "f".repeat(64), finding: "e".repeat(64) };
+		const open: ReadFinding = {
+			id: found.properties.id,
+			standing: true,
+			sightings: [nameOf(run, found)],
+			verified: [],
+			refuted: [],
+			dismissed: [],
+			candidate: false,
+			open: [nameOf(run, found), ...(fallen ? [old] : [])],
+		};
+		const written = await skipping(basisOf(), { resolves: [found] });
+		const made = await dismissal(sighting("P1", "wrong-result", { startLine }), written);
+		const { state } = stateOf([run], { findings: [open] });
+
+		const decided = await read(written, state, { envelopes: [...written, made] });
+
+		const stays = [run.id, ...(fallen ? [old.record] : [])].join(", ");
+		expect([decided.verdict.status, reasonOf(decided.verdict), decided.dismissals]).toEqual(
+			undecided
+				? [
+						"not-reviewed",
+						`round ${roundOf(written)} at its basis ${basisCommit} leaves finding ${found.properties.id} undecided while ${stays} stays open`,
+						[],
+					]
+				: ["passed", undefined, [made.id]],
+		);
+	});
+
+	it("holds past a later round that leaves another finding undecided", async () => {
+		const { found, written, state } = await standing();
+		const other = sighting("P1", "other-result");
+		const unjudged: ReadFinding = {
+			id: other.properties.id,
+			standing: true,
+			sightings: [],
+			verified: [],
+			refuted: [],
+			dismissed: [],
+			candidate: false,
+			open: [{ record: "f".repeat(64), finding: canonicalHash(other) }],
+		};
+		const since = await skipping(basisOf(), { fingerprint: "3:0123456789abcdef" });
+		const later: StoredState = {
+			...state,
+			answer: async (policy, envelopes) => {
+				const answer = await state.answer(policy, envelopes);
+				const ofSince = envelopes.some((each) => SharedRecord.parseEnvelope(each).id === roundOf(since));
+				return ofSince ? new CoverageAnswer({ ...answer, findings: [...answer.findings, unjudged] }) : answer;
+			},
+		};
+		const made = await dismissal(found, written);
+
+		const decided = await read(written, later, { envelopes: [...written, ...since, made] });
+
+		expect([decided.verdict.status, decided.dismissals]).toEqual(["passed", [made.id]]);
 	});
 });

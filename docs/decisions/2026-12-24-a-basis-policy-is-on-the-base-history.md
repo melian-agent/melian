@@ -12,9 +12,16 @@ A round whose account names a basis is read under the policy commit the basis na
 
 A reader accepts the policy commit a basis names only when that commit is on the history of the base: for a pull request, the base branch's tip; for a range, its base. Any other reads as not reviewed. `RecordedRound` asks the `melian/state` it reads from whether the commit is the base or an ancestor of it, and `melian findings` answers with git's `merge-base --is-ancestor`. A commit git cannot place reads as off the history, so the rule fails closed. An older commit of the base branch still decides its round, under that commit's policy, as "805 basis policy decides" says.
 
+## What a later dismissal closes
+
+The owed-only round decision says that a finding no verifier can judge reads not reviewed until a dismissal closes it, and that a round's dismissals come from the tip its reader reads. It does not say what a dismissal made after a round does to a sighting that round left open. The coordinator read the rule on 2026-12-25: such a dismissal closes the sighting in the old round too, so the round is decided. This is a reading of that decision, not a ruling. Without it, one round written before the dismissal would hold its revision at not reviewed until a push, since every round of a revision stands until [issue #395](https://github.com/melian-agent/melian/issues/395).
+
+The dismissal must hold under the reader's own rule, against every sighting of the finding the round counts. One that no longer holds closes nothing. It closes only sightings that stand. A fallen sighting stays open until [issue #889](https://github.com/melian-agent/melian/issues/889) lets a dismissal name one.
+
 Everything else the owed-only round decision says stands.
 
 ## Tests
 
 - A round whose basis names a branch commit that weakens `melian.yaml` reads not reviewed, and passes without the rule.
 - A round whose basis names an older commit of the base branch is decided under that commit's policy.
+- A dismissal made after a round closes a standing sighting nothing judged, and the round passes. One that answered other lines closes nothing, and a fallen sighting of the same finding stays open.
