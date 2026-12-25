@@ -206,6 +206,16 @@ describe("the sweep when the store opens", { timeout: 60_000 }, () => {
 		expect(store.sweep).toEqual({ removed: [], kept: names(suffix), failed: [] });
 	});
 
+	it("removes what a killed call left whose process only waits to be reaped", async () => {
+		const zombie = { pid: 4_000_000, ppid: 1, start: "Mon Nov 16 01:00:00 2026", state: "Zs" };
+		const table = [...new ProcessTable().list(), zombie];
+		const suffix = owned(zombie.pid);
+		plant(suffix);
+		const store = await remote.open({ directory, processes: { list: () => table } });
+		expect(planted(suffix)).toEqual(gone);
+		expect(store.sweep).toEqual({ removed: names(suffix), kept: [], failed: [] });
+	});
+
 	it("removes what a pid the table does not list left", async () => {
 		const table = new ProcessTable().list();
 		const absent = 4_000_000;

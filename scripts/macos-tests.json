@@ -20,8 +20,7 @@
 		"packages/pipeline/test/probe-links-independent.test.ts",
 		"packages/pipeline/test/container-workspace-real.test.ts",
 		"packages/cli/test/owed-from-usage.test.ts",
-		"packages/pipeline/test/docker-workspace-real.test.ts",
-		"packages/pipeline/test/workspace-sweep.test.ts"
+		"packages/pipeline/test/docker-workspace-real.test.ts"
 	],
 	"allowed": [
 		{
@@ -209,18 +208,6 @@
 			"ancestorTitles": ["a Melian killed mid-command"],
 			"title": "removes no container but one whose own label names an owner that is gone",
 			"reason": "Docker on gVisor runs on Linux with Docker Engine and runsc registered as a runtime, and neither runner has runsc; run the file on a Linux host that does, with MELIAN_WORKSPACE_DOCKER=1."
-		},
-		{
-			"file": "packages/pipeline/test/workspace-sweep.test.ts",
-			"ancestorTitles": ["sweepWorkspaces"],
-			"title": "removes its own folder and leaves another user's beside it: \"\"",
-			"reason": "Only root can give a folder to another user, and neither runner is root; a cloud session, which runs as root, runs it."
-		},
-		{
-			"file": "packages/pipeline/test/workspace-sweep.test.ts",
-			"ancestorTitles": ["sweepWorkspaces"],
-			"title": "removes its own folder and leaves another user's beside it: \".trash\"",
-			"reason": "Only root can give a folder to another user, and neither runner is root; a cloud session, which runs as root, runs it."
 		}
 	]
 }

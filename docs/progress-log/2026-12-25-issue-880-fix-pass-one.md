@@ -1,6 +1,6 @@
 # Issue 880, first fix pass: the sweep takes only a dead run's, and all of it
 
-For [pull request #933](https://github.com/melian-agent/melian/pull/933), after its first three reviews at `bbc13440d`. [The report](https://github.com/melian-agent/melian/pull/933#issuecomment-8078446314) lists every finding with its answer, and [the decision](../decisions/2026-12-25-the-next-workspace-clears-what-a-dead-run-left.md) holds the rules as they now stand.
+For [issue #880](https://github.com/melian-agent/melian/issues/880) on [pull request #933](https://github.com/melian-agent/melian/pull/933), after its first three reviews at `bbc13440d`. [The report](https://github.com/melian-agent/melian/pull/933#issuecomment-8078446314) lists every finding with its answer, and [the decision](../decisions/2026-12-25-the-next-workspace-clears-what-a-dead-run-left.md) holds the rules as they now stand.
 
 - **A container's label is read as JSON.** Printed as it stood, a label with a line break read as another container, and the sweep removed that one.
 - **A process names itself once.** One failed `ps` had left a container with no owner beside a folder that named one, so the folder went while the container ran.
@@ -14,9 +14,9 @@ Left as a limit: a copy that would share its storage is charged its whole size.
 
 ## Runs
 
-Each new test failed on `bbc13440d` first. `docker-workspace-real.test.ts` passes 13 of 13 on Docker 29.9.3 with gVisor, and its test of hostile labels failed with the old listing, which removed two containers the sweep had no claim to. `sandbox-workspace-real.test.ts` passes 28 of 28 as an unprivileged user.
+The test of each fault failed on the old code first, for the reported reason. `docker-workspace-real.test.ts` passes 13 of 13 on Docker 29.9.3 with gVisor, and its test of hostile labels failed with the old listing, which removed two containers the sweep had no claim to. `sandbox-workspace-real.test.ts` passes 28 of 28 as an unprivileged user.
 
-Three rules had no failing run to show, because they add what was not there: a zombie owner, the half-made copy of a prepare result, and the name of each small folder. Their mutants below stand in.
+Three came after their fix, so each was run again with the old code put back. The zombie's folder stayed, `expected [ Array(1) ] to deeply equal []`. So did a dead run's half-made copy beside the kept result. Each small folder kept a random name, `expected 'melian-docker-cSaajW' to match …`.
 
 ## Mutants
 

@@ -276,7 +276,8 @@ describe("open", () => {
 			let asked = 0;
 			const freeSpace = async () => {
 				asked += 1;
-				return asked <= answered ? 1024 ** 4 : workspaceLimits.floor;
+				// One under the floor, since some filesystems give an empty folder no blocks.
+				return asked <= answered ? 1024 ** 4 : workspaceLimits.floor - 1;
 			};
 			expect(await rejection(open({ ...options, freeSpace }), WorkspaceError)).toMatchObject({ code: "refused" });
 			expect(asked).toBe(answered + 1);

@@ -1,5 +1,4 @@
 import {
-	chownSync,
 	existsSync,
 	lstatSync,
 	mkdirSync,
@@ -52,7 +51,7 @@ const command = (owner: string, end = async () => {}): LeftCommand => ({
 	},
 });
 const listing = (...commands: LeftCommand[]) => ({ left: async () => commands });
-const { workspace: outlives, sandbox: ends } = workspaceFolders;
+const { workspace: outlives, check, sandbox: ends } = workspaceFolders;
 
 describe("sweepWorkspaces", () => {
 	it("ends a dead run's commands, then removes its folders, and touches no live run's", async () => {
@@ -66,7 +65,7 @@ describe("sweepWorkspaces", () => {
 	});
 
 	it("keeps every folder of a run one of whose commands may still run", async () => {
-		const stuck = folder(outlives, by(dead));
+		const stuck = [folder(outlives, by(dead)), folder(check, by(dead))];
 		const other = by(dead + 1);
 		folder(outlives, other);
 		await sweepWorkspaces(
@@ -77,17 +76,17 @@ describe("sweepWorkspaces", () => {
 			table,
 			parent,
 		);
-		expect(readdirSync(parent)).toEqual([stuck]);
+		expect(readdirSync(parent).sort()).toEqual(stuck.sort());
 	});
 
 	it.each([
 		["cannot list its commands", { left: () => Promise.reject(new Error("no daemon")) }],
 		["has no way to ask", {}],
 	])("keeps a folder a command may still write where the adapter %s", async (_, adapter) => {
-		const kept = folder(outlives, by(dead));
+		const kept = [folder(outlives, by(dead)), folder(check, by(dead))];
 		folder(ends, by(dead));
 		await sweepWorkspaces(adapter, table, parent);
-		expect(readdirSync(parent)).toEqual([kept]);
+		expect(readdirSync(parent).sort()).toEqual(kept.sort());
 	});
 
 	it.each([
@@ -155,15 +154,13 @@ describe("sweepWorkspaces", () => {
 		expect(readdirSync(parent)).toEqual([]);
 	});
 
-	// Findings e8aa1cc7109d0675 and R7: one entry of ours stood for the other beside it, which another user had made.
-	it.for(["", ".trash"])("removes its own folder and leaves another user's beside it: %j", async (theirs, context) => {
-		if (process.getuid?.() !== 0) {
-			process.stderr.write("skipped: only root can give a folder to another user\n");
-			context.skip("only root can give a folder to another user");
-		}
+	// Findings e8aa1cc7109d0675 and R7: one entry of ours stood for the other beside it. A file stands for another
+	// user's folder here, since both fail the one check, and only root can give a folder away.
+	it.each(["", ".trash"])("removes its own folder and leaves what is not beside it: %j", async (theirs) => {
 		const name = folder(outlives, by(dead));
 		mkdirSync(join(parent, `${name}.trash`));
-		chownSync(join(parent, `${name}${theirs}`), 65_534, 65_534);
+		rmSync(join(parent, `${name}${theirs}`), { recursive: true });
+		writeFileSync(join(parent, `${name}${theirs}`), "");
 		await sweepWorkspaces(listing(), table, parent);
 		expect(readdirSync(parent)).toEqual([`${name}${theirs}`]);
 	});
