@@ -15,11 +15,11 @@ A review stores its findings and judgements as records, and a record can go miss
 
 ## The rule
 
-The reader asks each record of the changeset which others it names, through core's `recordsNamed`. An ID the changeset does not hold is missing. While one is, each row is owed for the reason `missingRecord`, beside any other.
+The reader asks each record of the changeset which others it names, through core's `recordsNamed`. An ID the changeset does not hold is missing. While one is, each row is owed for the reason `missingRecord`, beside any other. Where no lens owes a file a read there is no row, so the answer also says it itself: `CoverageAnswer.stopped` gives why no review counts, and `covered` and the stored-round reader both ask it.
 
 - **It covers the whole changeset**, because nobody can say which file or finding a lost record was about.
 - **It has the shape of [the rule on planted text](2026-12-25-an-unanswered-report-of-planted-text-stops-every-review.md).** Both say that no review counts yet, and why.
-- **A test holds the list of fields.** Three reviews in a row each found one more field that a list kept by hand had left out. Each field that holds a record ID now carries a mark in its schema. A test walks every payload schema, and fails when a marked field has no rule.
+- **A test holds the list of fields.** Three reviews in a row each found one more field that a list kept by hand had left out. Each field that holds a record ID now carries a mark in its schema. A test walks every payload schema the checks use, and fails when a marked field has no rule. One name sits outside a payload: a telemetry record is keyed by its round.
 - **It is derived each time and never stored**, so it lifts when the record comes back.
 - **`melian coverage` names each missing record, the record that names it, and what to do**, in text and in JSON under `missing`. The plan holds the reason and the record that names it.
 
