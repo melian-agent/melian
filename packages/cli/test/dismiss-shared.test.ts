@@ -11,6 +11,7 @@ import {
 	SharedRecord,
 } from "@melian-agent/core";
 import { createGitHubProvider } from "@melian-agent/github";
+import { backgroundContext as context, DismissError, DismissHarness } from "@melian-agent/pipeline";
 import { GitRecordStore } from "@melian-agent/state-git";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeGitHub } from "../../github/test/fixtures/fake-github.ts";
@@ -20,6 +21,7 @@ import { ReviewRecords } from "../../pipeline/src/review-records.ts";
 import { baseAndHead, gitIn, isolatedGitEnv } from "../../pipeline/test/fixtures/repo.ts";
 import { decideRecords } from "../src/commands.ts";
 import { main } from "../src/main.ts";
+import { openStorage, storagePath } from "../src/repository.ts";
 import * as targets from "../src/target.ts";
 import { ownRemote, sshServing } from "./fixtures/github-remote.ts";
 
@@ -53,6 +55,7 @@ const reported = Finding.create({
 	explanation: { what: "Wrong", whyHere: "Here", whatToDo: "Fix it" },
 }).toJSON();
 const id = reported.properties.id;
+const where = { revision: "", finding: id };
 
 // Pull request #7, whose one round, made on another machine, stands on its repository's melian/state.
 async function reviewedElsewhere(fork = false) {
@@ -126,8 +129,10 @@ async function reviewedElsewhere(fork = false) {
 					.map((each) => SharedRecord.parseEnvelope(each))
 					.filter(({ kind }) => kind === "dismissal"),
 			),
-		dismiss: () =>
-			main(["dismiss", "#7", id, "--kind", "wont-fix", "--reason", "Meant.", "--records", "git:origin"], io),
+		dismiss: (records: readonly string[] = ["--records", "git:origin"]) =>
+			main(["dismiss", "#7", id, "--kind", "wont-fix", "--reason", "Meant.", ...records], io),
+		// Storage of this machine for the pull request, which holds no review of it.
+		storage: async () => (await openStorage(await storagePath(repo, changeset.id, io.env, false))).close(context),
 		// What issue #806's report step asks once a dismissal lands, with no review on this machine.
 		decided: async () => {
 			const { repository, rounds } = await decideRecords(io, "#7", "git:origin");
@@ -187,6 +192,50 @@ describe("melian dismiss on a pull request's own store", { timeout: 60_000 }, ()
 		rmSync(hook);
 		expect(await dismissals()).toEqual([]);
 		expect(await dismiss()).toBe(0);
+	});
+
+	it("answers from the store alone when this machine's storage holds no review of the head", async () => {
+		const { said, dismissals, dismiss, storage } = await reviewedElsewhere();
+		await storage();
+
+		expect(await dismiss(), said.err).toBe(0);
+
+		expect(said.out).toContain("so it decided no verdict");
+		expect(await dismissals()).toHaveLength(1);
+	});
+
+	it("fetches nothing without --records, and says when this machine has no review", async () => {
+		const { said, dismiss, storage } = await reviewedElsewhere();
+		await targets.fetchedPullRequest("", {} as never, 7);
+		vi.mocked(targets.fetchedPullRequest).mockClear();
+
+		expect(await dismiss([])).toBe(1);
+		const absent = said.err;
+		await storage();
+		said.err = "";
+		expect(await dismiss([])).toBe(1);
+
+		expect(absent).toContain("melian review");
+		expect(said.err).toBe(absent);
+		expect(targets.fetchedPullRequest).not.toHaveBeenCalled();
+	});
+
+	it.each([
+		[
+			new DismissError("storeFailed", "Raw.", { ...where, cause: new Error("full") }),
+			"melian: the dismissal is not recorded, because the record store git:origin failed: full; the store may hold its record, so run the command again\n",
+		],
+		[new DismissError("reviewChanged", "The review changed.", where), "melian: The review changed.\n"],
+		[new Error("Something else."), "melian: Something else.\n"],
+	])("says why this machine's own verdict was not decided again: %s", async (error, message) => {
+		const { said, dismissals, dismiss, storage } = await reviewedElsewhere();
+		await storage();
+		vi.spyOn(DismissHarness, "open").mockRejectedValue(error);
+
+		expect(await dismiss()).toBe(1);
+
+		expect([said.out, said.err]).toEqual(["", message]);
+		expect(await dismissals()).toEqual([]);
 	});
 
 	it("refuses a fork's head, and writes nothing", async () => {
