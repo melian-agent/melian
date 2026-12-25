@@ -12,7 +12,7 @@ import {
 	RecordError,
 	Revision,
 	reviewPayloads,
-	type SharedRecord,
+	SharedRecord,
 	Standards,
 	type StoredFinding,
 	snippetHash,
@@ -617,7 +617,28 @@ describe("melian findings --records git:<remote>, for a round with a basis", { t
 			undefined,
 			[made.id],
 		]);
-		expect(io.stderr.mock.calls.map(([text]) => text).join("")).not.toContain("is live again");
+		expect(io.stderr.mock.calls).toEqual([]);
+	});
+
+	it("says how many dismissals filed under another finding each round was read without", async () => {
+		const round = await earlier(["a.ts", "b.ts"], await sighting("b.ts"));
+		await share(round);
+		const made = await dismissal(await sighting("b.ts"));
+		const misfiled = (key: string) => SharedRecord.parseEnvelope({ ...made.toJSON(), key });
+		const told = async () => {
+			io.stderr.mockClear();
+			await findingsOf(roundId(round));
+			return io.stderr.mock.calls.map(([text]) => text);
+		};
+
+		await share([misfiled("e".repeat(16))]);
+		expect(await told()).toEqual([
+			`melian: round ${roundId(round)} was read without 1 dismissal record filed under another finding than its own\n`,
+		]);
+		await share([misfiled("f".repeat(16))]);
+		expect(await told()).toEqual([
+			`melian: round ${roundId(round)} was read without 2 dismissal records filed under another finding than its own\n`,
+		]);
 	});
 
 	it("says no command shares a dismissal to a git: store when a push ended one", async () => {
