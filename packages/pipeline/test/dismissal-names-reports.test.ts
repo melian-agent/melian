@@ -508,6 +508,45 @@ describe("stuck", slow, () => {
 		expect(await status(N, { naming: [d], applies: both })).toBe("success");
 		expect(await noBasis(N, N.at(-1)!.id, [d])).toBe(true);
 	});
+	it("with no basis, a finding is dismissed once each of its own live reports is, whatever the round says of another", async () => {
+		const source = (f: ReturnType<typeof finding>) => f.properties.source as { check: string; version: string };
+		const full = async (reports: ReturnType<typeof finding>[], refuted: ReturnType<typeof finding>[] = []) => {
+			const runs = await Promise.all(
+				reports.map((f) => run([f], { lens: f.properties.source.check.slice("lens.".length) })),
+			);
+			const judged = await verify(
+				runs,
+				reports.map((of) => ({
+					of,
+					verdict: refuted.includes(of) ? ("refuted" as const) : ("confirmed" as const),
+				})),
+			);
+			return fullRound([...runs, judged], reports.map(source));
+		};
+		const one = finding();
+		const two = finding({ lens: "contracts", cites: [["lib/x.ts", 20, 21]] });
+		const other = finding({ rule: "other", at: 12 });
+		const closed = async (N: SharedRecord[], d?: Naming) => noBasis(N, N.at(-1)!.id, d === undefined ? [] : [d]);
+
+		// Two live reports on lines of their own: a dismissal that names one leaves the finding live.
+		const N = await full([one, two]);
+		const all = (await dismiss(N, one, {}, { applies: both }))!;
+		const [name] = all.payload.sightings.filter(({ finding }) => finding === canonicalHash(one));
+		expect(await closed(N, all)).toBe(true);
+		expect(await closed(N, { ...all, payload: { ...all.payload, sightings: [name!] } })).toBe(false);
+
+		// A finding with no live report has nothing to dismiss.
+		const refuted = await full([one], [one]);
+		expect(await closed(refuted)).toBe(false);
+
+		// Another finding of the round, live or refuted by the same lens, decides nothing here.
+		const beside = await full([one, other]);
+		expect(await closed(beside, (await dismiss(beside, one))!)).toBe(true);
+		const wrong = await full([one, other], [other]);
+		expect(await closed(wrong, (await dismiss(wrong, one))!)).toBe(true);
+		const confirmed = await full([one, other], [one]);
+		expect(await closed(confirmed, (await dismiss(confirmed, other))!)).toBe(true);
+	});
 	it("K7 with no basis, a finding whose settled quick report had another trigger can be dismissed", async () => {
 		const deep = finding({ trigger: "a five" });
 		const quick = finding({ level: "quick", trigger: "a four\na five" });
