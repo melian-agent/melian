@@ -518,6 +518,18 @@ describe("a dismissal's lift of an injection attempt, whose file changed since (
 		expect((await reader([...records, record])).rows.find(({ key }) => key === "b.ts")!.reasons).toEqual([]);
 	});
 
+	// The change's author can edit the lines a dismissal rests on, so an edit never takes back that the text was real.
+	it("stays unanswered beside a dismissal that says it was real, though an edit ends that one alone", async () => {
+		const records = await sighted(met());
+		const alarm = (await dismiss(met())).record;
+		const real = (await dismiss(finding([["lib/x.ts", 10, 14]], 15, "melian/injection-attempt"), ["src/guard.ts"]))
+			.record;
+		const planted = async (...made: SharedRecord[]) => (await reader([...records, ...made])).planted.length;
+		expect([await planted(alarm), await planted(alarm, real), await planted(real)]).toEqual([0, 1, 1]);
+		commit(repo, { "lib/x.ts": thirty("x", { 12: "x twelve" }) });
+		expect([await planted(alarm), await planted(alarm, real)]).toEqual([0, 1]);
+	});
+
 	it("leaves an attempt that moved off the lines a dismissal answers", async () => {
 		commit(repo, { "b.ts": "b\n", "a.ts": `new\nnew\n${planted()}` });
 		const records = await sighted(met(17), ["a.ts", "b.ts"]);
