@@ -1355,6 +1355,13 @@ export class Finding {
 		];
 	}
 
+	/** Whether the finding, or a claim merged into it, reports an injection attempt. */
+	injectionAttempt(): boolean {
+		return [this.ruleId, ...(this.properties.otherClaims ?? []).map((claim) => claim.ruleId)].includes(
+			injectionAttemptRuleId,
+		);
+	}
+
 	/**
 	 * The code the finding rests on, as {@link CitedRegion}s: its own lines at the head, then each location of its
 	 * evidence and of each merged claim's evidence, on the side the location names.

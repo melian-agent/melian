@@ -1,11 +1,4 @@
-import {
-	type Changeset,
-	type FileEntries,
-	type Finding,
-	injectionAttemptRuleId,
-	TreeEntries,
-	type TreeEntry,
-} from "@melian-agent/core";
+import { type Changeset, type FileEntries, type Finding, TreeEntries, type TreeEntry } from "@melian-agent/core";
 
 /**
  * The version of what a coverage record means: the rename settings of core's `diffFlags` and the rule for what a lens
@@ -91,13 +84,11 @@ export class FindingCitation {
 	}
 
 	static from(finding: Finding): FindingCitation {
-		const { properties } = finding;
-		const others = properties.otherClaims ?? [];
 		return new FindingCitation({
 			id: finding.id,
-			path: properties.path,
+			path: finding.properties.path,
 			cited: finding.cited(),
-			injection: [finding.ruleId, ...others.map((claim) => claim.ruleId)].includes(injectionAttemptRuleId),
+			injection: finding.injectionAttempt(),
 		});
 	}
 }

@@ -197,6 +197,7 @@ export {
 	StandardsError,
 	type StandardsErrorCode,
 } from "./errors.ts";
+export { FindingKey, type FindingPair } from "./finding-key.ts";
 export {
 	type AlsoReportedAs,
 	alsoReportedAsSchema,
@@ -616,6 +617,8 @@ export {
 	type LegacyVerificationPayload,
 	type LensPayload,
 	type LensPayloadV3,
+	type LensPayloadV4,
+	type LensPayloadV5,
 	type LensVersionParts,
 	legacyAccountPayloadSchema,
 	legacyDismissalPayloadSchema,
@@ -624,6 +627,7 @@ export {
 	lensFindings,
 	lensOutcomeSchema,
 	lensPayloadSchema,
+	lensPayloadV5Schema,
 	lensVersionParts,
 	lightTriage,
 	noTriage,
