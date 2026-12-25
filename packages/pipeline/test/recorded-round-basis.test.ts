@@ -316,6 +316,23 @@ describe("RecordedRound.read at a round's basis", () => {
 		]);
 	});
 
+	it("answers with the round's walkthrough beside its other records, so the round misses none it names", async () => {
+		const skipped = await skipping(basisOf());
+		const account = skipped.at(-2)!;
+		const walkthrough = records().walkthrough("d".repeat(64), "fake/light", {
+			summary: "Changes a value.",
+			files: [{ path: "src/a.ts", summary: "Returns two." }],
+		});
+		const round = records().round([account], walkthrough, [], []);
+		const written = [account, walkthrough, round];
+		const { state, asked } = stateOf([]);
+
+		const decided = await read(written, state);
+
+		expect([decided.verdict.status, reasonOf(decided.verdict)]).toEqual(["passed", undefined]);
+		expect(asked.at(-1)!.records).toEqual(written.map(({ id }) => id).sort());
+	});
+
 	it("reads a round with no melian/state to read its basis from not reviewed", async () => {
 		const written = await skipping(basisOf());
 

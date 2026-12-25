@@ -959,7 +959,8 @@ function ownAccount(
 // `round` as one that names a basis, or `undefined` when it names none. Every account it names is read, so a round that
 // names two, one with a basis, cannot pass as naming none.
 function basisRound(set: RecordSet, round: SharedRecord): BasisRound | undefined {
-	const ids = new Set(round.manifest()!.read.map((entry) => entry.id));
+	const { read, walkthrough } = round.manifest()!;
+	const ids = new Set([...read, ...(walkthrough === null ? [] : [walkthrough])].map((entry) => entry.id));
 	const named = set.records().filter((record) => ids.has(record.id));
 	if (!named.some(({ payload }) => (payload as Partial<AccountPayloadV4>).basis)) return undefined;
 	return {
