@@ -1,0 +1,3414 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "7d811bb6e749c23fbbc90910d14be4056a5188e6",
+		"head": "911983f42b8e4c4727b29802cc04eef9e21cfec4"
+	},
+	"claimsIn": [
+		"packages/core/src/verification.ts",
+		"packages/pipeline/src/carried.ts",
+		"packages/pipeline/src/change-lenses.ts",
+		"packages/pipeline/src/coverage-reader.ts",
+		"packages/pipeline/src/findings.ts",
+		"packages/pipeline/src/review.ts",
+		"packages/pipeline/src/review-records.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "889815dbc411ef48e0448956f77f1baf18c27b6d038a6145e3794865414a9654",
+	"mutants": [
+		{
+			"file": "packages/core/src/verification.ts",
+			"line": 196,
+			"column": 6,
+			"endLine": 196,
+			"endColumn": 27,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "2c3e1661b48a1d238b2754f4a3ee986861ebd7975d44ed8ae7bf20d96ead622f",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried.test.ts",
+					"path": [
+						"the verdicts on earlier reports",
+						"keeps a verdict under its revision, claim and verifier version"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/verification.ts",
+			"line": 196,
+			"column": 6,
+			"endLine": 196,
+			"endColumn": 27,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "f4988ea093e9e97546594cd646a09e9de3ad7be716b6b7e0658eb38115440e78",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried.test.ts",
+					"path": [
+						"the verdicts on earlier reports",
+						"takes a later verdict by the rule for a finding's own report"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/verification.ts",
+			"line": 196,
+			"column": 6,
+			"endLine": 196,
+			"endColumn": 27,
+			"mutatorName": "EqualityOperator",
+			"replacement": "refusal === undefined",
+			"status": "generated",
+			"id": "029213e89e106a59f6fdd195587000da469d9b5ebe5c20190c65227a59d9a52d",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried.test.ts",
+					"path": [
+						"the verdicts on earlier reports",
+						"keeps a verdict under its revision, claim and verifier version"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/verification.ts",
+			"line": 196,
+			"column": 29,
+			"endLine": 196,
+			"endColumn": 59,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "213cfdebc0600d28c2fe1e5b366291d7a2b9f960b7a097e688691484208c761d",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried.test.ts",
+					"path": [
+						"the verdicts on earlier reports",
+						"takes a later verdict by the rule for a finding's own report"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/carried.ts",
+			"line": 71,
+			"column": 31,
+			"endLine": 71,
+			"endColumn": 73,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "c2484e8ce274be10a2937497e7b2ee5106e3e5455fb55e1cdc25c0d44752fef6",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried.test.ts",
+					"path": [
+						"the reports earlier rounds left for this review's verifier",
+						"refuses a record of another changeset"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/carried.ts",
+			"line": 71,
+			"column": 43,
+			"endLine": 71,
+			"endColumn": 73,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "c8d3a3ca8d3a78b31200e59610489f0e53803d58b81c492a3c127a558342500f",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried.test.ts",
+					"path": [
+						"the reports earlier rounds left for this review's verifier",
+						"gives a claim every earlier report of it from the strictest down, whatever order they came in"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/carried.ts",
+			"line": 71,
+			"column": 43,
+			"endLine": 71,
+			"endColumn": 73,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "3a9229c47ca5169edff86f8b2393e3739007ed460f83c361250ed33f9a2f68d1",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried.test.ts",
+					"path": [
+						"the reports earlier rounds left for this review's verifier",
+						"refuses a record of another changeset"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/carried.ts",
+			"line": 71,
+			"column": 43,
+			"endLine": 71,
+			"endColumn": 73,
+			"mutatorName": "EqualityOperator",
+			"replacement": "record.changeset === changeset",
+			"status": "generated",
+			"id": "5376858e656ccaa68560a1c27064e6aae8b0d6947abf3239e7e9a868921546ae",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried.test.ts",
+					"path": [
+						"the reports earlier rounds left for this review's verifier",
+						"gives a claim every earlier report of it from the strictest down, whatever order they came in"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/carried.ts",
+			"line": 72,
+			"column": 6,
+			"endLine": 72,
+			"endColumn": 27,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "6804361ea3b6d5ae8408ee3defacd9004e1f60dded379d1249622c60733a6474",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried.test.ts",
+					"path": [
+						"the reports earlier rounds left for this review's verifier",
+						"gives a claim every earlier report of it from the strictest down, whatever order they came in"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/carried.ts",
+			"line": 72,
+			"column": 6,
+			"endLine": 72,
+			"endColumn": 27,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "84c478b9ca35c62654af5c731d1f8ba7d7f108167befe489dae02739d9ee8d17",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried.test.ts",
+					"path": [
+						"the reports earlier rounds left for this review's verifier",
+						"refuses a record of another changeset"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/carried.ts",
+			"line": 72,
+			"column": 6,
+			"endLine": 72,
+			"endColumn": 27,
+			"mutatorName": "EqualityOperator",
+			"replacement": "foreign === undefined",
+			"status": "generated",
+			"id": "11c3cbfd895a821715d35b455a0fb708aa531c3fcf5fe10f36fbd1ea77292944",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried.test.ts",
+					"path": [
+						"the reports earlier rounds left for this review's verifier",
+						"gives a claim every earlier report of it from the strictest down, whatever order they came in"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/carried.ts",
+			"line": 72,
+			"column": 29,
+			"endLine": 72,
+			"endColumn": 113,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "90d18531b132bf0a13ed9c8981e392f0be7e124992ee0450210f67cd7e844b52",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried.test.ts",
+					"path": [
+						"the reports earlier rounds left for this review's verifier",
+						"refuses a record of another changeset"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/carried.ts",
+			"line": 72,
+			"column": 49,
+			"endLine": 72,
+			"endColumn": 111,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "9d0bc510114256133fad44768a68e6d6a0819b7c43d4f53b184f25eca422a9d7"
+		},
+		{
+			"file": "packages/pipeline/src/carried.ts",
+			"line": 90,
+			"column": 5,
+			"endLine": 90,
+			"endColumn": 35,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "013441c50fcdf62ec9a0e41d6341b2b354abe15c01331b608126511cd1c913b9",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried.test.ts",
+					"path": [
+						"the reports earlier rounds left for this review's verifier",
+						"gives a claim every earlier report of it from the strictest down, whatever order they came in"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/carried.ts",
+			"line": 90,
+			"column": 5,
+			"endLine": 90,
+			"endColumn": 35,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "9974345f1d47c15f49fe4ad818e407855deb67a6d014643f755793886a76e65b",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried.test.ts",
+					"path": [
+						"the reports earlier rounds left for this review's verifier",
+						"takes the first model tried as the finder of a report whose run no model finished"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/carried.ts",
+			"line": 90,
+			"column": 5,
+			"endLine": 90,
+			"endColumn": 35,
+			"mutatorName": "EqualityOperator",
+			"replacement": "outcome.status !== \"exhausted\"",
+			"status": "generated",
+			"id": "e4cf343caba26accea3cc47c8dae2ce764f614ec04e98a927223c6997c7ee3bb",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried.test.ts",
+					"path": [
+						"the reports earlier rounds left for this review's verifier",
+						"gives a claim every earlier report of it from the strictest down, whatever order they came in"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/carried.ts",
+			"line": 90,
+			"column": 24,
+			"endLine": 90,
+			"endColumn": 35,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "341377b4b92000d79104550dbac5c9222cefaac7eac4d58ebb4f5e38e4f289e8"
+		},
+		{
+			"file": "packages/pipeline/src/carried.ts",
+			"line": 90,
+			"column": 57,
+			"endLine": 90,
+			"endColumn": 82,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "096e4334545da534a964b3129a9bad853de42087df918da769bc8d89f42b5bac",
+			"survivorClasses": [],
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "The one other outcome, an unanswered run, holds no model, so reading it gives the same absent finder."
+			}
+		},
+		{
+			"file": "packages/pipeline/src/carried.ts",
+			"line": 90,
+			"column": 57,
+			"endLine": 90,
+			"endColumn": 82,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "7793ff89a345f1d15778507ca22e8724ee5eca0c75f1d70e4ce4d62db3e84eb2",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried.test.ts",
+					"path": [
+						"the reports earlier rounds left for this review's verifier",
+						"gives a claim every earlier report of it from the strictest down, whatever order they came in"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/carried.ts",
+			"line": 90,
+			"column": 57,
+			"endLine": 90,
+			"endColumn": 82,
+			"mutatorName": "EqualityOperator",
+			"replacement": "outcome.status !== \"done\"",
+			"status": "generated",
+			"id": "f903ade87d6333f41420c3b4fd3ac2b7c9e6694587ca0dccaa61f3b597d4779c",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried.test.ts",
+					"path": [
+						"the reports earlier rounds left for this review's verifier",
+						"gives a claim every earlier report of it from the strictest down, whatever order they came in"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/carried.ts",
+			"line": 90,
+			"column": 76,
+			"endLine": 90,
+			"endColumn": 82,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "b19c5d4381ed7b5f24afc6bdac21016c13ae1835f38e7ae5bd63223deb0e6582"
+		},
+		{
+			"file": "packages/pipeline/src/carried.ts",
+			"line": 98,
+			"column": 14,
+			"endLine": 98,
+			"endColumn": 33,
+			"mutatorName": "LogicalOperator",
+			"replacement": "finder && undefined",
+			"status": "generated",
+			"id": "fc8eaa03deac6c0d2fec368504e948c5478016c784146652d980d0352095e1b6",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried.test.ts",
+					"path": [
+						"the reports earlier rounds left for this review's verifier",
+						"gives a claim every earlier report of it from the strictest down, whatever order they came in"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/carried.ts",
+			"line": 132,
+			"column": 36,
+			"endLine": 132,
+			"endColumn": 77,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "e2ba49eafb5dcbcb252548d63dfef8d80f82de05728ae82730ef0b98ccee2a1c",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried.test.ts",
+					"path": [
+						"the reports earlier rounds left for this review's verifier",
+						"gives a claim every earlier report of it from the strictest down, whatever order they came in"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/carried.ts",
+			"line": 132,
+			"column": 50,
+			"endLine": 132,
+			"endColumn": 77,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "669dd8d65c52607d1bbd880080572d4001d239feae79525bc7b135057cc0dea6",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried.test.ts",
+					"path": [
+						"the reports earlier rounds left for this review's verifier",
+						"gives a claim every earlier report of it from the strictest down, whatever order they came in"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/carried.ts",
+			"line": 203,
+			"column": 22,
+			"endLine": 203,
+			"endColumn": 95,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "c25043a62bb2622fb85848b886ccd299b68690d6955f31bbfaf87c2edab90524",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried.test.ts",
+					"path": [
+						"the verdicts on earlier reports",
+						"keeps a verdict under its revision, claim and verifier version"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/carried.ts",
+			"line": 203,
+			"column": 59,
+			"endLine": 203,
+			"endColumn": 93,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "962706da24b51a578da59b692a5b6d927a891438b8f4f8824c2ac1b0f946a481",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried.test.ts",
+					"path": [
+						"the verdicts on earlier reports",
+						"keeps a verdict when its claim is expected again, beside every other claim"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/carried.ts",
+			"line": 203,
+			"column": 64,
+			"endLine": 203,
+			"endColumn": 91,
+			"mutatorName": "OptionalChaining",
+			"replacement": "this.#held(claim).verdicts",
+			"status": "generated",
+			"id": "f587d33aa1caaa1ccd26b02e5a47f42cf50be40d5f5437e65191428900366a0f",
+			"survivorClasses": [
+				"optional-chain"
+			],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried.test.ts",
+					"path": [
+						"the verdicts on earlier reports",
+						"keeps a verdict under its revision, claim and verifier version"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/carried.ts",
+			"line": 210,
+			"column": 9,
+			"endLine": 210,
+			"endColumn": 27,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "4a89be1a29c1622dd77c09bc4b75d116b0b9615f82e1af807d801138db0ead46",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried.test.ts",
+					"path": [
+						"the verdicts on earlier reports",
+						"keeps a verdict under its revision, claim and verifier version"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/carried.ts",
+			"line": 210,
+			"column": 9,
+			"endLine": 210,
+			"endColumn": 27,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "f3deca55b36c40a6845a6905dd551a466a6bb5de26b3ca17fa28de9ed9a923b7",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried.test.ts",
+					"path": [
+						"the verdicts on earlier reports",
+						"keeps a verdict under its revision, claim and verifier version"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/carried.ts",
+			"line": 210,
+			"column": 9,
+			"endLine": 210,
+			"endColumn": 27,
+			"mutatorName": "EqualityOperator",
+			"replacement": "held !== undefined",
+			"status": "generated",
+			"id": "d1d78d33f44621b1e42f7e4f674c203b98755e5358db8c6cbeab8f0895b92d44",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried.test.ts",
+					"path": [
+						"the verdicts on earlier reports",
+						"keeps a verdict under its revision, claim and verifier version"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/carried.ts",
+			"line": 210,
+			"column": 42,
+			"endLine": 210,
+			"endColumn": 109,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "91371872108773bac34f7edf8d05a87574d7af0462de8a2f7564edf463965a56",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried.test.ts",
+					"path": [
+						"the verdicts on earlier reports",
+						"keeps a verdict under its revision, claim and verifier version"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/carried.ts",
+			"line": 229,
+			"column": 6,
+			"endLine": 229,
+			"endColumn": 24,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "609ba8b8f5f62c90f3d2a8874c19fde679781e40db418eb96a7c5d698cb3a775",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried.test.ts",
+					"path": [
+						"the verdicts on earlier reports",
+						"drops the claims it is told to, and the revision once it holds none"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/carried.ts",
+			"line": 229,
+			"column": 6,
+			"endLine": 229,
+			"endColumn": 24,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "7d5f089ecc35002c227f7f85aeeb62f697c35ebb87441683b133b77d35a8ca9b",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried.test.ts",
+					"path": [
+						"the verdicts on earlier reports",
+						"drops the claims it is told to, and the revision once it holds none"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/carried.ts",
+			"line": 229,
+			"column": 6,
+			"endLine": 229,
+			"endColumn": 24,
+			"mutatorName": "EqualityOperator",
+			"replacement": "held !== undefined",
+			"status": "generated",
+			"id": "490ec8e0fbfb8c0e0e312d81817689922d55edaf6df59c13bc234c9c0856f6a6",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried.test.ts",
+					"path": [
+						"the verdicts on earlier reports",
+						"drops the claims it is told to, and the revision once it holds none"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/carried.ts",
+			"line": 229,
+			"column": 33,
+			"endLine": 229,
+			"endColumn": 38,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "true",
+			"status": "generated",
+			"id": "39e017423b744e8b4fba42d3a06136841382b2820489e9d6f692526ef748d011",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried.test.ts",
+					"path": [
+						"the verdicts on earlier reports",
+						"drops the claims it is told to, and the revision once it holds none"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/carried.ts",
+			"line": 233,
+			"column": 9,
+			"endLine": 233,
+			"endColumn": 47,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "453a873c642d973e1159524422dceb78554d2e266e56a474fb8e4be3f847fd67",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried.test.ts",
+					"path": [
+						"the verdicts on earlier reports",
+						"drops the claims it is told to, and the revision once it holds none"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/carried.ts",
+			"line": 233,
+			"column": 9,
+			"endLine": 233,
+			"endColumn": 47,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "30255a2b0d4afabb0ff8eb9fbbd4187ed620a5823e64577f98af3ddabe681c00",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried.test.ts",
+					"path": [
+						"the verdicts on earlier reports",
+						"drops the claims it is told to, and the revision once it holds none"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/carried.ts",
+			"line": 233,
+			"column": 9,
+			"endLine": 233,
+			"endColumn": 47,
+			"mutatorName": "EqualityOperator",
+			"replacement": "kept.length <= Object.keys(held).length",
+			"status": "generated",
+			"id": "a9a56b271b9ef5953d711fb65b0406ce4ad6b5f5f73aa658505bd9f931f05ff8",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried.test.ts",
+					"path": [
+						"the verdicts on earlier reports",
+						"drops the claims it is told to, and the revision once it holds none"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/carried.ts",
+			"line": 233,
+			"column": 9,
+			"endLine": 233,
+			"endColumn": 47,
+			"mutatorName": "EqualityOperator",
+			"replacement": "kept.length >= Object.keys(held).length",
+			"status": "generated",
+			"id": "82e5b61e01ee9ad50a82b743cefc6ad8c3fff2b974964e1ca18b223f44d46fae",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried.test.ts",
+					"path": [
+						"the verdicts on earlier reports",
+						"drops the claims it is told to, and the revision once it holds none"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/change-lenses.ts",
+			"line": 75,
+			"column": 12,
+			"endLine": 75,
+			"endColumn": 106,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "fffe68c345f49d8c9809b64d0ebbd4447d67278bd024047e916c8dd2722af744",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/policy-digest.test.ts",
+					"path": [
+						"the lenses of a file outside the change",
+						"are its own folder's, at the policy commit"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/change-lenses.ts",
+			"line": 75,
+			"column": 22,
+			"endLine": 75,
+			"endColumn": 106,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "968cd8a4ea27cde60656d43c420622f78351183f9bb79d60de063e5ab0b69d57",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/policy-digest.test.ts",
+					"path": [
+						"the lenses of a file outside the change",
+						"are its own folder's, at the policy commit"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/change-lenses.ts",
+			"line": 75,
+			"column": 29,
+			"endLine": 75,
+			"endColumn": 81,
+			"mutatorName": "MethodExpression",
+			"replacement": "selected",
+			"status": "generated",
+			"id": "b12b88f6258092930634f33131e7b83dd81f88b9dd18de2fd40d4bae450db594",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/policy-digest.test.ts",
+					"path": [
+						"the lenses of a file outside the change",
+						"are its own folder's, at the policy commit"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/change-lenses.ts",
+			"line": 75,
+			"column": 45,
+			"endLine": 75,
+			"endColumn": 80,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "7286b7a9f4805a9c013e9d6b509f4ca995aa0f07447aded690296f242a80f2f1",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/policy-digest.test.ts",
+					"path": [
+						"the lenses of a file outside the change",
+						"are its own folder's, at the policy commit"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/change-lenses.ts",
+			"line": 75,
+			"column": 86,
+			"endLine": 75,
+			"endColumn": 104,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "4d7f3470eac96144432ce740e67ae36eb29d76c63c851d7c499b223b6b1fb946",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/policy-digest.test.ts",
+					"path": [
+						"the lenses of a file outside the change",
+						"are its own folder's, at the policy commit"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 125,
+			"column": 38,
+			"endLine": 125,
+			"endColumn": 104,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "15e7ec0de1f10e58dd83337b747e595b16875760462078b96565af708a00e240"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 149,
+			"column": 37,
+			"endLine": 149,
+			"endColumn": 103,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "eb33f8aae91843d79b5bc61dae4433e0e96dcf930d65be8a3820bc35da113a15"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 153,
+			"column": 43,
+			"endLine": 153,
+			"endColumn": 109,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "d7f2ad4e91f73e2563d4d770b8fbc8e71fba6ccc13757ebaa196ecec6e440072"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 175,
+			"column": 45,
+			"endLine": 175,
+			"endColumn": 111,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "60ad6827dda48f485313e5dfb712b377a05d73f69e1d82386c03e3ca9cb98c6c"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 199,
+			"column": 38,
+			"endLine": 199,
+			"endColumn": 104,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "8636f1ff5b3d3fa242192927ea2cd34bba330eb067977f83f656fb3d3c7dca21"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 215,
+			"column": 40,
+			"endLine": 215,
+			"endColumn": 106,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "47afb2efe2e1d30300b26b6ea96abadb5672d8d3ffc1ab649ec197f24d6fbe20"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 239,
+			"column": 43,
+			"endLine": 239,
+			"endColumn": 109,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "1c0dd039b11c058a9b1ed50527369c4ad4e01c9544296134d1e3be0f28cd9b4a"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 263,
+			"column": 44,
+			"endLine": 263,
+			"endColumn": 110,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "179519c8beda58f40901a50c213bb898df1e112526884b35939a7403a6621ba2"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 265,
+			"column": 36,
+			"endLine": 265,
+			"endColumn": 102,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "af0c6c18176cf9bd2c377041e6b1bee95e2173a51cdd1a4a18f98c8622f3ef31"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 298,
+			"column": 42,
+			"endLine": 298,
+			"endColumn": 108,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "660b974069399929141711e83db7ed6314e61f882b4a035b4e25482c159c5ca2"
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 463,
+			"column": 6,
+			"endLine": 463,
+			"endColumn": 96,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "5f9fd6cbdb7a41155f26ec7bdfe4eb187d970fa534194e78d1d745e04ea49e39",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"a report from a level no verifier follows is advice, which no later round's verifier is asked about",
+						"leaves it standing and closed, with no candidate"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 463,
+			"column": 6,
+			"endLine": 463,
+			"endColumn": 96,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "e833be1ed766f73c7c3e37cf4a1122ba2cd25a84c2f6f7e44f48811315fa8d20",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 2: only a finished run whose check ran covers",
+						"keeps the sightings of a run with no check: an escalation's quick run's kept finding stands ((b))"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 463,
+			"column": 6,
+			"endLine": 463,
+			"endColumn": 96,
+			"mutatorName": "LogicalOperator",
+			"replacement": "outcome.status === \"done\" && outcome.escalation !== null || outcome.escalation.to !== null",
+			"status": "generated",
+			"id": "c25fcb8ac3e19789ece56c025c2bc7a27afea2e993fa52808689ce504e6c0f09",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 1: a lens record counts when a round of its own revision names it",
+						"keeps the sightings of a v4 record with no delivery, though it has no read to cover from"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 463,
+			"column": 6,
+			"endLine": 463,
+			"endColumn": 62,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "3295a2cd42f8a5a845fbf7cf29357d19dbba9ea54fe2d3848f29080fbaeb4def",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 1: a lens record counts when a round of its own revision names it",
+						"keeps the sightings of a v4 record with no delivery, though it has no read to cover from"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 463,
+			"column": 6,
+			"endLine": 463,
+			"endColumn": 62,
+			"mutatorName": "LogicalOperator",
+			"replacement": "outcome.status === \"done\" || outcome.escalation !== null",
+			"status": "generated",
+			"id": "2a90630e21ca1e22367444a9f6d54d03349236f0193bee59dcc56ea20596f8c4",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"a report from a level no verifier follows is advice, which no later round's verifier is asked about",
+						"leaves it standing and closed, with no candidate"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 463,
+			"column": 6,
+			"endLine": 463,
+			"endColumn": 31,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "9f5cf0fa9205406fb86700f678e80a59b46d28c9155d5ff4b2011e10ffaca46c",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"a report from a level no verifier follows is advice, which no later round's verifier is asked about",
+						"leaves the report of a quick run that ended with no model as advice"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 463,
+			"column": 6,
+			"endLine": 463,
+			"endColumn": 31,
+			"mutatorName": "EqualityOperator",
+			"replacement": "outcome.status !== \"done\"",
+			"status": "generated",
+			"id": "c06ad625ad288b69ee044c7e5785eabc0d4ed23debd24a9166654d096dfe5029",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 2: only a finished run whose check ran covers",
+						"keeps the sightings of a run with no check: an escalation's quick run's kept finding stands ((b))"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 463,
+			"column": 25,
+			"endLine": 463,
+			"endColumn": 31,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "e0f76f3c36009e1a2f7cc3f66076fa48703161716f6c0dbfe79291923272e125"
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 463,
+			"column": 35,
+			"endLine": 463,
+			"endColumn": 62,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "43383c67e0092ed80e53773ed57231d08a81ac5374d8914a3845741efebc5317",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 1: a lens record counts when a round of its own revision names it",
+						"keeps the sightings of a v4 record with no delivery, though it has no read to cover from"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 463,
+			"column": 35,
+			"endLine": 463,
+			"endColumn": 62,
+			"mutatorName": "EqualityOperator",
+			"replacement": "outcome.escalation === null",
+			"status": "generated",
+			"id": "c13c626a3a9caa8dd31e94e2104eaeadc80724260d0fb5e11002e5c6763dc9cf",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 1: a lens record counts when a round of its own revision names it",
+						"keeps the sightings of a v4 record with no delivery, though it has no read to cover from"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 463,
+			"column": 66,
+			"endLine": 463,
+			"endColumn": 96,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "c846657759390cd95764a52206f42ef2a1e5f25ff32dc1c86fa4ca0f8590d9c6",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"a report from a level no verifier follows is advice, which no later round's verifier is asked about",
+						"stays advice after an escalation its ceiling stopped, since no deeper run or verifier follows it"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 463,
+			"column": 66,
+			"endLine": 463,
+			"endColumn": 96,
+			"mutatorName": "EqualityOperator",
+			"replacement": "outcome.escalation.to === null",
+			"status": "generated",
+			"id": "7f43a5be8b45ec54e5c29a5950ca29991fbae7d720a503b6d10eeba3ada6d763",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 2: only a finished run whose check ran covers",
+						"keeps the sightings of a run with no check: an escalation's quick run's kept finding stands ((b))"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 463,
+			"column": 105,
+			"endLine": 463,
+			"endColumn": 110,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "true",
+			"status": "generated",
+			"id": "3a359d81f2f515b5823d68a26443bded154dd08e4f4e4e69b571b4175d3344e4",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 2: only a finished run whose check ran covers",
+						"keeps the sightings of a run with no check: an escalation's quick run's kept finding stands ((b))"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 464,
+			"column": 19,
+			"endLine": 464,
+			"endColumn": 60,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "f1ec0d9e3793c8c70c74a54259be92ef3d3480b882e1789321ffdd993077349e",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"a report from a level no verifier follows is advice, which no later round's verifier is asked about",
+						"asks about it where the policy has a verifier judge that lens's quick level"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 774,
+			"column": 19,
+			"endLine": 774,
+			"endColumn": 103,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "3111c1f6c7c3f80e1f68571fc3de386b8da081ca524d7ff2616173bfdd35920d",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 1: a lens record counts when a round of its own revision names it",
+						"keeps the sightings of a v4 record with no delivery, though it has no read to cover from"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 776,
+			"column": 3,
+			"endLine": 778,
+			"endColumn": 93,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "sighting.paths(present).some(path => covering(path).some(({\n  name\n}) => name === sighting.record.payload.name))",
+			"status": "generated",
+			"id": "656c985b149ed28d78b0d30552aa857ac554ba4560d278bc43d957fdca64ac59",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 1: a lens record counts when a round of its own revision names it",
+						"keeps the sightings of a v4 record with no delivery, though it has no read to cover from"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 776,
+			"column": 4,
+			"endLine": 778,
+			"endColumn": 93,
+			"mutatorName": "MethodExpression",
+			"replacement": "sighting.paths(present).every(path => covering(path).some(({\n  name\n}) => name === sighting.record.payload.name))",
+			"status": "generated",
+			"id": "f12486f5e0ef1498193a3cdd4eba784778186024fde2a7b904155bc33a350271",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one rule for every sighting: each open sighting is closed on its own",
+						"keeps a lens in the policy for a fallen sighting while it covers its file's old path, though not its new one"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 778,
+			"column": 10,
+			"endLine": 778,
+			"endColumn": 92,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "f8fcf27bf36c47516552439be77c656e17b5e9ea322905e5dfe0c986a5a69441",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 1: a lens record counts when a round of its own revision names it",
+						"keeps the sightings of a v4 record with no delivery, though it has no read to cover from"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 778,
+			"column": 20,
+			"endLine": 778,
+			"endColumn": 92,
+			"mutatorName": "MethodExpression",
+			"replacement": "covering(path).every(({\n  name\n}) => name === sighting.record.payload.name)",
+			"status": "generated",
+			"id": "4f28c641b6a913e2ca38fdcef901573fc02229699c6762f49e5c2086726d6f9d",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 5: judgements of this changeset apply to the standing sightings they cite",
+						"applies no verification that leaves out a sighting the finding gained since"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 778,
+			"column": 40,
+			"endLine": 778,
+			"endColumn": 91,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "769ae2218e90e7761e097ad6912deddab1faafdc9a63892059656e9429708f5e",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 1: a lens record counts when a round of its own revision names it",
+						"keeps the sightings of a v4 record with no delivery, though it has no read to cover from"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 778,
+			"column": 54,
+			"endLine": 778,
+			"endColumn": 91,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "c06faccc12f0dc6d16ae021dab53dc2933591b02c0c057359a4fe648840f73bd",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"the records an answer relied on",
+						"names no claim on a report whose lens has left the policy, since only a dismissal closes it"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 778,
+			"column": 54,
+			"endLine": 778,
+			"endColumn": 91,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "3f6f48ff90adf225b1c537618c2d4385befc66b5491dc751a05a6368c9550ce4",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 1: a lens record counts when a round of its own revision names it",
+						"keeps the sightings of a v4 record with no delivery, though it has no read to cover from"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 778,
+			"column": 54,
+			"endLine": 778,
+			"endColumn": 91,
+			"mutatorName": "EqualityOperator",
+			"replacement": "name !== sighting.record.payload.name",
+			"status": "generated",
+			"id": "3170c81df164f992b7df0cff93c5fc42815edfa1f2dc5b6ced0dc2e8ff95c9f1",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 1: a lens record counts when a round of its own revision names it",
+						"keeps the sightings of a v4 record with no delivery, though it has no read to cover from"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 781,
+			"column": 26,
+			"endLine": 781,
+			"endColumn": 101,
+			"mutatorName": "MethodExpression",
+			"replacement": "counted.sightings",
+			"status": "generated",
+			"id": "c254882be585a61ef9a37f3734511e29fe71af4cb3895d10ce8a7a6ad1f38ad4",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 1: a lens record counts when a round of its own revision names it",
+						"keeps the sightings of a v4 record with no delivery, though it has no read to cover from"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 781,
+			"column": 51,
+			"endLine": 781,
+			"endColumn": 100,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "d904f5a8a1ec01837e74d58140de9945d9cf409773dd4ceb2163052acb7963e0",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"a report from a level no verifier follows is advice, which no later round's verifier is asked about",
+						"leaves it standing and closed, with no candidate"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 784,
+			"column": 17,
+			"endLine": 784,
+			"endColumn": 110,
+			"mutatorName": "MethodExpression",
+			"replacement": "counted.sightings",
+			"status": "generated",
+			"id": "3550edbf99aaaac0830cccb3833bbd52269f3c8ed6c598b2473a832d2addc89a",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"a report from a level no verifier follows is advice, which no later round's verifier is asked about",
+						"leaves nothing to check once its file changes, and once its lens leaves the policy"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 784,
+			"column": 42,
+			"endLine": 784,
+			"endColumn": 109,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "c1343e7d0bfecb11c69e5f46c6f5e13f610c5cb2af3ad60cfde370c9b68f5d27",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"a report from a level no verifier follows is advice, which no later round's verifier is asked about",
+						"when a file it cites changes, by the coordinator's decision on issue 901",
+						"keeps the debt of an injection attempt, which a floor lifts above advice though no verifier judged it"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 784,
+			"column": 56,
+			"endLine": 784,
+			"endColumn": 109,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "f927317c86cee7dd8ec85a25b309aae82d7bc4a60d04feba5fd85f920c5384a4",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"a report from a level no verifier follows is advice, which no later round's verifier is asked about",
+						"leaves nothing to check once its file changes, and once its lens leaves the policy"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 784,
+			"column": 56,
+			"endLine": 784,
+			"endColumn": 109,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "52c389a18c4e251f3a0441ad8046322223fd51526f427e87b273801e87a390d9",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"a report from a level no verifier follows is advice, which no later round's verifier is asked about",
+						"when a file it cites changes, by the coordinator's decision on issue 901",
+						"keeps the debt of an injection attempt, which a floor lifts above advice though no verifier judged it"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 784,
+			"column": 56,
+			"endLine": 784,
+			"endColumn": 109,
+			"mutatorName": "LogicalOperator",
+			"replacement": "!advises.has(sighting) && sighting.citation.injection",
+			"status": "generated",
+			"id": "174d111ce42410e3c2ce09cc8ecbcdbc6b1dd6e34f6021919b639acaca5f1f52",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"a report from a level no verifier follows is advice, which no later round's verifier is asked about",
+						"when a file it cites changes, by the coordinator's decision on issue 901",
+						"keeps the debt of an injection attempt, which a floor lifts above advice though no verifier judged it"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 784,
+			"column": 56,
+			"endLine": 784,
+			"endColumn": 78,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "advises.has(sighting)",
+			"status": "generated",
+			"id": "49e6f7d8c1b296461f9dea792f8566774c5ff418a42fb7e6a32dd86cacd28c85",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"a report from a level no verifier follows is advice, which no later round's verifier is asked about",
+						"leaves nothing to check once its file changes, and once its lens leaves the policy"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 1256,
+			"column": 5,
+			"endLine": 1256,
+			"endColumn": 42,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "e2c144e94db21f71c6b9094c6916d358869c3fb8bc149fdbc7012fee7bedb9ad",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/findings.test.ts",
+					"path": [
+						"the findings document",
+						"clears a confirmed verdict when a lens replaces its sighting"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 1256,
+			"column": 5,
+			"endLine": 1256,
+			"endColumn": 42,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "215489f4db8704ade5e4e8a1bd2f41e2ff455a9c962689737b5e73efc46849ce",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/findings.test.ts",
+					"path": [
+						"the findings document",
+						"judges an earlier round's report apart from this revision's own, and counts each write and clear"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 1256,
+			"column": 5,
+			"endLine": 1256,
+			"endColumn": 42,
+			"mutatorName": "OptionalChaining",
+			"replacement": "carried.report({\n  id,\n  source\n}).alone",
+			"status": "generated",
+			"id": "f8672f706dae72990876f95eb3d0f8ab9075616388f0b14c172e355f9d34b9db",
+			"survivorClasses": [
+				"optional-chain"
+			],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/findings.test.ts",
+					"path": [
+						"the findings document",
+						"clears a confirmed verdict when a lens replaces its sighting"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 1256,
+			"column": 20,
+			"endLine": 1256,
+			"endColumn": 34,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "ddecdfbccfe787158a507db25e7e8dada192003ba74868a0d1f698a8da24df83",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/findings.test.ts",
+					"path": [
+						"the findings document",
+						"judges an earlier round's report apart from this revision's own, and counts each write and clear"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 1256,
+			"column": 44,
+			"endLine": 1261,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "0c66b6784b4a9125e9f9788bafbe2421c21991a7f5c8f156180028e3cc9579bf",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/findings.test.ts",
+					"path": [
+						"the findings document",
+						"judges an earlier round's report apart from this revision's own, and counts each write and clear"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 1257,
+			"column": 46,
+			"endLine": 1257,
+			"endColumn": 60,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "e16f6163dde653193fbbffcad7f7fa9ca4a9314b75c6649b043dc18c732cd3c2",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/findings.test.ts",
+					"path": [
+						"the findings document",
+						"judges an earlier round's report apart from this revision's own, and counts each write and clear"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 1258,
+			"column": 31,
+			"endLine": 1258,
+			"endColumn": 45,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "1757871da997881002ed5dfd350bd6aa2300e889769ac2e54d619c082582572c",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/findings.test.ts",
+					"path": [
+						"the findings document",
+						"judges an earlier round's report apart from this revision's own, and counts each write and clear"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 1259,
+			"column": 6,
+			"endLine": 1259,
+			"endColumn": 84,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "3bea4934cbd94595c48d9a2f4b899a66c31bb33c836d3972a24b212325eab75d",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/findings.test.ts",
+					"path": [
+						"the findings document",
+						"judges an earlier round's report apart from this revision's own, and counts each write and clear"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 1259,
+			"column": 6,
+			"endLine": 1259,
+			"endColumn": 84,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "565814f2752b06847909548dcfd9de499353c681674fbc380218f695d738eb9a",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/findings.test.ts",
+					"path": [
+						"the findings document",
+						"judges an earlier round's report apart from this revision's own, and counts each write and clear"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 1259,
+			"column": 6,
+			"endLine": 1259,
+			"endColumn": 84,
+			"mutatorName": "EqualityOperator",
+			"replacement": "held === JSON.stringify(carried.verdict({\n  id,\n  source\n}, verification.version))",
+			"status": "generated",
+			"id": "78b4fb168affa1a45e57f5e78e6dc29b385762a50a4a28981c160ac26044f022",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/findings.test.ts",
+					"path": [
+						"the findings document",
+						"judges an earlier round's report apart from this revision's own, and counts each write and clear"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 1259,
+			"column": 46,
+			"endLine": 1259,
+			"endColumn": 60,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "b2e4cc83fee6517f3813edefe248b80ce69ea8c1c42039a9386c2f1d11e62476",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/findings.test.ts",
+					"path": [
+						"the findings document",
+						"judges an earlier round's report apart from this revision's own, and counts each write and clear"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 1259,
+			"column": 98,
+			"endLine": 1259,
+			"endColumn": 108,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "01711dbdc0b324c1c5b6e97226039c64bbd09028aaef59f81e1a40f042304146",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/findings.test.ts",
+					"path": [
+						"the findings document",
+						"judges an earlier round's report apart from this revision's own, and counts each write and clear"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 1293,
+			"column": 5,
+			"endLine": 1293,
+			"endColumn": 42,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "a057978e79fd5a961293c6d5a362e455a16491d52a86ac9cad84e74ccbbd85a7",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/findings.test.ts",
+					"path": [
+						"the findings document",
+						"judges an earlier round's report apart from this revision's own, and counts each write and clear"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 1293,
+			"column": 5,
+			"endLine": 1293,
+			"endColumn": 42,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "97426289f3d9f6f1a0021592d841cc00f2eb5adde3d06b9343381cd2a90b731c",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/findings.test.ts",
+					"path": [
+						"the findings document",
+						"judges an earlier round's report apart from this revision's own, and counts each write and clear"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 1293,
+			"column": 5,
+			"endLine": 1293,
+			"endColumn": 42,
+			"mutatorName": "OptionalChaining",
+			"replacement": "carried.report({\n  id,\n  source\n}).alone",
+			"status": "generated",
+			"id": "22744662140b0a279b82464fc380959762115b06ba57c8f96116b739d7c05ac8",
+			"survivorClasses": [
+				"optional-chain"
+			],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/findings.test.ts",
+					"path": [
+						"the findings document",
+						"judges an earlier round's report apart from this revision's own, and counts each write and clear"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 1293,
+			"column": 20,
+			"endLine": 1293,
+			"endColumn": 34,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "c0b3b31974b7a0ac7eb1a9538e65bf924d40b9f34e7710ac982a5d611643a52c",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/findings.test.ts",
+					"path": [
+						"the findings document",
+						"judges an earlier round's report apart from this revision's own, and counts each write and clear"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 1293,
+			"column": 67,
+			"endLine": 1293,
+			"endColumn": 81,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "488c3a4bc50c5cb1da863c98c284f20ec08499ba4c56f07c1c660665b48c64c8",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/findings.test.ts",
+					"path": [
+						"the findings document",
+						"judges an earlier round's report apart from this revision's own, and counts each write and clear"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 273,
+			"column": 39,
+			"endLine": 273,
+			"endColumn": 78,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "4caf7567625161e5da9446444789114667e25f27172ac3645667a4352ad50470",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried.test.ts",
+					"path": [
+						"a verification record of earlier reports",
+						"names the earlier reports shown beside this round's, and no other in their records"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 273,
+			"column": 50,
+			"endLine": 273,
+			"endColumn": 77,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "039d4955395a33f85e564b3057c0a4f5654006cb273d02c634ae30e272f0e564",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried.test.ts",
+					"path": [
+						"a verification record of earlier reports",
+						"names the earlier reports shown beside this round's, and no other in their records"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 273,
+			"column": 70,
+			"endLine": 273,
+			"endColumn": 75,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "true",
+			"status": "generated",
+			"id": "8eacf4199f1c8d2932be758895081ea21bef7cb44e35ac44739e74cf8453b85e",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried.test.ts",
+					"path": [
+						"a verification record of earlier reports",
+						"names no text of this round for a claim judged on earlier reports alone"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 278,
+			"column": 9,
+			"endLine": 278,
+			"endColumn": 60,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "6b6a4cfc2edb01e74a7d2971aa5d924a1532ef96421d4abbe83145f43dd240ef",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried.test.ts",
+					"path": [
+						"a verification record of earlier reports",
+						"names the earlier reports shown beside this round's, and no other in their records"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 278,
+			"column": 20,
+			"endLine": 278,
+			"endColumn": 59,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "4384e367894fe469786034324bc015ee9cd256e415babe8f351e2ffabe16e20c",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried.test.ts",
+					"path": [
+						"a verification record of earlier reports",
+						"names the earlier reports shown beside this round's, and no other in their records"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 278,
+			"column": 53,
+			"endLine": 278,
+			"endColumn": 57,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "false",
+			"status": "generated",
+			"id": "5cee50e78a3089107905e466987554770befe4a69d0bebc83b8c2d77215aeb9d",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried.test.ts",
+					"path": [
+						"a verification record of earlier reports",
+						"names no text of this round for a claim judged on earlier reports alone"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 284,
+			"column": 55,
+			"endLine": 284,
+			"endColumn": 60,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "true",
+			"status": "generated",
+			"id": "fe20fd7017453dcd05bc679ab59359e25530e35643995ddfe493304863d66404",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried.test.ts",
+					"path": [
+						"a verification record of earlier reports",
+						"names the earlier reports shown beside this round's, and no other in their records"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 288,
+			"column": 7,
+			"endLine": 291,
+			"endColumn": 33,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "c719d9448b9bfdb4b6466eff36aee5b7d6c5f6738f6382b8e9b4cc901450f2c1",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried.test.ts",
+					"path": [
+						"a verification record of earlier reports",
+						"names no text of this round for a claim judged on earlier reports alone"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 288,
+			"column": 7,
+			"endLine": 291,
+			"endColumn": 33,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "407ce9aa7fef0c3a40ffec3c1c6de87d73c8e3cc75085aa973404feeb3923db7",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried.test.ts",
+					"path": [
+						"a verification record of earlier reports",
+						"names the earlier reports shown beside this round's, and no other in their records"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 288,
+			"column": 7,
+			"endLine": 291,
+			"endColumn": 33,
+			"mutatorName": "LogicalOperator",
+			"replacement": "text.id === id && text.source.check === source.check && text.source.version === source.version || text.earlier || !earlier",
+			"status": "generated",
+			"id": "d70adb7a666105213c45a4a9b57fab13380c0fcbce7ec01374bbe0b2e8f6c1c6",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried.test.ts",
+					"path": [
+						"a verification record of earlier reports",
+						"names no text of this round for a claim judged on earlier reports alone"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 288,
+			"column": 7,
+			"endLine": 290,
+			"endColumn": 45,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "f98f5b2565fad026931e690b88ea25f8836795125788229335e7bb038dc922e2",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records.test.ts",
+					"path": [
+						"ReviewRecords",
+						"names in each claim every lens text its verifier was shown, and the probing runs among them"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 288,
+			"column": 7,
+			"endLine": 290,
+			"endColumn": 45,
+			"mutatorName": "LogicalOperator",
+			"replacement": "text.id === id && text.source.check === source.check || text.source.version === source.version",
+			"status": "generated",
+			"id": "98a9eccfd2b5a12d173b0ef9afb76a9ed0e5572fe10da499ec3de303a39e8a83",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried.test.ts",
+					"path": [
+						"a verification record of earlier reports",
+						"names no text of this round for a claim judged on earlier reports alone"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 288,
+			"column": 7,
+			"endLine": 289,
+			"endColumn": 41,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "5debf82e404eb4e31949479a3baa15f8abf7d87da54362d6671bb8f349760bb3",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records.test.ts",
+					"path": [
+						"ReviewRecords",
+						"names in each claim every lens text its verifier was shown, and the probing runs among them"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 288,
+			"column": 7,
+			"endLine": 289,
+			"endColumn": 41,
+			"mutatorName": "LogicalOperator",
+			"replacement": "text.id === id || text.source.check === source.check",
+			"status": "generated",
+			"id": "b2f0736f755d64c8da83855af7dea923122b43f13dada3d838b3d61bc1eb93c4",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried.test.ts",
+					"path": [
+						"a verification record of earlier reports",
+						"names no text of this round for a claim judged on earlier reports alone"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 288,
+			"column": 7,
+			"endLine": 288,
+			"endColumn": 21,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "763edf457880b73672c84772d419e7f4f6f768b2b7f39bfa385c8dfe7210bf70",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records.test.ts",
+					"path": [
+						"ReviewRecords",
+						"names in each claim every lens text its verifier was shown, and the probing runs among them"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 288,
+			"column": 7,
+			"endLine": 288,
+			"endColumn": 21,
+			"mutatorName": "EqualityOperator",
+			"replacement": "text.id !== id",
+			"status": "generated",
+			"id": "ef151ff70a39837467eb3ed08e3647b1152822735e73fce57568f64b93ef6dc7",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried.test.ts",
+					"path": [
+						"a verification record of earlier reports",
+						"names the earlier reports shown beside this round's, and no other in their records"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 289,
+			"column": 7,
+			"endLine": 289,
+			"endColumn": 41,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "886b2d40682d179d3ed5b7c1b5e957d4ece46362c180ca08480928f2eca7c345",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records.test.ts",
+					"path": [
+						"ReviewRecords",
+						"names only the texts of the claim's own source, never another level's or lens's sighting of the finding"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 289,
+			"column": 7,
+			"endLine": 289,
+			"endColumn": 41,
+			"mutatorName": "EqualityOperator",
+			"replacement": "text.source.check !== source.check",
+			"status": "generated",
+			"id": "1f2c97ec82f034c6044f688677241ce867e9ff0e605f8f73f0ac1e65dc2ff4c0",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried.test.ts",
+					"path": [
+						"a verification record of earlier reports",
+						"names the earlier reports shown beside this round's, and no other in their records"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 290,
+			"column": 7,
+			"endLine": 290,
+			"endColumn": 45,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "11b8378271e30f9fd05d005b1130551b2b3ef59d91549b55f6f0c68ae87af7d0",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records.test.ts",
+					"path": [
+						"ReviewRecords",
+						"names only the texts of the claim's own source, never another level's or lens's sighting of the finding"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 290,
+			"column": 7,
+			"endLine": 290,
+			"endColumn": 45,
+			"mutatorName": "EqualityOperator",
+			"replacement": "text.source.version !== source.version",
+			"status": "generated",
+			"id": "0116fb2dfed3d9932f627625c5ad0cbc99b6476f830ea12892475ebcdb77975e",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried.test.ts",
+					"path": [
+						"a verification record of earlier reports",
+						"names the earlier reports shown beside this round's, and no other in their records"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 291,
+			"column": 8,
+			"endLine": 291,
+			"endColumn": 32,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "c47b91ffc7cef31cfd3cd033a652613dec7f110ad1700086bafa561c659b593c",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried.test.ts",
+					"path": [
+						"a verification record of earlier reports",
+						"names no text of this round for a claim judged on earlier reports alone"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 291,
+			"column": 8,
+			"endLine": 291,
+			"endColumn": 32,
+			"mutatorName": "LogicalOperator",
+			"replacement": "text.earlier && !earlier",
+			"status": "generated",
+			"id": "a23ad4d7ab1d656d7d29105fd024b8a44e2a53d1b71c495ec3606da9110f842b",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried.test.ts",
+					"path": [
+						"a verification record of earlier reports",
+						"names the earlier reports shown beside this round's, and no other in their records"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 291,
+			"column": 24,
+			"endLine": 291,
+			"endColumn": 32,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "earlier",
+			"status": "generated",
+			"id": "93ecbe4673faddc31469834308c3db2e5c146d855451ddd2c5d19593e8eec84e",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried.test.ts",
+					"path": [
+						"a verification record of earlier reports",
+						"names the earlier reports shown beside this round's, and no other in their records"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3528,
+			"column": 38,
+			"endLine": 3528,
+			"endColumn": 59,
+			"mutatorName": "OptionalChaining",
+			"replacement": "options.owed.carried",
+			"status": "generated",
+			"id": "04038b10902d685bd3bd5eaea6cfdf4a4328215f95dd553f47b90502331717ac",
+			"survivorClasses": [
+				"optional-chain"
+			],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried-findings.test.ts",
+					"path": [
+						"a review that carries earlier rounds' findings",
+						"asks the verifier about a report this revision does not hold, and records its verdict so the finding is decided"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4064,
+			"column": 3,
+			"endLine": 4064,
+			"endColumn": 32,
+			"mutatorName": "OptionalChaining",
+			"replacement": "options.owed?.carried.relied",
+			"status": "generated",
+			"id": "8b703b36e81b53e07f021bcbf19561d49b8368e162f54f34f3871344dd9f916d",
+			"survivorClasses": [
+				"optional-chain"
+			],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/owed-lenses-review.test.ts",
+					"path": [
+						"a review with an owed answer",
+						"runs a lens on the file the answer owes it alone, and records a read of another"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4064,
+			"column": 3,
+			"endLine": 4064,
+			"endColumn": 24,
+			"mutatorName": "OptionalChaining",
+			"replacement": "options.owed.carried",
+			"status": "generated",
+			"id": "7ed8791f5e71105c2da706d396cefa43c83ae7f0eddeedeeef3b34102c87c45a",
+			"survivorClasses": [
+				"optional-chain"
+			],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried-findings.test.ts",
+					"path": [
+						"a review that carries earlier rounds' findings",
+						"asks the verifier about a report this revision does not hold, and records its verdict so the finding is decided"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4476,
+			"column": 8,
+			"endLine": 4476,
+			"endColumn": 34,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "9c2e71b06bc30ef2c3f892b9bda9b5c46f0febc656dec582350c5fcbb9a8a8e6",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried-findings.test.ts",
+					"path": [
+						"a review that carries earlier rounds' findings",
+						"asks again under another answer though no lens runs, so only the verifier's request can tell them apart"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4476,
+			"column": 8,
+			"endLine": 4476,
+			"endColumn": 34,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "1e145066e6a534116f3cff7272d13ddb8659b9fc37e06a61d07973ccd1f01a76",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried-findings.test.ts",
+					"path": [
+						"a review that carries earlier rounds' findings",
+						"asks the verifier about a report this revision does not hold, and records its verdict so the finding is decided"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4476,
+			"column": 8,
+			"endLine": 4476,
+			"endColumn": 34,
+			"mutatorName": "EqualityOperator",
+			"replacement": "options.owed !== undefined",
+			"status": "generated",
+			"id": "6080138b291d7f3cb4d4e0f3898caf1fb5723cf332b4dbf7cbfe3a5e7c8b2853",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried-findings.test.ts",
+					"path": [
+						"a review that carries earlier rounds' findings",
+						"asks the verifier about a report this revision does not hold, and records its verdict so the finding is decided"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4476,
+			"column": 42,
+			"endLine": 4476,
+			"endColumn": 71,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "9819645cd653d8114f7a9f98fdd5598350609a56017368b962f56d804329170f",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried-findings.test.ts",
+					"path": [
+						"a review that carries earlier rounds' findings",
+						"asks again under another answer though no lens runs, so only the verifier's request can tell them apart"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4544,
+			"column": 31,
+			"endLine": 4545,
+			"endColumn": 83,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "d01987f94e5aaf1afb0dccc6ec2fa131a13fc3036d7811ee7b5f70b01abcea1d",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried-findings.test.ts",
+					"path": [
+						"a review that carries earlier rounds' findings",
+						"asks the verifier about a report this revision does not hold, and records its verdict so the finding is decided"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4545,
+			"column": 21,
+			"endLine": 4545,
+			"endColumn": 44,
+			"mutatorName": "LogicalOperator",
+			"replacement": "candidate.carried && {}",
+			"status": "generated",
+			"id": "9b9c4d51562face21e2d8d7baa3d68b8a3f4ee191c76d913b3fee379014f85e6",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried-findings.test.ts",
+					"path": [
+						"a review that carries earlier rounds' findings",
+						"asks the verifier about a report this revision does not hold, and records its verdict so the finding is decided"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4545,
+			"column": 54,
+			"endLine": 4545,
+			"endColumn": 82,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "ced165077080d4c45eb7ad72d4473cbda351d022bec74cd3af35dab389002f81",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried-findings.test.ts",
+					"path": [
+						"a review that carries earlier rounds' findings",
+						"asks the verifier about a report this revision does not hold, and records its verdict so the finding is decided"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4547,
+			"column": 23,
+			"endLine": 4547,
+			"endColumn": 92,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "95c533f2269551af52164c7cbb3a59d56e0a231b49dc41b807fdcb455e50b1ae",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried-findings.test.ts",
+					"path": [
+						"a review that carries earlier rounds' findings",
+						"asks the verifier about a report this revision does not hold, and records its verdict so the finding is decided"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4547,
+			"column": 55,
+			"endLine": 4547,
+			"endColumn": 91,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "105f1d7c7bed12225a85e3db8e7fa926637f0cd8d5d6cc3d727536e78c3d8d7e",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried-findings.test.ts",
+					"path": [
+						"a review that carries earlier rounds' findings",
+						"asks the verifier about a report this revision does not hold, and records its verdict so the finding is decided"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4547,
+			"column": 76,
+			"endLine": 4547,
+			"endColumn": 90,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "620e6abddd6ab9d5e3f66e41aa6a60c99aaad3724b7f5d492d91ae7a1f5afbc6",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried-findings.test.ts",
+					"path": [
+						"a review that carries earlier rounds' findings",
+						"asks the verifier about a report this revision does not hold, and records its verdict so the finding is decided"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4740,
+			"column": 7,
+			"endLine": 4740,
+			"endColumn": 35,
+			"mutatorName": "LogicalOperator",
+			"replacement": "verified?.asked.flat() && []",
+			"status": "generated",
+			"id": "e80e08498ce2f9e00a0df47e12b4fd4302b11aea2bcb636b5c1e552ccbf9c8b1",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried-findings.test.ts",
+					"path": [
+						"a review that carries earlier rounds' findings",
+						"asks the verifier about a report this revision does not hold, and records its verdict so the finding is decided"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4740,
+			"column": 7,
+			"endLine": 4740,
+			"endColumn": 22,
+			"mutatorName": "OptionalChaining",
+			"replacement": "verified.asked",
+			"status": "generated",
+			"id": "1a1aaa565e401f009a96125e46658c5f27bbd610f2758f2525fe21a3dcf2b4c4",
+			"survivorClasses": [
+				"optional-chain"
+			],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried-findings.test.ts",
+					"path": [
+						"a review that carries earlier rounds' findings",
+						"asks nothing about a finding this host dismissed, once nothing is carried"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4740,
+			"column": 33,
+			"endLine": 4740,
+			"endColumn": 35,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "257d20df49c3938d380153e12ab5591052a723635b58bafcedc362e9c13289a5",
+			"survivorClasses": [],
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "The stray entry names no claim the carried verdicts hold, so it adds nothing."
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4742,
+			"column": 11,
+			"endLine": 4742,
+			"endColumn": 32,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "3c234f85e41b12eafbd5487ca3909dc7d23d687ffbea64043004a556e3cf50ba",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried-findings.test.ts",
+					"path": [
+						"a review that carries earlier rounds' findings",
+						"asks the verifier about a report this revision does not hold, and records its verdict so the finding is decided"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4742,
+			"column": 11,
+			"endLine": 4742,
+			"endColumn": 32,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "3cc2034d209d621d7a1888747f929757abc9065cd0e8a38594800b8ac3be353c",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried-findings.test.ts",
+					"path": [
+						"a review that carries earlier rounds' findings",
+						"asks the verifier about a report this revision does not hold, and records its verdict so the finding is decided"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4742,
+			"column": 11,
+			"endLine": 4742,
+			"endColumn": 32,
+			"mutatorName": "EqualityOperator",
+			"replacement": "verdict !== undefined",
+			"status": "generated",
+			"id": "b9d530c2605920881685f43f6334366b0c1fc5ed076bbbe8ce88b21b720bb9ec",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried-findings.test.ts",
+					"path": [
+						"a review that carries earlier rounds' findings",
+						"asks the verifier about a report this revision does not hold, and records its verdict so the finding is decided"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4743,
+			"column": 7,
+			"endLine": 4743,
+			"endColumn": 9,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "123007a62da315d23403f7fc04b09a5f12999093af19d1c09d6525d0d30c908e",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried-findings.test.ts",
+					"path": [
+						"a review that carries earlier rounds' findings",
+						"asks the verifier about a report this revision does not hold, and records its verdict so the finding is decided"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4744,
+			"column": 7,
+			"endLine": 4744,
+			"endColumn": 81,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "5ac39101e65ea31acb4209d63db8b00c143c7c997b4452f056635a426afe1c00",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried-findings.test.ts",
+					"path": [
+						"a review that carries earlier rounds' findings",
+						"asks the verifier about a report this revision does not hold, and records its verdict so the finding is decided"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4744,
+			"column": 8,
+			"endLine": 4744,
+			"endColumn": 80,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "5b5274a2722543239e60bbfd1203beb7b62cecd7884d4f7d70c23de49a0810c7",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried-findings.test.ts",
+					"path": [
+						"a review that carries earlier rounds' findings",
+						"asks the verifier about a report this revision does not hold, and records its verdict so the finding is decided"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4744,
+			"column": 29,
+			"endLine": 4744,
+			"endColumn": 33,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "false",
+			"status": "generated",
+			"id": "c085643a9d5eaa14ebc0badcfdee1bb1e1edeb0436ab0502efa8259df5ce4c50",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried-findings.test.ts",
+					"path": [
+						"a review that carries earlier rounds' findings",
+						"a quick report the escalated run settles this time",
+						"is judged as an earlier report, though this round's quick run made it too, when the careful run restates it"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4757,
+			"column": 22,
+			"endLine": 4757,
+			"endColumn": 43,
+			"mutatorName": "LogicalOperator",
+			"replacement": "verified?.asked && []",
+			"status": "generated",
+			"id": "c002ea65898a54d50b4475c74e269119e6c0109f72fc5f3feba0190c85dc7342",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried-findings.test.ts",
+					"path": [
+						"a review that carries earlier rounds' findings",
+						"asks the verifier about a report this revision does not hold, and records its verdict so the finding is decided"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4757,
+			"column": 22,
+			"endLine": 4757,
+			"endColumn": 37,
+			"mutatorName": "OptionalChaining",
+			"replacement": "verified.asked",
+			"status": "generated",
+			"id": "0df795419a44deaf12a286e25aa86f34a3a80b7e70a6ce65de8609c866a16c5d",
+			"survivorClasses": [
+				"optional-chain"
+			],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried-findings.test.ts",
+					"path": [
+						"a review that carries earlier rounds' findings",
+						"asks nothing about a finding this host dismissed, once nothing is carried"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4757,
+			"column": 41,
+			"endLine": 4757,
+			"endColumn": 43,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "0e836ad1cff9246c652ece5c7183e71df129ed29128f66243a8141ab68653fb6",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried-findings.test.ts",
+					"path": [
+						"a review that carries earlier rounds' findings",
+						"asks nothing about a finding this host dismissed, once nothing is carried"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4757,
+			"column": 45,
+			"endLine": 4760,
+			"endColumn": 3,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "678c3dced1e0f0d84e12edb8b725a9e5de2a08b0f54a37c7a0667bc77095586f",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried-findings.test.ts",
+					"path": [
+						"a review that carries earlier rounds' findings",
+						"asks the verifier about a report this revision does not hold, and records its verdict so the finding is decided"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4758,
+			"column": 31,
+			"endLine": 4758,
+			"endColumn": 92,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "76976bcaa40f952e89e41562156cd70e69a9fb15cc0269a85d8437747e66a2c6",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried-findings.test.ts",
+					"path": [
+						"a review that carries earlier rounds' findings",
+						"asks the verifier about a report this revision does not hold, and records its verdict so the finding is decided"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4758,
+			"column": 43,
+			"endLine": 4758,
+			"endColumn": 92,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "2c1c22d8c972556de57a67b71d1fbb548eb4e044618ff5bbb460f99ef3cef148",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried-findings.test.ts",
+					"path": [
+						"a review that carries earlier rounds' findings",
+						"asks the verifier about a report this revision does not hold, and records its verdict so the finding is decided"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4758,
+			"column": 48,
+			"endLine": 4758,
+			"endColumn": 68,
+			"mutatorName": "LogicalOperator",
+			"replacement": "citing.get(id) && []",
+			"status": "generated",
+			"id": "cc38d28136ce99b9b393e954430627fe4d301b53a92979115d1ca5bdfeecded4",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried-findings.test.ts",
+					"path": [
+						"a review that carries earlier rounds' findings",
+						"asks the verifier about a report this revision does not hold, and records its verdict so the finding is decided"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4758,
+			"column": 66,
+			"endLine": 4758,
+			"endColumn": 68,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "d0524d62b395248219b1a46299c25bc7472c5db71088264ac924cd937cb0d6cc",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried-findings.test.ts",
+					"path": [
+						"a review that carries earlier rounds' findings",
+						"asks the verifier about a report this revision does not hold, and records its verdict so the finding is decided"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4759,
+			"column": 31,
+			"endLine": 4759,
+			"endColumn": 47,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "593ae4f336707184e18161db658ccdc97f787766fd74a6cc5462bf805665daae",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried-findings.test.ts",
+					"path": [
+						"a review that carries earlier rounds' findings",
+						"asks the verifier about a report this revision does not hold, and records its verdict so the finding is decided"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4783,
+			"column": 16,
+			"endLine": 4783,
+			"endColumn": 75,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "b0eb01383b2776e146fc5d6f71f3164821cf2225ed480822e63f1a9d140101e6",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried-findings.test.ts",
+					"path": [
+						"a review that carries earlier rounds' findings",
+						"asks the verifier about a report this revision does not hold, and records its verdict so the finding is decided"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/verification.ts",
+			"line": 568,
+			"column": 4,
+			"endLine": 568,
+			"endColumn": 55,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "1e0428a234b06111b4b9cf24e0cac37a54cb6d8ea189260da1656a3f1837b9f0"
+		},
+		{
+			"file": "packages/pipeline/src/verification.ts",
+			"line": 569,
+			"column": 4,
+			"endLine": 569,
+			"endColumn": 59,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "b122a7a8ee5e2ea085a0e9b56b1eb19db786b654fe5c2830c1de07b561e47092"
+		}
+	],
+	"total": 160,
+	"omitted": 0,
+	"unmutated": []
+}
