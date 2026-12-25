@@ -372,7 +372,7 @@ export class PresentChange {
 		}
 		const code = new Map<string, DismissedCode>();
 		const maps = new RegionMaps(repoRoot, revision);
-		// The lines have what the renames left of the deadline, and past it they read as touched.
+		// No map starts once the renames and the maps before it have spent the deadline, and its lines then read as touched.
 		for (const [key, [at, regions]] of seen) {
 			const left = deadlineMs - (clock() - started);
 			code.set(key, left > 0 ? await DismissedCode.read(maps, at, regions) : DismissedCode.atRevision([]));
@@ -791,10 +791,8 @@ class Judgements {
 		);
 	}
 
-	/**
-	 * The dismissals of `id` that apply to every one of `sightings`. One replaces an earlier one it names only at equal
-	 * cited entries and where it answered every line the earlier did, since a sighting on other lines still rests on that.
-	 */
+	// The dismissals of `id` that apply to every one of `sightings`. One replaces an earlier one it names at equal cited
+	// entries where either answered every line the other did. Otherwise a sighting on other lines still rests on the earlier.
 	dismissed(id: string, sightings: readonly Sighting[]): string[] {
 		const slot = this.#records.dismissals.filter(({ record }) => record.key === id);
 		return sorted(
@@ -802,11 +800,13 @@ class Judgements {
 				.filter(({ record, payload }) => {
 					const citing = canonicalJson(payload.cited);
 					const answered = (each: DismissalPayload) => Finding.parse(each.sighting.finding).regions();
+					const holds = (one: DismissalPayload, two: DismissalPayload) =>
+						DismissedCode.atRevision(answered(one)).covers(answered(two));
 					const superseded = slot.some(
 						(other) =>
 							other.record.supersedes.includes(record.id) &&
 							canonicalJson(other.payload.cited) === citing &&
-							DismissedCode.atRevision(answered(other.payload)).covers(answered(payload)),
+							(holds(other.payload, payload) || holds(payload, other.payload)),
 					);
 					return !superseded && sightings.every((sighting) => this.#covers(payload, sighting));
 				})

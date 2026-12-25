@@ -382,12 +382,14 @@ describe("a dismissal that names an earlier one of the finding as replaced", () 
 		expect(await states([...records].reverse())).toEqual(await states(records));
 	});
 
+	// Nobody has to answer lines again that an earlier dismissal holds, so one that does changes what was said of them.
 	it.each([
-		["the same lines", 14],
-		["those lines and more", 20],
-	])("replaces the earlier one where the later one answered %s", async (_, to) => {
-		const { second, records } = await both(finding([["lib/x.ts", 10, to]]), ["src/guard.ts"]);
-		expect(await states(records)).toEqual([[[second.record.id], 0]]);
+		["the same lines", 10, 14, 0],
+		["those lines and more", 10, 20, 0],
+		["some of those lines", 12, 14, 1],
+	])("replaces the earlier one where the later one answered %s", async (_, from, to, open) => {
+		const { second, records } = await both(finding([["lib/x.ts", from, to]]), ["src/guard.ts"]);
+		expect(await states(records)).toEqual([[open === 0 ? [second.record.id] : [], open]]);
 		commit(repo, { "src/guard.ts": thirty("g", { 30: "g thirty" }) });
 		expect(await states(records)).toEqual([[[], 2]]);
 	});
