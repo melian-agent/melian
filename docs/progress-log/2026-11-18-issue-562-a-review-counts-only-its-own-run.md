@@ -27,3 +27,5 @@ Fix pass 1, on the reviews of ab88145b6:
 - A skipped check's own finding still never reaches the shared records. That is on `main` too, and [issue #908](https://github.com/melian-agent/melian/issues/908) holds it.
 
 Fix pass 2, on the round over fix pass 1: no test dismissed over an earlier build's review that held a lens beside static checks. `caveats-reopen.test.ts` now does, on the store `main` wrote.
+
+The whole gate then failed one test, `stage-telemetry-terminal.test.ts`, with `expected 'failed' to be 'completed'`. A task whose input names no run failed even when a later review had replaced it, so a dismissal would ask for a review it did not need. The round had raised this as an advisory. Such a task now ends superseded, and the test passes unchanged.

@@ -329,9 +329,17 @@ export const AdjudicationTask = defineTask<
 			// A dismissal repeats the stored review's input under this build's code, and an earlier build's names no run.
 			const { run } = task.input;
 			if (run === undefined) {
-				await fail(
-					"an earlier build of Melian made this review and did not record which check run its findings came from",
-				);
+				const message =
+					"an earlier build of Melian made this review and did not record which check run its findings came from";
+				await runtime.commit(async (tx) => {
+					await timing.end(tx);
+					// A later review that replaced this task decides the verdict, so its caller reads that one.
+					const { root, base, head } = task.input;
+					const entry = (await tx.doc(ReviewIndex, root)).reviews[Revision.key({ base, head })];
+					return entry?.adjudication?.task === runtime.taskId
+						? { status: "terminal", outcome: { status: "failed", error: { message } } }
+						: { status: "terminal", outcome: { status: "completed", result: "superseded" } };
+				}, context);
 				return;
 			}
 			const { root, repoRoot, base, head, policy, config, manifest, checks, allowSkip, producers } = task.input;
