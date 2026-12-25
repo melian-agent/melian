@@ -1182,7 +1182,8 @@ describe("a finding one lens sighted more than once", () => {
 			const { verdict } = await read(written, stateOf([]).state);
 
 			expect([reasonOf(verdict), blocked(verdict)]).toEqual([undefined, [serious.properties.id]]);
-			expect(verdict.findings.block[0]!.properties.source).toEqual(stands.properties.source);
+			const { source: spoken, verification } = verdict.findings.block[0]!.properties;
+			expect([spoken, verification?.verdict]).toEqual([stands.properties.source, "confirmed"]);
 		},
 	);
 
@@ -1193,11 +1194,13 @@ describe("a finding one lens sighted more than once", () => {
 		verified: SharedRecord[],
 		extra: SharedRecord[] = [],
 		reports = [serious],
+		refuted: SharedRecord[] = [],
 	) {
 		const written = await skipping(basisOf(), { resolves: merged(reports) });
 		const answered = standing(
 			names,
 			verified.map(({ id }) => id),
+			refuted.map(({ id }) => id),
 		);
 		return (
 			await read(written, stateOf([...held, ...extra], { findings: [answered] }).state, {
@@ -1266,6 +1269,16 @@ describe("a finding one lens sighted more than once", () => {
 			expect(shownAs(await carrying(held, [nameOf(one!, serious)], [confirmed]))).toEqual([
 				["block", "P1", "confirmed"],
 			]);
+	});
+
+	it("counts no confirmation the answer leaves out, as of an earlier verifier, beside the refutation it lists", async () => {
+		const run = await seen([serious], "a");
+		const lapsed = await judgement([run], [{ found: serious, verdict: "confirmed" }], "b");
+		const refuted = await judgement([run], [{ found: serious, verdict: "refuted" }], "c");
+
+		const verdict = await carrying([run, lapsed, refuted], [nameOf(run, serious)], [], [], [serious], [refuted]);
+
+		expect(shownAs(verdict)).toEqual([["refuted", "P1", "refuted"]]);
 	});
 
 	it("counts a refutation the answer leaves out beside a dismissal of another finding, not beside one of its own", async () => {
