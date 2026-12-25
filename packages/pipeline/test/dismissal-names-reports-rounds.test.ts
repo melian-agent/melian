@@ -150,6 +150,7 @@ async function answer(
 	return CoverageReader.of(set, cs.id, held).read(await PresentChange.read(cs, set, { store: held }), {
 		lenses: () => mine,
 		unchanged: () => mine,
+		removed: () => false,
 		digest: (_, { name }) => digestOf(name),
 		verifierAccepts: () => true,
 	});

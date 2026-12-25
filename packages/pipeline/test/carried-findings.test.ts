@@ -225,6 +225,7 @@ async function answerOf(stored: readonly RecordEnvelope[]): Promise<CoverageAnsw
 		lenses: () => lenses,
 		digest: () => undefined,
 		unchanged: () => lenses,
+		removed: () => false,
 		verifierAccepts: () => true,
 	});
 }

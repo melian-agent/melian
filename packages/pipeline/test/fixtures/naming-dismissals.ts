@@ -333,6 +333,7 @@ export async function decide(
 	const answer = CoverageReader.of(set, cs.id, held).read(present, {
 		lenses: at,
 		unchanged: at,
+		removed: () => false,
 		digest: (_, { name }) => digestOf(name, floor),
 		verifierAccepts: () => true,
 	});

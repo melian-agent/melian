@@ -1,7 +1,8 @@
 # A review on the store's answer decides as a later reader does
 
-Amends: [the decision that a round acts on the answer it rebuilt](2026-12-19-a-round-acts-on-the-answer-it-rebuilt.md), how its verdict counts earlier findings, and which findings publication posts
+Amends: [the decision that a round acts on the answer it rebuilt](2026-12-19-a-round-acts-on-the-answer-it-rebuilt.md), how its verdict counts earlier findings, which findings publication posts, and what a finding of a removed lens decides
 Amends: [the decision that a shared dismissal holds only at its own revision](2026-11-20-a-shared-dismissal-holds-only-at-its-own-revision.md), a round whose account names a basis
+Amends: [the decision on what the sighting rules settle and leave](2026-12-21-what-the-sighting-rules-settle-and-leave.md), a finding whose lens the policy no longer has for any file
 Amends: [the decision that an earlier round's report is judged with this round's own](2026-12-25-an-earlier-report-is-judged-with-this-rounds.md), the verdict that counted no carried finding
 
 Status: for [issue #861](https://github.com/melian-agent/melian/issues/861) and [issue #862](https://github.com/melian-agent/melian/issues/862). The maintainer ruled on 2026-12-24, in the coordinator's session, "861 findings follow review": `melian findings` keeps a dismissal across a push by the same rule as the review, for a round that names a basis. The coordinator accepted the rest [on the issue](https://github.com/melian-agent/melian/issues/861#issuecomment-8058773264) on 2026-12-25; that is its choice of approach, not a ruling.
@@ -33,7 +34,13 @@ A dismissal record filed under another finding than its own is skipped, and `mel
 
 `melian publish` posts a finding from an earlier round as it posts this round's own. It matches by finding ID, so a finding already on the pull request gets no second comment. This needed no new code: publication reads the verdict, and the verdict now holds the finding.
 
-A finding whose lens has left the policy stays standing until someone dismisses it. No verifier is left to judge it, so the round reads not reviewed. The first plan for [issue #862](https://github.com/melian-agent/melian/issues/862) dropped such a finding. That would let a pull request pass by having its lens removed.
+## A lens the team removed
+
+When the team removes or renames a lens on the base, the findings it made before become advice. They stay visible and hold no pull request. The maintainer ruled so on 26 December 2026, his time, in the coordinator's session: ["Removed lens advises"](https://github.com/melian-agent/melian/issues/861#issuecomment-8072645023). An injection report is not covered: it still waits for a person.
+
+A lens is removed when the policy's tier no longer runs a lens of its name, or no folder of the policy's commit defines one. The answer comes from the policy alone, never from which files the lens covers. A push can move a file out of a lens's reach, and that must not turn a finding into advice. So a finding whose lens the policy still has, but no longer for that file, waits for a dismissal as before. This reading of "removed" is the builder's choice, which the coordinator agreed on 25 December 2026; it is not part of the ruling.
+
+Two results follow. A report a verifier once refuted shows as advice too, since no claim is read for a lens the policy lacks. And once its file changes, the advice goes, as any advice does.
 
 ## What this gives up
 

@@ -262,6 +262,7 @@ async function answerOf(
 		lenses: () => lenses,
 		digest: () => undefined,
 		unchanged: () => lenses,
+		removed: () => false,
 		verifierAccepts: () => true,
 	});
 	return new CoverageAnswer({

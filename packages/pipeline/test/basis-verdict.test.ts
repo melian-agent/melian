@@ -294,6 +294,7 @@ async function verdict(
 			lenses: () => mine,
 			unchanged: () => mine,
 			digest: (_, { name }) => digestOf(name, floor),
+			removed: () => false,
 			verifierAccepts: () => true,
 		});
 	};

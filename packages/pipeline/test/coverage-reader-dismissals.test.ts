@@ -184,6 +184,7 @@ async function reader(records: readonly SharedRecord[], answered: readonly Share
 		lenses: () => [lens],
 		digest: () => policy(),
 		unchanged: () => [lens],
+		removed: () => false,
 		verifierAccepts: () => true,
 	});
 }

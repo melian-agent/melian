@@ -54,6 +54,7 @@ import {
 	type ProbeGap,
 	type Publication,
 	PublishError,
+	policyLensNames,
 	publishReview,
 	type RecordedRead,
 	RecordedRound,
@@ -886,6 +887,7 @@ export class ReviewSource {
 			config,
 			standards: await Standards.load(changeset.repoRoot, source, paths),
 			floor,
+			named: await policyLensNames({ repoRoot: changeset.repoRoot, policy: source, config, tier }),
 			unchanged: await lensesByPath({
 				repoRoot: changeset.repoRoot,
 				policy: source,

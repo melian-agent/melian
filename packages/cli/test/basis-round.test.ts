@@ -139,6 +139,8 @@ type Round = {
 	readonly reads?: readonly string[];
 	// Whether the branch is pull request #7, so its verdict may be published.
 	readonly pull?: true;
+	// The text that names the lens whose replies are scripted.
+	readonly marker?: string;
 };
 
 // One review of the branch as it stands, its records then relayed to the remote's melian/state.
@@ -151,6 +153,7 @@ async function review({
 	checks = [],
 	reads,
 	pull,
+	marker = "You are the correctness reviewer",
 }: Round = {}) {
 	const machine = on ?? (await host());
 	const { fake } = machine;
@@ -162,7 +165,7 @@ async function review({
 		fake,
 		[
 			{
-				match: "You are the correctness reviewer",
+				match: marker,
 				replies: [
 					fauxAssistantMessage([fauxToolCall("read_diff", { paths: [...(reads ?? paths)] })], {
 						stopReason: "toolUse",
@@ -380,6 +383,63 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 
 		expect(round.verdict.status).toBe("not-reviewed");
 		expect(shown(round.verdict)).toHaveLength(1);
+	});
+
+	// Puts `files` on main, the base whose policy a review reads, and takes main into the branch.
+	const rebased = (files: Record<string, string>) => {
+		gitIn(repo, "checkout", "--quiet", "main");
+		commit(repo, files);
+		gitIn(repo, "checkout", "--quiet", "feature");
+		gitIn(repo, "merge", "--quiet", "--no-edit", "main");
+		gitIn(repo, "checkout", "--quiet", "--detach", "main");
+	};
+	const other = policy.replace("[lens.correctness]", "[lens.tests]");
+
+	it.each([
+		["confirmed", {}],
+		["never judged", false],
+	] as const)("shows a finding %s as advice once the base's tier no longer names its lens", async (_, verifier) => {
+		const first = await review({ reports: [report], verifier, owedFrom: null });
+		await first.relay();
+		rebased({ "melian.yaml": other });
+
+		const round = await review({ marker: "You are the tests reviewer" });
+
+		expect(await agreed(round)).toBe("success");
+		expect(ids(round.verdict.findings.advisory)).toEqual(shown(first.verdict));
+		expect(shown(round.verdict)).toEqual(shown(first.verdict));
+	});
+
+	it("still waits for a person on a removed lens's injection report", async () => {
+		await (await review({ reports: [{ ...report, rule: "melian/injection-attempt" }], owedFrom: null })).relay();
+		rebased({ "melian.yaml": other });
+
+		const round = await review({ marker: "You are the tests reviewer" });
+
+		expect(await agreed(round)).not.toBe("success");
+		expect(shown(round.verdict)).toHaveLength(1);
+	});
+
+	it("keeps waiting on a finding whose lens a push moved the code away from", async () => {
+		const folder = (paths: string) => ({
+			"lib/.melian/lenses/rails/LENS.md": `---\nname: rails\ndescription: Reviews rails.\npaths: ["${paths}"]\nrules: [{ id: wrong-result, description: A bent rail. }]\nlevels: { careful: { tier: heavy } }\n---\nYou are the rails reviewer.\n`,
+		});
+		rebased({ ...folder("**"), "melian.yaml": policy.replace("[lens.correctness]", "[lens.rails, lens.tests]") });
+		push({ "lib/c.ts": thirty("c") });
+		const cited = { ...report, file: "lib/c.ts", evidence: [{ file: "lib/c.ts", line: 5, role: "cause" }] };
+		const first = await review({ reports: [cited], marker: "You are the rails reviewer", owedFrom: null });
+		await first.relay();
+		gitIn(repo, "checkout", "--quiet", "feature");
+		gitIn(repo, "mv", "lib/c.ts", "c.ts");
+		commit(repo, {});
+		gitIn(repo, "checkout", "--quiet", "--detach", "main");
+
+		const round = await review({ marker: "You are the tests reviewer" });
+
+		expect(await agreed(round)).not.toBe("success");
+		expect(shown(first.verdict)).toHaveLength(1);
+		expect(shown(round.verdict)).toEqual(shown(first.verdict));
+		expect(round.verdict.findings.advisory).toEqual([]);
 	});
 
 	it("passes over a finding dismissed in the store, on a host that never saw it", async () => {
