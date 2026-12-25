@@ -8,11 +8,13 @@ import {
 	defaultConfig,
 	everyRecordCounts,
 	Finding,
+	LensError,
 	LevelBand,
 	type RecordEnvelope,
 	type RepositorySource,
 	Revision,
 	SharedRecord,
+	StandardsError,
 	type StoredFinding,
 	snippetHash,
 	TierAccount,
@@ -853,6 +855,35 @@ describe("a dismissal past a round that names a basis", () => {
 		expect([held.verdict.blocking, held.dismissals, held.ended]).toEqual([false, [again.id], []]);
 	});
 
+	it("reports a dismissal a push ended for a round it cannot read at its basis, and one it leaves undecided", async () => {
+		const found = sighting();
+		const { run } = await earlier(found, null);
+		const open: ReadFinding = {
+			id: found.properties.id,
+			standing: true,
+			sightings: [nameOf(run, found)],
+			verified: [],
+			refuted: [],
+			dismissed: [],
+			candidate: false,
+			open: [nameOf(run, found)],
+			advice: [],
+		};
+		const written = await skipping(basisOf(), { resolves: [found] });
+		const before = await dismissal(found, [], Revision.key({ base: basePolicy, head: "6".repeat(40) } as never));
+		const envelopes = [...written, before];
+
+		const unread = await read(written, undefined, { envelopes });
+		const undecided = await read(written, stateOf([run], { findings: [open] }).state, { envelopes });
+
+		expect(reasonOf(unread.verdict)).toContain("was read from no melian/state");
+		expect(reasonOf(undecided.verdict)).toContain(`leaves finding ${found.properties.id} undecided`);
+		expect([unread, undecided].map(({ ended }) => ended.map(({ record }) => record))).toEqual([
+			[before.id],
+			[before.id],
+		]);
+	});
+
 	// The coordinator's reading of the owed-only round decision: only a dismissal closes a sighting no verifier can judge,
 	// and one made after the round closes it in that round too.
 	it.each([
@@ -1540,19 +1571,26 @@ describe("what a read at a basis shares and refuses", () => {
 		expect(asked).toHaveLength(4);
 	});
 
-	it("reads a round whose basis policy does not load not reviewed, and passes on any other failure", async () => {
-		const written = await skipping(basisOf());
-		const failing = (error: Error): StoredState => ({
-			...stateOf([]).state,
-			tier: () => Promise.reject(error),
-		});
+	const failing = (error: Error): StoredState => ({ ...stateOf([]).state, tier: () => Promise.reject(error) });
 
-		const decided = await read(written, failing(new ConfigError("invalidYaml", "melian.yaml", "secret-words")));
+	it.each([
+		new ConfigError("invalidYaml", "melian.yaml", "secret-words"),
+		new LensError("missingFrontMatter", ".melian/lenses/x/LENS.md", "secret-words"),
+		new StandardsError("tooLarge", "AGENTS.md", "secret-words"),
+	])("reads a round whose basis policy does not load not reviewed: $name", async (error) => {
+		const written = await skipping(basisOf());
+
+		const decided = await read(written, failing(error));
 
 		expect([decided.verdict.status, reasonOf(decided.verdict)]).toEqual([
 			"not-reviewed",
-			`round ${roundOf(written)} names policy commit ${basePolicy} for its basis, whose policy does not load (invalidYaml)`,
+			`round ${roundOf(written)} names policy commit ${basePolicy} for its basis, whose policy does not load (${error.code})`,
 		]);
+	});
+
+	it("passes on any other failure to read a round at its basis", async () => {
+		const written = await skipping(basisOf());
+
 		await expect(read(written, failing(new Error("the disk went away")))).rejects.toThrow("the disk went away");
 	});
 });

@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
-import { rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import {
 	type AccountPayloadV4,
 	Changeset,
@@ -575,6 +575,32 @@ describe("melian findings --records git:<remote>, for a round with a basis", { t
 		expect([decided.verdict.status, refusal(decided)]).toEqual([
 			"not-reviewed",
 			`round ${roundId(bad)} names policy commit ${broken} for its basis, whose policy does not load (invalidYaml)`,
+		]);
+	});
+
+	// The policy's own lenses load for the changed files, and one in a folder the change leaves alone does not.
+	it("reads a round whose basis policy holds a broken lens elsewhere not reviewed, and still decides the others", async () => {
+		const found = await sighting("a.ts");
+		gitIn(repo, "checkout", "--quiet", "main");
+		const lens = join("docs", ".melian", "lenses", "style", "LENS.md");
+		mkdirSync(join(repo, dirname(lens)), { recursive: true });
+		writeFileSync(join(repo, lens), "no front matter\n");
+		gitIn(repo, "add", "--", lens);
+		gitIn(repo, "commit", "--quiet", "-m", "break", "--", lens);
+		const broken = gitIn(repo, "rev-parse", "HEAD");
+		gitIn(repo, "rm", "--quiet", "--", lens);
+		gitIn(repo, "commit", "--quiet", "-m", "mend", "--", lens);
+		const basis = await share(await earlier(["a.ts", "b.ts"], found));
+		const good = await skipping({ policy: changeset.revision.base, store: { git: basis } }, [found]);
+		const bad = await skipping({ policy: broken, store: { git: basis } }, [found]);
+		await share(good, bad);
+
+		expect((await findingsOf(roundId(good))).verdict.status).toBe("findings");
+		const decided = await findingsOf(roundId(bad));
+		expect([decided.verdict.status, refusal(decided), decided.read.basis]).toEqual([
+			"not-reviewed",
+			`round ${roundId(bad)} names policy commit ${broken} for its basis, whose policy does not load (missingFrontMatter)`,
+			basis,
 		]);
 	});
 

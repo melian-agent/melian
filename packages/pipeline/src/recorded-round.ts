@@ -290,11 +290,10 @@ export class RecordedRound {
 	 * from the records `context.state` was read at.
 	 */
 	async read(context: RecordedRoundContext): Promise<RecordedRead> {
-		const at = context.state?.tip ?? null;
 		const contents = this.contents(context.revision);
 		const refuse = (reason: string, basis: string | null, ended: readonly EndedDismissal[]): RecordedRead => ({
 			verdict: notReviewed(this.id, reason, context),
-			at,
+			at: context.state?.tip ?? null,
 			basis,
 			dismissals: [],
 			ended,
@@ -302,9 +301,27 @@ export class RecordedRound {
 		if ("refused" in contents) return refuse(contents.refused, null, []);
 		// `contents` refuses whatever the pieces refuse.
 		const pieces = this.#pieces as Decided;
+		const named = pieces.basis?.account?.basis;
+		const commit = named && "git" in named.store ? named.store.git : null;
+		try {
+			return await this.#readAt(commit, pieces, contents, context, refuse);
+		} catch (error) {
+			// Deciding a round loads more of its basis's policy than reading its coverage does: every lens of the repository,
+			// and the melian.yaml nearest each finding.
+			const reason = named ? unloadable(named.policy, error) : undefined;
+			if (reason === undefined) throw error;
+			return refuse(reason, commit, contents.ended);
+		}
+	}
+
+	async #readAt(
+		commit: string | null,
+		pieces: Decided,
+		contents: RecordedRoundContents,
+		context: RecordedRoundContext,
+		refuse: (reason: string, basis: string | null, ended: readonly EndedDismissal[]) => RecordedRead,
+	): Promise<RecordedRead> {
 		const { basis } = pieces;
-		const named = basis?.account?.basis?.store;
-		const commit = named !== undefined && "git" in named ? named.git : null;
 		const readBasis = (round: BasisRound) => readOnce(round, context.state);
 		const { repoRoot } = context;
 		let { tier, policy } = context;
@@ -372,7 +389,13 @@ export class RecordedRound {
 				),
 			)
 			.map(({ record }) => record);
-		return { verdict, at, basis: commit, dismissals: applied, ended: liveEnded(pieces, dismissals) };
+		return {
+			verdict,
+			at: context.state?.tip ?? null,
+			basis: commit,
+			dismissals: applied,
+			ended: liveEnded(pieces, dismissals),
+		};
 	}
 
 	async #decide(
@@ -656,13 +679,18 @@ async function readAtBasis({ account, named }: BasisRound, state: StoredState | 
 	try {
 		return await readUnder(state, basis.policy, commit, held, account, named);
 	} catch (error) {
-		// One round's policy decides that round alone, so a policy that does not load leaves the others to be read.
-		if (error instanceof ConfigError || error instanceof LensError || error instanceof StandardsError)
-			return {
-				refused: `names policy commit ${basis.policy} for its basis, whose policy does not load (${error.code})`,
-			};
-		throw error;
+		const refused = unloadable(basis.policy, error);
+		if (refused === undefined) throw error;
+		return { refused };
 	}
+}
+
+// Why a round cannot be read when `error` says that its basis's policy, at commit `policy`, does not load. One round's
+// policy decides that round alone, so the others are still read.
+function unloadable(policy: string, error: unknown): string | undefined {
+	return error instanceof ConfigError || error instanceof LensError || error instanceof StandardsError
+		? `names policy commit ${policy} for its basis, whose policy does not load (${error.code})`
+		: undefined;
 }
 
 // What a round reads at `commit`, whose records are `held`, under the policy at commit `policy`.
