@@ -57,6 +57,7 @@ const plan = (): CoveragePlan =>
 		legacyDismissals: 0,
 		unanswered: [],
 		checks: [],
+		planted: [],
 		relied: [],
 		settled: [],
 		covering: () => [],

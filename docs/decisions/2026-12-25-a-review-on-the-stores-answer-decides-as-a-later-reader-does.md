@@ -23,8 +23,8 @@ A review with `--owed-from` makes its records before its verdict. It reads them 
 2. **The round is not reviewed** while a file is owed, while any report is open, whichever round made it, or when a check in the round's records did not run. The findings are still shown.
 3. **A closed report does not speak while another report of its finding is live.** Each live report is capped first, advice at advisory, and then the strictest speaks. A finding with no live report reads dismissed when dismissals close every report, and refuted otherwise.
 4. **Dismissals come from the store the review read,** never from the host's own store, nor from the store the review writes to. The verifier is asked about a finding that only this host holds dismissed. A later reading also counts the dismissals made since.
-5. **An injection attempt that voids a read is shown,** even when a deeper run settled it, so there is a finding to dismiss. Only a dismissal lifts the void, by [the coverage reader's rules](2026-12-12-coverage-reader-rules.md).
-6. **One dismissal replaces another only when both cite the same lines** of the same files, unchanged.
+5. **An unanswered report of planted text is shown,** even when a deeper run settled it or the text is gone, so there is a finding to dismiss. Only a dismissal as a false alarm answers it, by [the planted-text decision](2026-12-25-an-unanswered-report-of-planted-text-stops-every-review.md).
+6. **Which of several dismissals counts** follows [the decision on the lines a dismissal cites](2026-12-25-the-coverage-reader-ends-a-dismissal-by-the-lines-it-cites.md).
 
 A dismissal made on the host after the review decides it again by the same rule. One that leaves another round's report live is recorded, and `melian dismiss` says the finding stays live.
 

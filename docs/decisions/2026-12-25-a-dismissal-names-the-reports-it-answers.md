@@ -63,7 +63,7 @@ The person read those lines, so the dismissal answers the lines, by the rule the
 - every line the other report cites lies inside those lines, and is untouched too;
 - the other report's trigger meets the answered report's own.
 
-It lifts the void of an injection attempt by the same rule, whether or not the attempt still stands, as today.
+It answers an injection attempt by the same rule, whether or not the attempt still stands, when it calls it a false alarm.
 
 Each answered report is tested alone. Two are never joined, so a report that spans the lines of both is closed by neither.
 
@@ -90,7 +90,7 @@ The dismissal then closes that one report, by record and hash, and no other. It 
 
 The file at `revision` matters because git finds a rename by likeness. A person dismisses a report whose file became `c.ts`. A push then rewrites most of `c.ts`, and git now says the old file was deleted, which it already was. Without this rule the dismissal would still hold. The file now matters because a push can bring the code back in a file that person never saw.
 
-It ends the debt that report leaves: the file it keeps owed, or a report whose lens has left the policy. When the report is an injection attempt, it also lifts the attempt's void. Otherwise an attempt that fell because another file changed would void every read of its own file for good.
+It ends the debt that report leaves: the file it keeps owed, or a report whose lens has left the policy. When the report is an injection attempt and the dismissal calls it a false alarm, it also answers the attempt. Otherwise an attempt that fell because another file changed would keep every run from counting for good.
 
 If the file is restored, the report stands, and this dismissal no longer applies. If the file then returns to what it was at `revision`, the dismissal applies again, since the reader derives its answer.
 
@@ -111,6 +111,8 @@ An earlier version had a second rule here, by revision, trigger and the rounds t
 ## Which dismissal replaces another
 
 A dismissal replaces another only when it names it in `supersedes`, both are version 3 of one finding at one `revision`, and its `sightings` hold every one the other names. So nothing the older one closed is left open by accident. A replacement can still end sooner, when its `mitigatedBy` file changes. That is what the person said when they changed the reason.
+
+One case reaches past a push. While a dismissal of any other kind stands, a report of planted text is not answered, by "791 simple rule". A person who chose the wrong kind and corrects it after a push would then be stuck, since their first dismissal was made at another revision. So a false alarm takes back each dismissal it names in `supersedes`, wherever that was made. This changes only whether planted text is answered.
 
 ## `melian dismiss`
 
@@ -148,7 +150,7 @@ A build that knows only version 2 refuses a changeset that holds a version 3 rec
 - **A dismissal needs its round for as long as it is read.** Records leave a store only with their whole changeset, so none is orphaned by Melian itself.
 - **A force push can end one early.** If git no longer holds `revision`, the dismissal closes nothing. Dismissing again at the present head works.
 - **A lens that reports the finding again more mildly, or on other lines where it is refuted, leaves the old report owed.** It was not silent, so a person dismisses the old report again. The coordinator accepted this.
-- **An injection attempt in a record no round names cannot be named.** A dismissal of another report on the same lines lifts it. Until then no fix check counts, and nothing else is held up.
+- **Planted text in a record no round names cannot be named.** A dismissal of another report on the same lines answers it. Until then no run of the changeset counts, by "791 simple rule".
 - **A lens can miss what an edit broke.** Someone dismisses a finding, a push changes a line it does not cite and makes it real, and the lens reads the file again and says nothing. The finding stays dismissed. A full review on the host does the same, by [the dismissal decision](2026-12-13-a-dismissal-holds-while-the-code-it-cites-is-untouched.md).
 - **A report on the same lines that nobody named is owed once it falls.** Another lens's report made after the dismissal is closed while it stands. After an edit it needs a dismissal of its own.
 - **A dismissal written while an owed-only round runs makes that round's relay refuse.** The round is run again. [The owed-only decision](2026-12-19-a-round-acts-on-the-answer-it-rebuilt.md) already names this.
