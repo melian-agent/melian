@@ -110,7 +110,7 @@ async function sideOf(repoRoot: string, ref: string): Promise<{ readonly name: s
 			{ ref },
 		);
 	const full = result.stdout.trim();
-	if (result.code !== 0 || !full.startsWith("refs/")) {
+	if (!full.startsWith("refs/")) {
 		const commit = await commitOf(repoRoot, ref);
 		return { name: commit, commit };
 	}

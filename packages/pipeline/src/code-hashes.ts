@@ -8,7 +8,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/cause.ts": "1e75ff44ddce3c8f244dd812c23972a993c8b7be49f51241316af2a08e858dd8",
 
-	"packages/core/src/changeset.ts": "171e737158f182b6016399953d22000d5676ac0df5aebca674736d9e78cee738",
+	"packages/core/src/changeset.ts": "69106492e9af9593e8ba3bdcc3bca6164cba22176ddfaa706600a32d47a80499",
 
 	"packages/core/src/checks.ts": "e7481774eeb3141a6b9e5f063cffba1e7e04b959a14818594b4ebccb80d45429",
 

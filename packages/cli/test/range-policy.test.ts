@@ -251,6 +251,13 @@ esac
 		await expect(Changeset.resolve(repo, "main~0...feature")).resolves.toBeDefined();
 	});
 
+	it.each(["nosuch", "refs/heads/nosuch"])("refuses %s, which names no ref", async (name) => {
+		await expect(Changeset.resolve(repo, `${name}...feature`)).rejects.toMatchObject({
+			code: "unknownRef",
+			ref: name,
+		});
+	});
+
 	it("refuses a base it can no longer read, rather than fall back to the merge base", async () => {
 		gitIn(repo, "branch", "base", "main");
 		// A changeset read back from a store holds no commit for its base, so the name is read again.
