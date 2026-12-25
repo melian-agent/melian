@@ -22,13 +22,20 @@ export function toolText(raw: string): ToolText {
 
 export class WorkspaceError extends Error {
 	readonly code: WorkspaceErrorCode;
+	/** Whether an image's program may have written `message`'s tool text, which its publisher then chose. */
+	readonly fromImage: boolean;
 
-	constructor(code: WorkspaceErrorCode, message: string, options: { cause?: unknown; tool?: ToolText } = {}) {
+	constructor(
+		code: WorkspaceErrorCode,
+		message: string,
+		options: { cause?: unknown; tool?: ToolText; fromImage?: boolean } = {},
+	) {
 		super(options.tool === undefined || options.tool === "" ? message : `${message}: ${options.tool}`, {
 			cause: options.cause,
 		});
 		this.name = "WorkspaceError";
 		this.code = code;
+		this.fromImage = options.fromImage ?? false;
 	}
 }
 

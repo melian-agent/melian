@@ -36,6 +36,7 @@ import {
 	SandboxAdapter,
 	staticToolSource,
 	Workspace,
+	type WorkspaceAvailability,
 	type WorkspaceChoice,
 	type WorkspaceRecipe,
 } from "@melian-agent/pipeline";
@@ -709,7 +710,7 @@ async function workspaceCheck(cwd: string, container: ContainerAdapter, named?: 
 	}
 	const availability = await Workspace.availability(recipe, container);
 	if (!availability.available)
-		return { name, state: "warn", detail: `none can open here: ${visibleText(availability.reason)}${caveat}` };
+		return { name, state: "warn", detail: `none can open here: ${imageFailure(availability)}${caveat}` };
 	// By the maintainer's ruling of 2026-12-13, prepare may reach the host on macOS; the reviewer is told.
 	const reach =
 		prepare.length > 0 && container.reach === "internet-and-host"
@@ -722,12 +723,20 @@ async function workspaceCheck(cwd: string, container: ContainerAdapter, named?: 
 	};
 }
 
-function dockerUnavailable({ cause, reason, detail }: DockerRefusal): string {
-	const install =
+// An agent runs doctor, and an image's publisher is nobody Melian trusts, so the line holds nothing the image printed.
+function imageFailure({ reason, output }: Extract<WorkspaceAvailability, { available: false }>): string {
+	const hidden = output === undefined ? "" : "; the image may have written what was printed, so it is not shown";
+	return `${visibleText(reason)}${hidden}`;
+}
+
+function dockerUnavailable({ cause, reason, detail }: DockerRefusal, image: string): string {
+	const next =
 		cause === "runsc-missing"
 			? "; to add it, install gVisor's runsc, register it with `sudo runsc install`, and reload Docker"
-			: "";
-	return `${reason}${detail === undefined ? "" : ` (${detail})`}${install}`;
+			: cause === "image-volumes" || cause === "image-config-key"
+				? `; to see what it sets, run \`docker image inspect ${image}\``
+				: "";
+	return `${reason}${detail === undefined ? "" : ` (${detail})`}${next}`;
 }
 
 // Which adapter a trusted head would open under, by the rule a workspace's own open will follow, and what an untrusted
@@ -762,7 +771,8 @@ async function linuxWorkspace(
 		return none(visibleText(error instanceof Error ? error.message : String(error)));
 	}
 	const refusal = choice.route === "sandbox" ? choice.fallback : choice.route === "none" ? choice.docker : undefined;
-	const why = refusal === undefined ? undefined : dockerUnavailable(refusal);
+	const image = visibleText(recipe.image);
+	const why = refusal === undefined ? undefined : dockerUnavailable(refusal, image);
 	const unsandboxed = (reason: string) =>
 		none(`${why === undefined ? "" : `${why}; and under sandbox-runtime, `}${visibleText(reason)}`);
 	if (choice.route === "none")
@@ -771,9 +781,8 @@ async function linuxWorkspace(
 			: unsandboxed(choice.sandbox);
 	const availability = await Workspace.availability(recipe, choice.adapter);
 	const kind = visibleText(choice.adapter.kind);
-	const image = visibleText(recipe.image);
 	if (choice.route === "docker") {
-		if (!availability.available) return none(visibleText(availability.reason));
+		if (!availability.available) return none(imageFailure(availability));
 		const unread =
 			read.length === 0 ? "" : "; workspace.read opens nothing there, since commands run the image's programs";
 		return {
@@ -781,7 +790,10 @@ async function linuxWorkspace(
 			detail: `opens under ${kind} with ${image}, by ${source}, for a trusted head; an untrusted head would open there too, but Melian opens no workspace for one yet${unread}`,
 		};
 	}
-	if (!availability.available) return unsandboxed(availability.reason);
+	if (!availability.available) {
+		const { reason, output } = availability;
+		return unsandboxed(output === undefined ? reason : `${reason}: ${output}`);
+	}
 	return {
 		state: "warn",
 		detail: `a trusted head opens under ${kind}${why === undefined ? "" : `, since ${why}`}, and its commands run this machine's programs, not ${image}, by ${source}; an untrusted head opens none`,

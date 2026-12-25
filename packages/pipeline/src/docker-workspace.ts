@@ -137,29 +137,20 @@ function empty(value: unknown): boolean {
 	);
 }
 
-// The image's publisher writes these names, and an agent may read them in doctor's output, so only names too short and
-// plain to hold a sentence are shown.
-function publisherNames(names: readonly string[]): string {
-	const plain = names.filter((name) => /^[\w./-]{1,40}$/.test(name)).slice(0, 3);
-	const hidden = names.length - plain.length;
-	return [...plain, ...(hidden === 0 ? [] : [`${plain.length === 0 ? "" : "and "}${hidden} not shown`])].join(", ");
-}
-
-// What an image's `Config`, as `docker image inspect` prints it, would run or add that no flag turns off.
+// What an image's `Config`, as `docker image inspect` prints it, would run or add that no flag turns off. Its publisher
+// writes the names, and an agent may read the detail in doctor's output, so the detail counts them.
 export function configRefusal(config: unknown): DockerRefusal | undefined {
 	if (config === null) return undefined;
 	if (!isRecord(config)) return refused("image-config-key", toolText("the configuration is not an object"));
 	if (!empty(config.Volumes))
 		return refused(
 			"image-volumes",
-			toolText(
-				`volumes: ${publisherNames(isRecord(config.Volumes) ? Object.keys(config.Volumes) : [String(config.Volumes)])}`,
-			),
+			toolText(`volumes: ${typeof config.Volumes === "object" ? Object.keys(config.Volumes!).length : 1}`),
 		);
 	const unknown = Object.keys(config).filter(
 		(key) => key !== "Volumes" && !handledConfig.has(key) && !empty(config[key]),
 	);
-	if (unknown.length > 0) return refused("image-config-key", toolText(`keys: ${publisherNames(unknown)}`));
+	if (unknown.length > 0) return refused("image-config-key", toolText(`keys: ${unknown.length}`));
 	return undefined;
 }
 

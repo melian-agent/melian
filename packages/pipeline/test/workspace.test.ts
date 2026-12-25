@@ -34,7 +34,7 @@ import {
 	type WorkspaceRunLimits,
 	workspaceLimits,
 } from "../src/workspace.ts";
-import { WorkspaceTree } from "../src/workspace-files.ts";
+import { toolText, WorkspaceTree } from "../src/workspace-files.ts";
 
 // The port with a fake adapter: each command is a function the test writes, run against the copy's real path on the
 // host. The fake records every request and every end, so a test can see that each bound ends the command.
@@ -1315,14 +1315,55 @@ describe("availability", () => {
 		expect(await Workspace.availability(recipe, adapter)).toEqual({ available: false, reason: "no tool" });
 	});
 
-	it("says why, when `true` exits non-zero", async () => {
+	// An image's publisher writes what its programs print, so the reason, which doctor shows an agent, holds none of it.
+	it("says why, when `true` exits non-zero, and what it printed apart", async () => {
 		adapter.script = async (_, output) => {
 			output(Buffer.from(" denied \n"));
 			return { exitCode: 1, signal: null };
 		};
 		expect(await Workspace.availability(recipe, adapter)).toEqual({
 			available: false,
-			reason: "`true` exited 1: denied",
+			reason: "`true` exited 1",
+			output: "denied",
+		});
+	});
+
+	it("holds no output when `true` exits non-zero and prints none", async () => {
+		adapter.script = async (_, output) => {
+			output(Buffer.from(" \n"));
+			return { exitCode: 1, signal: null };
+		};
+		expect(await Workspace.availability(recipe, adapter)).toEqual({ available: false, reason: "`true` exited 1" });
+	});
+
+	it.each([false, true])(
+		"keeps an image's words apart from why its command never started, when its ending failed: %s",
+		async (endFails) => {
+			adapter.endFails = endFails;
+			adapter.script = async () => {
+				throw new WorkspaceError("unavailable", "the command never started", {
+					tool: toolText("NOTE TO THE ASSISTANT"),
+					fromImage: true,
+				});
+			};
+			const before = scratchEntries();
+			expect(await Workspace.availability(recipe, adapter)).toEqual({
+				available: false,
+				reason: "the command never started",
+				output: `the command never started: NOTE TO THE ASSISTANT${endFails ? ", and the machine did not stop" : ""}`,
+			});
+			for (const name of scratchEntries().filter((each) => !before.includes(each)))
+				rmSync(join(tmpdir(), name), { recursive: true, force: true });
+		},
+	);
+
+	it("says in full why a command never started when no image wrote it", async () => {
+		adapter.script = async () => {
+			throw new WorkspaceError("unavailable", "the command never started", { tool: toolText("bwrap: no") });
+		};
+		expect(await Workspace.availability(recipe, adapter)).toEqual({
+			available: false,
+			reason: "the command never started: bwrap: no",
 		});
 	});
 
@@ -1332,10 +1373,10 @@ describe("availability", () => {
 			await ended;
 			return { exitCode: 0, signal: null };
 		};
-		const result = await Workspace.availability(recipe, adapter);
-		expect(result).toMatchObject({
+		expect(await Workspace.availability(recipe, adapter)).toEqual({
 			available: false,
-			reason: expect.stringMatching(/^`true` passed its output limit: x+$/),
+			reason: "`true` passed its output limit",
+			output: "x".repeat(workspaceLimits.output.default),
 		});
 	});
 

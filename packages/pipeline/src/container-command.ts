@@ -98,7 +98,7 @@ export class ContainerCommand implements AdapterCommand {
 						.toString("utf8")
 						.trim(),
 				);
-				reject(new WorkspaceError("unavailable", "the command never started", { tool }));
+				reject(new WorkspaceError("unavailable", "the command never started", { tool, fromImage: true }));
 			});
 		});
 		this.#closed = this.#exit.then(

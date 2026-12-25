@@ -166,7 +166,12 @@ export interface WorkspaceOptions {
 
 export type WorkspaceAvailability =
 	| { readonly available: true }
-	| { readonly available: false; readonly reason: string };
+	| {
+			readonly available: false;
+			readonly reason: string;
+			/** What the run printed. Under an adapter that runs the image, its publisher wrote it, so no agent may read it. */
+			readonly output?: string;
+	  };
 
 /**
  * The request a kept prepare result answers, keyed: the image by digest, the prepare commands, the adapter and its
@@ -235,6 +240,11 @@ interface RunContext {
 
 function message(error: unknown): string {
 	return error instanceof Error ? error.message : String(error);
+}
+
+// An error that quotes an image's words may be the cause of the one a failed ending made.
+function fromImage(error: unknown): boolean {
+	return error instanceof WorkspaceError && (error.fromImage || fromImage(error.cause));
 }
 
 /**
@@ -446,17 +456,21 @@ export class Workspace {
 				cleanup = await workspace.close();
 			}
 			if (run.error !== undefined) return { available: false, reason: run.error };
-			if (run.exitCode !== 0 || run.bound !== null)
+			if (run.exitCode !== 0 || run.bound !== null) {
+				const output = run.output.trim();
 				return {
 					available: false,
-					reason: `\`true\` ${run.bound === null ? `exited ${run.exitCode}` : `passed its ${run.bound} limit`}: ${run.output.trim()}`,
+					reason: `\`true\` ${run.bound === null ? `exited ${run.exitCode}` : `passed its ${run.bound} limit`}`,
+					...(output === "" ? {} : { output }),
 				};
+			}
 			if (!cleanup.removed)
 				return { available: false, reason: `its scratch could not be removed: ${cleanup.reason}` };
 			const prepare = recipe.prepare.length === 0 ? undefined : await adapter.unavailable(recipe);
 			return prepare === undefined ? { available: true } : { available: false, reason: prepare };
 		} catch (error) {
-			return { available: false, reason: error instanceof Error ? error.message : String(error) };
+			if (fromImage(error)) return { available: false, reason: "the command never started", output: message(error) };
+			return { available: false, reason: message(error) };
 		}
 	}
 
