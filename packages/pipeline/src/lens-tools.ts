@@ -1464,6 +1464,11 @@ export function provingHunk(hunk: ReviewHunk): ProvingHunk {
 	return { file: hunk.file, hash: snippetHash(hunk.changes ?? hunk.added) };
 }
 
+// The proving hunks of a revision that changes `files`, as a lens cites them.
+export function hunksOf(files: readonly ChangedFile[]): ProvingHunk[] {
+	return reviewFiles(files).flatMap((file) => file.hunks.map(provingHunk));
+}
+
 // An affected finding's trigger: the first proving hunk, showing its added lines, and every proving hunk as its proof,
 // which the findings document unions across sightings, so a dismissal reopens only when one of those hunks changes.
 function affectedTrigger(proving: readonly ReviewHunk[]): FindingTrigger | undefined {
