@@ -1029,11 +1029,12 @@ async function recordedFindings(
 	const { config } = await loadConfig(repoRoot, source, ".");
 	if (!(await reviewed.trustsWriters()))
 		throw new CliError("the base's melian.yaml does not set trust.writers: true, so no record in the store counts");
+	// These records decide a verdict, so no server that anyone could have answered for gives them.
+	const given = await RecordSource.authenticated(store, "--records", repoRoot, io.cwd);
 	// Asking whose records a `git:` store holds needs the provider for a pull request, and a directory store's are the
 	// caller's own.
-	const { store: from, read } = store.startsWith("git:")
-		? await RecordSource.ofTarget(store, argument, io, repoRoot)
-		: { store: await RecordSource.resolve(store, repoRoot, io.cwd) };
+	const { store: from, read } =
+		given.kind === "git" ? await RecordSource.ofTarget(store, argument, io, repoRoot) : { store: given };
 	const { commit, records } = await from.read(changeset, io.env);
 	if (from.kind === "git" && commit === null)
 		throw new CliError(`${store.slice("git:".length)} has no melian/state, so it holds no round`);

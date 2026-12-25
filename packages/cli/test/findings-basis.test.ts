@@ -578,6 +578,15 @@ describe("melian findings --records git:<remote>, for a round with a basis", { t
 		]);
 	});
 
+	it.each(["http", "git"])("refuses a range's store over %s://, which anyone could have answered", async (scheme) => {
+		gitIn(repo, "remote", "set-url", "shared", `${scheme}://user:secret-token@127.0.0.1:9/acme/app.git`);
+
+		expect(await refused()).toEqual([
+			1,
+			`melian: --records reads over ${scheme}://, which authenticates no server; name an https:// or ssh remote\n`,
+		]);
+	});
+
 	it("reads a basis within the melian/state commit it read the round at, whatever the branch holds since", async () => {
 		const basis = await share(await earlier(["a.ts", "b.ts"]));
 		const round = await skipping({ policy: changeset.revision.base, store: { git: basis } });
