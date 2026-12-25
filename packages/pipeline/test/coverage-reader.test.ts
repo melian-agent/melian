@@ -2316,6 +2316,7 @@ describe("the answer whole", () => {
 				unanswered: [],
 				checks: [],
 				planted,
+				removed: [],
 			});
 		const lines = [
 			`<a.ts  correctness ${correctness.version}  covered>`,
@@ -2337,6 +2338,7 @@ describe("the answer whole", () => {
 				"No review counts until a person answers each report of planted text, so every row is owed.",
 				"<planted text: finding F1, reported in r1>",
 				"If a report is a false alarm, melian dismiss <range|#pr> <finding> --kind false-positive --reason <text> --records <store> ends it, whether or not this machine reviewed the change.",
+				"If it was right, push a commit that removes the text, then run the same command with --kind wont-fix. Only reviews from that commit on then count.",
 				"2 covered reads came from runs their budget ended.",
 			].join("\n")}\n`,
 		);
@@ -2377,6 +2379,7 @@ describe("covered: a lens name with no owed row", () => {
 			unanswered: [],
 			checks: [],
 			planted: [],
+			removed: [],
 		});
 
 	it("names each lens asked about with no owed row, one with no row at all included, in the order asked", () => {

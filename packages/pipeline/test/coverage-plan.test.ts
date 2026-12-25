@@ -58,6 +58,7 @@ const plan = (): CoveragePlan =>
 		unanswered: [],
 		checks: [],
 		planted: [],
+		removed: [],
 		relied: [],
 		settled: [],
 		covering: () => [],
