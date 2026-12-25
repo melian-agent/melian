@@ -961,7 +961,7 @@ describe("melian review --plan", { timeout: 60_000 }, () => {
 				rewritten(plan.path, (value) => Object.assign(value, { extra: true })),
 			),
 		).toBe(2);
-		expect(errors()).toContain("does not fit version 1 of its schema");
+		expect(errors()).toContain("does not fit version 2 of its schema");
 	});
 
 	it.each([
