@@ -63,12 +63,15 @@ Commands:
   records relay <#pr> --from dir:<path> --expect-base <sha> --expect-head <sha> [--check]
                          Add the records a round of the pull request left in a directory store to melian/state,
                          refusing the whole batch unless the head's job may hand over every record in it. --check
-                         checks the batch the same way and writes nothing.
+                         checks the batch the same way and writes nothing. The clone's origin must be an https or ssh
+                         remote, and is pushed to at its own address, whatever a pushInsteadOf rule says.
   telemetry <range|#pr>  Read durable stage timings without running tasks. --json prints JSON.
   coverage <range|#pr> [--records dir:<path>|git:<remote>] [--plan <file>]
                          List each changed file and each lens of the review, as covered by the store's records or owed
                          a read, with why, then each finding and what judges it. Without --records every file is owed.
-                         git:<remote> reads melian/state from that remote of the clone, and never pushes.
+                         git:<remote> reads melian/state from that remote of the clone, and never pushes. For a pull
+                         request, --records asks GitHub, so it needs a token, and takes only the pull request's own
+                         repository and a head in it. The answer names the repository whose records it read.
                          --plan <file> also writes the answer as a plan for a round, naming what it was computed
                          from. It takes a three-dot range or a pull request, and a path outside any checkout,
                          reached through no link a checkout holds. It refuses the plain cases of a path inside the

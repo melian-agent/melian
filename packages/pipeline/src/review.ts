@@ -15,6 +15,7 @@ import {
 	EscalationRule,
 	type EscalationTrigger,
 	Finding,
+	type FindingPair,
 	type FindingSource,
 	GraphSnapshot,
 	Lens,
@@ -82,7 +83,6 @@ import { ChangeLenses, type OwedRow, triageFloor } from "./change-lenses.ts";
 import { type CheckRun, type CheckRunRecord, checksExtensionFor, runChecks, type WriterTrust } from "./checks.ts";
 import { melianInstall } from "./code-version.ts";
 import { configsFor } from "./configurations.ts";
-import type { SightingName } from "./coverage-reader.ts";
 import {
 	DecisionDocument,
 	type DecisionResult,
@@ -3949,7 +3949,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		const sighted = (source: FindingSource) =>
 			state === undefined ? [] : producerSightings(state, reviewed, source);
 		const request = run?.request ?? null;
-		// A static check's result is shared only when the store shows the run's own terminal commit wrote its sightings,
+		// A static check's result, or the guardrails', is shared only when the store shows the run's own terminal commit wrote its sightings,
 		// under a stored request that asks for check code that stores no tool text. A run handed in proves nothing alone.
 		// The stamp names the check task that wrote them, which must be the one the run's own task recorded. A request that did
 		// not key everything its run read vouches for no result to another host, whatever its task.
@@ -3962,8 +3962,11 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 					: "unkeyed";
 		const exported = checks.flatMap((handed) => {
 			if (handed.name.startsWith("lens.") || handed.name.startsWith("decisions.")) return [];
-			// A static check is exported as the run stored it: a caller's record beside a genuine run is not its word.
-			const stored = handed.name.startsWith("static.") ? proof.recorded(handed.name) : undefined;
+			// Handed in with no run, guardrails are the caller's word, as the verdict reads them; a static check, which can hold
+			// its tool's text, still needs the proof.
+			const covered = StaticProof.covers(handed.name) && (run !== undefined || handed.name.startsWith("static."));
+			// A check the proof covers is exported as the run stored it: a caller's record beside a genuine run is not its word.
+			const stored = covered ? proof.recorded(handed.name) : undefined;
 			const check = stored ?? handed;
 			if (!["ran", "provisional", "skipped", "failed"].includes(check.status)) return [];
 			const counted = check.status === "ran" || check.status === "provisional";
@@ -3971,12 +3974,11 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 				? sighted({ check: check.name, ...(check.version === undefined ? {} : { version: check.version }) })
 				: [];
 			// An empty result needs the proof too: a stale run that found nothing replaces the sightings and stamps its own key.
-			const reason =
-				check.name.startsWith("static.") && counted
-					? stored === undefined
-						? "withheld"
-						: unshared(check.name)
-					: undefined;
+			// So does a skip, which can raise findings: the verdict reads one another run replaced as failed. A skip shares no
+			// sighting, so a request that keyed too little withholds nothing of it.
+			const proven = stored === undefined ? "withheld" : unshared(check.name);
+			const skipReplaced = check.status === "skipped" && run !== undefined && proven === "withheld";
+			const reason = covered && (counted || skipReplaced) ? proven : undefined;
 			if (reason !== undefined) {
 				const withheld: CheckRunRecord = { name: check.name, status: "failed", reason, error: "" };
 				return [{ name: check.name, record: records.check(request, withheld, []) }];
@@ -4405,7 +4407,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 				dismissals: { finding: string; record: string }[];
 				probed: ReadonlySet<string>;
 				// The earlier rounds' reports its verifier was shown.
-				sightings: SightingName[];
+				sightings: FindingPair[];
 				// The claims each candidate asked its verifier about.
 				asked: { id: string; source: FindingSource }[][];
 		  }
@@ -4649,6 +4651,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		plan: request.plan,
 		// Only the files the findings name: the review index stores this input for every revision.
 		files: changeset.revision.outline(storedFindings),
+		run: run === undefined ? null : { identity: run.identity, request: run.request },
 		walkthrough: walkthroughKey,
 	});
 	// Recorded with the verdict by the adjudication task, so a run that a later review replaced leaves none behind.
