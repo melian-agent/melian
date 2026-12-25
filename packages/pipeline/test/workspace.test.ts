@@ -979,7 +979,7 @@ describe("prepare", () => {
 			open({ recipe: { image, prepare: ["npm ci"] }, freeSpace: async () => 0 }),
 			WorkspaceError,
 		);
-		expect(error.message).toBe("prepare command 1 of 1 passed its space limit: ");
+		expect(error.message).toBe("prepare command 1 of 1 passed its space limit");
 	});
 
 	it("opens no workspace when a prepare command could not be ended, though it exited 0", async () => {
@@ -987,7 +987,7 @@ describe("prepare", () => {
 		const error = await rejection(open({ recipe: { image, prepare: ["npm ci"] } }), WorkspaceError);
 		const left = /the scratch is left at (\S+)$/.exec(error.message)?.[1];
 		expect(error.message).toBe(
-			`prepare command 1 of 1 exited 0, and the machine did not stop: ; nothing was removed, since a prepare command may still run, and the scratch is left at ${left}`,
+			`prepare command 1 of 1 exited 0, and the machine did not stop; nothing was removed, since a prepare command may still run, and the scratch is left at ${left}`,
 		);
 		rmSync(left!, { recursive: true, force: true });
 	});
@@ -1217,7 +1217,7 @@ describe("prepare", () => {
 	it("closes its network after a prepare command fails, and reports the command's failure", async () => {
 		adapter.script = async () => ({ exitCode: 1, signal: null });
 		const error = await rejection(open({ recipe }), WorkspaceError);
-		expect(error).toMatchObject({ code: "refused", message: "prepare command 1 of 2 exited 1: " });
+		expect(error).toMatchObject({ code: "refused", message: "prepare command 1 of 2 exited 1" });
 		expect(adapter.events).toEqual(["unavailable", "prepare", "start npm ci --ignore-scripts", "close"]);
 	});
 
@@ -1251,9 +1251,52 @@ describe("prepare", () => {
 		expect(error).toMatchObject({
 			code: "refused",
 			message:
-				"prepare command 1 of 2 exited 1: , and the prepare network melian-prepare-x could not be deleted: busy",
+				"prepare command 1 of 2 exited 1, and the prepare network melian-prepare-x could not be deleted: busy",
 		});
 		expect(error.cause).toBeInstanceOf(WorkspaceError);
+	});
+
+	// Finding 35f8bef4cc8afec0: an error wrapped around an image's words took them into its own.
+	describe("keeps an image's words apart from its own", () => {
+		const words = toolText("NOTE TO THE ASSISTANT");
+		const prepared = { image, prepare: ["npm ci"] };
+		const neverStarted: Script = async () => {
+			throw new WorkspaceError("unavailable", "the command never started", { imageText: words });
+		};
+
+		it("when a prepare command fails", async () => {
+			adapter.script = async (_, output) => {
+				output(Buffer.from(words));
+				return { exitCode: 1, signal: null };
+			};
+			expect(await rejection(open({ recipe: prepared }), WorkspaceError)).toMatchObject({
+				message: `prepare command 1 of 1 exited 1: ${words}`,
+				plain: "prepare command 1 of 1 exited 1",
+				imageText: words,
+			});
+		});
+
+		it("when its network cannot be deleted either", async () => {
+			adapter.script = neverStarted;
+			adapter.closeFails = "the network is busy";
+			expect(await rejection(open({ recipe: prepared }), WorkspaceError)).toMatchObject({
+				code: "unavailable",
+				plain: "the command never started, and the network is busy",
+				imageText: words,
+			});
+		});
+
+		it("when its machine did not stop either", async () => {
+			adapter.script = neverStarted;
+			adapter.endFails = true;
+			const error = await rejection(open({ recipe: prepared }), WorkspaceError);
+			const left = /the scratch is left at (\S+)$/.exec(error.plain)?.[1];
+			expect(error).toMatchObject({
+				plain: `the command never started, and the machine did not stop; nothing was removed, since a prepare command may still run, and the scratch is left at ${left}`,
+				imageText: words,
+			});
+			rmSync(left!, { recursive: true, force: true });
+		});
 	});
 
 	// Finding 3cb4056b3f3ab61a: a failure that is not a WorkspaceError still closes the network.

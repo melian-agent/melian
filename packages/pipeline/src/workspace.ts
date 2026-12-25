@@ -9,6 +9,7 @@ import type { WriterTrust } from "./checks.ts";
 import { melianInstall } from "./code-version.ts";
 import { completeUtf8, git } from "./probe.ts";
 import {
+	toolText,
 	type WorkspaceCleanup,
 	WorkspaceError,
 	type WorkspaceFile,
@@ -242,6 +243,13 @@ function message(error: unknown): string {
 	return error instanceof Error ? error.message : String(error);
 }
 
+// The one way an error is wrapped here: `words` follow its own, and an image's stay apart from both.
+function followed(error: unknown, words: string): WorkspaceError {
+	if (!(error instanceof WorkspaceError))
+		return new WorkspaceError("unavailable", `${message(error)}${words}`, { cause: error });
+	return new WorkspaceError(error.code, `${error.plain}${words}`, { cause: error, imageText: error.imageText });
+}
+
 /**
  * A writable copy of a head's tree where commands run, one at a time, through an adapter. Open it with
  * {@link Workspace.open}, run commands with {@link Workspace.run}, return it to the pristine tree with
@@ -326,10 +334,9 @@ export class Workspace {
 				throw error;
 			}
 			// A prepare command may still write its copy, so nothing of the scratch is touched.
-			throw new WorkspaceError(
-				error instanceof WorkspaceError ? error.code : "unavailable",
-				`${message(error)}; nothing was removed, since a prepare command may still run, and the scratch is left at ${scratch}`,
-				{ cause: error },
+			throw followed(
+				error,
+				`; nothing was removed, since a prepare command may still run, and the scratch is left at ${scratch}`,
 			);
 		}
 	}
@@ -394,7 +401,8 @@ export class Workspace {
 				if (run.bound !== null || run.exitCode !== 0 || run.error !== undefined)
 					throw new WorkspaceError(
 						"refused",
-						`prepare command ${index + 1} of ${context.recipe.prepare.length} ${run.bound === null ? `exited ${run.exitCode ?? run.signal}` : `passed its ${run.bound} limit`}${run.error === undefined ? "" : `, and ${run.error}`}: ${run.output.slice(-2048)}`,
+						`prepare command ${index + 1} of ${context.recipe.prepare.length} ${run.bound === null ? `exited ${run.exitCode ?? run.signal}` : `passed its ${run.bound} limit`}${run.error === undefined ? "" : `, and ${run.error}`}`,
+						{ imageText: toolText(run.output.slice(-2048)) },
 					);
 			}
 			result = keep === undefined ? prepared : await Workspace.#keep(prepared, keep, key);
@@ -404,11 +412,10 @@ export class Workspace {
 			const closing = ended ? await scope.close().then(() => undefined, message) : undefined;
 			if (closing !== undefined)
 				failure = {
-					error: new WorkspaceError(
-						failure?.error instanceof WorkspaceError ? failure.error.code : "unavailable",
-						failure === undefined ? closing : `${message(failure.error)}, and ${closing}`,
-						{ cause: failure?.error },
-					),
+					error:
+						failure === undefined
+							? new WorkspaceError("unavailable", closing)
+							: followed(failure.error, `, and ${closing}`),
 				};
 		}
 		if (failure !== undefined) throw failure.error;
@@ -685,12 +692,7 @@ async function runBounded(
 		);
 		if (ending === undefined) throw failure;
 		context.unended(ending);
-		if (failure instanceof WorkspaceError)
-			throw new WorkspaceError(failure.code, `${failure.plain}, and ${ending}`, {
-				cause: failure,
-				imageText: failure.imageText,
-			});
-		throw new WorkspaceError("unavailable", `${message(failure)}, and ${ending}`, { cause: failure });
+		throw followed(failure, `, and ${ending}`);
 	} finally {
 		clearTimeout(timer);
 		clearInterval(watch);
