@@ -207,11 +207,27 @@ it("lets no dismissed or refuted report speak over a live one, nor advice over a
 	expect([refuted.findings.map((finding) => finding.refuted()), refuted.dismissals]).toEqual([[true], []]);
 });
 
+it("lets a refuted report a trust floor holds speak over a live one that asks for less", () => {
+	const spoken = (rule: string) => {
+		const all = [
+			judging(reported({ rule, severity: "P1" }), "refuted"),
+			judging(reported({ rule, severity: "P3" }), "confirmed"),
+		];
+		const [one, other] = [all, all.toReversed()].map((each) => settle(each, configFor).findings);
+		expect(other).toEqual(one);
+		return one!.map((finding) => [finding.properties.severity, finding.refuted()]);
+	};
+
+	expect(spoken("untested-behaviour")).toEqual([["P1", true]]);
+	expect(spoken("wrong-result")).toEqual([["P3", false]]);
+});
+
 it("gives the findings in ID order, each spoken for by its live reports alone, whichever producer closed one", () => {
 	const quick = reported({ version: "0123456789ab@quick", severity: "P0" });
 	const [live, other] = [judging(reported(), "confirmed"), judging(reported({ rule: "other-result" }), "confirmed")];
 	const alone = settle([live, other], configFor).findings.map((finding) => finding.toJSON());
-	const all = [live, judging(quick, "refuted"), other];
+	const advised = counted(reported({ version: "0123456789ab@light" }), "advice");
+	const all = [live, judging(quick, "refuted"), advised, other];
 
 	expect(alone.map(({ properties }) => properties.id)).toEqual([idOf(live.sighting), idOf(other.sighting)].sort());
 	for (const each of [all, all.toReversed()])
