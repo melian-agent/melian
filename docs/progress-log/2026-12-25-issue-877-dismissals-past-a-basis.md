@@ -13,3 +13,7 @@ A round can also leave an earlier sighting open that no verifier can judge. A di
 The reader also dropped its guard against a static check's sighting at the basis, with that guard's test. The coverage reader counts lens sightings alone, so the case cannot happen.
 
 The proof found two gaps in the tests, each on a trust guard. Nothing checked that a dismissal closes only its own finding's open sighting, nor that a round's own sighting stays out when its account leaves its run out. Both have a test now, and each fails with its guard removed.
+
+## Mutation proof
+
+[The inventory](2026-12-25-issue-877-mutants.json) lists every mutant of the range and claims those in the two files that guard trust, `recorded-round.ts` and `commands.ts`. 320 are killed and 14 are equivalent, each with its reason. Each killed mutant was applied alone and run against its named test alone, which passed unmutated first. The runs were at 657fa20f7 and 976eef07a. 244 claims from the first run were carried to the second by git's line map, with the mutant's text unchanged and outside the two functions the second commit edited; the other 90 ran again there. This inventory replaces the partial run that the pull request's description first reported at f7b956145, before the reader took sighting names.
