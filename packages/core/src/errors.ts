@@ -3,6 +3,7 @@ export type ChangesetErrorCode =
 	| "notARepository"
 	| "invalidRange"
 	| "unknownRef"
+	| "ambiguousRef"
 	| "noMergeBase"
 	| "dirtyWorktree"
 	| "gitUnavailable"

@@ -799,7 +799,6 @@ export class StoredReview {
 export class ReviewSource {
 	readonly changeset: Changeset;
 	readonly source: RepositorySource;
-	#historyBase: Promise<string> | undefined;
 
 	private constructor(changeset: Changeset, source: RepositorySource) {
 		this.changeset = changeset;
@@ -807,11 +806,10 @@ export class ReviewSource {
 	}
 
 	// The commit of the base whose branch must once have been at a basis's policy commit: a pull request's base branch, or
-	// the base a range names. A three-dot range's merge base can sit on the head's own line instead. It is read once, so
-	// every round a command decides is held to one base, though the branch moves.
+	// the base a range names. A three-dot range's merge base can sit on the head's own line instead. The changeset read it
+	// once, so every round a command decides is held to one base, though the branch moves.
 	historyBase(): Promise<string> {
-		this.#historyBase ??= this.changeset.namedBase();
-		return this.#historyBase;
+		return this.changeset.namedBase();
 	}
 
 	// Whether the base's branch was ever at `commit`, by its first parents. A merge brings in a pull request's own commits,
@@ -838,16 +836,12 @@ export class ReviewSource {
 	}
 
 	// A range reads the working tree when its head is checked out, so the reviewer's own edits count, and otherwise the
-	// commit the base it names is at, as a pull request does. Its merge base can be a commit the change itself made. One
-	// read gives the policy and the base a basis is held to, though the branch moves.
+	// commit the base it names is at, as a pull request does. Its merge base can be a commit the change itself made.
 	static async ofRange(changeset: Changeset, env: Io["env"]): Promise<ReviewSource> {
 		const checkedOut = await git(changeset.repoRoot, ["rev-parse", "--verify", "--quiet", "HEAD"]).catch(() => "");
 		if (checkedOut === changeset.revision.head)
 			return new ReviewSource(changeset, { kind: "worktree", preferences: userFiles(env).config });
-		const commit = await changeset.namedBase();
-		const reviewed = new ReviewSource(changeset, { kind: "revision", commit });
-		reviewed.#historyBase = Promise.resolve(commit);
-		return reviewed;
+		return new ReviewSource(changeset, { kind: "revision", commit: await changeset.namedBase() });
 	}
 
 	// Whether the base's policy writes out trust in a record store's writers. A working tree's melian.yaml is the

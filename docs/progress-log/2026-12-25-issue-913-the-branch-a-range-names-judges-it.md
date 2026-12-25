@@ -2,7 +2,7 @@
 
 For [issue #913](https://github.com/melian-agent/melian/issues/913), by [the decision](../decisions/2026-12-25-the-branch-a-range-names-judges-it.md).
 
-- `Changeset.namedBase()` gives the commit the base a range names is at. `ReviewSource.ofRange` reads a range's policy there, and `trustsWriters`, the mutation check's settings and a checked-out range's coverage answer read it too. `mergeBases()` and `historyBase()` call it in place of their own lookups.
+- `Changeset.namedBase()` gives the commit the base a range names is at. `ReviewSource.ofRange` reads a range's policy there, and `trustsWriters`, the mutation check's settings and a checked-out range's coverage answer read it too. `historyBase()` calls it in place of its own lookup.
 - The tests are in `packages/cli/test/range-policy.test.ts`. The first runs the real command on the issue's example. Before the fix it printed a passed verdict with no check in `ran`. Ten of the first 14 tests failed without the fix, each for its own reason.
 - One existing test in `owed-review.test.ts` handed in the merge base as the policy commit. It now hands in the named base, as the command does.
 

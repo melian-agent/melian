@@ -160,24 +160,50 @@ describe("ReviewSource.ofRange", { timeout: 60_000 }, () => {
 		expect((await ofRange(`${named}...feature`)).source).toEqual({ kind: "revision", commit: named });
 	});
 
-	it("holds a basis to the commit it read the policy from, though the branch moves", async () => {
-		const before = tip("main");
-		const reviewed = await ofRange("main...feature");
-		commit(repo, { "later.ts": "later\n" });
+	it.each(["main", "feature"])(
+		"reads its base once, though the branch moves, with %s checked out",
+		async (checkedOut) => {
+			const before = tip("main");
+			const changeset = await Changeset.resolve(repo, "main...feature");
+			commit(repo, { "melian.yaml": weak });
+			gitIn(repo, "checkout", "--quiet", checkedOut);
 
-		expect(await reviewed.historyBase()).toBe(before);
+			const reviewed = await ReviewSource.ofRange(changeset, io.env);
+
+			expect(await reviewed.historyBase()).toBe(before);
+			expect(await reviewed.trustsWriters()).toBe(false);
+			const { policy } = await OwedAnswer.read({ changeset, source: reviewed.source, env: io.env });
+			expect(policy.commit).toBe(before);
+		},
+	);
+
+	// git reads a tag before a branch of the same name, and warns.
+	it.each(["refs/tags/main", "refs/main"])("refuses a base name that %s shares with the branch", async (ref) => {
+		gitIn(repo, "update-ref", ref, "feature");
+		gitIn(repo, "config", "core.warnAmbiguousRefs", "false");
+
+		expect(await main(["review", "main...feature"], io)).toBe(2);
+		expect(errors()).toContain("main names more than one ref; name one in full, such as refs/heads/main");
+		await expect(Changeset.resolve(repo, "main~0...feature")).rejects.toMatchObject({ code: "ambiguousRef" });
+		await expect(Changeset.resolve(repo, "heads/main...feature")).resolves.toBeDefined();
+	});
+
+	it("reads another note of git's, such as its one on a grafts file, as no ambiguity", async () => {
+		mkdirSync(join(repo, ".git", "info"), { recursive: true });
+		writeFileSync(join(repo, ".git", "info", "grafts"), `${tip("main")}\n`);
+
+		await expect(Changeset.resolve(repo, "main~0...feature")).resolves.toBeDefined();
 	});
 
 	it("refuses a base it can no longer read, rather than fall back to the merge base", async () => {
 		gitIn(repo, "branch", "base", "main");
-		const changeset = await Changeset.resolve(repo, "base...feature");
+		// A changeset read back from a store holds no commit for its base, so the name is read again.
+		const changeset = Changeset.from((await Changeset.resolve(repo, "base...feature")).toJSON());
 		gitIn(repo, "branch", "--quiet", "-D", "base");
 
 		await expect(ReviewSource.ofRange(changeset, io.env)).rejects.toMatchObject({ code: "unknownRef" });
 		gitIn(repo, "checkout", "--quiet", "feature");
-		const checkedOut = await ReviewSource.ofRange(changeset, io.env);
-		await expect(checkedOut.trustsWriters()).rejects.toMatchObject({ code: "unknownRef" });
-		await expect(OwedAnswer.read({ changeset, source: checkedOut.source, env: io.env })).rejects.toMatchObject({
+		await expect((await ReviewSource.ofRange(changeset, io.env)).trustsWriters()).rejects.toMatchObject({
 			code: "unknownRef",
 		});
 	});

@@ -8,7 +8,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/cause.ts": "1e75ff44ddce3c8f244dd812c23972a993c8b7be49f51241316af2a08e858dd8",
 
-	"packages/core/src/changeset.ts": "755672fee4a376a6d68eff5ab57e99a2681816cf3ddd87c4baf2072e27477caf",
+	"packages/core/src/changeset.ts": "18091f1b1bcb4f1ad38a9ad53a1b7d775600901e1edc87c4a06a8c7438ace458",
 
 	"packages/core/src/checks.ts": "e7481774eeb3141a6b9e5f063cffba1e7e04b959a14818594b4ebccb80d45429",
 
@@ -40,7 +40,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/enola.ts": "1e9265cd95cdfb8909288a385e5e6868ff720ec4dd365cd61de124e2bf4e4e0e",
 
-	"packages/core/src/errors.ts": "9e9320a9922e293b76a63e64f725b09ba54ec723d530473b489eb0629176b6f3",
+	"packages/core/src/errors.ts": "6777b95713df4d8dbeb02dbccbc7c8174a005ccecb7fd4093763731001ad5b13",
 
 	"packages/core/src/evidence.ts": "65751e0a862d45e26897ab76048736b48505b386fcd27f5c46eb0e1f2e47365b",
 
