@@ -19,7 +19,7 @@ The last step does two things. `recordsNamed`, in core, holds the fields that na
 
 With the rule taken out of the reader's rows, 12 of the suite's 16 tests fail. The four that pass hold what must not change: a store with every record, another changeset's lost record, the order of the list, and a record that cannot be read. The two cases of [issue #905](https://github.com/melian-agent/melian/issues/905) also failed at 279304976, before any of this.
 
-Seven older tests named a record ID that nothing held. They now name a real record, and expect what they did. Three tests of a round that lacks a record now expect the new reason beside the old ones.
+Eight older tests named a record ID that nothing held. They now name a real record, and expect what they did. Three tests of a round that lacks a record now expect the new reason beside the old ones.
 
 ## Also fixed
 
