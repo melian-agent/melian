@@ -415,13 +415,9 @@ export async function recordDismissal(options: DismissalOptions): Promise<Record
 	}
 	const verdict = await readVerdict(harness, root.id, revision, context);
 	const finding = verdict?.defect(id)?.speaker;
-	if (
-		outcome.status !== "completed" ||
-		outcome.result !== "recorded" ||
-		finding?.properties.status !== "dismissed" ||
-		verdict === undefined
-	) {
-		if (settled && outcome.status === "completed" && outcome.result === "recorded")
+	const decided = outcome.status === "completed" && outcome.result === "recorded";
+	if (!decided || finding?.properties.status !== "dismissed" || verdict === undefined) {
+		if (settled && decided)
 			throw new DismissError(
 				"adjudicationFailed",
 				`the dismissal is recorded, and ${id} stays live: another round reported it on lines this dismissal does not answer`,

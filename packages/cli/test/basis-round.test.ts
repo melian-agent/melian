@@ -265,7 +265,11 @@ const ids = (findings: readonly { id: string }[]) => findings.map(({ id }) => id
 const shown = (verdict: Verdict) => ids(Object.values(verdict.findings).flat());
 
 // Dismisses `id` on the host that made `round`, writing the dismissal's record to melian/state unless `local`.
-async function dismiss({ machine, changeset }: Reviewed, id: string, { local = false } = {}) {
+async function dismiss(
+	{ machine, changeset }: Reviewed,
+	id: string,
+	{ local = false, mitigatedBy }: { local?: boolean; mitigatedBy?: string[] } = {},
+) {
 	const dismissing = (records?: { store: GitRecordStore; changeset: string }) =>
 		recordDismissal({
 			harness: machine.harness.harness,
@@ -275,7 +279,7 @@ async function dismiss({ machine, changeset }: Reviewed, id: string, { local = f
 				by: "Ana <ana@melian.invalid>",
 				reason: "Handled.",
 				at: new Date().toISOString(),
-				kind: "false-positive",
+				...(mitigatedBy === undefined ? { kind: "false-positive" } : { kind: "mitigated-elsewhere", mitigatedBy }),
 			},
 			repoRoot: repo,
 			...(records === undefined ? {} : { records }),
@@ -389,6 +393,52 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 			message: expect.stringContaining("until issue #889 lands"),
 		});
 		expect(state(round.verdict)).toBe("failure");
+	});
+
+	it("refuses it too on the host that reported it at an earlier revision", async () => {
+		const machine = await host();
+		const first = await review({ reports: [report], on: machine, owedFrom: null });
+		await first.relay();
+		push({ "c.ts": thirty("c") });
+		const round = await review({ on: machine });
+		const [id] = shown(round.verdict);
+
+		expect(id).toBe(shown(first.verdict)[0]);
+		await expect(dismiss(round, id!)).rejects.toMatchObject({ code: "unknownFinding" });
+	});
+
+	it("keeps the mitigating files of a dismissal made since, as a later reader does", async () => {
+		await (await review({ owedFrom: null })).relay();
+		push({ "a.ts": thirty("a", { 5: "a six" }) });
+		const round = await review({ reports: [report] });
+		await round.relay();
+
+		const { verdict } = await dismiss(round, shown(round.verdict)[0]!, { mitigatedBy: ["b.ts"] });
+
+		expect(verdict.dismissed.map(({ properties }) => properties.dismissal)).toMatchObject([
+			{ kind: "mitigated-elsewhere", mitigatedBy: ["b.ts"] },
+		]);
+		expect(decided(await later(round.id))).toEqual(decided(verdict));
+	});
+
+	it("says the verdict was not decided again when another review took the revision before it was", async () => {
+		await (await review({ owedFrom: null })).relay();
+		push({ "a.ts": thirty("a", { 5: "a six" }) });
+		const round = await review({ reports: [report] });
+		const { harness } = round.machine.harness;
+		const waitForTask = harness.waitForTask.bind(harness);
+		vi.spyOn(harness, "waitForTask").mockImplementationOnce(async (...args) => {
+			const record = await waitForTask(...args);
+			return {
+				...record,
+				state: { status: "terminal", outcome: { status: "completed", result: "superseded" } },
+			} as never;
+		});
+
+		await expect(dismiss(round, shown(round.verdict)[0]!)).rejects.toMatchObject({
+			code: "adjudicationFailed",
+			message: expect.stringContaining("the dismissal is recorded, but the verdict was not decided again"),
+		});
 	});
 
 	it("records a dismissal that leaves another round's report on other lines live, and says so", async () => {

@@ -1644,6 +1644,26 @@ describe("the dismissal records a reader applies", () => {
 			]);
 	});
 
+	it("counts no misfiled dismissal of another changeset, though its record is the set's first", async () => {
+		const { reviewed } = await dismissedAndReviewedAgain(blocks);
+		const records = withDismissals(reviewed, []);
+		const idOf = (envelope: RecordEnvelope) => SharedRecord.parseEnvelope(envelope).id;
+		const least = records.map(idOf).sort()[0]!;
+		let n = 0;
+		const foreign = () =>
+			redismissed(reviewed, { reason: `reason ${n++}` }, { key: "f".repeat(16), changeset: "f".repeat(64) });
+		let first = foreign();
+		while (idOf(first) > least) first = foreign();
+
+		const { misfiled } = await RecordedRound.of([...records, first], roundOf(records), everyRecordCounts).read({
+			revision: reviewed.changeset.revision,
+			config: defaultConfig,
+			tier: TierAccount.of(defaultConfig, "full", { loaded: [], selected: [] }),
+		});
+
+		expect(misfiled).toBe(0);
+	});
+
 	// Slots and supersession go by a dismissal's key, and reopening reads its sighting, so the two must name one finding.
 	it.each([
 		["standing beside the finding's own dismissal", (good: RecordEnvelope, bad: RecordEnvelope) => [good, bad]],
@@ -1672,6 +1692,7 @@ describe("the dismissal records a reader applies", () => {
 		const { misfiled } = await round.read({
 			revision: reviewed.changeset.revision,
 			config: defaultConfig,
+			policy: { kind: "revision", commit: reviewed.changeset.revision.base },
 			tier: TierAccount.of(defaultConfig, "full", { loaded: [], selected: [] }),
 		});
 		expect(misfiled).toBe(label === "of another changeset" ? 0 : 1);

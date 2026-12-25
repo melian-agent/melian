@@ -4159,6 +4159,34 @@ describe("one rule for every sighting: each open sighting is closed on its own",
 		expect(settled).toStrictEqual([{ ...named(fell, F)[0]!, state: "open", sighting: F, dismissals: [] }]);
 	});
 
+	it("names the mitigating files of the dismissal that closes a sighting", () => {
+		const world: World = { ...W1, "src/guard.ts": ["5", "5"] };
+		const records = [
+			...reviewed(run({ world, sightings: [P0()] })),
+			dismissal(P0(), world, { mitigating: ["src/guard.ts"] }),
+		];
+		expect(read(records, { world }).settled[0]!.dismissals).toMatchObject([
+			{ kind: "mitigated-elsewhere", mitigatedBy: ["src/guard.ts"] },
+		]);
+	});
+
+	it("settles an injection attempt no round counts as open while it voids any one row, and not once it voids none", () => {
+		const world: World = { ...W1, "b.ts": ["3", "4"] };
+		// The escalated run refuted the attempt its quick run met, so only the void names it.
+		const met = finding("a.ts", { rule: "melian/injection-attempt", level: "quick" });
+		const records = escalated([met], { carried: [met.properties.id], refuted: [met.properties.id], kept: [] });
+		const settled = (now: World, ...shown: string[]) =>
+			read([...records, ...reviewed(run({ world: now, shown, sides: R2 }))], {
+				world: now,
+				keys: ["a.ts", "b.ts"],
+				sides: R2,
+			}).settled.map(({ finding, state }) => [finding, state]);
+
+		// The later run read b.ts alone, which the attempt voids nothing of.
+		expect(settled(world, "b.ts")).toEqual([[core.canonicalHash(met), "open"]]);
+		expect(settled({ ...world, "a.ts": ["1", "5"] }, "a.ts", "b.ts")).toEqual([]);
+	});
+
 	it("closes a planner's sighting in a probing record by a claim that names no probe, since it reports by reading", () => {
 		const planned = finding("a.ts", { level: "careful@planner" });
 		const record = run({ world: W1, sightings: [planned], probe: true });
