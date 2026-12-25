@@ -42,6 +42,8 @@ export async function coverage(
 	const plan = options.plan === undefined ? undefined : await planPath(io.cwd, options.plan, changeset);
 	const reviewed = await ReviewSource.ofStored(stored, io.env);
 	let store: RecordSource | undefined;
+	// Whose records were read. The clone's origin decides which repository "#N" is in, so the answer names it and says no more.
+	let read: { readonly repository: string; readonly pullRequest?: number } | undefined;
 	if (options.records !== undefined) {
 		if (!(await reviewed.trustsWriters()))
 			throw new CliError(
@@ -58,7 +60,12 @@ export async function coverage(
 				changeset.repoRoot,
 				io.cwd,
 			);
-		} else store = await RecordSource.resolve(options.records, changeset.repoRoot, io.cwd);
+			read = { repository: `${repository.owner}/${repository.name}`, pullRequest: target.number };
+		} else {
+			store = await RecordSource.resolve(options.records, changeset.repoRoot, io.cwd);
+			if (store.kind === "git" && store.name !== undefined)
+				read = { repository: store.name.slice("github:".length) };
+		}
 		const scheme = store.unauthenticated();
 		if (plan !== undefined && scheme !== undefined)
 			throw new CliError(
@@ -77,7 +84,7 @@ export async function coverage(
 	});
 	const { answer } = owed;
 	if (plan !== undefined && answer.mergeBases !== "none") await writePlan(plan, owed.plan());
-	return print(io, options.json, answer);
+	return print(io, options.json, answer, read);
 }
 
 // Where a plan for `changeset` goes, or a refusal. A two-dot range's merge base is its base, so a head that shares no
@@ -119,12 +126,24 @@ async function writePlan(path: string, plan: CoveragePlan): Promise<void> {
 	}
 }
 
-function print(io: Io, json: boolean, answer: CoverageAnswer): number {
+function print(
+	io: Io,
+	json: boolean,
+	answer: CoverageAnswer,
+	read?: { readonly repository: string; readonly pullRequest?: number },
+): number {
+	const whose =
+		read === undefined
+			? ""
+			: `Records read ${read.pullRequest === undefined ? "from" : `for pull request #${read.pullRequest} of`} ${read.repository}.\n`;
 	// A path is the head's to choose, so it reaches the terminal only as escapes.
 	io.stdout(
 		json
-			? `${JSON.stringify(answer, null, 2).split("\n").map(visibleText).join("\n")}\n`
-			: answer.render(visibleText),
+			? `${JSON.stringify({ ...answer, repository: read?.repository ?? null }, null, 2)
+					.split("\n")
+					.map(visibleText)
+					.join("\n")}\n`
+			: `${answer.render(visibleText)}${whose}`,
 	);
 	return answer.mergeBases === "none" ? 2 : 0;
 }

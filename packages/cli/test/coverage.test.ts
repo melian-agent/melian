@@ -40,6 +40,7 @@ import { RecordRepository } from "../../state-git/src/repository.ts";
 import { type Io, ReviewSource } from "../src/commands.ts";
 import { main } from "../src/main.ts";
 import { OwedAnswer } from "../src/owed-answer.ts";
+import { RecordSource } from "../src/record-source.ts";
 import * as targets from "../src/target.ts";
 import { ownRemote, sshServing } from "./fixtures/github-remote.ts";
 
@@ -74,6 +75,7 @@ beforeEach(() => {
 afterEach(() => {
 	vi.restoreAllMocks();
 	vi.unstubAllEnvs();
+	vi.unstubAllGlobals();
 	removeRepository(repo);
 	rmSync(outside, { recursive: true, force: true });
 });
@@ -421,6 +423,7 @@ describe("melian coverage", { timeout: 60_000 }, () => {
 			candidates: [],
 			stoppedShort: 0,
 			legacyDismissals: 0,
+			repository: null,
 		});
 	});
 
@@ -731,6 +734,7 @@ describe("melian coverage --records git:<remote>", { timeout: 60_000 }, () => {
 		expect(await main(["coverage", "main...feature", "--records", "git:shared", "--plan", planPath], io)).toBe(0);
 
 		expect(JSON.parse(readFileSync(planPath, "utf8")).records.store).toBe("github:melian-agent/other");
+		expect(printed()).toContain("Records read from melian-agent/other.\n");
 	});
 
 	it("refuses a plan for a remote that names no GitHub repository, and writes none", async () => {
@@ -964,9 +968,19 @@ describe('melian coverage "#7" --records', { timeout: 60_000 }, () => {
 	const stores = () => [`dir:${join(outside, "store")}`, "git:origin"];
 	const cover = (store: string) => main(["coverage", "#7", "--records", store], io);
 
-	it("reads either store for a head in the pull request's own repository", async () => {
+	it("reads either store for a head in the pull request's own repository, and names that repository", async () => {
 		await pullRequest(own);
-		for (const store of stores()) expect([store, await cover(store), errors()]).toEqual([store, 0, ""]);
+		const read = vi.spyOn(RecordSource.prototype, "read");
+		for (const store of stores()) {
+			io.stdout.mockClear();
+			expect([store, await cover(store), errors()]).toEqual([store, 0, ""]);
+			expect(printed()).toContain("Records read for pull request #7 of melian-agent/example.\n");
+			io.stdout.mockClear();
+			expect(await main(["coverage", "#7", "--records", store, "--json"], io)).toBe(0);
+			expect(JSON.parse(printed()).repository).toBe("melian-agent/example");
+		}
+		// Each run read the store it was given, though both are empty and owe every file.
+		expect(read).toHaveBeenCalledTimes(4);
 	});
 
 	it.each([
@@ -1001,10 +1015,40 @@ describe('melian coverage "#7" --records', { timeout: 60_000 }, () => {
 		expect(printed()).toBe("");
 	});
 
-	it("asks GitHub nothing when it reads no store", async () => {
+	// Which repository "#7" is in is the clone's to say, by its origin, so coverage says which it read and claims no more.
+	it("names a fork as the repository, in a clone of one, asking GitHub about that one alone", async () => {
+		await pullRequest(own);
+		vi.mocked(targets.gitHubFor).mockRestore();
+		gitIn(repo, "remote", "set-url", "origin", "git@github.com:someone/example.git");
+		const changeset = await Changeset.resolve(repo, "main...feature");
+		const state = pullRequestState();
+		moveTo(state, changeset);
+		const asked = new Set<string>();
+		vi.stubGlobal("fetch", (input: string | URL | Request, init?: RequestInit) => {
+			const url = new URL(input instanceof Request ? input.url : input);
+			const [, owner, repo] = /^\/repos\/([^/]+)\/([^/]+)/.exec(url.pathname) ?? [];
+			asked.add(`${owner}/${repo}`);
+			return fakeGitHub({ ...state, owner: owner!, repo: repo!, headRepository: { owner: owner!, name: repo! } })(
+				input,
+				init,
+			);
+		});
+		io.env.GITHUB_TOKEN = "test-token";
+
+		expect(await cover("git:origin")).toBe(0);
+
+		expect([...asked]).toEqual(["someone/example"]);
+		expect(printed()).toContain("Records read for pull request #7 of someone/example.\n");
+	});
+
+	it("asks GitHub nothing, and names no repository, when it reads no store", async () => {
 		const asked = await pullRequest({ owner: "someone", name: "example" });
 
 		expect(await main(["coverage", "#7"], io)).toBe(0);
+		expect(printed()).not.toContain("Records read");
+		io.stdout.mockClear();
+		expect(await main(["coverage", "#7", "--json"], io)).toBe(0);
+		expect(JSON.parse(printed()).repository).toBeNull();
 
 		expect(asked).not.toHaveBeenCalled();
 	});
