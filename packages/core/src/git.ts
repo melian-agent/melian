@@ -106,11 +106,13 @@ const emptyTrees: Readonly<Record<number, string>> = {
 /**
  * The option that has git read no `.gitattributes` a repository holds, for a command that names `commit`, a full ID.
  * Every command that shows a change, or checks one out for a tool, takes it: an attribute can call a text file binary,
- * re-encode it or run a filter on it, and the change's author may have written the file. An unknown length gives no tree,
- * and git then fails.
+ * re-encode it or run a filter on it, and the change's author may have written the file. Throws for anything but a full ID,
+ * whose length says which empty tree git knows.
  */
 export function withoutAttributes(commit: string): string {
-	return `--attr-source=${emptyTrees[commit.length]}`;
+	const tree = /^[0-9a-f]+$/.test(commit) ? emptyTrees[commit.length] : undefined;
+	if (tree === undefined) throw new TypeError(`${JSON.stringify(commit)} is not a full commit ID`);
+	return `--attr-source=${tree}`;
 }
 
 /** Runs Git in cwd with repository-local environment variables removed, and resolves with its exit code and output. */
@@ -232,8 +234,8 @@ function subcommand(args: readonly string[]): string {
 	return "";
 }
 
-// 2.40 added --attr-source, without which a checked-out head's .gitattributes decides what its own diff shows.
-const minimumVersion = [2, 40] as const;
+// 2.41 added --attr-source, without which a repository's .gitattributes decides what a diff shows.
+const minimumVersion = [2, 41] as const;
 let versionCheck: Promise<void> | undefined;
 
 // Takes `git --version` output; throws `gitTooOld` for anything older than the minimum, or unrecognised.
@@ -244,7 +246,7 @@ export function checkGitVersion(output: string): void {
 		return;
 	throw new ChangesetError(
 		"gitTooOld",
-		`Melian needs git ${major}.${minor} or later to read diff attributes from the base; found "${output.trim()}"`,
+		`Melian needs git ${major}.${minor} or later to keep a repository's .gitattributes from changing a diff; found "${output.trim()}"`,
 	);
 }
 

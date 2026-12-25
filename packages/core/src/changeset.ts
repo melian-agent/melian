@@ -628,7 +628,7 @@ export class Changeset {
 	 *
 	 * Shells out to `git`. Throws {@link ChangesetError}: `notARepository`, `invalidRange`, `unknownRef`, `ambiguousRef` for a name several refs share, `noMergeBase`
 	 * when a three-dot range has unrelated sides, `dirtyWorktree` under `requireClean`, `unsafePath` or
-	 * `pathTooLong` for a changed path {@link Revision.refuseUnsafePaths} refuses, `gitTooOld` before git 2.40, and
+	 * `pathTooLong` for a changed path {@link Revision.refuseUnsafePaths} refuses, `gitTooOld` before git 2.41, and
 	 * `gitUnavailable` or `gitFailed` when git itself fails. No diff
 	 * reads a `.gitattributes`.
 	 */

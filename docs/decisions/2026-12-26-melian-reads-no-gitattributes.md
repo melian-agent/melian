@@ -12,6 +12,8 @@ A repository's `.gitattributes` changes what git shows of a file. `*.ts -diff` c
 ## Choice
 
 - Melian reads no `.gitattributes` a repository holds, from any commit. Every git command that shows a change, or checks one out for a tool, names git's empty tree as the source of attributes. `withoutAttributes` in `packages/core/src/git.ts` is the one place that says so, for both of git's object formats.
+- `withoutAttributes` throws for anything but a full commit ID, since git would read a wrong option as the name of a ref.
+- Melian needs git 2.41 or later. It said 2.40, but 2.40.1 rejects the option, so every diff failed there. A run of 2.41.0 and 2.42.0 showed that both pass the option on to a checkout.
 - git still calls a file binary by its content, so an image has no lines, as before.
 - `git status` keeps the attributes. It compares a person's own files with their commit, and judges nothing.
 - The attributes in a person's own git configuration, and in `.git/info/attributes`, still apply. They are theirs.

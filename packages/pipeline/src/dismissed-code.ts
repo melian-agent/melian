@@ -32,8 +32,7 @@ const reaches = {
 export type Reach = keyof typeof reaches;
 
 // The line maps of a review from earlier revisions to its own, `present`, each read once and shared by every dismissal
-// the review tests. A head-side region maps between heads and a base-side one between bases, each diff under the
-// attributes of the present base, as restatement reads them.
+// the review tests. A head-side region maps between heads and a base-side one between bases.
 export class RegionMaps {
 	readonly #repoRoot: string;
 	readonly #present: { readonly base: string; readonly head: string };

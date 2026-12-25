@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { GraphSnapshot } from "@melian-agent/core";
 import { expect, it } from "vitest";
 
@@ -26,6 +27,11 @@ it("validates stored snapshot syntax before comparing graph identities", () => {
 	};
 	const snapshot = GraphSnapshot.create(parts, files);
 	expect(GraphSnapshot.parse(JSON.stringify(snapshot.toJSON()), files, parts).files()).toEqual(files);
+	// A graph made while a checkout still read .gitattributes sits under the key of the parts alone.
+	const { tree, version, binary, config } = parts;
+	const before = createHash("sha256").update([tree, version, binary, config].join("\0")).digest("hex");
+	expect(snapshot.key).not.toBe(before);
+	expect(() => GraphSnapshot.parse(JSON.stringify({ ...snapshot.toJSON(), key: before }), files, parts)).toThrow();
 	expect(() =>
 		GraphSnapshot.parse(JSON.stringify({ ...snapshot.toJSON(), snapshotId: "invalid" }), files, parts),
 	).toThrow("Invalid graph entry");

@@ -38,7 +38,7 @@ function touches(side: Side, span: LineSpan): boolean {
 
 /**
  * How one file's lines moved between two commits, as git's zero-context diff says, with core's pinned diff flags and
- * renames off. Three cases leave the map unmapped: a file git cannot diff as text, such as a `-diff` or binary file; a
+ * renames off. Three cases leave the map unmapped: a file git cannot diff as text, such as a binary file; a
  * path that is not a regular file at both commits; and any failure git reports, such as a missing object after a force push.
  * An unmapped map says no span is untouched and maps nothing, never that nothing changed.
  */

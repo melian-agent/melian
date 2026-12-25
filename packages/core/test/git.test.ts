@@ -11,6 +11,7 @@ import {
 	gitOutput,
 	requireGitVersion,
 	stderrLimit,
+	withoutAttributes,
 	withoutGitVariables,
 } from "../src/git.ts";
 import { type ProcessControl, ProcessTable } from "../src/process-tree.ts";
@@ -95,16 +96,30 @@ const unreadable: ProcessControl = {
 };
 
 describe("checkGitVersion", () => {
-	it.each(["git version 2.40.0", "git version 2.50.1 (Apple Git-155)", "git version 3.0.0.windows.1"])(
+	it.each(["git version 2.41.0", "git version 2.50.1 (Apple Git-155)", "git version 3.0.0.windows.1"])(
 		"accepts %j",
 		(output) => {
 			expect(() => checkGitVersion(output)).not.toThrow();
 		},
 	);
 
-	it.each(["git version 2.39.5", "git version 1.99.0", "not git"])("refuses %j as too old", (output) => {
+	it.each(["git version 2.40.1", "git version 1.99.0", "not git"])("refuses %j as too old", (output) => {
 		expect(() => checkGitVersion(output)).toThrow(expect.objectContaining({ code: "gitTooOld" }));
 	});
+});
+
+describe("withoutAttributes", () => {
+	it.each(["a".repeat(40), "a".repeat(64)])("names a tree for the full ID %s", (id) => {
+		expect(withoutAttributes(id)).toMatch(new RegExp(`^--attr-source=[0-9a-f]{${id.length}}$`));
+	});
+
+	// Git reads an unknown length's option, `undefined`, as the name of a ref, which a repository can hold.
+	it.each(["HEAD", "", "a".repeat(39), "a".repeat(41), "A".repeat(40), "g".repeat(64), `${"a".repeat(40)}\n`])(
+		"refuses %j, which is no full ID",
+		(id) => {
+			expect(() => withoutAttributes(id)).toThrow("is not a full commit ID");
+		},
+	);
 });
 
 describe("requireGitVersion", () => {

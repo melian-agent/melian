@@ -208,8 +208,8 @@ describe("LineMap", () => {
 	it("leaves the map unmapped when the diff itself fails, though both commits hold the file", async () => {
 		const before = commit({ "a.ts": lines(...ten) }, "base");
 		const after = commit({ "a.ts": lines("new 0", ...ten) }, "insert above");
-		// The tree still names the file's older blob, which is gone.
-		const blob = gitIn(repo, "rev-parse", `${before}:a.ts`).trim();
+		// The newer blob is gone, so the older file still reads as text and only the diff of the two fails.
+		const blob = gitIn(repo, "rev-parse", `${after}:a.ts`).trim();
 		rmSync(join(repo, ".git", "objects", blob.slice(0, 2), blob.slice(2)));
 		const map = await mapOf(before, after);
 		expect(map.mapped).toBe(false);

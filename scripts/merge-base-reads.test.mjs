@@ -41,6 +41,8 @@ describe("biome/attributes-read.grit", { timeout: 60_000 }, () => {
 
 	it.each([
 		["a diff", 'function f(a) {\n\treturn git(".", ["diff", a]);\n}\n'],
+		["a blame", 'function f(a) {\n\treturn git(".", ["blame", a]);\n}\n'],
+		["an archive", 'function f(a) {\n\treturn git(".", ["archive", a]);\n}\n'],
 		["a search", 'const f = (a) =>\n\tgit(".", ["-c", "x=y", "grep", a]);\n'],
 		["a tool's checkout", "function f(a) {\n\treturn run(`worktree add --detach #{a}`);\n}\n"],
 	])("reports %s that reads attributes", (_, source) => {
