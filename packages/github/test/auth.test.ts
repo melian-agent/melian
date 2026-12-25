@@ -38,13 +38,23 @@ describe("parseGitHubRemote", () => {
 		"https://evil.example/@github.com/acme/app",
 		"https://evil.example\\@github.com/acme/app",
 		"https://a@evil.example@github.com/acme/app",
+		"https://evil.example:b#@github.com/acme/app",
+		"https://evil.example:b?@github.com/acme/app",
+		"https://evil.example:b/@github.com/acme/app",
+		"https://evil.example:b\\@github.com/acme/app",
 		"ssh://evil.example#@github.com/acme/app",
 		"evil.example#@github.com:acme/app",
 		"evil.example:x@github.com:acme/app",
 		"ssh://evil.example%2F@github.com/acme/app",
 		"[evil.example]@github.com:acme/app",
 		"ssh://a%40evil.example@github.com/acme/app",
-		"https://evil.example%2F@github.com/acme/app",
+		"git://evil.example%2F@github.com/acme/app",
+		"https://jane%00@github.com/acme/app",
+		"https://jane%1f@github.com/acme/app",
+		"https://jane%7F@github.com/acme/app",
+		"https://jane:p%0A@github.com/acme/app",
+		"https://jane%4@github.com/acme/app",
+		"https://jane%zz@github.com/acme/app",
 		"-oProxyCommand=x@github.com:acme/app",
 		"ssh://-oProxyCommand=x@github.com/acme/app",
 		"-x@github.com:acme/app",
@@ -59,6 +69,8 @@ describe("parseGitHubRemote", () => {
 		"https://user@github.com/acme/app",
 		"https://oauth2:token@github.com/acme/app",
 		"https://x-access-token:ghs_A1b2.C3~d-4@github.com/acme/app",
+		"https://jane%40corp.example:p%40ss%2Fw%20rd@github.com/acme/app",
+		"http://%6Aane:%7e@github.com/acme/app",
 		"http://github.com/acme/app.git",
 		"git@github.com:acme/app",
 		"ssh://git@github.com/acme/app",
@@ -73,6 +85,10 @@ describe("parseGitHubRemote", () => {
 			"https://user@github.com/acme/app",
 			"https://oauth2:token@github.com/acme/app",
 			"https://GitHub.com/acme/app",
+			"https://jane%40corp.example:p%40ss@github.com/acme/app",
+			"https://evil.example%2F@github.com/acme/app",
+			"https://a:b%2Fevil.example@github.com/acme/app",
+			"https://evil.example%23@github.com/acme/app",
 			"https://github.com:443/acme/app.git/",
 			"http://github.com/acme/app",
 			"https://evil.example#@github.com/acme/app",
@@ -87,7 +103,7 @@ describe("parseGitHubRemote", () => {
 				return false;
 			}
 		});
-		expect(read.length).toBeGreaterThan(0);
+		expect(read).toContain("https://evil.example%2F@github.com/acme/app");
 		expect(read.filter((url) => new URL(url).hostname !== "github.com")).toEqual([]);
 	});
 
@@ -161,6 +177,19 @@ describe("parseGitHubRemote", () => {
 		} finally {
 			rmSync(scratch, { recursive: true, force: true });
 		}
+	});
+
+	it.each([
+		"oauth2:secret-token@github.com:acme/app",
+		"ssh://oauth2:secret-token@github.com/acme/app",
+		"https://oauth2:secret/token@github.com/acme/app",
+		"https://jane@corp.example:secret-token@github.com/acme/app",
+		"oauth2:secret/token@ghe.example.com:acme/app",
+	])("never puts the user info of %s in its error, whatever its form", (url) => {
+		expect(() => parseGitHubRemote(url)).toThrow(GitHubError);
+		expect(() => parseGitHubRemote(url)).toThrow(
+			/^(?!.*(?:secret|token|oauth2|jane)).* is not a github\.com repository$/,
+		);
 	});
 
 	it("never puts the user info of a remote it refuses for its host in its error", () => {
