@@ -52,6 +52,9 @@ describe.each(["sha1", "sha256"])("a repository's .gitattributes, in a %s reposi
 		expect(await searchRevisionFiles(repo, to, search, ["a.ts"])).toMatchObject([
 			{ path: "a.ts", matches: [{ line: 13 }] },
 		]);
+		expect(await searchRevisionFiles(repo, to, { pattern: "absent" }, ["a.ts"])).toEqual([
+			{ path: "a.ts", matches: [], truncated: false },
+		]);
 		const map = await LineMap.between(repo, { from, to, path: "a.ts" });
 		expect(map.map({ startLine: 5, endLine: 6 })).toEqual({ startLine: 6, endLine: 7 });
 		expect([...((await movedPaths(repo, to, tip("HEAD"))) ?? [])]).toEqual([["a.ts", "b.ts"]]);

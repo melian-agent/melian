@@ -6,3 +6,5 @@ By [the decision](../decisions/2026-12-26-melian-reads-no-gitattributes.md), sta
 - `packages/core/test/no-attributes.test.ts` holds it for a diff, a search, a line map and a rename, in a SHA-1 and a SHA-256 repository. `static.test.ts` holds it for a tool's checkout, under an encoding, a line ending and a filter. Each failed on the old code.
 - Tests that held the old rule in `line-map`, `moved-paths`, `revision`, `dismissed-code` and `coverage-reader` now hold the new one.
 - `scripts/merge-base-reads.test.mjs` tests both Biome rules, and that each file `biome.json` excuses still needs it.
+
+[2026-12-26-melian-reads-no-gitattributes-mutants.json](2026-12-26-melian-reads-no-gitattributes-mutants.json) holds the 32 generated mutants of six files: 31 killed, each run alone against its named test, and one equivalent. Stryker makes none of `git.ts` and `static.ts`, which send signals, or of the option itself. So I took the option out by hand at each of its eight uses, and each fails a test. A wrong digit in an empty tree's ID changes nothing: git reads no attributes from a tree it does not hold.
