@@ -4397,14 +4397,17 @@ describe("a confirmed fix check ends a fallen sighting's debt", () => {
 			const world: World = { ...W2, "lib/e.ts": ["8", "8"] };
 			const made = scenario({ now: world });
 			const doubt = doubted(made, ["a.ts", "lib/e.ts"]);
-			expect(outcome(made, doubt, world)).toEqual(keeps);
-			expect(summary(answer([...doubt, ...made.records].reverse(), world), { F: made.F })).toEqual(keeps);
+			const answering = rechecked(made, [doubt], ["a.ts", "lib/e.ts"]);
+			expect(outcome(made, [...doubt, ...answering], world)).toEqual(keeps);
+			const reversed = [...doubt, ...answering, ...made.records].reverse();
+			expect(summary(answer(reversed, world), { F: made.F })).toEqual(keeps);
 		});
 
 		it("holds when its `cited` leaves out a path the sighting cites", () => {
 			const world: World = { ...W2, "lib/e.ts": ["8", "8"] };
 			const made = scenario({ now: world });
-			expect(outcome(made, doubted(made, ["lib/e.ts"]), world)).toEqual(keeps);
+			const doubt = doubted(made, ["lib/e.ts"]);
+			expect(outcome(made, [...doubt, ...rechecked(made, [doubt], ["a.ts", "lib/e.ts"])], world)).toEqual(keeps);
 		});
 
 		// By the maintainer's ruling "855 doubt follows its files" of 2026-12-24, a doubt holds until a file it relied on moves.
@@ -4421,12 +4424,14 @@ describe("a confirmed fix check ends a fallen sighting's debt", () => {
 
 			it("holds when only a file the finding cites changes, and the doubt leaves it out", () => {
 				const made = scenario({ now: then });
-				expect(outcome(made, doubted(made, ["lib/e.ts"], { ...then, "a.ts": W1["a.ts"]! }), then)).toEqual(keeps);
+				const doubt = doubted(made, ["lib/e.ts"], { ...then, "a.ts": W1["a.ts"]! });
+				expect(outcome(made, [...doubt, ...rechecked(made, [doubt], ["a.ts", "lib/e.ts"])], then)).toEqual(keeps);
 			});
 
 			it("holds when no file either cites has changed", () => {
 				const made = scenario({ now: then });
-				expect(outcome(made, doubted(made, ["a.ts", "lib/e.ts"], then), then)).toEqual(keeps);
+				const doubt = doubted(made, ["a.ts", "lib/e.ts"], then);
+				expect(outcome(made, [...doubt, ...rechecked(made, [doubt], ["a.ts", "lib/e.ts"])], then)).toEqual(keeps);
 			});
 		});
 
