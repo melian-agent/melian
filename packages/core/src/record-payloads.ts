@@ -712,18 +712,21 @@ function finding(value: unknown, where: string): StoredFinding | string {
 	}
 }
 
-// Each sighting must be a finding, and must name a producer the record is for, so a record cannot carry another's.
+// Each sighting must be a finding, and must name a producer the record is for, so a record cannot carry another's. With
+// no `versions`, it may name any version Melian writes.
 function sightingsOf(
 	values: readonly unknown[],
 	check: string,
-	versions: readonly (string | undefined)[],
+	versions: readonly (string | undefined)[] | undefined,
 	field = "",
 ): string | undefined {
 	for (const [index, value] of values.entries()) {
 		const parsed = finding(value, `/sightings/${index}${field}`);
 		if (typeof parsed === "string") return parsed;
 		const { source } = parsed.properties;
-		if (source.check !== check || !versions.includes(source.version))
+		const { version } = source;
+		const written = versions?.includes(version) ?? (version === undefined || sourceVersion(check, version));
+		if (source.check !== check || !written)
 			return `holds a sighting at /sightings/${index} from another producer than the record's`;
 	}
 	return undefined;
@@ -780,9 +783,9 @@ export const reviewPayloads: PayloadChecks = {
 			({ receipt }) => receipt !== withheld && !isReceipt(receipt),
 		);
 		if (unread !== -1) return `names a version at /result/snapshots/${unread}/receipt that is not one Melian writes`;
-		if ((result.status === "skipped" || result.status === "failed") && sightings.length > 0)
-			return `holds sightings for a check that ${result.status === "skipped" ? "was skipped" : "failed"}`;
-		return sightingsOf(sightings, result.name, ["version" in result ? (result.version ?? undefined) : undefined]);
+		if (result.status === "failed" && sightings.length > 0) return "holds sightings for a check that failed";
+		// A skipped check can raise a finding, and its result names no version to hold the finding's own to.
+		return sightingsOf(sightings, result.name, "version" in result ? [result.version ?? undefined] : undefined);
 	},
 	lens: (payload) => {
 		const named = versioned(payload);

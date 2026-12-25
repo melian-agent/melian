@@ -663,15 +663,34 @@ describe("review payload checks", () => {
 		);
 	});
 
-	it.each([
-		["skipped", "holds sightings for a check that was skipped"],
-		["failed", "holds sightings for a check that failed"],
-	])("refuses a check that %s and still holds sightings", (status, refusal) => {
+	const settled = (status: string) => {
 		const [, payload] = samples.find(
 			([kind, each]) => kind === "check" && (each as { result: { status: string } }).result.status === status,
 		) as [string, Record<string, RecordJson>];
-		const name = (payload.result as { name: string }).name;
-		expect(check("check", { ...payload, sightings: [finding(name, undefined)] })).toBe(refusal);
+		return { payload, name: (payload.result as { name: string }).name };
+	};
+
+	it("refuses a check that failed and still holds sightings", () => {
+		const { payload, name } = settled("failed");
+		expect(check("check", { ...payload, sightings: [finding(name, undefined)] })).toBe(
+			"holds sightings for a check that failed",
+		);
+	});
+
+	it.each([["10.0.0"], [undefined], [withheld]])(
+		"accepts a skipped check's own sighting at version %s, which its result does not name",
+		(version) => {
+			const { payload, name } = settled("skipped");
+			expect(check("check", { ...payload, sightings: [finding(name, version)] })).toBeUndefined();
+		},
+	);
+
+	it("refuses a skipped check's sighting from another check, or at a version Melian does not write", () => {
+		const { payload, name } = settled("skipped");
+		const refusal = "holds a sighting at /sightings/1 from another producer than the record's";
+		const own = finding(name, "10.0.0");
+		expect(check("check", { ...payload, sightings: [own, finding("static.other", "10.0.0")] })).toBe(refusal);
+		expect(check("check", { ...payload, sightings: [own, finding(name, "a login")] })).toBe(refusal);
 	});
 
 	it("accepts a ran or provisional check holding no sightings", () => {

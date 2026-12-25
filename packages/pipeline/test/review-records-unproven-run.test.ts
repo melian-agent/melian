@@ -106,6 +106,8 @@ const asked = askFor(current);
 type Store = {
 	readonly stamps?: { readonly biome?: string; readonly tsc?: string };
 	readonly requests?: Readonly<Record<string, RecordJson>>;
+	// Whether Biome sighted nothing; it holds one sighting otherwise.
+	readonly clean?: boolean;
 };
 // A store a run under the current request wrote: both checks stamped with its key, and the request kept under it.
 const proven: Store = { stamps: { biome: asked.key, tsc: asked.key }, requests: { [asked.key]: asked.request } };
@@ -163,7 +165,14 @@ async function review(
 			request === undefined ? undefined : { request, task };
 		// The guardrails are always this run's own, so only the static checks' proof is in question.
 		await replaceCheckFindings(tx, root.id, "guardrails", at, [], stamp(checkRun?.request, 10));
-		await replaceCheckFindings(tx, root.id, "static.biome", at, [sighting(text)], stamp(held.stamps?.biome, 11));
+		await replaceCheckFindings(
+			tx,
+			root.id,
+			"static.biome",
+			at,
+			held.clean ? [] : [sighting(text)],
+			stamp(held.stamps?.biome, 11),
+		);
 		await replaceCheckFindings(tx, root.id, "static.tsc", at, [], stamp(held.stamps?.tsc, 12));
 	}, context);
 	const lenses = (await Lens.builtins()).filter(({ name }) => name === "correctness" || name === "contracts");
@@ -294,7 +303,8 @@ describe("a static check's sightings, exported from a run that does not prove th
 		expect(checkRecord(reviewed.stored, "static.tsc")).toEqual(withheldRecord("static.tsc"));
 	});
 
-	// A skip and a failure share no sighting, so only a skip another run replaced, which the verdict fails, is withheld.
+	// A skip shares the finding it raised, so it needs the proof a check that ran does. One that raised none needs only that
+	// no other run replaced it, and a failure shares no finding at all.
 	describe("beside a check that was skipped or failed", () => {
 		const settled = checks.map((check) =>
 			check.name === "static.biome"
@@ -310,7 +320,10 @@ describe("a static check's sightings, exported from a run that does not prove th
 			});
 		const fresh = () => new MemoryRecordStore({ payloads: reviewPayloads });
 
-		it("share both as they were when the run's request was not keyed fully", async () => {
+		it.each([
+			["share a skip that raised nothing", true, "skipped"],
+			["withhold a skip that raised a finding", false, "failed unkeyed"],
+		])("%s when the run's request was not keyed fully", async (_, clean, skip) => {
 			const unkeyed = KeyedRequest.of("check", {
 				checks: current,
 				install: { digests: { "package-lock.json": "unavailable" }, identified: false },
@@ -320,23 +333,29 @@ describe("a static check's sightings, exported from a run that does not prove th
 				fresh(),
 				{ checkRun: { ...runUnder(current, unkeyed.key), records: settled } },
 				undefined,
-				{ stamps: { biome: unkeyed.key, tsc: unkeyed.key }, requests: { [unkeyed.key]: unkeyed.request } },
+				{ stamps: { biome: unkeyed.key, tsc: unkeyed.key }, requests: { [unkeyed.key]: unkeyed.request }, clean },
 			);
 
-			expect(statuses(reviewed)).toEqual(["skipped", "failed toolFailed"]);
+			expect(statuses(reviewed)).toEqual([skip, "failed toolFailed"]);
 		});
 
-		it("withhold the skip alone when another run replaced both, and keep the failure's own reason", async () => {
+		it.each([[true], [false]])("withhold the skip alone when another run replaced both, clean: %s", async (clean) => {
 			const reviewed = await review(fresh(), { checkRun: { ...runUnder(current), records: settled } }, undefined, {
 				...proven,
 				stamps: { biome: "d".repeat(64), tsc: "d".repeat(64) },
+				clean,
 			});
 
 			expect(statuses(reviewed)).toEqual(["failed withheld", "failed toolFailed"]);
 		});
 
-		it("share a skip handed in with no run as the caller gave it", async () => {
-			expect(statuses(await review(fresh(), { bare: settled }))).toEqual(["skipped", "failed toolFailed"]);
+		it("share a skip handed in with no run only when it raised nothing", async () => {
+			const bare = (held: Store) => review(fresh(), { bare: settled }, token, held);
+
+			expect(statuses(await bare({ clean: true }))).toEqual(["skipped", "failed toolFailed"]);
+			const reviewed = await bare({});
+			expect(statuses(reviewed)).toEqual(["failed withheld", "failed toolFailed"]);
+			expect(bytes(reviewed.stored)).not.toContain(token);
 		});
 	});
 
