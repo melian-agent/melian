@@ -24,6 +24,11 @@ describe("parseGitHubRemote", () => {
 		});
 	});
 
+	it("drops one .git suffix, as GitHub does, so a repository named app.git is not app", () => {
+		expect(parseGitHubRemote("https://github.com/acme/app.git.git")).toEqual({ owner: "acme", repo: "app.git" });
+		expect(parseGitHubRemote("git@github.com:acme/app.git.git")).toEqual({ owner: "acme", repo: "app.git" });
+	});
+
 	it("never puts a remote's credentials in its error", () => {
 		expect(() => parseGitHubRemote("https://oauth2:secret-token@ghe.example.com/o/r")).toThrow(
 			"https://ghe.example.com/o/r is not a github.com repository",

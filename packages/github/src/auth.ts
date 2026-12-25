@@ -34,7 +34,7 @@ export function parseGitHubRemote(url: string, host = "github.com"): GitHubRepos
 	for (const pattern of remotePatterns) {
 		const match = pattern.exec(url.trim());
 		if (match !== null && match[1]!.toLowerCase() === host.toLowerCase() && match[3] !== "") {
-			return { owner: match[2]!, repo: match[3]!.replace(/\.git$/, "") };
+			return { owner: match[2]!, repo: match[3]! };
 		}
 	}
 	// A CI clone's remote can hold a token as its user info, as in https://oauth2:<token>@host/o/r.
