@@ -1,4 +1,4 @@
-Two Melian rounds and the review of record read [pull request #907](https://github.com/melian-agent/melian/pull/907) at `7d811bb6e`. Codex's review of that head is still owed, since its login is at its usage limit. These commits answer the other three. Each red run was made against the source before its fix.
+Two Melian rounds and the review of record read [pull request #907](https://github.com/melian-agent/melian/pull/907) at `7d811bb6e`. Codex's review was missed: its login was at its usage limit until 26 December, and the maintainer [waived it on 2026-12-25](https://github.com/melian-agent/melian/pull/907#issuecomment-8057322543), "Codex waived for all". These commits answer the other three. Each red run was made against the source before its fix.
 
 | Commit | What it answers | Red, then green |
 | --- | --- | --- |
