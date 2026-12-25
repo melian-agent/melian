@@ -12,7 +12,7 @@ Two full Melian rounds read the merged head of [pull request #902](https://githu
 
 - **A doubt ends when a file only the doubt cites changes.** Two findings ask for the older rule. The maintainer ruled "855 doubt follows its files", and [read the same finding](https://github.com/melian-agent/melian/pull/902#issuecomment-8058462063) on 2026-12-25.
 - **A fixed report may carry another finding ID than the report it answers.** He read that finding there too.
-- **Two older decision files are edited in place.** Issue #855's brief asks for those text corrections.
+- **Two older decision files are edited in place.** [The issue's brief](https://github.com/melian-agent/melian/issues/855) asks for those text corrections.
 
 ## Mutation proof
 
