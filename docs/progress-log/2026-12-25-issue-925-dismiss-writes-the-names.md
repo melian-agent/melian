@@ -1,0 +1,6 @@
+`melian dismiss --records` now writes a dismissal that names the reports it answers, for [issue #925](https://github.com/melian-agent/melian/issues/925), stacked on the reader in [pull request #929](https://github.com/melian-agent/melian/pull/929). [The decision](../decisions/2026-12-25-a-dismissal-names-the-reports-it-answers.md#melian-dismiss) holds the rule.
+
+- The command reads the finding from the store, `dir:` or a pull request's own `melian/state`, so a machine that never reviewed the change can answer what a GitHub Actions round found. A machine that did review it decides its own verdict again from the same answer.
+- `StoreFindings` gathers every report a person can still answer and writes one record for each finding dismissed. Planted text is dismissed by its own ID alone. A false alarm takes back a dismissal of another kind made before a push.
+- `decideRecords` decides every round of the revision from the store alone, with no review on the machine and no model. [Issue #806](https://github.com/melian-agent/melian/issues/806) can call it when a dismissal lands. `packages/cli/test/dismiss-shared.test.ts` shows it go from failure to success.
+- The writer of version 2 records is gone, and a review exports no dismissal. A review still warns of each one made with no store.
