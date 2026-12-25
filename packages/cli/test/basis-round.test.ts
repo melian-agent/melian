@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
 	Changeset,
+	ChangesetError,
 	type CheckRecord,
 	Lens,
 	loadConfig,
@@ -27,6 +28,7 @@ import {
 	readVerdict,
 	recordDismissal,
 	reviewChangeset,
+	TreePairs,
 } from "@melian-agent/pipeline";
 import {
 	createFakeModels,
@@ -39,6 +41,9 @@ import { GitRecordStore } from "@melian-agent/state-git";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeGitHub } from "../../github/test/fixtures/fake-github.ts";
 import { moveTo, pullRequestState } from "../../github/test/fixtures/scenario.ts";
+import type { AdjudicationTaskInput } from "../../pipeline/src/adjudication.ts";
+import { ReviewIndex } from "../../pipeline/src/review-index.ts";
+import type { CountedSighting } from "../../pipeline/src/settled-round.ts";
 import { verifierMarker } from "../../pipeline/src/verification-instructions.ts";
 import { commit, createRepository, gitIn, lines, removeRepository } from "../../pipeline/test/fixtures/repo.ts";
 import type { Io } from "../src/commands.ts";
@@ -126,12 +131,23 @@ type Round = {
 	readonly holding?: readonly RecordEnvelope[];
 	// The records of static checks the caller hands in, which prove no run of their own.
 	readonly checks?: readonly CheckRecord[];
+	// The files the lens reads: every changed one by default.
+	readonly reads?: readonly string[];
 	// Whether the branch is pull request #7, so its verdict may be published.
 	readonly pull?: true;
 };
 
 // One review of the branch as it stands, its records then relayed to the remote's melian/state.
-async function review({ reports = [], verifier = {}, on, owedFrom, holding = [], checks = [], pull }: Round = {}) {
+async function review({
+	reports = [],
+	verifier = {},
+	on,
+	owedFrom,
+	holding = [],
+	checks = [],
+	reads,
+	pull,
+}: Round = {}) {
 	const machine = on ?? (await host());
 	const { fake } = machine;
 	const changeset = await Changeset.resolve(repo, "main...feature");
@@ -144,7 +160,9 @@ async function review({ reports = [], verifier = {}, on, owedFrom, holding = [],
 			{
 				match: "You are the correctness reviewer",
 				replies: [
-					fauxAssistantMessage([fauxToolCall("read_diff", { paths: [...paths] })], { stopReason: "toolUse" }),
+					fauxAssistantMessage([fauxToolCall("read_diff", { paths: [...(reads ?? paths)] })], {
+						stopReason: "toolUse",
+					}),
 					reports.length === 0
 						? fauxAssistantMessage("No findings.")
 						: fauxAssistantMessage(
@@ -212,6 +230,12 @@ async function review({ reports = [], verifier = {}, on, owedFrom, holding = [],
 		written,
 		id,
 		asked: (requests[verifierMarker] ?? []).length,
+		input: async () => {
+			const { harness: inner } = machine.harness;
+			const index = await inner.snapshot(ReviewIndex, (await inner.root(context)).id, context);
+			const { input } = index!.reviews[Revision.key(changeset.revision)]!.adjudication!;
+			return JSON.parse(input) as AdjudicationTaskInput;
+		},
 		stored: async () => {
 			const { harness: inner } = machine.harness;
 			return (await readVerdict(inner, (await inner.root(context)).id, Revision.key(changeset.revision), context))!;
@@ -470,6 +494,72 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 		});
 		expect(state(await round.stored())).toBe("failure");
 		expect(decided(await later(round.id))).toEqual(decided(await round.stored()));
+	});
+
+	it("decides from its own reports and the earlier ones it carries, named apart, and each check as its record says", async () => {
+		const first = await review({ reports: [report], owedFrom: null });
+		await first.relay();
+		push({ "b.ts": thirty("b", { 5: "b six" }) });
+		const failed = { name: "static.tsc", status: "failed", reason: "tsc crashed" } as const;
+
+		const round = await review({
+			reports: [second],
+			checks: [{ name: "guardrails", status: "ran" }, failed],
+		});
+
+		const { settled, checks } = await round.input();
+		const [carried] = shown(first.verdict);
+		const [own] = shown(round.verdict).filter((id) => id !== carried);
+		const idsCounted = settled!.counted.map((each) => (each as unknown as CountedSighting).sighting.properties.id);
+		expect(idsCounted.sort()).toEqual([carried!, own!].sort());
+		expect({ ...settled, counted: [] }).toEqual({
+			counted: [],
+			earlier: [carried],
+			hunks: round.changeset.revision.files.flatMap(({ path, hunks }) =>
+				hunks.map(() => ({ file: path, hash: expect.stringMatching(/^[0-9a-f]+$/) })),
+			),
+			since: [],
+		});
+		expect(
+			checks.filter(({ name }) => !["lens.correctness", "verifier"].includes(name)).map((each) => ({ ...each })),
+		).toEqual([{ name: "guardrails", status: "ran" }, failed]);
+	});
+
+	it("reads not reviewed while a file its lens never read is still owed, naming it", async () => {
+		await (await review({ owedFrom: null })).relay();
+		push({ "b.ts": thirty("b", { 5: "b six" }) });
+
+		const round = await review({ reads: ["a.ts"] });
+
+		expect((await round.input()).settled!.owing).toContain("still owes b.ts to lens.correctness");
+		expect(round.verdict.notRun).toContainEqual({
+			name: "records",
+			status: "failed",
+			reason: expect.stringContaining("still owes b.ts to lens.correctness"),
+		});
+		expect(await agreed(round)).toBe("error");
+	});
+
+	it("fails a lens that ran and whose record git kept it from writing", async () => {
+		await (await review({ owedFrom: null })).relay();
+		push({ "b.ts": thirty("b", { 5: "b six" }) });
+		const ofPaths = TreePairs.ofPaths.bind(TreePairs);
+		vi.spyOn(TreePairs, "ofPaths").mockImplementation((...args) =>
+			(new Error().stack ?? "").includes("lensRecords")
+				? Promise.reject(new ChangesetError("gitFailed", "git failed"))
+				: ofPaths(...args),
+		);
+
+		const round = await review();
+
+		expect((await round.input()).checks).toContainEqual(
+			expect.objectContaining({
+				name: "lens.correctness",
+				status: "failed",
+				reason: "Melian could not write its record",
+			}),
+		);
+		expect(state(round.verdict)).toBe("error");
 	});
 
 	it("fails a static check whose result its record withholds, as the record does", async () => {

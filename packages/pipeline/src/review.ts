@@ -4771,7 +4771,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 			made,
 			counted,
 			policies,
-			version: state?.versions[reviewed] ?? 0,
+			version: state!.versions[reviewed] ?? 0,
 			checks: adjudicated.map((check): CheckRecord => {
 				if (check.status === "failed") return check;
 				if (made.unrecorded.includes(check))
