@@ -1,0 +1,28 @@
+# A skipped check shares the finding it raised
+
+Amends: [A static sighting is proven by its run's stamp](2026-11-16-a-static-sighting-is-proven-by-its-stamp.md), what a skipped check's record holds
+Amends: [A review counts only its own run's findings](2026-11-18-a-review-counts-only-its-own-runs-findings.md), the export of a skipped check
+
+Status: the builder's choice of 2026-12-25 on [issue #908](https://github.com/melian-agent/melian/issues/908), between the two its brief allows. It is not a ruling.
+
+## Problem
+
+A check that is skipped can still raise a finding. The mutation check does so when it runs past its timeout: it is recorded as skipped, with a finding that names the lines nobody judged. The host counts that finding. The record it shares said only that the check was skipped, so a reader on another machine never saw the finding.
+
+Example: the policy lets the review pass with `static.mutation` skipped, and makes its finding block. Another check shares an advisory finding on the same file. The host's verdict blocks, and the reader's does not.
+
+## Decision
+
+- A skipped check's record holds the findings the check raised. A reader counts them as the host does.
+- The findings need the proof a check that ran needs: the review's own run wrote them, under a request that keyed everything the run read. Without it the check is shared as `failed`, `withheld` or `unkeyed`, with no findings, and a reader reads the round as not reviewed. A review handed bare check records has no run, so its static checks' skips fall here too.
+- A skip that raised nothing is shared as before.
+- A skipped check's record names no tool version, and its finding does. The export takes the check's findings of any version, as the verdict counts them. The payload check accepts any version Melian writes there. It still refuses a finding from another check.
+- The payload keeps version 1. Every record an earlier build wrote still reads, since the new form only allows findings where a skip had to hold none. An earlier build refuses a record in the new form, so it cannot read the round as passed.
+
+## Why not mark such a check failed
+
+The brief allowed that too: a reader would then read every such round as not reviewed. It needs less code. But the policy gave leave to skip the check, and the mutation check's own finding does not block by default, so a reader would refuse rounds the host passes.
+
+## What this does not change
+
+A failed check shares no finding. Its round reads as not reviewed on every host, whatever it raised.
