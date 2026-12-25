@@ -779,13 +779,15 @@ export class CoverageReader {
 		// A fallen sighting's debt ends once a sighting of its finding by the variant stands again at its severity or higher,
 		// unless a claim that applies to the re-sighting refutes it, by the maintainer's answer "855 refuted resight keeps debt".
 		const advises = new Set(counted.sightings.filter((sighting) => sighting.advises(present, covering)));
-		// Advice never needed a judgement, so once a file it cites changes it leaves nothing to check, and it ends no other's
-		// debt. An injection attempt does leave a debt, since a floor holds one at acknowledge though nobody judged it.
+		// Advice never needed a judgement, so once a file it cites changes it leaves nothing to check, and it ends no judged
+		// report's debt. An injection attempt does leave a debt, since a floor holds one at acknowledge though nobody judged
+		// it, and advice like it ends that.
 		const judged = counted.sightings.filter((sighting) => !advises.has(sighting) || sighting.citation.injection);
 		const resighted = (variant: { name: string; version: string }, fallen: Sighting) =>
 			judged.some(
 				(each) =>
 					each.finding.id === fallen.finding.id &&
+					(!advises.has(each) || advises.has(fallen)) &&
 					each.record.payload.name === variant.name &&
 					each.record.payload.version === variant.version &&
 					each.stands(present) &&

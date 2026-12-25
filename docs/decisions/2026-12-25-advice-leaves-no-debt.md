@@ -13,7 +13,7 @@ A lens at a level no verifier follows reports a finding in `a.ts` that cites `li
 Such a finding leaves no debt. A debt makes sure that a finding somebody had to answer is really fixed, and nobody had to answer this one.
 
 - **A change to `a.ts` itself still owes it**, for its new content, whatever the finding was.
-- **An injection attempt keeps its debt.** A floor holds one at `acknowledge` though no verifier judged it, so somebody has to answer it. No other floor lifts a finding nobody judged above advice. While the report stands, no verifier is asked about it.
+- **An injection attempt keeps its debt.** A floor holds one at `acknowledge` though no verifier judged it, so somebody has to answer it. No other floor lifts a finding nobody judged above advice. While the report stands, no verifier is asked about it. The same attempt reported again as advice ends that debt, since one stands in the other's place, but never the debt of a deeper report.
 - **A finding whose lens now asks a verifier keeps its debt.** The setting in the present policy decides, as it does for whether the finding is advice at all.
 
 ## Cost

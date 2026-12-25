@@ -4404,9 +4404,9 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 				result: VerificationResult;
 				dismissals: { finding: string; record: string }[];
 				probed: ReadonlySet<string>;
-				/** The earlier rounds' reports its verifier was shown. */
+				// The earlier rounds' reports its verifier was shown.
 				sightings: SightingName[];
-				/** The claims each candidate asked its verifier about. */
+				// The claims each candidate asked its verifier about.
 				asked: { id: string; source: FindingSource }[][];
 		  }
 		| undefined;

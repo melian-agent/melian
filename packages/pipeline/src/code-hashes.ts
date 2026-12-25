@@ -172,7 +172,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/coverage-identity.ts": "13d999595ef1a1bf347835503f324d899ff1a12a882fe4598d341b697d20fa6c",
 
-	"packages/pipeline/src/coverage-reader.ts": "743b7a80f601c0dcc76ed83a3a9c380727e9c157e3d023919d5a299a243ee56b",
+	"packages/pipeline/src/coverage-reader.ts": "4e7d9b86a6cd589bd32cdcdb5b52bc36369155556de4f34af8b2c3a6c57f665b",
 
 	"packages/pipeline/src/credentials.ts": "6c2e84358b4f90ae4454bf819b79bf8bd4e018f894dadbc9efdb31415b0d0595",
 
@@ -262,7 +262,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/review-records.ts": "1b03caca3ffaafd97eb02a776ac7c59a5d204dbbdf1ab453159bc2aa7dc15309",
 
-	"packages/pipeline/src/review.ts": "925ab7833daae5b4d615258be0e3bb729c3c384de955be3973821ccd75dc2683",
+	"packages/pipeline/src/review.ts": "9d09ce4039e072eb74fdb69271ec91f56aa793c76e206ff65d775e45f0798816",
 
 	"packages/pipeline/src/rounds.ts": "1e301ae88ee1b6305aaffc4baf10d408a9e4bdb274222f5d1fed01abe73792ab",
 

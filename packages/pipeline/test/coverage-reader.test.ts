@@ -825,6 +825,18 @@ describe("a report from a level no verifier follows is advice, which no later ro
 		expect(under(outside("careful"), verifying("quick").lenses())).toMatchObject({ candidate: false, advice: [{}] });
 	});
 
+	it("is no advice where a changed file's variant of its lens asks a verifier, though its own file's does not", () => {
+		const both: World = { ...W1, "lib/x.ts": ["7", "7"] };
+		const records = reviewed(
+			run({ world: both, level: "quick", sightings: [finding("lib/x.ts", { level: "quick" })] }),
+		);
+		const answer = CoverageReader.of(
+			RecordSet.of(records, { counts: everyRecordCounts, payloads: reviewPayloads }),
+			changeset,
+		).read(present({ world: both }), { ...verifying("quick"), unchanged: () => lenses().lenses() });
+		expect(answer.findings[0]).toMatchObject({ candidate: true, advice: [] });
+	});
+
 	describe("when a file it cites changes, by the coordinator's decision on issue 901", () => {
 		const cites = ["a.ts", "lib/x.ts"];
 		const before: World = { ...W1, "lib/x.ts": ["7", "7"] };
@@ -859,6 +871,20 @@ describe("a report from a level no verifier follows is advice, which no later ro
 			expect(answer.findings[0]!.open).toHaveLength(1);
 			// While it stands no verifier is asked about it, as about any other quick report.
 			expect(later(attempt, lenses(), before).findings[0]).toMatchObject({ candidate: false, advice: [{}] });
+		});
+
+		it("pays the debt of an injection attempt that was advice too, never of a deeper report of it", () => {
+			const attempt = (level: "quick" | "careful") => report({ level, rule: "melian/injection-attempt" });
+			const then = (level: "quick" | "careful") =>
+				read(
+					[
+						...reviewed(run({ world: before, level, sightings: [attempt(level)] })),
+						...reviewed(run({ world: after, sides: R2, level: "quick", sightings: [attempt("quick")] })),
+					],
+					{ world: after, sides: R2 },
+				).rows[0]!.reasons;
+			expect(then("careful")).toContain("changedFinding");
+			expect(then("quick")).not.toContain("changedFinding");
 		});
 
 		it("keeps the debt where the lens now asks a verifier at that level", () => {
