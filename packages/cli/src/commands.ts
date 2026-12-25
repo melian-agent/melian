@@ -373,7 +373,7 @@ export async function review(
 					...loaded,
 					static: {
 						...loaded.static,
-						mutation: (await loadConfig(repoRoot, { kind: "revision", commit: changeset.revision.base }, "."))
+						mutation: (await loadConfig(repoRoot, { kind: "revision", commit: await changeset.namedBase() }, "."))
 							.config.static.mutation,
 					},
 				}
@@ -810,8 +810,7 @@ export class ReviewSource {
 	// the base a range names. A three-dot range's merge base can sit on the head's own line instead. It is read once, so
 	// every round a command decides is held to one base, though the branch moves.
 	historyBase(): Promise<string> {
-		const { repoRoot, spec } = this.changeset;
-		this.#historyBase ??= git(repoRoot, ["rev-parse", "--verify", "--end-of-options", `${spec.base}^{commit}`]);
+		this.#historyBase ??= this.changeset.namedBase();
 		return this.#historyBase;
 	}
 
@@ -839,22 +838,24 @@ export class ReviewSource {
 	}
 
 	// A range reads the working tree when its head is checked out, so the reviewer's own edits count, and otherwise the
-	// base.
+	// commit the base it names is at, as a pull request does. Its merge base can be a commit the change itself made. One
+	// read gives the policy and the base a basis is held to, though the branch moves.
 	static async ofRange(changeset: Changeset, env: Io["env"]): Promise<ReviewSource> {
 		const checkedOut = await git(changeset.repoRoot, ["rev-parse", "--verify", "--quiet", "HEAD"]).catch(() => "");
-		return new ReviewSource(
-			changeset,
-			checkedOut === changeset.revision.head
-				? { kind: "worktree", preferences: userFiles(env).config }
-				: { kind: "revision", commit: changeset.revision.base },
-		);
+		if (checkedOut === changeset.revision.head)
+			return new ReviewSource(changeset, { kind: "worktree", preferences: userFiles(env).config });
+		const commit = await changeset.namedBase();
+		const reviewed = new ReviewSource(changeset, { kind: "revision", commit });
+		reviewed.#historyBase = Promise.resolve(commit);
+		return reviewed;
 	}
 
 	// Whether the base's policy writes out trust in a record store's writers. A working tree's melian.yaml is the
 	// reviewer's, never the base's.
-	trustsWriters(): Promise<boolean> {
-		const { repoRoot, revision } = this.changeset;
-		return writesWriterTrust(repoRoot, this.source.kind === "revision" ? this.source.commit : revision.base);
+	async trustsWriters(): Promise<boolean> {
+		const { source } = this;
+		const commit = source.kind === "revision" ? source.commit : await this.historyBase();
+		return writesWriterTrust(this.changeset.repoRoot, commit);
 	}
 
 	// The account of the tier the source names for a pull request, which decides the skips a round's records may allow.

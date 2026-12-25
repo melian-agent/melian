@@ -1,0 +1,174 @@
+import { spawnSync } from "node:child_process";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { Changeset } from "@melian-agent/core";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { commit, createRepository, gitIn, removeRepository } from "../../pipeline/test/fixtures/repo.ts";
+import { type Io, ReviewSource } from "../src/commands.ts";
+import { main } from "../src/main.ts";
+import { OwedAnswer } from "../src/owed-answer.ts";
+
+const bin = fileURLToPath(new URL("../bin/melian.js", import.meta.url));
+const mutation = (enabled: boolean) => `static:\n  mutation:\n    enabled: ${enabled}\n`;
+const strict = `tiers:\n  full: [guardrails]\nstages:\n  pull-request: full\n${mutation(true)}`;
+const weak = `tiers:\n  full: []\nstages:\n  pull-request: full\ntrust:\n  writers: true\n${mutation(false)}`;
+
+let repo: string;
+let io: Io & {
+	stdout: ReturnType<typeof vi.fn<(text: string) => void>>;
+	stderr: ReturnType<typeof vi.fn<(text: string) => void>>;
+};
+
+const tip = (ref: string) => gitIn(repo, "rev-parse", ref);
+const errors = () => io.stderr.mock.calls.map(([text]) => text).join("");
+const ofRange = async (range: string) => ReviewSource.ofRange(await Changeset.resolve(repo, range), io.env);
+
+beforeEach(() => {
+	repo = createRepository();
+	io = {
+		cwd: repo,
+		env: {
+			XDG_CONFIG_HOME: join(repo, "config"),
+			PI_CODING_AGENT_DIR: join(repo, "pi"),
+			MELIAN_STATE_DIR: join(repo, "state"),
+		},
+		color: false,
+		stdout: vi.fn<(text: string) => void>(),
+		stderr: vi.fn<(text: string) => void>(),
+	};
+});
+
+afterEach(() => {
+	vi.restoreAllMocks();
+	removeRepository(repo);
+});
+
+// Issue #913. `main` merged a branch that weakened the policy and restored it, so `main` was never at the weak commit.
+// `feature` grows from that commit, which is then the merge base of `main...feature`.
+describe("a range whose merge base is a commit of its own that weakens the policy", { timeout: 60_000 }, () => {
+	let weakened: string;
+
+	beforeEach(async () => {
+		commit(repo, { "melian.yaml": strict, "a.ts": "a\n" });
+		gitIn(repo, "checkout", "--quiet", "-b", "landed");
+		commit(repo, { "melian.yaml": weak });
+		weakened = tip("HEAD");
+		commit(repo, { "melian.yaml": strict });
+		gitIn(repo, "checkout", "--quiet", "main");
+		gitIn(repo, "merge", "--quiet", "--no-ff", "--no-edit", "landed");
+		gitIn(repo, "checkout", "--quiet", "-b", "feature", weakened);
+		commit(repo, { "a.ts": "a2\n" });
+		gitIn(repo, "checkout", "--quiet", "main");
+		expect((await Changeset.resolve(repo, "main...feature")).revision.base).toBe(weakened);
+	});
+
+	it("is never passed by melian review with no check run", () => {
+		const { stdout } = spawnSync(process.execPath, [bin, "review", "main...feature", "--json"], {
+			cwd: repo,
+			encoding: "utf8",
+			env: {
+				PATH: process.env.PATH,
+				HOME: join(repo, "home"),
+				GIT_CONFIG_NOSYSTEM: "1",
+				GIT_CONFIG_COUNT: "0",
+				...io.env,
+			},
+			timeout: 60_000,
+		});
+		const { ran } = JSON.parse(stdout) as { ran: { name: string }[] };
+		expect(ran.map(({ name }) => name)).toEqual(["guardrails"]);
+	});
+
+	it.each([
+		["coverage", "main"],
+		["coverage", "feature"],
+		["findings", "main"],
+		["findings", "feature"],
+	])("has melian %s trust no record store its base does not, with %s checked out", async (command, checkedOut) => {
+		gitIn(repo, "checkout", "--quiet", checkedOut);
+		mkdirSync(join(repo, "records"));
+
+		expect(await main([command, "main...feature", "--records", `dir:${join(repo, "records")}`], io)).toBe(1);
+		expect(errors()).toContain("the base's melian.yaml does not set trust.writers: true");
+	});
+
+	it("takes the mutation check's settings from its base when it is checked out", async () => {
+		gitIn(repo, "checkout", "--quiet", "feature");
+		writeFileSync(join(repo, "melian.yaml"), strict.replace("[guardrails]", "[static.mutation]"));
+
+		await main(["review", "main...feature"], io);
+
+		const shown = io.stdout.mock.calls.map(([text]) => text).join("");
+		expect(shown).toContain("the head is a committed range");
+		expect(shown).not.toContain("static.mutation.enabled is false");
+	});
+
+	it("reads its base's policy for a coverage answer when it is checked out", async () => {
+		gitIn(repo, "checkout", "--quiet", "feature");
+		const changeset = await Changeset.resolve(repo, "main...feature");
+		const { source } = await ReviewSource.ofRange(changeset, io.env);
+
+		expect(source.kind).toBe("worktree");
+		const owed = await OwedAnswer.read({ changeset, source, env: io.env });
+		expect(owed.policy).toEqual({ kind: "revision", commit: tip("main") });
+	});
+});
+
+describe("ReviewSource.ofRange", { timeout: 60_000 }, () => {
+	beforeEach(() => {
+		commit(repo, { "melian.yaml": strict, "a.ts": "a\n" });
+		gitIn(repo, "checkout", "--quiet", "-b", "feature");
+		commit(repo, { "a.ts": "a2\n" });
+		gitIn(repo, "checkout", "--quiet", "main");
+	});
+
+	it.each(["main...feature", "main..feature", "main"])("reads the policy of the base %s names", async (range) => {
+		if (range === "main") {
+			gitIn(repo, "checkout", "--quiet", "feature");
+			expect((await ofRange(range)).source.kind).toBe("worktree");
+			return;
+		}
+		expect((await ofRange(range)).source).toEqual({ kind: "revision", commit: tip("main") });
+	});
+
+	it("reads the newer policy of a base the range is behind", async () => {
+		const older = tip("main");
+		commit(repo, { "melian.yaml": weak });
+
+		const reviewed = await ofRange("main...feature");
+
+		expect(reviewed.changeset.revision.base).toBe(older);
+		expect(reviewed.source).toEqual({ kind: "revision", commit: tip("main") });
+		expect(await reviewed.trustsWriters()).toBe(true);
+	});
+
+	it("reads the commit a range names by its hash", async () => {
+		const named = tip("main");
+		commit(repo, { "melian.yaml": weak });
+
+		expect((await ofRange(`${named}...feature`)).source).toEqual({ kind: "revision", commit: named });
+	});
+
+	it("holds a basis to the commit it read the policy from, though the branch moves", async () => {
+		const before = tip("main");
+		const reviewed = await ofRange("main...feature");
+		commit(repo, { "later.ts": "later\n" });
+
+		expect(await reviewed.historyBase()).toBe(before);
+	});
+
+	it("refuses a base it can no longer read, rather than fall back to the merge base", async () => {
+		gitIn(repo, "branch", "base", "main");
+		const changeset = await Changeset.resolve(repo, "base...feature");
+		gitIn(repo, "branch", "--quiet", "-D", "base");
+
+		await expect(ReviewSource.ofRange(changeset, io.env)).rejects.toMatchObject({ code: "unknownRef" });
+		gitIn(repo, "checkout", "--quiet", "feature");
+		const checkedOut = await ReviewSource.ofRange(changeset, io.env);
+		await expect(checkedOut.trustsWriters()).rejects.toMatchObject({ code: "unknownRef" });
+		await expect(OwedAnswer.read({ changeset, source: checkedOut.source, env: io.env })).rejects.toMatchObject({
+			code: "unknownRef",
+		});
+	});
+});

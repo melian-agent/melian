@@ -655,6 +655,14 @@ export class Changeset {
 	}
 
 	/**
+	 * The commit the base this range names is at now, whose policy judges the change. The merge base can instead be a
+	 * commit the change itself made, once the base has merged an earlier part of it.
+	 */
+	namedBase(): Promise<string> {
+		return commitOf(this.repoRoot, this.spec.base);
+	}
+
+	/**
 	 * Every merge base of the base side, as it names a commit now, and the revision's head, sorted, from `git merge-base
 	 * --all` with replace refs and grafts off; empty when they share no history. A two-dot range's base side is its base commit, so it answers that alone.
 	 * One answer that is not {@link Revision.base} means the base side moved since the changeset was resolved. Throws
@@ -662,7 +670,7 @@ export class Changeset {
 	 */
 	async mergeBases(): Promise<string[]> {
 		if (this.spec.mode === "twoDot") return [this.revision.base];
-		const base = await commitOf(this.repoRoot, this.spec.base);
+		const base = await this.namedBase();
 		const args = ["merge-base", "--all", base, this.revision.head];
 		const result = await git(this.repoRoot, args, { env: { GIT_GRAFT_FILE: "/dev/null/none" } });
 		if (result.code === 1 && result.stdout === "" && result.stderr.trim() === "") return [];
