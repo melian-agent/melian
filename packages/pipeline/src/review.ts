@@ -3393,7 +3393,8 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 					},
 					...(lens.probesAs === undefined ? {} : { probesAs: lens.probesAs }),
 				},
-				context: (boundary: string) => plannerContext(wording, atBase, earlier, boundary),
+				context: (boundary: string, moving: boolean) =>
+					plannerContext(wording, atBase, moving ? earlier : [], boundary),
 			};
 		};
 		// A run at `level`, keyed by its request, with `escalation` for a quick run: the run it moves to, built first, so
@@ -3408,10 +3409,10 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 			if (skipped !== undefined && !noted.includes(skipped)) noted.push(skipped);
 			const probing =
 				settings.probe === undefined || skipped !== undefined ? undefined : await probingAt(settings, level);
-			const planning = (boundary: string) =>
+			const planning = (boundary: string, moving: boolean) =>
 				probing === undefined
 					? ""
-					: `\n\n${plannerInstructions(lens.probesAs ?? lens.name, probing.context(boundary))}`;
+					: `\n\n${plannerInstructions(lens.probesAs ?? lens.name, probing.context(boundary, moving))}`;
 			const routed = routeFor(lens, level) as { route: RoutedModel[]; thinking?: ModelRoute["thinking"] };
 			const { thinking } = routed;
 			const route = [...routed.route];
@@ -3438,7 +3439,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 							skipped === undefined,
 						) +
 						baseline(boundary) +
-						planning(boundary),
+						planning(boundary, callers),
 					standards: reading.paths(),
 					standardsOmitted: reading.omitted.length > 0,
 					tools: lens.tools,
