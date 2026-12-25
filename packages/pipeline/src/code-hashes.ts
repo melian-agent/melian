@@ -142,7 +142,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/adjudication.ts": "5258cb795790208f906964d33d969420c4162847a31a83dd773aab2243389206",
 
-	"packages/pipeline/src/answered-reports.ts": "c36c3a1fe9a69e5cc35d02290124a4d63c8db5c2878acf639b1e25e2717511f7",
+	"packages/pipeline/src/answered-reports.ts": "5cb9f1a9e96079d8f06168cd8d254806ba8d132e55709e510aab2fa7e2628843",
 
 	"packages/pipeline/src/built-by.ts": "b95b74ad7b9ad4cd63628b825856e6e96956b36bf812a311119b9f7a448e4d7e",
 
@@ -196,7 +196,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/enola-static.ts": "8d9fadb5c8d72d31527374c59e86d131ef0fb5204c175b77ac7057741b9456d9",
 
-	"packages/pipeline/src/errors.ts": "15244200597cbaa61d9b53ea77d55c1cc50776ad778e4f8b3f1682e3b5b6f824",
+	"packages/pipeline/src/errors.ts": "c278c0bc2a3b9214fa5c77c9f745e0e1112e751df31cfe436c7a50d73c172712",
 
 	"packages/pipeline/src/file-coverage.ts": "1554f8df7529867da5452bf65769cab30bf53894420aff06d7d187c6b3307a78",
 
@@ -274,7 +274,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/sandbox-workspace.ts": "abee55dfbdc7c1a1e246306345a8e742252ce3c65b577112d3521bab5ee005b1",
 
-	"packages/pipeline/src/settled-round.ts": "03d03e7845c6a3dee6752a68f4e393e85c28b47a87c7190a79bc61cdc8abddca",
+	"packages/pipeline/src/settled-round.ts": "8d78a555d94e95e42262da0d1381b90eccc6c9ea1ee4080a9695d2192bc78269",
 
 	"packages/pipeline/src/spans.ts": "cea8de44b60c2dbb45768ffe2db937a250605b33014d8b003a70c614aeac6f95",
 

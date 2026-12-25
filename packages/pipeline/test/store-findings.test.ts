@@ -1,0 +1,185 @@
+// What `melian dismiss --records` writes, from a store's records alone, on real git repositories.
+import { mkdirSync, symlinkSync } from "node:fs";
+import { join } from "node:path";
+import {
+	type DismissalPayloadV3,
+	injectionAttemptRuleId,
+	type SharedRecord,
+	type StoredFinding,
+} from "@melian-agent/core";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import {
+	check,
+	close,
+	decide,
+	dismissAll,
+	finding,
+	fullRound,
+	open,
+	round,
+	run,
+	thirty,
+	verify,
+} from "./fixtures/naming-dismissals.ts";
+import { commit } from "./fixtures/repo.ts";
+
+let repo: string;
+beforeEach(async () => {
+	repo = await open();
+});
+afterEach(close);
+const slow = { timeout: 60_000 };
+const both = { applies: () => ["correctness", "contracts"] };
+const sighted = async (
+	of: readonly StoredFinding[],
+	lens = "correctness",
+	verdict: "confirmed" | "refuted" = "confirmed",
+) => {
+	const made = await run(of, { lens });
+	return round([
+		made,
+		await verify(
+			[made],
+			of.map((each) => ({ of: each, verdict })),
+		),
+	]);
+};
+const answers = (record: SharedRecord) =>
+	(record.payload as unknown as DismissalPayloadV3).sightings.map((each) => each.record);
+const lensOf = (records: readonly SharedRecord[]) => records.find(({ kind }) => kind === "lens")!.id;
+const idOf = (f: StoredFinding) => f.properties.id;
+const second = () => finding({ lens: "contracts", rule: "broken-contract", severity: "P2" });
+const planted = (severity: "P1" | "P3" = "P1") =>
+	finding({ lens: "contracts", rule: injectionAttemptRuleId, severity });
+
+describe("which findings one dismissal answers", slow, () => {
+	it("answers a finding another lens reported on the same code, in a record of its own", async () => {
+		const S = [...(await sighted([finding()])), ...(await sighted([second()], "contracts"))];
+		const { findings, records } = await dismissAll(S, idOf(finding()), {}, both);
+		expect(findings.toSorted()).toEqual([idOf(finding()), idOf(second())].sort());
+		expect(records.map(({ key }) => key).toSorted()).toEqual(findings.toSorted());
+		expect((await decide([...S, ...records], both)).status).toBe("success");
+	});
+	it("answers the one report alone with only", async () => {
+		const S = [...(await sighted([finding()])), ...(await sighted([second()], "contracts"))];
+		const { findings } = await dismissAll(S, idOf(finding()), { only: true }, both);
+		expect(findings).toEqual([idOf(finding())]);
+	});
+	it("answers a merged report alone by its own ID", async () => {
+		const S = [...(await sighted([finding()])), ...(await sighted([second()], "contracts"))];
+		const { defect } = await dismissAll(S, idOf(finding()), {}, both);
+		const [member] = defect.members;
+		const { findings } = await dismissAll(S, member!.id, {}, both);
+		expect(findings).toEqual([member!.id]);
+	});
+	it("leaves a report of planted text waiting when an ordinary finding on its lines is dismissed", async () => {
+		const S = [...(await sighted([finding()])), ...(await sighted([planted("P3")], "contracts"))];
+		const { findings } = await dismissAll(S, idOf(finding()), {}, both);
+		expect(findings).toEqual([idOf(finding())]);
+	});
+	it("leaves an ordinary finding waiting when a report of planted text on its lines is dismissed", async () => {
+		const mild = finding({ severity: "P3" });
+		const S = [...(await sighted([mild])), ...(await sighted([planted()], "contracts"))];
+		const { findings } = await dismissAll(S, idOf(planted()), {}, both);
+		expect(findings).toEqual([idOf(planted())]);
+	});
+});
+
+describe("which reports a record names", slow, () => {
+	it("names each run's report of the finding, and not one a verifier refuted", async () => {
+		const f = finding();
+		const [first, again] = [await sighted([f]), await sighted([finding({ why: "Again" })])];
+		const refuted = await sighted([finding({ why: "Wrong" })], "correctness", "refuted");
+		const { records } = await dismissAll([...first, ...again, ...refuted], idOf(f));
+		expect(records).toHaveLength(1);
+		expect(answers(records[0]!).toSorted()).toEqual([lensOf(first), lensOf(again)].sort());
+	});
+	it("names a static check's report at this revision, and none from an earlier one", async () => {
+		const f = finding({ check: "static.biome", rule: "biome/lint" });
+		const producers = [{ check: "static.biome", version: "1.0.0" }];
+		const old = await fullRound([await check("static.biome", [f])], producers);
+		commit(repo, { "b.ts": thirty("b", { 5: "b five", 9: "b nine" }) });
+		await expect(dismissAll(old, idOf(f))).rejects.toMatchObject({ code: "unknownFinding" });
+		const now = await fullRound([await check("static.biome", [f])], producers);
+		const { records } = await dismissAll([...old, ...now], idOf(f));
+		expect(answers(records[0]!)).toEqual([now.find(({ kind }) => kind === "check")!.id]);
+	});
+	it("names a report whose code changed since", async () => {
+		const S = await sighted([finding()]);
+		commit(repo, { "a.ts": thirty("a", { 5: "a five", 20: "a twenty" }) });
+		const quiet = await round([await run([])]);
+		expect((await decide([...S, ...quiet])).status).toBe("not-reviewed");
+		const { records } = await dismissAll([...S, ...quiet], idOf(finding()));
+		expect((await decide([...S, ...quiet, ...records])).status).toBe("success");
+	});
+	it("names no report of a run no round holds", async () => {
+		await expect(dismissAll([await run([finding()])], idOf(finding()))).rejects.toMatchObject({
+			code: "unknownFinding",
+		});
+	});
+});
+
+describe("saying it again", slow, () => {
+	it("writes nothing for the same words later, and one record that replaces the first for others", async () => {
+		const S = await sighted([finding()]);
+		const { records: first } = await dismissAll(S, idOf(finding()));
+		const later = { at: "2026-12-26T00:00:00.000Z" };
+		const repeated = await dismissAll([...S, ...first], idOf(finding()), later);
+		expect(repeated.records).toEqual([]);
+		expect(repeated.findings).toEqual([idOf(finding())]);
+		const { records: next } = await dismissAll([...S, ...first], idOf(finding()), { ...later, reason: "Other." });
+		expect(next.map((each) => each.supersedes)).toEqual([[first[0]!.id]]);
+		const { answer } = await decide([...S, ...first, ...next]);
+		expect(answer.findings[0]!.dismissed).toEqual([next[0]!.id]);
+	});
+	it("still names a report the first one named and the answer no longer shows, so it replaces it", async () => {
+		const S = await sighted([planted()], "contracts");
+		commit(repo, { "a.ts": thirty("a", { 5: "a five", 20: "a twenty" }) });
+		const quiet = [...(await round([await run([])])), ...(await round([await run([], { lens: "contracts" })]))];
+		const { records: first } = await dismissAll([...S, ...quiet], idOf(planted()), {}, both);
+		const { records: next } = await dismissAll(
+			[...S, ...quiet, ...first],
+			idOf(planted()),
+			{ reason: "Other." },
+			both,
+		);
+		expect(answers(next[0]!)).toEqual(answers(first[0]!));
+		expect(next[0]!.supersedes).toEqual([first[0]!.id]);
+	});
+	it("names the reports in one order, whatever order the records arrive in", async () => {
+		const S = [...(await sighted([finding()])), ...(await sighted([finding({ why: "Again" })]))];
+		const [one, other] = [await dismissAll(S, idOf(finding())), await dismissAll(S.toReversed(), idOf(finding()))];
+		expect(one.records.map(({ id }) => id)).toEqual(other.records.map(({ id }) => id));
+	});
+});
+
+describe("what it refuses", slow, () => {
+	it("refuses a finding the store does not report", async () => {
+		const S = await sighted([finding()]);
+		await expect(dismissAll(S, "0123456789abcdef")).rejects.toMatchObject({
+			code: "unknownFinding",
+			message: "the store reports no finding 0123456789abcdef",
+		});
+	});
+	it("refuses a finding every report of which a verifier refuted", async () => {
+		const S = await sighted([finding()], "correctness", "refuted");
+		await expect(dismissAll(S, idOf(finding()))).rejects.toMatchObject({ code: "refutedFinding" });
+	});
+	it("takes a refuted report of planted text, which a trust floor keeps for a person", async () => {
+		const S = await sighted([planted()], "contracts", "refuted");
+		expect((await dismissAll(S, idOf(planted()), {}, both)).records).toHaveLength(1);
+	});
+	it("takes a mitigating file, executable or not, and refuses a missing one, a folder and a symlink", async () => {
+		mkdirSync(join(repo, "bin"));
+		symlinkSync("a.ts", join(repo, "link.ts"));
+		commit(repo, { "bin/run": "run\n" });
+		const S = await sighted([finding()]);
+		const by = (path: string) => dismissAll(S, idOf(finding()), { mitigatedBy: ["b.ts", path] });
+		expect((await by("lib/x.ts")).records[0]!.payload).toMatchObject({ mitigatedBy: ["b.ts", "lib/x.ts"] });
+		for (const path of ["gone.ts", "lib", "link.ts"])
+			await expect(by(path)).rejects.toMatchObject({
+				code: "noSuchFile",
+				message: `the head holds no regular file at ${path}, which the dismissal names`,
+			});
+	});
+});
