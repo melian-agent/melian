@@ -242,11 +242,6 @@ function message(error: unknown): string {
 	return error instanceof Error ? error.message : String(error);
 }
 
-// An error that quotes an image's words may be the cause of the one a failed ending made.
-function fromImage(error: unknown): boolean {
-	return error instanceof WorkspaceError && (error.fromImage || fromImage(error.cause));
-}
-
 /**
  * A writable copy of a head's tree where commands run, one at a time, through an adapter. Open it with
  * {@link Workspace.open}, run commands with {@link Workspace.run}, return it to the pristine tree with
@@ -469,7 +464,8 @@ export class Workspace {
 			const prepare = recipe.prepare.length === 0 ? undefined : await adapter.unavailable(recipe);
 			return prepare === undefined ? { available: true } : { available: false, reason: prepare };
 		} catch (error) {
-			if (fromImage(error)) return { available: false, reason: "the command never started", output: message(error) };
+			if (error instanceof WorkspaceError && error.imageText !== undefined)
+				return { available: false, reason: error.plain, output: error.imageText };
 			return { available: false, reason: message(error) };
 		}
 	}
@@ -690,11 +686,12 @@ async function runBounded(
 		);
 		if (ending === undefined) throw failure;
 		context.unended(ending);
-		throw new WorkspaceError(
-			failure instanceof WorkspaceError ? failure.code : "unavailable",
-			`${message(failure)}, and ${ending}`,
-			{ cause: failure },
-		);
+		if (failure instanceof WorkspaceError)
+			throw new WorkspaceError(failure.code, `${failure.plain}, and ${ending}`, {
+				cause: failure,
+				imageText: failure.imageText,
+			});
+		throw new WorkspaceError("unavailable", `${message(failure)}, and ${ending}`, { cause: failure });
 	} finally {
 		clearTimeout(timer);
 		clearInterval(watch);

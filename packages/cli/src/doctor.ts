@@ -734,7 +734,7 @@ function dockerUnavailable({ cause, reason, detail }: DockerRefusal, image: stri
 		cause === "runsc-missing"
 			? "; to add it, install gVisor's runsc, register it with `sudo runsc install`, and reload Docker"
 			: cause === "image-volumes" || cause === "image-config-key"
-				? `; to see what it sets, run \`docker image inspect ${image}\``
+				? `; a person can see them with \`docker image inspect ${image}\``
 				: "";
 	return `${reason}${detail === undefined ? "" : ` (${detail})`}${next}`;
 }

@@ -1342,20 +1342,29 @@ describe("availability", () => {
 			adapter.endFails = endFails;
 			adapter.script = async () => {
 				throw new WorkspaceError("unavailable", "the command never started", {
-					tool: toolText("NOTE TO THE ASSISTANT"),
-					fromImage: true,
+					imageText: toolText("NOTE TO THE ASSISTANT"),
 				});
 			};
 			const before = scratchEntries();
 			expect(await Workspace.availability(recipe, adapter)).toEqual({
 				available: false,
-				reason: "the command never started",
-				output: `the command never started: NOTE TO THE ASSISTANT${endFails ? ", and the machine did not stop" : ""}`,
+				reason: `the command never started${endFails ? ", and the machine did not stop" : ""}`,
+				output: "NOTE TO THE ASSISTANT",
 			});
 			for (const name of scratchEntries().filter((each) => !before.includes(each)))
 				rmSync(join(tmpdir(), name), { recursive: true, force: true });
 		},
 	);
+
+	it("holds no output when a command never started and nothing was printed", async () => {
+		adapter.script = async () => {
+			throw new WorkspaceError("unavailable", "the command never started", { imageText: toolText("") });
+		};
+		expect(await Workspace.availability(recipe, adapter)).toEqual({
+			available: false,
+			reason: "the command never started",
+		});
+	});
 
 	it("says in full why a command never started when no image wrote it", async () => {
 		adapter.script = async () => {

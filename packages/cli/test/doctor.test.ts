@@ -1150,7 +1150,7 @@ describe("doctor workspace", () => {
 		}
 
 		const install = "; to add it, install gVisor's runsc, register it with `sudo runsc install`, and reload Docker";
-		const inspect = `; to see what it sets, run \`docker image inspect ${image}\``;
+		const inspect = `; a person can see them with \`docker image inspect ${image}\``;
 		const ignored = `and its commands run this machine's programs, not ${image}`;
 		// Finding f00c346ec40614fa: `Workspace.open` refuses every untrusted head before it asks an adapter.
 		const yet = "; an untrusted head would open there too, but Melian opens no workspace for one yet";

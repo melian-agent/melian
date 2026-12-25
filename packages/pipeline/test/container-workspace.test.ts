@@ -426,7 +426,8 @@ describe("start", () => {
 		expect(error).toMatchObject({
 			code: "unavailable",
 			message: "the command never started: Error: notFound: image",
-			fromImage: true,
+			plain: "the command never started",
+			imageText: "Error: notFound: image",
 		});
 		expect(chunks).toEqual([]);
 	});
