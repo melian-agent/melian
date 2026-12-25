@@ -4177,18 +4177,19 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 	spans.end();
 	// A review takes its place in the changeset's order before its lenses run, in a commit of its own, so one that
 	// started earlier stays older however late it finishes, whether its lenses attach, copy or run afresh.
-	const endsEarlier = await (await harness.root(context)).commit(async (tx) => {
+	const { endsEarlier, endedLenses } = await (await harness.root(context)).commit(async (tx) => {
 		await recordRevision(tx, root, reviewed);
-		if (lenses.length > 0) return false;
-		// An owed answer can come to owe no lens a file after an earlier review ran one, and only `runLenses` replaces that
-		// run: a live one would go on asking models and writing to the revision this review decides, and an ended one's
-		// selection would make this review read as the one replaced.
+		if (lenses.length > 0) return { endsEarlier: false };
+		// An owed answer can come to owe no lens a file after an earlier attempt started one, and only `runLenses` replaces
+		// that run, so a live one would go on asking models and writing to the revision this review decides. One that ended
+		// stays named until this review asks its verifier or decides.
 		const index = await tx.doc(ReviewIndex, root);
-		const entry = index.reviews[reviewed];
-		if (entry === undefined || entry.lenses.length === 0) return false;
-		const record = entry.task === undefined ? undefined : await tx.task(entry.task as TaskId);
+		const task = index.reviews[reviewed]?.task;
+		const record = task === undefined ? undefined : await tx.task(task as TaskId);
+		if (record === undefined) return { endsEarlier: false };
+		if (record.state.status === "terminal") return { endsEarlier: false, endedLenses: task };
 		index.reviews[reviewed] = { lenses: [] };
-		return record !== undefined && record.state.status !== "terminal";
+		return { endsEarlier: true };
 	}, context);
 	if (endsEarlier) await abortReplacedRuns(harness, context);
 	if (lenses.length === 0) startWalkthrough?.();
@@ -4539,6 +4540,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 				unlockModels,
 				own,
 				lensTask,
+				endedLenses,
 			);
 			// A final task this call starts stands on its reused waves' judgements, made under the dismissals each wave was
 			// shown, whichever process started it; one replaced since is not the one judged. A final task this call attaches

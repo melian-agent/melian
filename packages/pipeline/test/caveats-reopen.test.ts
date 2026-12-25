@@ -36,7 +36,7 @@ const recorded = JSON.parse(readFileSync(new URL("recorded.json", fixture), "utf
 
 it.each([
 	["melian.lenses", 4, 11],
-	["melian.adjudication", 5, 9],
+	["melian.adjudication", 5, 10],
 ] as const)("reopens main's version-%s %s input, reading its caller note as a caveat", async (kind, from, to) => {
 	const repo = crashRepository();
 	const directory = realpathSync(mkdtempSync(join(tmpdir(), "melian-caveats-reopen-")));

@@ -401,6 +401,8 @@ export async function startVerification(
 	own: ReadonlySet<string> = new Set(),
 	// The lens task whose findings these are; a review whose lens task another replaced starts no verification.
 	lensTask?: number,
+	// The finished lens task the index named as a review that runs no lens began, whose entry this verification replaces.
+	ended?: number,
 ): Promise<TaskId<VerificationResult> | undefined> {
 	const root = await harness.root(context);
 	// A rerun the sandbox refused runs again on a repeat review, so a verification attaches only to the reruns it read.
@@ -451,7 +453,8 @@ export async function startVerification(
 	const unlockFirst = Symbol("unlock first");
 	const decide = async (tx: Tx): Promise<TaskId<VerificationResult> | typeof unlockFirst | undefined> => {
 		const index = await tx.doc(ReviewIndex, root.id);
-		const known = index.reviews[Revision.key(input.revision)];
+		const named = index.reviews[Revision.key(input.revision)];
+		const known = ended !== undefined && named?.task === ended ? undefined : named;
 		if (known !== undefined && known.lenses.join("\n") !== selection.join("\n")) return undefined;
 		if (!stillOwns(known, lensTask)) return undefined;
 		const previous = known?.verification;
