@@ -4715,6 +4715,37 @@ describe("verification ownership and budgets", () => {
 		expect(unlocked[1]).toBe(first);
 		await harness.waitForTask(next, context);
 	});
+
+	it("takes a revision from the finished lens task a review that runs no lens named, and from no later one", async () => {
+		const stored = await input();
+		const root = await harness.root(context);
+		const revision = Revision.key(changeset.revision);
+		const entry = async () => (await harness.snapshot(ReviewIndex, root.id, context))!.reviews[revision]!;
+		const { task, lenses } = await entry();
+		const start = (ended: number | undefined) =>
+			startVerification(
+				harness,
+				{ ...stored, version: "v1" },
+				[],
+				false,
+				context,
+				undefined,
+				undefined,
+				undefined,
+				undefined,
+				ended,
+			);
+
+		expect(lenses.length).toBeGreaterThan(0);
+		expect([await start(undefined), await start(task! + 1)]).toEqual([undefined, undefined]);
+		expect(await entry()).toMatchObject({ task, lenses });
+		scripts();
+		const started = await start(task);
+		expect(started).toBeDefined();
+		expect(await entry()).toEqual({ lenses: [], verification: { task: started, input: expect.any(String) } });
+		await harness.waitForTask(started!, context);
+	});
+
 	it("unlocks a new verifier route when the indexed task is absent", async () => {
 		const stored = await input();
 		stored.version = "v1";
