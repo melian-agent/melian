@@ -441,6 +441,7 @@ describe("melian coverage", { timeout: 60_000 }, () => {
 			unanswered: [],
 			checks: [],
 			planted: [],
+			removed: [],
 			repository: null,
 			relied: [],
 		});
