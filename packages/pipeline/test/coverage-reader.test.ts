@@ -714,6 +714,21 @@ describe("a report from a level no verifier follows is advice, which no later ro
 		expect(under(at("careful"), verifying("quick")).findings[0]).toMatchObject({ candidate: false, advice: [{}] });
 	});
 
+	it("leaves the report of a quick run that ended with no model as advice", () => {
+		const ended = looked({
+			outcome: { status: "exhausted", tried: ["fake/heavy"], reason: "gone" },
+			check: "failed",
+		});
+		expect(read(reviewed(ended), { world: W1 }).findings[0]).toMatchObject({ candidate: false, advice: [{}] });
+	});
+
+	it("reads no other lens's setting for the level", () => {
+		const [own] = verifying("careful").lenses();
+		const other = Object.assign(Object.create(security), { levels: verifying("quick").lenses()[0]!.levels }) as Lens;
+		const answer = under(reviewed(looked()), { ...lenses(), lenses: () => [own!, other] });
+		expect(answer.findings[0]).toMatchObject({ candidate: false, advice: [{}] });
+	});
+
 	it("goes by the level's name where the lens no longer declares it", () => {
 		const lens = Object.assign(Object.create(correctness), {
 			levels: { careful: correctness.level("careful") },
