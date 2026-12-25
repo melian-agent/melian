@@ -397,7 +397,8 @@ describe("a copy's size", () => {
 		});
 		expect(asked).toHaveLength(1);
 		expect(asked[0]).toBeGreaterThanOrEqual(10 * 1024 ** 2);
-		expect(await tree.usage()).toBeLessThan(2 * 1024 ** 2);
+		// The limit on a command must not pass a tree that a copy is then refused.
+		expect(await tree.usage()).toBe(asked[0]);
 	});
 });
 
@@ -478,23 +479,16 @@ describe("fromHead", () => {
 	});
 
 	it("leaves no temporary repository behind, whether the head is written or refused", async () => {
-		const temporary = join(scratch, "tmp");
-		mkdirSync(temporary);
+		const beside = join(scratch, "beside");
+		mkdirSync(beside);
 		const checkout = join(scratch, "checkout");
 		mkdirSync(checkout);
 		gitIn(checkout, "init", "--quiet");
 		gitIn(checkout, "commit", "--quiet", "--allow-empty", "-m", "empty");
 		const commit = gitIn(checkout, "rev-parse", "HEAD");
-		const original = process.env.TMPDIR;
-		process.env.TMPDIR = temporary;
-		try {
-			await WorkspaceTree.fromHead(checkout, commit, join(scratch, "written"));
-			await rejection(WorkspaceTree.fromHead(checkout, "b".repeat(40), join(scratch, "refused")), WorkspaceError);
-		} finally {
-			if (original === undefined) delete process.env.TMPDIR;
-			else process.env.TMPDIR = original;
-		}
-		expect(readdirSync(temporary)).toEqual([]);
+		await WorkspaceTree.fromHead(checkout, commit, join(beside, "written"));
+		await rejection(WorkspaceTree.fromHead(checkout, "b".repeat(40), join(beside, "refused")), WorkspaceError);
+		expect(readdirSync(beside).filter((name) => name !== "refused")).toEqual(["written"]);
 	});
 
 	it("keeps git's failure as the cause when a head cannot be written", async () => {

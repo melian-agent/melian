@@ -3,6 +3,7 @@
 Amends: [A workspace runs commands in a machine of its own](2026-12-12-a-workspace-runs-commands-in-a-machine-of-its-own.md), what a crash leaves on Linux, and the two disk gaps it left for the maintainer
 Amends: [A Linux workspace runs commands in Docker on gVisor](2026-12-16-a-linux-workspace-runs-commands-in-docker-on-gvisor.md), its limits "No deadline inside the container" and "A crash leaves the scratch", and the flags of a container
 Amends: [The Docker adapter as built](2026-12-20-the-docker-adapter-as-built.md), what ends a container that outlives a crashed Melian
+Amends: [The record store sweeps what a killed call left](2026-11-16-record-store-sweeps-what-a-killed-call-left.md), a process with that pid that is only a zombie
 
 Status: active. It serves promise 23 of [what Melian promises](../promises.md), that Melian touches nothing on your machine but its own, and in stopping a container promise 17 too. The maintainer's rulings below were given on 26 December 2026, his time, in the coordinator's session:
 
@@ -32,7 +33,7 @@ Each time a workspace opens, `sweepWorkspaces` ends and removes what a dead run 
 
 - **A folder is named for its owner:** the host, the process number and eight random digits, by core's `Owner`, which the state store already used with a whole UUID. The short form leaves a command room for a socket's path under `TMPDIR`. A container carries such a name in its label `melian.owner`, and its user in `melian.user`. A process decides once whether it can name itself, so a folder never names an owner that its container does not.
 - **Every folder counts:** the workspace's own, the one of Docker's kernel check, a Docker client's settings, npm's, and the copy a run was making of a kept prepare result. A head's temporary repository sits inside the workspace's folder.
-- **A thing is a dead run's** when its name parses as an owner on this host and in this process namespace, and the process table lists no such process, or only its zombie. In a container whose first process reaps no child, a killed Melian stays a zombie for good. The listing is read before the table, so a run that starts later is never judged.
+- **A thing is a dead run's** when its name parses as an owner on this host and in this process namespace, and the process table lists no such process, or only its zombie. In a container whose first process reaps no child, a killed Melian stays a zombie for good. The record store tells its own leftovers by the same check, so there too a zombie counts as gone. The listing is read before the table, so a run that starts later is never judged.
 - **Containers go first,** each by the ID Docker gives and never by its name. Anyone who starts a container writes its labels, so Docker prints each one as JSON: a line break in a label printed as it stood read as another container, which the sweep then removed. Docker removes it as it ends it. Then the folders go. A folder stays when any container of its owner may still run, or when Docker did not answer. The coordinator chose on 2026-12-25 that the folder goes too: the maintainer had turned that down on 2026-12-20, since a container could still write it, and ending the container first answers that.
 - **sandbox-runtime needs no listing.** bubblewrap ends its command when the Melian that started it dies. A test kills Melian and shows it. So those folders carry a prefix of their own, and any open removes them.
 - **It touches only what this user made:** a folder by its owner on the disk, a container by its label. It checks each entry by itself, a half-finished removal included. It follows no link.
@@ -42,7 +43,7 @@ Each time a workspace opens, `sweepWorkspaces` ends and removes what a dead run 
 
 Before Melian writes a head, git adds up what it takes: every file and folder, each at least one 4 KiB block. A head past the workspace's size, 8 GiB unless the caller names another, is refused. Such a copy would have stopped at its first command anyway. Counting folders bounds the count: a tree of ten million empty folders kept a listing of files alone busy past five seconds with nothing printed, and this one is refused in about one.
 
-Melian then asks the disk before it writes a head, and before each copy: for prepare, for a kept result, for the first command and for a reset. One that would leave less than 2 GiB free is refused, and so is a copy past the workspace's size, such as a prepare result kept under a larger one. A copy writes out each link of a file, so each link counts.
+Melian then asks the disk before it writes a head, and before each copy: for prepare, for a kept result, for the first command and for a reset. One that would leave less than 2 GiB free is refused, and so is a copy past the workspace's size, such as a prepare result kept under a larger one. A copy writes out each link of a file, so each link counts wherever a workspace is measured, while a command runs too.
 
 ## Known limits
 

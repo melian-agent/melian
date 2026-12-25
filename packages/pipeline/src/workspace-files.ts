@@ -220,8 +220,7 @@ export class WorkspaceTree {
 	): Promise<WorkspaceTree> {
 		if (existsSync(target)) throw new WorkspaceError("invalid", `${target} already exists`);
 		await this.#refuseSpecialFiles();
-		// A copy writes out each link of a file, so each counts.
-		await room(await this.usage(undefined, undefined, true));
+		await room(await this.usage());
 		if (cloner !== null) {
 			const cloned = await execFileAsync(cloner, ["-c", "-R", "-P", this.path, target], { env: {} }).then(
 				() => true,
@@ -367,12 +366,9 @@ export class WorkspaceTree {
 	 * during the walk counts as gone. Throws when the tree itself, or any directory, cannot be read, or the reading passes
 	 * its deadline, so a caller bounding a command's disk use fails closed rather than counting less or waiting.
 	 */
-	async usage(
-		du: string = program(duPaths, "du"),
-		deadline: number = readingDeadline,
-		everyLink = false,
-	): Promise<number> {
-		const read = await execFileAsync(du, ["-s", "-k", "-P", everyLink ? "-xl" : "-x", this.path], {
+	async usage(du: string = program(duPaths, "du"), deadline: number = readingDeadline): Promise<number> {
+		// Each link of a file counts, since a copy writes each one out.
+		const read = await execFileAsync(du, ["-s", "-k", "-l", "-P", "-x", this.path], {
 			env: {},
 			maxBuffer: 1_048_576,
 			timeout: deadline,
