@@ -153,7 +153,11 @@ export class OwedAnswer {
 	// A plan comes from a job without logins, so it may be a FIFO that never ends or a link to a device: it is opened
 	// without waiting on a writer, and read only as a regular file, and only up to the cap, from that one handle.
 	static async #planBytes(path: string): Promise<Buffer> {
-		const handle = await open(path, constants.O_RDONLY | (constants.O_NONBLOCK ?? 0));
+		const handle = await open(path, constants.O_RDONLY | (constants.O_NONBLOCK ?? 0)).catch(
+			(error: NodeJS.ErrnoException) => {
+				throw new CliError(`the plan at ${path} cannot be read: ${error.code}`);
+			},
+		);
 		try {
 			if (!(await handle.stat()).isFile()) throw new CliError(`the plan at ${path} is not a regular file`);
 			const buffer = Buffer.alloc(planByteLimit + 1);
