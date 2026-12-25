@@ -4,6 +4,7 @@ Amends: [A workspace runs commands in a machine of its own](2026-12-12-a-workspa
 Amends: [A Linux workspace runs commands in Docker on gVisor](2026-12-16-a-linux-workspace-runs-commands-in-docker-on-gvisor.md), its limits "No deadline inside the container" and "A crash leaves the scratch", and the flags of a container
 Amends: [The Docker adapter as built](2026-12-20-the-docker-adapter-as-built.md), what ends a container that outlives a crashed Melian
 Amends: [The record store sweeps what a killed call left](2026-11-16-record-store-sweeps-what-a-killed-call-left.md), a process with that pid that is only a zombie
+Amends: [A leftover's owner names its pid namespace](2026-11-16-leftover-owner-names-its-pid-namespace.md), its row on a leftover whose pid is listed, where that process is only a zombie
 
 Status: active. It serves promise 23 of [what Melian promises](../promises.md), that Melian touches nothing on your machine but its own, and in stopping a container promise 17 too. The maintainer's rulings below were given on 26 December 2026, his time, in the coordinator's session:
 

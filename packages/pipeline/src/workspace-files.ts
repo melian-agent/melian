@@ -360,14 +360,14 @@ export class WorkspaceTree {
 	}
 
 	/**
-	 * The bytes the tree holds on disk, by allocated blocks so a sparse file counts what it uses, as `du` reads them
-	 * without following a link or leaving the filesystem. It runs while a command writes the copy, so it asks `du`,
+	 * The bytes a plain copy of the tree takes on disk, by allocated blocks so a sparse file counts what it uses, and with
+	 * each hard link of a file counted, since a copy writes each one out. `du` reads them without following a link or
+	 * leaving the filesystem. It runs while a command writes the copy, so it asks `du`,
 	 * which walks by directory handle, never a path a command could swap for a link to the host. An entry that vanished
 	 * during the walk counts as gone. Throws when the tree itself, or any directory, cannot be read, or the reading passes
 	 * its deadline, so a caller bounding a command's disk use fails closed rather than counting less or waiting.
 	 */
 	async usage(du: string = program(duPaths, "du"), deadline: number = readingDeadline): Promise<number> {
-		// Each link of a file counts, since a copy writes each one out.
 		const read = await execFileAsync(du, ["-s", "-k", "-l", "-P", "-x", this.path], {
 			env: {},
 			maxBuffer: 1_048_576,
