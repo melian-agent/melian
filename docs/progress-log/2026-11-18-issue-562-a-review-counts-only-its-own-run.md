@@ -25,3 +25,5 @@ Fix pass 1, on the reviews of ab88145b6:
 - The first inventory called `run?.request` equivalent to `run.request`. It was not: a dismissal reached it with no run. The line no longer has the optional chain, and [this pass's inventory](2026-12-25-issue-562-fix-1-mutants.json) covers its code.
 - The pass's inventory holds 60 generated mutants, over `adjudication.ts`, `static-proof.ts`, `checks.ts`, `review.ts` and `dismiss.ts`. Each was run by hand. A named test alone kills 59, after passing unmutated, and one is equivalent. Nine survived at first, on what the export says of a skipped or failed check and on the run a dismissal keeps, and got tests.
 - A skipped check's own finding still never reaches the shared records. That is on `main` too, and [issue #908](https://github.com/melian-agent/melian/issues/908) holds it.
+
+Fix pass 2, on the round over fix pass 1: no test dismissed over an earlier build's review that held a lens beside static checks. `caveats-reopen.test.ts` now does, on the store `main` wrote.

@@ -180,18 +180,24 @@ it("attaches to a run still going though another run replaced a check it finishe
 		release = resolve;
 	});
 	const first = check();
-	await expect
-		.poll(async () => (await harness.snapshot(FindingsDocument, root.id, context))?.checkRuns?.[revision]?.guardrails)
-		.toBeDefined();
-	await write("guardrails", []);
-	const second = check();
-	// The second call has started its own run, or attached, once its commit has landed.
-	await new Promise((resolve) => setTimeout(resolve, 500));
-	release();
+	try {
+		await expect
+			.poll(
+				async () => (await harness.snapshot(FindingsDocument, root.id, context))?.checkRuns?.[revision]?.guardrails,
+			)
+			.toBeDefined();
+		await write("guardrails", []);
+		const second = check();
+		// The second call has started its own run, or attached, once its commit has landed.
+		await new Promise((resolve) => setTimeout(resolve, 500));
+		release();
 
-	expect((await second).identity.task).toBe((await first).identity.task);
-	// Finished, the run is not reused: a repeat review runs the replaced check again.
-	expect((await check()).identity.task).not.toBe((await first).identity.task);
+		expect((await second).identity.task).toBe((await first).identity.task);
+		// Finished, the run is not reused: a repeat review runs the replaced check again.
+		expect((await check()).identity.task).not.toBe((await first).identity.task);
+	} finally {
+		release();
+	}
 });
 
 describe("dismissing a finding of a review that ran a covered check", { timeout: 120_000 }, () => {
