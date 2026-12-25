@@ -170,7 +170,7 @@ export type WorkspaceAvailability =
 			readonly available: false;
 			readonly reason: string;
 			/** What the run printed. Under an adapter that runs the image, its publisher wrote it, so no agent may read it. */
-			readonly output?: string;
+			readonly output?: string | undefined;
 	  };
 
 /**
@@ -464,8 +464,7 @@ export class Workspace {
 			const prepare = recipe.prepare.length === 0 ? undefined : await adapter.unavailable(recipe);
 			return prepare === undefined ? { available: true } : { available: false, reason: prepare };
 		} catch (error) {
-			if (error instanceof WorkspaceError && error.imageText !== undefined)
-				return { available: false, reason: error.plain, output: error.imageText };
+			if (error instanceof WorkspaceError) return { available: false, reason: error.plain, output: error.imageText };
 			return { available: false, reason: message(error) };
 		}
 	}

@@ -733,6 +733,20 @@ describe("an ending that could not be confirmed", () => {
 		throw new WorkspaceError("unavailable", "the command never started: lost the client");
 	};
 
+	it("keeps the host's own error as the cause when the ending fails too", async () => {
+		const failure = new Error("ENOSPC");
+		adapter.script = async () => {
+			throw failure;
+		};
+		adapter.endFails = true;
+		const workspace = await open();
+		const failed = await rejection(workspace.run("true"), WorkspaceError);
+		expect(failed).toMatchObject({ code: "unavailable", message: "ENOSPC, and the machine did not stop" });
+		expect(failed.cause).toBe(failure);
+		await workspace.close();
+		rmSync(dirname(workspace.path), { recursive: true, force: true });
+	});
+
 	// R3 and Codex's first finding: the never-started path swallowed a failed end(), and the workspace ran on.
 	it("leaves a workspace whose command never started taking nothing more, and close removes nothing", async () => {
 		adapter.script = neverStarted;
@@ -1364,6 +1378,20 @@ describe("availability", () => {
 			available: false,
 			reason: "the command never started",
 		});
+	});
+
+	it.each([
+		[false, "ENOSPC"],
+		[true, "ENOSPC, and the machine did not stop"],
+	])("says why when the host's own call failed, and its ending failed: %s", async (endFails, reason) => {
+		adapter.endFails = endFails;
+		adapter.script = async () => {
+			throw new Error("ENOSPC");
+		};
+		const before = scratchEntries();
+		expect(await Workspace.availability(recipe, adapter)).toEqual({ available: false, reason });
+		for (const name of scratchEntries().filter((each) => !before.includes(each)))
+			rmSync(join(tmpdir(), name), { recursive: true, force: true });
 	});
 
 	it("says in full why a command never started when no image wrote it", async () => {
