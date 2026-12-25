@@ -7,7 +7,7 @@ Amends: [a dismissal holds while the code it cites is untouched](2026-12-13-a-di
 Amends: [the coverage reader ends a dismissal by the lines it cites](2026-12-25-the-coverage-reader-ends-a-dismissal-by-the-lines-it-cites.md), the same, and which dismissal replaces another
 Amends: [a review on the store's answer decides as a later reader does](2026-12-25-a-review-on-the-stores-answer-decides-as-a-later-reader-does.md), that a finding only another machine reported cannot be dismissed here
 
-Status: draft, version 2, for [issue #889](https://github.com/melian-agent/melian/issues/889). It was written and attacked before any code. The maintainer ruled on 2026-12-21, in the coordinator's session, "889 dismiss by reference", as [the issue](https://github.com/melian-agent/melian/issues/889) records. He also ruled "805 dismiss a fallen sighting" that day, by [its decision](2026-12-21-a-dismissal-may-end-a-fallen-sighting.md). Refusing to dismiss a refuted finding is the coordinator's decision, [on issue #486](https://github.com/melian-agent/melian/issues/486#issuecomment-8051558068). The rest is the builder's. A fresh agent attacked version 1 on real git repositories before any code was written, and this version answers what it found. One rule waits for the maintainer: when a dismissal outlives an edit elsewhere in a cited file, under "It has fallen since".
+Status: draft, version 3, for [issue #889](https://github.com/melian-agent/melian/issues/889). It was written and attacked before any code. The maintainer ruled on 2026-12-21, in the coordinator's session, "889 dismiss by reference", as [the issue](https://github.com/melian-agent/melian/issues/889) records. He also ruled "805 dismiss a fallen sighting" that day, by [its decision](2026-12-21-a-dismissal-may-end-a-fallen-sighting.md). Refusing to dismiss a refuted finding is the coordinator's decision, [on issue #486](https://github.com/melian-agent/melian/issues/486#issuecomment-8051558068). The rest is the builder's. A fresh agent attacked version 1 on real git repositories before any code was written, and this version answers what it found. A second agent then attacked the built reader, and version 3 answers what that found. One rule waits for the maintainer: when a dismissal outlives an edit elsewhere in a cited file, under "It has fallen since".
 
 ## Problem
 
@@ -40,15 +40,15 @@ A reader looks up each named report alone. One it cannot find answers nothing, a
 3. The report's finding ID is the dismissal's key.
 4. The coverage reader counts the report, or the round's account does. A static or guardrail report is counted by the account alone. One exception: an injection attempt the round met, which voids a read even when a deeper run settled it.
 
-The look-up reads every record the reader was given, the branch's tip included, even when it decides a round at an older basis. A record never changes, so a later look-up finds the same report. Without this, a round that ran beside another could not be cleared by a dismissal of the other's report.
+The look-up reads every record the reader was given, the branch's tip included, even when it decides a round at an older basis. A record never changes, so a report found once is found again. A round that lands after the dismissal that names it is found from then on, which can only close more of what a person dismissed. Without this, a round that ran beside another could not be cleared by a dismissal of the other's report.
 
-A dismissal none of whose reports is found applies to nothing. `melian coverage` and `melian findings` print each such dismissal and why. An answer that a dismissal decided lists in `relied` the dismissal and, for each report it names that was found, its record, its round and that round's account.
+A dismissal none of whose reports is found applies to nothing. `melian coverage` and `melian findings` print each such dismissal and why. An answer that a dismissal decided lists in `relied` the dismissal and, for each report it names that was found, its record, its round and that round's account. A static check's report is not in the answer, so a dismissal of one is not listed, as today.
 
 ## What each answered report closes
 
 First the reader asks whether the report stood when it was dismissed. It stood when every file it cites had, at `revision`, the entries the report's own lens record states. Git gives the entries at `revision` alone. So a force push that loses the head a report was made at leaves the report dismissible. A static or guardrail report states no entries, so it stood only when `revision` is its round's.
 
-If git cannot read `revision`, the report closes nothing. In every case below, each file in `mitigatedBy` must have been a file at `revision`'s head, and have the same entries now.
+If git cannot read `revision`, the report closes nothing. In every case below, each file in `mitigatedBy` must have been a regular file at `revision`'s head, and have the same entries now. A symlink or a submodule is not one, since its entry says nothing of the code it points to. A path git cannot read is not one either, and it stops no other dismissal from being read.
 
 ### It stood when it was dismissed
 
@@ -79,8 +79,13 @@ Example: someone dismisses a false alarm on line 10 of `a.ts`, which cites `lib/
 The dismissal then closes that one report, by record and hash, and no other. It does so while all of these hold:
 
 - the report does not stand now;
-- every file it cites has the entries it had at `revision`, and so does every file its debt falls on now. Where a file was renamed that is the file it became, and where git cannot follow it, every changed file;
-- none of those files is a symlink or a submodule, unless the present revision is `revision` itself.
+- every file it cites has the entries it had at `revision`;
+- so does the file its debt fell on at `revision`, and every file it falls on now. Where a file was renamed that is the file it became, and where git cannot follow it now, every changed file;
+- all of those are regular files.
+
+At `revision` itself nothing has moved, so the first of these is enough. Anywhere else, a dismissal whose debt git could not place at `revision` closes nothing, since nothing says which file the person looked at.
+
+The file at `revision` matters because git finds a rename by likeness. A person dismisses a report whose file became `c.ts`. A push then rewrites most of `c.ts`, and git now says the old file was deleted, which it already was. Without this rule the dismissal would still hold.
 
 It ends the debt that report leaves: the file it keeps owed, or a report whose lens has left the policy. When the report is an injection attempt, it also lifts the attempt's void. Otherwise an attempt that fell because another file changed would void every read of its own file for good.
 
@@ -94,9 +99,11 @@ A dismissal still holds there only at one revision, by [the decision of 2026-11-
 
 - its `revision` is the round's, and every round since reviewed that revision;
 - no round since names a record the set lacks, or follows a round neither the set nor the `frontier` holds;
-- every report of the finding those rounds count lies inside the lines of a named report made at that revision, and meets its trigger. A report the round's own verifier refuted is left out, since the command does not name it.
+- every report of the finding those rounds count lies inside the lines of a named report made at that revision, and meets its trigger. A report the round's own verifier refuted, and confirmed nowhere, is left out, since the command does not name it. One a trust floor protects is not left out, since a person may still have to read it.
 
 A named report made at another revision closes nothing in such a round.
+
+A round since may name a basis. It then also counts reports its own records do not hold, and each of those must meet the same test. A report that has fallen is left out, since its lines are an older head's.
 
 Only counted reports are tested, where a version 2 record tests every one. A quick run's report that a deeper run settled decides nothing in the verdict, and no dismissal can name it, so testing it would leave a finding nobody could dismiss. The host does test it, so the reader is looser than the host here. An injection attempt is still tested, whether a deeper run settled it or not. The coordinator chose this [on the issue](https://github.com/melian-agent/melian/issues/889#issuecomment-8070585277) on 2026-12-25; it is not a ruling.
 
@@ -106,7 +113,7 @@ A version 3 dismissal replaces another only when it names it in `supersedes`, bo
 
 Two dismissals with the same words are still two when their `frontier` differs, so repeating one after a new round writes a new record, which replaces the old.
 
-Version 2 and version 3 never replace each other. Both stand, each closes what it closes, and the later one's reason is shown.
+Version 2 and version 3 never replace each other, whatever a record says. Both stand, each closes what it closes, and the later one's reason is shown.
 
 ## `melian dismiss`
 
@@ -114,9 +121,9 @@ Version 2 and version 3 never replace each other. Both stand, each closes what i
 
 1. `--records` takes `dir:<path>`, as today, or `git:<remote>` for a pull request. A `git:` remote must be the pull request's own repository, over https or ssh, as `melian findings --records` requires. The command fetches the pull request first, so `revision` is its head now.
 2. It refuses unless the base's `melian.yaml` writes `trust.writers: true`.
-3. It computes the coverage answer at `revision` and names every report of the finding that the answer shows live, open or dismissed: each that stands, each fallen one still open, and each injection attempt that voids a read, a refuted attempt included. Where several rounds name one record, it names one that counts the report. It adds the reports of this revision's static checks and guardrails.
+3. It computes the coverage answer at `revision` and names every report of the finding that the answer shows live, open or dismissed: each that stands, each fallen one still open, each injection attempt that voids a read, and each refuted report a trust floor protects. Where several rounds name one record, it names one that counts the report. It adds the reports of this revision's static checks and guardrails.
 4. The findings merged into the one named, by one snippet, are dismissed with it, each in a record of its own, as today. The command works the merge out from the store's answer, since there may be no local review to read it from. `--only` dismisses the one alone.
-5. It refuses a finding the store does not report, one the store's answer lists as refuted, and a file in `mitigatedBy` the head does not hold. A refuted report a trust floor keeps for a person to read is not refuted in that sense, and can be dismissed.
+5. It refuses a finding the store does not report, one the store's answer lists as refuted, and a path in `mitigatedBy` that is no regular file at the head. A refuted report a trust floor keeps for a person to read is not refuted in that sense, and can be dismissed.
 6. It writes nothing when a dismissal that no other replaces says the same, field for field but the time, `frontier` included.
 
 If this machine holds a review of the head whose verdict has the finding, the command also records the dismissal there and decides that verdict again, from the store's answer read again with the new record. Both happen or neither does, as today. That verdict may hold a finding only another round reported, which is now dismissed like any other. With no such review, the command says that the next round on this store reads the dismissal.

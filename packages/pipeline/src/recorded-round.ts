@@ -30,6 +30,7 @@ import {
 	type StoredFinding,
 	scrutinyLevels,
 	type TierAccount,
+	trustFloorProtects,
 	type Verdict,
 	type VerificationPayload,
 	type VerificationPayloadV4,
@@ -200,9 +201,10 @@ type PendingDismissal =
 			readonly dismissal: SharedDismissalRecord;
 			// Each report it answered: the code it rests on, and the trigger it accepted.
 			readonly answers: readonly { readonly code: DismissedCode; readonly trigger: SharedDismissal["trigger"] }[];
-			// The reports that must each lie inside one it answered and meet its trigger, and those that must meet one alone.
+			// The reports that must each lie inside one it answered and meet its trigger.
 			readonly cited: readonly StoredFinding[];
-			readonly met: readonly StoredFinding[];
+			// Those that must meet the trigger alone, which only a dismissal that copied its finding asks of any.
+			readonly met?: readonly StoredFinding[];
 			// The round read, and each since, that names a basis: it also counts sightings its own records do not hold.
 			readonly based: readonly BasisRound[];
 	  }
@@ -232,6 +234,8 @@ type BasisRead =
 			readonly decidedOn: readonly CountedSighting[];
 			// The merge base or file its answer still owes, `undefined` when it owes none.
 			readonly owing: string | undefined;
+			// The records its answer rested on, a dismissal that lifts an injection attempt's void among them.
+			readonly relied: readonly string[];
 	  };
 
 /**
@@ -343,7 +347,7 @@ export class RecordedRound {
 		}
 		const dismissals: SharedDismissalRecord[] = [];
 		for (const pending of pieces.dismissals)
-			if (!("ended" in pending) && (await holdsPastBases(pending, contents.hunks, readBasis)))
+			if (!("ended" in pending) && (await holdsPastBases(pending, contents, readBasis)))
 				dismissals.push(pending.dismissal);
 		const counts = selected(producersOf(pieces.account));
 		const findings = mergeSightings(
@@ -394,7 +398,7 @@ export class RecordedRound {
 	// the dismissals the tip holds, under the policy the basis names.
 	async #atBasis(
 		pieces: Decided,
-		{ tier, policy, covered, counted, decidedOn, owing }: Exclude<BasisRead, { readonly refused: string }>,
+		{ tier, policy, covered, counted, decidedOn, owing, relied }: Exclude<BasisRead, { readonly refused: string }>,
 		context: RecordedRoundContext,
 		commit: string,
 	): Promise<RecordedRead> {
@@ -407,7 +411,10 @@ export class RecordedRound {
 		const closed = new Set(
 			settled.findings.flatMap(({ properties: { id, status } }) => (status === "dismissed" ? [id] : [])),
 		);
-		const covering = new Set(counted.flatMap(({ dismissals }) => dismissals.map(({ record }) => record)));
+		const covering = new Set([
+			...relied,
+			...counted.flatMap(({ dismissals }) => dismissals.map(({ record }) => record)),
+		]);
 		const verdict = await this.#decide(
 			undecided === undefined
 				? pieces
@@ -718,6 +725,7 @@ async function readUnder(
 		counted,
 		decidedOn: countedSightings(before, counting),
 		owing: owing(answer),
+		relied: answer.relied,
 	};
 }
 
@@ -726,13 +734,13 @@ async function readUnder(
 function holds(
 	{ answers, cited, met }: Exclude<PendingDismissal, { readonly ended: EndedDismissal }>,
 	hunks: readonly ProvingHunk[],
-	more: readonly StoredFinding[] = [],
+	more: { readonly cited: readonly StoredFinding[]; readonly met: readonly StoredFinding[] } = { cited: [], met: [] },
 ): boolean {
 	const accepts = ({ trigger }: { readonly trigger: SharedDismissal["trigger"] }, report: StoredFinding) =>
 		sharedDismissalHolds({ trigger }, [report], hunks);
 	return (
-		met.every((report) => answers.some((each) => accepts(each, report))) &&
-		[...cited, ...more].every((report) => {
+		(met === undefined || [...met, ...more.met].every((report) => answers.some((each) => accepts(each, report)))) &&
+		[...cited, ...more.cited].every((report) => {
 			const regions = DismissedFindings.regionsOf(report);
 			return answers.some((each) => each.code.covers(regions) && accepts(each, report));
 		})
@@ -740,24 +748,31 @@ function holds(
 }
 
 // Whether a dismissal holds at the round read. A round that names a basis counts sightings its records do not hold, so
-// each one the dismissal must hold past is read at its own basis, and the dismissal ends where one cannot be. A counted
-// sighting stands, so the files it cites are what they were at the dismissal's revision, and so are its lines.
+// each one the dismissal must hold past is read at its own basis, and the dismissal ends where one cannot be. A sighting
+// that stands cites what it did at the dismissal's revision. A dismissal that names its reports need not hold past one
+// that has fallen, whose lines are an older head's, nor past one refuted for good, as for a round with no basis.
 async function holdsPastBases(
 	pending: Exclude<PendingDismissal, { readonly ended: EndedDismissal }>,
-	hunks: readonly ProvingHunk[],
+	contents: Pick<RecordedRoundContents, "sightings" | "hunks">,
 	readBasis: (round: BasisRound) => Promise<BasisRead>,
 ): Promise<boolean> {
+	const ofFinding = ({ properties }: StoredFinding) => properties.id === pending.dismissal.finding;
 	const reported: StoredFinding[] = [];
 	for (const round of pending.based) {
 		const read = await readBasis(round);
 		if ("refused" in read || read.owing !== undefined) return false;
 		reported.push(
 			...read.counted
+				.filter(
+					({ sighting, state, regions }) =>
+						pending.met !== undefined ||
+						(regions !== undefined && (state !== "refuted" || protectedReport(sighting))),
+				)
 				.map(({ sighting }) => sighting)
-				.filter(({ properties }) => properties.id === pending.dismissal.finding),
+				.filter(ofFinding),
 		);
 	}
-	return holds(pending, hunks, reported);
+	return holds(pending, contents.hunks, { cited: reported, met: contents.sightings.filter(ofFinding) });
 }
 
 // The dismissals a round at another revision ended. A finding one of `held` holds is not live, so none of it reads as
@@ -786,11 +801,14 @@ function dismissalsOf(set: RecordSet, round: SharedRecord): PendingDismissal[] {
 }
 
 function copiesOf(set: RecordSet, round: SharedRecord): PendingDismissal[] {
-	return set
-		.unsuperseded()
+	// A dismissal that names its reports replaces none that copied its finding, whatever it says.
+	const copies = set.records().filter((record) => record.kind === "dismissal" && !names(record));
+	return copies
 		.filter(
 			(record) =>
-				record.kind === "dismissal" && record.changeset === round.changeset && !names(record) && !misfiled(record),
+				record.changeset === round.changeset &&
+				!misfiled(record) &&
+				!copies.some((other) => other.supersedes.includes(record.id) && other.sharesSlot(record)),
 		)
 		.flatMap((record): PendingDismissal[] => {
 			const { by, reason, at, trigger, sighting, frontier, ...judged } = record.payload as DismissalPayload;
@@ -809,14 +827,13 @@ function copiesOf(set: RecordSet, round: SharedRecord): PendingDismissal[] {
 				];
 			const dismissal = sharedDismissal(record, record.payload as DismissalPayload);
 			// The host reopens on any producer's trigger, and on regions only for the runs the account counts.
-			const rounds = [...new Set([round, ...since])];
-			const met = rounds.flatMap((each) => sightingsOf(set, each).filter(({ properties }) => properties.id === key));
+			const met = since.flatMap((each) => sightingsOf(set, each).filter(({ properties }) => properties.id === key));
 			// Every round since reviewed the dismissal's own revision, so its regions need no git to map. The round read is
 			// tested too, though its writer held it: the dismissal answered only the lines its own sighting cited.
 			// The record's own check parsed its sighting as a finding.
 			const code = DismissedCode.atRevision(DismissedFindings.regionsOf(sighting.finding as StoredFinding));
-			const cited = rounds.flatMap((each) => countedOf(set, each, key));
-			const based = rounds.flatMap((each) => basisRound(set, each) ?? []);
+			const cited = [round, ...since].flatMap((each) => countedOf(set, each, key));
+			const based = [round, ...since].flatMap((each) => basisRound(set, each) ?? []);
 			return [{ dismissal, answers: [{ code, trigger }], cited, met, based }];
 		});
 }
@@ -828,6 +845,7 @@ function copiesOf(set: RecordSet, round: SharedRecord): PendingDismissal[] {
 function namingOf(set: RecordSet, round: SharedRecord): PendingDismissal[] {
 	return AnsweredReports.of(set, round.changeset).standing.flatMap(
 		({ record, payload, reports }): PendingDismissal[] => {
+			if (reports.length === 0) return [];
 			const since = roundsSince(set, round, payload.frontier);
 			if (since === undefined) return [];
 			const { id, key } = record;
@@ -846,7 +864,7 @@ function namingOf(set: RecordSet, round: SharedRecord): PendingDismissal[] {
 			if (answers.length === 0) return [];
 			const cited = rounds.flatMap((each) => liveOf(set, each, key));
 			const based = rounds.flatMap((each) => basisRound(set, each) ?? []);
-			return [{ dismissal: namingDismissal(record, payload, answers[0]!.trigger), answers, cited, met: [], based }];
+			return [{ dismissal: namingDismissal(record, payload, answers[0]!.trigger), answers, cited, based }];
 		},
 	);
 }
@@ -895,24 +913,31 @@ function countedOf(set: RecordSet, round: SharedRecord, key: string): StoredFind
 	return sightingsOf(set, round).filter((sighting) => sighting.properties.id === key && counts(sighting));
 }
 
-// The reports of the finding `key` a version 3 dismissal must hold past in `round`: each it counts that its own verifier
-// did not refute, and each injection attempt it met.
+// Whether a report still needs a person when a verifier refutes it, so a dismissal must hold past it all the same.
+const protectedReport = (report: StoredFinding) =>
+	trustFloorProtects(report.properties.source.check, asNew(report).ruleId);
+
+// The reports of the finding `key` a version 3 dismissal must hold past in `round`: each it counts, but for one its own
+// verifier refuted that no trust floor protects, and each injection attempt it met.
 function liveOf(set: RecordSet, round: SharedRecord, key: string): StoredFinding[] {
 	const counts = countedBy(ownAccount(set, round));
 	const named = new Set(round.manifest()!.read.map(({ id }) => id));
-	const refuted = new Set(
-		set
-			.records()
-			.filter((record) => named.has(record.id) && record.kind === "verification")
-			.flatMap(({ payload }) => (payload as VerificationPayload).claims)
-			.filter(({ id, verification }) => id === key && verification.verdict === "refuted")
-			.map(({ source }) => producerOf(source as FindingSource)),
-	);
+	const claims = set
+		.records()
+		.filter((record) => named.has(record.id) && record.kind === "verification")
+		.flatMap(({ payload }) => (payload as VerificationPayload).claims)
+		.filter(({ id }) => id === key);
+	const refuted = (report: StoredFinding) => {
+		const own = claims.filter(
+			({ source }) => producerOf(source as FindingSource) === producerOf(report.properties.source),
+		);
+		return own.length > 0 && own.every(({ verification }) => verification.verdict === "refuted");
+	};
 	return sightingsOf(set, round).filter(
 		(report) =>
 			report.properties.id === key &&
 			(FindingCitation.from(asNew(report)).injection ||
-				(counts(report) && !refuted.has(producerOf(report.properties.source)))),
+				(counts(report) && (!refuted(report) || protectedReport(report)))),
 	);
 }
 

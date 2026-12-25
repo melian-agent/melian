@@ -659,3 +659,88 @@ describe("static checks and guardrails", slow, () => {
 		expect(Finding.parse(finding()).cited()).toEqual(["a.ts"]);
 	});
 });
+
+describe("what a second attack found in the built reader", slow, () => {
+	const quiet = async (shown = ["a.ts", "b.ts"]) => round([await run([], { shown })]);
+	const renamed = async (to: string) => {
+		gitIn(repo, "mv", "a.ts", to);
+		commit(repo, { [to]: thirty("a", { ...base, 20: "a twenty" }) });
+	};
+	// Enough of the file changed that git no longer pairs it with the one it was renamed from.
+	const rewritten = () =>
+		thirty("a", {
+			...base,
+			...Object.fromEntries(Array.from({ length: 22 }, (_, i) => [i + 9, `wholly other text ${i * 7919}`])),
+		});
+	it("R5 rename, dismiss, then the renamed file rewritten so git no longer pairs them: owed again", async () => {
+		const S = await sighted();
+		await renamed("c.ts");
+		const T = [...S, ...(await quiet(["b.ts", "c.ts"]))];
+		const d = (await dismiss(T, finding()))!;
+		expect(await status(T, { naming: [d] })).toBe("success");
+		commit(repo, { "c.ts": rewritten() });
+		const U = [...T, ...(await quiet(["a.ts", "b.ts", "c.ts"]))];
+		const without = await decide(U);
+		expect(without.status, "with no dismissal").toBe("not-reviewed");
+		const out = await decide(U, { naming: [d] });
+		expect([out.status, out.owed]).not.toEqual(["success", []]);
+	});
+	it("R5b the same, its lens gone from the policy", async () => {
+		const f = finding({ lens: "contracts" });
+		const S = await sighted(f, "confirmed", { lens: "contracts" });
+		await renamed("c.ts");
+		const T = [...S, ...(await quiet(["b.ts", "c.ts"]))];
+		const d = (await dismiss(T, f))!;
+		commit(repo, { "c.ts": rewritten() });
+		const U = [...T, ...(await quiet(["a.ts", "b.ts", "c.ts"]))];
+		expect(await status(U)).toBe("not-reviewed");
+		expect(await status(U, { naming: [d] })).toBe("not-reviewed");
+	});
+	it("R4b rename, dismiss, then the code moved from the renamed file into one main already had, and edited: owed again", async () => {
+		const S = await sighted();
+		await renamed("c.ts");
+		const T = [...S, ...(await quiet(["b.ts", "c.ts"]))];
+		const d = (await dismiss(T, finding()))!;
+		commit(repo, { "src/guard.ts": thirty("g") + thirty("a", { 5: "a five", 6: "broken" }) }, ["c.ts"]);
+		const U = [...T, ...(await quiet(["a.ts", "b.ts", "src/guard.ts"]))];
+		expect(await status(U)).toBe("not-reviewed");
+		expect(await status(U, { naming: [d] })).toBe("not-reviewed");
+	});
+	it("R6b rename and copy, dismissed, then one of the two rewritten so git follows the other alone: owed again", async () => {
+		const S = await sighted();
+		gitIn(repo, "mv", "a.ts", "c.ts");
+		commit(repo, { "c.ts": thirty("a", { ...base, 20: "x" }), "d.ts": thirty("a", { ...base, 21: "y" }) });
+		const shown = ["b.ts", "c.ts", "d.ts"];
+		const T = [...S, ...(await quiet(shown))];
+		const d = (await dismiss(T, finding()))!;
+		commit(repo, { "c.ts": rewritten() });
+		const U = [...T, ...(await quiet(shown))];
+		expect(await status(U)).toBe("not-reviewed");
+		expect(await status(U, { naming: [d] })).toBe("not-reviewed");
+	});
+	it("R16 a submodule named as mitigating is no file", async () => {
+		gitIn(repo, "update-index", "--add", "--cacheinfo", `160000,${head()},vendor`);
+		gitIn(repo, "commit", "--quiet", "-m", "sub");
+		const S = await sighted(finding(), "confirmed", { shown: ["a.ts", "b.ts", "vendor"] });
+		const d = (await dismiss(S, finding(), { mitigatedBy: ["vendor"] }))!;
+		expect(await status(S, { naming: [d] })).toBe("failure");
+	});
+	it("R17 a mitigating symlink whose target loses the guard ends the dismissal", async () => {
+		symlinkSync("src/guard.ts", join(repo, "g.ts"));
+		commit(repo, {});
+		const shown = ["a.ts", "b.ts", "g.ts"];
+		const S = await sighted(finding(), "confirmed", { shown });
+		const d = (await dismiss(S, finding(), { mitigatedBy: ["g.ts"] }))!;
+		commit(repo, { "src/guard.ts": "gone\n" });
+		expect(await status([...S, ...(await quiet(["src/guard.ts"]))], { naming: [d] })).toBe("failure");
+	});
+	it.each(["../x", "/etc/passwd", "a\0b"])(
+		"R19 a hand-built mitigatedBy of %j does not stop the whole read",
+		async (path) => {
+			const S = await sighted();
+			const d = (await dismiss(S, finding(), { mitigatedBy: ["src/guard.ts"] }))!;
+			const bad: Naming = { ...d, payload: { ...d.payload, mitigatedBy: [path] } };
+			expect(await status(S, { naming: [bad] })).toBe("failure");
+		},
+	);
+});

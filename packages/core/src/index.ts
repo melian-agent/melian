@@ -691,6 +691,7 @@ export {
 	type StoredLowering,
 	type StoredVerificationState,
 	trustFloorChecks,
+	trustFloorProtects,
 	type Verification,
 	VerificationRecord,
 	VerificationState,

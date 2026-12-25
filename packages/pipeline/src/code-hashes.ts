@@ -44,7 +44,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/evidence.ts": "65751e0a862d45e26897ab76048736b48505b386fcd27f5c46eb0e1f2e47365b",
 
-	"packages/core/src/findings.ts": "66f63fbdbc204d61b3b1eb8d124d5d8875e0024ebc3ebb21788d77d6eb040974",
+	"packages/core/src/findings.ts": "6032b5ef1d08c31a6b3bff231ef35c88da8775acdb4909793984d5d941fc8465",
 
 	"packages/core/src/git.ts": "12a13f33adf3cb88aa11562611d07f7ddc1eaed8173a50e237875fce3c2a16b0",
 
@@ -56,7 +56,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/host.ts": "7eed1ca2eddcc8d68d60c069c2b22b55e76b7966664e6b2f41d2942fc5e793a4",
 
-	"packages/core/src/index.ts": "b02b98a8f4accafa4299d8b79bdccecdc531c1ffd2e012318dd56b2981451a0d",
+	"packages/core/src/index.ts": "364f6872b9f8879a907c4acb87fbe5ce997df20b9a29891cbd6344c5a551b1d1",
 
 	"packages/core/src/lease.ts": "1cb397fc53982d08fad19e8ec54a8032bb30e3c7d7720e9582b0458a2f1bfa4a",
 
@@ -122,7 +122,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/triage.ts": "d332193360aea9a0b764d772dcb79f87c1a4757d8b2ec8df12a153d2672fd38d",
 
-	"packages/core/src/verification.ts": "810a3de9950daa301b7ac872fa8daf9788a18ecd496995fdc3d486176c021e7b",
+	"packages/core/src/verification.ts": "abc2d0fa00086c9ba3fe6aa20f880e65b13472a6dd78681f174629993e823c81",
 
 	"packages/decisions/src/decision-files-error.ts": "d0d4c6bc8ed5dc1905f241bc85a19d20550857277f8fb7e33f452bb40bf92772",
 
@@ -174,7 +174,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/coverage-identity.ts": "13d999595ef1a1bf347835503f324d899ff1a12a882fe4598d341b697d20fa6c",
 
-	"packages/pipeline/src/coverage-reader.ts": "4e9e36bf4294dc8dbc7ef9fe35f8a3dd1c34be43d6f3acb16d1e73ae58cb0962",
+	"packages/pipeline/src/coverage-reader.ts": "bf0b1f03fca6bffae55ca3b7f39f24d4cef3428fb2ff45cf59aa149b887e0065",
 
 	"packages/pipeline/src/credentials.ts": "6c2e84358b4f90ae4454bf819b79bf8bd4e018f894dadbc9efdb31415b0d0595",
 

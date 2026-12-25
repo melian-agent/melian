@@ -334,6 +334,25 @@ async function entriesAt(repoRoot: string, base: string, head: string, paths: re
 	}
 }
 
+// Whether each file a dismissal says handles the defect was a regular file at its revision's head and is as it was then. A
+// path git cannot read, such as one outside the repository, is no file, and leaves every other dismissal to be read.
+async function mitigates(
+	repoRoot: string,
+	{ revision, mitigatedBy }: NamingDismissal["payload"],
+	present: { readonly base: string; readonly head: string },
+): Promise<boolean> {
+	if (mitigatedBy === null) return true;
+	const { base, head } = Revision.parseKey(revision)!;
+	const [then, now] = await Promise.all([
+		entriesAt(repoRoot, base, head, mitigatedBy),
+		entriesAt(repoRoot, present.base, present.head, mitigatedBy),
+	]);
+	return mitigatedBy.every((path) => {
+		const entry = then?.entries(path);
+		return entry !== undefined && entry.head !== null && regular(entry) && same(entry, now?.entries(path));
+	});
+}
+
 // Regions seen at a revision, a {@link Revision.key}, mapped to the present one.
 type CodeNow = (revision: string, regions: readonly CitedRegion[]) => DismissedCode;
 
@@ -357,9 +376,13 @@ export class PresentChange {
 	readonly code: CodeNow;
 	/**
 	 * The entries of `path` at a revision a dismissal that names its reports was made at, `undefined` where git holds no
-	 * such revision. It is asked of the files those reports cite, the files that mitigate them, and the changed files.
+	 * such revision. It is asked of the files those reports cite, and of each file their debt fell on then or falls on now.
 	 */
 	readonly at: (revision: string, path: string) => FileEntries | undefined;
+	/** Where git says `path`, as the head `from` held it, was at `revision`, or `undefined` where git could not say. */
+	readonly wasAt: (from: string, revision: string, path: string) => string | undefined;
+	/** The IDs of the dismissals whose every mitigating file was a regular file when it was made, and is as it was then. */
+	readonly mitigated: ReadonlySet<string>;
 
 	private constructor(fields: {
 		revision: string;
@@ -373,6 +396,8 @@ export class PresentChange {
 		hunks: readonly ProvingHunk[];
 		code: CodeNow;
 		at: PresentChange["at"];
+		wasAt: PresentChange["wasAt"];
+		mitigated: ReadonlySet<string>;
 	}) {
 		this.revision = fields.revision;
 		this.keys = fields.keys;
@@ -385,6 +410,8 @@ export class PresentChange {
 		this.hunks = fields.hunks;
 		this.code = fields.code;
 		this.at = fields.at;
+		this.wasAt = fields.wasAt;
+		this.mitigated = fields.mitigated;
 	}
 
 	/**
@@ -435,20 +462,28 @@ export class PresentChange {
 		// heads a changeset on melian/state had on 2026-12-20 was 17, so 60 seconds for all of them is ample.
 		const { deadlineMs = 60_000, clock = () => performance.now() } = lookup;
 		const started = clock();
-		const moved = new Map<string, ReadonlyMap<string, string> | undefined>();
-		for (const head of heads) {
+		const follow = async (from: string, to: string) => {
 			const left = deadlineMs - (clock() - started);
-			moved.set(head, left > 0 ? await movedPaths(repoRoot, revision.base, head, revision.head, left) : undefined);
-		}
+			return left > 0 ? await movedPaths(repoRoot, revision.base, from, to, left) : undefined;
+		};
+		const moved = new Map<string, ReadonlyMap<string, string> | undefined>();
+		for (const head of heads) moved.set(head, await follow(head, revision.head));
+		// A person dismissed a fallen report where its file was then, which a later rewrite can hide from the present head.
+		const dismissed = new Map<string, ReadonlyMap<string, string> | undefined>();
+		for (const { payload, reports } of standing)
+			for (const { revision: made } of reports) {
+				const [from, to] = [made, payload.revision].map((key) => Revision.parseKey(key)!.head) as [string, string];
+				const pair = `${from} ${to}`;
+				if (!dismissed.has(pair)) dismissed.set(pair, await follow(from, to));
+			}
 		// A fallen report's debt falls on a changed file, or on the file its own became.
 		if (standing.length > 0)
 			for (const path of [
 				...revision.files.map((file) => file.path),
-				...[...moved.values()].flatMap((to) => [...(to?.values() ?? [])]),
+				...[...moved.values(), ...dismissed.values()].flatMap((to) => [...(to?.values() ?? [])]),
 			])
 				paths.add(path);
 		for (const { payload, reports } of standing) {
-			for (const path of payload.mitigatedBy ?? []) paths.add(path);
 			for (const { finding } of reports) {
 				for (const path of finding.cited()) paths.add(path);
 				locate(payload.revision, finding);
@@ -464,6 +499,9 @@ export class PresentChange {
 			}),
 		]);
 		const then = new Map(dismissedAt);
+		const mitigated = new Set<string>();
+		for (const { record, payload } of standing)
+			if (await mitigates(repoRoot, payload, revision)) mitigated.add(record.id);
 		const code = new Map<string, DismissedCode>();
 		const maps = new RegionMaps(repoRoot, revision);
 		for (const [key, [at, regions]] of seen) code.set(key, await DismissedCode.read(maps, at, regions));
@@ -479,13 +517,18 @@ export class PresentChange {
 			hunks: hunksOf(revision.files),
 			code: (at, regions) => code.get(canonicalJson([at, regions]))!,
 			at: (made, path) => then.get(made)?.entries(path),
+			wasAt: (from, made, path) => {
+				const to = dismissed.get(`${from} ${Revision.parseKey(made)!.head}`);
+				return to === undefined ? undefined : (to.get(path) ?? path);
+			},
+			mitigated,
 		});
 	}
 
 	/**
 	 * A change given whole, for a reader with no clone. `moved` gives, for each head a record names, where each of its
 	 * files that moved is now, or `null` where the caller cannot say; a head it leaves out counts as `null`. `code` maps
-	 * the regions a dismissal or an injection attempt cited at a revision, and `at` gives the entries of a file there.
+	 * the regions a dismissal or an injection attempt cited at a revision. No dismissal that names its reports holds here.
 	 */
 	static of(fields: {
 		readonly revision: string;
@@ -498,13 +541,18 @@ export class PresentChange {
 		readonly moved: Readonly<Record<string, Readonly<Record<string, string>> | null>>;
 		readonly hunks: readonly ProvingHunk[];
 		readonly code: CodeNow;
-		readonly at?: PresentChange["at"];
 	}): PresentChange {
 		const moved = Object.entries(fields.moved).map(
 			([head, paths]) => [head, paths === null ? undefined : new Map(Object.entries(paths))] as const,
 		);
-		const at = fields.at ?? (() => undefined);
-		return new PresentChange({ ...fields, at, rows: new Map(Object.entries(fields.rows)), moved: new Map(moved) });
+		return new PresentChange({
+			...fields,
+			rows: new Map(Object.entries(fields.rows)),
+			moved: new Map(moved),
+			at: () => undefined,
+			wasAt: () => undefined,
+			mitigated: new Set(),
+		});
 	}
 
 	/** The entries of the changed file keyed `key` now, `undefined` for one with no pair. */
@@ -773,14 +821,6 @@ class Judgements {
 		return entries.every((entry) => same(entry, this.#present.cited(entry.path)));
 	}
 
-	// Whether every file a dismissal says handles the defect was a file when it was made, and is as it was then.
-	#mitigated({ revision, mitigatedBy }: NamingDismissal["payload"]): boolean {
-		return (mitigatedBy ?? []).every((path) => {
-			const entry = this.#present.at(revision, path);
-			return entry !== undefined && entry.head !== null && entry.head.mode !== "040000" && this.#unchanged([entry]);
-		});
-	}
-
 	// Whether a report stood at `revision`, by the entries its own record states. One that states none is a check's, which
 	// stands only at the revision its round reviewed.
 	#stood(report: AnsweredReport, revision: string): boolean {
@@ -793,7 +833,7 @@ class Judgements {
 	// those reports cites.
 	#covering(finding: Finding, cited: readonly CitedRegion[] | undefined): SharedDismissalRecord[] {
 		return this.#records.naming.standing.flatMap(({ record, payload, reports }) => {
-			if (record.key !== finding.id || !this.#mitigated(payload)) return [];
+			if (record.key !== finding.id || !this.#present.mitigated.has(record.id)) return [];
 			const { revision } = payload;
 			const by = reports.find(
 				(each) =>
@@ -807,31 +847,33 @@ class Judgements {
 		});
 	}
 
-	/**
-	 * The dismissals that close `sighting`, which has fallen, by naming it. One made after it fell holds while every file
-	 * it cites, and every file its debt falls on now, is as it was then. A link's entry says nothing of what it points to,
-	 * so one that rests on a link holds only at its own revision.
-	 */
+	/** The dismissals that close `sighting`, which has fallen, by naming it. */
 	waiving(sighting: Sighting): SharedDismissalRecord[] {
 		if (sighting.stands(this.#present)) return [];
 		return this.#records.naming.standing.flatMap(({ record, payload, reports }) => {
 			const { revision } = payload;
 			const named = reports.find((each) => each.record === sighting.record.id && each.hash === sighting.hash);
-			if (named === undefined || !this.#mitigated(payload)) return [];
+			if (named === undefined || !this.#present.mitigated.has(record.id)) return [];
 			const closes = this.#stood(named, revision)
 				? this.#outlives(named, revision)
-				: [...sighting.citation.cited, ...this.#present.owes(sighting.record.head, sighting.citation.path)].every(
-						(path) => {
-							const entry = this.#present.at(revision, path);
-							return (
-								entry !== undefined &&
-								this.#unchanged([entry]) &&
-								(regular(entry) || revision === this.#present.revision)
-							);
-						},
-					);
+				: this.#asDismissed(sighting, revision);
 			return closes ? [namingDismissal(record, payload, acceptedTrigger(named.finding.properties))] : [];
 		});
+	}
+
+	// Whether the code of a report that had fallen by `revision` is as the person who dismissed it then saw it: each file it
+	// cites, the file its debt fell on, and each one it falls on now. A link's entry says nothing of what it points to, and
+	// where git cannot say which file the debt fell on, no file can be held to it, so either holds at `revision` alone.
+	#asDismissed({ record, citation }: Sighting, revision: string): boolean {
+		if (revision === this.#present.revision) return true;
+		const fell = this.#present.wasAt(record.head, revision, citation.path);
+		return (
+			fell !== undefined &&
+			[...citation.cited, fell, ...this.#present.owes(record.head, citation.path)].every((path) => {
+				const entry = this.#present.at(revision, path);
+				return entry !== undefined && regular(entry) && this.#unchanged([entry]);
+			})
+		);
 	}
 
 	// Whether a dismissal of a report that stood at `revision` goes on closing it once it has fallen. The maintainer has

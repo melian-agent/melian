@@ -19,6 +19,7 @@ import {
 	StandardsReading,
 	type StoredFinding,
 	snippetHash,
+	trustFloorProtects,
 } from "@melian-agent/core";
 import { reportsOf } from "../../src/answered-reports.ts";
 import { CoverageReader, PresentChange } from "../../src/coverage-reader.ts";
@@ -379,8 +380,7 @@ export async function dismiss(
 	const cs = await change();
 	const rounds = set.records().filter((r) => r.kind === "round" && r.changeset === cs.id);
 	const refuted = (each: (typeof counted)[number]) =>
-		each.state === "refuted" &&
-		(judged(each).decision(defaultConfig as never).decidedBy.trustFloor ?? []).length === 0;
+		each.state === "refuted" && !trustFloorProtects(each.sighting.properties.source.check, judged(each).ruleId);
 	const shown = counted.filter((each) => each.sighting.properties.id === id && !refuted(each));
 	const name = (report: StoredFinding, record?: string): Named[] => {
 		const hash = canonicalHash(report);
