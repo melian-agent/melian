@@ -154,9 +154,15 @@ async function review(
 				checkRun.records.map((record) => [record.name, record]),
 			);
 		// The run's own task, 7, records the check task it started for each check, which stamps what that task wrote.
-		(await tx.doc(CheckSources, root.id, "7", null)).tasks = { "static.biome": 11, "static.tsc": 12 };
+		(await tx.doc(CheckSources, root.id, "7", null)).tasks = {
+			guardrails: 10,
+			"static.biome": 11,
+			"static.tsc": 12,
+		};
 		const stamp = (request: string | undefined, task: number) =>
 			request === undefined ? undefined : { request, task };
+		// The guardrails are always this run's own, so only the static checks' proof is in question.
+		await replaceCheckFindings(tx, root.id, "guardrails", at, [], stamp(checkRun?.request, 10));
 		await replaceCheckFindings(tx, root.id, "static.biome", at, [sighting(text)], stamp(held.stamps?.biome, 11));
 		await replaceCheckFindings(tx, root.id, "static.tsc", at, [], stamp(held.stamps?.tsc, 12));
 	}, context);
@@ -266,6 +272,8 @@ describe("a static check's sightings, exported from a run that does not prove th
 		expect(reviewed.verdict.status).toBe(run.checkRun === undefined ? "findings" : "not-reviewed");
 		expect(bytes(reviewed.stored)).not.toContain(token);
 		expect(biomeRecord(reviewed.stored)).toEqual(withheldRecord("static.biome"));
+		// Guardrails hold no tool's text, so bare records are the caller's word for them in the export too.
+		if (run.checkRun === undefined) expect(checkRecord(reviewed.stored, "guardrails").result.status).toBe("ran");
 		expect(checkRecord(reviewed.stored, "static.tsc")).toEqual(
 			tsc === "ran"
 				? expect.objectContaining({ result: expect.objectContaining({ status: "ran" }), sightings: [] })
@@ -308,6 +316,7 @@ describe("a static check's sightings, exported from a run that does not prove th
 			sightings: [],
 		});
 		expect(biomeRecord(reviewed.stored)).toMatchObject({ result: { status: "failed", reason: "unkeyed" } });
+		expect(checkRecord(reviewed.stored, "guardrails").result).toMatchObject({ status: "failed", reason: "unkeyed" });
 	});
 
 	it("never read back as passed on another host, where the host's own verdict blocks on them", async () => {

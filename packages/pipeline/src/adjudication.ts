@@ -335,7 +335,7 @@ export const AdjudicationTask = defineTask<
 			const carried = await seenBefore(runtime, root, revision, context);
 			const asked = new Set(task.input.asked);
 			// A static check counts only when the stamp on its sightings is this review's own run, by the maintainer's ruling
-			// of 2026-11-18 on issue #562; one another run has since written reads as not run. Records handed in with no run
+			// of 2026-11-18 on issue #562, and so do the guardrails; one another run has since written reads as not run. Records handed in with no run
 			// are the caller's word. The deciding commit proves it again, since a run can write after this read.
 			const { run } = task.input;
 			const replacedIn = (proof: StaticProof, state: FindingsState | undefined) =>

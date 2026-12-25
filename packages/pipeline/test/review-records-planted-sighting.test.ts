@@ -131,11 +131,11 @@ async function round(
 	return { changeset, tier, verdict, root, store, handed, stored: await store.list(changeset.id) };
 }
 
-const biome = (stored: readonly RecordEnvelope[]) =>
+const exported = (stored: readonly RecordEnvelope[], check: string) =>
 	stored.find(
-		({ kind, payload }) =>
-			kind === "check" && (payload as { result: { name: string } }).result.name === "static.biome",
+		({ kind, payload }) => kind === "check" && (payload as { result: { name: string } }).result.name === check,
 	)!.payload as { result: { status: string; reason?: string }; sightings: unknown[] };
+const biome = (stored: readonly RecordEnvelope[]) => exported(stored, "static.biome");
 
 describe("a static check's sightings, beside the run a host made of the same revision", { timeout: 120_000 }, () => {
 	it("are shared when that run's terminal commit wrote them all", async () => {
@@ -245,6 +245,39 @@ describe("a static check's record, handed in beside the run that stored another"
 			result: { name: "static.tsc", status: "failed", reason: "withheld", error: expect.any(String) },
 			sightings: [],
 		});
+	});
+});
+
+// The head edits melian.yaml, which the guardrails report.
+describe("the guardrails' sightings, beside the run a host made of the same revision", { timeout: 120_000 }, () => {
+	beforeEach(() => {
+		config = { ...config, tiers: { ...config.tiers, full: ["guardrails", "lens.correctness"] } };
+		commit(repo, { "melian.yaml": lines("resolution:", "  P1: advisory") });
+	});
+
+	it("are shared when that run's terminal commit wrote them all", async () => {
+		const { stored } = await round(async () => {});
+
+		expect(exported(stored, "guardrails").result).toMatchObject({ status: "ran", findings: 1 });
+		expect(exported(stored, "guardrails").sightings).toHaveLength(1);
+	});
+
+	it("are withheld when another run under the same request replaced them", async () => {
+		const { stored, verdict } = await round(async (root, revision, run) => {
+			await root.commit(
+				(tx) =>
+					replaceCheckFindings(tx, root.id, "guardrails", revision, [], { request: run.request, task: 9_999 }),
+				context,
+			);
+			return undefined;
+		});
+
+		expect(exported(stored, "guardrails")).toEqual({
+			v: 1,
+			result: { name: "guardrails", status: "failed", reason: "withheld", error: expect.any(String) },
+			sightings: [],
+		});
+		expect(verdict.status).toBe("not-reviewed");
 	});
 });
 

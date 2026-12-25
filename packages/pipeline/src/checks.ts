@@ -879,7 +879,7 @@ export async function runChecks(harness: Harness, input: RunChecksInput, context
 			if (runs.requests[request] === undefined) runs.requests[request] = asked.request;
 			const existing = runs.tasks[key];
 			if (existing !== stale && !restart && reusable && (await attachable(tx, existing, ["aborted"]))) {
-				// A finished run whose static sightings another run has since replaced is not reused, so a repeat review runs
+				// A finished run whose sightings another run has since replaced is not reused, so a repeat review runs
 				// the check again rather than read as not reviewed each time. The verdict proves the stamp again as it decides.
 				const own = { ...identity, task: existing as number };
 				const { proof, state } = await StaticProof.inCommit(tx, root.id, own);

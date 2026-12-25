@@ -12,9 +12,10 @@ import { FindingsDocument, type FindingsState, stampOf } from "./findings.ts";
 import type { Context, ConversationId, Harness, Tx } from "./harness.ts";
 
 /**
- * What the local store proves about a static check's sightings: that the run whose terminal commit wrote them asked for
- * check code that stores none of its tool's text. It reads the requests, and the check tasks and records a run's own task
- * stored, only from the store, never from a run handed in.
+ * What the local store proves about the sightings of a check it covers, a static check or the guardrails: which run's
+ * terminal commit wrote them, and, for a static check, that the run asked for check code that stores none of its tool's
+ * text. It reads the requests, and the check tasks and records a run's own task stored, only from the store, never from a
+ * run handed in.
  */
 export class StaticProof {
 	readonly #requests: Readonly<Record<string, RecordJson>>;
@@ -52,8 +53,8 @@ export class StaticProof {
 	}
 
 	/**
-	 * What a commit's own view of `root` proves about the run `run`, or about no run when it is absent, and the findings state that view holds, so a proof
-	 * and the sightings it judges come from one read, inside the commit that decides on them.
+	 * What a commit's own view of `root` proves about the run `run`, or about no run when it is absent, and the findings
+	 * state that view holds, so a proof and the sightings it judges come from one read, inside the commit that decides.
 	 */
 	static async inCommit(
 		tx: Tx,
@@ -72,8 +73,13 @@ export class StaticProof {
 		return { proof, state: copy(await tx.doc(FindingsDocument, root)) as FindingsState };
 	}
 
+	/** Whether `check`'s findings count, in a verdict or a shared record, only when the store proves which run wrote them. */
+	static covers(check: string): boolean {
+		return check === "guardrails" || check.startsWith("static.");
+	}
+
 	/**
-	 * The static checks among `checks` that count as run, `ran` or `provisional`, whose sightings at `revision` this proof
+	 * The covered checks among `checks` that count as run, `ran` or `provisional`, whose sightings at `revision` this proof
 	 * does not show the run under `request` wrote. Another run has replaced them since, or the run never stamped them.
 	 */
 	replaced(
@@ -83,7 +89,7 @@ export class StaticProof {
 		request: string,
 	): string[] {
 		return checks
-			.filter(({ name, status }) => name.startsWith("static.") && (status === "ran" || status === "provisional"))
+			.filter(({ name, status }) => StaticProof.covers(name) && (status === "ran" || status === "provisional"))
 			.filter(({ name }) => !this.proves(state, revision, name, request))
 			.map(({ name }) => name);
 	}
@@ -95,8 +101,8 @@ export class StaticProof {
 
 	/**
 	 * Whether every sighting `check` has at `revision` was written by the one check task the run read at `read` recorded
-	 * for it, under `request`, and that run asked for check code that stores none of its tool's text. Two executions of
-	 * one request stamp the same key, so the key alone names no one execution.
+	 * for it, under `request`, and, for a static check, that run asked for check code that stores none of its tool's text.
+	 * Two executions of one request stamp the same key, so the key alone names no one execution.
 	 */
 	proves(state: FindingsState | undefined, revision: string, check: string, request: string): boolean {
 		const stamp = stampOf(state, revision, check);
@@ -104,7 +110,7 @@ export class StaticProof {
 			stamp?.request === request &&
 			Object.hasOwn(this.#tasks, check) &&
 			stamp.task === this.#tasks[check] &&
-			this.asks(check, request)
+			(check === "guardrails" || this.asks(check, request))
 		);
 	}
 

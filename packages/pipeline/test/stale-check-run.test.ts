@@ -50,12 +50,12 @@ afterEach(async () => {
 	removeRepository(repo);
 });
 
-async function setup() {
+async function setup(check = "static.tsc") {
 	const changeset = await Changeset.resolve(repo, "HEAD~1..HEAD");
 	const source: RepositorySource = { kind: "revision", commit: changeset.revision.base };
 	const { config } = await loadConfig(repo, source, "");
 	const root = await harness.root(context);
-	const check = () =>
+	const runs = () =>
 		runChecks(harness, { rootConversationId: root.id, changeset, config, source, tier: "fast" }, context);
 	const review = async (checkRun: CheckRun) =>
 		(
@@ -74,11 +74,10 @@ async function setup() {
 	// Another run, under another request, that started before B and commits after it with no findings.
 	const stale = (task: number, request = "d".repeat(64)) =>
 		root.commit(
-			(tx) =>
-				replaceCheckFindings(tx, root.id, "static.tsc", Revision.key(changeset.revision), [], { request, task }),
+			(tx) => replaceCheckFindings(tx, root.id, check, Revision.key(changeset.revision), [], { request, task }),
 			context,
 		);
-	return { check, review, stale };
+	return { check: runs, review, stale };
 }
 
 describe("a static check whose findings a stale run replaced", { timeout: 120_000 }, () => {
@@ -145,5 +144,48 @@ describe("a static check whose findings a stale run replaced", { timeout: 120_00
 		} finally {
 			spy.mockRestore();
 		}
+	});
+});
+
+// Guardrails read the policy change itself, so the head's one edit to melian.yaml is a finding.
+describe("guardrails whose findings a stale run replaced", { timeout: 120_000 }, () => {
+	beforeEach(() => {
+		commit(repo, { "melian.yaml": lines("tiers:", "  fast: [guardrails]") });
+		commit(repo, { "melian.yaml": lines("tiers:", "  fast: [guardrails]", "resolution:", "  P1: advisory") });
+	});
+
+	it("counts the findings the review's own run wrote", async () => {
+		const { check, review } = await setup("guardrails");
+		const run = await check();
+
+		const verdict = await review(run);
+
+		expect(run.records).toMatchObject([{ name: "guardrails", status: "ran", findings: 1 }]);
+		expect(verdict.status).toBe("findings");
+		expect(verdict.notRun).toEqual([]);
+		expect((await check()).identity.task).toBe(run.identity.task);
+	});
+
+	it("still reports the finding the review's own run wrote, once a repeat review runs them again", async () => {
+		const { check, review, stale } = await setup("guardrails");
+		const first = await check();
+		expect((await review(first)).status).toBe("findings");
+
+		await stale(9_999);
+		const rerun = await check();
+
+		expect(rerun.identity.task).not.toBe(first.identity.task);
+		expect((await review(rerun)).status).toBe("findings");
+	});
+
+	it("reads as not reviewed when the stale run's write lands after the review took its run", async () => {
+		const { check, review, stale } = await setup("guardrails");
+		const run = await check();
+		await stale(9_999);
+
+		const verdict = await review(run);
+
+		expect(verdict.status).toBe("not-reviewed");
+		expect(verdict.notRun).toContainEqual({ name: "guardrails", status: "failed", reason: replacedReason });
 	});
 });

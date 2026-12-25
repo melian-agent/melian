@@ -105,11 +105,12 @@ describe("the proof the checks document's requests give", () => {
 		const revision = "a".repeat(40);
 		await made.commit(async (tx) => {
 			(await tx.doc(ChecksDocument, made.id)).requests = { [asked.key]: asked.request };
-			(await tx.doc(CheckSources, made.id, "1", null)).tasks = { "static.biome": 2, "static.tsc": 3 };
-			(await tx.doc(CheckSources, made.id, "4", null)).tasks = { "static.biome": 5 };
+			(await tx.doc(CheckSources, made.id, "1", null)).tasks = { "static.biome": 2, "static.tsc": 3, guardrails: 8 };
+			(await tx.doc(CheckSources, made.id, "4", null)).tasks = { "static.biome": 5, guardrails: 9 };
 			await replaceCheckFindings(tx, made.id, "static.biome", revision, [], { request: asked.key, task: 2 });
 			await replaceCheckFindings(tx, made.id, "static.tsc", revision, [], { request: asked.key, task: 6 });
 			await replaceCheckFindings(tx, made.id, "static.enola", revision, [], { request: asked.key, task: 7 });
+			await replaceCheckFindings(tx, made.id, "guardrails", revision, [], { request: asked.key, task: 8 });
 		}, context);
 		const state = await harness!.snapshot(FindingsDocument, made.id, context);
 		const proves = async (run: number | undefined, check: string, request = asked.key) =>
@@ -130,6 +131,9 @@ describe("the proof the checks document's requests give", () => {
 			"a run whose task recorded nothing": await proves(9, "static.biome"),
 			"no run": await proves(undefined, "static.biome"),
 			"another request": await proves(1, "static.biome", "f".repeat(64)),
+			"the guardrails task its run recorded": await proves(1, "guardrails"),
+			"another run's guardrails task": await proves(4, "guardrails"),
+			"guardrails under another request": await proves(1, "guardrails", "f".repeat(64)),
 		}).toEqual({
 			"the task its run recorded": true,
 			"another task under the same request": false,
@@ -138,6 +142,38 @@ describe("the proof the checks document's requests give", () => {
 			"a run whose task recorded nothing": false,
 			"no run": false,
 			"another request": false,
+			"the guardrails task its run recorded": true,
+			"another run's guardrails task": false,
+			"guardrails under another request": false,
 		});
+	});
+
+	it("names each covered check that counts as run and that another run wrote", async () => {
+		const made = await root();
+		const revision = "a".repeat(40);
+		await made.commit(async (tx) => {
+			(await tx.doc(ChecksDocument, made.id)).requests = { [asked.key]: asked.request };
+			(await tx.doc(CheckSources, made.id, "1", null)).tasks = { "static.biome": 2 };
+			await replaceCheckFindings(tx, made.id, "static.biome", revision, [], { request: asked.key, task: 2 });
+		}, context);
+		const state = await harness!.snapshot(FindingsDocument, made.id, context);
+		const run = { base: "b", head: "h", tier: "full", policy: "p", task: 1 };
+		const proof = await StaticProof.read(harness!, made.id, context, run);
+
+		expect(
+			proof.replaced(
+				state,
+				revision,
+				[
+					{ name: "static.biome", status: "ran" },
+					{ name: "guardrails", status: "ran" },
+					{ name: "static.tsc", status: "provisional" },
+					{ name: "static.enola", status: "skipped" },
+					{ name: "static.mutation", status: "failed" },
+					{ name: "lens.correctness", status: "ran" },
+				],
+				asked.key,
+			),
+		).toEqual(["guardrails", "static.tsc"]);
 	});
 });
