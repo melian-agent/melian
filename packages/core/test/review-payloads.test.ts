@@ -699,7 +699,7 @@ describe("review payload checks", () => {
 				{ ...counted, status: "provisional", reason: withheld },
 			])
 				expect(check("check", { v: 1, result: { ...result, name }, sightings: [] })).toBe(
-					`names ${name}, which has a record of its own kind`,
+					"names a producer that has a record of its own kind",
 				);
 		},
 	);

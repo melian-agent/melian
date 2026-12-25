@@ -400,17 +400,22 @@ describe("a static check's sightings, exported from a run that does not prove th
 			expect(sightings).toHaveLength(1);
 		});
 
-		// The review writes the verifier's own record, so one a host hands in under its name is never a check record.
-		it("export no check record named for the verifier", async () => {
+		// The verification step owns the verifier's record, so one a host hands in under its name counts nowhere.
+		it("leave out a check a host hands in under the verifier's name", async () => {
 			const bare = [...checks, { name: "verifier", status: "ran" as const, findings: 0, notes: [] }];
-			const { stored, unshared } = await review(fresh(), { bare }, undefined, { clean: true });
+			const { stored, unshared, verdict } = await review(fresh(), { bare }, undefined, { clean: true });
 
+			const named = (kind: string, names: (payload: never) => readonly string[]) =>
+				stored.filter((record) => record.kind === kind).flatMap(({ payload }) => names(payload as never));
 			expect(unshared).toEqual([]);
-			expect(
-				stored.flatMap(({ kind, payload }) =>
-					kind === "check" ? [(payload as { result: { name: string } }).result.name] : [],
-				),
-			).not.toContain("verifier");
+			expect(named("check", ({ result }: { result: { name: string } }) => [result.name])).not.toContain("verifier");
+			const listed = ({ checks, producers }: { checks: string[]; producers: { check: string }[] }) => [
+				...checks,
+				...producers.map(({ check }) => check),
+			];
+			expect(named("account", listed)).toContain("static.biome");
+			expect(named("account", listed)).not.toContain("verifier");
+			expect(verdict.ran?.map(({ name }) => name)).not.toContain("verifier");
 		});
 
 		// A failed check's task clears its slot, so only a store another build wrote could hold a finding under one.

@@ -2728,14 +2728,12 @@ function verificationOutcome(outcome: VerificationResult[string]): VerificationO
 	return { status: outcome.status, reason: outcome.reason };
 }
 
-// The host's records of the checks the tier names. The lens step owns `lens.*` and `decisions.*`, so the host's
-// records of them give way. The plan's `failed` record of a lens it refused at the level triage chose is the lens
-// step's own, beside the record of a variant in another folder that ran, so a refused lens never reads as one no lens
-// is named for.
+// The host's records of the checks the tier names. The lens step owns `lens.*` and `decisions.*`, and the verification
+// step owns `verifier`, so the host's records of them give way. The plan's `failed` record of a lens it refused at the
+// level triage chose is the lens step's own, beside the record of a variant in another folder that ran, so a refused
+// lens never reads as one no lens is named for.
 function suppliedChecks(options: Pick<ReviewOptions, "checks">): CheckRecord[] {
-	return (options.checks ?? []).filter(
-		(check) => !check.name.startsWith("decisions.") && !check.name.startsWith("lens."),
-	);
+	return (options.checks ?? []).filter((check) => !hasOwnRecord(check.name));
 }
 
 // The sources whose findings the review counts: each lens at the level of the run that stands for it, under both of a

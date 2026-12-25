@@ -783,7 +783,7 @@ export const reviewPayloads: PayloadChecks = {
 		if (refused !== undefined) return refused;
 		const { result, sightings } = payload as CheckPayload;
 		// Such a record would pass for a producer whose own kind of record proves more, as a lens's proves its delivery.
-		if (hasOwnRecord(result.name)) return `names ${result.name}, which has a record of its own kind`;
+		if (hasOwnRecord(result.name)) return "names a producer that has a record of its own kind";
 		const unwritten = decidedVersion("version" in result ? result : null, "/result/version");
 		if (unwritten !== undefined) return unwritten;
 		const unread = (("snapshots" in result && result.snapshots) || []).findIndex(
