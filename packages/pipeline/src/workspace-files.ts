@@ -114,6 +114,28 @@ async function purge(path: string): Promise<void> {
 	await execFileAsync(program(rmPaths, "rm"), ["-rf", "--", path], { env: {}, maxBuffer: 1_048_576 });
 }
 
+const block = 4096;
+
+// The bytes `commit`'s tree takes on disk, from git's own sizes, or Infinity once they are known to pass `size`. A tree
+// can name one blob or folder many times over, so every entry counts at least a block and the listing stops at a bound:
+// a line of `d` digits is at most five bytes for each block its entry fills, so more output than that is over `size`.
+async function headBytes(repository: string, commit: string, size: number): Promise<number> {
+	const bound = size === Number.POSITIVE_INFINITY ? size : Math.ceil(size / block) * 5 + 5;
+	const listed = await git(
+		repository,
+		["ls-tree", "-r", "-t", "--full-tree", "--format=%(objectsize)", commit],
+		repository,
+		{},
+		bound,
+	).catch((error: { code?: unknown }) => {
+		if (error.code === "ERR_CHILD_PROCESS_STDIO_MAXBUFFER") return undefined;
+		throw error;
+	});
+	if (listed === undefined) return Number.POSITIVE_INFINITY;
+	const entries = listed === "" ? [] : listed.split("\n");
+	return entries.reduce((sum, bytes) => sum + Math.max(1, Math.ceil((Number(bytes) || 0) / block)) * block, block);
+}
+
 /**
  * A directory Melian made that holds a tree: the pristine tree written from git's objects, a kept prepare result, or a
  * workspace copy of either. Commands inside a copy write it as the reviewer's user, so the host touches one only
@@ -137,9 +159,16 @@ export class WorkspaceTree {
 	/**
 	 * Writes `commit`'s tracked tree at the fresh path `path` from git's objects, as a probe's tree is written: a
 	 * temporary repository borrows the checkout's object store, git runs under no user or system configuration, and
-	 * attributes turn off every filter and conversion. Nothing of the checkout's working tree reaches it.
+	 * attributes turn off every filter and conversion. Nothing of the checkout's working tree reaches it. Refuses a head
+	 * of more than `size` bytes on disk before it writes any of it, and one `room` refuses.
 	 */
-	static async fromHead(checkout: string, commit: string, path: string): Promise<WorkspaceTree> {
+	static async fromHead(
+		checkout: string,
+		commit: string,
+		path: string,
+		size: number = Number.POSITIVE_INFINITY,
+		room: (bytes: number) => Promise<void> = async () => {},
+	): Promise<WorkspaceTree> {
 		if (!/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(commit))
 			throw new WorkspaceError("invalid", `${commit} is not a full commit hash`);
 		const repository = realpathSync(await mkdtemp(join(tmpdir(), "melian-workspace-head-")));
@@ -158,10 +187,18 @@ export class WorkspaceTree {
 			await writeFile(join(repository, "objects", "info", "alternates"), `${join(common, "objects")}\n`);
 			await writeFile(join(repository, "info", "attributes"), asStored);
 			const at = { GIT_DIR: repository, GIT_WORK_TREE: path };
+			const bytes = await headBytes(repository, commit, size);
+			if (bytes > size)
+				throw new WorkspaceError(
+					"refused",
+					`the head ${commit} takes more than the ${size} bytes a workspace may hold`,
+				);
+			await room(bytes);
 			await git(path, ["read-tree", commit], repository, at);
 			await git(path, ["checkout-index", "--all"], repository, at);
 			return new WorkspaceTree(path);
 		} catch (error) {
+			if (error instanceof WorkspaceError) throw error;
 			throw new WorkspaceError("invalid", `the head ${commit} could not be written from ${checkout}`, {
 				cause: error,
 			});
@@ -179,14 +216,16 @@ export class WorkspaceTree {
 	 * Copies this tree to the fresh path `target`, storing only differences where the host allows: a file clone on
 	 * APFS through `cloner`, a reflink on btrfs and XFS through Node's copy, a plain copy otherwise. Links are copied as
 	 * links, never followed. Refuses a target that exists, and a tree holding anything but files, directories and links,
-	 * which only a command could have made.
+	 * which only a command could have made. `room` may refuse the bytes this tree takes.
 	 */
 	async clone(
 		target: string,
+		room: (bytes: number) => Promise<void> = async () => {},
 		cloner: string | null = clonePaths.find((path) => existsSync(path)) ?? null,
 	): Promise<WorkspaceTree> {
 		if (existsSync(target)) throw new WorkspaceError("invalid", `${target} already exists`);
 		await this.#refuseSpecialFiles();
+		await room(await this.usage());
 		if (cloner !== null) {
 			const cloned = await execFileAsync(cloner, ["-c", "-R", "-P", this.path, target], { env: {} }).then(
 				() => true,

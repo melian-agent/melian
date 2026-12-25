@@ -248,7 +248,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/probe-tools.ts": "da15d96e43e7260c4fefa61530e6c99601cc3452811ed73399b3fb5108b09afa",
 
-	"packages/pipeline/src/probe.ts": "31f8f18bc72c51b6ed90c3d68bf8f6fb6458b104207ef205dca5f3b377e242e6",
+	"packages/pipeline/src/probe.ts": "5d28ef1f3656a963639fe40848089b3d89c3ab3875a49c1d7ae02c2ebda31c33",
 
 	"packages/pipeline/src/probing.ts": "e2f821c4fb9ef4e9ccd1ff9ce99e13edfe8100580a74243b5b9d4dfc0a814ff2",
 
@@ -301,9 +301,9 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/verification.ts": "2d24420132257e48c1dbf8ca1871393a9bf3d7bc7af02db3099153db3a79f007",
 
-	"packages/pipeline/src/workspace-files.ts": "67ccf248417b1336afd065a3fcc2cf6309e68a19ce061d989c76ff7db49b3a14",
+	"packages/pipeline/src/workspace-files.ts": "9a5b1a9f00a73aa0b713a8fa80d4f71a5d870d33ed2bafbc82300a04ed377e99",
 
-	"packages/pipeline/src/workspace.ts": "d432424e627858ba3782838ff3f46a7b5afcfd094ba7050294302fcfd1f0bc64",
+	"packages/pipeline/src/workspace.ts": "1431f468b5f5c0253a9204d4c5e20a7cc54aa8f0a592ed7b5f39c866edb8e01a",
 };
 
 export const producerModules: Readonly<Record<string, readonly string[]>> = {

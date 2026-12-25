@@ -17,7 +17,7 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { keyCoverage } from "@melian-agent/core/testing";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { gitIn, rejection } from "../../core/test/fixtures/repo.ts";
+import { gitIn, isolatedGitEnv, rejection } from "../../core/test/fixtures/repo.ts";
 import { builtBy } from "../src/built-by.ts";
 import {
 	type AdapterCommand,
@@ -182,6 +182,109 @@ describe("open", () => {
 		expect(readdirSync(workspace.path)).toEqual([]);
 	});
 
+	// A tree can name one blob, or one empty folder, many times over, so a small repository can hold a head no disk does.
+	describe("a head's size, from git, before anything of it is written", () => {
+		const block = 4096;
+		const free = (bytes: number) => ({ freeSpace: async () => bytes });
+		// The checkout's head: its root, package.json, src and src/add.js, each one block.
+		const blocks = 4 * block;
+
+		it("opens at the workspace's size, and refuses one block past it", async () => {
+			const workspace = await open({ size: blocks });
+			expect(existsSync(join(workspace.path, "src/add.js"))).toBe(true);
+			const before = scratchEntries();
+			expect(await rejection(open({ size: blocks - 1 }), WorkspaceError)).toMatchObject({
+				code: "refused",
+				message: `the head ${commit} takes more than the ${blocks - 1} bytes a workspace may hold`,
+			});
+			expect(scratchEntries()).toEqual(before);
+		});
+
+		it("counts a file by the blocks it fills", async () => {
+			writeFileSync(join(checkout, "package.json"), "x".repeat(block + 1));
+			gitIn(checkout, "commit", "--quiet", "--all", "-m", "two blocks");
+			const head = { checkout, commit: gitIn(checkout, "rev-parse", "HEAD") };
+			await open({ head, size: blocks + block });
+			await rejection(open({ head, size: blocks + block - 1 }), WorkspaceError);
+		});
+
+		it("refuses a head of ten million empty folders without listing them all", { timeout: 20_000 }, async () => {
+			const mktree = (input: string) =>
+				execFileSync("git", ["mktree"], { cwd: checkout, env: { ...process.env, ...isolatedGitEnv }, input })
+					.toString()
+					.trim();
+			let tree = mktree("");
+			for (let depth = 0; depth < 7; depth += 1)
+				tree = mktree(Array.from({ length: 10 }, (_, i) => `040000 tree ${tree}\td${i}\n`).join(""));
+			const bomb = gitIn(checkout, "commit-tree", tree, "-m", "bomb");
+			expect(
+				await rejection(open({ head: { checkout, commit: bomb }, size: 1024 ** 2 }), WorkspaceError),
+			).toMatchObject({
+				code: "refused",
+			});
+		});
+
+		it("writes a head and its copy only where each leaves the floor free", async () => {
+			await open(free(workspaceLimits.floor + blocks));
+			const before = scratchEntries();
+			expect(await rejection(open(free(workspaceLimits.floor + blocks - 1)), WorkspaceError)).toMatchObject({
+				code: "refused",
+				message: `the disk has no room for ${blocks} bytes beside the ${workspaceLimits.floor} it keeps free`,
+			});
+			expect(scratchEntries()).toEqual(before);
+		});
+
+		it("asks the disk that keeps a prepare result before it writes one there", async () => {
+			const keep = join(scratch, "keep");
+			const asked: string[] = [];
+			const freeSpace = async (path: string) => {
+				asked.push(path);
+				return path === keep ? workspaceLimits.floor : 1024 ** 4;
+			};
+			expect(
+				await rejection(open({ recipe: { image, prepare: ["npm ci"] }, keep, freeSpace }), WorkspaceError),
+			).toMatchObject({ code: "refused", message: expect.stringContaining("the disk has no room for") });
+			expect(asked.at(-1)).toBe(keep);
+			expect(readdirSync(keep)).toEqual([]);
+		});
+
+		it("makes no copy for prepare where it would not leave the floor free", async () => {
+			let asked = 0;
+			const freeSpace = async () => {
+				asked += 1;
+				return asked === 1 ? 1024 ** 4 : workspaceLimits.floor;
+			};
+			await rejection(open({ recipe: { image, prepare: ["npm ci"] }, freeSpace }), WorkspaceError);
+			expect(adapter.events).toEqual(["unavailable"]);
+		});
+
+		it("holds each command to the workspace's size, unless it names its own", async () => {
+			adapter.script = async (request) => {
+				writeFileSync(join(request.directory, "fill"), Buffer.alloc(2 * 1024 * 1024, 1));
+				return { exitCode: 0, signal: null };
+			};
+			const workspace = await open({ size: 1024 ** 2, interval: 60_000 });
+			expect(await workspace.run("dd")).toMatchObject({ bound: "size" });
+			expect(await workspace.run("dd", { size: 1024 ** 3 })).toMatchObject({ bound: null });
+			adapter.events.length = 0;
+			await rejection(
+				open({ size: 1024 ** 2, recipe: { image, prepare: ["npm ci"] }, interval: 60_000 }),
+				WorkspaceError,
+			);
+			await rejection(open({ size: workspaceLimits.size.max + 1 }), WorkspaceError);
+		});
+
+		it("makes no fresh copy where it would not leave the floor free, and says so", async () => {
+			let left = 1024 ** 4;
+			const workspace = await open({ freeSpace: async () => left });
+			left = workspaceLimits.floor;
+			expect(await rejection(workspace.reset(), WorkspaceError)).toMatchObject({ code: "refused" });
+			left = 1024 ** 4;
+			await workspace.reset();
+			expect(readdirSync(workspace.path)).toContain("package.json");
+		});
+	});
+
 	it("fails closed where the adapter cannot run, with its reason, and leaves no scratch", async () => {
 		adapter.reason = "the tool is not installed";
 		const before = scratchEntries();
@@ -312,7 +415,7 @@ describe("run", () => {
 		expect(await workspace.run("dd", { size: 1024 * 1024 })).toMatchObject({ bound: "size", exitCode: 0 });
 		adapter.script = async () => ({ exitCode: 0, signal: null });
 		await workspace.reset();
-		let free = workspaceLimits.floor;
+		let free = 1024 ** 4;
 		const spare = await open({ interval: 60_000, freeSpace: async () => free });
 		free = workspaceLimits.floor - 1;
 		expect(await spare.run("true")).toMatchObject({ bound: "space" });
@@ -332,6 +435,7 @@ describe("run", () => {
 				return 1024 ** 4;
 			},
 		});
+		order.length = 0;
 		await workspace.run("true");
 		expect(order).toEqual(["end", "reading"]);
 	});
@@ -346,6 +450,7 @@ describe("run", () => {
 				return 1024 ** 4;
 			},
 		});
+		readings = 0;
 		expect(await workspace.run("true")).toMatchObject({ error: "the machine did not stop", bound: null });
 		expect(readings).toBe(0);
 	});
@@ -363,8 +468,9 @@ describe("run", () => {
 	// I3: a command fills the machine's own disk, which the workspace's size does not see, until the host's runs out.
 	it("ends a command once the host's free space falls below the floor, and not at the floor", async () => {
 		adapter.script = untilEnded;
-		let free = workspaceLimits.floor;
+		let free = 1024 ** 4;
 		const workspace = await open({ freeSpace: async () => free });
+		free = workspaceLimits.floor;
 		const running = workspace.run("dd", { timeout: 2_000 });
 		await new Promise((resolve) => setTimeout(resolve, 40));
 		expect(adapter.ends).toBe(0);
@@ -972,12 +1078,14 @@ describe("prepare", () => {
 	});
 
 	it("opens no workspace when a prepare command passed a bound, though it exited 0", async () => {
+		let free = 1024 ** 4;
 		adapter.script = async (_, __, ended) => {
+			free = 0;
 			await ended;
 			return { exitCode: 0, signal: null };
 		};
 		const error = await rejection(
-			open({ recipe: { image, prepare: ["npm ci"] }, freeSpace: async () => 0 }),
+			open({ recipe: { image, prepare: ["npm ci"] }, freeSpace: async () => free }),
 			WorkspaceError,
 		);
 		expect(error.message).toBe("prepare command 1 of 1 passed its space limit");
@@ -1041,10 +1149,14 @@ describe("prepare", () => {
 
 	// Finding 3cb4056b3f3ab61a: a prepare ended at a bound closes its network once and keeps nothing.
 	it("opens no workspace when a prepare command passes a bound, closes its network once, and keeps nothing", async () => {
-		adapter.script = untilEnded;
+		let free = 1024 ** 4;
+		adapter.script = async (...given) => {
+			free = 0;
+			return untilEnded(...given);
+		};
 		const keep = join(scratch, "keep");
 		const error = await rejection(
-			open({ recipe: { image, prepare: ["sleep infinity"] }, freeSpace: async () => 0, keep }),
+			open({ recipe: { image, prepare: ["sleep infinity"] }, freeSpace: async () => free, keep }),
 			WorkspaceError,
 		);
 		expect(error).toMatchObject({ code: "refused", message: expect.stringContaining("passed its space limit") });

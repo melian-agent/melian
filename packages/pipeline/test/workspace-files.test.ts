@@ -342,7 +342,7 @@ describe("clone", () => {
 		mkdirSync(join(tree.path, "src"));
 		writeFileSync(join(tree.path, "src/a.js"), "a + b\n");
 		symlinkSync("../outside/secret.txt", join(tree.path, "rel"));
-		const copy = await tree.clone(join(scratch, "clone"), cloner);
+		const copy = await tree.clone(join(scratch, "clone"), undefined, cloner);
 		expect(readFileSync(join(copy.path, "src/a.js"), "utf8")).toBe("a + b\n");
 		expect(readlinkSync(join(copy.path, "rel"))).toBe("../outside/secret.txt");
 		writeFileSync(join(copy.path, "src/a.js"), "changed\n");
@@ -356,7 +356,7 @@ describe("clone", () => {
 		writeFileSync(join(tree.path, "b.js"), "b\n");
 		const partial = join(scratch, "partial-cp");
 		writeFileSync(partial, `#!/bin/sh\nmkdir -p "$5/src" && echo partial > "$5/src/a.js"\nexit 1\n`, { mode: 0o755 });
-		const copy = await tree.clone(join(scratch, "clone"), partial);
+		const copy = await tree.clone(join(scratch, "clone"), undefined, partial);
 		expect(readFileSync(join(copy.path, "src/a.js"), "utf8")).toBe("a + b\n");
 		expect(readFileSync(join(copy.path, "b.js"), "utf8")).toBe("b\n");
 		expect(readdirSync(scratch).filter((name) => name.endsWith(".trash"))).toEqual([]);
@@ -369,7 +369,9 @@ describe("clone", () => {
 		writeFileSync(join(tree.path, "a"), "a");
 		mkdirSync(join(scratch, "taken"));
 		writeFileSync(join(scratch, "taken/keep"), "keep");
-		expect((await rejection(tree.clone(join(scratch, "taken"), cloner), WorkspaceError)).code).toBe("invalid");
+		expect((await rejection(tree.clone(join(scratch, "taken"), undefined, cloner), WorkspaceError)).code).toBe(
+			"invalid",
+		);
 		expect(readdirSync(join(scratch, "taken"))).toEqual(["keep"]);
 	});
 
