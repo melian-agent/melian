@@ -1,0 +1,1866 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "e1b303e7a49cf0bf8ee8099fd5ce1b9e94ddac15",
+		"head": "7fdd62d36146b5bcbaa8e1129d59041a4d66af09"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/workspace.ts",
+		"packages/pipeline/src/docker-workspace.ts",
+		"packages/pipeline/src/workspace-files.ts",
+		"packages/pipeline/src/container-command.ts",
+		"packages/cli/src/doctor.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "889815dbc411ef48e0448956f77f1baf18c27b6d038a6145e3794865414a9654",
+	"mutants": [
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 713,
+			"column": 9,
+			"endLine": 713,
+			"endColumn": 102,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "30b28bfde8bfa6c314cd6031b0d4fa8063b174f48818712fb920df5de621a089",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/doctor.test.ts",
+					"path": [
+						"doctor workspace",
+						"keeps what the image printed off the line on macOS too"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 713,
+			"column": 24,
+			"endLine": 713,
+			"endColumn": 30,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "52204cb52be7a093c3279a4158067680ee155c56e85ebdb2c6cada501edde99a"
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 713,
+			"column": 40,
+			"endLine": 713,
+			"endColumn": 100,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "132e352aa1b821ed4979550d041f6d32ff47fa187b8c695197b9a3a5fdc2459c"
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 727,
+			"column": 104,
+			"endLine": 730,
+			"endColumn": 1,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "0096d22ea2a6fedb41fc13a840b40c16fa7faf294628f94dd33658063b1f74c2",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/doctor.test.ts",
+					"path": [
+						"doctor workspace",
+						"keeps what the image printed off the line on macOS too"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 728,
+			"column": 16,
+			"endLine": 728,
+			"endColumn": 36,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "ba479ecc55999d0cde45a3ae8ef95a49b8cbf70e598a8f41d93ace7bd24de5cb",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/doctor.test.ts",
+					"path": [
+						"doctor workspace",
+						"keeps what the image printed off the line on macOS too"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 728,
+			"column": 16,
+			"endLine": 728,
+			"endColumn": 36,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "57f522831c8875458f84a60dc3f1b6ba3b989d41cca2d31bb7efda327677d058",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/doctor.test.ts",
+					"path": [
+						"doctor workspace",
+						"on Linux, choosing between Docker on gVisor and sandbox-runtime",
+						"says why no workspace works under a Docker that refused nothing, and tries no other"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 728,
+			"column": 16,
+			"endLine": 728,
+			"endColumn": 36,
+			"mutatorName": "EqualityOperator",
+			"replacement": "output !== undefined",
+			"status": "generated",
+			"id": "563e7146dec49bc33cb538f1c58269775a4d3fa96f55dc005d2108c396f6d379",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/doctor.test.ts",
+					"path": [
+						"doctor workspace",
+						"keeps what the image printed off the line on macOS too"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 728,
+			"column": 39,
+			"endLine": 728,
+			"endColumn": 41,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"Stryker was here!\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "c5ec407188812416664573daf3959269e3bd36e79f02742c6f8c43bdfe82376e"
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 728,
+			"column": 44,
+			"endLine": 728,
+			"endColumn": 111,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "4205394951208873f9a7cd2b6144dedd5063e628e39180ac707dfeeae765bc0f"
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 729,
+			"column": 8,
+			"endLine": 729,
+			"endColumn": 41,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "46ce153be8fa8208397f905a10623f34bb744101f4bfd3b37ff0aa65e5c76fc1"
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 736,
+			"column": 5,
+			"endLine": 736,
+			"endColumn": 62,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "9a383d9296d14df05d4d13113dd12506109c1f56bd58864e39f6737187042197",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/doctor.test.ts",
+					"path": [
+						"doctor workspace",
+						"on Linux, choosing between Docker on gVisor and sandbox-runtime",
+						"shows what this machine's own programs printed under sandbox-runtime"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 736,
+			"column": 5,
+			"endLine": 736,
+			"endColumn": 62,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "058b3e246dbd51d6046a16877292106b1ff1c36789bf149a63a12070bd42668a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/doctor.test.ts",
+					"path": [
+						"doctor workspace",
+						"on Linux, choosing between Docker on gVisor and sandbox-runtime",
+						"says why Docker is unavailable, and what the tool said, for image-volumes"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 736,
+			"column": 5,
+			"endLine": 736,
+			"endColumn": 62,
+			"mutatorName": "LogicalOperator",
+			"replacement": "cause === \"image-volumes\" && cause === \"image-config-key\"",
+			"status": "generated",
+			"id": "bf8962355894885f4d52e0f6878d28ac2d16198c39aaadc469e4aa18ec2bef26",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/doctor.test.ts",
+					"path": [
+						"doctor workspace",
+						"on Linux, choosing between Docker on gVisor and sandbox-runtime",
+						"says why Docker is unavailable, and what the tool said, for image-volumes"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 736,
+			"column": 5,
+			"endLine": 736,
+			"endColumn": 30,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "5988415e3389c11cb6f2257898699431be4bb10e7cfcb9f1e19e6391c55c299a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/doctor.test.ts",
+					"path": [
+						"doctor workspace",
+						"on Linux, choosing between Docker on gVisor and sandbox-runtime",
+						"says why Docker is unavailable, and what the tool said, for image-volumes"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 736,
+			"column": 5,
+			"endLine": 736,
+			"endColumn": 30,
+			"mutatorName": "EqualityOperator",
+			"replacement": "cause !== \"image-volumes\"",
+			"status": "generated",
+			"id": "5c2586bda6e05152eed36193f1c46016623780bd318a89f95797dcf15e0905ee",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/doctor.test.ts",
+					"path": [
+						"doctor workspace",
+						"on Linux, choosing between Docker on gVisor and sandbox-runtime",
+						"shows what this machine's own programs printed under sandbox-runtime"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 736,
+			"column": 15,
+			"endLine": 736,
+			"endColumn": 30,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "ee82eb8419b6e52fc0a62b12af25ceb2da2290b361bd5bd30e10e680f59d54ff"
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 736,
+			"column": 34,
+			"endLine": 736,
+			"endColumn": 62,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "28a4533d1176d13255c3a6ce840442ac9ef259c9fcf9207b70461853b99e716a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/doctor.test.ts",
+					"path": [
+						"doctor workspace",
+						"on Linux, choosing between Docker on gVisor and sandbox-runtime",
+						"says why Docker is unavailable, and what the tool said, for image-config-key"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 736,
+			"column": 34,
+			"endLine": 736,
+			"endColumn": 62,
+			"mutatorName": "EqualityOperator",
+			"replacement": "cause !== \"image-config-key\"",
+			"status": "generated",
+			"id": "ad7838fab8a52f8d11b0d371b844acca1107daccd531e07c0ce54900040ad315",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/doctor.test.ts",
+					"path": [
+						"doctor workspace",
+						"on Linux, choosing between Docker on gVisor and sandbox-runtime",
+						"shows what this machine's own programs printed under sandbox-runtime"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 736,
+			"column": 44,
+			"endLine": 736,
+			"endColumn": 62,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "5a95829fac6a509e97e732c421ff3b932e50d9112b46b32d9271e3a2318751f3"
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 737,
+			"column": 6,
+			"endLine": 737,
+			"endColumn": 68,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "2586fa1b0d2fe6e19fa9db4cec474e82b188b72ce9490d453eb9070e232a55b7"
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 738,
+			"column": 6,
+			"endLine": 738,
+			"endColumn": 8,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"Stryker was here!\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "7681dfe07adb37ab46d70bd67f8ced4a41286937abf0eb28efde1ae8cbf98f28"
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 739,
+			"column": 8,
+			"endLine": 739,
+			"endColumn": 71,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "82a8e5c46aec9050b1907e3163de07d0184ad34db738b9c844c1eeeb50ba8226"
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 739,
+			"column": 20,
+			"endLine": 739,
+			"endColumn": 40,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "d5e8d8868adfb6205d2f6403724784d3f724cff407e82e351df1e4cca1c37956",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/doctor.test.ts",
+					"path": [
+						"doctor workspace",
+						"on Linux, choosing between Docker on gVisor and sandbox-runtime",
+						"says why Docker is unavailable, and what the tool said, for linux-only"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 739,
+			"column": 20,
+			"endLine": 739,
+			"endColumn": 40,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "03db177d9e3ebcb5c7e390f3b39015155f3a7695367ec4ec41f2266692b00fff",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/doctor.test.ts",
+					"path": [
+						"doctor workspace",
+						"on Linux, choosing between Docker on gVisor and sandbox-runtime",
+						"shows what this machine's own programs printed under sandbox-runtime"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 739,
+			"column": 20,
+			"endLine": 739,
+			"endColumn": 40,
+			"mutatorName": "EqualityOperator",
+			"replacement": "detail !== undefined",
+			"status": "generated",
+			"id": "f6c5c08b0e9f3df50678daddba721045d43414e794aa1fafaeb8ef80c16e4a53",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/doctor.test.ts",
+					"path": [
+						"doctor workspace",
+						"on Linux, choosing between Docker on gVisor and sandbox-runtime",
+						"shows what this machine's own programs printed under sandbox-runtime"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 739,
+			"column": 43,
+			"endLine": 739,
+			"endColumn": 45,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"Stryker was here!\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "9400dc476e9b92a1d73cc16a302055eea4578cfca15bbd7d8ed25f7fbc375ceb"
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 739,
+			"column": 48,
+			"endLine": 739,
+			"endColumn": 62,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "88a63e69659be99c0ddb06215fa5d37d30928b8e9ca4b31f953785e24ca94544"
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 775,
+			"column": 13,
+			"endLine": 775,
+			"endColumn": 34,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "638536e671bed2bb68c68d9761447d13fcae9e0da9534d8b70d61c71fa1a46b9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/doctor.test.ts",
+					"path": [
+						"doctor workspace",
+						"prints an opened directory's control characters as escapes"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 775,
+			"column": 13,
+			"endLine": 775,
+			"endColumn": 34,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "fcf0075dd3bc6626d86a8457bb705e10f8f9f93b0b49499bebd3aa60f0c963cd",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/doctor.test.ts",
+					"path": [
+						"doctor workspace",
+						"on Linux, choosing between Docker on gVisor and sandbox-runtime",
+						"says a trusted head opens under Docker, and warns of no ignored image"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 775,
+			"column": 13,
+			"endLine": 775,
+			"endColumn": 34,
+			"mutatorName": "EqualityOperator",
+			"replacement": "refusal !== undefined",
+			"status": "generated",
+			"id": "f1c3a4569e36b2942fa0d40f31d71c3f8eb53489177095918b016fa46b74cc73",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/doctor.test.ts",
+					"path": [
+						"doctor workspace",
+						"prints an opened directory's control characters as escapes"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 785,
+			"column": 6,
+			"endLine": 785,
+			"endColumn": 29,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "availability.available",
+			"status": "generated",
+			"id": "dc434a63287fdeb8a720af28b2a96349173c45df0908da507853c175260aa3b2",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/doctor.test.ts",
+					"path": [
+						"doctor workspace",
+						"on Linux, choosing between Docker on gVisor and sandbox-runtime",
+						"says a trusted head opens under Docker, and warns of no ignored image"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 785,
+			"column": 6,
+			"endLine": 785,
+			"endColumn": 29,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "1e220ccaa087a0ad40554c25ed981cdee82386725929900b4987d0a2dc9a0397",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/doctor.test.ts",
+					"path": [
+						"doctor workspace",
+						"on Linux, choosing between Docker on gVisor and sandbox-runtime",
+						"says a trusted head opens under Docker, and warns of no ignored image"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 785,
+			"column": 6,
+			"endLine": 785,
+			"endColumn": 29,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "56865f2f65fb196aed62deb8923a929df3a74cb1af698797f3c1b0af38375bf6",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/doctor.test.ts",
+					"path": [
+						"doctor workspace",
+						"on Linux, choosing between Docker on gVisor and sandbox-runtime",
+						"says why no workspace works under a Docker that refused nothing, and tries no other"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 793,
+			"column": 5,
+			"endLine": 793,
+			"endColumn": 28,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "availability.available",
+			"status": "generated",
+			"id": "6fb2e13593cdd45be5c92c149749e59cc68f2fcf6d4cb44b3a20fbdcffa2ea56",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/doctor.test.ts",
+					"path": [
+						"doctor workspace",
+						"prepare leftovers",
+						"prints no command for a network whose name has a space"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 793,
+			"column": 5,
+			"endLine": 793,
+			"endColumn": 28,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "68a1cbcf1b1d6b46722b28d9cb5621ff24b5ed96bc276a0e086b047d8c425002",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/doctor.test.ts",
+					"path": [
+						"doctor workspace",
+						"prepare leftovers",
+						"prints no command for a network whose name has a space"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 793,
+			"column": 5,
+			"endLine": 793,
+			"endColumn": 28,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "e254e49cd3435b3d18bda05f7a7a246fd108446eb8e829b79c89048648b65504",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/doctor.test.ts",
+					"path": [
+						"doctor workspace",
+						"on Linux, choosing between Docker on gVisor and sandbox-runtime",
+						"shows what this machine's own programs printed under sandbox-runtime"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 793,
+			"column": 30,
+			"endLine": 796,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "57d60199bf7d283fb94e995ffc54562fde583717602c0eec7621b8e7d7edeeb7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/doctor.test.ts",
+					"path": [
+						"doctor workspace",
+						"on Linux, choosing between Docker on gVisor and sandbox-runtime",
+						"shows what this machine's own programs printed under sandbox-runtime"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 795,
+			"column": 21,
+			"endLine": 795,
+			"endColumn": 41,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "9fe9759fdfebf2e50893434c9d7686e6829568afbb6a2f44821eddb561d83cf7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/doctor.test.ts",
+					"path": [
+						"doctor workspace",
+						"on Linux, choosing between Docker on gVisor and sandbox-runtime",
+						"shows what this machine's own programs printed under sandbox-runtime"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 795,
+			"column": 21,
+			"endLine": 795,
+			"endColumn": 41,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "f74fd295df03df21565e11d9dfcaa6f082b93ba98e2093a6a395463c6cd32661",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/doctor.test.ts",
+					"path": [
+						"doctor workspace",
+						"on Linux, choosing between Docker on gVisor and sandbox-runtime",
+						"says why neither opens"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 795,
+			"column": 21,
+			"endLine": 795,
+			"endColumn": 41,
+			"mutatorName": "EqualityOperator",
+			"replacement": "output !== undefined",
+			"status": "generated",
+			"id": "8ef3889b550357d4ee360185593bbf0aaa6e75997a055e9b033cc001d09b7439",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/doctor.test.ts",
+					"path": [
+						"doctor workspace",
+						"on Linux, choosing between Docker on gVisor and sandbox-runtime",
+						"shows what this machine's own programs printed under sandbox-runtime"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 795,
+			"column": 53,
+			"endLine": 795,
+			"endColumn": 75,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "d4978dc121ac81fa2be0d5b0a1e46fb4539b91a44eee0e871a6d53ac9ccb0604"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 169,
+			"column": 47,
+			"endLine": 169,
+			"endColumn": 113,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "2e81ced6bbab934400a6876fce757670605d91bacb6a3ffdc9aae0a1834ae795"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 191,
+			"column": 46,
+			"endLine": 191,
+			"endColumn": 112,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "adc78463ac91fff171a6aeac847203767a179fa62141c714ee9780c9f6eb421e"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 302,
+			"column": 45,
+			"endLine": 302,
+			"endColumn": 111,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "e5201e413e541a9f3d11f12bb296bb2e8bf34c31f091fd5721f95c1f822d6195"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 304,
+			"column": 39,
+			"endLine": 304,
+			"endColumn": 105,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "0d2e15f7363bb447677dd58897fe65a02cdb00e00898740d31c4f8ff4ec10802"
+		},
+		{
+			"file": "packages/pipeline/src/container-command.ts",
+			"line": 101,
+			"column": 30,
+			"endLine": 101,
+			"endColumn": 43,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "5bfc2e3be36f9192983e90884991b95d020aea49b0708e60058456f5857cb084"
+		},
+		{
+			"file": "packages/pipeline/src/container-command.ts",
+			"line": 101,
+			"column": 45,
+			"endLine": 101,
+			"endColumn": 72,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "ef0e92092da6bb35875fc6798ed98d4d1a3aa44491e74598dd13ea71c6710cda"
+		},
+		{
+			"file": "packages/pipeline/src/container-command.ts",
+			"line": 101,
+			"column": 74,
+			"endLine": 101,
+			"endColumn": 99,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "483885c588ee020b1c3577584175d94e5b4c77674d9379f8265acb35ebe0729f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"start",
+						"reads a machine that never printed the marker as never started, with the tool's own words"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-command.ts",
+			"line": 101,
+			"column": 93,
+			"endLine": 101,
+			"endColumn": 97,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "false",
+			"status": "generated",
+			"id": "f55ee827f16e35eef53e9cd93ce5083d91b1c73b3930983acd93f040162de9b9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"start",
+						"reads a machine that never printed the marker as never started, with the tool's own words"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/docker-workspace.ts",
+			"line": 148,
+			"column": 12,
+			"endLine": 148,
+			"endColumn": 102,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "62253af416dc29f5ba97b4ba989cd7507c706a6dcdec18b4111ce0817d6412b5"
+		},
+		{
+			"file": "packages/pipeline/src/docker-workspace.ts",
+			"line": 148,
+			"column": 24,
+			"endLine": 148,
+			"endColumn": 58,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "13d7c4c9a6d1e24d4c224d9f2ba8a8c1e7514c658d330c891288fa855199daf6",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/docker-workspace.test.ts",
+					"path": [
+						"the image's configuration",
+						"refuses a list or an object that is not empty, and counts a volume that is neither as one"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/docker-workspace.ts",
+			"line": 148,
+			"column": 24,
+			"endLine": 148,
+			"endColumn": 58,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "500973328eb8f0efaeadbf95864e3f51a023b050283e80f4e01977e2dca61310",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/docker-workspace.test.ts",
+					"path": [
+						"the image's configuration",
+						"counts an image's volumes and unknown keys, and names none"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/docker-workspace.ts",
+			"line": 148,
+			"column": 24,
+			"endLine": 148,
+			"endColumn": 58,
+			"mutatorName": "EqualityOperator",
+			"replacement": "typeof config.Volumes !== \"object\"",
+			"status": "generated",
+			"id": "5fece0c7f055c761de3112e45b3f2b663177a837163a731da9ddd3b3c596627f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/docker-workspace.test.ts",
+					"path": [
+						"the image's configuration",
+						"counts an image's volumes and unknown keys, and names none"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/docker-workspace.ts",
+			"line": 148,
+			"column": 50,
+			"endLine": 148,
+			"endColumn": 58,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "972dbeaee0cd07077063ee12c0a5408852205b59932a0becb1be284163a241ac"
+		},
+		{
+			"file": "packages/pipeline/src/docker-workspace.ts",
+			"line": 153,
+			"column": 5,
+			"endLine": 153,
+			"endColumn": 23,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "d444e46da680f79d48b5caadc5cf66b3c2035f1d3d65c091ca7d48b73922d994",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/docker-workspace.test.ts",
+					"path": [
+						"the image's configuration",
+						"takes an image that sets Entrypoint, which a flag turns off or docker run never reads"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/docker-workspace.ts",
+			"line": 153,
+			"column": 5,
+			"endLine": 153,
+			"endColumn": 23,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "c2b6e7d234dc0348219e440cf787d43f16e0e1443731c3f3626c236403d45211",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/docker-workspace.test.ts",
+					"path": [
+						"the image's configuration",
+						"refuses a key it does not know"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/docker-workspace.ts",
+			"line": 153,
+			"column": 5,
+			"endLine": 153,
+			"endColumn": 23,
+			"mutatorName": "EqualityOperator",
+			"replacement": "unknown.length >= 0",
+			"status": "generated",
+			"id": "8a6fa681519a35eb0e089f7f6567458f56a2cfc00e305a316995a3b9df4248e9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/docker-workspace.test.ts",
+					"path": [
+						"the image's configuration",
+						"takes an image that sets Entrypoint, which a flag turns off or docker run never reads"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/docker-workspace.ts",
+			"line": 153,
+			"column": 5,
+			"endLine": 153,
+			"endColumn": 23,
+			"mutatorName": "EqualityOperator",
+			"replacement": "unknown.length <= 0",
+			"status": "generated",
+			"id": "bfea99aded76c13e1f15d957834d6c467b97c6a9f97eb59a1ab588df9125308e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/docker-workspace.test.ts",
+					"path": [
+						"the image's configuration",
+						"refuses a key it does not know"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/docker-workspace.ts",
+			"line": 153,
+			"column": 40,
+			"endLine": 153,
+			"endColumn": 58,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "357571af892ac704e1a27f20e73878dc49025583a7aa9ffa9587afeabd9c2a21"
+		},
+		{
+			"file": "packages/pipeline/src/docker-workspace.ts",
+			"line": 153,
+			"column": 69,
+			"endLine": 153,
+			"endColumn": 94,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "0a615b5d65b520a1dacc5e38a63701dc5bc81d3b0e677a111cae05b6b228a4c6"
+		},
+		{
+			"file": "packages/pipeline/src/workspace-files.ts",
+			"line": 38,
+			"column": 19,
+			"endLine": 38,
+			"endColumn": 45,
+			"mutatorName": "LogicalOperator",
+			"replacement": "options.fromImage && false",
+			"status": "generated",
+			"id": "c81abad4c8d74ddc1bb2c49f3d6d4c8683a7e3c202bba0e812f50f4212104484",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/workspace.test.ts",
+					"path": [
+						"availability",
+						"keeps an image's words apart from why its command never started, when its ending failed: false"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/workspace-files.ts",
+			"line": 38,
+			"column": 40,
+			"endLine": 38,
+			"endColumn": 45,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "true",
+			"status": "generated",
+			"id": "2225ebd38dcfa88844ccddc6bd82fa29ec35d169c7c996f239b77cc307f58f45",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/workspace.test.ts",
+					"path": [
+						"availability",
+						"says why, when the adapter cannot run"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/workspace.ts",
+			"line": 246,
+			"column": 44,
+			"endLine": 248,
+			"endColumn": 1,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "bf807b38e8d9cbec61d96576d954bfe7d0f960ccc47bfccab609340381b591fc",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/workspace.test.ts",
+					"path": [
+						"availability",
+						"keeps an image's words apart from why its command never started, when its ending failed: false"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/workspace.ts",
+			"line": 247,
+			"column": 8,
+			"endLine": 247,
+			"endColumn": 86,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "e875bec18540bf16ad2321d98ec3ba7fd903ef8c950da9defe10fb623aa6cbdb",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/workspace.test.ts",
+					"path": [
+						"availability",
+						"says why, when the adapter cannot run"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/workspace.ts",
+			"line": 247,
+			"column": 8,
+			"endLine": 247,
+			"endColumn": 86,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "bd3eca9a3fb59681083e99bebfdb8b6fa9e8935cb06dca81a8da35013a663307",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/workspace.test.ts",
+					"path": [
+						"availability",
+						"keeps an image's words apart from why its command never started, when its ending failed: false"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/workspace.ts",
+			"line": 247,
+			"column": 8,
+			"endLine": 247,
+			"endColumn": 86,
+			"mutatorName": "LogicalOperator",
+			"replacement": "error instanceof WorkspaceError || error.fromImage || fromImage(error.cause)",
+			"status": "generated",
+			"id": "4ee1ca9dd67a613de4f496117bce26d8813430c6ad9c3b9469944841b1230dc2",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/workspace.test.ts",
+					"path": [
+						"availability",
+						"says why, when the adapter cannot run"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/workspace.ts",
+			"line": 247,
+			"column": 44,
+			"endLine": 247,
+			"endColumn": 85,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "f83e72248bc0f162063a81e96ab21d6dbbd61ac6756f7e50e260b191b604737e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/workspace.test.ts",
+					"path": [
+						"availability",
+						"says why, when the adapter cannot run"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/workspace.ts",
+			"line": 247,
+			"column": 44,
+			"endLine": 247,
+			"endColumn": 85,
+			"mutatorName": "LogicalOperator",
+			"replacement": "error.fromImage && fromImage(error.cause)",
+			"status": "generated",
+			"id": "e2e80f26664a9a37af2374300f4a7e7ca5bfae4aa1aa1f17213dae84f91354e0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/workspace.test.ts",
+					"path": [
+						"availability",
+						"keeps an image's words apart from why its command never started, when its ending failed: false"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/workspace.ts",
+			"line": 459,
+			"column": 7,
+			"endLine": 459,
+			"endColumn": 47,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "2f10ddd611099391df691780e50d554ab7cc1ffb8dfbf7d1e4b31bab54f49c48",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/workspace.test.ts",
+					"path": [
+						"availability",
+						"says a workspace opens when an empty one runs `true`, with no head and no prepare"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/workspace.ts",
+			"line": 459,
+			"column": 7,
+			"endLine": 459,
+			"endColumn": 47,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "48d556592fdc7090d0e3567a1c00eeda083279eacf5d0724a0db6d3adaa2318d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/workspace.test.ts",
+					"path": [
+						"availability",
+						"says why, when `true` exits non-zero, and what it printed apart"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/workspace.ts",
+			"line": 459,
+			"column": 7,
+			"endLine": 459,
+			"endColumn": 47,
+			"mutatorName": "LogicalOperator",
+			"replacement": "run.exitCode !== 0 && run.bound !== null",
+			"status": "generated",
+			"id": "6f67e4294feccd891ca333c7280ad9a429eb5e3a3298f8116cb8ade3394c311f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/workspace.test.ts",
+					"path": [
+						"availability",
+						"says why, when `true` exits non-zero, and what it printed apart"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/workspace.ts",
+			"line": 459,
+			"column": 7,
+			"endLine": 459,
+			"endColumn": 25,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "80448bba184ae9e1cb37b1e4ee5b4e345af2ffc6ccac4f61d7544d6f4cb583f0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/workspace.test.ts",
+					"path": [
+						"availability",
+						"says why, when `true` exits non-zero, and what it printed apart"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/workspace.ts",
+			"line": 459,
+			"column": 7,
+			"endLine": 459,
+			"endColumn": 25,
+			"mutatorName": "EqualityOperator",
+			"replacement": "run.exitCode === 0",
+			"status": "generated",
+			"id": "b4128c79e5c710d284253c936bf0811552dd05514e81a720ade428261e7726f0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/workspace.test.ts",
+					"path": [
+						"availability",
+						"says a workspace opens when an empty one runs `true`, with no head and no prepare"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/workspace.ts",
+			"line": 459,
+			"column": 29,
+			"endLine": 459,
+			"endColumn": 47,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "04f2bfd028f4c87797a6f5769b572b498921c9a037d86ca4d49049f23c394cac",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/workspace.test.ts",
+					"path": [
+						"availability",
+						"says why, when `true` passes a bound, though it exits 0"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/workspace.ts",
+			"line": 459,
+			"column": 29,
+			"endLine": 459,
+			"endColumn": 47,
+			"mutatorName": "EqualityOperator",
+			"replacement": "run.bound === null",
+			"status": "generated",
+			"id": "2b40c6f29e9b1b4b75fb75f497ee29771e1bc4661988c2d1edb67392d8424ffe",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/workspace.test.ts",
+					"path": [
+						"availability",
+						"says a workspace opens when an empty one runs `true`, with no head and no prepare"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/workspace.ts",
+			"line": 460,
+			"column": 19,
+			"endLine": 460,
+			"endColumn": 36,
+			"mutatorName": "MethodExpression",
+			"replacement": "run.output",
+			"status": "generated",
+			"id": "8730e584eea3d1397128093d83708d5087604f1ece0492274afac753e741f096",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/workspace.test.ts",
+					"path": [
+						"availability",
+						"says why, when `true` exits non-zero, and what it printed apart"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/workspace.ts",
+			"line": 463,
+			"column": 13,
+			"endLine": 463,
+			"endColumn": 106,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "118222f5d50a1d3f870d9d7539e5507a335f929f46ba2819400b98cde5a78888"
+		},
+		{
+			"file": "packages/pipeline/src/workspace.ts",
+			"line": 463,
+			"column": 25,
+			"endLine": 463,
+			"endColumn": 43,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "b94e0347eae8ebef5c79bf5c68b4ecb9af1c9ad012a6d22d41aa7068a6e94c58",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/workspace.test.ts",
+					"path": [
+						"availability",
+						"says why, when `true` passes a bound, though it exits 0"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/workspace.ts",
+			"line": 463,
+			"column": 25,
+			"endLine": 463,
+			"endColumn": 43,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "4c1d3f943cb543f52e13e7a792fac3686a40958105be43765ab67282a3d78ecd",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/workspace.test.ts",
+					"path": [
+						"availability",
+						"says why, when `true` exits non-zero, and what it printed apart"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/workspace.ts",
+			"line": 463,
+			"column": 25,
+			"endLine": 463,
+			"endColumn": 43,
+			"mutatorName": "EqualityOperator",
+			"replacement": "run.bound !== null",
+			"status": "generated",
+			"id": "fd1147cb317827a41d5ea7af9d5cec78b35203fa5cf722b118d9b23b317b7c31",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/workspace.test.ts",
+					"path": [
+						"availability",
+						"says why, when `true` exits non-zero, and what it printed apart"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/workspace.ts",
+			"line": 463,
+			"column": 46,
+			"endLine": 463,
+			"endColumn": 70,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "2a565823e5f06792ed92fc7e69b2dc1dfc5d4427087c672bbc423d95114af46a"
+		},
+		{
+			"file": "packages/pipeline/src/workspace.ts",
+			"line": 463,
+			"column": 73,
+			"endLine": 463,
+			"endColumn": 104,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "014f9c68fac940433d1e4f0903ceb1d5277bb7c99d568cdc4e8670d66731dd29"
+		},
+		{
+			"file": "packages/pipeline/src/workspace.ts",
+			"line": 464,
+			"column": 9,
+			"endLine": 464,
+			"endColumn": 22,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "cff32f056f3ff0b1590f563ba9b02ad64907e46e89dadc6217eeb54e9913cff3",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/workspace.test.ts",
+					"path": [
+						"availability",
+						"says why, when `true` exits non-zero, and what it printed apart"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/workspace.ts",
+			"line": 464,
+			"column": 9,
+			"endLine": 464,
+			"endColumn": 22,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "3ce7070d5e45a88874fbf3282b914b08b27c569c4af52d4582f6c59a2a9c6776",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/workspace.test.ts",
+					"path": [
+						"availability",
+						"holds no output when `true` exits non-zero and prints none"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/workspace.ts",
+			"line": 464,
+			"column": 9,
+			"endLine": 464,
+			"endColumn": 22,
+			"mutatorName": "EqualityOperator",
+			"replacement": "output !== \"\"",
+			"status": "generated",
+			"id": "5dc1b10fdc9189117962be54230db5e37c819dd6672e386d96f19d03995c7272",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/workspace.test.ts",
+					"path": [
+						"availability",
+						"says why, when `true` exits non-zero, and what it printed apart"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/workspace.ts",
+			"line": 464,
+			"column": 20,
+			"endLine": 464,
+			"endColumn": 22,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"Stryker was here!\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "80c5f8eaa56b53833516af397ea961438ab7fce9b12bebef117d0366e6b9080e"
+		},
+		{
+			"file": "packages/pipeline/src/workspace.ts",
+			"line": 464,
+			"column": 30,
+			"endLine": 464,
+			"endColumn": 40,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "beddc55d79027e0d89e1ee06bf624a782ddd25e5e05f64543b769f2fe4e19b9d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/workspace.test.ts",
+					"path": [
+						"availability",
+						"says why, when `true` exits non-zero, and what it printed apart"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/workspace.ts",
+			"line": 472,
+			"column": 7,
+			"endLine": 472,
+			"endColumn": 23,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "e8266b1947b160e57936a1ee53215f73597c4da0a7bb4020e38ac1596bb50cde",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/workspace.test.ts",
+					"path": [
+						"availability",
+						"says why, when the adapter cannot run"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/workspace.ts",
+			"line": 472,
+			"column": 7,
+			"endLine": 472,
+			"endColumn": 23,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "ffbab24227164c3ef88ed011ceb37f05d86faecf33d14257ec7f800d16bf9d1a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/workspace.test.ts",
+					"path": [
+						"availability",
+						"keeps an image's words apart from why its command never started, when its ending failed: false"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/workspace.ts",
+			"line": 472,
+			"column": 32,
+			"endLine": 472,
+			"endColumn": 113,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "9c5e89d8fe58f1ef1860fdc13e04ae1a34b748801b53c6a4835e75e7bbc5b663",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/workspace.test.ts",
+					"path": [
+						"availability",
+						"keeps an image's words apart from why its command never started, when its ending failed: false"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/workspace.ts",
+			"line": 472,
+			"column": 45,
+			"endLine": 472,
+			"endColumn": 50,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "true",
+			"status": "generated",
+			"id": "e88e5b64f8392b1c2ff870cbbeebe8a9256eb5f8d15c4275d0855b533a9aa48c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/workspace.test.ts",
+					"path": [
+						"availability",
+						"keeps an image's words apart from why its command never started, when its ending failed: false"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/workspace.ts",
+			"line": 472,
+			"column": 60,
+			"endLine": 472,
+			"endColumn": 87,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "7d3dfebbc6eb9cca1fd906eefe75f7c9a169c79bc03ca775d32bea71a2d83557"
+		},
+		{
+			"file": "packages/pipeline/src/workspace.ts",
+			"line": 473,
+			"column": 10,
+			"endLine": 473,
+			"endColumn": 54,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "33341a15551167b9cdab6041b6bea4b197b4d8b6789854d9b7ce1d41bed0624e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/workspace.test.ts",
+					"path": [
+						"availability",
+						"says why, when the adapter cannot run"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/workspace.ts",
+			"line": 473,
+			"column": 23,
+			"endLine": 473,
+			"endColumn": 28,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "true",
+			"status": "generated",
+			"id": "781af965cee3ec0af5ca0a68ea56de427e284222c6aba6a105b6743353bf5490",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/workspace.test.ts",
+					"path": [
+						"availability",
+						"says why, when the adapter cannot run"
+					]
+				}
+			},
+			"survivorClasses": []
+		}
+	],
+	"total": 94,
+	"omitted": 0,
+	"unmutated": []
+}

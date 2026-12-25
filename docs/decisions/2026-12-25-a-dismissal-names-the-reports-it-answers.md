@@ -43,7 +43,7 @@ A reader looks up each named report alone. One it cannot find answers nothing, a
 1. The round is in the store, for this changeset, with every record it names.
 2. The round names the record, the record holds a report with that hash, and a lens or check record's own revision is the round's.
 3. The report's finding ID is the dismissal's key.
-4. The coverage reader counts the report, or the round's account does. A static or guardrail report is counted by the account alone. One exception: an injection attempt the round met, which voids a read even when a deeper run settled it.
+4. The coverage reader counts the report, or the round's account does. A static or guardrail report is counted by the account alone. One exception: an injection attempt the round met, which stays unanswered even when a deeper run settled it.
 
 The look-up reads every record the reader was given, the branch's tip included, even when it decides a round at an older basis. A record never changes, so a report found once is found again. A round that lands after the dismissal that names it is found from then on, which can only close more of what a person dismissed. Without this, a round that ran beside another could not be cleared by a dismissal of the other's report.
 
@@ -120,7 +120,7 @@ One case reaches past a push. While a dismissal of any other kind stands, a repo
 
 1. `--records` takes `dir:<path>`, as today, or `git:<remote>` for a pull request. A `git:` remote must be the pull request's own repository, over https or ssh, as `melian findings --records` requires. The command fetches the pull request first, so `revision` is its head now.
 2. It refuses unless the base's `melian.yaml` writes `trust.writers: true`.
-3. It computes the coverage answer at `revision` and names every report of the finding that the answer shows live, open or dismissed: each that stands, each fallen one still open, each injection attempt that voids a read, and each refuted report a trust floor protects. Where several rounds name one record, it names one that counts the report. It adds the reports of this revision's static checks and guardrails.
+3. It computes the coverage answer at `revision` and names every report of the finding that the answer shows live, open or dismissed: each that stands, each fallen one still open, each unanswered injection attempt, and each refuted report a trust floor protects. Where several rounds name one record, it names one that counts the report. It adds the reports of this revision's static checks and guardrails.
 4. The findings merged into the one named, by one snippet, are dismissed with it, each in a record of its own, as today. The command works the merge out from the store's answer, since there may be no local review to read it from. `--only` dismisses the one alone.
 5. It refuses a finding the store does not report, one the store's answer lists as refuted, and a path in `mitigatedBy` that is no regular file at the head. A refuted report a trust floor keeps for a person to read is not refuted in that sense, and can be dismissed.
 6. It writes nothing when a dismissal that no other replaces says the same, field for field but the time.
