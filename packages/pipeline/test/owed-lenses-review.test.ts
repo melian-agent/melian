@@ -20,6 +20,7 @@ import {
 	type OwedRow,
 	ReviewHarness,
 	reviewChangeset,
+	type TaskId,
 } from "@melian-agent/pipeline";
 import {
 	createFakeModels,
@@ -74,7 +75,7 @@ afterEach(async () => {
 
 async function review(
 	owed: (version: string) => OwedRow[] | undefined,
-	replies = [fauxAssistantMessage("Done.")],
+	replies: Parameters<typeof scriptConversations>[1][number]["replies"] = [fauxAssistantMessage("Done.")],
 	hash = "e".repeat(64),
 	again = false,
 ) {
@@ -179,6 +180,44 @@ describe("a review with an owed answer", { timeout: 60_000 }, () => {
 			cause: "covered",
 		});
 		expect(result.verdict.status).toBe("passed");
+	});
+
+	it("ends an earlier attempt's live lens run once the answer owes no lens a file, before it decides", async () => {
+		const rows = (owed: boolean) => (version: string) =>
+			["src/a.ts", "src/b.ts"].map((key) => ({ key, lens: "correctness", version, owed }));
+		let asked = () => {};
+		let release = () => {};
+		const waiting = new Promise<void>((resolve) => {
+			asked = resolve;
+		});
+		const held = new Promise<void>((resolve) => {
+			release = resolve;
+		});
+		// The first attempt's lens is still waiting on its model when the second attempt starts.
+		const first = review(rows(true), [
+			async () => {
+				asked();
+				await held;
+				return fauxAssistantMessage("Done.");
+			},
+		]).catch((error: unknown) => error);
+		try {
+			await waiting;
+			const root = await harness.root(context);
+			const revision = Revision.key((await Changeset.resolve(repo, "main...feature")).revision);
+			const entry = async () => (await harness.snapshot(ReviewIndex, root.id, context))!.reviews[revision]!;
+			const live = (await entry()).task as TaskId;
+			const { result } = await review(rows(false), [], "f".repeat(64), true);
+
+			expect(result.verdict.status).toBe("passed");
+			// The abort refuses whatever the run commits next, though its model answers.
+			release();
+			expect((await harness.waitForTask(live, context)).state.outcome.status).toBe("aborted");
+			expect((await entry()).task).toBeUndefined();
+		} finally {
+			release();
+			await first;
+		}
 	});
 
 	it("asks a lens again under another answer's hash, and attaches under the same", async () => {
