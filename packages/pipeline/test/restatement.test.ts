@@ -1712,6 +1712,38 @@ describe("the order reviews start in", { timeout: 60_000 }, () => {
 		expect(await order()).toEqual([reviewed]);
 	});
 
+	it("reports a failed adjudication with why, not the verdict an earlier review of the revision reached", async () => {
+		scriptConversations(fake, [
+			{ match: correctness, replies: [fauxAssistantMessage("Done.")] },
+			{ match: contracts, replies: [fauxAssistantMessage("Done.")] },
+		]);
+		expect((await review()).verdict.status).toBe("passed");
+		const reviewed = Revision.key(await revision());
+		const owner = await harness.root(context);
+		// Another write to the revision's findings since, so the review decides again.
+		await owner.commit(async (tx) => {
+			const document = await tx.doc(FindingsDocument, owner.id);
+			document.versions = { ...document.versions, [reviewed]: (document.versions[reviewed] ?? 0) + 1 };
+		}, context);
+		vi.spyOn(AdjudicationTask.definition.phases, "adjudicate").mockImplementationOnce(
+			async (_task, runtime, taskContext) => {
+				await runtime.commit(
+					async () => ({
+						status: "terminal",
+						outcome: { status: "failed", error: { message: "no policy to read" } },
+					}),
+					taskContext,
+				);
+			},
+		);
+
+		await expect(review()).rejects.toMatchObject({
+			name: "ReviewError",
+			code: "adjudicationFailed",
+			message: `adjudication of ${reviewed} did not complete: no policy to read`,
+		});
+	});
+
 	it("records the verdict of a review whose revision is the newest of three", async () => {
 		const owner = await harness.root(context);
 		for (const each of ["first-base..first-head", later])

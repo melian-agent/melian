@@ -669,6 +669,21 @@ describe("one verdict on a defect two lenses reported (issue 792)", { timeout: 6
 		expect((await answerOf(stored)).candidates.map(({ id }) => id)).toEqual([narrow.id]);
 	});
 
+	it("rests each verdict on the files of every report asked about beside it, this round's own and an earlier one's, in path order", async () => {
+		const store = new MemoryRecordStore({ payloads: reviewPayloads });
+		const first = await round(store, { reports: [report], verifier: false });
+		push();
+		const carried = await carry(first.stored);
+		const [cause] = report.evidence;
+		const again = { ...report, evidence: [cause!, { file: "src/other.ts", line: 1, role: "context" }] };
+		const second = await round(store, { carried, reports: [again], contracts: [other] });
+
+		expect(second.claims.map(({ cited }) => cited.map(({ path }) => path))).toEqual([
+			["src/a.ts", "src/caller.ts", "src/other.ts"],
+			["src/a.ts", "src/caller.ts", "src/other.ts"],
+		]);
+	});
+
 	it("reopens each once a file the verdict rests on changes, the one that never cited it included", async () => {
 		const store = new MemoryRecordStore({ payloads: reviewPayloads });
 		const { stored } = await round(store, { reports: [report], contracts: [other] });
