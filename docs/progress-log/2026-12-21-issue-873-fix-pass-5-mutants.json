@@ -1,0 +1,1105 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "fc24d55744699deb08d50273c723bb742c07f446",
+		"head": "a18685588b6c6977b4410f66d26d6414c2e7b7fe"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/coverage-reader.ts",
+		"packages/pipeline/src/change-lenses.ts",
+		"packages/pipeline/src/policy-digest.ts",
+		"packages/cli/src/commands.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "889815dbc411ef48e0448956f77f1baf18c27b6d038a6145e3794865414a9654",
+	"mutants": [
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 786,
+			"column": 36,
+			"endLine": 792,
+			"endColumn": 4,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "057e96d7fe57617034ec23c92d6f1ad97a1a628936212000b751d899186ffb2f",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/coverage.test.ts",
+					"path": [
+						"melian coverage",
+						"e0417a07: asks the verifier about a finding in a file outside the change whose lens still applies there"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 802,
+			"column": 59,
+			"endLine": 802,
+			"endColumn": 82,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "5f1fb9baef9c148439270ff3d892b25be8145aa15de5ef3e6aaff2bc193e3886",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/relay-covered.test.ts",
+					"path": [
+						"melian records relay, with a lens skipped as covered",
+						"relays a skip the store's state at its basis backs, and relays it again once it has landed"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 802,
+			"column": 85,
+			"endLine": 802,
+			"endColumn": 87,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "18b2dc208316b45a1e62f9f1eada3f98091fdab5ac019b7fa93743a8cccd540a",
+			"survivorClasses": [],
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "The relay reads the rows alone, and no row reads the policy of a file outside the change, so naming one more file there changes no answer."
+			}
+		},
+		{
+			"file": "packages/pipeline/src/change-lenses.ts",
+			"line": 39,
+			"column": 76,
+			"endLine": 45,
+			"endColumn": 1,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "68a527e906723aee80e412c5efbc9da4f1da5ca9ad34eb4d65b939a8f351e529",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/policy-digest.test.ts",
+					"path": [
+						"the lenses of a file outside the change",
+						"are its own folder's, at the policy commit"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/change-lenses.ts",
+			"line": 41,
+			"column": 2,
+			"endLine": 42,
+			"endColumn": 46,
+			"mutatorName": "MethodExpression",
+			"replacement": "checksOfTier(config, tier)",
+			"status": "generated",
+			"id": "40f4428a4ba762755f1c0cf630936e0ebcb0f70eece18d07b390fa15532bf750",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/policy-digest.test.ts",
+					"path": [
+						"the lenses of a file outside the change",
+						"are those the tier names, which a check such as guardrails is not"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/change-lenses.ts",
+			"line": 42,
+			"column": 11,
+			"endLine": 42,
+			"endColumn": 45,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "4ea88e37341f497e189f95827ddb8a832091504789701ca7b3ebba81f7e1e345",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/policy-digest.test.ts",
+					"path": [
+						"the lenses of a file outside the change",
+						"are its own folder's, at the policy commit"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/change-lenses.ts",
+			"line": 42,
+			"column": 21,
+			"endLine": 42,
+			"endColumn": 45,
+			"mutatorName": "MethodExpression",
+			"replacement": "name.endsWith(\"lens.\")",
+			"status": "generated",
+			"id": "f5477896d473ebff7a3c61ab01192835477a21132de13f726fbdbbcc96cbbd66",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/policy-digest.test.ts",
+					"path": [
+						"the lenses of a file outside the change",
+						"are its own folder's, at the policy commit"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/change-lenses.ts",
+			"line": 42,
+			"column": 37,
+			"endLine": 42,
+			"endColumn": 44,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "5d3d48107cf06ad946b9e3e30c45e9df28dea45fe9292e54e554120493ade6ca"
+		},
+		{
+			"file": "packages/pipeline/src/change-lenses.ts",
+			"line": 43,
+			"column": 8,
+			"endLine": 43,
+			"endColumn": 44,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "13078087798bc253905d4a57506427bbbf0f2fd64f4a935602e0308391def239",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/policy-digest.test.ts",
+					"path": [
+						"the lenses of a file outside the change",
+						"are its own folder's, at the policy commit"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/change-lenses.ts",
+			"line": 43,
+			"column": 18,
+			"endLine": 43,
+			"endColumn": 44,
+			"mutatorName": "MethodExpression",
+			"replacement": "name",
+			"status": "generated",
+			"id": "0e289a61e89d9d65440f5fdcd22e7678e9434eae52dfaa6d5514c6aafc490f5f",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/policy-digest.test.ts",
+					"path": [
+						"the lenses of a file outside the change",
+						"are its own folder's, at the policy commit"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/change-lenses.ts",
+			"line": 43,
+			"column": 29,
+			"endLine": 43,
+			"endColumn": 36,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "62eb631f5ee41e9cc4ac76742f065c306dc7dddf92220597969a84d80766cdb6"
+		},
+		{
+			"file": "packages/pipeline/src/change-lenses.ts",
+			"line": 57,
+			"column": 52,
+			"endLine": 69,
+			"endColumn": 1,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "1e09c81032e9c057e6739869424f1274610e9993d367e3c1726afca6d82bcc61",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/policy-digest.test.ts",
+					"path": [
+						"the lenses of a file outside the change",
+						"are its own folder's, at the policy commit"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/change-lenses.ts",
+			"line": 62,
+			"column": 2,
+			"endLine": 62,
+			"endColumn": 47,
+			"mutatorName": "MethodExpression",
+			"replacement": "loaded",
+			"status": "generated",
+			"id": "8d02bf4cf479f1371af43e16b5dfd0f4eba1f495bbf5e35227bc71b33d645e9d",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/policy-digest.test.ts",
+					"path": [
+						"the lenses of a file outside the change",
+						"are its own folder's, at the policy commit"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/change-lenses.ts",
+			"line": 62,
+			"column": 16,
+			"endLine": 62,
+			"endColumn": 46,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "c05b1152a57c68f2ad7c00a6e1651c6231f205fe9e447f365b5999596384478d",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/policy-digest.test.ts",
+					"path": [
+						"the lenses of a file outside the change",
+						"are its own folder's, at the policy commit"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/change-lenses.ts",
+			"line": 67,
+			"column": 12,
+			"endLine": 67,
+			"endColumn": 111,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "c1bb62db7e48aa48db80e5c4317e1e86a99d2b0d6af82974f716a3f8adce0847",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/policy-digest.test.ts",
+					"path": [
+						"the lenses of a file outside the change",
+						"are its own folder's, at the policy commit"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/change-lenses.ts",
+			"line": 67,
+			"column": 22,
+			"endLine": 67,
+			"endColumn": 111,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "948db0dc09e7d9c78281664b0f1a5460be6a6107c0adf1a505741f2c9ffb8309",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/policy-digest.test.ts",
+					"path": [
+						"the lenses of a file outside the change",
+						"are its own folder's, at the policy commit"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/change-lenses.ts",
+			"line": 67,
+			"column": 29,
+			"endLine": 67,
+			"endColumn": 81,
+			"mutatorName": "MethodExpression",
+			"replacement": "selected",
+			"status": "generated",
+			"id": "20cb3c64ce89e45492fbe27ccca74d7d8f44ff8073c6afd2e284e4846f1dd696",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/policy-digest.test.ts",
+					"path": [
+						"the lenses of a file outside the change",
+						"are its own folder's, at the policy commit"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/change-lenses.ts",
+			"line": 67,
+			"column": 45,
+			"endLine": 67,
+			"endColumn": 80,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "3fc6138a24a62a7f18d01284e58c172a9eaafa18d1dc6fb72490158fe9afb11a",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/policy-digest.test.ts",
+					"path": [
+						"the lenses of a file outside the change",
+						"are its own folder's, at the policy commit"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/change-lenses.ts",
+			"line": 67,
+			"column": 86,
+			"endLine": 67,
+			"endColumn": 109,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "c478c5234bf0f5a3beb0e293defd3b4a358e9dbc12092dc0ffd250f62c557edd",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/policy-digest.test.ts",
+					"path": [
+						"the lenses of a file outside the change",
+						"are its own folder's, at the policy commit"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 151,
+			"column": 43,
+			"endLine": 151,
+			"endColumn": 109,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "9b5fe2c37bfbe97d158c511ef106ce1dfd52b7f33da27abdd6b301d19f61f61d"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 227,
+			"column": 43,
+			"endLine": 227,
+			"endColumn": 109,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "d399be182a789825b206fbe7747d5e028d14cf686106ff176b27bf2df22c1823"
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 365,
+			"column": 53,
+			"endLine": 368,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "4bb5894380d68591c2b8b974a2a4ad59320faa09c8680217a7ebc73b983f7bcf",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one rule for every sighting: each open sighting is closed on its own",
+						"e0417a07: a finding in a file outside the change",
+						"stays open after its evidence changed, once its lens has left the policy there"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 367,
+			"column": 9,
+			"endLine": 367,
+			"endColumn": 28,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "54e26c42910a106c84b7a3e0aedec0aad8091ccf81e5bf083eeaf7bc82408d9e",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one rule for every sighting: each open sighting is closed on its own",
+						"e0417a07: a finding in a file outside the change",
+						"stays open after its evidence changed, once its lens has left the policy there"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 367,
+			"column": 9,
+			"endLine": 367,
+			"endColumn": 28,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "c879209702361b8f616fe87f8adc6a794022a914137fd021d7501cfb2a92f286",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one rule for every sighting: each open sighting is closed on its own",
+						"e0417a07: a finding in a file outside the change",
+						"stays open where git cannot say where a fallen one's file went, even if its lens applies where it was"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 367,
+			"column": 9,
+			"endLine": 367,
+			"endColumn": 28,
+			"mutatorName": "EqualityOperator",
+			"replacement": "moved !== undefined",
+			"status": "generated",
+			"id": "4b23f7062e6798edd20bbd4ecda694022026967c906d9292a5758791389c3245",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one rule for every sighting: each open sighting is closed on its own",
+						"e0417a07: a finding in a file outside the change",
+						"stays open after its evidence changed, once its lens has left the policy there"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 367,
+			"column": 44,
+			"endLine": 367,
+			"endColumn": 67,
+			"mutatorName": "LogicalOperator",
+			"replacement": "moved.get(path) && path",
+			"status": "generated",
+			"id": "712a94b15d16facc2ee4c3a806b4d7d5fa43a4c6491713d0062e4e55ef739de0",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one rule for every sighting: each open sighting is closed on its own",
+						"e0417a07: a finding in a file outside the change",
+						"stays open after its evidence changed, once its lens has left the policy there"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 447,
+			"column": 41,
+			"endLine": 453,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "c653334b35e7fb5dac440a252c9c4b10c2515ba864a7745d8c6696a565050cce",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 7: injection voids, for good unless a dismissal that applies lifts it",
+						"voids every read of a run that met an injection in a file outside the change (X2)"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 449,
+			"column": 6,
+			"endLine": 449,
+			"endColumn": 26,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "db5ecdbeed80ed88b4f7c7661017d782b17c2598cdc186a9dd52129832d03d8d",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one rule for every sighting: each open sighting is closed on its own",
+						"e0417a07: a finding in a file outside the change",
+						"asks about a fallen one where git says its file went, and a standing one where it is"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 449,
+			"column": 6,
+			"endLine": 449,
+			"endColumn": 26,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "f22ce169556c89156337b40ced1054555bb086c18ac82ff8359233fc1b1f0bef",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one rule for every sighting: each open sighting is closed on its own",
+						"e0417a07: a finding in a file outside the change",
+						"asks about a fallen one where git says its file went, and a standing one where it is"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 449,
+			"column": 35,
+			"endLine": 449,
+			"endColumn": 41,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "1ed6bed900bdf2a12e5697bc2dd6d8c828c4981fc1624b8521d125553ebc37a2",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one rule for every sighting: each open sighting is closed on its own",
+						"e0417a07: a finding in a file outside the change",
+						"is closed by its claim, or asked about, while its lens still applies there"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 451,
+			"column": 15,
+			"endLine": 451,
+			"endColumn": 89,
+			"mutatorName": "MethodExpression",
+			"replacement": "present.keys",
+			"status": "generated",
+			"id": "1035eb13cc615827faf72c85fc2a11d0f24d41edb60676804ecd7ee9764832dd",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"the plan a round acts on",
+						"f4e86bb9: keeps an open finding in the plan with its open sightings, standing or not"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 451,
+			"column": 35,
+			"endLine": 451,
+			"endColumn": 88,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "735661e277ed2c019ea3d7d1d848bd5cd5e935f80395e3deb8930d29958f748a",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one rule for every sighting: each open sighting is closed on its own",
+						"keeps a lens in the policy for a fallen sighting git cannot follow while the lens covers a changed file"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 452,
+			"column": 9,
+			"endLine": 452,
+			"endColumn": 26,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "fed0a7f856ae7217d90258abfe41a95a98b2ab66fa562c6577937f27184f3f76",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one rule for every sighting: each open sighting is closed on its own",
+						"e0417a07: a finding in a file outside the change",
+						"stays open after its evidence changed, once its lens has left the policy there"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 452,
+			"column": 9,
+			"endLine": 452,
+			"endColumn": 26,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "c436d8a07d13173f54773bd2925d071a87bdd19ee4e6ca3d4af5663d81d17cf8",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one rule for every sighting: each open sighting is closed on its own",
+						"e0417a07: a finding in a file outside the change",
+						"stays open where git cannot say where a fallen one's file went, even if its lens applies where it was"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 452,
+			"column": 9,
+			"endLine": 452,
+			"endColumn": 26,
+			"mutatorName": "EqualityOperator",
+			"replacement": "now !== undefined",
+			"status": "generated",
+			"id": "1ea0b85787a13295b83d16b786a173ad3b5c04a6efe852d7d5ae9fae343d51f1",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one rule for every sighting: each open sighting is closed on its own",
+						"e0417a07: a finding in a file outside the change",
+						"stays open after its evidence changed, once its lens has left the policy there"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 452,
+			"column": 36,
+			"endLine": 452,
+			"endColumn": 50,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "b900f0a67ee968033fa1f8a770dce25ed5b94e4ce67c703167191a9f0e3cdfac",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one rule for every sighting: each open sighting is closed on its own",
+						"e0417a07: a finding in a file outside the change",
+						"stays open after its evidence changed, once its lens has left the policy there"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 684,
+			"column": 50,
+			"endLine": 689,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "ede9011eb4cc11b3e986194ebd1db9ef7e5cd4867ea58103c09e4f2e8fbdad19",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one rule for every sighting: each open sighting is closed on its own",
+						"e0417a07: a finding in a file outside the change",
+						"is closed by its claim, or asked about, while its lens still applies there"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 686,
+			"column": 9,
+			"endLine": 688,
+			"endColumn": 3,
+			"mutatorName": "MethodExpression",
+			"replacement": "sorted(new Set(this.#counted.sightings.flatMap(sighting => sighting.paths(present))))",
+			"status": "generated",
+			"id": "1a1d5d9902097fa4a2f95c3d7f3d2017e94301f3485b6f604d0a2daec3cc8b48",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one rule for every sighting: each open sighting is closed on its own",
+						"e0417a07: a finding in a file outside the change",
+						"stays open where git cannot say where a fallen one's file went, even if its lens applies where it was"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 686,
+			"column": 56,
+			"endLine": 686,
+			"endColumn": 93,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "52f5af2b2e3b58339fe97ba56e18c77969e9f67006dc0b14889335e0f7573ff3",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one rule for every sighting: each open sighting is closed on its own",
+						"e0417a07: a finding in a file outside the change",
+						"is closed by its claim, or asked about, while its lens still applies there"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 687,
+			"column": 3,
+			"endLine": 687,
+			"endColumn": 31,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "a6fe1f5abb9cd2a115188909ae11406901c39fdf4537fba10581ba9d0015b3c1",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one rule for every sighting: each open sighting is closed on its own",
+						"e0417a07: a finding in a file outside the change",
+						"is closed by its claim, or asked about, while its lens still applies there"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 687,
+			"column": 13,
+			"endLine": 687,
+			"endColumn": 31,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "changed.has(path)",
+			"status": "generated",
+			"id": "f306c537a77285f26bee3b509770e02a39904cc4be94df73af4996bf65c4393b",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one rule for every sighting: each open sighting is closed on its own",
+						"e0417a07: a finding in a file outside the change",
+						"is closed by its claim, or asked about, while its lens still applies there"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 701,
+			"column": 15,
+			"endLine": 705,
+			"endColumn": 5,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "bbd6510fde605be1ad11a94b51580309f2829fe8aecd4a5bf1deb75a1ae28dea",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one rule for every sighting: each open sighting is closed on its own",
+						"e0417a07: a finding in a file outside the change",
+						"is closed by its claim, or asked about, while its lens still applies there"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 702,
+			"column": 3,
+			"endLine": 705,
+			"endColumn": 5,
+			"mutatorName": "MethodExpression",
+			"replacement": "sighting.paths(present).some(path => {\n  const names = changed.has(path) ? lenses.lenses(path).map(({\n    name\n  }) => name) : lenses.unchanged(path);\n  return !names.includes(sighting.record.payload.name);\n})",
+			"status": "generated",
+			"id": "b74b79cecd8598cdd52fc380ece518281d8ac8e8e6de633da6822eab65051ebb",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one rule for every sighting: each open sighting is closed on its own",
+						"keeps a lens in the policy for a fallen sighting while it covers its file's old path, though not its new one"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 702,
+			"column": 43,
+			"endLine": 705,
+			"endColumn": 4,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "ff2274ccc7a54b5fed8ec3a5c6178fc84575f13786fa1a470b99318239404efd",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one rule for every sighting: each open sighting is closed on its own",
+						"e0417a07: a finding in a file outside the change",
+						"is closed by its claim, or asked about, while its lens still applies there"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 703,
+			"column": 62,
+			"endLine": 703,
+			"endColumn": 80,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "17e8444220d87e5f974c84838d72af58eee7ab330c48bd5696e69f27eca4579d",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one rule for every sighting: each open sighting is closed on its own",
+						"keeps a lens in the policy for a fallen sighting git cannot follow while the lens covers a changed file"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 704,
+			"column": 11,
+			"endLine": 704,
+			"endColumn": 56,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "names.includes(sighting.record.payload.name)",
+			"status": "generated",
+			"id": "e1467ff22945b07f935c142648d9e1444e2075232951e31e651d441253c908db",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one rule for every sighting: each open sighting is closed on its own",
+						"e0417a07: a finding in a file outside the change",
+						"is closed by its claim, or asked about, while its lens still applies there"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/policy-digest.ts",
+			"line": 205,
+			"column": 64,
+			"endLine": 205,
+			"endColumn": 94,
+			"mutatorName": "LogicalOperator",
+			"replacement": "options.unchanged && new Map()",
+			"status": "generated",
+			"id": "e51577cc5668399c5e7d77a80636079aa00a2d1ce009b62fe9fe9cc70ee1a0af",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/policy-digest.test.ts",
+					"path": [
+						"the lenses of a file outside the change",
+						"are what the policy was read with, and none for a file it was not read for"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/policy-digest.ts",
+			"line": 225,
+			"column": 44,
+			"endLine": 227,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "11ca3d72df43de357c773704d29a3609ae10375bb80b0ec5429f009da6d6ba23",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/policy-digest.test.ts",
+					"path": [
+						"the lenses of a file outside the change",
+						"are what the policy was read with, and none for a file it was not read for"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/policy-digest.ts",
+			"line": 226,
+			"column": 9,
+			"endLine": 226,
+			"endColumn": 40,
+			"mutatorName": "LogicalOperator",
+			"replacement": "this.#unchanged.get(path) && []",
+			"status": "generated",
+			"id": "a6b8e395008cb10076230908e3c16c2c8c1ff1be8fc6ea7becc3a8d7e60356b8",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/policy-digest.test.ts",
+					"path": [
+						"the lenses of a file outside the change",
+						"are what the policy was read with, and none for a file it was not read for"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/policy-digest.ts",
+			"line": 226,
+			"column": 38,
+			"endLine": 226,
+			"endColumn": 40,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "ea82c754493cdaa4d6cd51b76f4b5235fe6bc2f949ffc4f828f90d1c7ad39da1",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/policy-digest.test.ts",
+					"path": [
+						"the lenses of a file outside the change",
+						"are what the policy was read with, and none for a file it was not read for"
+					]
+				}
+			}
+		}
+	],
+	"total": 50,
+	"omitted": 0,
+	"unmutated": []
+}

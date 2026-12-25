@@ -148,7 +148,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/caveats.ts": "a3febc6a61106a2661287965bb5d01fc19219572a48f376810f248e152e1724c",
 
-	"packages/pipeline/src/change-lenses.ts": "6a8fb1be6599b31faaba87f1a38123370e9d35b1e0ea3df2d2dedb6a0c36a452",
+	"packages/pipeline/src/change-lenses.ts": "6c90071119272e43900728074ac11fd272a8eb60c246caee202c8670dc28d665",
 
 	"packages/pipeline/src/check-request.ts": "84f83b4cd46117352264b10e14cdf30cc020036977294d547a9743955c98b259",
 
@@ -226,7 +226,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/npm-source.ts": "c74fc08185c2d5c81ee2476269752eacb4685037448c7b3c52a43d32b73ab9ba",
 
-	"packages/pipeline/src/policy-digest.ts": "666dd4d1224c37f4d05d3f697755395dbd7752642f56c29d3c6c8471c2716f6b",
+	"packages/pipeline/src/policy-digest.ts": "0d0a59205bba0cb7d178156422ff6f6e8c83eddd03c0560184c121c47b5b7908",
 
 	"packages/pipeline/src/probe-git.ts": "d1bdb143eaf51f53f5cdf0a4e7d56c7e8187faabd7f2800dbf94a8128227c2b5",
 
