@@ -1,0 +1,1522 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "41b8f68d1d7aa57a817b67cd2368c2120bc60956",
+		"head": "9bc21ec04d2095c709f9aa19d78fd04b5f31317d"
+	},
+	"claimsIn": [
+		"packages/core/src/record-payloads.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "889815dbc411ef48e0448956f77f1baf18c27b6d038a6145e3794865414a9654",
+	"mutants": [
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 116,
+			"column": 52,
+			"endLine": 118,
+			"endColumn": 1,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "3e1aa166ec5cb8d8bd5e6cd770c67d73390652a53b8ac90c5ba6f0e325561c0a",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"accepts a whole account payload, sample 19"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 117,
+			"column": 8,
+			"endLine": 117,
+			"endColumn": 88,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "3de3cf961f8dd98d0a3a61460078448c70264931ac031ae57b19514c62c1be1b",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"accepts a whole check payload, sample 0"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 117,
+			"column": 8,
+			"endLine": 117,
+			"endColumn": 88,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "8527b5d3f8170f21ad2eb37b0cb1aade2c7130760cba5ac5a4d7b056e2d5406a",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"accepts a whole account payload, sample 19"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 117,
+			"column": 8,
+			"endLine": 117,
+			"endColumn": 88,
+			"mutatorName": "LogicalOperator",
+			"replacement": "(name.startsWith(\"lens.\") || name.startsWith(\"decisions.\")) && name === \"verifier\"",
+			"status": "generated",
+			"id": "a8e8120e428aa04d5fd20cb740466f1661e1835c86f9169cb7742d1d6df67d7d",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"accepts a whole account payload, sample 19"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 117,
+			"column": 8,
+			"endLine": 117,
+			"endColumn": 65,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "1a847cddb4976610f1d9f5755ef206cf2bdda4d3f4c99d5a75bf51f3fed5d8c5",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"accepts a whole account payload, sample 19"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 117,
+			"column": 8,
+			"endLine": 117,
+			"endColumn": 65,
+			"mutatorName": "LogicalOperator",
+			"replacement": "name.startsWith(\"lens.\") && name.startsWith(\"decisions.\")",
+			"status": "generated",
+			"id": "fd2c5dc9c49a9483daa60721ea95e0c3ba99465821316b29b52ee277598c50e0",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"accepts a whole account payload, sample 19"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 117,
+			"column": 8,
+			"endLine": 117,
+			"endColumn": 32,
+			"mutatorName": "MethodExpression",
+			"replacement": "name.endsWith(\"lens.\")",
+			"status": "generated",
+			"id": "7b1714aa65ada37158814f40641b476f5f371014306863760b1b293e93dd303a",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"accepts a whole account payload, sample 19"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 117,
+			"column": 24,
+			"endLine": 117,
+			"endColumn": 31,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "ab456041bd28fa31af02b5ae49d2ad65239a341c02f4b0db4103210eb120c0b5"
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 117,
+			"column": 36,
+			"endLine": 117,
+			"endColumn": 65,
+			"mutatorName": "MethodExpression",
+			"replacement": "name.endsWith(\"decisions.\")",
+			"status": "generated",
+			"id": "9ae8c4c43a6d1f2033d3fd5cb76cd33aa4a53e4cfd4a5ffed4974726fa5fdc42",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"accepts a whole account payload, sample 19"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 117,
+			"column": 52,
+			"endLine": 117,
+			"endColumn": 64,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "8e85dc806ae33320c269742108f9c6257efada1bce05f19fa689483e7eb0e318"
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 117,
+			"column": 69,
+			"endLine": 117,
+			"endColumn": 88,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "0ce1eed0a81cafa82f6989bd20e44e9877262fee959db89fd42b4a1edc6449aa",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"refuses a check record named verifier, whatever it says"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 117,
+			"column": 69,
+			"endLine": 117,
+			"endColumn": 88,
+			"mutatorName": "EqualityOperator",
+			"replacement": "name !== \"verifier\"",
+			"status": "generated",
+			"id": "2d9a5b05d52204a66ea6126eba8ea2555feddb365f85a66e3091642c350d4344",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"accepts a whole check payload, sample 0"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 117,
+			"column": 78,
+			"endLine": 117,
+			"endColumn": 88,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "efaf6315d06421f6ac47875f7aeef2a863e17ae8a92c987e65c304c2e505a744"
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 804,
+			"column": 18,
+			"endLine": 804,
+			"endColumn": 104,
+			"mutatorName": "LogicalOperator",
+			"replacement": "versions?.includes(version) && (version === undefined || checkVersion(check, version))",
+			"status": "generated",
+			"id": "448192336993cb398ca798f4859a1d1d3533026e719f838639ac8c6d182a409d",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"accepts a whole lens payload, sample 4"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 804,
+			"column": 18,
+			"endLine": 804,
+			"endColumn": 36,
+			"mutatorName": "OptionalChaining",
+			"replacement": "versions.includes",
+			"status": "generated",
+			"id": "4999b0988a97cded06e9af8efd2d6c7fac1685ec037dbd52ac27674ca6d1e27a",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"accepts a skipped check's own sighting at version 10.0.0, which its result does not name"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 804,
+			"column": 50,
+			"endLine": 804,
+			"endColumn": 103,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "00441d7d4225e6ccaae8dfaaf16202208fbd3f35587e28673fccb615c81ffc4e",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"refuses a skipped check's sighting from another check, or at a version Melian does not write"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 804,
+			"column": 50,
+			"endLine": 804,
+			"endColumn": 103,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "f7ba2cb59bcdb61cb4356341d110bcc9a0992896b6594415e933a6faf7ef90f8",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"accepts a skipped check's own sighting at version 10.0.0, which its result does not name"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 804,
+			"column": 50,
+			"endLine": 804,
+			"endColumn": 103,
+			"mutatorName": "LogicalOperator",
+			"replacement": "version === undefined && checkVersion(check, version)",
+			"status": "generated",
+			"id": "5612f8a1b352c7b25feb0dca302e3fb65cf0722f76ded857f82e6e6da278a8ab",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"accepts a skipped check's own sighting at version 10.0.0, which its result does not name"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 804,
+			"column": 50,
+			"endLine": 804,
+			"endColumn": 71,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "11653ccdc893475b1947c22bc8c0c9d1a17356c5796b2e3038010e5e30b7210d",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"accepts a skipped check's own sighting at version undefined, which its result does not name"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 804,
+			"column": 50,
+			"endLine": 804,
+			"endColumn": 71,
+			"mutatorName": "EqualityOperator",
+			"replacement": "version !== undefined",
+			"status": "generated",
+			"id": "258afde50df6ecedccb973a86ea8c63787928497d57e60840dc5385e14dfb806",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"accepts a skipped check's own sighting at version undefined, which its result does not name"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 805,
+			"column": 6,
+			"endLine": 805,
+			"endColumn": 40,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "10ceea4ac76bd9fd1e064deed790d367ad9cc91b91371045da97a87882d87380",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"accepts a whole check payload, sample 0"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 805,
+			"column": 6,
+			"endLine": 805,
+			"endColumn": 40,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "91d4d24eef28fe497ca244b524c7f97eae2102028aa303462e9b11309689e444",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"refuses a check record whose sighting another check reported"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 805,
+			"column": 6,
+			"endLine": 805,
+			"endColumn": 40,
+			"mutatorName": "LogicalOperator",
+			"replacement": "source.check !== check && !written",
+			"status": "generated",
+			"id": "6a9819d52b83d3e55bd59818c8b08eefa3dd160e3d816a7c1859472e5f24789e",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"refuses a check record whose sighting another check reported"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 805,
+			"column": 6,
+			"endLine": 805,
+			"endColumn": 28,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "b5da8197c2cb2b70cefdbcaacc34263637a3d65bd940aaa3a44165a644d85543",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"refuses a check record whose sighting another check reported"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 805,
+			"column": 6,
+			"endLine": 805,
+			"endColumn": 28,
+			"mutatorName": "EqualityOperator",
+			"replacement": "source.check === check",
+			"status": "generated",
+			"id": "39862189964562e2b90d6f8b35068991deb0ec0a5d3ffa9c41b703025b791cb8",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"accepts a whole check payload, sample 0"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 805,
+			"column": 32,
+			"endLine": 805,
+			"endColumn": 40,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "written",
+			"status": "generated",
+			"id": "23fc4a6d41fe4afe4e9619d2fffabcb1a221d2d773bbceb8c8b93566c0917ed4",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"accepts a whole check payload, sample 0"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 901,
+			"column": 6,
+			"endLine": 901,
+			"endColumn": 31,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "4fa8a33ac60b0e0312e8c5d978c346965fd6ccee19b1d88fa3cdc3ddfa304877",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"accepts a whole check payload, sample 0"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 901,
+			"column": 6,
+			"endLine": 901,
+			"endColumn": 31,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "405b8706b5aa397238f8b86391022f0bbca16213112619bb1d914785ef68998a",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"refuses a check record named lens.security, whatever it says"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 901,
+			"column": 40,
+			"endLine": 901,
+			"endColumn": 92,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "a428c51dacc8c9d0bc4edc42bd6c912aeae45b622f96f3eb3c50f4a1c9b5dcaa"
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 908,
+			"column": 6,
+			"endLine": 908,
+			"endColumn": 56,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "804094f3e9a43accac22c1d9999189284be38e29c44804f14a07706e89268d8c",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"accepts a whole check payload, sample 0"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 908,
+			"column": 6,
+			"endLine": 908,
+			"endColumn": 56,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "2d2572364efd0192c87887168c3fdfc96c554af1756c0dc6115775b000aa033b",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"refuses a check that failed and still holds sightings"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 908,
+			"column": 6,
+			"endLine": 908,
+			"endColumn": 56,
+			"mutatorName": "LogicalOperator",
+			"replacement": "result.status === \"failed\" || sightings.length > 0",
+			"status": "generated",
+			"id": "e5077c3a482b4c43ee9c87239e14fa29fb36c96178817ee53608b8cf767aef0c",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"accepts a whole check payload, sample 0"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 908,
+			"column": 6,
+			"endLine": 908,
+			"endColumn": 32,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "1aa808a5dbb62438ed214750dccb5f419350d43cc4b48b98be161480f05960c7",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"accepts a whole check payload, sample 0"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 908,
+			"column": 6,
+			"endLine": 908,
+			"endColumn": 32,
+			"mutatorName": "EqualityOperator",
+			"replacement": "result.status !== \"failed\"",
+			"status": "generated",
+			"id": "f4c44aa9cda82a1dbf40e4f0f4a50df5795781608e97f967e3885afd28d48f63",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"accepts a whole check payload, sample 0"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 908,
+			"column": 24,
+			"endLine": 908,
+			"endColumn": 32,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "8e3f2a640a85154b5eae82312a46b8fc220648e4fc7de5b5b1e74a5aa79c2d76"
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 908,
+			"column": 36,
+			"endLine": 908,
+			"endColumn": 56,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "86a75b8a7ba54f48b3105ceae1a80f590c7cd5373dfec99a4c32421e750dd4fd",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"accepts a whole check payload, sample 3"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 908,
+			"column": 36,
+			"endLine": 908,
+			"endColumn": 56,
+			"mutatorName": "EqualityOperator",
+			"replacement": "sightings.length >= 0",
+			"status": "generated",
+			"id": "f2c63dd79a8b1ee49f897194a0fd0d843413d1650febf80afbf556d1dc20e34e",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"accepts a whole check payload, sample 3"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 908,
+			"column": 36,
+			"endLine": 908,
+			"endColumn": 56,
+			"mutatorName": "EqualityOperator",
+			"replacement": "sightings.length <= 0",
+			"status": "generated",
+			"id": "156bc2e3fa084f458746d9b26f5e1c8d4bac865cd0de7a05dd36464ba0017ef1",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"accepts a whole check payload, sample 3"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 908,
+			"column": 65,
+			"endLine": 908,
+			"endColumn": 106,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "827a17c5e049dbe244cb2a479a95130b72b194929ec21250fd8b15b1b6ece29e"
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 910,
+			"column": 45,
+			"endLine": 910,
+			"endColumn": 54,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "f797a094bb3c84decf57ddd28a4962192378be9762406c45bab5d21137a5d599"
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 910,
+			"column": 67,
+			"endLine": 910,
+			"endColumn": 96,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "eb0fd7e24f80ce3067daaa614db05698cf7d2f184255ba9ae3eb6dee58762c10",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"accepts a whole check payload, sample 0"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 910,
+			"column": 68,
+			"endLine": 910,
+			"endColumn": 95,
+			"mutatorName": "LogicalOperator",
+			"replacement": "result.version && undefined",
+			"status": "generated",
+			"id": "33c83d5045690ca3b12c378a2f27012b695a4bf686a8c8f6876aca8fe3507828",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"accepts a whole check payload, sample 0"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 1037,
+			"column": 39,
+			"endLine": 1037,
+			"endColumn": 72,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "f22c3537127d60e78396ff1d099f06500089db8e655878d97927f6618f1f6008",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"refuses a version 3 account that fills guardrails"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 1037,
+			"column": 53,
+			"endLine": 1037,
+			"endColumn": 72,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "hasOwnRecord(name)",
+			"status": "generated",
+			"id": "3b2830de21451087eeef4328b6df619c906db02825c921523ba881a558e853e5",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"accepts a whole account payload, sample 19"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 61,
+			"column": 31,
+			"endLine": 61,
+			"endColumn": 97,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "f4f67100c364b8700f78f0041e98fb47a858a231d6676e92cb40317527a1f58c"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 93,
+			"column": 41,
+			"endLine": 93,
+			"endColumn": 107,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "5fc3ba6cbbcaecd05d7d0acfe939402bec2f519ef8925186e3e9b9ba4bd5ddf6"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 201,
+			"column": 38,
+			"endLine": 201,
+			"endColumn": 104,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "34e66dfdbfb48f794b7968e6759afaaf0ac47cf2af650b50b5fd475b233f05a6"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 267,
+			"column": 36,
+			"endLine": 267,
+			"endColumn": 102,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "56ee950e6c88fb2d5dba569f86c2e300a563d997a4a9a65051161a7ea77dd945"
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 228,
+			"column": 40,
+			"endLine": 228,
+			"endColumn": 70,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "dc619c8cc7aa6bb7942eef45297f3383dbe1b1f22432ae55abef351d388ba51e"
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 228,
+			"column": 54,
+			"endLine": 228,
+			"endColumn": 70,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "feab490ef1d641e605ad40e8b43b7f40272ffa7e503c505e0cdbee4854c339b6"
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 228,
+			"column": 54,
+			"endLine": 228,
+			"endColumn": 70,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "63d111afa499e857397f5e753661c1ccadb93af17db8ce138de339b02719ba10"
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 228,
+			"column": 54,
+			"endLine": 228,
+			"endColumn": 70,
+			"mutatorName": "EqualityOperator",
+			"replacement": "producer !== key",
+			"status": "generated",
+			"id": "fa092d2ec18c4a22b12b14652ee05ac23db7dee94220ffb1066127a1a5160da1"
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 232,
+			"column": 103,
+			"endLine": 234,
+			"endColumn": 1,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "e114359faa2d4d8edb28480e647cc33643109c615482c8f464d2a7eecc15b244"
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 233,
+			"column": 40,
+			"endLine": 233,
+			"endColumn": 99,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "69fa3f96e266a252af8427ac307fee55f0a29dab7e65248233ca88a8b6430c39"
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 233,
+			"column": 57,
+			"endLine": 233,
+			"endColumn": 99,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "b39834eb39d01fa8dbe4a9cd4a3e05a871a5e0b05665387bd389ec15af81746e"
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 233,
+			"column": 57,
+			"endLine": 233,
+			"endColumn": 99,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "7a4e6416aa5be269ce941d947c3ed8ef77d10390f32e9d42c58d825c2af33c12"
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 233,
+			"column": 57,
+			"endLine": 233,
+			"endColumn": 99,
+			"mutatorName": "EqualityOperator",
+			"replacement": "sighting.properties.source.check !== check",
+			"status": "generated",
+			"id": "4a2bebd447f7b2ad866c0bf3bcfd0c10c637f2f3221111622a550137133b255e"
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 243,
+			"column": 11,
+			"endLine": 248,
+			"endColumn": 5,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "1eb089608ecad0b31ff518b444bd60d5a2e118ad03825bce8d2ae462a858ea74"
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 244,
+			"column": 18,
+			"endLine": 244,
+			"endColumn": 60,
+			"mutatorName": "LogicalOperator",
+			"replacement": "state.items[id]!.sightings[revision] && {}",
+			"status": "generated",
+			"id": "474f60fd7b56df23c33c591cb25faca6711d3138023ebb1d4022deb25b677ff3"
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 244,
+			"column": 91,
+			"endLine": 248,
+			"endColumn": 4,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "ee1895744a69f3b773ba082010eba448a8a43950ff0822a486ddb94508ae3abc"
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 245,
+			"column": 8,
+			"endLine": 245,
+			"endColumn": 30,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "wanted(key, sighting)",
+			"status": "generated",
+			"id": "5d76b65fe45043fef20e39702b6e89c90f99fa757ecd599eb007b347ffcd3a19"
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 245,
+			"column": 8,
+			"endLine": 245,
+			"endColumn": 30,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "a053a275af169023567b3994a24a4d078710c63fb17de9648eeeb3b43feb4a03"
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 245,
+			"column": 8,
+			"endLine": 245,
+			"endColumn": 30,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "a5c999bdb04384943d53787496ba19779eba265d7c26ce1a08e0452e5eb56a15"
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 245,
+			"column": 39,
+			"endLine": 245,
+			"endColumn": 41,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "77d6b644aec3a352849abdd8c238e4ed3f595d68da484be2ee71c324d04130be"
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 247,
+			"column": 11,
+			"endLine": 247,
+			"endColumn": 84,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "0e0c29b6933d178c10aa9178077d3a2f5303990d64f779f9d98b452e9f177164"
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 247,
+			"column": 12,
+			"endLine": 247,
+			"endColumn": 83,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "fbb21192adcd04b1d9fdaa2c9cd8606d31af639567ae475f1a9d69f58cc636f6"
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 247,
+			"column": 35,
+			"endLine": 247,
+			"endColumn": 81,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "9621f0b5ed1731d8c1ea96793a756eef300d5a390d341288ec8a66056f9b33b7"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 2766,
+			"column": 8,
+			"endLine": 2766,
+			"endColumn": 75,
+			"mutatorName": "MethodExpression",
+			"replacement": "options.checks ?? []",
+			"status": "generated",
+			"id": "ae8d1d1466a6f4f742df8c6e96ed623e6756989f47d99569667c3f1e43d121c1"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 2766,
+			"column": 9,
+			"endLine": 2766,
+			"endColumn": 29,
+			"mutatorName": "LogicalOperator",
+			"replacement": "options.checks && []",
+			"status": "generated",
+			"id": "ba5e2083018d2762b28e20ee2ededd73169c658fd6bba6880179bfc24b993236"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 2766,
+			"column": 27,
+			"endLine": 2766,
+			"endColumn": 29,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "869dd29b4941a8e622c940513058237887c612aabb971d73567f5faa26927a99"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 2766,
+			"column": 38,
+			"endLine": 2766,
+			"endColumn": 74,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "3ee3accf23135b680ef7c16a3b78a7f7fefa75427241859d0c4bf9035b7bad72"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 2766,
+			"column": 49,
+			"endLine": 2766,
+			"endColumn": 74,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "hasOwnRecord(check.name)",
+			"status": "generated",
+			"id": "9c21476d11cafd1562cbb81c9dcbb6410d9194102490ffd2a89582a6c84aab94"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3994,
+			"column": 7,
+			"endLine": 3994,
+			"endColumn": 32,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "b901318095681695f0aa84a52ef3654b86f357592664e302c84ec06e80ca5d5c"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3994,
+			"column": 7,
+			"endLine": 3994,
+			"endColumn": 32,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "9c909d5912ce14f093835c8f7c972a32234ed264b3b2c12b47194399619a2e18"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3994,
+			"column": 41,
+			"endLine": 3994,
+			"endColumn": 43,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "2ff7bab2d9131c96309ba5834823460fae4cffe01aa1679d00f17b8417918c0e"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4007,
+			"column": 6,
+			"endLine": 4007,
+			"endColumn": 55,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "a2656249aacd29028666060c45fe6dfe5555283144bdcfbda73a07ef3a1e8bc1"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4007,
+			"column": 6,
+			"endLine": 4007,
+			"endColumn": 55,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "449452f5ba4885b08d6964781cd3ef116c6ace93d22a649a3d47a3c45d4b1947"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4007,
+			"column": 6,
+			"endLine": 4007,
+			"endColumn": 55,
+			"mutatorName": "LogicalOperator",
+			"replacement": "check.status === \"skipped\" || state !== undefined",
+			"status": "generated",
+			"id": "7ad556195072f1caf7e639f831a6cfe847cddd94872a79b73daf7852ffd9426b"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4007,
+			"column": 6,
+			"endLine": 4007,
+			"endColumn": 32,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "e45cc8f61a2993f76c0f9ef2bb2a7c322c034804b766acc892af4c60fcc7db20"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4007,
+			"column": 6,
+			"endLine": 4007,
+			"endColumn": 32,
+			"mutatorName": "EqualityOperator",
+			"replacement": "check.status !== \"skipped\"",
+			"status": "generated",
+			"id": "6992c3857c64fdcd9c547572277f1c01b3dec5afdd89109d9a09e9097ee5e277"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4007,
+			"column": 23,
+			"endLine": 4007,
+			"endColumn": 32,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "68516c90593401d48203de69cd8142d54564412835958e0a89ec72c079caa981"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4007,
+			"column": 36,
+			"endLine": 4007,
+			"endColumn": 55,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "b1035418916e29e781c493840a28bb2e9e7d46dec90a8e784e1d61b8e6d9bfda"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4007,
+			"column": 36,
+			"endLine": 4007,
+			"endColumn": 55,
+			"mutatorName": "EqualityOperator",
+			"replacement": "state === undefined",
+			"status": "generated",
+			"id": "0af34ebf01d03e288e3b7e9dd72667effbb0bf994ed0d4e57a4a7639ad696eef"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4009,
+			"column": 7,
+			"endLine": 4009,
+			"endColumn": 9,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "ad346d580cb98d4fdf3ba1eafc90b4908ec6a776f50c179928cb60627ebbc2ec"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4017,
+			"column": 4,
+			"endLine": 4017,
+			"endColumn": 80,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "13aeec3f219833747b3f83b7f2d8da13684a9aa32d350dcd2871b40069d45ea4"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4017,
+			"column": 4,
+			"endLine": 4017,
+			"endColumn": 80,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "0e7a4aac213e1bd8272b79fc48b053b98b931c240bb40272e873470d62a33ef6"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4017,
+			"column": 4,
+			"endLine": 4017,
+			"endColumn": 80,
+			"mutatorName": "LogicalOperator",
+			"replacement": "covered && (counted || skipReplaced) && !counted && sightings.length > 0",
+			"status": "generated",
+			"id": "ece8a48771973883c1742f3345b9b0a4956827e6ffc6e831c77366b4693bcff2"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4017,
+			"column": 5,
+			"endLine": 4017,
+			"endColumn": 41,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "34f56639691a2626885bb8c316697d54bf2b27f9d0d1af8c3bad6ab2095a24e5"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4017,
+			"column": 5,
+			"endLine": 4017,
+			"endColumn": 41,
+			"mutatorName": "LogicalOperator",
+			"replacement": "covered || counted || skipReplaced",
+			"status": "generated",
+			"id": "7805578428ae9146fed3c7fec281eec966a0e55ba25bfcad1388425015fd3ecf"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4017,
+			"column": 17,
+			"endLine": 4017,
+			"endColumn": 40,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "f7c358696e370ef060e966a748477bba7931e0360e7a7fd0031c62309e9428cb"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4017,
+			"column": 17,
+			"endLine": 4017,
+			"endColumn": 40,
+			"mutatorName": "LogicalOperator",
+			"replacement": "counted && skipReplaced",
+			"status": "generated",
+			"id": "d17de47c84f307092521a9990e71c0e76e4270197d07ecc4255c47a1b403199c"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4017,
+			"column": 47,
+			"endLine": 4017,
+			"endColumn": 79,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "08648f5a0d230933abae869be495660594883d57d9bbe01aeee38a9f3800b89a"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4017,
+			"column": 47,
+			"endLine": 4017,
+			"endColumn": 79,
+			"mutatorName": "LogicalOperator",
+			"replacement": "!counted || sightings.length > 0",
+			"status": "generated",
+			"id": "980ad8f213ab84cb40cea578c6dc3d47b34baef6b806b3f216ea4ee7b8ccf71b"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4017,
+			"column": 47,
+			"endLine": 4017,
+			"endColumn": 55,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "counted",
+			"status": "generated",
+			"id": "73367e22515393af1af304c978b6be6d71943b4b0093a1cad38dadd7486d4b16"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4017,
+			"column": 59,
+			"endLine": 4017,
+			"endColumn": 79,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "c2ceb1b6fad2f8741e435f7243d65a6ad2988002c64c7bdd5d44ab883610d945"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4017,
+			"column": 59,
+			"endLine": 4017,
+			"endColumn": 79,
+			"mutatorName": "EqualityOperator",
+			"replacement": "sightings.length >= 0",
+			"status": "generated",
+			"id": "71c3db79168e661dc81ca4739ae2f9e70a40c05ab5da79fa5dd815f28720f4ee"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4017,
+			"column": 59,
+			"endLine": 4017,
+			"endColumn": 79,
+			"mutatorName": "EqualityOperator",
+			"replacement": "sightings.length <= 0",
+			"status": "generated",
+			"id": "d58e3a3bcb2f168281dcdaa11f2b4491de6c76ab9acf9a003bc2455562db2718"
+		}
+	],
+	"total": 97,
+	"omitted": 0,
+	"unmutated": []
+}

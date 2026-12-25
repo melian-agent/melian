@@ -4,6 +4,7 @@ import {
 	defaultConfig,
 	everyRecordCounts,
 	Finding,
+	type FindingSource,
 	KeyedRequest,
 	Lens,
 	type MelianConfig,
@@ -68,7 +69,7 @@ afterEach(async () => {
 
 // A blocking Biome finding as a build stored it. An earlier build put the tool's text in its rule, message and
 // discriminator; this one writes a fixed sentence and no discriminator.
-const sighting = (text: string | undefined) =>
+const sighting = (text: string | undefined, source: FindingSource = { check: "static.biome", version: "2.5.0" }) =>
 	Finding.create({
 		rule: text === undefined ? "lint/suspicious/noDebugger" : `lint/${text}`,
 		message: text === undefined ? "Biome reports lint/suspicious/noDebugger here." : `Biome said ${text}`,
@@ -81,7 +82,7 @@ const sighting = (text: string | undefined) =>
 			text === undefined
 				? { what: "Biome reports a rule here.", whyHere: "The change adds it.", whatToDo: "Fix it." }
 				: { what: `Biome said ${text}`, whyHere: text, whatToDo: text },
-		source: { check: "static.biome", version: "2.5.0" },
+		source,
 	});
 
 // A request for `versions` of Melian's own check code, and a check run that names it by `key`, its own by default.
@@ -106,6 +107,10 @@ const asked = askFor(current);
 type Store = {
 	readonly stamps?: { readonly biome?: string; readonly tsc?: string };
 	readonly requests?: Readonly<Record<string, RecordJson>>;
+	// Whether Biome sighted nothing; it holds one sighting otherwise.
+	readonly clean?: boolean;
+	// Another check that sighted one finding holding the tool's text, with no stamp.
+	readonly under?: string;
 };
 // A store a run under the current request wrote: both checks stamped with its key, and the request kept under it.
 const proven: Store = { stamps: { biome: asked.key, tsc: asked.key }, requests: { [asked.key]: asked.request } };
@@ -163,8 +168,17 @@ async function review(
 			request === undefined ? undefined : { request, task };
 		// The guardrails are always this run's own, so only the static checks' proof is in question.
 		await replaceCheckFindings(tx, root.id, "guardrails", at, [], stamp(checkRun?.request, 10));
-		await replaceCheckFindings(tx, root.id, "static.biome", at, [sighting(text)], stamp(held.stamps?.biome, 11));
+		await replaceCheckFindings(
+			tx,
+			root.id,
+			"static.biome",
+			at,
+			held.clean ? [] : [sighting(text)],
+			stamp(held.stamps?.biome, 11),
+		);
 		await replaceCheckFindings(tx, root.id, "static.tsc", at, [], stamp(held.stamps?.tsc, 12));
+		if (held.under !== undefined)
+			await replaceCheckFindings(tx, root.id, held.under, at, [sighting(text, { check: held.under })]);
 	}, context);
 	const lenses = (await Lens.builtins()).filter(({ name }) => name === "correctness" || name === "contracts");
 	const { verdict, unshared } = await reviewChangeset({
@@ -294,7 +308,8 @@ describe("a static check's sightings, exported from a run that does not prove th
 		expect(checkRecord(reviewed.stored, "static.tsc")).toEqual(withheldRecord("static.tsc"));
 	});
 
-	// A skip and a failure share no sighting, so only a skip another run replaced, which the verdict fails, is withheld.
+	// A skip shares the finding it raised, so it needs the proof a check that ran does. One that raised none needs only that
+	// no other run replaced it, and a failure shares no finding at all.
 	describe("beside a check that was skipped or failed", () => {
 		const settled = checks.map((check) =>
 			check.name === "static.biome"
@@ -310,7 +325,10 @@ describe("a static check's sightings, exported from a run that does not prove th
 			});
 		const fresh = () => new MemoryRecordStore({ payloads: reviewPayloads });
 
-		it("share both as they were when the run's request was not keyed fully", async () => {
+		it.each([
+			["share a skip that raised nothing", true, "skipped"],
+			["withhold a skip that raised a finding", false, "failed unkeyed"],
+		])("%s when the run's request was not keyed fully", async (_, clean, skip) => {
 			const unkeyed = KeyedRequest.of("check", {
 				checks: current,
 				install: { digests: { "package-lock.json": "unavailable" }, identified: false },
@@ -320,23 +338,99 @@ describe("a static check's sightings, exported from a run that does not prove th
 				fresh(),
 				{ checkRun: { ...runUnder(current, unkeyed.key), records: settled } },
 				undefined,
-				{ stamps: { biome: unkeyed.key, tsc: unkeyed.key }, requests: { [unkeyed.key]: unkeyed.request } },
+				{ stamps: { biome: unkeyed.key, tsc: unkeyed.key }, requests: { [unkeyed.key]: unkeyed.request }, clean },
 			);
 
-			expect(statuses(reviewed)).toEqual(["skipped", "failed toolFailed"]);
+			expect(statuses(reviewed)).toEqual([skip, "failed toolFailed"]);
 		});
 
-		it("withhold the skip alone when another run replaced both, and keep the failure's own reason", async () => {
+		it.each([[true], [false]])("withhold the skip alone when another run replaced both, clean: %s", async (clean) => {
 			const reviewed = await review(fresh(), { checkRun: { ...runUnder(current), records: settled } }, undefined, {
 				...proven,
 				stamps: { biome: "d".repeat(64), tsc: "d".repeat(64) },
+				clean,
 			});
 
 			expect(statuses(reviewed)).toEqual(["failed withheld", "failed toolFailed"]);
 		});
 
-		it("share a skip handed in with no run as the caller gave it", async () => {
-			expect(statuses(await review(fresh(), { bare: settled }))).toEqual(["skipped", "failed toolFailed"]);
+		it("share a skip handed in with no run only when it raised nothing", async () => {
+			const bare = (held: Store) => review(fresh(), { bare: settled }, token, held);
+
+			expect(statuses(await bare({ clean: true }))).toEqual(["skipped", "failed toolFailed"]);
+			const reviewed = await bare({});
+			expect(statuses(reviewed)).toEqual(["failed withheld", "failed toolFailed"]);
+			expect(bytes(reviewed.stored)).not.toContain(token);
+		});
+
+		// No proof covers either: guardrails handed in with no run, and a check of a host's own.
+		it.each([
+			["guardrails", undefined],
+			["custom.tool", { ...runUnder(current) }],
+		])("withhold a skip of %s that holds a finding no proof covers", async (name, checkRun) => {
+			const skip = [
+				...checks.filter((check) => check.name !== name),
+				{ name, status: "skipped" as const, reason: "off" },
+			];
+			const handed = checkRun === undefined ? { bare: skip } : { checkRun: { ...checkRun, records: skip } };
+			const share = async (held: Store) => {
+				const reviewed = await review(fresh(), handed, token, { ...proven, clean: true, ...held });
+				return { record: checkRecord(reviewed.stored, name), text: bytes(reviewed.stored) };
+			};
+
+			expect((await share({})).record.result).toMatchObject({ status: "skipped" });
+			const { record, text } = await share({ under: name });
+			expect(record).toMatchObject({ result: { status: "failed", reason: "withheld" }, sightings: [] });
+			expect(text).not.toContain(token);
+		});
+
+		it.each([
+			["guardrails", undefined],
+			["custom.tool", { ...runUnder(current) }],
+		])("share the finding of %s when it ran, though no proof covers it", async (name, checkRun) => {
+			const ran = [
+				...checks.filter((check) => check.name !== name),
+				{ name, status: "ran" as const, findings: 1, notes: [] },
+			];
+			const handed = checkRun === undefined ? { bare: ran } : { checkRun: { ...checkRun, records: ran } };
+			const reviewed = await review(fresh(), handed, undefined, { ...proven, clean: true, under: name });
+
+			const { result, sightings } = checkRecord(reviewed.stored, name);
+			expect(result).toMatchObject({ status: "ran" });
+			expect(sightings).toHaveLength(1);
+		});
+
+		// The verification step owns the verifier's record, so one a host hands in under its name counts nowhere.
+		it("leave out a check a host hands in under the verifier's name", async () => {
+			const bare = [...checks, { name: "verifier", status: "ran" as const, findings: 0, notes: [] }];
+			const { stored, unshared, verdict } = await review(fresh(), { bare }, undefined, { clean: true });
+
+			const named = (kind: string, names: (payload: never) => readonly string[]) =>
+				stored.filter((record) => record.kind === kind).flatMap(({ payload }) => names(payload as never));
+			expect(unshared).toEqual([]);
+			expect(named("check", ({ result }: { result: { name: string } }) => [result.name])).not.toContain("verifier");
+			const listed = ({ checks, producers }: { checks: string[]; producers: { check: string }[] }) => [
+				...checks,
+				...producers.map(({ check }) => check),
+			];
+			expect(named("account", listed)).toContain("static.biome");
+			expect(named("account", listed)).not.toContain("verifier");
+			expect(verdict.ran?.map(({ name }) => name)).not.toContain("verifier");
+		});
+
+		// A failed check's task clears its slot, so only a store another build wrote could hold a finding under one.
+		it("share no finding of a check that failed", async () => {
+			const records = checks.map((check) =>
+				check.name === "static.biome"
+					? { name: check.name, status: "failed" as const, reason: "toolFailed", error: "Biome exited 2" }
+					: check,
+			);
+			const reviewed = await review(fresh(), { checkRun: { ...runUnder(current), records } }, undefined, proven);
+
+			expect(biomeRecord(reviewed.stored)).toMatchObject({
+				result: { status: "failed", reason: "toolFailed" },
+				sightings: [],
+			});
 		});
 	});
 
