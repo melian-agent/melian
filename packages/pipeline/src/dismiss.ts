@@ -238,6 +238,15 @@ export async function recordDismissal(options: DismissalOptions): Promise<Record
 			throw new DismissError("notReviewed", `Melian has no adjudication of ${revision} to repeat; ${again}`, where);
 		}
 		const previous = JSON.parse(known.input) as AdjudicationTaskInput;
+		// An input an earlier build stored names no run, so nothing shows whether its static and guardrail findings are its
+		// own run's, and a verdict decided again over them could lose a blocker another run replaced.
+		if (previous.run === undefined && previous.checks.some(({ name }) => StaticProof.covers(name))) {
+			throw new DismissError(
+				"notReviewed",
+				`an earlier build of Melian reviewed ${revision} and did not record which check run its findings came from; run melian review again, then dismiss the finding`,
+				where,
+			);
+		}
 		const findings = await tx.doc(FindingsDocument, root.id);
 		// A dismissal at an older revision could land after a newer review's reopen commit and escape its rule. A Melian
 		// before this one listed a revision only once a review created a lens task, so a store it wrote can list none,
@@ -312,6 +321,7 @@ export async function recordDismissal(options: DismissalOptions): Promise<Record
 		const checkout = existsSync(previous.repoRoot) ? previous.repoRoot : repoRoot;
 		const input: AdjudicationTaskInput = {
 			...previous,
+			run: previous.run ?? null,
 			checks: previous.checks.map(withLegacyCaveats),
 			repoRoot: checkout,
 			findingsVersion,

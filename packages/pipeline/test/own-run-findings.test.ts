@@ -193,3 +193,75 @@ it("attaches to a run still going though another run replaced a check it finishe
 	// Finished, the run is not reused: a repeat review runs the replaced check again.
 	expect((await check()).identity.task).not.toBe((await first).identity.task);
 });
+
+describe("dismissing a finding of a review that ran a covered check", { timeout: 120_000 }, () => {
+	const policy = ["tiers:", "  fast: [static.tsc, guardrails]"];
+
+	it("still counts the checks the review's own run ran", async () => {
+		const { check, review, dismiss, root, revision } = await setup(policy);
+		const run = await check();
+		const [first, second] = (await review(run)).findings.block;
+
+		const { verdict } = await dismiss(first!.properties.id);
+
+		expect(verdict.status).toBe("findings");
+		expect(verdict.notRun).toEqual([]);
+		expect(verdict.findings.block.map((finding) => finding.properties.id)).toEqual([second!.properties.id]);
+		const stored = (await harness.snapshot(ReviewIndex, root.id, context))!.reviews[revision]!.adjudication!;
+		expect((JSON.parse(stored.input) as AdjudicationTaskInput).run).toEqual({
+			identity: run.identity,
+			request: run.request,
+		});
+	});
+
+	// What an earlier build stored names no run, so nothing shows which run wrote its findings.
+	const forget = (root: Awaited<ReturnType<typeof setup>>["root"], revision: string, checks?: []) =>
+		root.commit(async (tx) => {
+			const adjudication = (await tx.doc(ReviewIndex, root.id)).reviews[revision]!.adjudication!;
+			const { run: _, ...input } = JSON.parse(adjudication.input) as AdjudicationTaskInput;
+			adjudication.input = JSON.stringify({ ...input, ...(checks === undefined ? {} : { checks, manifest: [] }) });
+		}, context);
+
+	it("is refused, and records nothing, when an earlier build's review names no run", async () => {
+		const { check, review, dismiss, root, revision } = await setup(policy);
+		const id = (await review(await check())).findings.block[0]!.properties.id;
+		await forget(root, revision);
+		const before = await harness.snapshot(FindingsDocument, root.id, context);
+
+		const refused = await dismiss(id).then(
+			() => undefined,
+			(error) => error,
+		);
+
+		expect(refused).toMatchObject({ code: "notReviewed" });
+		expect(refused.message).toContain("run melian review again, then dismiss the finding");
+		expect(await harness.snapshot(FindingsDocument, root.id, context)).toEqual(before);
+	});
+
+	it("is taken when an earlier build's review ran no covered check", async () => {
+		const { check, review, dismiss, root, revision } = await setup(policy);
+		const id = (await review(await check())).findings.block[0]!.properties.id;
+		await forget(root, revision, []);
+
+		expect((await dismiss(id)).verdict.notRun).toEqual([]);
+	});
+
+	it("fails an adjudication whose input names no run, and records no verdict", async () => {
+		const { check, review, root, revision } = await setup(policy);
+		await review(await check());
+		await forget(root, revision);
+		const stored = (await harness.snapshot(ReviewIndex, root.id, context))!.reviews[revision]!.adjudication!;
+		const input = JSON.parse(stored.input) as AdjudicationTaskInput;
+		const task = await root.commit(
+			(tx) => tx.createTask(AdjudicationTask, input, { ownership: { kind: "conversation" } }),
+			context,
+		);
+
+		const { outcome } = (await harness.waitForTask(task, context)).state;
+
+		expect(outcome).toMatchObject({
+			status: "failed",
+			error: { message: expect.stringContaining("decides nothing") },
+		});
+	});
+});
