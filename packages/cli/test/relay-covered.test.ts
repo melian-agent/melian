@@ -326,7 +326,9 @@ describe("an owed-only round's records", { timeout: 60_000 }, () => {
 			};
 			const { git: gitCommit } = (round.basis as { store: { git: string } }).store;
 			// A directory store holds no history, so the stored round reads not reviewed from one, saying why.
+			const asked = vi.mocked(targets.gitHubFor).mockClear();
 			expect(await main(["findings", "#7", "--records", `dir:${round.out}`], read)).toBe(0);
+			expect(asked).not.toHaveBeenCalled();
 			expect(out).toContain(`names melian/state ${gitCommit} as its basis, and was read from no melian/state`);
 
 			// From the pull request's own melian/state, where the relay put it, the round reads as its review decided it.
