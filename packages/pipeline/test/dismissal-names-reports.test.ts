@@ -219,9 +219,9 @@ describe("fail-open", slow, () => {
 				({ reasons }) => reasons,
 			);
 		const sightings = [
+			{ ...name!, round: "0".repeat(64) },
 			{ ...name!, finding: "0".repeat(64) },
 			{ ...name!, finding: "1".repeat(64) },
-			{ ...name!, round: "f".repeat(64) },
 		];
 		expect(said({ payload: { ...d.payload, sightings } })).toEqual([
 			["its round holds no such report", "its round is not in the store"],
@@ -265,6 +265,8 @@ describe("fail-open", slow, () => {
 			const account = N.find(({ kind }) => kind === "account")!;
 			expect(reports[0]!.relied).toEqual([made.id, N.at(-1)!.id, account.id]);
 			expect(reports[0]!.cited!.map(({ path }) => path)).toEqual(["a.ts"]);
+			const beside = looked(N, await naming(N.at(-1)!, made, other)).reports[0]!;
+			expect(beside.cited!.map(({ path }) => path)).toEqual(["a.ts", "lib/x.ts"]);
 		});
 
 		it("counts from a lens record that states no entries only by its round's account", async () => {
