@@ -5230,7 +5230,7 @@ describe("a confirmed fix check ends a fallen sighting's debt", () => {
 
 		it("gives one answer in every order the records arrive in, with each record named by its rounds in order", () => {
 			const made = scenario();
-			const rounds = [listing({ before: [gone] }), listing({ relied: ["8".repeat(64), gone] })];
+			const rounds = [listing({ before: [gone] }), listing({ before: [gone], relied: ["8".repeat(64)] })];
 			const all = [...made.records, ...rounds];
 			const forward = answer(all, W2);
 			expect(forward.missing).toEqual(
