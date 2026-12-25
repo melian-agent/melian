@@ -197,6 +197,7 @@ export {
 	StandardsError,
 	type StandardsErrorCode,
 } from "./errors.ts";
+export { FindingKey, type FindingPair } from "./finding-key.ts";
 export {
 	type AlsoReportedAs,
 	alsoReportedAsSchema,
@@ -241,6 +242,7 @@ export {
 	findingSourceSchema,
 	findingStatusSchema,
 	findingsLogSchema,
+	findingTextRefusal,
 	findingTriggerSchema,
 	fingerprintKey,
 	type GuardrailMatch,
@@ -252,6 +254,7 @@ export {
 	maxEvidenceLines,
 	maxEvidenceLocations,
 	maxFailureScenarioLength,
+	maxFindingTextBytes,
 	maxSnippetBytes,
 	memberClaimSchema,
 	normaliseSnippet,
@@ -325,7 +328,7 @@ export {
 	writtenRoute,
 } from "./models.ts";
 export { resolutionOverrides } from "./overrides.ts";
-export { analyserConfigNames, melianPaths, userFiles } from "./paths.ts";
+export { analyserConfigNames, maxPathBytes, melianPaths, pathBytes, userFiles } from "./paths.ts";
 export {
 	type CatalogModel,
 	type PlanInput,
@@ -616,6 +619,8 @@ export {
 	type LegacyVerificationPayload,
 	type LensPayload,
 	type LensPayloadV3,
+	type LensPayloadV4,
+	type LensPayloadV5,
 	type LensVersionParts,
 	legacyAccountPayloadSchema,
 	legacyDismissalPayloadSchema,
@@ -624,6 +629,7 @@ export {
 	lensFindings,
 	lensOutcomeSchema,
 	lensPayloadSchema,
+	lensPayloadV5Schema,
 	lensVersionParts,
 	lightTriage,
 	noTriage,
@@ -686,6 +692,7 @@ export {
 	Lowering,
 	type LoweringFields,
 	loweringSchema,
+	maxVerdictTextBytes,
 	otherDefectRuleId,
 	otherDefectRuleOf,
 	type StoredLowering,
@@ -695,6 +702,7 @@ export {
 	type Verification,
 	VerificationRecord,
 	VerificationState,
+	verdictTextRefusal,
 	verificationAnswersSchema,
 	verificationBudget,
 	verificationMatchesSchema,

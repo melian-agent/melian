@@ -149,8 +149,10 @@ export function reportsOf({ kind, payload }: SharedRecord): readonly StoredFindi
 }
 
 const citedBy = ({ kind, payload }: SharedRecord, hash: string) =>
-	kind === "lens" && (payload as { v?: unknown }).v === 4
-		? (payload as LensPayload).sightings.find(({ finding }) => canonicalHash(finding) === hash)?.cited
+	kind === "lens" && citesEntries(payload as { v?: unknown })
+		? [...(payload as LensPayload).sightings, ...flaggedBy(payload as LensPayload)].find(
+				({ finding }) => canonicalHash(finding) === hash,
+			)?.cited
 		: undefined;
 
 // Whether the coverage reader counts the report, which needs no account of a lens record, or the round's account does.
@@ -163,7 +165,7 @@ function counted(
 ): boolean {
 	const account = ownAccount(store, round);
 	if (account !== undefined && countedBy(account)(report)) return true;
-	if (record.kind !== "lens" || (record.payload as { v?: unknown }).v !== 4) return false;
+	if (record.kind !== "lens" || !citesEntries(record.payload as { v?: unknown })) return false;
 	const named = new Set(read.map(({ id }) => id));
 	const runs = store.records().filter(({ id }) => named.has(id));
 	return keptBy(record.payload as LensPayload, runs)(report.properties.id);
@@ -182,4 +184,22 @@ export function keptBy({ outcome }: LensPayload, beside: readonly SharedRecord[]
 		return kind === "lens" && `${name}@${version}@${level}` === escalation.to;
 	});
 	return (id) => !settled || escalation.kept.includes(id);
+}
+
+/**
+ * Whether a lens record's payload is of a version whose sightings state their cited entries: 4, or 5, which keeps every
+ * field of 4. A test for 4 alone would skip a version 5 record's sightings and injection flags.
+ */
+export const citesEntries = (payload: { v?: unknown }) => payload.v === 4 || payload.v === 5;
+
+/**
+ * The injection attempts `lens`'s fixed answers flag, with the entries of the files each cites. An answer also states the
+ * files of the report it answers, which the attempt does not cite.
+ */
+export function flaggedBy(lens: LensPayload): { finding: unknown; cited: FileEntries[] }[] {
+	return (lens.v === 5 ? lens.checked : []).flatMap(({ finding, cited }) => {
+		const report = Finding.parse(finding);
+		const own = report.cited();
+		return report.injectionAttempt() ? [{ finding, cited: cited.filter(({ path }) => own.includes(path)) }] : [];
+	});
 }

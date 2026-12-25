@@ -23,13 +23,7 @@ import {
 } from "@melian-agent/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { configsFor } from "../src/configurations.ts";
-import {
-	CoverageAnswer,
-	CoverageReader,
-	PresentChange,
-	type ReadRow,
-	type SightingName,
-} from "../src/coverage-reader.ts";
+import { CoverageAnswer, CoverageReader, PresentChange, type ReadRow } from "../src/coverage-reader.ts";
 import { TreePairs } from "../src/file-coverage.ts";
 import { probeClaimKey } from "../src/probing.ts";
 import { type RecordedRead, RecordedRound, type StoredState } from "../src/recorded-round.ts";
@@ -92,12 +86,6 @@ const sighting = (
 		failureScenario: "It returns the wrong result.",
 		explanation: { what: "Wrong", whyHere: "Here", whatToDo: "Fix it" },
 	}).toJSON();
-
-// How an answer names the sighting `found` in `record`.
-const _nameOf = (record: SharedRecord, found: StoredFinding): SightingName => ({
-	record: record.id,
-	finding: canonicalHash(found),
-});
 
 // An earlier round's lens run that sighted `found`, and the verification that judged it, as the basis holds them.
 async function earlier(

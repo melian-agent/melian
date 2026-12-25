@@ -1,7 +1,8 @@
 import {
-	canonicalHash,
 	canonicalJson,
 	Finding,
+	FindingKey,
+	type FindingPair,
 	type FindingSource,
 	type LensPayload,
 	type MemberClaim,
@@ -13,7 +14,7 @@ import {
 	type Verification,
 	VerificationRecord,
 } from "@melian-agent/core";
-import type { ReadCandidate, SightingName } from "./coverage-reader.ts";
+import type { ReadCandidate } from "./coverage-reader.ts";
 import { type Context, type ConversationId, type DocumentReader, defineDoc, type Tx } from "./harness.ts";
 import { claimKey } from "./verification-waves.ts";
 
@@ -38,13 +39,13 @@ export type CarriedClaim = {
 	// The strictest severity any of the claim's reports has, this round's included.
 	severity: Severity;
 	// Each earlier report the verifier is shown, by its lens record and finding hash.
-	sightings: SightingName[];
+	sightings: FindingPair[];
 	// The earlier texts shown beside the claim's own, each once.
 	texts: ClaimText[];
 };
 
 type Earlier = {
-	readonly name: SightingName;
+	readonly name: FindingPair;
 	readonly finding: Finding;
 	readonly text: ClaimText;
 	readonly finder: string | undefined;
@@ -73,13 +74,13 @@ export class CarriedFindings {
 		const claims = new Map<string, Earlier[]>();
 		for (const { sightings } of input.candidates)
 			for (const { record: id, finding: stored } of sightings) {
-				const hash = canonicalHash(stored);
+				const report = FindingKey.of(id, stored);
 				const payload = records.find((record) => record.id === id && record.kind === "lens")?.payload as
 					| LensPayload
 					| undefined;
 				if (
 					payload === undefined ||
-					!payload.sightings.some((sighting) => canonicalHash(sighting.finding) === hash)
+					!payload.sightings.some((sighting) => FindingKey.of(id, sighting.finding).equals(report))
 				)
 					throw new TypeError(`the answer carries a report of lens record ${id} that no record given holds`);
 				const finding = Finding.parse(stored);
@@ -92,7 +93,7 @@ export class CarriedFindings {
 				claims.set(key, [
 					...(claims.get(key) ?? []),
 					{
-						name: { record: id, finding: hash },
+						name: report.pair(),
 						finding,
 						text: structuredClone(text),
 						finder: finder ?? undefined,
