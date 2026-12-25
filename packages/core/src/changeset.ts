@@ -94,22 +94,27 @@ async function commitOf(repoRoot: string, ref: string): Promise<string> {
 	return result.stdout.trim();
 }
 
-// Names a ref by its full name, such as refs/heads/main, so `main` and `heads/main` give one identity.
-// A commit hash or an expression like HEAD~2 has no full name and stands for itself.
-async function canonicalName(repoRoot: string, ref: string, commit: string): Promise<string> {
+// One side of a range: the commit it is at, and the name that stands for it in a changeset's ID. That is the full name,
+// such as refs/heads/main, so `main` and `heads/main` give one identity, and the commit for a hash or an expression like
+// HEAD~2, which has no full name. The commit is read from the full name, so it is the ref that was checked.
+async function sideOf(repoRoot: string, ref: string): Promise<{ readonly name: string; readonly commit: string }> {
 	// A configuration can turn git's warning off, and a locale can translate it.
 	const args = ["-c", "core.warnAmbiguousRefs=true", "rev-parse", "--symbolic-full-name", ref];
 	const result = await git(repoRoot, args, { env: { LC_ALL: "C" } });
-	const name = result.stdout.trim();
 	// git warns when several refs share a name, and reads a tag before a branch, so whoever pushes a tag named main would
 	// pick what `main` means here.
 	if (/refname '.*' is ambiguous/.test(result.stderr))
 		throw new ChangesetError(
 			"ambiguousRef",
-			`${ref} names more than one ref; name one in full, such as refs/heads/${ref}`,
+			`${ref} names more than one ref; write one in full, such as refs/heads/<branch> or refs/remotes/<remote>/<branch>`,
 			{ ref },
 		);
-	return result.code === 0 && name.startsWith("refs/") ? name : commit;
+	const full = result.stdout.trim();
+	if (result.code !== 0 || !full.startsWith("refs/")) {
+		const commit = await commitOf(repoRoot, ref);
+		return { name: commit, commit };
+	}
+	return { name: full, commit: await commitOf(repoRoot, full) };
 }
 
 async function mergeBase(repoRoot: string, spec: RangeSpec, base: string, head: string): Promise<string> {
@@ -643,8 +648,11 @@ export class Changeset {
 		const spec = typeof range === "string" ? parseRangeSpec(range) : checkRange(range);
 		const root = await repositoryRoot(repoRoot);
 		await requireGitVersion(root);
-		const [baseRef, head] = await Promise.all([commitOf(root, spec.base), commitOf(root, spec.head)]);
-		const base = spec.mode === "threeDot" ? await mergeBase(root, spec, baseRef, head) : baseRef;
+		const [named, { commit: head, name: headName }] = await Promise.all([
+			sideOf(root, spec.base),
+			sideOf(root, spec.head),
+		]);
+		const base = spec.mode === "threeDot" ? await mergeBase(root, spec, named.commit, head) : named.commit;
 		if (options.requireClean) {
 			const paths = await dirtyPaths(root);
 			if (paths.length > 0) {
@@ -657,8 +665,7 @@ export class Changeset {
 				);
 			}
 		}
-		const names = await Promise.all([canonicalName(root, spec.base, baseRef), canonicalName(root, spec.head, head)]);
-		const identity = ["range", spec.mode, ...names].join("\0");
+		const identity = ["range", spec.mode, named.name, headName].join("\0");
 		const revision = Revision.from({ head, base, files: await diff(root, base, head) });
 		revision.refuseUnsafePaths();
 		return new Changeset(
@@ -669,7 +676,7 @@ export class Changeset {
 				spec,
 				revision,
 			},
-			baseRef,
+			named.commit,
 		);
 	}
 
@@ -679,7 +686,7 @@ export class Changeset {
 	 * read back from a store reads the name now, and throws `ChangesetError` `unknownRef` when it names no commit.
 	 */
 	async namedBase(): Promise<string> {
-		return this.#namedBase ?? commitOf(this.repoRoot, this.spec.base);
+		return this.#namedBase ?? (await sideOf(this.repoRoot, this.spec.base)).commit;
 	}
 
 	/**
@@ -690,7 +697,7 @@ export class Changeset {
 	 */
 	async mergeBases(): Promise<string[]> {
 		if (this.spec.mode === "twoDot") return [this.revision.base];
-		const base = await commitOf(this.repoRoot, this.spec.base);
+		const { commit: base } = await sideOf(this.repoRoot, this.spec.base);
 		const args = ["merge-base", "--all", base, this.revision.head];
 		const result = await git(this.repoRoot, args, { env: { GIT_GRAFT_FILE: "/dev/null/none" } });
 		if (result.code === 1 && result.stdout === "" && result.stderr.trim() === "") return [];
@@ -700,7 +707,7 @@ export class Changeset {
 
 	/** The same range under another changeset ID, such as a pull request's from `pullRequestChangesetId`. */
 	withId(id: string): Changeset {
-		return new Changeset({ ...this, id });
+		return new Changeset({ ...this, id }, this.#namedBase);
 	}
 
 	/** The changeset as JSON, as a durable task's input holds it. */

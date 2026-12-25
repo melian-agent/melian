@@ -178,13 +178,37 @@ describe("ReviewSource.ofRange", { timeout: 60_000 }, () => {
 		},
 	);
 
+	it("keeps a pull request's base as it was read, under the ID its changeset takes", async () => {
+		const before = tip("main");
+		const range = await Changeset.resolve(repo, "main...feature");
+		commit(repo, { "melian.yaml": weak });
+		const reviewed = ReviewSource.of(range.withId(`range-${"0".repeat(16)}`), { kind: "revision", commit: before });
+
+		expect(await reviewed.historyBase()).toBe(before);
+		expect(await reviewed.onBase(tip("main"))).toBe(false);
+	});
+
+	it("reads the commit of the one ref it checked, though a tag that shares the name goes meanwhile", async () => {
+		gitIn(repo, "update-ref", "refs/tags/main", "feature");
+		const real = spawnSync("sh", ["-c", "command -v git"], { encoding: "utf8" }).stdout.trim();
+		// Deletes the tag just before the first look at the name in full, as a fetch that prunes tags could.
+		const racing = `case "$*" in *--symbolic-full-name*) '${real}' update-ref -d refs/tags/main ;; esac\nexec '${real}' "$@"\n`;
+		mkdirSync(join(repo, "bin"));
+		writeFileSync(join(repo, "bin", "git"), `#!/bin/sh\n${racing}`, { mode: 0o755 });
+		vi.stubEnv("PATH", `${join(repo, "bin")}:${process.env.PATH}`);
+
+		expect(await (await Changeset.resolve(repo, "main...feature")).namedBase()).toBe(tip("main"));
+	});
+
 	// git reads a tag before a branch of the same name, and warns.
 	it.each(["refs/tags/main", "refs/main"])("refuses a base name that %s shares with the branch", async (ref) => {
 		gitIn(repo, "update-ref", ref, "feature");
 		gitIn(repo, "config", "core.warnAmbiguousRefs", "false");
 
 		expect(await main(["review", "main...feature"], io)).toBe(2);
-		expect(errors()).toContain("main names more than one ref; name one in full, such as refs/heads/main");
+		expect(errors()).toContain(
+			"main names more than one ref; write one in full, such as refs/heads/<branch> or refs/remotes/<remote>/<branch>",
+		);
 		await expect(Changeset.resolve(repo, "main~0...feature")).rejects.toMatchObject({
 			code: "ambiguousRef",
 			ref: "main~0",
