@@ -78,8 +78,8 @@ export interface ReadCandidate {
 }
 
 /**
- * A confirmed fix check that closes a sighting, a fallen one or a standing one: the finding, the report it checks, the
- * checking lens record and the verification that confirmed it.
+ * A confirmed fix check that closes a standing sighting, or ends one lens variant's debt for a fallen one, which another
+ * variant can still owe: the finding, the report it checks, the checking lens record and the verification that confirmed it.
  */
 export interface ReadCheck {
 	readonly finding: string;
@@ -131,7 +131,7 @@ export class CoverageAnswer {
 	readonly stoppedShort: number;
 	/** Version 1 dismissals of the changeset, which apply nowhere. */
 	readonly legacyDismissals: number;
-	/** Each confirmed fix check that closes a sighting, which the text shows and no plan holds. */
+	/** Each confirmed fix check that closes a standing sighting or ends a variant's debt. The text shows it, no plan does. */
 	readonly checks: readonly ReadCheck[];
 
 	constructor(fields: Omit<CoverageAnswer, "render" | "plan" | "covered">) {

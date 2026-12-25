@@ -19,7 +19,7 @@ Each began as a test that failed on the code before it.
 Melian's round over b1ab0d051...3ea97b237 raised 11 findings, none blocking. They were five points, each fixed.
 
 - One flag was to be listed once, by its ID and producer. A copy with other text was dropped too, and could hold the only flag. Now only an identical copy is dropped, and a round holding two that differ is refused, as before these fixes.
-- `melian coverage` listed a check by one of two lens variants as confirmed, though the report stayed open. It now lists only checks that close something.
+- `melian coverage` listed a check by one of two lens variants as confirmed, though the report stayed open. It now lists a check of a standing report only when the report closes. A check of a fallen report is still listed once it ends one variant's debt, though another variant may owe the file.
 - `docs/design.md` said both that a fix check's claim closes nothing and that it closes a report. The first sentence now names the rule it is about.
 - The plan's line went back to its text at b1ab0d051, since a fix pass leaves the plan alone.
 - The comment on `Sighting` is a plain one, since the class is not exported.
