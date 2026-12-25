@@ -21,7 +21,7 @@ The reader asks each record of the changeset which others it names, through core
 - **It has the shape of [the rule on planted text](2026-12-25-an-unanswered-report-of-planted-text-stops-every-review.md).** Both say that no review counts yet, and why.
 - **A test holds the list of fields.** Three reviews in a row each found one more field that a list kept by hand had left out. Each field that holds a record ID now carries a mark in its schema. A test walks every payload schema the checks use, and fails when a marked field has no rule. One name sits outside a payload: a telemetry record is keyed by its round.
 - **It is derived each time and never stored**, so it lifts when the record comes back.
-- **`melian coverage` names each missing record, the record that names it, and what to do**, in text and in JSON under `missing`. The plan holds the reason and the record that names it.
+- **`melian coverage` names each missing record, the record that names it, and what to do**, in text and in JSON under `missing`. A plan's rows hold the reason and the record that names it, so a plan with no row says nothing of it. No review acts on a plan alone.
 
 Some names are left out, since a store may rightly lack what they name:
 
