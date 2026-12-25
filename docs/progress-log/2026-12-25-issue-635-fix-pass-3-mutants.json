@@ -1,0 +1,379 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "6a5993a2888d6e1ce9be6162d3de06a0f2aeea3c",
+		"head": "b972437c14720e08b746123c955af2811c1c1be3"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/harness.ts",
+		"packages/pipeline/src/summarize.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "889815dbc411ef48e0448956f77f1baf18c27b6d038a6145e3794865414a9654",
+	"mutants": [
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 205,
+			"column": 37,
+			"endLine": 205,
+			"endColumn": 103,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "53106361f8f16a37469419f276899a22cb7321c60ce16a94e1a7c14c4021f6c3"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 215,
+			"column": 40,
+			"endLine": 215,
+			"endColumn": 106,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "47afb2efe2e1d30300b26b6ea96abadb5672d8d3ffc1ab649ec197f24d6fbe20"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 277,
+			"column": 39,
+			"endLine": 277,
+			"endColumn": 105,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "9bb4bc6ebfa0a4a5258c5d32e818d4938af51ce657a154c4f0248a4e149c1976"
+		},
+		{
+			"file": "packages/pipeline/src/harness.ts",
+			"line": 180,
+			"column": 94,
+			"endLine": 190,
+			"endColumn": 1,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "a0b436e4e3b6d4de1070eda89b80c8ba26c6cf9711d3f422fd4d0fb600f4a3b2",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/tool-text.test.ts",
+					"path": [
+						"gives a tool's code half of a character as the replacement character, at any depth, and all else as it came"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/harness.ts",
+			"line": 181,
+			"column": 8,
+			"endLine": 189,
+			"endColumn": 2,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "80fe7d4bb405ff81385729cef462678b37578a539fc19fbadcbf3b12216d19ee",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/tool-text.test.ts",
+					"path": [
+						"gives a tool's code half of a character as the replacement character, at any depth, and all else as it came"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/harness.ts",
+			"line": 183,
+			"column": 11,
+			"endLine": 188,
+			"endColumn": 4,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "592a695d068ad93d5a1ebb348d8166b10219b631dd3cdd4cdf297d5f3e9b50c0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/tool-text.test.ts",
+					"path": [
+						"gives a tool's code half of a character as the replacement character, at any depth, and all else as it came"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/harness.ts",
+			"line": 185,
+			"column": 37,
+			"endLine": 185,
+			"endColumn": 109,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "497219969dc2a0917abd2101e2d2815581ab3d9ed08ed70fccfe18f7798f1adb",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/tool-text.test.ts",
+					"path": [
+						"gives a tool's code half of a character as the replacement character, at any depth, and all else as it came"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/harness.ts",
+			"line": 185,
+			"column": 52,
+			"endLine": 185,
+			"endColumn": 77,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "d2e7a5048ed181de534768b9976e424ca6365a9e91b1ca62d714ef53d9bf7dbf",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/tool-text.test.ts",
+					"path": [
+						"gives a tool's code half of a character as the replacement character, at any depth, and all else as it came"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/harness.ts",
+			"line": 185,
+			"column": 52,
+			"endLine": 185,
+			"endColumn": 77,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "750ee1df202a3e663cf7da69813b6a029a2a4f9224788cedfae386f9dd4af62d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/tool-text.test.ts",
+					"path": [
+						"gives a tool's code half of a character as the replacement character, at any depth, and all else as it came"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/harness.ts",
+			"line": 185,
+			"column": 52,
+			"endLine": 185,
+			"endColumn": 77,
+			"mutatorName": "EqualityOperator",
+			"replacement": "typeof value !== \"string\"",
+			"status": "generated",
+			"id": "532de8ec6cf57d318897e4deb0ae670b1ba8ceaa3e36bb335f908360de16fb16",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/tool-text.test.ts",
+					"path": [
+						"gives a tool's code half of a character as the replacement character, at any depth, and all else as it came"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/harness.ts",
+			"line": 185,
+			"column": 69,
+			"endLine": 185,
+			"endColumn": 77,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "dd918b4b064b76f4f5c4d7fca74d7cb032ff7ace85bcb7a46fb09961cf94cc82"
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 61,
+			"column": 50,
+			"endLine": 63,
+			"endColumn": 1,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "cfc8869fff4c4e09597215117eebdc01515fc7bc44d93474369f09f6040d8c88",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/summarize.test.ts",
+					"path": [
+						"walkthrough summaries",
+						"stores half of a character as the replacement character, whether the model wrote it or the cut made it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 62,
+			"column": 8,
+			"endLine": 62,
+			"endColumn": 28,
+			"mutatorName": "MethodExpression",
+			"replacement": "text",
+			"status": "generated",
+			"id": "49b2fbb8c8a86d77dc4f89438831d3327b5833c02a995405c2dfb93c3748c4dd",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/summarize.test.ts",
+					"path": [
+						"walkthrough summaries",
+						"stores half of a character as the replacement character, whether the model wrote it or the cut made it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 94,
+			"column": 31,
+			"endLine": 94,
+			"endColumn": 56,
+			"mutatorName": "MethodExpression",
+			"replacement": "Math.max(2000, remaining)",
+			"status": "generated",
+			"id": "ebc3b20ca3e261bfc5c52c861648a594fc1756f8b298a753c020dd7a78e76fbb",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/summarize.test.ts",
+					"path": [
+						"walkthrough summaries",
+						"stores half of a character as the replacement character, whether the model wrote it or the cut made it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 101,
+			"column": 8,
+			"endLine": 101,
+			"endColumn": 34,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "fd60e3d60d7e4c1f3174497e433e88f190400c7fa445177bb9f09975e158e36e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/summarize.test.ts",
+					"path": [
+						"walkthrough summaries",
+						"stores half of a character as the replacement character, whether the model wrote it or the cut made it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 101,
+			"column": 8,
+			"endLine": 101,
+			"endColumn": 34,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "2a103db2d06f8f64ca6c1381f51c32bcbf85226a7cc5f918bf6d939611f93d25",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/summarize.test.ts",
+					"path": [
+						"walkthrough summaries",
+						"started alongside the review, before its verdict records a provenance",
+						"summarises a pull request from the origin it is given"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 101,
+			"column": 8,
+			"endLine": 101,
+			"endColumn": 34,
+			"mutatorName": "EqualityOperator",
+			"replacement": "args.diagram !== undefined",
+			"status": "generated",
+			"id": "3b5eea75cff10e7b6aa95707ea8fcc006195fc7bdbd1cc1ccfbf8cf5e6c1109f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/summarize.test.ts",
+					"path": [
+						"walkthrough summaries",
+						"stores half of a character as the replacement character, whether the model wrote it or the cut made it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 101,
+			"column": 42,
+			"endLine": 101,
+			"endColumn": 78,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "00659ab82d95f05f45c820908cc6c3e1102e4cff62f180d32f68151478ec2a81",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/summarize.test.ts",
+					"path": [
+						"walkthrough summaries",
+						"stores half of a character as the replacement character, whether the model wrote it or the cut made it"
+					]
+				}
+			},
+			"survivorClasses": []
+		}
+	],
+	"total": 18,
+	"omitted": 0,
+	"unmutated": []
+}

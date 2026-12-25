@@ -122,7 +122,7 @@ describe("a store main wrote before probes could run pinned tools", () => {
 	// The lens task ends aborted, since another build created it; the reruns task stops, since the stored reruns name
 	// main's task as the revision's owner.
 	it.each([
-		["melian.lenses", 10, 11, "lensTask", { status: "aborted" }],
+		["melian.lenses", 10, 12, "lensTask", { status: "aborted" }],
 		["melian.probe-reruns", 1, 2, "reruns", { status: "completed", result: {} }],
 	] as const)(
 		"migrates a live %s task main created from version %i to %i with its input intact",

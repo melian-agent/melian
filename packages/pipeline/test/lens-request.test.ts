@@ -3,6 +3,7 @@ import {
 	type LensProbingWording,
 	type LensToolName,
 	lensProbingWording,
+	maxFindingTextBytes,
 	type Severity,
 	type TreeConfiguration,
 } from "@melian-agent/core";
@@ -97,18 +98,21 @@ const specOf = ({
 	parameters,
 	outputLimits,
 	argumentBytes,
+	textBytes,
 }: {
 	name: string;
 	description: string;
 	parameters: unknown;
 	outputLimits?: unknown;
 	argumentBytes?: number;
+	textBytes?: number;
 }) => ({
 	name,
 	description,
 	parameters,
 	...(outputLimits === undefined ? {} : { outputLimits }),
 	...(argumentBytes === undefined ? {} : { argumentBytes }),
+	...(textBytes === undefined ? {} : { textBytes }),
 });
 
 describe("lensRequest", () => {
@@ -200,6 +204,20 @@ describe("lensRequest", () => {
 			tool.outputLimits = original;
 		}
 		expect(build(sample).key).toBe(before);
+	});
+
+	it("keys the bound on a finding's text, so a lens is asked again under a new one", () => {
+		const before = build(sample);
+		const report = before.request.tools.find(({ name }) => name === "report_finding") as Record<string, unknown>;
+		expect(report.textBytes).toBe(maxFindingTextBytes);
+		const tool = reportFinding as { textBytes: number };
+		try {
+			tool.textBytes = maxFindingTextBytes + 1;
+			expect(build(sample).key).not.toBe(before.key);
+		} finally {
+			tool.textBytes = maxFindingTextBytes;
+		}
+		expect(build(sample).key).toBe(before.key);
 	});
 
 	it("keys list_mutants by a description that carries its cap, so a new cap asks again", async () => {
