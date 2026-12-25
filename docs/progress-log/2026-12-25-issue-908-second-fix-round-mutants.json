@@ -1,0 +1,215 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "d46044d3c9fb60bc333ae93b15a05ba14300bbab",
+		"head": "9854ba779d8184c1c7d53b431bbca34ae07e8ca7"
+	},
+	"claimsIn": [
+		"packages/core/src/record-payloads.ts",
+		"packages/pipeline/src/review.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "889815dbc411ef48e0448956f77f1baf18c27b6d038a6145e3794865414a9654",
+	"mutants": [
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 786,
+			"column": 6,
+			"endLine": 786,
+			"endColumn": 31,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "15f313fb534915a5227f5e647b1dc7a0a098c93aa65449d804eb1c01c2665b8a",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"accepts a whole check payload, sample 0"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 786,
+			"column": 6,
+			"endLine": 786,
+			"endColumn": 31,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "8b988cea82d79a73d181b6e639cac7cfbec75683b89464ffeaaa8f8842ad90e9",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"refuses a check record named lens.security, whatever it says"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 786,
+			"column": 40,
+			"endLine": 786,
+			"endColumn": 92,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "2ff4ccaf4e77b28a210176a8c32aab54288f4419c44a18e5e369239c62bf12af"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 91,
+			"column": 41,
+			"endLine": 91,
+			"endColumn": 107,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "dd296458d79cb6349eb80e94c495754e2a5862146ad7fb197cddc8a25b6b1496"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 265,
+			"column": 36,
+			"endLine": 265,
+			"endColumn": 102,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "af0c6c18176cf9bd2c377041e6b1bee95e2173a51cdd1a4a18f98c8622f3ef31"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 2736,
+			"column": 8,
+			"endLine": 2736,
+			"endColumn": 75,
+			"mutatorName": "MethodExpression",
+			"replacement": "options.checks ?? []",
+			"status": "generated",
+			"id": "9bb03305e02957e7c108cf40b2552736dfceb5769103c55adc178e9a4b58d8a4",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records-unproven-run.test.ts",
+					"path": [
+						"a static check's sightings, exported from a run that does not prove the text they hold is Melian's",
+						"beside a check that was skipped or failed",
+						"leave out a check a host hands in under the verifier's name"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 2736,
+			"column": 9,
+			"endLine": 2736,
+			"endColumn": 29,
+			"mutatorName": "LogicalOperator",
+			"replacement": "options.checks && []",
+			"status": "generated",
+			"id": "1c47ebea0d87d001824475d010a8cf7b6c0edea2514941f0733c8676546cefc5",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records-unproven-run.test.ts",
+					"path": [
+						"a static check's sightings, exported from a run that does not prove the text they hold is Melian's",
+						"leave no tool text in the record, from bare check records"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 2736,
+			"column": 27,
+			"endLine": 2736,
+			"endColumn": 29,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "c7c12d50e28e5da54db461537481dc9ded934900fcf7d68eee7966c623755fbd",
+			"survivorClasses": [
+				"seeded-default"
+			],
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "Both callers pass the options `planned` returned, and it always sets `checks`, so the default is never read."
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 2736,
+			"column": 38,
+			"endLine": 2736,
+			"endColumn": 74,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "2c1e8ee687c2213af7abd29085132a26e247a17d6e34f119460f2a3587c84201",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records-unproven-run.test.ts",
+					"path": [
+						"a static check's sightings, exported from a run that does not prove the text they hold is Melian's",
+						"leave no tool text in the record, from bare check records"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 2736,
+			"column": 49,
+			"endLine": 2736,
+			"endColumn": 74,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "hasOwnRecord(check.name)",
+			"status": "generated",
+			"id": "541c66c5c63cb4da4e8579e17ee0dbbacdb6322677e7e1a495c716303128ddf1",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records-unproven-run.test.ts",
+					"path": [
+						"a static check's sightings, exported from a run that does not prove the text they hold is Melian's",
+						"leave no tool text in the record, from bare check records"
+					]
+				}
+			}
+		}
+	],
+	"total": 10,
+	"omitted": 0,
+	"unmutated": []
+}

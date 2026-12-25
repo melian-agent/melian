@@ -1,0 +1,924 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "b55a6082571ee308181c88c99ac923c71d52a0cd",
+		"head": "960780967331c3577501fa1947ed2b98183c58b3"
+	},
+	"claimsIn": [
+		"packages/core/src/record-payloads.ts",
+		"packages/pipeline/src/review.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "889815dbc411ef48e0448956f77f1baf18c27b6d038a6145e3794865414a9654",
+	"mutants": [
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 728,
+			"column": 18,
+			"endLine": 728,
+			"endColumn": 104,
+			"mutatorName": "LogicalOperator",
+			"replacement": "versions?.includes(version) && (version === undefined || checkVersion(check, version))",
+			"status": "generated",
+			"id": "329812d81183483895d01a1a884db13739bac22f1d3140da6b182ff7aa79f105",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"accepts a whole lens payload, sample 4"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 728,
+			"column": 18,
+			"endLine": 728,
+			"endColumn": 36,
+			"mutatorName": "OptionalChaining",
+			"replacement": "versions.includes",
+			"status": "generated",
+			"id": "3f85522627603656c545c8f829e4d03abaa540741f81ee769fdb56a84c0e8ffa",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"accepts a skipped check's own sighting at version 10.0.0, which its result does not name"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 728,
+			"column": 50,
+			"endLine": 728,
+			"endColumn": 103,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "9f6eff4a3d94664442c23a8ab72888fcca31839992bb8c63090652ab7e157630",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"refuses a skipped check's sighting from another check, or at a version Melian does not write"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 728,
+			"column": 50,
+			"endLine": 728,
+			"endColumn": 103,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "18db519589ef4daa8bcafdc88389056a5754686fce6c9a9f0b820ab317d53db5",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"accepts a skipped check's own sighting at version 10.0.0, which its result does not name"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 728,
+			"column": 50,
+			"endLine": 728,
+			"endColumn": 103,
+			"mutatorName": "LogicalOperator",
+			"replacement": "version === undefined && checkVersion(check, version)",
+			"status": "generated",
+			"id": "89f90ec2849e2ffeadf4341f7010cfae91b7e2f6022493002d9c31dc7e122b3f",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"accepts a skipped check's own sighting at version 10.0.0, which its result does not name"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 728,
+			"column": 50,
+			"endLine": 728,
+			"endColumn": 71,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "3df2037c2d7f81504f5acc32e0fadf265592dd46cb0773a0ad39d48f4f57ee5d",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"accepts a skipped check's own sighting at version undefined, which its result does not name"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 728,
+			"column": 50,
+			"endLine": 728,
+			"endColumn": 71,
+			"mutatorName": "EqualityOperator",
+			"replacement": "version !== undefined",
+			"status": "generated",
+			"id": "389c63ca71f3f9873f5e8840d74a102f36ba469770f45d13ee517b17ff3f0ac2",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"accepts a skipped check's own sighting at version undefined, which its result does not name"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 789,
+			"column": 17,
+			"endLine": 789,
+			"endColumn": 82,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "72582e63b30bab574b48b7fc336695d8200663fbec9608dd18000ac8016e679d",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"refuses a sighting of lens.security at version 0123456789ab@careful under a skip"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 789,
+			"column": 17,
+			"endLine": 789,
+			"endColumn": 82,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "6cfd029442758553a9f7fb352451d0cbaf7ee35c37690275b8eab3777fdc185c",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"accepts a skipped check's own sighting at version 10.0.0, which its result does not name"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 789,
+			"column": 17,
+			"endLine": 789,
+			"endColumn": 82,
+			"mutatorName": "LogicalOperator",
+			"replacement": "result.name === \"guardrails\" && result.name.startsWith(\"static.\")",
+			"status": "generated",
+			"id": "3fba0cda9c325330f9df86626102f6e5709e552ca0975ce06e9e605dcd6c8be9",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"accepts a skipped check's own sighting at version 10.0.0, which its result does not name"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 789,
+			"column": 17,
+			"endLine": 789,
+			"endColumn": 45,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "9c68ea680ce367ba36d6e194acda670b1bd5775e7204283d6a575ab1caf2a109",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"accepts a skipped guardrails' sighting"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 789,
+			"column": 17,
+			"endLine": 789,
+			"endColumn": 45,
+			"mutatorName": "EqualityOperator",
+			"replacement": "result.name !== \"guardrails\"",
+			"status": "generated",
+			"id": "b6c1bf43f01d4d11e718a5fd14bf2da9ee001f3f0c2d963a77dde7956192bf99",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"refuses a sighting of lens.security at version 0123456789ab@careful under a skip"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 789,
+			"column": 33,
+			"endLine": 789,
+			"endColumn": 45,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "2332c5e94994903a2de73b154256d79aca17b4ac43a341913a563bd5c061a1e7"
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 789,
+			"column": 49,
+			"endLine": 789,
+			"endColumn": 82,
+			"mutatorName": "MethodExpression",
+			"replacement": "result.name.endsWith(\"static.\")",
+			"status": "generated",
+			"id": "dfb7d890db236bba077bcecb3c62f1b7fa5e0c0b7caf2cf809fe94ede7323a25",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"accepts a skipped check's own sighting at version 10.0.0, which its result does not name"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 789,
+			"column": 72,
+			"endLine": 789,
+			"endColumn": 81,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "fd2f114dd6d886ad7b6bdb754a54ba26e7d0bea77a322a78d93548aff3156160"
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 790,
+			"column": 6,
+			"endLine": 790,
+			"endColumn": 68,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "5e304779bbdcf6dc004a947b2a8efc4a30897e3c8b03f9ce383896e04ff8fae6",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"accepts a whole check payload, sample 0"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 790,
+			"column": 6,
+			"endLine": 790,
+			"endColumn": 68,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "1d1604b60e0f686641ee49435113435c2316d1ee658a4c1f698621c789a0811c",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"refuses a sighting of lens.security at version 0123456789ab@careful under a skip"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 790,
+			"column": 6,
+			"endLine": 790,
+			"endColumn": 68,
+			"mutatorName": "LogicalOperator",
+			"replacement": "result.status === \"skipped\" && !raises || sightings.length > 0",
+			"status": "generated",
+			"id": "331010f82bb6ee907a4575842534a136cdf61c733741576c864136336287d5f0",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"accepts a whole check payload, sample 0"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 790,
+			"column": 6,
+			"endLine": 790,
+			"endColumn": 44,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "2036499dd42fccb82a616d8afd94742cd7f9de6e455d4ffd99ee9dd59208b999",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"accepts a whole check payload, sample 0"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 790,
+			"column": 6,
+			"endLine": 790,
+			"endColumn": 44,
+			"mutatorName": "LogicalOperator",
+			"replacement": "result.status === \"skipped\" || !raises",
+			"status": "generated",
+			"id": "8384e8646d04a1dc144ca12043d557a1a66b807b5f002bb2dd35edfecdb38a58",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"accepts a whole check payload, sample 2"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 790,
+			"column": 6,
+			"endLine": 790,
+			"endColumn": 33,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "70490f69d5a49207aca563d93116e64a67c99972d2f2941e16f7d53723f9bdc7",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"accepts the sighting of a host's own check that ran"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 790,
+			"column": 6,
+			"endLine": 790,
+			"endColumn": 33,
+			"mutatorName": "EqualityOperator",
+			"replacement": "result.status !== \"skipped\"",
+			"status": "generated",
+			"id": "eab6459501fba1b3856370e201777d4be72b35ea058424a6e0de19c755baff40",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"refuses a sighting of lens.security at version 0123456789ab@careful under a skip"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 790,
+			"column": 24,
+			"endLine": 790,
+			"endColumn": 33,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "fbfef59163650b196106308693b2fa959e525b738c63cd31db3d25b38ae86055"
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 790,
+			"column": 37,
+			"endLine": 790,
+			"endColumn": 44,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "raises",
+			"status": "generated",
+			"id": "2e2f7ea1ee95fd5c2f4b4c2307a38d6655e73a4ea9ca4174d82a1e63ca9407f7",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"accepts a skipped check's own sighting at version 10.0.0, which its result does not name"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 790,
+			"column": 48,
+			"endLine": 790,
+			"endColumn": 68,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "bf67b2c48b34c425c05a6596d140fe703708c27ccb0fccc6d0f3cb6859ae07ab",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"refuses a sighting of lens.security at version 0123456789ab@careful under a skip"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 790,
+			"column": 48,
+			"endLine": 790,
+			"endColumn": 68,
+			"mutatorName": "EqualityOperator",
+			"replacement": "sightings.length >= 0",
+			"status": "generated",
+			"id": "45237bffb97c767a96389450a6c368c3dbb537f9693a9bda7ea09fd1cfd4bf75",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"refuses a sighting of lens.security at version 0123456789ab@careful under a skip"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 790,
+			"column": 48,
+			"endLine": 790,
+			"endColumn": 68,
+			"mutatorName": "EqualityOperator",
+			"replacement": "sightings.length <= 0",
+			"status": "generated",
+			"id": "4b5823590cb304208107530c28dd31bf262ebc4514db2b690f98b9f4a800b7e0",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"review payload checks",
+						"refuses a sighting of lens.security at version 0123456789ab@careful under a skip"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 791,
+			"column": 10,
+			"endLine": 791,
+			"endColumn": 56,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "2f4c3f1f81002c4bd4516d96547bd6354895bfd6a40e3b6aa0a5fdba8883213f"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 91,
+			"column": 41,
+			"endLine": 91,
+			"endColumn": 107,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "dd296458d79cb6349eb80e94c495754e2a5862146ad7fb197cddc8a25b6b1496"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 265,
+			"column": 36,
+			"endLine": 265,
+			"endColumn": 102,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "af0c6c18176cf9bd2c377041e6b1bee95e2173a51cdd1a4a18f98c8622f3ef31"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3988,
+			"column": 4,
+			"endLine": 3988,
+			"endColumn": 80,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "ed07a5ada08bb9ade6b814080804849593aa0d9d353e32716aa3a937e89d8c72",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records-unproven-run.test.ts",
+					"path": [
+						"a static check's sightings, exported from a run that does not prove the text they hold is Melian's",
+						"leave no tool text in the record, from bare check records"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3988,
+			"column": 4,
+			"endLine": 3988,
+			"endColumn": 80,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "14e11959cf1de75b583d1271d9d67d857a2b4af97ee616213a55cdc18b0e78fd",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records-planted-sighting.test.ts",
+					"path": [
+						"a static check's sightings, beside the run a host made of the same revision",
+						"are withheld when a sighting an older build stored sits beside them"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3988,
+			"column": 4,
+			"endLine": 3988,
+			"endColumn": 80,
+			"mutatorName": "LogicalOperator",
+			"replacement": "covered && (counted || skipReplaced) && !counted && sightings.length > 0",
+			"status": "generated",
+			"id": "19a4346113a02cb3d938ff9773d12ee633e056a2b956dd059ff1a82030cfd915",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records-planted-sighting.test.ts",
+					"path": [
+						"a static check's sightings, beside the run a host made of the same revision",
+						"are withheld when a sighting an older build stored sits beside them"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3988,
+			"column": 5,
+			"endLine": 3988,
+			"endColumn": 41,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "08940683514909e5c448bb13795d39e15d4829498b34ae4c8a7a59af5d8540c7",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records-planted-sighting.test.ts",
+					"path": [
+						"a static check's sightings, beside the run a host made of the same revision",
+						"are withheld when a sighting an older build stored sits beside them"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3988,
+			"column": 5,
+			"endLine": 3988,
+			"endColumn": 41,
+			"mutatorName": "LogicalOperator",
+			"replacement": "covered || counted || skipReplaced",
+			"status": "generated",
+			"id": "ee4e22268d52dce812639e28eb8617ea45a24f3735442461395fcfaa3ec9c8bf",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records-unproven-run.test.ts",
+					"path": [
+						"a static check's sightings, exported from a run that does not prove the text they hold is Melian's",
+						"leave no tool text in the record, from bare check records"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3988,
+			"column": 17,
+			"endLine": 3988,
+			"endColumn": 40,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "3973d3a562bde7b80e0f4dd2d5e0dde3abbe2c5144d6de43f8c0782540850dbf",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records-unproven-run.test.ts",
+					"path": [
+						"a static check's sightings, exported from a run that does not prove the text they hold is Melian's",
+						"beside a check that was skipped or failed",
+						"share a skip that raised nothing when the run's request was not keyed fully"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3988,
+			"column": 17,
+			"endLine": 3988,
+			"endColumn": 40,
+			"mutatorName": "LogicalOperator",
+			"replacement": "counted && skipReplaced",
+			"status": "generated",
+			"id": "f9fba03df66778788247ab6516e3e95b14012e7920aabc023b32a3b17191312d",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records-planted-sighting.test.ts",
+					"path": [
+						"a static check's sightings, beside the run a host made of the same revision",
+						"are withheld when a sighting an older build stored sits beside them"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3988,
+			"column": 47,
+			"endLine": 3988,
+			"endColumn": 79,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "15026f99799aae59e35b98bf96b753cbd2cc0653bb88616aef14a294f9ed57e4",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records-unproven-run.test.ts",
+					"path": [
+						"a static check's sightings, exported from a run that does not prove the text they hold is Melian's",
+						"beside a check that was skipped or failed",
+						"withhold a skip that raised a finding when the run's request was not keyed fully"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3988,
+			"column": 47,
+			"endLine": 3988,
+			"endColumn": 79,
+			"mutatorName": "LogicalOperator",
+			"replacement": "!counted || sightings.length > 0",
+			"status": "generated",
+			"id": "38e7e51eb1cd46f7d80d544106397a7f1720972b09714586e641350899f6e9e5",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records-unproven-run.test.ts",
+					"path": [
+						"a static check's sightings, exported from a run that does not prove the text they hold is Melian's",
+						"beside a check that was skipped or failed",
+						"share a skip that raised nothing when the run's request was not keyed fully"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3988,
+			"column": 47,
+			"endLine": 3988,
+			"endColumn": 55,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "counted",
+			"status": "generated",
+			"id": "df76f037c398abf12e3ddd0cc6610ffe524b58253e28f84c53a58d1f70e53a66",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records-unproven-run.test.ts",
+					"path": [
+						"a static check's sightings, exported from a run that does not prove the text they hold is Melian's",
+						"beside a check that was skipped or failed",
+						"withhold a skip that raised a finding when the run's request was not keyed fully"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3988,
+			"column": 59,
+			"endLine": 3988,
+			"endColumn": 79,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "9de0a11f78fcec6fadc0f1d15d677b7decc049346c3f16b26cdcaf45def5ffcd",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records-unproven-run.test.ts",
+					"path": [
+						"a static check's sightings, exported from a run that does not prove the text they hold is Melian's",
+						"beside a check that was skipped or failed",
+						"share a skip that raised nothing when the run's request was not keyed fully"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3988,
+			"column": 59,
+			"endLine": 3988,
+			"endColumn": 79,
+			"mutatorName": "EqualityOperator",
+			"replacement": "sightings.length >= 0",
+			"status": "generated",
+			"id": "6ff72045f2b2e5eeb91fd57ebfb0e25f58ec6d96622d1b24aebde32159115422",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records-unproven-run.test.ts",
+					"path": [
+						"a static check's sightings, exported from a run that does not prove the text they hold is Melian's",
+						"beside a check that was skipped or failed",
+						"share a skip that raised nothing when the run's request was not keyed fully"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3988,
+			"column": 59,
+			"endLine": 3988,
+			"endColumn": 79,
+			"mutatorName": "EqualityOperator",
+			"replacement": "sightings.length <= 0",
+			"status": "generated",
+			"id": "6e48f167d6a9c601eb640078770f172992ccfe5ef6dfd14195e866efe12a193e",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records-unproven-run.test.ts",
+					"path": [
+						"a static check's sightings, exported from a run that does not prove the text they hold is Melian's",
+						"beside a check that was skipped or failed",
+						"share a skip that raised nothing when the run's request was not keyed fully"
+					]
+				}
+			}
+		}
+	],
+	"total": 43,
+	"omitted": 0,
+	"unmutated": []
+}

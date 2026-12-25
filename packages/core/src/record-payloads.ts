@@ -119,6 +119,11 @@ export const verifierVersionDigits = 16;
 const lensVersion = new RegExp(`^[0-9a-f]{${lensVersionDigits}}$`);
 const verifierVersion = new RegExp(`^[0-9a-f]{${verifierVersionDigits}}$`);
 
+/** Whether `name` is a lens's, a decision question's or the verifier's, whose result a check record never holds. */
+export function hasOwnRecord(name: string): boolean {
+	return name.startsWith("lens.") || name.startsWith("decisions.") || name === "verifier";
+}
+
 // A check's version as a record holds it: a lens's and the verifier's are Melian's hashes, and any other check's is a
 // tool's, or Melian's sentence where the tool's was not one.
 function checkVersion(name: string, version: string): boolean {
@@ -826,11 +831,12 @@ function finding(value: unknown, where: string): StoredFinding | string {
 	}
 }
 
-// Each sighting must be a finding, and must name a producer the record is for, so a record cannot carry another's.
+// Each sighting must be a finding, and must name a producer the record is for, so a record cannot carry another's. With
+// no `versions`, it may name any version Melian writes.
 function sightingsOf(
 	values: readonly unknown[],
 	check: string,
-	versions: readonly (string | undefined)[],
+	versions: readonly (string | undefined)[] | undefined,
 	field = "",
 	list = "/sightings",
 ): string | undefined {
@@ -838,7 +844,9 @@ function sightingsOf(
 		const parsed = finding(value, `${list}/${index}${field}`);
 		if (typeof parsed === "string") return parsed;
 		const { source } = parsed.properties;
-		if (source.check !== check || !versions.includes(source.version))
+		const { version } = source;
+		const written = versions?.includes(version) ?? (version === undefined || checkVersion(check, version));
+		if (source.check !== check || !written)
 			return `holds a sighting at ${list}/${index} from another producer than the record's`;
 	}
 	return undefined;
@@ -933,15 +941,17 @@ export const reviewPayloads: PayloadChecks = {
 		const refused = shape(checkPayloadSchema, payload);
 		if (refused !== undefined) return refused;
 		const { result, sightings } = payload as CheckPayload;
+		// Such a record would pass for a producer whose own kind of record proves more, as a lens's proves its delivery.
+		if (hasOwnRecord(result.name)) return "names a producer that has a record of its own kind";
 		const unwritten = decidedVersion("version" in result ? result : null, "/result/version");
 		if (unwritten !== undefined) return unwritten;
 		const unread = (("snapshots" in result && result.snapshots) || []).findIndex(
 			({ receipt }) => receipt !== withheld && !isReceipt(receipt),
 		);
 		if (unread !== -1) return `names a version at /result/snapshots/${unread}/receipt that is not one Melian writes`;
-		if ((result.status === "skipped" || result.status === "failed") && sightings.length > 0)
-			return `holds sightings for a check that ${result.status === "skipped" ? "was skipped" : "failed"}`;
-		return sightingsOf(sightings, result.name, ["version" in result ? (result.version ?? undefined) : undefined]);
+		if (result.status === "failed" && sightings.length > 0) return "holds sightings for a check that failed";
+		// A skipped check can raise a finding, and its result names no version to hold the finding's own to.
+		return sightingsOf(sightings, result.name, "version" in result ? [result.version ?? undefined] : undefined);
 	},
 	lens: (payload) => {
 		const named = versioned(payload);
@@ -1068,9 +1078,7 @@ export const reviewPayloads: PayloadChecks = {
 		// and an account cannot stand in for a record it left out. Version 1 is exempt: main's version-1 accounts honestly
 		// filled static.enola, and no current code writes version 1.
 		if (v !== 1) {
-			const recordOnly = filled.findIndex(
-				({ name }) => !name.startsWith("lens.") && !name.startsWith("decisions.") && name !== "verifier",
-			);
+			const recordOnly = filled.findIndex(({ name }) => !hasOwnRecord(name));
 			if (recordOnly !== -1) return `fills a check at /filled/${recordOnly} that only a record holds`;
 		}
 		const unwritten = [

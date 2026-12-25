@@ -609,6 +609,7 @@ export {
 	dismissalPayloadSchema,
 	type FileEntries,
 	fileEntriesSchema,
+	hasOwnRecord,
 	isReceipt,
 	isToolVersion,
 	type LegacyAccountPayload,

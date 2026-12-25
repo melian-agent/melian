@@ -38,6 +38,7 @@ export async function coverage(
 				legacyDismissals: 0,
 				checks: [],
 				missing: [],
+				planted: [],
 			}),
 		);
 	const { changeset } = stored;

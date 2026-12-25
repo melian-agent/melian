@@ -57,6 +57,7 @@ const plan = (): CoveragePlan =>
 		legacyDismissals: 0,
 		checks: [],
 		missing: [],
+		planted: [],
 		relied: [],
 	}).plan({
 		changeset: "range-0123456789abcdef",
