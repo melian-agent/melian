@@ -21,9 +21,9 @@ import { ReviewRecords } from "../../pipeline/src/review-records.ts";
 import { baseAndHead, gitIn, isolatedGitEnv } from "../../pipeline/test/fixtures/repo.ts";
 import { ReviewSource } from "../src/commands.ts";
 import { main } from "../src/main.ts";
-import { RecordSource } from "../src/record-source.ts";
 import { sameRecords } from "../src/relay.ts";
 import * as targets from "../src/target.ts";
+import { ownRemote, sshServing } from "./fixtures/github-remote.ts";
 
 // A base that trusts writers, with a tier of one lens, so a round that skips it as covered accounts for all of it.
 const policy =
@@ -59,7 +59,8 @@ async function pullRequest() {
 	// A push starts git's automatic maintenance, which can still be writing into the remote when the test removes it.
 	for (const setting of ["receive.autogc", "maintenance.auto"])
 		execFileSync("git", ["-C", remote, "config", setting, "false"], { env: { ...process.env, ...isolatedGitEnv } });
-	gitIn(repo, "remote", "add", "origin", remote);
+	gitIn(repo, "remote", "add", "origin", ownRemote);
+	vi.stubEnv("GIT_SSH_COMMAND", sshServing(scratch(), remote));
 	const range = await Changeset.resolve(repo, "main...feature");
 	const changeset = range.withId(pullRequestChangesetId("github", { owner: "melian-agent", name: "example" }, 7));
 	const state = pullRequestState();
@@ -289,12 +290,6 @@ describe("melian records relay, with a lens skipped as covered", { timeout: 60_0
 describe("an owed-only round's records", { timeout: 60_000 }, () => {
 	// Reviews #7 reading what it owes from origin's melian/state, and writes its records to a directory of its own.
 	async function owedRound(fixture: Awaited<ReturnType<typeof pullRequest>>) {
-		const resolve = RecordSource.resolve.bind(RecordSource);
-		vi.spyOn(RecordSource, "resolve").mockImplementation(async (text, root, cwd) => {
-			const source = await resolve(text, root, cwd);
-			if (source.kind === "git") Object.defineProperty(source, "name", { value: "github:melian-agent/example" });
-			return source;
-		});
 		const script = join(scratch(), "script.json");
 		writeFileSync(script, "{}");
 		fixture.io.env.MELIAN_TEST_SCRIPT = script;
