@@ -8,9 +8,11 @@ The adjudication task, `melian.adjudication`, reads the root conversation's find
 
 The task has one phase. It reads, decides, and commits the verdict and the task's terminal outcome
 together, so a crash before that commit reruns the phase, which reads the same findings and writes
-the same verdict. Everything it decides from is in its input, fixed when `reviewChangeset` creates
-it: the root, the repository, the base and head, the manifest, the check records, the skips allowed,
-the producers, the configuration, and the findings version. The findings document counts, per
+the same verdict. Its input, fixed when `reviewChangeset` creates it, names what it decides from: the
+root, the repository, the base and head, the manifest, the check records, the review's own check run,
+the skips allowed, the producers, the configuration, and the findings version. It reads one thing
+more, in its phase and again in its commit: the stamps that show which run wrote each static check's
+and the guardrails' findings, as [the own-run decision](../decisions/2026-11-18-a-review-counts-only-its-own-runs-findings.md) records. The findings document counts, per
 revision, every write that could change what a read of it returns: a sighting there, or a lifecycle
 change, such as a dismissal, of a finding sighted there. Problem: the input held no lifecycle state,
 so a repeat review after a dismissal attached to the finished task and returned the verdict from
