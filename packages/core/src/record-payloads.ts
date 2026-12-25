@@ -111,6 +111,11 @@ export const verifierVersionDigits = 16;
 const lensVersion = new RegExp(`^[0-9a-f]{${lensVersionDigits}}$`);
 const verifierVersion = new RegExp(`^[0-9a-f]{${verifierVersionDigits}}$`);
 
+/** Whether `name` is a lens's, a decision question's or the verifier's, whose result a check record never holds. */
+export function hasOwnRecord(name: string): boolean {
+	return name.startsWith("lens.") || name.startsWith("decisions.") || name === "verifier";
+}
+
 // A check's version as a record holds it: a lens's and the verifier's are Melian's hashes, and any other check's is a
 // tool's, or Melian's sentence where the tool's was not one.
 function checkVersion(name: string, version: string): boolean {
@@ -777,6 +782,8 @@ export const reviewPayloads: PayloadChecks = {
 		const refused = shape(checkPayloadSchema, payload);
 		if (refused !== undefined) return refused;
 		const { result, sightings } = payload as CheckPayload;
+		// Such a record would pass for a producer whose own kind of record proves more, as a lens's proves its delivery.
+		if (hasOwnRecord(result.name)) return `names ${result.name}, which has a record of its own kind`;
 		const unwritten = decidedVersion("version" in result ? result : null, "/result/version");
 		if (unwritten !== undefined) return unwritten;
 		const unread = (("snapshots" in result && result.snapshots) || []).findIndex(
@@ -784,11 +791,7 @@ export const reviewPayloads: PayloadChecks = {
 		);
 		if (unread !== -1) return `names a version at /result/snapshots/${unread}/receipt that is not one Melian writes`;
 		if (result.status === "failed" && sightings.length > 0) return "holds sightings for a check that failed";
-		// Of the skipped checks, only the guardrails or a static check can raise a finding, and the result names no version to
-		// hold the finding's own to. Any other's would pass for a producer whose own kind of record proves more, such as a lens.
-		const raises = result.name === "guardrails" || result.name.startsWith("static.");
-		if (result.status === "skipped" && !raises && sightings.length > 0)
-			return "holds sightings for a check that was skipped";
+		// A skipped check can raise a finding, and its result names no version to hold the finding's own to.
 		return sightingsOf(sightings, result.name, "version" in result ? [result.version ?? undefined] : undefined);
 	},
 	lens: (payload) => {
@@ -903,9 +906,7 @@ export const reviewPayloads: PayloadChecks = {
 		// and an account cannot stand in for a record it left out. Version 1 is exempt: main's version-1 accounts honestly
 		// filled static.enola, and no current code writes version 1.
 		if (v !== 1) {
-			const recordOnly = filled.findIndex(
-				({ name }) => !name.startsWith("lens.") && !name.startsWith("decisions.") && name !== "verifier",
-			);
+			const recordOnly = filled.findIndex(({ name }) => !hasOwnRecord(name));
 			if (recordOnly !== -1) return `fills a check at /filled/${recordOnly} that only a record holds`;
 		}
 		const unwritten = [

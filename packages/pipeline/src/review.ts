@@ -17,6 +17,7 @@ import {
 	Finding,
 	type FindingSource,
 	GraphSnapshot,
+	hasOwnRecord,
 	Lens,
 	type LensBudget,
 	type LensCoverage,
@@ -3962,7 +3963,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 					? undefined
 					: "unkeyed";
 		const exported = checks.flatMap((handed) => {
-			if (handed.name.startsWith("lens.") || handed.name.startsWith("decisions.")) return [];
+			if (hasOwnRecord(handed.name)) return [];
 			// Handed in with no run, guardrails are the caller's word, as the verdict reads them; a static check, which can hold
 			// its tool's text, still needs the proof.
 			const covered = StaticProof.covers(handed.name) && (run !== undefined || handed.name.startsWith("static."));

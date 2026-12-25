@@ -384,6 +384,35 @@ describe("a static check's sightings, exported from a run that does not prove th
 			expect(text).not.toContain(token);
 		});
 
+		it.each([
+			["guardrails", undefined],
+			["custom.tool", { ...runUnder(current) }],
+		])("share the finding of %s when it ran, though no proof covers it", async (name, checkRun) => {
+			const ran = [
+				...checks.filter((check) => check.name !== name),
+				{ name, status: "ran" as const, findings: 1, notes: [] },
+			];
+			const handed = checkRun === undefined ? { bare: ran } : { checkRun: { ...checkRun, records: ran } };
+			const reviewed = await review(fresh(), handed, undefined, { ...proven, clean: true, under: name });
+
+			const { result, sightings } = checkRecord(reviewed.stored, name);
+			expect(result).toMatchObject({ status: "ran" });
+			expect(sightings).toHaveLength(1);
+		});
+
+		// The review writes the verifier's own record, so one a host hands in under its name is never a check record.
+		it("export no check record named for the verifier", async () => {
+			const bare = [...checks, { name: "verifier", status: "ran" as const, findings: 0, notes: [] }];
+			const { stored, unshared } = await review(fresh(), { bare }, undefined, { clean: true });
+
+			expect(unshared).toEqual([]);
+			expect(
+				stored.flatMap(({ kind, payload }) =>
+					kind === "check" ? [(payload as { result: { name: string } }).result.name] : [],
+				),
+			).not.toContain("verifier");
+		});
+
 		// A failed check's task clears its slot, so only a store another build wrote could hold a finding under one.
 		it("share no finding of a check that failed", async () => {
 			const records = checks.map((check) =>
