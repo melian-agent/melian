@@ -1481,108 +1481,25 @@ describe("melian dismiss", { timeout: 60_000 }, () => {
 		expect(read.stderr).not.toMatch(/live again|TypeError/);
 	});
 
-	it("says a push ended a shared dismissal, and to dismiss it again", () => {
+	// The command writes the older form until issue #925.
+	it("says a dismissal it shared closes nothing for a reader of the store, and leaves the finding live there", () => {
 		const { repo, env } = goldenCheckout(goldens["correctness-null-deref"]!, undefined, null);
 		policyBase(repo, "trusting", trustingPolicy);
-		const store = join(scratch, "records");
-		melian(repo, ["review", "trusting", "--records", `dir:${store}`], env);
-		const stored = JSON.parse(melian(repo, ["findings", "trusting", "--json"], env).stdout) as StoredVerdict;
-		const id = stored.findings.block[0]!.properties.id;
-		expect(
-			melian(
-				repo,
-				["dismiss", "trusting", id, "--kind", "false-positive", "--reason", reason, "--records", `dir:${store}`],
-				env,
-			).status,
-		).toBe(0);
-		const dismissedAt = `${git(repo, "merge-base", "trusting", "HEAD")}..${git(repo, "rev-parse", "HEAD")}`;
-		writeFileSync(join(repo, "notes.md"), "A push after the dismissal.\n");
-		git(repo, "add", "notes.md");
-		git(repo, "commit", "--quiet", "-m", "push");
-		expect(melian(repo, ["review", "trusting", "--records", `dir:${store}`], env).status).toBe(0);
-
-		const read = melian(repo, ["findings", "trusting", "--records", `dir:${store}`], env);
-
-		const notices = read.stderr.split("\n").filter((line) => line.includes(`finding ${id} is live again`));
-		expect(notices).toHaveLength(1);
-		expect(notices[0]).toContain(`it was dismissed at revision ${dismissedAt}`);
-		expect(notices[0]).toContain("as after a push. A shared dismissal holds only at the revision it was made at. ");
-		expect(notices[0]).toContain(
-			`To share it at this one, dismiss it again: melian dismiss trusting ${id} --kind "<kind>" --reason "<text>" --records dir:${store}`,
-		);
-		expect(read.stdout).toContain(id);
-	});
-
-	it("quotes the target and the store in the command that dismisses a finding again", () => {
-		const { repo, env } = goldenCheckout(goldens["correctness-null-deref"]!, undefined, null);
-		policyBase(repo, "#12", trustingPolicy);
-		const target = "#12...HEAD";
-		const store = `dir:${join(scratch, "shared records")}`;
-		melian(repo, ["review", target, "--records", store], env);
-		const stored = JSON.parse(melian(repo, ["findings", target, "--json"], env).stdout) as StoredVerdict;
-		const id = stored.findings.block[0]!.properties.id;
-		expect(
-			melian(repo, ["dismiss", target, id, "--kind", "false-positive", "--reason", reason, "--records", store], env)
-				.status,
-		).toBe(0);
-		writeFileSync(join(repo, "notes.md"), "A push after the dismissal.\n");
-		git(repo, "add", "notes.md");
-		git(repo, "commit", "--quiet", "-m", "push");
-		expect(melian(repo, ["review", target, "--records", store], env).status).toBe(0);
-
-		const read = melian(repo, ["findings", target, "--records", store], env);
-
-		const notices = read.stderr.split("\n").filter((line) => line.includes(`finding ${id} is live again`));
-		expect(notices).toHaveLength(1);
-		const command = notices[0]!.slice(notices[0]!.indexOf("melian dismiss "));
-		const words = spawnSync(
-			"bash",
-			["--noprofile", "--norc", "-c", `words() { printf '%s\\0' "$@"; }; words ${command}`],
-			{
-				cwd: scratch,
-				encoding: "utf8",
-			},
-		);
-		expect(words).toMatchObject({ status: 0, stderr: "" });
-		expect(words.stdout.split("\0").slice(0, -1)).toEqual([
-			"melian",
-			"dismiss",
-			target,
-			id,
-			"--kind",
-			"<kind>",
-			"--reason",
-			"<text>",
-			"--records",
-			store,
-		]);
-	});
-
-	it("writes a control character in the store's path as visible text in the command that dismisses again", () => {
-		const { repo, env } = goldenCheckout(goldens["correctness-null-deref"]!, undefined, null);
-		policyBase(repo, "trusting", trustingPolicy);
-		const store = `dir:${join(scratch, "records\u001b[2Jcleared")}`;
+		const store = `dir:${join(scratch, "records")}`;
 		melian(repo, ["review", "trusting", "--records", store], env);
 		const stored = JSON.parse(melian(repo, ["findings", "trusting", "--json"], env).stdout) as StoredVerdict;
 		const id = stored.findings.block[0]!.properties.id;
-		expect(
-			melian(
-				repo,
-				["dismiss", "trusting", id, "--kind", "false-positive", "--reason", reason, "--records", store],
-				env,
-			).status,
-		).toBe(0);
-		writeFileSync(join(repo, "notes.md"), "A push after the dismissal.\n");
-		git(repo, "add", "notes.md");
-		git(repo, "commit", "--quiet", "-m", "push");
-		expect(melian(repo, ["review", "trusting", "--records", store], env).status).toBe(0);
+		const how = ["--kind", "false-positive", "--reason", reason, "--records", store];
+		expect(melian(repo, ["dismiss", "trusting", id, ...how], env).status).toBe(0);
 
 		const read = melian(repo, ["findings", "trusting", "--records", store], env);
 
-		const notices = read.stderr.split("\n").filter((line) => line.includes(`finding ${id} is live again`));
-		expect(notices).toHaveLength(1);
-		expect(notices[0]).not.toContain("\u001b");
-		expect(notices[0]).toContain(`--records 'dir:${join(scratch, "records\\u001b[2Jcleared")}'`);
+		expect(read.stderr).toContain(
+			"was read without 1 dismissal in the older form, which closes nothing and must be made again\n",
+		);
+		expect(read.stdout).toContain(id);
+		const here = JSON.parse(melian(repo, ["findings", "trusting", "--json"], env).stdout) as StoredVerdict;
+		expect(here.findings.block).toEqual([]);
 	});
 
 	it.each([

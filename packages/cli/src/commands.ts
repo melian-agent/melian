@@ -1134,7 +1134,7 @@ async function decideRounds(
 		});
 		if (read.legacyDismissals > 0)
 			io.stderr(
-				`melian: round ${id} was read without ${read.legacyDismissals} dismissal${read.legacyDismissals === 1 ? "" : "s"} an earlier Melian shared, which must be made again\n`,
+				`melian: round ${id} was read without ${read.legacyDismissals} dismissal${read.legacyDismissals === 1 ? "" : "s"} in the older form, which ${read.legacyDismissals === 1 ? "closes" : "close"} nothing and must be made again\n`,
 			);
 		for (const { record, finding, reasons } of read.unanswered)
 			io.stderr(

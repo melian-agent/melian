@@ -2233,7 +2233,7 @@ describe("the answer whole", () => {
 				...lines,
 				"Every file is owed: the change has several merge bases, or one that is not the revision's base.",
 				"2 covered reads came from runs their budget ended.",
-				"3 dismissals an earlier Melian shared close nothing; make each again.",
+				"3 dismissals in the older form close nothing; make each again.",
 			].join("\n")}\n`,
 		);
 	});

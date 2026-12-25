@@ -282,7 +282,7 @@ export class CoverageAnswer {
 			lines.push("No merge base: the head shares no history with its base. Fetch the history or fix the base.");
 		lines.push(`${this.stoppedShort} covered reads came from runs their budget ended.`);
 		if (this.legacyDismissals > 0)
-			lines.push(`${this.legacyDismissals} dismissals an earlier Melian shared close nothing; make each again.`);
+			lines.push(`${this.legacyDismissals} dismissals in the older form close nothing; make each again.`);
 		for (const { record, finding, reasons } of this.unanswered)
 			lines.push(visible(`dismissal ${record} of ${finding} applies to nothing: ${reasons.join("; ")}`));
 		return `${lines.join("\n")}\n`;
