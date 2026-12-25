@@ -113,7 +113,7 @@ const proven: Store = { stamps: { biome: asked.key, tsc: asked.key }, requests: 
 // One review of the fixture, after the host's store already holds Biome's sighting of the revision, holding `text`.
 async function review(
 	store: MemoryRecordStore,
-	run: { readonly checkRun?: CheckRun; readonly asMade?: true } = {},
+	run: { readonly checkRun?: CheckRun; readonly asMade?: true; readonly bare?: CheckRun["records"] } = {},
 	text: string | undefined = token,
 	held: Store = {},
 ) {
@@ -174,7 +174,7 @@ async function review(
 		lenses,
 		standards: [],
 		models: fake.review,
-		...(checkRun === undefined ? { checks } : { checkRun }),
+		...(checkRun === undefined ? { checks: run.bare ?? checks } : { checkRun }),
 		policy: { kind: "worktree" },
 		records: store,
 	});
@@ -292,6 +292,52 @@ describe("a static check's sightings, exported from a run that does not prove th
 
 		expect(biomeRecord(reviewed.stored)).toMatchObject({ result: { name: "static.biome", status: "ran" } });
 		expect(checkRecord(reviewed.stored, "static.tsc")).toEqual(withheldRecord("static.tsc"));
+	});
+
+	// A skip and a failure share no sighting, so only a skip another run replaced, which the verdict fails, is withheld.
+	describe("beside a check that was skipped or failed", () => {
+		const settled = checks.map((check) =>
+			check.name === "static.biome"
+				? { name: check.name, status: "skipped" as const, reason: "static.biome.enabled is false" }
+				: check.name === "static.tsc"
+					? { name: check.name, status: "failed" as const, reason: "toolFailed", error: "tsc exited 2" }
+					: check,
+		);
+		const statuses = ({ stored }: Awaited<ReturnType<typeof review>>) =>
+			["static.biome", "static.tsc"].map((name) => {
+				const { status, reason } = checkRecord(stored, name).result;
+				return status === "skipped" ? status : `${status} ${reason}`;
+			});
+		const fresh = () => new MemoryRecordStore({ payloads: reviewPayloads });
+
+		it("share both as they were when the run's request was not keyed fully", async () => {
+			const unkeyed = KeyedRequest.of("check", {
+				checks: current,
+				install: { digests: { "package-lock.json": "unavailable" }, identified: false },
+				packages,
+			});
+			const reviewed = await review(
+				fresh(),
+				{ checkRun: { ...runUnder(current, unkeyed.key), records: settled } },
+				undefined,
+				{ stamps: { biome: unkeyed.key, tsc: unkeyed.key }, requests: { [unkeyed.key]: unkeyed.request } },
+			);
+
+			expect(statuses(reviewed)).toEqual(["skipped", "failed toolFailed"]);
+		});
+
+		it("withhold the skip alone when another run replaced both, and keep the failure's own reason", async () => {
+			const reviewed = await review(fresh(), { checkRun: { ...runUnder(current), records: settled } }, undefined, {
+				...proven,
+				stamps: { biome: "d".repeat(64), tsc: "d".repeat(64) },
+			});
+
+			expect(statuses(reviewed)).toEqual(["failed withheld", "failed toolFailed"]);
+		});
+
+		it("share a skip handed in with no run as the caller gave it", async () => {
+			expect(statuses(await review(fresh(), { bare: settled }))).toEqual(["skipped", "failed toolFailed"]);
+		});
 	});
 
 	// A request that could not key the install starts a new run each time it is asked, so run B under run A's key can

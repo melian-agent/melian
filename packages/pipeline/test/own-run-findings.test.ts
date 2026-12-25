@@ -253,4 +253,22 @@ describe("dismissing a finding of a review that ran a covered check", { timeout:
 
 		expect((await dismiss(id)).verdict.notRun).toEqual([]);
 	});
+
+	it("keeps the review's own run in the input when it ran no covered check", async () => {
+		const { check, review, dismiss, root, revision } = await setup(policy);
+		const run = await check();
+		const id = (await review(run)).findings.block[0]!.properties.id;
+		const stored = async () =>
+			JSON.parse(
+				(await harness.snapshot(ReviewIndex, root.id, context))!.reviews[revision]!.adjudication!.input,
+			) as AdjudicationTaskInput;
+		await root.commit(async (tx) => {
+			const adjudication = (await tx.doc(ReviewIndex, root.id)).reviews[revision]!.adjudication!;
+			adjudication.input = JSON.stringify({ ...JSON.parse(adjudication.input), checks: [], manifest: [] });
+		}, context);
+
+		await dismiss(id);
+
+		expect((await stored()).run).toEqual({ identity: run.identity, request: run.request });
+	});
 });
