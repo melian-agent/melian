@@ -256,6 +256,7 @@ async function answerOf(fields: Answered, held: readonly SharedRecord[], envelop
 		lenses: () => lenses,
 		digest: () => undefined,
 		unchanged: () => lenses,
+		removed: () => false,
 		verifierAccepts: () => true,
 	});
 	return new CoverageAnswer({

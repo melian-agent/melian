@@ -24,6 +24,7 @@ import {
 	PlanBytes,
 	PlanError,
 	PresentChange,
+	policyLensNames,
 	type ReviewOptions,
 	triageFloor,
 } from "@melian-agent/pipeline";
@@ -119,6 +120,7 @@ export class OwedAnswer {
 				config,
 				standards,
 				floor,
+				named: await policyLensNames({ repoRoot: changeset.repoRoot, policy, config, tier }),
 				unchanged: await lensesByPath({
 					repoRoot: changeset.repoRoot,
 					policy,

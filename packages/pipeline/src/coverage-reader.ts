@@ -258,7 +258,7 @@ export class CoverageAnswer {
 }
 
 type Shown = NonNullable<LensPayload["delivery"]>["shown"][number];
-type Lenses = Pick<FilePolicies, "lenses" | "digest" | "unchanged" | "verifierAccepts">;
+type Lenses = Pick<FilePolicies, "lenses" | "digest" | "unchanged" | "removed" | "verifierAccepts">;
 type CountedClaim = VerificationPayload["claims"][number] &
 	Partial<Pick<VerificationPayloadV6["claims"][number], "from" | "probed" | "checks">>;
 type Variant = { readonly name: string; readonly version: string; readonly digest: string | undefined };
@@ -894,7 +894,15 @@ export class CoverageReader {
 				.some((path) => covering(path).some(({ name }) => name === sighting.record.payload.name));
 		// A fallen sighting's debt ends once a sighting of its finding by the variant stands again at its severity or higher,
 		// unless a claim that applies to the re-sighting refutes it, by the maintainer's answer "855 refuted resight keeps debt".
-		const advises = new Set(counted.sightings.filter((sighting) => sighting.advises(present, covering)));
+		// A removed lens's report advises too, by the maintainer's ruling "Removed lens advises", unless it is an injection
+		// attempt, which waits for a person.
+		const advises = new Set(
+			counted.sightings.filter(
+				(sighting) =>
+					(!sighting.citation.injection && lenses.removed(sighting.record.payload.name)) ||
+					sighting.advises(present, covering),
+			),
+		);
 		// Advice never needed a judgement, so once a file it cites changes it leaves nothing to check, and it ends no judged
 		// report's debt. An injection attempt does leave a debt, since a floor holds one at acknowledge though nobody judged
 		// it, and advice like it ends that.
@@ -937,7 +945,7 @@ export class CoverageReader {
 				(sighting) =>
 					advises.has(sighting) &&
 					!(candidate && asked.includes(sighting)) &&
-					judgements.closing(id, sighting).length === 0 &&
+					(left(sighting) || judgements.closing(id, sighting).length === 0) &&
 					judgements.dismissed(sighting).length === 0,
 			);
 			const state = judgements.of(
