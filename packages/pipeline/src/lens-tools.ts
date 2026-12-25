@@ -254,6 +254,8 @@ type LensSpend = {
 	// The findings budget, once a report past it was refused: the lens had more to report than it was let.
 	capped?: number;
 	reports?: Record<string, number[]>;
+	// Those of `reports` that answered an attack no finding had, which are no corrections.
+	answers?: number[];
 	refuted?: string[];
 	// The dependencies the lens has asked to read, by ecosystem, name and version, which the per-lens bound counts.
 	dependencies?: string[];
@@ -264,12 +266,15 @@ type LensSpend = {
 	found?: Record<string, "kept" | "replaced">;
 };
 
+// Version 3 marks the reports that answered an attack. A version-2 document marks none, so every report after a finding's
+// first counts as a correction there, as it did when it was written; an older Melian refuses version 3, so it never
+// counts an answer as one.
 // Version 2 lets a prober's `probing` name the pinned tools its probes run; a version-1 document names none.
 // `diffRead` records what `read_diff` delivered of each file, inside each call's commit, so a replay records it too;
 // absent until the lens reads a diff, and from a lens an older Melian created.
 export const LensDocument = defineDoc<{ lens?: LensPolicy; spend?: LensSpend; diffRead?: StoredDiffRead[] }>({
 	kind: "melian.lens",
-	version: 2,
+	version: 3,
 	scope: "conversation",
 	history: "latest",
 	fork: "current",
@@ -2095,8 +2100,10 @@ async function recordFinding(args: ReportFindingInput, api: ToolExecutionApi, le
 		document.spend.reports ??= {};
 		const calls = document.spend.reports[id] ?? [];
 		if (!calls.includes(api.taskId)) {
-			if (calls.length > maxCorrections && !answers) return false;
+			const corrections = calls.slice(1).filter((task) => !document.spend!.answers?.includes(task));
+			if (corrections.length >= maxCorrections && !answers) return false;
 			document.spend.reports[id] = [...calls, api.taskId];
+			if (answers) document.spend.answers = [...(document.spend.answers ?? []), api.taskId];
 		}
 		// A refutation stores no sighting: the lens says the finding an earlier run reported, by the ID it was given, is
 		// not a defect, so the refutation never depends on reproducing that finding's snippet.
