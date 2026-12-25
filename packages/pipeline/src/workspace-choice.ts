@@ -6,7 +6,7 @@ import { headRefusal, type WorkspaceRecipe } from "./workspace.ts";
 /** What `--workspace` names on Linux. */
 export type LinuxRoute = "docker" | "sandbox";
 
-/** The adapter one head's workspace opens under, or why it opens under none. */
+/** The adapter one open of a head's workspace uses, or why it uses none. */
 export type WorkspaceChoice =
 	| { readonly route: "docker"; readonly adapter: DockerAdapter }
 	| {
@@ -21,55 +21,45 @@ export type WorkspaceChoice =
 			readonly docker?: DockerRefusal;
 			/** Why the host does not trust the head, when that kept it from sandbox-runtime. */
 			readonly untrusted?: string;
+			/** Why sandbox-runtime could not be set up, as its error says it. */
+			readonly sandbox?: string;
 	  };
 
-export interface LinuxAdaptersOptions {
+export interface LinuxAdapterOptions {
 	readonly recipe: WorkspaceRecipe;
+	readonly writer: WriterTrust;
+	/** The base policy's `trust.writers`. */
+	readonly trustWriters: boolean;
 	/** Called unless sandbox-runtime is named. */
 	readonly docker: () => Promise<DockerAdapter>;
-	/** Called only when a trusted head would open under it. */
+	/** Called only when a trusted head opens under it, for an adapter of its own, since each serves one workspace. */
 	readonly sandbox: () => Promise<SandboxAdapter>;
 	/** Without one, a trusted head falls back from Docker to sandbox-runtime. */
 	readonly named?: LinuxRoute;
 }
 
-type Answer =
-	| { readonly docker: DockerAdapter }
-	| { readonly sandbox: SandboxAdapter; readonly refusal?: DockerRefusal }
-	| { readonly refusal: DockerRefusal };
-
 /**
- * What a Linux host answered about its workspace adapters for one recipe. Docker on gVisor opens for every head.
- * sandbox-runtime opens for a trusted head alone, where Docker is unavailable or the caller named it.
+ * Asks a Linux host which adapter one open of a head's workspace uses, which runs Docker's kernel check. Docker on
+ * gVisor opens for every head. sandbox-runtime opens for a trusted head alone, where Docker refuses or the caller named
+ * it. Call it again for each open, so no open rests on an earlier answer. Rejects when the host fails before Docker
+ * accepts or refuses, and nothing opens.
  */
-export class LinuxAdapters {
-	readonly #answer: Answer;
-
-	private constructor(answer: Answer) {
-		this.#answer = answer;
+export async function chooseLinuxAdapter(options: LinuxAdapterOptions): Promise<WorkspaceChoice> {
+	const { recipe, named } = options;
+	let refusal: DockerRefusal | undefined;
+	if (named !== "sandbox") {
+		const adapter = await options.docker();
+		refusal = await adapter.refusal(recipe);
+		if (refusal === undefined) return { route: "docker", adapter };
+		if (named === "docker") return { route: "none", docker: refusal };
 	}
-
-	/** Asks the host, which runs Docker's kernel check. Rejects when the host cannot answer, so nothing opens. */
-	static async ask({ recipe, docker, sandbox, named }: LinuxAdaptersOptions): Promise<LinuxAdapters> {
-		if (named === "sandbox") return new LinuxAdapters({ sandbox: await sandbox() });
-		const adapter = await docker();
-		const refusal = await adapter.refusal(recipe);
-		if (refusal === undefined) return new LinuxAdapters({ docker: adapter });
-		return new LinuxAdapters(named === "docker" ? { refusal } : { sandbox: await sandbox(), refusal });
-	}
-
-	/** `trustWriters` is the base policy's `trust.writers`. */
-	choose(head: { readonly writer: WriterTrust; readonly trustWriters: boolean }): WorkspaceChoice {
-		const answer = this.#answer;
-		if ("docker" in answer) return { route: "docker", adapter: answer.docker };
-		const { refusal } = answer;
-		const untrusted = headRefusal(head.writer, head.trustWriters);
-		if ("sandbox" in answer && untrusted === undefined)
-			return { route: "sandbox", adapter: answer.sandbox, ...(refusal === undefined ? {} : { fallback: refusal }) };
-		return {
-			route: "none",
-			...(refusal === undefined ? {} : { docker: refusal }),
-			...(untrusted === undefined ? {} : { untrusted }),
-		};
+	const docker = refusal === undefined ? {} : { docker: refusal };
+	const untrusted = headRefusal(options.writer, options.trustWriters);
+	if (untrusted !== undefined) return { route: "none", ...docker, untrusted };
+	try {
+		const adapter = await options.sandbox();
+		return { route: "sandbox", adapter, ...(refusal === undefined ? {} : { fallback: refusal }) };
+	} catch (error) {
+		return { route: "none", ...docker, sandbox: error instanceof Error ? error.message : String(error) };
 	}
 }

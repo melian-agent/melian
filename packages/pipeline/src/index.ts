@@ -248,8 +248,8 @@ export {
 	workspaceLimits,
 } from "./workspace.ts";
 export {
-	LinuxAdapters,
-	type LinuxAdaptersOptions,
+	chooseLinuxAdapter,
+	type LinuxAdapterOptions,
 	type LinuxRoute,
 	type WorkspaceChoice,
 } from "./workspace-choice.ts";

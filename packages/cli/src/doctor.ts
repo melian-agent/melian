@@ -23,11 +23,11 @@ import { DecisionFiles, decisionIndexWarning } from "@melian-agent/decisions";
 import { createGitHubProvider, parseGitHubRemote, resolveGitHubToken } from "@melian-agent/github";
 import {
 	ContainerAdapter,
+	chooseLinuxAdapter,
 	containerSettings,
 	createReviewModels,
 	DockerAdapter,
 	type DockerRefusal,
-	LinuxAdapters,
 	type LinuxRoute,
 	melianInstall,
 	Probe,
@@ -36,6 +36,7 @@ import {
 	SandboxAdapter,
 	staticToolSource,
 	Workspace,
+	type WorkspaceChoice,
 	type WorkspaceRecipe,
 } from "@melian-agent/pipeline";
 import { GitRecordStore, type Sweep, sweepBound } from "@melian-agent/state-git";
@@ -729,7 +730,8 @@ function dockerUnavailable({ cause, reason, detail }: DockerRefusal): string {
 	return `${reason}${detail === undefined ? "" : ` (${detail})`}${install}`;
 }
 
-// Which adapter each kind of head would open under, by the rule a workspace's own open will follow.
+// Which adapter a trusted head would open under, by the rule a workspace's own open will follow, and what an untrusted
+// head gets beside it.
 async function linuxWorkspace(
 	root: string,
 	recipe: WorkspaceRecipe,
@@ -738,10 +740,12 @@ async function linuxWorkspace(
 	named: LinuxRoute | undefined,
 ): Promise<Pick<Check, "state" | "detail">> {
 	const none = (reason: string) => ({ state: "warn" as const, detail: `none can open here: ${reason}` });
-	let adapters: LinuxAdapters;
+	let choice: WorkspaceChoice;
 	try {
-		adapters = await LinuxAdapters.ask({
+		choice = await chooseLinuxAdapter({
 			recipe,
+			writer: { trusted: true, by: "reviewer" },
+			trustWriters: true,
 			docker: () => DockerAdapter.find(),
 			sandbox: async () => {
 				const common = await git(root, ["rev-parse", "--path-format=absolute", "--git-common-dir"]).catch(
@@ -757,9 +761,14 @@ async function linuxWorkspace(
 	} catch (error) {
 		return none(visibleText(error instanceof Error ? error.message : String(error)));
 	}
-	const choice = adapters.choose({ writer: { trusted: true, by: "reviewer" }, trustWriters: true });
+	const refusal = choice.route === "sandbox" ? choice.fallback : choice.route === "none" ? choice.docker : undefined;
+	const why = refusal === undefined ? undefined : dockerUnavailable(refusal);
+	const unsandboxed = (reason: string) =>
+		none(`${why === undefined ? "" : `${why}; and under sandbox-runtime, `}${visibleText(reason)}`);
 	if (choice.route === "none")
-		return none(`${dockerUnavailable(choice.docker!)}; --workspace docker lets no head fall back`);
+		return choice.sandbox === undefined
+			? none(`${why}; --workspace docker lets no head fall back`)
+			: unsandboxed(choice.sandbox);
 	const availability = await Workspace.availability(recipe, choice.adapter);
 	const kind = visibleText(choice.adapter.kind);
 	const image = visibleText(recipe.image);
@@ -769,14 +778,10 @@ async function linuxWorkspace(
 			read.length === 0 ? "" : "; workspace.read opens nothing there, since commands run the image's programs";
 		return {
 			state: "ok",
-			detail: `a trusted head and an untrusted one open under ${kind} with ${image}, by ${source}${unread}`,
+			detail: `opens under ${kind} with ${image}, by ${source}, for a trusted head; an untrusted head would open there too, but Melian opens no workspace for one yet${unread}`,
 		};
 	}
-	const why = choice.fallback === undefined ? undefined : dockerUnavailable(choice.fallback);
-	if (!availability.available)
-		return none(
-			`${why === undefined ? "" : `${why}; and under sandbox-runtime, `}${visibleText(availability.reason)}`,
-		);
+	if (!availability.available) return unsandboxed(availability.reason);
 	return {
 		state: "warn",
 		detail: `a trusted head opens under ${kind}${why === undefined ? "" : `, since ${why}`}, and its commands run this machine's programs, not ${image}, by ${source}; an untrusted head opens none`,

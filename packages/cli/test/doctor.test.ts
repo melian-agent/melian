@@ -1085,7 +1085,7 @@ describe("doctor workspace", () => {
 		expect(line(stdout)?.split(/ {2,}/)).toEqual([
 			"warn",
 			"workspace",
-			"none can open here: Melian could not read the checkout's git directory: git rev-parse failed: fatal: refused",
+			"none can open here: Docker's client is not on this machine; and under sandbox-runtime, Melian could not read the checkout's git directory: git rev-parse failed: fatal: refused",
 		]);
 		expect(status).toBe(0);
 	});
@@ -1132,16 +1132,19 @@ describe("doctor workspace", () => {
 			return { docker, find, sandbox, sandboxed, availability, by: `by policy origin/HEAD (${short})` };
 		}
 
+		const install = "; to add it, install gVisor's runsc, register it with `sudo runsc install`, and reload Docker";
 		const ignored = `and its commands run this machine's programs, not ${image}`;
+		// Finding f00c346ec40614fa: `Workspace.open` refuses every untrusted head before it asks an adapter.
+		const yet = "; an untrusted head would open there too, but Melian opens no workspace for one yet";
 		const cells = (stdout: string) => line(stdout)?.split(/ {2,}/);
 
-		it("says every head opens under Docker, and warns of no ignored image", async () => {
+		it("says a trusted head opens under Docker, and warns of no ignored image", async () => {
 			const { docker, sandboxed, availability, by } = host(undefined);
 			const { status, stdout } = await run(github());
 			expect(cells(stdout)).toEqual([
 				"ok",
 				"workspace",
-				`a trusted head and an untrusted one open under ${kind} with ${image}, ${by}`,
+				`opens under ${kind} with ${image}, ${by}, for a trusted head${yet}`,
 			]);
 			expect(availability.mock.calls).toEqual([[{ image, prepare: [] }, docker]]);
 			expect(sandboxed).not.toHaveBeenCalled();
@@ -1154,7 +1157,7 @@ describe("doctor workspace", () => {
 			expect(cells(stdout)).toEqual([
 				"ok",
 				"workspace",
-				`a trusted head and an untrusted one open under ${kind} with ${image}, ${by}; workspace.read opens nothing there, since commands run the image's programs`,
+				`opens under ${kind} with ${image}, ${by}, for a trusted head${yet}; workspace.read opens nothing there, since commands run the image's programs`,
 			]);
 		});
 
@@ -1191,6 +1194,36 @@ describe("doctor workspace", () => {
 			]);
 		});
 
+		// Finding a286430955203480: Docker's cause, and how to add runsc, went unsaid.
+		it("says why Docker refused and why sandbox-runtime could not be set up", async () => {
+			const { sandboxed } = host({ cause: "runsc-missing", reason: "Docker's daemon lists no runsc runtime" });
+			sandboxed.mockImplementation(() => {
+				throw new Error("no home directory\u001b[2J");
+			});
+			const { status, stdout } = await run(github());
+			expect(cells(stdout)).toEqual([
+				"warn",
+				"workspace",
+				`none can open here: Docker's daemon lists no runsc runtime${install}; and under sandbox-runtime, no home directory\\u001b[2J`,
+			]);
+			expect(status).toBe(0);
+		});
+
+		// Finding 04b3070656a1a3c5: a recipe from local main is not settled base policy, under either adapter.
+		it.each([
+			["Docker", undefined],
+			["sandbox-runtime", missing],
+		])("warns under %s when the recipe comes from local main, saying so", async (_, refusal) => {
+			host(refusal);
+			gitIn(repo, "symbolic-ref", "--delete", "refs/remotes/origin/HEAD");
+			gitIn(repo, "update-ref", "-d", "refs/remotes/origin/main");
+			const { stdout } = await run(github());
+			expect(cells(stdout)?.[0]).toBe("warn");
+			expect(cells(stdout)?.[2]).toMatch(
+				/, by policy main \([0-9a-f]{7}\).*; base policy may be stale; using local main$/,
+			);
+		});
+
 		it("says why the host could not answer", async () => {
 			const { find, sandboxed } = host(undefined);
 			find.mockRejectedValue(new Error("no space left on device\u001b[2J"));
@@ -1221,7 +1254,6 @@ describe("doctor workspace", () => {
 			"kernel-not-gvisor": "the kernel check read a kernel that is not gVisor's",
 			"kernel-keys": "the kernel check found /proc/keys, which gVisor has not",
 		} as const satisfies { [cause in pipeline.DockerCause]: pipeline.DockerRefusal["reason"] };
-		const install = "; to add it, install gVisor's runsc, register it with `sudo runsc install`, and reload Docker";
 
 		it.each(Object.entries(reasons) as [pipeline.DockerCause, pipeline.DockerRefusal["reason"]][])(
 			"says why Docker is unavailable, and what the tool said, for %s",
@@ -1248,7 +1280,7 @@ describe("doctor workspace", () => {
 			expect(cells(stdout)).toEqual([
 				"ok",
 				"workspace",
-				`a trusted head and an untrusted one open under ${kind} with ${image}, ${by}`,
+				`opens under ${kind} with ${image}, ${by}, for a trusted head${yet}`,
 			]);
 		});
 
