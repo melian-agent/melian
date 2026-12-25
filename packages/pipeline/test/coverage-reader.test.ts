@@ -1810,6 +1810,24 @@ describe("rule 7: while a report of planted text is unanswered, no run of the ch
 		expect(summary(read(records, { world: W1 }, ["trust-boundary"]))[0]).toBe("a.ts trust-boundary: injection");
 	});
 
+	it("stays unanswered while a dismissal that says it was real stands beside the false alarm", () => {
+		const met = injection("a.ts");
+		const alarm = dismissal(met, W1);
+		const covered = reviewed(run({ world: W1, lens: "trust-boundary", sightings: [met] }));
+		for (const real of [
+			dismissal(met, W1, { kind: "wont-fix", reason: "It was real." }),
+			dismissal(met, W1, { mitigating: ["a.ts"], reason: "It was real." }),
+		])
+			for (const records of [
+				[...covered, alarm, real],
+				[real, alarm, ...covered],
+			]) {
+				const answer = read(records, { world: W1 }, ["trust-boundary"]);
+				expect(summary(answer)[0]).toBe("a.ts trust-boundary: injection");
+				expect(answer.planted).toEqual([{ record: covered[0]!.id, finding: met.properties.id }]);
+			}
+	});
+
 	it("is not answered by a verifier's refutation", () => {
 		const met = injection("a.ts");
 		const first = run({ world: W1, lens: "trust-boundary", sightings: [met] });
@@ -5256,6 +5274,11 @@ describe("a confirmed fix check ends a fallen sighting's debt", () => {
 				summary(read(records, { world, sides: R2 }, ["trust-boundary"]));
 			expect(rows(own)).toEqual(["a.ts trust-boundary: injection"]);
 			expect(rows([...own, lifting])).toEqual(["a.ts trust-boundary: covered"]);
+			const { revision: _, ...bare } = flagged.toJSON();
+			const covered = reviewed(run({ world, sides: R2, lens: "trust-boundary" }));
+			expect(rows([...covered, SharedRecord.parse(bare, reviewPayloads), lifting])).toEqual([
+				"a.ts trust-boundary: injection",
+			]);
 		});
 
 		it("lets no check end anything while the changeset holds a version 3 lens record", () => {

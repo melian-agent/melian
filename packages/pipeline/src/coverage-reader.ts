@@ -758,24 +758,19 @@ class Judgements {
 		);
 	}
 
-	/** The dismissals that apply to `sighting` and say it is wrong. Any other kind says its finding is right. */
+	// Every dismissal that applies must say the report is wrong: two people can disagree, and any other kind says it is right.
 	falseAlarms(sighting: Sighting): string[] {
 		const applying = this.dismissed(sighting.finding.id, [sighting]);
-		return this.#records.dismissals
-			.filter(({ record, payload }) => applying.includes(record.id) && payload.kind === "false-positive")
-			.map(({ record }) => record.id);
+		const alarms = this.#records.dismissals.filter(({ payload }) => payload.kind === "false-positive");
+		return applying.every((id) => alarms.some(({ record }) => record.id === id)) ? applying : [];
 	}
 }
 
-/**
- * Rule 7, by the maintainer's ruling "791 simple rule" of 2026-12-26: while a report of planted text is unanswered, no
- * run of the changeset counts, whichever files it opened. Only a dismissal of the report as a false alarm answers it,
- * so neither deleting the text nor a verifier's refutation does.
- */
+// Rule 7, by the maintainer's ruling "791 simple rule" of 2026-12-26: while a report of planted text is unanswered, no
+// run of the changeset counts, whichever files it opened. Only a dismissal of the report as a false alarm answers it,
+// so neither deleting the text nor a verifier's refutation does.
 class PlantedText {
-	/** The reports nobody has answered, in one order whatever order the records arrived in. */
 	readonly open: readonly PlantedReport[];
-	/** The IDs of the dismissals that answer the others. */
 	readonly answers: readonly string[];
 
 	constructor(records: CountedRecords, judgements: Judgements) {
