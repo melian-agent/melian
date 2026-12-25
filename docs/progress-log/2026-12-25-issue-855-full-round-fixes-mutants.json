@@ -1,0 +1,403 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "54a4828275b605a6ebb31d3f2921574b92187c67",
+		"head": "532bad63fa480debe93d0f4c83501538a97e3f69"
+	},
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "889815dbc411ef48e0448956f77f1baf18c27b6d038a6145e3794865414a9654",
+	"mutants": [
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 724,
+			"column": 8,
+			"endLine": 724,
+			"endColumn": 97,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "f096cf5634e4ce1a1dd7720478b6d335fc7f3140c9b22a7b775478c513bd6509",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/lens-payload-v5.test.ts",
+					"path": [
+						"lens record payload version 5",
+						"reads its findings as version 4 does"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 724,
+			"column": 24,
+			"endLine": 724,
+			"endColumn": 96,
+			"mutatorName": "MethodExpression",
+			"replacement": "flagged",
+			"status": "generated",
+			"id": "45b52bf5c57544212224579cac0641269cae768039db59ccf2859593d36c8654",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/lens-payload-v5.test.ts",
+					"path": [
+						"lens record payload version 5",
+						"raises no finding for a fixed report, but shows one that flags an injection attempt"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 724,
+			"column": 39,
+			"endLine": 724,
+			"endColumn": 95,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "7ebba0505d67d33152ede161ba6c19bd146df9c43924fae4038574c0c3f005bf",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/lens-payload-v5.test.ts",
+					"path": [
+						"lens record payload version 5",
+						"raises no finding for a fixed report, but shows one that flags an injection attempt"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 724,
+			"column": 49,
+			"endLine": 724,
+			"endColumn": 95,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "25a76d62c43fc7cc3825531b72b1db6c466a2f28f3d46fa938480c13b46cd119",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/lens-payload-v5.test.ts",
+					"path": [
+						"lens record payload version 5",
+						"raises no finding for a fixed report, but shows one that flags an injection attempt"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 724,
+			"column": 49,
+			"endLine": 724,
+			"endColumn": 95,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "1e74fe114acfbca0dfe9fd9e0875122e0b43d198cb01d6668b1555419c541b05",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/lens-payload-v5.test.ts",
+					"path": [
+						"lens record payload version 5",
+						"raises no finding for a fixed report, but shows one that flags an injection attempt"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 724,
+			"column": 49,
+			"endLine": 724,
+			"endColumn": 95,
+			"mutatorName": "EqualityOperator",
+			"replacement": "seen.size <= seen.add(canonicalHash(each)).size",
+			"status": "generated",
+			"id": "1ab28f6798314e541bcf71b3bcb4d1299541f5218f0dd746ec2cbad84526d661",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/lens-payload-v5.test.ts",
+					"path": [
+						"lens record payload version 5",
+						"raises no finding for a fixed report, but shows one that flags an injection attempt"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 724,
+			"column": 49,
+			"endLine": 724,
+			"endColumn": 95,
+			"mutatorName": "EqualityOperator",
+			"replacement": "seen.size >= seen.add(canonicalHash(each)).size",
+			"status": "generated",
+			"id": "1289afb305c66bbda0e72278d6ef24e7c890f54200ebfebe3385c2b6c50956f9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/lens-payload-v5.test.ts",
+					"path": [
+						"lens record payload version 5",
+						"raises no finding for a fixed report, but shows one that flags an injection attempt"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/carried.ts",
+			"line": 83,
+			"column": 5,
+			"endLine": 83,
+			"endColumn": 94,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "payload.sightings.some(sighting => FindingKey.of(id, sighting.finding).equals(report))",
+			"status": "generated",
+			"id": "80ba46e86bb6b054f9cb4e5a6d0f6eab65494c729685c84a89638ecb3660bf52",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried.test.ts",
+					"path": [
+						"the reports earlier rounds left for this review's verifier",
+						"gives a claim every earlier report of it from the strictest down, whatever order they came in"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/carried.ts",
+			"line": 83,
+			"column": 6,
+			"endLine": 83,
+			"endColumn": 94,
+			"mutatorName": "MethodExpression",
+			"replacement": "payload.sightings.every(sighting => FindingKey.of(id, sighting.finding).equals(report))",
+			"status": "generated",
+			"id": "b6321f43aead8b03feb8599b7006beccea86408079e1b31e2b3af22c231f308e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried.test.ts",
+					"path": [
+						"the reports earlier rounds left for this review's verifier",
+						"orders reports of one severity by their record and then their hash"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/carried.ts",
+			"line": 83,
+			"column": 29,
+			"endLine": 83,
+			"endColumn": 93,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "2fddfb444089f5da65a826bf6e32e7db6875cfd5af56b8fb941f34fb397e3545",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried.test.ts",
+					"path": [
+						"the reports earlier rounds left for this review's verifier",
+						"gives a claim every earlier report of it from the strictest down, whatever order they came in"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 93,
+			"column": 41,
+			"endLine": 93,
+			"endColumn": 107,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "5fc3ba6cbbcaecd05d7d0acfe939402bec2f519ef8925186e3e9b9ba4bd5ddf6"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 151,
+			"column": 37,
+			"endLine": 151,
+			"endColumn": 103,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "f1946ee650024ebe276f7415a08b9ad512e1cf514d6d4ca8174d4193bc6b975e"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 177,
+			"column": 45,
+			"endLine": 177,
+			"endColumn": 111,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "facacf8dfc5eed28ba952465614873727fb2dbab9f87182673493e5f1dd41aa7"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 265,
+			"column": 44,
+			"endLine": 265,
+			"endColumn": 110,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "ec2bbb5b865114720566ee13187b7cc666024d5fb7434e0396859f2ea2c47ab3"
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 261,
+			"column": 27,
+			"endLine": 261,
+			"endColumn": 57,
+			"mutatorName": "LogicalOperator",
+			"replacement": "facts.carried?.sightings && []",
+			"status": "generated",
+			"id": "a0daaca068fca453487a4061c7f60d60869c7e0c5f7ea643ddffcbadd5e84703",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records.test.ts",
+					"path": [
+						"ReviewRecords",
+						"writes the level a lineage's model answered at, and null where it names none"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 261,
+			"column": 27,
+			"endLine": 261,
+			"endColumn": 51,
+			"mutatorName": "OptionalChaining",
+			"replacement": "facts.carried.sightings",
+			"status": "generated",
+			"id": "818f2d3f6765c47d74f42d16c7733d66e5f5222002bdc3983d8dc6165db16be1",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records.test.ts",
+					"path": [
+						"ReviewRecords",
+						"writes the level a lineage's model answered at, and null where it names none"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 261,
+			"column": 55,
+			"endLine": 261,
+			"endColumn": 57,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "6d883beef9d0adefb32dea1d456e4db6385344e12785f415389a2fc60646441b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review-records.test.ts",
+					"path": [
+						"ReviewRecords",
+						"writes the level a lineage's model answered at, and null where it names none"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 261,
+			"column": 63,
+			"endLine": 261,
+			"endColumn": 99,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "0399ae974e4a04586968bbc5c39186ea0f3937b6e3f2bf4654be4625d2fe2e0d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried.test.ts",
+					"path": [
+						"a verification record of earlier reports",
+						"names the earlier reports shown beside this round's, and no other in their records"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 277,
+			"column": 12,
+			"endLine": 277,
+			"endColumn": 61,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "6ca5016d0840a80dc57b496f0042140408c988ce9bf6d9fe9c621851ab347cc2",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/carried.test.ts",
+					"path": [
+						"a verification record of earlier reports",
+						"names the earlier reports shown beside this round's, and no other in their records"
+					]
+				}
+			},
+			"survivorClasses": []
+		}
+	],
+	"total": 19,
+	"omitted": 0,
+	"unmutated": []
+}

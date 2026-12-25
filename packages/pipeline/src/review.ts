@@ -15,6 +15,7 @@ import {
 	EscalationRule,
 	type EscalationTrigger,
 	Finding,
+	type FindingPair,
 	type FindingSource,
 	GraphSnapshot,
 	Lens,
@@ -82,7 +83,6 @@ import { ChangeLenses, type OwedRow, triageFloor } from "./change-lenses.ts";
 import { type CheckRun, type CheckRunRecord, checksExtensionFor, runChecks, type WriterTrust } from "./checks.ts";
 import { melianInstall } from "./code-version.ts";
 import { configsFor } from "./configurations.ts";
-import type { SightingName } from "./coverage-reader.ts";
 import {
 	DecisionDocument,
 	type DecisionResult,
@@ -4407,7 +4407,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 				dismissals: { finding: string; record: string }[];
 				probed: ReadonlySet<string>;
 				// The earlier rounds' reports its verifier was shown.
-				sightings: SightingName[];
+				sightings: FindingPair[];
 				// The claims each candidate asked its verifier about.
 				asked: { id: string; source: FindingSource }[][];
 		  }
