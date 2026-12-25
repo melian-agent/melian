@@ -11,7 +11,6 @@ import {
 	RecordSet,
 	type RepositorySource,
 	reviewPayloads,
-	SharedRecord,
 	Standards,
 } from "@melian-agent/core";
 import {
@@ -143,11 +142,7 @@ export class OwedAnswer {
 			store: store?.name ?? null,
 			policyCommit,
 			lenses,
-			answers: async (added) => {
-				const held = new Set(records.records().map(({ id }) => id));
-				const own = added.filter((each) => !held.has(SharedRecord.parseEnvelope(each).id));
-				return (await answering([...read.records, ...own])).answer;
-			},
+			answers: async (added) => (await answering([...read.records, ...added])).answer,
 		});
 	}
 
