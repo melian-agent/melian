@@ -68,7 +68,7 @@ export class NewLines {
 				{ maxBytes: diffLimit },
 			);
 		const [names, patch] = await Promise.all([
-			diff("--name-only", "-z"),
+			diff("--name-status", "-z"),
 			diff(
 				"--unified=0",
 				"--color=always",
@@ -78,7 +78,11 @@ export class NewLines {
 			),
 		]);
 		if (names.code !== 0 || patch.code !== 0) return new Map();
-		const paths = names.stdout.split("\0").filter((path) => path !== "");
+		const fields = names.stdout.split("\0").slice(0, -1);
+		// Git prints a changed type, such as a file made a link, as a deletion and an addition, in two parts.
+		const paths = fields.flatMap((path, index) =>
+			index % 2 === 0 ? [] : fields[index - 1] === "T" ? [path, path] : [path],
+		);
 		const files = parse(patch.stdout.split("\n"));
 		// The two list the same files in one order, so a path needs no unquoting.
 		return paths.length === files.length ? new Map(files.map((file, index) => [paths[index]!, file])) : new Map();
@@ -111,10 +115,11 @@ function parse(lines: readonly string[]): Change[] {
 		while (left > 0) {
 			const body = lines[++at]!;
 			// Git's note that a side has no newline at its end is no line of either.
-			if (/^\\/.test(body)) continue;
+			if (body.replace(color, "").startsWith("\\")) continue;
 			left--;
 			if (left >= news) {
-				if (news === 0 && body.startsWith(codes.old)) file.deletedAfter.add(start);
+				// The header of a deletion names the line before it, and of any other change its first new line.
+				if (body.startsWith(codes.old)) file.deletedAfter.add(news === 0 ? start : start - 1);
 			} else {
 				if (body.startsWith(codes.new)) file.added.add(line);
 				line++;

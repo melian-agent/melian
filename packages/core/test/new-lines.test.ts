@@ -1,3 +1,5 @@
+import { rmSync, symlinkSync } from "node:fs";
+import { join } from "node:path";
 import { NewLines } from "@melian-agent/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { gitIn, isolatedGitEnv, lines, removeDirectory, temporaryDirectory, writeFiles } from "./fixtures/repo.ts";
@@ -133,6 +135,38 @@ describe("NewLines", () => {
 			gitIn(repo, "config", key, value);
 		expect(await newIn(from, to, "moved.ts", [1, 20])).toEqual([false]);
 		expect(await newIn(from, to, "a.ts", [1, 2], 3)).toEqual([true, true]);
+	});
+
+	it("reads every file when one changed its type, whose change git prints in two parts", async () => {
+		const from = commit({ "a.ts": "a\n", "m.ts": "m\n", "z.ts": "z\n" });
+		rmSync(join(repo, "m.ts"));
+		symlinkSync("a.ts", join(repo, "m.ts"));
+		const to = commit({ "a.ts": lines("a", "new"), "z.ts": lines("z", "last") });
+		expect(await newIn(from, to, "a.ts", 1, 2)).toEqual([false, true]);
+		expect(await newIn(from, to, "z.ts", 1, 2)).toEqual([false, true]);
+		expect(await newIn(from, to, "m.ts", 1)).toEqual([true]);
+	});
+
+	it("reads the lines after a last line that had no newline, whatever color git's note of it has", async () => {
+		const from = commit({ "a.ts": "1\nold" });
+		const to = commit({ "a.ts": lines("1", "guard();", "more();") });
+		expect(await newIn(from, to, "a.ts", 1, 2, 3, 4)).toEqual([false, true, true, false]);
+		gitIn(repo, "config", "color.diff.context", "white");
+		expect(await newIn(from, to, "a.ts", 1, 2, 3, 4)).toEqual([false, true, true, false]);
+	});
+
+	it("counts a line lost where moved ones took its place, in a span on both sides of where it was", async () => {
+		const from = commit({ "a.ts": lines("ok();", "evil(x);", "done();"), "b.ts": lines("b", "sanitize(x);") });
+		const to = commit({ "a.ts": lines("ok();", "sanitize(x);", "done();"), "b.ts": "b\n" });
+		expect(await newIn(from, to, "a.ts", 1, 2, 3, [1, 2], [2, 3])).toEqual([false, false, false, true, false]);
+	});
+
+	it("reads the attributes of the commit it is told, never the newer one's or the checkout's", async () => {
+		const from = commit({ "a.ts": "a\n" });
+		const to = commit({ ".gitattributes": "a.ts -diff\n", "a.ts": lines("a", "new") });
+		const read = (attributesFrom: string) => NewLines.between(repo, { from, to, attributesFrom });
+		const span = { startLine: 2, endLine: 2 };
+		expect([(await read(from)).in("a.ts", span), (await read(to)).in("a.ts", span)]).toEqual([true, false]);
 	});
 
 	it("throws when git cannot start", async () => {
