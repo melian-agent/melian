@@ -274,9 +274,20 @@ esac
 			id(`${tip("feature")}...feature`),
 		]);
 
+		// Written out, since a changed ID would lose every range review already stored.
+		expect(short).toBe("range-8fb67dfe2bac6ead");
 		expect(full).toBe(short);
 		expect(expression).toBe(hash);
 		expect(new Set([short, hash, other]).size).toBe(3);
+	});
+
+	it("names a detached HEAD by its commit in the changeset's ID", async () => {
+		gitIn(repo, "checkout", "--quiet", "--detach", "feature");
+		const [head, hash] = await Promise.all(
+			["main...HEAD", `main...${tip("feature")}`].map((range) => Changeset.resolve(repo, range)),
+		);
+
+		expect(head!.id).toBe(hash!.id);
 	});
 
 	it("refuses a base that names a file and no commit", async () => {

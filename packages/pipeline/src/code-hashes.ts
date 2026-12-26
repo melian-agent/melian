@@ -8,7 +8,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/cause.ts": "1e75ff44ddce3c8f244dd812c23972a993c8b7be49f51241316af2a08e858dd8",
 
-	"packages/core/src/changeset.ts": "6b36a3fc0e52f452838c4a335cb6695c2c218d135c4d5d3a9345f433b39ac4b9",
+	"packages/core/src/changeset.ts": "87467755fa35fb6bc5ebb43939d6af1bcacdc0eca861ba642c37a7e48c28b205",
 
 	"packages/core/src/checks.ts": "e7481774eeb3141a6b9e5f063cffba1e7e04b959a14818594b4ebccb80d45429",
 
@@ -48,23 +48,23 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/findings.ts": "f3bf4cb114abd5cec372b5ca0514d9409ce9600bbfaf534a6ce257e4e80460c2",
 
-	"packages/core/src/git.ts": "12a13f33adf3cb88aa11562611d07f7ddc1eaed8173a50e237875fce3c2a16b0",
+	"packages/core/src/git.ts": "6b60353d718853ca40bead7a4903dac54793ff5d893f1e69ce89c5825530c12d",
 
 	"packages/core/src/graph-coverage.ts": "9825e427c7e6dd961612861d7a0a570d1356ff1766f63ca52ddee1e4d62f72b8",
 
-	"packages/core/src/graph.ts": "c4a1e0142d48f4b4793e32b468ee38ed7557715de633104e598575a0028a13c2",
+	"packages/core/src/graph.ts": "cb45a05ca3f6e128be3a0803383f119ae9c58aa963d0f24953bff54df981a6a1",
 
 	"packages/core/src/guardrails.ts": "2770627aa7b5495a6ab3d9a57058e6d00c477247d7cb701a3ebfd829aacdd323",
 
 	"packages/core/src/host.ts": "7eed1ca2eddcc8d68d60c069c2b22b55e76b7966664e6b2f41d2942fc5e793a4",
 
-	"packages/core/src/index.ts": "546c3365cc526cc6c7064e6e00d87c269a5b4338cfb6ec5128f03738f6c67eab",
+	"packages/core/src/index.ts": "148774ca3342d2f370478a97daa3de590c5b1f952e10db2daea250a328c5e9bd",
 
 	"packages/core/src/lease.ts": "1cb397fc53982d08fad19e8ec54a8032bb30e3c7d7720e9582b0458a2f1bfa4a",
 
 	"packages/core/src/lens.ts": "e372d038abe8ce1cfeadb314672e1ff9516cac6bb0d77750763da23cedb6163c",
 
-	"packages/core/src/line-map.ts": "a94d63a49267591bbdae6f16441d7d61d4d8496764bddc40a4816751f850a6e4",
+	"packages/core/src/line-map.ts": "edb1fb2f791e84461bc174e7b2d5b4e73db90d6b035e3f0c3a69769034aa146f",
 
 	"packages/core/src/miss-cause.ts": "9a6eb40cf2ca3a974382dda220cb35bc9761bc169d89605b8c918eb8f1bbfe05",
 
@@ -104,7 +104,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/resolution.ts": "9a3b51bcd7895be80510c3000a5da8c3b309e4170ab16baec89b720226823541",
 
-	"packages/core/src/revision.ts": "d43323d7c4efb91ab7ae679fadc7d0c2b1177fd9efdb47267de986733b935a84",
+	"packages/core/src/revision.ts": "840df406c0259d8a9765d2e2596f5d0804ec4d2d74400a0acdaf24bda2a38623",
 
 	"packages/core/src/run-details.ts": "155ebac2cac30c07f611000160a28392e08c24f3bfe9f1cf12fb8dfb9fcfdd90",
 
@@ -178,7 +178,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/coverage-identity.ts": "13d999595ef1a1bf347835503f324d899ff1a12a882fe4598d341b697d20fa6c",
 
-	"packages/pipeline/src/coverage-reader.ts": "fce333f53a8078d600e33cc8e5b003e907cc9fd1945c41190807ffb8edb1e673",
+	"packages/pipeline/src/coverage-reader.ts": "c742e7038beb10d65c64dfefce14e0c7e200d8f2a1097b1304d741c3617661e5",
 
 	"packages/pipeline/src/credentials.ts": "6c2e84358b4f90ae4454bf819b79bf8bd4e018f894dadbc9efdb31415b0d0595",
 
@@ -188,7 +188,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/diff-reads.ts": "e600f367f049cc27587925cc5db4505ba0ae341b92ed18417a41eca2c2265b16",
 
-	"packages/pipeline/src/dismissed-code.ts": "fae88dfef95ad8d669cabad9f53d2e857b25824bc397f753f1c3cddc02e3a4a2",
+	"packages/pipeline/src/dismissed-code.ts": "85482f02df9bc40b507d106a7b0d6b17c2c434d5fb78dd96d2bb6d2cd9010986",
 
 	"packages/pipeline/src/docker-runsc.ts": "d409807dedcf34e0a66e3ab574b338862c31bfbcbef59e1b29b042b922efd07e",
 
@@ -196,7 +196,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/enclosing-functions.ts": "0d41a19ef3051b3c1b8d3bdea23b4864e853ada094d1c65ec51f8e887366c67d",
 
-	"packages/pipeline/src/enola-static.ts": "8d9fadb5c8d72d31527374c59e86d131ef0fb5204c175b77ac7057741b9456d9",
+	"packages/pipeline/src/enola-static.ts": "31e3dfd8090c4045e8f66fe629ef8b67fa82d09e2d5ab88511427d488c21d901",
 
 	"packages/pipeline/src/errors.ts": "4a941ad0a19657b54ba8cb6510d0502eb8e00359f252a3ae7d22e51ada99a65a",
 
@@ -218,7 +218,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/lens-reuse.ts": "4625c50dc5ba027de2ec36b8062cc190125913cd6464685d3888dd5e7b2ca926",
 
-	"packages/pipeline/src/lens-tools.ts": "7c03c313446dbeed41644ff7bcd9fc9ca8cb9ad296c007148727a20c62fe1810",
+	"packages/pipeline/src/lens-tools.ts": "c481f3284ab6aac63256e0eb4bdc04fe5fe7fbfb8ab9dc98be890bcd836a6f01",
 
 	"packages/pipeline/src/link-dependencies.ts": "81e454dfff8c83528569ad7da7da8172c0f5c64db3ed8f45d77121c2fcff39b2",
 
@@ -260,7 +260,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/reasoning.ts": "fa1d55fd64f338400837c4fe49c0bf10da91ddfd487cdd0b9b8bd5d1cd2234e9",
 
-	"packages/pipeline/src/restatement.ts": "fc6dcc3d801c785cd02edfeb75caa210f4f8e7fff35ea3486e58072adc9762b5",
+	"packages/pipeline/src/restatement.ts": "e4e9abe679b301a21186a29f98e9dcff0641f5f3c494dd77f23761264deff7b0",
 
 	"packages/pipeline/src/review-coverage.ts": "bba1d78e7058f20b8858623758a14807e5ec06aaeeffbca169129755786dfc4c",
 
@@ -282,7 +282,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/static-proof.ts": "b11736926ea35ab59ebb4917688f18c3bc97909e247d0b084c60e3efb340bdc6",
 
-	"packages/pipeline/src/static.ts": "7ed2b5c656e5932ad7308b5e42e0ef732b7ce3a8abc2cb9ad59942fc20de8864",
+	"packages/pipeline/src/static.ts": "0f63d3c143d76f1836bd82ae7a1d1c56974e58a2ee1764df3889bf6de2fc8c34",
 
 	"packages/pipeline/src/summarize.ts": "05e0c3b1835247e1439b00eaa87e5da25ea95d0a558f5b67cad4db48a9fd8fe6",
 
