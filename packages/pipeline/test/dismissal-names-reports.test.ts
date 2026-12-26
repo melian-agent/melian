@@ -783,17 +783,17 @@ describe("static checks and guardrails", slow, () => {
 	});
 	it("a static report named at a later head than its round's answers nothing there", async () => {
 		const S = await reviewed("static.tsc", at(5));
+		const then = (await dismiss(S, at(5)))!;
 		commit(repo, { "a.ts": `new\n${thirty("a", base)}` });
 		const now = await reviewed("static.tsc", at(5));
-		const d = (await dismiss([...S, ...now], at(5)))!;
-		const [round, record] = [S.at(-1)!.id, S.find(({ kind }) => kind === "check")!.id];
-		const stale: Naming = {
-			...d,
-			payload: { ...d.payload, sightings: [{ round, record, finding: canonicalHash(at(5)) }] },
-		};
-		expect(await status(now, { naming: [d], store: [...S, ...now] })).toBe("success");
-		expect(await status(now, { naming: [stale], store: [...S, ...now] })).toBe("failure");
+		const d = (await dismiss(now, at(5)))!;
+		const store = [...S, ...now];
+		expect(await status(now, { naming: [d], store })).toBe("success");
+		const stale: Naming = { ...then, payload: { ...then.payload, revision: d.payload.revision } };
+		const read = await decide(now, { naming: [stale], store });
+		expect([read.status, read.unanswered]).toEqual(["failure", []]);
 	});
+
 	it("T3 a policy notice's dismissal ends at any edit to its file", async () => {
 		const notice = (blob: string) =>
 			finding({ check: "guardrails", rule: "guardrail/policy-change-review", at: 5, trigger: blob });
