@@ -929,9 +929,12 @@ describe("a finding whose problem may be gone", { timeout: 60_000 }, () => {
 		const bin = mkdtempSync(join(tmpdir(), "melian-git-"));
 		const slow = `#!/bin/sh\ncase " $* " in *" cat-file -e "*) sleep 3 ;; esac\nexec '${real}' "$@"\n`;
 		writeFileSync(join(bin, "git"), slow, { mode: 0o755 });
-		vi.stubEnv("PATH", `${bin}:${process.env.PATH}`);
-		expect(await asked(59_500)).toBe(true);
-		rmSync(bin, { recursive: true });
+		try {
+			vi.stubEnv("PATH", `${bin}:${process.env.PATH}`);
+			expect(await asked(59_500)).toBe(true);
+		} finally {
+			rmSync(bin, { recursive: true });
+		}
 	});
 
 	it("reads a revision git no longer holds as unknown, and fails when git itself cannot answer", async () => {
@@ -1018,6 +1021,7 @@ describe("a finding whose problem may be gone", { timeout: 60_000 }, () => {
 			expect(heard.join("\n")).toContain("name the new lines at the head that fix it");
 		};
 		await refusing(both.records);
+		await refusing([...both.records].reverse());
 		commit(repo, { "src/guard.ts": lines("export const guard = 1;") });
 		const fixed = await round(store, {
 			carried: await carry(await store.list(first.changeset.id)),

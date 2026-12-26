@@ -409,7 +409,8 @@ const citingClaims = (payload: { v?: unknown }): VerificationPayload["claims"] =
 const regular = ({ base, head }: FileEntries) =>
 	[base, head].every((entry) => entry === null || entry.mode === "100644" || entry.mode === "100755");
 
-// The entries of `paths` at a revision, or `undefined` when git holds no such revision, as after a force push. A git that
+// The entries of `paths` at a revision, or `undefined` when git holds no such revision, as after a force push,
+// or could not say within `deadlineMs`. A git that
 // cannot start answers nothing, so it fails the read.
 async function entriesAt(repoRoot: string, base: string, head: string, paths: readonly string[], deadlineMs?: number) {
 	try {
@@ -468,7 +469,7 @@ export class PresentChange {
 	readonly lacks: (revision: string) => boolean;
 	/**
 	 * The entries of `path` at a revision a dismissal that names its reports was made at, or a lens run or a verifier read, `undefined`
-	 * where git holds no such revision. It is asked of the files those reports cite, of each file their debt fell on, and of the changed files.
+	 * where git holds no such revision or could not say within the deadline. It is asked of the files those reports cite, of each file their debt fell on, and of the changed files.
 	 */
 	readonly at: (revision: string, path: string) => FileEntries | undefined;
 	/** Where git says `path`, as the head `from` held it, was at `revision`, or `undefined` where git could not say. */
@@ -514,7 +515,7 @@ export class PresentChange {
 
 	/**
 	 * Reads `changeset` now from its clone, with the entries of every path a record of it in `records` cites, and the
-	 * lines each of its dismissals and injection attempts cites, mapped to now. The lookup of where each run's files moved shares one deadline, `deadlineMs` by `clock`; a head past it is looked up nowhere.
+	 * lines each of its dismissals and injection attempts cites, mapped to now. Its lookups at earlier commits share one deadline, `deadlineMs` by `clock`; what is past it is looked up nowhere.
 	 * The reports a dismissal names are looked up in `store`, which is `records` unless given.
 	 */
 	static async read(

@@ -44,7 +44,7 @@ export class TreeEntries {
 	 * The entries `commit` holds at each of `paths`, read with `git ls-tree` in the repository at `repoRoot`. A path the
 	 * commit does not hold has no entry. Paths are matched literally, so a `*` in a name matches only itself. Throws
 	 * `ChangesetError` `gitFailed` when git fails, such as for a commit the clone lacks, or cannot be started, such as
-	 * for a path too long for a command line, or when one read runs past `deadlineMs`.
+	 * for a path too long for a command line, or when the read runs past `deadlineMs`.
 	 */
 	static async at(
 		repoRoot: string,
@@ -53,17 +53,19 @@ export class TreeEntries {
 		deadlineMs?: number,
 	): Promise<TreeEntries> {
 		const wanted = new Set(paths);
+		const started = performance.now();
 		const entries = new Map<string, TreeEntry>();
 		for (const run of batches([...wanted])) {
 			// Git walks into a directory to reach a path inside it and, without `-t`, then prints no entry for the directory.
 			const args = ["--literal-pathspecs", "ls-tree", "-z", "-t", "--full-tree", commit, "--", ...run];
+			// The deadline is the whole read's, so each batch has what the ones before it left. A millisecond ends git at once.
+			const options =
+				deadlineMs === undefined ? {} : { deadlineMs: Math.max(1, deadlineMs - (performance.now() - started)) };
 			// Node throws a spawn failure such as E2BIG from `spawn` itself, so it reaches here as a plain error.
-			const output = await gitOutputBytes(repoRoot, args, deadlineMs === undefined ? {} : { deadlineMs }).catch(
-				(cause: unknown) => {
-					if (cause instanceof ChangesetError) throw cause;
-					throw new ChangesetError("gitFailed", "git ls-tree could not be started", { cause });
-				},
-			);
+			const output = await gitOutputBytes(repoRoot, args, options).catch((cause: unknown) => {
+				if (cause instanceof ChangesetError) throw cause;
+				throw new ChangesetError("gitFailed", "git ls-tree could not be started", { cause });
+			});
 			for (const row of output.toString("utf8").split("\0")) {
 				const tab = row.indexOf("\t");
 				if (tab === -1) continue;
