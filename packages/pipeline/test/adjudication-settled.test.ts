@@ -55,7 +55,10 @@ async function decided(
 		earlier = [],
 		run = null,
 		stamped,
+		unsettled = false,
 	}: Partial<{
+		// Whether the review named no basis, so the task reads the store's findings as they are.
+		unsettled: boolean;
 		owing: string;
 		checks: CheckRecord[];
 		earlier: string[];
@@ -94,11 +97,13 @@ async function decided(
 			origin: { kind: "range" },
 			lenses: [],
 			asked: [],
-			settled: {
-				...(owing === undefined ? {} : { owing }),
-				counted: structuredClone(sightings) as never,
-				earlier: [...earlier],
-			},
+			settled: unsettled
+				? undefined
+				: {
+						...(owing === undefined ? {} : { owing }),
+						counted: structuredClone(sightings) as never,
+						earlier: [...earlier],
+					},
 		});
 		const task = await root.commit(async (tx) => {
 			const created = await tx.createTask(AdjudicationTask, input, { ownership: { kind: "conversation" } });
@@ -135,11 +140,12 @@ describe("the verdict of a round at a basis, from the sightings it counts", () =
 		expect(idsOf(verdict.findings.block)).toEqual([id("lens.other")]);
 	});
 
-	it("stores the findings version it was asked at, so a dismissal made meanwhile leaves it out of date", async () => {
+	it("stores the findings version it was asked at, so a dismissal made meanwhile leaves it out of date, unlike a round with no basis", async () => {
 		const stamped = vi.fn();
 		await decided([counted("lens.one", "verified")], { stamped });
+		await decided([counted("lens.one", "verified")], { stamped, unsettled: true });
 
-		expect(stamped.mock.calls).toEqual([[0]]);
+		expect(stamped.mock.calls).toEqual([[0], [3]]);
 	});
 
 	it("reads not reviewed with what the answer still owes, before any open report", async () => {

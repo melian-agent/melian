@@ -90,8 +90,6 @@ export interface SettledSighting extends FindingPair {
 	readonly state: SightingState;
 	/** The finding as its lens record holds it. */
 	readonly sighting: StoredFinding;
-	/** The lines it cites as they are now, absent once one is touched. */
-	readonly regions?: readonly CitedRegion[];
 	/** The claims that judge a verified or refuted one: each that does not refute it, or with none each that does. */
 	readonly claims: readonly VerificationClaim[];
 	/** The dismissals that cover a dismissed one, in record ID order. */
@@ -333,16 +331,13 @@ const same = (left: FileEntries, right: FileEntries | undefined) =>
 	canonicalJson({ path: left.path, base: left.base, head: left.head }) ===
 		canonicalJson({ path: right.path, base: right.base, head: right.head });
 const rank = (level: string) => scrutinyLevels.indexOf(level as (typeof scrutinyLevels)[number]);
-const unsettled = (sighting: Sighting, present: PresentChange): SettledSighting => ({
+const unsettled = (sighting: Sighting): SettledSighting => ({
 	...sighting.key.pair(),
 	state: "open",
 	sighting: sighting.stored as StoredFinding,
-	// Nothing maps the lines of one that has fallen and no dismissal answers.
-	...regionsNow(sighting.stands(present) ? sighting.finding.regions() : undefined),
 	claims: [],
 	dismissals: [],
 });
-const regionsNow = (regions: readonly CitedRegion[] | undefined) => (regions === undefined ? {} : { regions });
 const sorted = (values: Iterable<string>) => [...new Set(values)].sort();
 const namesOf = (sightings: readonly Sighting[]): FindingPair[] => {
 	const keys = new Map(sightings.map(({ key }) => [key.text, key]));
@@ -855,9 +850,7 @@ class Judgements {
 
 	// Whether a verifier was ever shown `sighting`, though its claim may no longer apply.
 	everJudged(sighting: Sighting): boolean {
-		return this.#records.claims.some(
-			({ claim }) => claim.checks === undefined && (claim.from ?? []).some((pair) => sighting.key.names(pair)),
-		);
+		return this.#records.claims.some(({ claim }) => (claim.from ?? []).some((pair) => sighting.key.names(pair)));
 	}
 
 	// A claim closes a sighting its `from` names, by record and hash, under the sighting's own source and every entry it
@@ -896,8 +889,7 @@ class Judgements {
 
 	// What closes `sighting` alone: a dismissal first, whatever judged it, then a confirming claim before a refuting one.
 	settle(sighting: Sighting, advice: boolean, closing: readonly Closing[]): SettledSighting {
-		const regions = sighting.regions(this.#present);
-		const dismissals = this.covering(sighting.finding, regions);
+		const dismissals = this.covering(sighting.finding, sighting.regions(this.#present));
 		const claims = closing.map(({ claim }) => claim);
 		// Two verifiers can differ on one report, so each keeps its say, and the round takes the strictest.
 		const holding = claims.filter(({ verification }) => verification.verdict !== "refuted");
@@ -908,7 +900,6 @@ class Judgements {
 			...sighting.key.pair(),
 			state,
 			sighting: sighting.stored as StoredFinding,
-			...regionsNow(regions),
 			claims: judging as unknown as VerificationClaim[],
 			dismissals,
 		};
@@ -1217,9 +1208,9 @@ export class CoverageReader {
 				[...standing, ...fallen].map((sighting) => [
 					sighting.key.text,
 					fallen.includes(sighting)
-						? unsettled(sighting, present)
+						? unsettled(sighting)
 						: unanswered.has(sighting.key.text)
-							? { ...unsettled(sighting, present), state: advises.has(sighting) ? "advice" : "open" }
+							? { ...unsettled(sighting), state: advises.has(sighting) ? "advice" : "open" }
 							: judgements.settle(sighting, advises.has(sighting), claimed(sighting)),
 				]),
 			);
@@ -1236,7 +1227,7 @@ export class CoverageReader {
 			};
 		});
 		const names = new Set(settled.map((each) => FindingKey.from(each).text));
-		for (const [name, attempt] of unanswered) if (!names.has(name)) settled.push(unsettled(attempt, present));
+		for (const [name, attempt] of unanswered) if (!names.has(name)) settled.push(unsettled(attempt));
 		const checked = [...confirmed.values()];
 		rested.push(...checked.flatMap(({ checking, verification }) => [checking, verification]));
 		return new CoverageAnswer({
