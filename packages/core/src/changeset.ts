@@ -11,7 +11,16 @@ import {
 	type FindingTrigger,
 	type LocationCause,
 } from "./findings.ts";
-import { git, gitFailure, gitOutput, gitOutputBytes, isNotARepository, requireGitVersion } from "./git.ts";
+import {
+	git,
+	gitFailure,
+	gitOutput,
+	gitOutputBytes,
+	isCommitId,
+	isNotARepository,
+	requireGitVersion,
+	withoutAttributes,
+} from "./git.ts";
 import { isPolicyFile, maxPathBytes, pathBytes } from "./paths.ts";
 import { visibleText } from "./render.ts";
 
@@ -85,7 +94,8 @@ async function repositoryRoot(path: string): Promise<string> {
 
 // What one side of a range names: its commit, and the name that stands for it in a changeset's ID. That is its full name,
 // such as refs/heads/main, so `main` and `heads/main` give one identity, or the commit for a hash or an expression like
-// HEAD~2, which has none. One call to git gives both, with its warning, so no ref can change between them.
+// HEAD~2, which has none. One call to git gives both, with its warning, which leaves a ref
+// only the moment inside that call to change in.
 async function sideOf(repoRoot: string, ref: string): Promise<{ readonly commit: string; readonly name: string }> {
 	// A configuration can turn git's warning off, and a locale can translate what it says.
 	const args = ["-c", "core.warnAmbiguousRefs=true", "rev-parse", `${ref}^{commit}`, "--symbolic-full-name", ref];
@@ -162,10 +172,8 @@ export const diffFlags = [
 
 export async function diff(repoRoot: string, base: string, head: string): Promise<ChangedFile[]> {
 	// diff.renames=copies would report copies, whose hunks are against the copy's source.
-	// The working tree's .gitattributes belong to whatever is checked out, often the head; `*.ts -diff` there would
-	// turn the head's own changes into a binary file with no hunks.
 	const args = (format: string[]) => [
-		`--attr-source=${base}`,
+		withoutAttributes(base),
 		"-c",
 		"diff.renames=true",
 		"diff",
@@ -184,29 +192,25 @@ export async function diff(repoRoot: string, base: string, head: string): Promis
 	return joinDiff(parseRaw(raw), parseNumstatBinary(numstat), parsePatchHunks(patch));
 }
 
-const commitShape = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
 const moveStatus = /^(?:[ADMT]|[MR]\d{3})$/;
 
 /**
  * Where each path that moved between commits `from` and `to` sits at `to`, by git's rename and copy detection with
  * rewrites broken (`-B -M -C`), so a file renamed away while another takes its path is followed by content. These flags are this
- * lookup's alone, never {@link diffFlags}, which key coverage. Git reads attributes from the commit `attributes`, which
- * the caller trusts, as {@link diff} reads them from its base. `undefined` when git cannot answer: a commit missing
+ * lookup's alone, never {@link diffFlags}, which key coverage. `undefined` when git cannot answer: a commit missing
  * from the clone, a failure, `deadlineMs` passed, a note on standard error such as a skipped rename search, or output
  * this does not read. A copy is output this does not read: git prints one where a changed or deleted file's text also
  * went to a new file, and a copy names no single place the file went.
  */
 export async function movedPaths(
 	repoRoot: string,
-	attributes: string,
 	from: string,
 	to: string,
 	deadlineMs = 30_000,
 ): Promise<Map<string, string> | undefined> {
-	if (![attributes, from, to].every((side) => commitShape.test(side))) return undefined;
-	// A head's .gitattributes, checked out or committed, could mark files binary and so change what git calls a rename.
+	if (![from, to].every(isCommitId)) return undefined;
 	const args = [
-		`--attr-source=${attributes}`,
+		withoutAttributes(from),
 		"-c",
 		"diff.renames=true",
 		"diff",
@@ -624,9 +628,9 @@ export class Changeset {
 	 *
 	 * Shells out to `git`. Throws {@link ChangesetError}: `notARepository`, `invalidRange`, `unknownRef`, `ambiguousRef` for a name several refs share, `noMergeBase`
 	 * when a three-dot range has unrelated sides, `dirtyWorktree` under `requireClean`, `unsafePath` or
-	 * `pathTooLong` for a changed path {@link Revision.refuseUnsafePaths} refuses, `gitTooOld` before git 2.40, and
-	 * `gitUnavailable` or `gitFailed` when git itself fails. Diff attributes come from the base commit, never from the
-	 * working tree.
+	 * `pathTooLong` for a changed path {@link Revision.refuseUnsafePaths} refuses, `gitTooOld` before git 2.41, and
+	 * `gitUnavailable` or `gitFailed` when git itself fails. No diff
+	 * reads a `.gitattributes`.
 	 */
 	static async resolve(
 		repoRoot: string,

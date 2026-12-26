@@ -501,7 +501,9 @@ export {
 	gitFailure,
 	gitOutput,
 	gitOutputBytes,
+	isCommitId,
 	stderrLimit,
+	withoutAttributes,
 	withoutGitVariables,
 	withoutReplacements,
 } from "./git.ts";

@@ -1,0 +1,24 @@
+// A git command that shows a change, or checks one out for a tool, reads no .gitattributes, through withoutAttributes.
+// Known limits: it matches within one function, so one call there with withoutAttributes hides another without it. It reads
+// the subcommand where it is written out, and not `checkout`, `checkout-index` or `show`, whose other uses are many.
+language js
+
+or {
+	JsStringLiteralExpression() as $name where {
+		$name <: or { `"diff"`, `"diff-tree"`, `"grep"`, `"blame"`, `"archive"` },
+		$name <: within JsArrayExpression() as $command
+	},
+	JsStringLiteralExpression() as $name where {
+		$name <: `"worktree"`,
+		$name <: within JsArrayExpression() as $command,
+		$command <: contains `"add"`
+	},
+	JsTemplateExpression() as $name where { $name <: r"`(?:[^`]*\s)?worktree add\s[^`]*`" }
+} where {
+	$name <: within or { JsFunctionBody(), JsArrowFunctionExpression() } as $scope,
+	! $scope <: contains `withoutAttributes`,
+	register_diagnostic(
+		span = $name,
+		message = "This git command reads the .gitattributes of the repository under review, which the change's author can write: one line there can call a source file binary, re-encode it or run a filter on it. Pass withoutAttributes(commit) from core, as docs/guidelines/core.md says."
+	)
+}
