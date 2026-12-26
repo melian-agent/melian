@@ -11,9 +11,13 @@ A dismissal closes any later report of the finding on the lines the person read.
 
 ## Choice
 
-**A dismissal does not close a report more severe than every report it names.** An equal or milder one stays closed. A person can dismiss the worse one as well, and that dismissal then closes both.
+**A dismissal does not close a report more severe than the one that answers it.** That one is the report it names whose lines the later report is on. An equal or milder one stays closed. A person can dismiss the worse one as well, and that dismissal then closes both.
 
-Severity is compared as each lens reported it, before any verifier lowered it, on both sides. [The rule for a restated finding](2026-11-08-dismissal-carries-to-restatement.md) has the same fence, for the same reason: the person has not answered the question the worse report asks. `Finding.worseThan` is the one comparison.
+Each report a dismissal names is tested alone, as for its lines. So a severe report on other lines, or one that had already fallen, does not raise what a minor one answers. [The first reviews](https://github.com/melian-agent/melian/pull/951#issuecomment-8099305004) found the first build comparing with the most severe report named, wherever it was.
+
+**Planted text is the one exception.** Every report of it waits for a false alarm whatever its severity, and a false alarm says the text was never planted. Without the exception, a worse report in a review cut off before its round could never be answered, since no dismissal can name it. The exception is the builder's, not the ruling's.
+
+Severity is compared as each lens reported it, before any verifier lowered it, on both sides. [The rule for a restated finding](2026-11-08-dismissal-carries-to-restatement.md) has a like fence, for the same reason: the person has not answered the question the worse report asks. `Finding.worseThan` makes the comparison here. The restated finding's rule keeps its own, since it compares with the severity the verdict showed.
 
 Comparing what the team's settings ask for was the other way. It would ask again a little less often. But the answer would then change with the settings, and the coverage reader does not hold them.
 

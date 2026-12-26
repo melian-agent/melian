@@ -58,13 +58,12 @@ describe("Finding.worseThan", () => {
 		return Finding.from({ ...stored, properties: { ...stored.properties, severity, ...reported } } as never);
 	};
 
-	it("is worse only than every answered report, by what each lens reported", () => {
-		expect(at("P0").worseThan([at("P1"), at("P3")])).toBe(true);
-		expect(at("P1").worseThan([at("P1"), at("P3")])).toBe(false);
-		expect(at("P2").worseThan([at("P1"), at("P3")])).toBe(false);
-		// A verifier's lowering is no part of it, on either side.
-		expect(at("P3", "P0").worseThan([at("P1")])).toBe(true);
-		expect(at("P1").worseThan([at("P3", "P0")])).toBe(false);
+	it("compares what each lens reported, before any lowering", () => {
+		expect(at("P0").worseThan(at("P1"))).toBe(true);
+		expect(at("P1").worseThan(at("P1"))).toBe(false);
+		expect(at("P2").worseThan(at("P1"))).toBe(false);
+		expect(at("P3", "P0").worseThan(at("P1"))).toBe(true);
+		expect(at("P1").worseThan(at("P3", "P0"))).toBe(false);
 	});
 });
 

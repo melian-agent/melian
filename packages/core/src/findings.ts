@@ -1408,11 +1408,11 @@ export class Finding {
 	}
 
 	/**
-	 * Whether the lens reported it as more severe than every one of `answered`, so an answer to those is none to it: the
-	 * maintainer's ruling "942 louder asks again".
+	 * Whether the lens reported it as more severe than `answered`, so an answer to that one is none to it: the maintainer's
+	 * ruling "942 louder asks again".
 	 */
-	worseThan(answered: readonly Finding[]): boolean {
-		return answered.every((each) => stricter(each.original(), this.original()) !== each.original());
+	worseThan(answered: Finding): boolean {
+		return stricter(answered.original(), this.original()) !== answered.original();
 	}
 
 	/** The lens's severity and lowering reason; `includeTrustFloor: false` omits one the trust-floor notes already explain. */

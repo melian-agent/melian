@@ -400,9 +400,14 @@ describe("fail-open", slow, () => {
 			const made = await sighted(finding({ lens: "contracts", severity, why: "Late" }), "confirmed", {
 				lens: "contracts",
 			});
-			return status([...S, ...made], { naming: [d], applies: both });
+			return (await decide([...S, ...made], { naming: [d], applies: both })).counted
+				.map(({ state }) => state)
+				.sort();
 		};
-		expect([await late("P3"), await late("P0")]).toEqual(["success", "failure"]);
+		expect([await late("P3"), await late("P0")]).toEqual([
+			["dismissed", "dismissed"],
+			["dismissed", "verified"],
+		]);
 	});
 });
 
@@ -1286,9 +1291,9 @@ describe("a report that asks for more than the ones a dismissal names", slow, ()
 		const d = (await dismiss(S, first[0]!))!;
 		expect(await status(S, { naming: [d] })).toBe("success");
 		const all = [...S, ...(await sighted(later))];
-		const [there, back] = [await status(all, { naming: [d] }), await status([...all].reverse(), { naming: [d] })];
-		expect(back).toBe(there);
-		return { d, all, status: there };
+		const [there, back] = [await decide(all, { naming: [d] }), await decide([...all].reverse(), { naming: [d] })];
+		expect(back.status).toBe(there.status);
+		return { d, all, status: there.status, states: [...new Set(there.counted.map(({ state }) => state))] };
 	};
 
 	it("is live, on the very lines the person read", async () => {
@@ -1319,7 +1324,36 @@ describe("a report that asks for more than the ones a dismissal names", slow, ()
 
 	it("is not one as severe as the worst it names, or milder", async () => {
 		const middling = () => finding({ severity: "P1", why: "Middling" });
-		expect((await answered([minor(), middling()], finding({ severity: "P1", why: "Again" }))).status).toBe("success");
-		expect((await answered([finding({ severity: "P1" })], minor())).status).toBe("success");
+		const again = finding({ severity: "P1", why: "Again" });
+		expect((await answered([minor(), middling()], again)).states).toEqual(["dismissed"]);
+		expect((await answered([finding({ severity: "P1" })], minor())).states).toEqual(["dismissed"]);
+	});
+
+	it("is measured against the report whose lines it is on, and no other the dismissal names", async () => {
+		const elsewhere = finding({ severity: "P0", at: 20 });
+		expect((await answered([minor(), elsewhere], worse())).status).toBe("failure");
+		expect((await answered([minor(), elsewhere], finding({ severity: "P0", at: 20, why: "Again" }))).states).toEqual([
+			"dismissed",
+		]);
+	});
+
+	it("is measured against no report that had fallen when the dismissal was made", async () => {
+		const fell = finding({ severity: "P0", cites: [["lib/x.ts", 20, 20]] });
+		const first = await sighted(fell);
+		commit(repo, { "lib/x.ts": thirty("x", { 20: "x fixed" }) });
+		const shown = { shown: ["a.ts", "b.ts", "lib/x.ts"] };
+		const S = [...first, ...(await sighted(minor(), "confirmed", shown))];
+		const d = (await dismiss(S, minor()))!;
+		expect(named(d)).toBe(2);
+		expect(await status([...S, ...(await sighted(worse(), "confirmed", shown))], { naming: [d] })).toBe("failure");
+	});
+
+	it("is answered all the same where it is planted text, which no severity ranks", async () => {
+		const met = (severity: "P0" | "P1") => finding({ rule: "melian/injection-attempt", severity });
+		const S = await sighted(met("P1"));
+		const d = (await dismiss(S, met("P1")))!;
+		// A review cut off before its round leaves a report no dismissal can name.
+		const cutOff = await run([met("P0")]);
+		expect(await status([...S, cutOff], { naming: [d] })).toBe("success");
 	});
 });

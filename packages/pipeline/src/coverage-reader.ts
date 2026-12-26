@@ -1030,11 +1030,12 @@ class Judgements {
 	covering(finding: Finding, cited: readonly CitedRegion[] | undefined): SharedDismissalRecord[] {
 		return this.#records.naming.standing.flatMap(({ record, payload, reports }) => {
 			if (record.key !== finding.id || !this.#present.mitigated.has(record.id)) return [];
-			if (finding.worseThan(reports.map((each) => each.finding))) return [];
 			const { revision } = payload;
 			const by = reports.find(
 				(each) =>
 					this.#stood(each, revision) &&
+					// Planted text already waits for a false alarm, and no severity says how planted it is.
+					(finding.injectionAttempt() || !finding.worseThan(each.finding)) &&
 					this.#covers(
 						{ ...each, revision, trigger: acceptedTrigger(each.finding.properties) },
 						{ finding, cited },
