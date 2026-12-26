@@ -93,16 +93,11 @@ import {
 } from "./models.ts";
 import { OwedAnswer } from "./owed-answer.ts";
 import { RecordSource } from "./record-source.ts";
-import {
-	CliError,
-	git,
-	openStorage,
-	pullRequestRefs,
-	roundChangeset,
-	stateDirectory,
-	storagePath,
-} from "./repository.ts";
+
+import { CliError, git, openStorage, roundChangeset, stateDirectory, storagePath } from "./repository.ts";
+
 import { PullRequestStatus } from "./review-status.ts";
+
 import { SharedDismissal } from "./shared-dismissal.ts";
 import {
 	checkExpected,
@@ -376,7 +371,7 @@ export async function review(
 					...loaded,
 					static: {
 						...loaded.static,
-						mutation: (await loadConfig(repoRoot, { kind: "revision", commit: changeset.revision.base }, "."))
+						mutation: (await loadConfig(repoRoot, { kind: "revision", commit: await changeset.namedBase() }, "."))
 							.config.static.mutation,
 					},
 				}
@@ -834,7 +829,6 @@ export class StoredReview {
 export class ReviewSource {
 	readonly changeset: Changeset;
 	readonly source: RepositorySource;
-	#historyBase: Promise<string> | undefined;
 
 	private constructor(changeset: Changeset, source: RepositorySource) {
 		this.changeset = changeset;
@@ -842,12 +836,10 @@ export class ReviewSource {
 	}
 
 	// The commit of the base whose branch must once have been at a basis's policy commit: a pull request's base branch, or
-	// the base a range names. A three-dot range's merge base can sit on the head's own line instead. It is read once, so
-	// every round a command decides is held to one base, though the branch moves.
+	// the base a range names. A three-dot range's merge base can sit on the head's own line instead. The changeset read it
+	// once, so every round a command decides is held to one base, though the branch moves.
 	historyBase(): Promise<string> {
-		const { repoRoot, spec } = this.changeset;
-		this.#historyBase ??= git(repoRoot, ["rev-parse", "--verify", "--end-of-options", `${spec.base}^{commit}`]);
-		return this.#historyBase;
+		return this.changeset.namedBase();
 	}
 
 	// Whether the base's branch was ever at `commit`, by its first parents. A merge brings in a pull request's own commits,
@@ -869,27 +861,24 @@ export class ReviewSource {
 	static async ofStored(stored: StoredReview, env: Io["env"]): Promise<ReviewSource> {
 		const target = parseTarget(stored.argument);
 		if (target.kind !== "pullRequest") return ReviewSource.ofRange(stored.changeset, env);
-		const commit = await git(stored.changeset.repoRoot, ["rev-parse", pullRequestRefs(target.number).base]);
-		return ReviewSource.of(stored.changeset, { kind: "revision", commit });
+		return ReviewSource.of(stored.changeset, { kind: "revision", commit: await stored.changeset.namedBase() });
 	}
 
 	// A range reads the working tree when its head is checked out, so the reviewer's own edits count, and otherwise the
-	// base.
+	// commit the base it names is at, as a pull request does. Its merge base can be a commit the change itself made.
 	static async ofRange(changeset: Changeset, env: Io["env"]): Promise<ReviewSource> {
 		const checkedOut = await git(changeset.repoRoot, ["rev-parse", "--verify", "--quiet", "HEAD"]).catch(() => "");
-		return new ReviewSource(
-			changeset,
-			checkedOut === changeset.revision.head
-				? { kind: "worktree", preferences: userFiles(env).config }
-				: { kind: "revision", commit: changeset.revision.base },
-		);
+		if (checkedOut === changeset.revision.head)
+			return new ReviewSource(changeset, { kind: "worktree", preferences: userFiles(env).config });
+		return new ReviewSource(changeset, { kind: "revision", commit: await changeset.namedBase() });
 	}
 
 	// Whether the base's policy writes out trust in a record store's writers. A working tree's melian.yaml is the
 	// reviewer's, never the base's.
-	trustsWriters(): Promise<boolean> {
-		const { repoRoot, revision } = this.changeset;
-		return writesWriterTrust(repoRoot, this.source.kind === "revision" ? this.source.commit : revision.base);
+	async trustsWriters(): Promise<boolean> {
+		const { source } = this;
+		const commit = source.kind === "revision" ? source.commit : await this.historyBase();
+		return writesWriterTrust(this.changeset.repoRoot, commit);
 	}
 
 	// The account of the tier the source names for a pull request, which decides the skips a round's records may allow.
@@ -1061,22 +1050,20 @@ export async function findings(
 	}
 }
 
-/** The rounds a store holds of one revision, each decided from the store's records alone. */
+// The rounds a store holds of one revision, each decided from the store's records alone.
 export type DecidedRounds = {
 	readonly repoRoot: string;
-	/** The GitHub repository a `git:` store is, or `null` where nothing names one. */
+	// The GitHub repository a `git:` store is, or `null` where nothing names one.
 	readonly repository: string | null;
-	/** The records of the target's changeset, every round's, as they were read. */
+	// The records of the target's changeset, every round's, as they were read.
 	readonly records: readonly RecordEnvelope[];
-	/** In record ID order, at least one. */
+	// In record ID order, at least one.
 	readonly rounds: readonly { readonly round: string; readonly read: RecordedRead }[];
 };
 
-/**
- * Decides every round `store` holds of the target's revision again, from the records it holds now, dismissals
- * included. It needs no review on this machine and asks no model, so a dismissal that lands changes the answer at once.
- * With `pooled` each round is decided on what every round recorded, not its own records alone.
- */
+// Decides every round `store` holds of the target's revision again, from the records it holds now, dismissals
+// included. It needs no review on this machine and asks no model, so a dismissal that lands changes the answer at once.
+// With `pooled` each round is decided on what every round recorded, not its own records alone.
 export async function decideRecords(
 	io: Io,
 	argument: string,
@@ -1309,7 +1296,7 @@ export async function dismiss(
 	const recorded = !reviewed
 		? undefined
 		: await dismissHere(io, stored, path, id, { ...dismissal, by }, options, shared).catch((error: unknown) => {
-				// The store alone answers for a finding this machine never reviewed.
+				// The store alone answers for a finding this machine never reviewed, or not since it reviewed a later head.
 				if (shared !== undefined && error instanceof DismissError && notHere.has(error.code)) return undefined;
 				if (!(error instanceof DismissError)) throw error;
 				if (error.code === "notReviewed") throw stored.missing();
@@ -1325,15 +1312,20 @@ export async function dismiss(
 		await shared!.write().catch((error: unknown) => {
 			throw storeFailed(options.records!, error);
 		});
-	const { finding, also, live } = recorded ?? shared!.told;
+	// The store's own merge decides what is dismissed with a finding, whatever this machine's verdict merged.
+	const { finding, also, live } = shared?.told ?? recorded!;
 	const { ruleId } = finding;
 	const { path: file, id: shown } = finding.properties;
 	const line = finding.locations[0]!.physicalLocation.region.startLine;
 	const what = `${visibleText(ruleId)} in ${visibleText(file)} line ${line} (${shown})`;
 	const replaced = recorded?.replaced;
-	io.stdout(`${replaced === undefined ? "Dismissed" : "Updated the dismissal of"} ${what} as ${visibleText(by)}.\n`);
-	if (replaced !== undefined)
+	const taken = shared?.told.replaced ?? [];
+	const updated = replaced !== undefined || taken.length > 0;
+	io.stdout(`${updated ? "Updated the dismissal of" : "Dismissed"} ${what} as ${visibleText(by)}.\n`);
+	if (replaced !== undefined && taken.length === 0)
 		io.stdout(`It was dismissed by ${visibleText(replaced.by)}: ${visibleText(replaced.reason)}\n`);
+	for (const { finding: of, by: whose, kind, reason: why } of taken)
+		io.stdout(`It replaces what ${visibleText(whose)} said of ${of}, ${kind}: ${visibleText(why)}\n`);
 	const listed = (reports: readonly AlsoReportedAs[]) =>
 		reports
 			.map((other) => `  ${visibleText(other.ruleId)} from ${visibleText(other.check)} (${other.id})\n`)
@@ -1360,7 +1352,7 @@ export async function dismiss(
 	}
 	if (recorded === undefined) {
 		io.stdout(
-			`This machine holds no review of ${short(changeset.revision.head)} with the finding, so it decided no verdict. The next review that reads the store counts the dismissal.\n`,
+			`This machine's latest review is not of ${short(changeset.revision.head)} with the finding, so it decided no verdict. The next review that reads the store counts the dismissal.\n`,
 		);
 		return 0;
 	}
@@ -1392,7 +1384,7 @@ function storeFailed(store: string, cause: unknown): CliError {
 }
 
 // Why this machine's own storage has nothing to say of a finding the store reports.
-const notHere: ReadonlySet<DismissError["code"]> = new Set(["notReviewed", "unknownFinding"]);
+const notHere: ReadonlySet<DismissError["code"]> = new Set(["notReviewed", "unknownFinding", "notNewest"]);
 
 // Records the dismissal in the changeset's storage, shared by every worktree of the clone, and decides the verdict again.
 async function dismissHere(

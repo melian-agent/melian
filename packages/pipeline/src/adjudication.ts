@@ -281,11 +281,14 @@ export type AdjudicationTaskInput = {
 
 // The sightings a round with a basis counts, each settled alone by the coverage reader over the store there and the
 // round's own records; why its files leave it undecided, when they do; and the findings an earlier round reported. It is
-// a fact of one reading: a dismissal made since changes nothing here, and a review run again reads the store afresh.
+// a fact of one reading, which only `melian dismiss --records` replaces, by another reading of a store that holds each of
+// `records`: the runs, checks and judgements this one counted. An input stored before Melian kept those names none, so
+// nothing but the review run again reads for it.
 export type StoredSettlement = {
 	owing?: string;
 	counted: JsonObject[];
 	earlier: string[];
+	records?: string[];
 };
 
 // The reason a verdict gives a static check, or the guardrails, whose findings another run wrote after this review's run.

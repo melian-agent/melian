@@ -9,6 +9,7 @@ import {
 	type LensPayloadV3,
 	lensFindings,
 	type RecordSet,
+	recordsNamed,
 	type SharedRecord,
 	type StoredFinding,
 } from "@melian-agent/core";
@@ -17,22 +18,22 @@ import { countedBy, ownAccount } from "./round-account.ts";
 
 type Name = DismissalPayloadV3["sightings"][number];
 
-/** A report a dismissal names, as the records it names hold it. */
+// A report a dismissal names, as the records it names hold it.
 export type AnsweredReport = {
-	/** The lens or check record that holds it, and its hash there, as a coverage answer names a sighting. */
+	// The lens or check record that holds it, and its hash there, as a coverage answer names a sighting.
 	readonly record: string;
 	readonly hash: string;
 	readonly report: StoredFinding;
 	readonly finding: Finding;
-	/** The revision of the round that made it. */
+	// The revision of the round that made it.
 	readonly revision: string;
-	/** The entries its lens record states of each file it cites; absent where its record states none. */
+	// The entries its lens record states of each file it cites; absent where its record states none.
 	readonly cited?: readonly FileEntries[];
-	/** Its record, its round and that round's account. */
+	// Its record, its round and that round's account.
 	readonly relied: readonly string[];
 };
 
-/** Why a dismissal answers no report, from a closed set, so no record's text is printed. */
+// Why a dismissal answers no report, from a closed set, so no record's text is printed.
 export type UnansweredReason =
 	| "its round is not in the store"
 	| "its round names a record the store does not hold"
@@ -40,25 +41,23 @@ export type UnansweredReason =
 	| "it is a report of another finding"
 	| "its round does not count it";
 
-/** A dismissal that applies to nothing, since no report it names was found. */
+// A dismissal that applies to nothing, since no report it names was found.
 export type UnansweredDismissal = {
 	readonly record: string;
 	readonly finding: string;
 	readonly reasons: readonly UnansweredReason[];
 };
 
-/** A version 3 dismissal with each report it names that was found. */
+// A version 3 dismissal with each report it names that was found.
 export type NamingDismissal = {
 	readonly record: SharedRecord;
 	readonly payload: DismissalPayloadV3;
 	readonly reports: readonly AnsweredReport[];
 };
 
-/**
- * The version 3 dismissals of a changeset that no other replaces, each with the reports it answers, by the decision that
- * a dismissal names the reports it answers. A record never changes, so a report is looked up in every record the reader
- * was given, whichever of them the answer is computed from.
- */
+// The version 3 dismissals of a changeset that no other replaces, each with the reports it answers, by the decision that
+// a dismissal names the reports it answers. A record never changes, so a report is looked up in every record the reader
+// was given, whichever of them the answer is computed from.
 export class AnsweredReports {
 	readonly standing: readonly NamingDismissal[];
 	readonly unanswered: readonly UnansweredDismissal[];
@@ -68,7 +67,7 @@ export class AnsweredReports {
 		this.unanswered = unanswered;
 	}
 
-	/** `changeset`'s dismissals in `records`, their reports looked up in `store`, which holds `records` and more. */
+	// `changeset`'s dismissals in `records`, their reports looked up in `store`, which holds `records` and more.
 	static of(records: RecordSet, changeset: string, store: RecordSet = records): AnsweredReports {
 		const named = records.records().filter((record) => record.changeset === changeset && names(record));
 		const byId = new Map(store.records().map((record) => [record.id, record]));
@@ -92,26 +91,25 @@ export class AnsweredReports {
 		return new AnsweredReports(all, unanswered);
 	}
 
-	/** Whether a dismissal of finding `key` in `changeset` that names a report would find it in `store`. */
+	// Whether a dismissal of finding `key` in `changeset` that names a report would find it in `store`.
 	static finder(store: RecordSet, changeset: string): (key: string, name: Name) => boolean {
 		const byId = new Map(store.records().map((record) => [record.id, record]));
 		return (key, name) => typeof lookUp(store, byId, { changeset, key }, name) !== "string";
 	}
 
-	/**
-	 * The standing dismissals of `finding` that call its report no false alarm, each with the false alarm that says it
-	 * replaces it, `undefined` for none. A person can correct the kind after a push, so where each was made does not matter.
-	 */
+	// The standing dismissals of `finding` that call its report no false alarm, each with the false alarm that says it
+	// replaces it, `undefined` for none. A person can correct the kind after a push, so where each was made does not matter.
+	// One that answers no report the store holds takes nothing back.
 	opposing(finding: string): { readonly taken: NamingDismissal; readonly alarm: NamingDismissal | undefined }[] {
 		const made = this.standing.filter(({ record }) => record.key === finding);
-		const alarms = made.filter(({ payload }) => payload.kind === "false-positive");
+		const alarms = made.filter(({ payload, reports }) => payload.kind === "false-positive" && reports.length > 0);
 		return made
-			.filter((each) => !alarms.includes(each))
+			.filter(({ payload }) => payload.kind !== "false-positive")
 			.map((taken) => ({ taken, alarm: alarms.find(({ record }) => record.supersedes.includes(taken.record.id)) }));
 	}
 }
 
-/** A dismissal that called planted text real, and the false alarm that takes it back, each with who made it. */
+// A dismissal that called planted text real, and the false alarm that takes it back, each with who made it.
 export interface TakenBack {
 	readonly finding: string;
 	readonly record: string;
@@ -120,7 +118,7 @@ export interface TakenBack {
 	readonly alarmBy: string;
 }
 
-/** Whether `record` is a dismissal that names the reports it answers. */
+// Whether `record` is a dismissal that names the reports it answers.
 export const names = (record: SharedRecord) =>
 	record.kind === "dismissal" && (record.payload as { v?: unknown }).v === 3;
 
@@ -144,8 +142,10 @@ function lookUp(
 ): AnsweredReport | UnansweredReason {
 	const round = byId.get(name.round);
 	if (round?.kind !== "round" || round.changeset !== dismissal.changeset) return "its round is not in the store";
-	if (store.missing(round).length > 0) return "its round names a record the store does not hold";
 	const { read } = round.manifest()!;
+	const whole = [round, ...read.flatMap(({ id }) => byId.get(id) ?? [])].flatMap(recordsNamed);
+	if (store.missing(round).length > 0 || !whole.every((id) => byId.has(id)))
+		return "its round names a record the store does not hold";
 	const record = read.some(({ id }) => id === name.record) ? byId.get(name.record) : undefined;
 	// A round that names a record of another revision never made its reports, whatever it says.
 	const report =
@@ -171,7 +171,7 @@ function lookUp(
 	};
 }
 
-/** The reports a lens or check record holds, as it holds them; none for another kind. */
+// The reports a lens or check record holds, as it holds them; none for another kind.
 export function reportsOf({ kind, payload }: SharedRecord): readonly StoredFinding[] {
 	if (kind === "lens") return lensFindings(payload as LensPayload | LensPayloadV3) as readonly StoredFinding[];
 	return kind === "check" ? ((payload as CheckPayload).sightings as unknown as readonly StoredFinding[]) : [];
@@ -201,11 +201,9 @@ function counted(
 	return keptBy(record.payload as LensPayload, runs)(report.properties.id);
 }
 
-/**
- * Which findings of a lens run a reader counts, by ID, `beside` being the records named with its own. An escalated run
- * restated, refuted or left standing each finding its quick run carried, and only those it left count, as the host's
- * verdict counts them. Without the escalated run's record nothing shows that, so all count.
- */
+// Which findings of a lens run a reader counts, by ID, `beside` being the records named with its own. An escalated run
+// restated, refuted or left standing each finding its quick run carried, and only those it left count, as the host's
+// verdict counts them. Without the escalated run's record nothing shows that, so all count.
 export function keptBy({ outcome }: LensPayload, beside: readonly SharedRecord[]): (id: string) => boolean {
 	const escalation = outcome.status === "done" ? outcome.escalation : null;
 	if (escalation === null) return () => true;
@@ -216,16 +214,12 @@ export function keptBy({ outcome }: LensPayload, beside: readonly SharedRecord[]
 	return (id) => !settled || escalation.kept.includes(id);
 }
 
-/**
- * Whether a lens record's payload is of a version whose sightings state their cited entries: 4, or 5, which keeps every
- * field of 4. A test for 4 alone would skip a version 5 record's sightings and injection flags.
- */
+// Whether a lens record's payload is of a version whose sightings state their cited entries: 4, or 5, which keeps every
+// field of 4. A test for 4 alone would skip a version 5 record's sightings and injection flags.
 export const citesEntries = (payload: { v?: unknown }) => payload.v === 4 || payload.v === 5;
 
-/**
- * The injection attempts `lens`'s fixed answers flag, with the entries of the files each cites. An answer also states the
- * files of the report it answers, which the attempt does not cite.
- */
+// The injection attempts `lens`'s fixed answers flag, with the entries of the files each cites. An answer also states the
+// files of the report it answers, which the attempt does not cite.
 export function flaggedBy(lens: LensPayload): { finding: unknown; cited: FileEntries[] }[] {
 	return (lens.v === 5 ? lens.checked : []).flatMap(({ finding, cited }) => {
 		const report = Finding.parse(finding);

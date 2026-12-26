@@ -352,7 +352,7 @@ describe("melian dismiss on a pull request's own store", { timeout: 60_000 }, ()
 		expect(said.err).toBe("");
 		expect(said.out).toMatch(
 			new RegExp(
-				`^Dismissed biome/lint in a\\.ts line 1 \\(${id}\\) as [^\\n]+\\.\\nmelian/review is now success: Passed\\.\\nThis machine holds no review of [0-9a-f]+ with the finding, so it decided no verdict\\. The next review that reads the store counts the dismissal\\.\\n$`,
+				`^Dismissed biome/lint in a\\.ts line 1 \\(${id}\\) as [^\\n]+\\.\\nmelian/review is now success: Passed\\.\\nThis machine's latest review is not of [0-9a-f]+ with the finding, so it decided no verdict\\. The next review that reads the store counts the dismissal\\.\\n$`,
 			),
 		);
 		const [made, ...others] = await dismissals();
@@ -415,6 +415,21 @@ describe("melian dismiss on a pull request's own store", { timeout: 60_000 }, ()
 
 		expect(add).not.toHaveBeenCalled();
 		expect(await dismissals()).toHaveLength(1);
+	});
+
+	it("says whose dismissal in the store it replaces, and what that one said", async () => {
+		const { said, dismissals, dismiss, mitigated } = await reviewedElsewhere();
+		vi.stubEnv("GIT_AUTHOR_NAME", "Ana");
+		expect(await dismiss(), said.err).toBe(0);
+		said.out = "";
+		vi.stubEnv("GIT_AUTHOR_NAME", "Ben");
+
+		expect(await mitigated("a.ts"), said.err).toBe(0);
+
+		expect(said.out).toMatch(
+			/^Updated the dismissal of biome\/lint [^\n]+ as Ben <[^\n]+>\.\nIt replaces what Ana <[^\n]+> said of [0-9a-f]{16}, wont-fix: Meant\.\nmelian\/review is now success: Passed\.\nThis machine/,
+		);
+		expect(await dismissals()).toHaveLength(2);
 	});
 
 	it("fetches nothing without --records, and says when this machine has no review", async () => {

@@ -1015,7 +1015,7 @@ export function sharedVerdict(stored: Verification, shown: ReadonlySet<string>):
 	return named.length === 0 ? verification : { ...verification, matches: Object.fromEntries(named) };
 }
 
-/** The trigger a dismissal of a finding sighted with `properties` accepts, as `dismissFinding` keeps one. */
+// The trigger a dismissal of a finding sighted with `properties` accepts, as `dismissFinding` keeps one.
 export const acceptedTrigger = ({ cause, trigger }: Pick<StoredFinding["properties"], "cause" | "trigger">) => ({
 	hash: triggerCode(trigger),
 	proof: unionOf(proofOf(cause, trigger)),

@@ -1,4 +1,4 @@
-import { type CitedRegion, type ConfigFor, Finding, resolutionOrder, type StoredFinding } from "@melian-agent/core";
+import { type ConfigFor, Finding, resolutionOrder, type StoredFinding } from "@melian-agent/core";
 import type { CoverageAnswer, SettledSighting } from "./coverage-reader.ts";
 import { mergeSightings, type SharedDismissal, severityRank, type VerificationClaim } from "./findings.ts";
 
@@ -9,8 +9,6 @@ export type CountedSighting = {
 	readonly state: SettledSighting["state"] | "reported";
 	// The lens record that holds it, absent for another check's.
 	readonly record?: string;
-	// The lines it cites as they are now, absent once one is touched.
-	readonly regions?: readonly CitedRegion[];
 	readonly claim?: VerificationClaim;
 	readonly dismissals: readonly CoveringDismissal[];
 };
@@ -30,7 +28,7 @@ export type Settlement = {
 const producerOf = ({ sighting }: CountedSighting) =>
 	`${sighting.properties.source.check}@${sighting.properties.source.version ?? ""}`;
 
-/** Every sighting a round counts: the lens sightings `answer` settled, and the `reported` ones of its other checks. */
+// Every sighting a round counts: the lens sightings `answer` settled, and the `reported` ones of its other checks.
 export function countedSightings(
 	answer: Pick<CoverageAnswer, "settled" | "covering">,
 	reported: readonly StoredFinding[],
@@ -44,7 +42,7 @@ export function countedSightings(
 			const finding = asNew(sighting);
 			const dismissals = answer.covering(finding);
 			const state = dismissals.length > 0 ? "dismissed" : "reported";
-			return { sighting, state, regions: finding.regions(), dismissals };
+			return { sighting, state, dismissals };
 		}),
 	];
 }
@@ -136,7 +134,7 @@ export function judged({ sighting, claim }: Pick<CountedSighting, "sighting" | "
 export const asNew = (sighting: StoredFinding) =>
 	Finding.from({ ...sighting, properties: { ...sighting.properties, status: "new" } });
 
-/** Whether a verifier refuted a sighting and no trust floor keeps it for a person to read. */
+// Whether a verifier refuted a sighting and no trust floor keeps it for a person to read.
 export const refutedAway = (each: CountedSighting, configFor: ConfigFor) =>
 	each.state === "refuted" && rankOf(each, configFor)[0] === silent;
 
@@ -180,7 +178,7 @@ function merged(sightings: readonly CountedSighting[]): Finding[] {
 const order = (a: CoveringDismissal, b: CoveringDismissal) =>
 	a.at === b.at ? ((a.record ?? "") < (b.record ?? "") ? -1 : 1) : a.at < b.at ? -1 : 1;
 
-/** The dismissal of `dismissals` whose reason a finding shows. */
+// The dismissal of `dismissals` whose reason a finding shows.
 export const latest = <T extends CoveringDismissal>(dismissals: readonly T[]): T =>
 	dismissals.reduce((kept, each) => (order(kept, each) < 0 ? each : kept));
 

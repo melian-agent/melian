@@ -313,6 +313,17 @@ describe("planted text a person called real once it was gone", { timeout: 60_000
 		expect([found.advice, found.open.length]).toEqual([[], 1]);
 	});
 
+	it("closes a quick run's report that a deeper run settled", async () => {
+		edit({ 5: text });
+		const quick = finding({ rule: "melian/injection-attempt", snippet: text, level: "quick" });
+		const early = await round([await run([quick], { level: "quick", escalates: { kept: [] } }), await run([])]);
+		edit({ 5: "a five" });
+		const at = await quiet();
+		expect(await owed([...early, ...at])).toHaveLength(2);
+		const naming = await dismiss([...early, ...at], quick, real);
+		expect(await owed([...early, ...at], naming)).toEqual([]);
+	});
+
 	it("lets real outweigh a false alarm until a person takes it back", async () => {
 		const early = await met();
 		const ana = await dismiss(early, planted(), real);
