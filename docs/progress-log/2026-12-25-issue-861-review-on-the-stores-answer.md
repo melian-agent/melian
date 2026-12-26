@@ -20,5 +20,6 @@
   - A push that moved a file out of its lens's reach, and changed a second file whose version of the lens has no verifier, turned a blocking finding into advice and dropped it. `main` had this too. Such a finding now stays open.
   - A review that runs no lens could replace the work of another review that had joined the same finished lens run. It now stands down.
   - `melian dismiss` read the verdict again after its commit, and could crash if another review had just replaced it.
+  - The review index repeats the adjudication's input, so an older build sharing the store could decide such a round again and lose what earlier rounds reported. The index is version 5, which that build refuses.
 - **A test that failed on and off**, from [issue #870](https://github.com/melian-agent/melian/issues/870)'s work, dropped a commit while git's own maintenance could still pack it. With maintenance beside it the commit survived 7 of 60 runs, and none without. The fixture turns maintenance off.
 - `npm run check` passed on `8637e5daf`, with every fix in it: 16,711 tests passed and 127 were skipped. The mutation inventory joins this branch when its runs end.
