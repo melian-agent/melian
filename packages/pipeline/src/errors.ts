@@ -129,6 +129,7 @@ export class ReviewError extends Error {
 export type DismissErrorCode =
 	| "notReviewed"
 	| "unknownFinding"
+	| "notOwn"
 	| "notInstalled"
 	| "adjudicationFailed"
 	| "unprovenRun"
@@ -142,7 +143,8 @@ export type UnsharedCode = "unprovenRun" | "madeWithoutStore";
 
 /**
  * A dismissal could not be recorded: `notReviewed` when no verdict is stored for the revision, `unknownFinding` when the
- * verdict holds no finding with the ID, and `notInstalled` when the harness cannot adjudicate. `adjudicationFailed`
+ * verdict holds no finding with the ID, `notOwn` when a round with a basis shows it from the shared records alone, and
+ * `notInstalled` when the harness cannot adjudicate. `adjudicationFailed`
  * means the dismissal was recorded but the verdict was not decided again; the next review of the revision decides it.
  * `unprovenRun` means a static finding's dismissal cannot be exported, since the run its sighting was stamped with has
  * no stored request that asks for check code storing none of its tool's text. `madeWithoutStore` means a dismissal was

@@ -34,9 +34,6 @@ export type CountedSighting = {
 /** A dismissal that covers a sighting, and the record that shares it, which one a host has just made may lack. */
 export type CoveringDismissal = SharedDismissal & { readonly record?: string };
 
-/** A dismissal made on this host once a round had counted its sightings, with the sighting it answered. */
-export type DismissalSince = SharedDismissal & { readonly finding: string; readonly sighting: StoredFinding };
-
 /** What a round's counted sightings come to under a policy. */
 export type Settlement = {
 	readonly findings: Finding[];
@@ -60,28 +57,6 @@ export function countedSightings(answer: CoverageAnswer, reported: readonly Stor
 			return { sighting, state, regions: finding.regions(), dismissals };
 		}),
 	];
-}
-
-/** `counted` once each dismissal of `since` closes the reports of its finding that cite only the lines it answered. */
-export function dismissedSince(
-	counted: readonly CountedSighting[],
-	since: readonly DismissalSince[],
-	hunks: readonly ProvingHunk[],
-): CountedSighting[] {
-	return counted.map((each) => {
-		const { regions, sighting } = each;
-		const made = since.filter(
-			(dismissal) =>
-				dismissal.finding === sighting.properties.id &&
-				regions !== undefined &&
-				DismissedCode.atRevision(asNew(dismissal.sighting).regions()).covers(regions) &&
-				sharedDismissalHolds(dismissal, [sighting], hunks),
-		);
-		if (made.length === 0) return each;
-		// As the reader settles a dismissed sighting, whose verdict decides nothing.
-		const { claim: _, ...closed } = each;
-		return { ...closed, state: "dismissed", dismissals: [...each.dismissals, ...made] };
-	});
 }
 
 /**

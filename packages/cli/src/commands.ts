@@ -1282,7 +1282,7 @@ export async function dismiss(
 			}
 			throw error;
 		});
-		const { finding, also, live, replaced, verdict, unshared } = recorded;
+		const { finding, also, live, replaced, verdict, decided, unshared } = recorded;
 		const { ruleId } = finding;
 		const { path: file, id: shown } = finding.properties;
 		const line = finding.locations[0]!.physicalLocation.region.startLine;
@@ -1305,7 +1305,11 @@ export async function dismiss(
 			);
 			io.stdout(`Still live, merged with it before:\n${reports.join("")}`);
 		}
-		io.stdout(`Verdict now: ${verdictWords[verdict.status]}${verdict.blocking ? ", blocking" : ""}.\n`);
+		io.stdout(
+			decided
+				? `Verdict now: ${verdictWords[verdict.status]}${verdict.blocking ? ", blocking" : ""}.\n`
+				: "The verdict is not decided again: this review took it from the shared records. Share the dismissal there, then run the same melian review --owed-from again.\n",
+		);
 		if (store === undefined)
 			io.stdout(
 				"The dismissal is not shared: no record names the rounds the store held as it was made, so no review exports it. Dismiss it again with --records to share it.\n",
@@ -1313,7 +1317,7 @@ export async function dismiss(
 		for (const { finding: report, code } of unshared)
 			io.stderr(`melian: the dismissal of ${report} is not shared with the records (${code})\n`);
 		const target = parseTarget(argument);
-		if (target.kind === "pullRequest") {
+		if (decided && target.kind === "pullRequest") {
 			io.stdout(`Run melian publish ${shellQuote(argument)} to post the new verdict to the pull request.\n`);
 		}
 		return 0;

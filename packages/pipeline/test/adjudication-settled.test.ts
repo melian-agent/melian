@@ -83,8 +83,6 @@ async function decided(
 				...(owing === undefined ? {} : { owing }),
 				counted: structuredClone(sightings) as never,
 				earlier: [...earlier],
-				hunks: [],
-				since: [],
 			},
 		});
 		const task = await root.commit(async (tx) => {

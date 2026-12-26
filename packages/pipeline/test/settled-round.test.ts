@@ -6,9 +6,7 @@ import {
 	type CoveringDismissal,
 	closedAt,
 	countedSightings,
-	type DismissalSince,
 	dismissedAs,
-	dismissedSince,
 	fingerprinted,
 	owing,
 	settle,
@@ -79,30 +77,6 @@ it("counts what the answer settled, and another check's report as dismissed only
 		{ sighting: covered, state: "dismissed", regions, dismissals: [made] },
 		{ sighting: open, state: "reported", regions, dismissals: [] },
 	]);
-});
-
-const since = (sighting: StoredFinding, fields: Partial<DismissalSince> = {}): DismissalSince => ({
-	...dismissal(),
-	finding: idOf(sighting),
-	sighting,
-	...fields,
-});
-
-it("closes by a dismissal made since only a report of its finding, on lines it answered, under its trigger", () => {
-	const answered = reported();
-	const claim = { id: idOf(answered) } as unknown as NonNullable<CountedSighting["claim"]>;
-	const before = dismissal({ record: "b".repeat(64) });
-	const made = since(answered);
-	const kept = [
-		counted(reported({ rule: "other-result" }), "verified"),
-		counted(reported({ line: 9 }), "verified"),
-		counted(reported({ trigger: "another line" }), "verified"),
-		(({ regions: _, ...touched }) => touched)(counted(answered, "open")),
-	];
-
-	expect(
-		dismissedSince([counted(answered, "verified", { claim, dismissals: [before] }), ...kept], [made], []),
-	).toEqual([counted(answered, "dismissed", { dismissals: [before, made] }), ...kept]);
 });
 
 it("reads a finding dismissed only when a dismissal covers each of its reports, by the latest of them", () => {
