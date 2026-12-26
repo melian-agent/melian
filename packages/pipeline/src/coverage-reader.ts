@@ -1122,8 +1122,8 @@ export class CoverageReader {
 		};
 		// A removed lens's report advises too, by the maintainer's ruling "Removed lens advises", unless it is an injection
 		// attempt, which waits for a person. A lens that only left the file never makes advice of a report a verifier judged,
-		// whatever has changed since, or a push that moved the file would drop it. Where the lens still covers the file, its
-		// setting decides, judged or not: a claim made beside a deeper report lapses with each verifier version.
+		// whatever has changed since, or a push that moved the file would drop it. Where the lens still covers the file, the
+		// settings `advises` reads decide, judged or not: a claim made beside a deeper report lapses with each verifier version.
 		const advises = new Set(
 			counted.sightings.filter(
 				(sighting) =>
