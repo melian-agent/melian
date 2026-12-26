@@ -1032,11 +1032,13 @@ class Judgements {
 		return this.#records.naming.standing.flatMap(({ record, payload, reports }) => {
 			if (record.key !== finding.id || !this.#present.mitigated.has(record.id)) return [];
 			const { revision } = payload;
+			// Planted text waits for a false alarm already, and no severity says how planted it is. A claim of another rule has one.
+			const claims = [finding, ...(finding.properties.otherClaims ?? [])];
+			const planted = claims.every(({ ruleId }) => ruleId === injectionAttemptRuleId);
 			const by = reports.find(
 				(each) =>
 					this.#stood(each, revision) &&
-					// A report of planted text already waits for a false alarm, and no severity says how planted it is.
-					(finding.ruleId === injectionAttemptRuleId || !finding.worseThan(each.finding)) &&
+					(planted || !finding.worseThan(each.finding)) &&
 					this.#covers(
 						{ ...each, revision, trigger: acceptedTrigger(each.finding.properties) },
 						{ finding, cited },

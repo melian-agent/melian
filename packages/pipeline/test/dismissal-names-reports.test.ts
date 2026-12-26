@@ -1358,15 +1358,16 @@ describe("a report that asks for more than the ones a dismissal names", slow, ()
 		expect(await status([...S, cutOff], { naming: [d] })).toBe("success");
 	});
 
-	it("asks again where planted text is only a claim merged into it", async () => {
-		const own = Finding.from(worse());
-		const planted = Finding.from(finding({ rule: "melian/injection-attempt", cites: [["a.ts", 5, 5]] }));
-		const stored = own.toJSON();
-		const merged = Finding.from({
-			...stored,
-			properties: { ...stored.properties, ...own.mergeClaims([own, planted]) },
-		});
-		expect(merged.injectionAttempt()).toBe(true);
-		expect((await answered([minor()], merged.toJSON())).status).toBe("not-reviewed");
+	it("asks again where planted text and a finding of another rule are merged, whichever speaks", async () => {
+		const met = (severity: "P0" | "P1") =>
+			finding({ rule: "melian/injection-attempt", severity, cites: [["a.ts", 5, 5]] });
+		const merged = (own: ReturnType<typeof finding>, other: ReturnType<typeof finding>) => {
+			const [speaker, claim] = [Finding.from(own), Finding.from(other)];
+			const properties = { ...own.properties, ...speaker.mergeClaims([speaker, claim]) };
+			return Finding.from({ ...own, properties }).toJSON();
+		};
+		expect((await answered([minor()], merged(worse(), met("P1")))).status).toBe("not-reviewed");
+		expect((await answered([met("P1")], merged(met("P0"), worse()))).status).toBe("not-reviewed");
+		expect((await answered([met("P1")], merged(met("P0"), met("P1")))).status).toBe("success");
 	});
 });
