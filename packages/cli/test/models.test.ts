@@ -95,6 +95,7 @@ it("sends effort high in the lens and triage requests of the committed routes", 
 		},
 	};
 	const fake = createFakeModels();
+	fake.hearsUnread = () => true;
 	fake.provider.setResponses(
 		Array.from({ length: 12 }, () => async (request, options, _state, model) => {
 			const prompt = systemPromptOf(request.messages);
@@ -142,8 +143,9 @@ it("sends effort high in the lens and triage requests of the committed routes", 
 				.find((row) => row.name === stage)!
 				.usage!.requests!.map((request) => [request.reasoning.requested, request.reasoning.sent[0]]);
 		expect(efforts("melian.triage")).toEqual([["high", { reasoning: { effort: "high", role: "triage" } }]]);
-		expect(efforts("melian.lens").map(([requested]) => requested)).toEqual(["high", "high"]);
+		expect(efforts("melian.lens").map(([requested]) => requested)).toEqual(["high", "high", "high"]);
 		expect(efforts("melian.lens").map(([, sent]) => sent)).toEqual([
+			{ reasoning: { effort: "high", role: "lens" } },
 			{ reasoning: { effort: "high", role: "lens" } },
 			{ reasoning: { effort: "high", role: "lens" } },
 		]);
