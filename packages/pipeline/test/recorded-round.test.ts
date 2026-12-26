@@ -55,6 +55,7 @@ import {
 	createFakeModels,
 	fauxAssistantMessage,
 	fauxToolCall,
+	type LensReading,
 	type ScriptedReply,
 	scriptConversations,
 	scriptVerifier,
@@ -106,7 +107,7 @@ afterEach(async () => {
 });
 
 const reports = (finding: object) => (messages: readonly Message[]) =>
-	messages.some((message) => message.role === "toolResult")
+	messages.some((message) => message.role === "toolResult" && message.toolName === "report_finding")
 		? fauxAssistantMessage("Done.")
 		: fauxAssistantMessage(fauxToolCall("report_finding", finding as never), { stopReason: "toolUse" });
 const quiet = () => fauxAssistantMessage("No findings.");
@@ -119,6 +120,7 @@ type Scenario = {
 	readonly contracts?: readonly ScriptedReply[];
 	readonly verifier?: readonly ScriptedReply[];
 	readonly lenses?: (lens: Lens) => Lens;
+	readonly reading?: LensReading;
 	readonly standards?: (changeset: Changeset) => Promise<Standards>;
 	// Triage's answer for contracts, so it can run at quick and escalate.
 	readonly triage?: RecordedDecider;
@@ -154,10 +156,11 @@ async function review(store: MemoryRecordStore, scenario: Scenario = {}) {
 		registry,
 		settings: { retry: { enabled: false } },
 	});
+	const reading = scenario.reading === undefined ? {} : { reading: scenario.reading };
 	scriptConversations(fake, [
 		...(scenario.verifier === undefined ? [] : [{ match: verifierMarker, replies: [...scenario.verifier] }]),
-		{ match: correctness, replies: [...(scenario.correctness ?? [quiet, quiet])] },
-		{ match: contracts, replies: [...(scenario.contracts ?? [reports(changedReturn), quiet, quiet])] },
+		{ match: correctness, ...reading, replies: [...(scenario.correctness ?? [quiet, quiet])] },
+		{ match: contracts, ...reading, replies: [...(scenario.contracts ?? [reports(changedReturn), quiet, quiet])] },
 	]);
 	const changeset = await Changeset.resolve(repo, "main...feature");
 	const lenses = (await Lens.builtins())
@@ -357,19 +360,37 @@ describe("a round read back from its records", () => {
 		],
 		["a lens failed", { contracts: [broken] }, "not-reviewed"],
 		["the verifier failed, leaving a lens's finding unjudged", { verifier: [broken] }, "not-reviewed"],
-		["a lens's findings budget ran out", { lenses: contractsUnder({ findings: 1 }) }, "findings"],
 		[
-			"a lens's token budget ended it",
-			{ lenses: correctnessUnder({ tokens: 1 }), correctness: [reads, fauxAssistantMessage("Never asked.")] },
+			"a lens's findings budget ran out with every file read",
+			{ lenses: contractsUnder({ findings: 1 }), reading: "first" },
 			"findings",
 		],
 		[
-			"a lens's tools budget ended it",
+			"a lens's findings budget ran out with a file unread",
+			{ lenses: contractsUnder({ findings: 1 }) },
+			"not-reviewed",
+		],
+		[
+			"a lens's tools budget ended it with every file read",
+			{
+				lenses: correctnessUnder({ tools: 2 }),
+				reading: "first",
+				correctness: [reads, reads, reads, fauxAssistantMessage("Never asked.")],
+			},
+			"findings",
+		],
+		[
+			"a lens's token budget ended it with a file unread",
+			{ lenses: correctnessUnder({ tokens: 1 }), correctness: [reads, fauxAssistantMessage("Never asked.")] },
+			"not-reviewed",
+		],
+		[
+			"a lens's tools budget ended it with a file unread",
 			{
 				lenses: correctnessUnder({ tools: 1 }),
 				correctness: [reads, reads, reads, fauxAssistantMessage("Never asked.")],
 			},
-			"findings",
+			"not-reviewed",
 		],
 	])("decides as the review did when %s", async (_, scenario, status) => {
 		const verdict = await decidesAsTheHost(scenario);
@@ -463,7 +484,11 @@ describe("a round read back from its records", () => {
 	});
 
 	it("decides as the review did when a lens that ran out of findings budget finished on a model the plan refuses", async () => {
-		const verdict = await decidesAsTheHost({ lenses: contractsUnder({ findings: 1 }), refuses: "contracts" });
+		const verdict = await decidesAsTheHost({
+			lenses: contractsUnder({ findings: 1 }),
+			reading: "first",
+			refuses: "contracts",
+		});
 		expect(verdict.notRun.find(({ name }) => name === "lens.contracts")).toMatchObject({
 			status: "failed",
 			reason: "careful finished on a model policy refuses",

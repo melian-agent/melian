@@ -165,6 +165,7 @@ async function review({
 		[
 			{
 				match: marker,
+				...(reads === undefined ? {} : { reading: "nothing" as const }),
 				replies: [
 					fauxAssistantMessage([fauxToolCall("read_diff", { paths: [...(reads ?? paths)] })], {
 						stopReason: "toolUse",
@@ -666,11 +667,18 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 		const round = await review({ reads: ["a.ts"] });
 
 		expect((await round.input()).settled!.owing).toContain("still owes b.ts to lens.correctness");
-		expect(round.verdict.notRun).toContainEqual({
-			name: "records",
-			status: "failed",
-			reason: expect.stringContaining("still owes b.ts to lens.correctness"),
-		});
+		expect(round.verdict.notRun).toMatchObject([
+			{
+				name: "lens.correctness",
+				status: "ended",
+				reason: "it did not read the whole diff of 1 file, `b.ts`: review again to have it read them",
+			},
+			{
+				name: "records",
+				status: "failed",
+				reason: expect.stringContaining("still owes b.ts to lens.correctness"),
+			},
+		]);
 		expect(await agreed(round)).toBe("error");
 	});
 

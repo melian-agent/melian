@@ -217,6 +217,10 @@ type BasisRead =
 			readonly owing: string | undefined;
 	  };
 
+/** What a shared record's lens that left a file unread reads as, since the record holds the cause and no name. */
+export const unreadWithheld =
+	"it did not read the whole diff of a changed file it must read, which its shared record does not name";
+
 /**
  * One round of a changeset as its shared records hold it, read without the store of the review that wrote them. Its
  * verdict is decided from the records the round names by ID and nothing else, so it never passes a round the review
@@ -574,7 +578,13 @@ function piecesOf(set: RecordSet, id: string): Pieces {
 					? outcome.capped
 					: null;
 			if (check !== null)
-				checks.push(present({ ...check, ...(capped === null ? {} : { capped }) }) as unknown as CheckRecord);
+				checks.push(
+					present({
+						...check,
+						...(check.reason === "unread" ? { cause: "unread", reason: unreadWithheld } : {}),
+						...(capped === null ? {} : { capped }),
+					}) as unknown as CheckRecord,
+				);
 			sightings.push(...(lensFindings(payload) as StoredFinding[]));
 		} else if (record.kind === "verification") {
 			const { check, claims: judged, outcomes } = record.payload as VerificationPayload | VerificationPayloadV4;

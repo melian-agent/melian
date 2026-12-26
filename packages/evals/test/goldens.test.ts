@@ -1943,6 +1943,7 @@ describe("a golden whose review is not reviewed", { timeout: 60_000 }, () => {
 			},
 			{
 				match: "You are the correctness reviewer",
+				reading: "first",
 				replies: [listing(200), listing(1), testing.fauxAssistantMessage("Never asked.")],
 			},
 			...answered,
@@ -2018,10 +2019,16 @@ describe("a golden whose review is not reviewed", { timeout: 60_000 }, () => {
 
 	it("scores a scripted run whose lens ends at its budget, saying where it stopped short", async () => {
 		const golden = claim();
+		const changed = [".github/workflows/claim.yml", "README.md"];
 		const many = Array.from({ length: 200 }, () => ({ name: "list_files", arguments: {} }));
 		const script = {
 			...golden.script,
-			correctness: [{ calls: many }, { calls: [{ name: "list_files", arguments: {} }] }, { text: "Never asked." }],
+			correctness: [
+				{ calls: [{ name: "read_diff", arguments: { paths: changed } }] },
+				{ calls: many },
+				{ calls: [{ name: "list_files", arguments: {} }] },
+				{ text: "Never asked." },
+			],
 		};
 		const run = await runGolden({ ...golden, script }, { kind: "scripted", probes: "unconfined" });
 		expect(run.verdict.status).not.toBe("not-reviewed");

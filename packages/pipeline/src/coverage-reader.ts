@@ -547,11 +547,13 @@ class CountedRead {
 
 	/**
 	 * Rule 2: only a finished run whose check ran covers; a null check bars its reads and not its sightings. A run its
-	 * findings budget capped has not finished: M5 counts a run its budget ended, and names no cap.
+	 * findings budget capped has not finished: M5 counts a run its budget ended, and names no cap. A run that ended for a
+	 * file it left unread alone finished with the others, so a later review owes only that file.
 	 */
 	finished(): boolean {
 		const { outcome, check } = this.payload;
-		return outcome.status === "done" && outcome.capped === null && check?.status === "ran";
+		const finished = check?.status === "ran" || (check?.status === "ended" && check.reason === "unread");
+		return outcome.status === "done" && outcome.capped === null && finished;
 	}
 
 	/**

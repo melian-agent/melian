@@ -101,11 +101,19 @@ describe("a lens that ends its turn with a file unread", { timeout: 60_000 }, ()
 		expect(verdict.counted().map(({ properties }) => properties.path)).toEqual(["src/b.ts"]);
 	});
 
-	it("ends as before when it still reads nothing, and is not told again", async () => {
+	it("leaves the review not reviewed when it still reads nothing, and is not told again", async () => {
 		const made = await reviewed({ first: [done(), done()] });
 
 		expect(made.requests).toHaveLength(2);
-		expect(made.verdict.status).toBe("passed");
+		expect(made.verdict.status).toBe("not-reviewed");
+		expect(made.verdict.notRun).toMatchObject([
+			{
+				name: "lens.correctness",
+				status: "ended",
+				reason:
+					"it did not read the whole diff of 2 files, `src/a.ts`, `src/b.ts`: review again to have it read them",
+			},
+		]);
 		expect(await readWhole(made)).toEqual([]);
 	});
 
@@ -113,7 +121,8 @@ describe("a lens that ends its turn with a file unread", { timeout: 60_000 }, ()
 		const record = (await made.records.list(made.changeset.id)).find(({ kind }) => kind === "lens")!;
 		return (record.payload as LensPayload).outcome;
 	};
-	const unanswered = "it was told of 1 file it had not read, and first/a did not finish answering";
+	const left = "it did not read the whole diff of 1 file, `src/b.ts`: review again to have it read them";
+	const unanswered = `${left}; it was told of 1 file it had not read, and first/a did not finish answering`;
 
 	it.each([
 		["the model fails", failing("the connection reset"), unanswered],
@@ -121,21 +130,21 @@ describe("a lens that ends its turn with a file unread", { timeout: 60_000 }, ()
 		[
 			"its model refuses the content",
 			failing("Provider stopped with: PROHIBITED_CONTENT"),
-			"it was told of 1 file it had not read, and first/a refused the content",
+			`${left}; it was told of 1 file it had not read, and first/a refused the content`,
 		],
 	])("keeps its first answer when %s on the reminder, asks no other model, and says so", async (_, answer, reason) => {
 		const made = await reviewed({ first: [reads("src/a.ts"), done(), answer], second: [done()] });
 
 		expect(told(made.requests)).toContain("src/b.ts");
 		expect(made.later).toEqual([]);
-		expect(made.verdict.status).toBe("passed");
-		expect(made.verdict.ran).toMatchObject([{ name: "lens.correctness", status: "ran", reason }]);
+		expect(made.verdict.status).toBe("not-reviewed");
+		expect(made.verdict.notRun).toMatchObject([{ name: "lens.correctness", status: "ended", reason }]);
 		expect(await outcomeOf(made)).toMatchObject({ status: "done", model: "first/a" });
 	});
 
 	it.each([
-		["left the reminder unanswered", [limited()], 2],
-		["answered it", [done()], 0],
+		["left a file unread", [limited()], 2],
+		["read them all", [reads("src/b.ts"), done()], 0],
 	])("is asked again by a repeat of the review only when it %s", async (_, answer, more) => {
 		const first = [reads("src/a.ts"), done(), ...answer];
 		const made = await reviewed({ first: [...first, reads("src/a.ts", "src/b.ts"), done(), done()] });
@@ -184,6 +193,7 @@ describe("a lens that ends its turn with a file unread", { timeout: 60_000 }, ()
 			{ policy: true, owed: () => rows },
 		);
 		expect([later.requests.length, later.later.length]).toEqual([2, 1]);
+		expect(earlier.verdict.status).toBe("not-reviewed");
 		expect(await outcomeOf(later)).toMatchObject({ status: "done", model: "second/b" });
 		const both = [...kept, ...(await later.records.list(later.changeset.id))];
 		expect((await later.owes(both)).map(({ owed }) => owed)).toEqual([false, false]);
@@ -300,6 +310,68 @@ describe("a lens is told nothing", { timeout: 60_000 }, () => {
 	});
 });
 
+describe("a review whose lens left a file unread", { timeout: 60_000 }, () => {
+	const change = (base: Record<string, string>, head: Record<string, string>) => {
+		rmSync(repo, { recursive: true, force: true });
+		repo = baseAndHead(base, head);
+	};
+	const ended = ({
+		verdict,
+	}: {
+		verdict: { status: string; notRun: readonly { cause?: string; reason?: string }[] };
+	}) => {
+		expect(verdict.status).toBe("not-reviewed");
+		expect(verdict.notRun).toMatchObject([{ name: "lens.correctness", status: "ended", cause: "unread" }]);
+		return verdict.notRun[0]!.reason;
+	};
+
+	it("says to raise the budget once its last tool call is spent, since reviewing again would end alike", async () => {
+		expect(ended(await reviewed({ first: [reads("src/a.ts"), done()] }, { budget: { tools: 1 } }))).toBe(
+			"it did not read the whole diff of 1 file, `src/b.ts`: raise the budget that ran out in the lens's file, then review again",
+		);
+	});
+
+	it("says no review can read a file with a line too long to show, and what to do instead", async () => {
+		const long = `// ${"x".repeat(48 * 1024)}`;
+		change({ "src/a.ts": lines("a"), "src/b.ts": lines("b") }, { "src/a.ts": lines("a2"), "src/b.ts": lines(long) });
+		expect(ended(await reviewed({ first: [reads("src/a.ts"), done()] }))).toBe(
+			"no lens can read the whole diff of 1 file, `src/b.ts`, which has a line too long to show: reviewing again will not help, so leave it out of the lens's paths",
+		);
+	});
+
+	it("counts a file the prompt of a lens with no tools had no room for", async () => {
+		const many = lines(...Array.from({ length: 8000 }, (_, index) => `export const value${index} = ${index};`));
+		change({ "src/a.ts": lines("a"), "src/b.ts": lines("b") }, { "src/a.ts": lines("a2"), "src/b.ts": many });
+		const made = await reviewed({ first: [done()] }, { tools: [] });
+		expect(told(made.requests)).toBeUndefined();
+		expect(ended(made)).toBe(
+			"it did not read the whole diff of 1 file, `src/b.ts`: its prompt had no room for all of it, so give the lens read-only tools in its file, or fewer paths",
+		);
+	});
+
+	it("names ten files at most, and counts the rest", async () => {
+		const names = Array.from({ length: 12 }, (_, index) => `src/${String(index).padStart(2, "0")}.ts`);
+		const all = (text: string) => Object.fromEntries(names.map((name) => [name, lines(text)]));
+		change(all("a"), all("b"));
+		const listed = names.slice(0, 10).map((name) => `\`${name}\``);
+		expect(ended(await reviewed({ first: [done(), done()] }))).toBe(
+			`it did not read the whole diff of 12 files, ${listed.join(", ")} and 2 more: review again to have it read them`,
+		);
+	});
+
+	it("passes when its settings let the lens skip the file, and tells it nothing", async () => {
+		const policy = "tiers: { full: [lens.correctness] }\nmodels: { heavy: { model: first/a } }\n";
+		const skipped = "lenses: { correctness: { level: { floor: skip } } }\n";
+		change(
+			{ "melian.yaml": policy, "lib/melian.yaml": skipped, "src/a.ts": lines("a"), "lib/b.ts": lines("b") },
+			{ "src/a.ts": lines("a2"), "lib/b.ts": lines("b2") },
+		);
+		const made = await reviewed({ first: [reads("src/a.ts"), done()] }, { policy: true });
+		expect(told(made.requests)).toBeUndefined();
+		expect(made.verdict.status).toBe("passed");
+	});
+});
+
 describe("a lens that plans experiments", { timeout: 60_000 }, () => {
 	const attack = (target: string) => ({ target, reason: "r", passing: "p", failing: "f" });
 	const plans = (...targets: string[]) =>
@@ -309,7 +381,7 @@ describe("a lens that plans experiments", { timeout: 60_000 }, () => {
 	const probing = async (planner: ScriptedReply[], prober: ScriptedReply[]) => {
 		const dir = scratch();
 		const { harness, review, requests } = await probingReview(repo, join(dir, "state.sqlite"), {
-			first: { planner, prober, reminded: true },
+			first: { planner, prober, reading: "itself" },
 			second: { planner: [], prober: [] },
 		});
 		open.push(harness);
@@ -339,7 +411,7 @@ describe("a lens that plans experiments", { timeout: 60_000 }, () => {
 		);
 
 		expect(JSON.stringify(made.prober[0])).toContain("the first plan");
-		expect(made.verdict.status).toBe("passed");
+		expect(made.verdict.notRun).toMatchObject([{ name: "lens.trust-boundary", status: "ended", cause: "unread" }]);
 	});
 
 	it("is asked for a missing plan first, and told of no file while it has none", async () => {
@@ -355,14 +427,14 @@ describe("a lens that plans experiments", { timeout: 60_000 }, () => {
 
 describe("across a crash inside the reminder", { timeout: 60_000 }, () => {
 	it.each([
-		["counts the file once its own model answers", done(), ["src/a.ts", "src/b.ts"], undefined],
+		["counts the file once its own model answers", done(), ["src/a.ts", "src/b.ts"], "passed"],
 		[
 			"puts back what it had read when its model then fails",
 			failing("the connection reset"),
 			["src/a.ts"],
-			"it was told of 1 file it had not read, and first/a did not finish answering",
+			"not-reviewed",
 		],
-	])("resumes it once, and %s", async (_, answer, whole, reason) => {
+	])("resumes it once, and %s", async (_, answer, whole, status) => {
 		const dir = scratch();
 		const [database, log] = [join(dir, "state.sqlite"), join(dir, "events.jsonl")];
 		const child = spawn(process.execPath, ["--conditions=@melian-agent/source", crashScript, repo, database, log], {
@@ -393,10 +465,9 @@ describe("across a crash inside the reminder", { timeout: 60_000 }, () => {
 		// Reopening unlocks the lens's whole route, as it did before it was told.
 		expect(await made.harness.resumedProviders(context)).toEqual(["first", "second"]);
 		const { verdict } = await made.review();
-		expect(verdict.status).toBe("passed");
+		expect(verdict.status).toBe(status);
 		expect([made.requests.length, made.later.length]).toEqual([1, 0]);
 		expect(await readWhole(made)).toEqual(whole);
-		expect(verdict.ran![0]!.reason).toBe(reason);
 	});
 });
 

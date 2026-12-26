@@ -1305,30 +1305,38 @@ function cutPath(path: string, bytes: number): string {
 		: `${new TextDecoder().decode(Buffer.from(path).subarray(0, bytes - 16), { stream: true })} [path cut]`;
 }
 
-// The files of `given` whose diff the lens in `conversation` has not read whole, for a reminder to name: none once a
-// token or tool budget leaves it no way to read one, and never a file whose diff holds a row past the bound of one call.
+/** The files a lens was given and has not read whole: those `read_diff` can show it, and those with a row too long to. */
+export type UnreadDiffs = { files: string[]; tooLong: string[] };
+
+// Which of the files `given` to the lens in `conversation` it has not read whole. A diff row past the bound of one call
+// is always cut, so no lens can read its file.
 export async function unreadDiffs(
 	reader: DocumentReader,
 	conversation: ConversationId,
 	given: readonly string[],
 	context: Context,
-): Promise<string[]> {
-	const { lens, spend, diffRead } = (await reader.snapshot(LensDocument, conversation, context))!;
-	const used = tokensUsed(await reader.snapshot(UsageDoc, conversation, context));
-	if (spentBy(lens!, spend?.calls ?? [], { round: [], reads: true, used }) !== undefined) return [];
+): Promise<UnreadDiffs> {
+	const { lens, diffRead } = (await reader.snapshot(LensDocument, conversation, context))!;
 	const read = new Set(
 		DiffReads.of(structuredClone(diffRead ?? []))
 			.whole()
 			.map(({ path }) => path),
 	);
-	return lens!.revision.files
-		.filter(
-			(file) =>
-				given.includes(file.path) &&
-				!read.has(file.path) &&
-				diffRows(file).every((row) => Buffer.byteLength(row) <= maxShownBytes),
-		)
-		.map(({ path }) => path);
+	const files: string[] = [];
+	const tooLong: string[] = [];
+	for (const file of lens!.revision.files) {
+		if (!given.includes(file.path) || read.has(file.path)) continue;
+		const shows = diffRows(file).every((row) => Buffer.byteLength(row) <= maxShownBytes);
+		(shows ? files : tooLong).push(file.path);
+	}
+	return { files, tooLong };
+}
+
+// Whether the lens in `conversation` has the tokens and tool calls left to read one more file.
+export async function mayRead(reader: DocumentReader, conversation: ConversationId, context: Context) {
+	const { lens, spend } = (await reader.snapshot(LensDocument, conversation, context))!;
+	const used = tokensUsed(await reader.snapshot(UsageDoc, conversation, context));
+	return spentBy(lens!, spend?.calls ?? [], { round: [], reads: true, used }) === undefined;
 }
 
 // What tells a lens that ended its turn which files it has not read. A planner may still change the plan it recorded.
@@ -1350,6 +1358,13 @@ export function unreadPrompt(files: readonly string[], planner: boolean, nonce: 
 		...(planner ? [unreadWording.plan] : []),
 		unreadWording.end,
 	].join("\n");
+}
+
+// Up to ten of `paths`, each cut to 200 bytes, for a lens's line in the review, and how many more.
+export function unreadPaths(paths: readonly string[]): string {
+	const named = paths.slice(0, 10).map((path) => `\`${cutPath(visibleText(path), 200)}\``);
+	const more = paths.length - named.length;
+	return `${paths.length === 1 ? "1 file" : `${paths.length} files`}, ${named.join(", ")}${more === 0 ? "" : ` and ${more} more`}`;
 }
 
 export const unreadWording = {

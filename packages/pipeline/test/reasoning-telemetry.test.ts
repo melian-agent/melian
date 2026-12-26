@@ -261,7 +261,6 @@ it.each(["melian.lens", "melian.verification.candidate", "melian.walkthrough", "
 		const fake = createFakeModels({
 			models: [{ id: "finder" }, { id: "judge" }, { id: "summary" }, { id: "triage" }, { id: "unavailable" }],
 		});
-		fake.hearsUnread = () => true;
 		const received = recordReplies(fake);
 		fake.provider.setResponses(
 			Array.from({ length: 12 }, () => async (request, options, _state, model) => {
@@ -284,7 +283,13 @@ it.each(["melian.lens", "melian.verification.candidate", "melian.walkthrough", "
 					expect(prompt).toContain("correctness reviewer");
 					reply = request.messages.some((message) => message.role === "toolResult")
 						? fauxAssistantMessage("Done.")
-						: fauxAssistantMessage(fauxToolCall("report_finding", crashFinding), { stopReason: "toolUse" });
+						: fauxAssistantMessage(
+								[
+									fauxToolCall("read_diff", { paths: ["src/user.ts"] }),
+									fauxToolCall("report_finding", crashFinding),
+								],
+								{ stopReason: "toolUse" },
+							);
 				} else if (model.id === "judge") {
 					reply = scriptVerifier(request.messages);
 				} else {
@@ -363,12 +368,7 @@ it.each(["melian.lens", "melian.verification.candidate", "melian.walkthrough", "
 				});
 			}
 			if (kind === "failover")
-				expect(requests.map((item) => item.model)).toEqual([
-					"faux/unavailable",
-					"faux/finder",
-					"faux/finder",
-					"faux/finder",
-				]);
+				expect(requests.map((item) => item.model)).toEqual(["faux/unavailable", "faux/finder", "faux/finder"]);
 			expect(telemetry.spend()).toContain(
 				"faux/finder requested=off effort=finder-effort observed provider-reported=reported-finder",
 			);

@@ -546,7 +546,7 @@ describe("per-lens standards", () => {
 			const { options, requests } = await setup("worktree");
 			const lenses = options.lenses.map((lens) =>
 				lens.name === "correctness" && mode !== "uncovered"
-					? Lens.from({ ...lens.toJSON(), paths: ["vendor/**"], standards: mode !== "opt-out" })
+					? Lens.from({ ...lens.toJSON(), paths: ["vendor/**/*.ts"], standards: mode !== "opt-out" })
 					: lens,
 			);
 			const config =
@@ -554,7 +554,7 @@ describe("per-lens standards", () => {
 					? options.config
 					: {
 							...options.config,
-							lenses: { ...options.config.lenses, correctness: { paths: ["vendor/**"] } },
+							lenses: { ...options.config.lenses, correctness: { paths: ["vendor/**/*.ts"] } },
 						};
 			const result = await reviewChangeset({ ...options, lenses, config });
 			expect(result.verdict.status).toBe(mode === "covered" ? "not-reviewed" : "passed");

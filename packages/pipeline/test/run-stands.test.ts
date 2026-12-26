@@ -12,6 +12,7 @@ const run = (extra: Record<string, unknown> = {}): Run =>
 		version: "1",
 		level: "deep",
 		budget: { findings: 8, tokens: 600_000, tools: 90 },
+		tools: ["read_file"],
 		...extra,
 	}) as unknown as Run;
 
@@ -52,12 +53,8 @@ describe("runStands", () => {
 		],
 		["that lost its standards", run({ standardsOmitted: true }), done(), accepts],
 		["that could not read a dependency for want of the registry", run(), done({ unread: ["npm a 1.0.0"] }), accepts],
-		[
-			"that was told of files it had not read and did not finish answering",
-			run(),
-			done({ unheard: { files: 1 } }),
-			accepts,
-		],
+		["that left a file unread", run(), done({ left: { files: ["a.ts"], tooLong: [] } }), accepts],
+		["that left a file no lens can read", run(), done({ left: { files: [], tooLong: ["a.ts"] } }), accepts],
 		["that finished on a model the plan refuses", run(), done(), refuses("anthropic/claude-a")],
 		[
 			"whose prober, on the level's own tier, finished on a model the plan refuses",

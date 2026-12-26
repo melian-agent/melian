@@ -99,6 +99,7 @@ export class ChangeLenses {
 	/** The lenses that run: `selected`, each narrowed to the files an owed answer owes it, less any left with none. */
 	readonly covering: readonly CoveringLens[];
 	readonly #bands: ReadonlyMap<Lens, LevelBand>;
+	readonly #skippable: ReadonlyMap<Lens, ReadonlySet<string>>;
 	readonly #heads: ReadonlyMap<string, string>;
 
 	private constructor(
@@ -106,12 +107,14 @@ export class ChangeLenses {
 		selected: readonly CoveringLens[],
 		covering: readonly CoveringLens[],
 		bands: ReadonlyMap<Lens, LevelBand>,
+		skippable: ReadonlyMap<Lens, ReadonlySet<string>>,
 		heads: ReadonlyMap<string, string>,
 	) {
 		this.loaded = loaded;
 		this.selected = selected;
 		this.covering = covering;
 		this.#bands = bands;
+		this.#skippable = skippable;
 		this.#heads = heads;
 	}
 
@@ -149,17 +152,29 @@ export class ChangeLenses {
 			return { ...selection, moved, covers: [...files, ...moved] };
 		});
 		const lookup = policy === undefined ? undefined : configLookup(changeset.repoRoot, policy);
+		const heads = headPaths(changeset.revision.files);
 		const bands = new Map<Lens, LevelBand>();
+		const skippable = new Map<Lens, ReadonlySet<string>>();
 		for (const { lens, covers } of full) {
 			const configs = lookup === undefined ? [config] : await Promise.all(covers.map((path) => lookup(path)));
 			const settings = configs.map((each) =>
 				Object.hasOwn(each.lenses, lens.name) ? each.lenses[lens.name] : undefined,
 			);
-			bands.set(lens, LevelBand.across(settings.map((each) => LevelBand.of(each?.level, floor))));
+			const each = settings.map((setting) => LevelBand.of(setting?.level, floor));
+			bands.set(lens, LevelBand.across(each));
+			// A file may be skipped only when every path the lens covers it by allows it, as its policy digest reads it.
+			const required = new Set(
+				covers
+					.filter((_, index) => (each[index] ?? each[0]!).floor !== "skip")
+					.map((path) => heads.get(path) ?? path),
+			);
+			skippable.set(
+				lens,
+				new Set(covers.map((path) => heads.get(path) ?? path).filter((path) => !required.has(path))),
+			);
 		}
-		const heads = headPaths(changeset.revision.files);
 		const covering = owed === undefined ? full : narrowed(full, owed, heads);
-		return new ChangeLenses(lenses, full, covering, bands, heads);
+		return new ChangeLenses(lenses, full, covering, bands, skippable, heads);
 	}
 
 	/**
@@ -190,6 +205,11 @@ export class ChangeLenses {
 		const band = this.#bands.get(lens);
 		if (band === undefined) throw new RangeError(`lens ${lens.name} is not selected for the change`);
 		return band;
+	}
+
+	/** The head path of each file `lens` covers whose settings let the lens skip it, so leaving it unread owes nothing. */
+	skippable(lens: Lens): ReadonlySet<string> {
+		return this.#skippable.get(lens) ?? new Set();
 	}
 
 	/** The lenses as `TierAccount.of` takes them. */

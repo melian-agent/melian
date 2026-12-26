@@ -54,7 +54,7 @@ afterEach(async () => {
 	if (repo !== undefined) rmSync(repo, { recursive: true, force: true });
 });
 
-async function lensStage(name: string): Promise<Stage> {
+async function lensStages(...names: string[]): Promise<Stage[]> {
 	const root = repo!;
 	const changeset = await Changeset.resolve(root, "main...feature");
 	const heavy = fake.ref("heavy");
@@ -80,7 +80,9 @@ async function lensStage(name: string): Promise<Stage> {
 		],
 	});
 	const telemetry = await TelemetryReader.open(storage).read(Revision.key(changeset.revision));
-	return telemetry.stages.find((stage) => stage.name === "melian.lens" && stage.subject.startsWith(`${name}@`))!;
+	return names.map(
+		(name) => telemetry.stages.find((stage) => stage.name === "melian.lens" && stage.subject.startsWith(`${name}@`))!,
+	);
 }
 
 describe("what each lens was shown and read", { timeout: 60_000 }, () => {
@@ -92,6 +94,7 @@ describe("what each lens was shown and read", { timeout: 60_000 }, () => {
 		scriptConversations(fake, [
 			{
 				match: correctness,
+				reading: "nothing",
 				replies: [
 					fauxAssistantMessage(fauxToolCall("read_file", { path: "src/b.ts", startLine: 2, maxLines: 1 }), {
 						stopReason: "toolUse",
@@ -99,11 +102,10 @@ describe("what each lens was shown and read", { timeout: 60_000 }, () => {
 					fauxAssistantMessage("Done."),
 				],
 			},
-			{ match: contracts, replies: [fauxAssistantMessage("Done.")] },
+			{ match: contracts, reading: "nothing", replies: [fauxAssistantMessage("Done.")] },
 		]);
 
-		const read = await lensStage("correctness");
-		const unread = await lensStage("contracts");
+		const [read, unread] = await lensStages("correctness", "contracts");
 
 		expect(read).toMatchObject({ outcome: "completed", shown: [], read: [{ path: "src/b.ts", ranges: [[2, 2]] }] });
 		expect(unread).toMatchObject({ outcome: "completed", shown: [] });
@@ -137,7 +139,7 @@ describe("what each lens was shown and read", { timeout: 60_000 }, () => {
 			{ match: contracts, replies: [fauxAssistantMessage("Done.")] },
 		]);
 
-		expect((await lensStage("correctness")).read).toEqual([
+		expect((await lensStages("correctness"))[0]!.read).toEqual([
 			{
 				path: "src/b.ts",
 				ranges: [
@@ -165,7 +167,7 @@ describe("what each lens was shown and read", { timeout: 60_000 }, () => {
 			{ match: contracts, replies: [fauxAssistantMessage("Done.")] },
 		]);
 
-		expect((await lensStage("correctness")).read).toEqual([{ path: "src/b.ts", ranges: [[2, 2]] }]);
+		expect((await lensStages("correctness"))[0]!.read).toEqual([{ path: "src/b.ts", ranges: [[2, 2]] }]);
 	});
 
 	it("names no file as shown to a lens with tools, whose prompt lists the files and quotes no diff", async () => {
@@ -178,7 +180,7 @@ describe("what each lens was shown and read", { timeout: 60_000 }, () => {
 			{ match: contracts, replies: [fauxAssistantMessage("Done.")] },
 		]);
 
-		expect((await lensStage("correctness")).shown).toEqual([]);
+		expect((await lensStages("correctness"))[0]!.shown).toEqual([]);
 	});
 
 	it("shows a reader without tools a file whose block ends the prompt at its byte limit, and cuts it one byte past", async () => {

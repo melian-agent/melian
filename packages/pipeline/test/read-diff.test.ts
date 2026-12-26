@@ -75,7 +75,7 @@ async function review(
 ) {
 	const root = repo!;
 	const requests = scriptConversations(fake, [
-		{ match: correctness, replies: [...replies, fauxAssistantMessage("Done.")] },
+		{ match: correctness, reading: "nothing", replies: [...replies, fauxAssistantMessage("Done.")] },
 	]);
 	const changeset = await Changeset.resolve(root, "main...feature");
 	const heavy = fake.ref("heavy");

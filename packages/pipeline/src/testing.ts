@@ -19,7 +19,7 @@ import { createModels, type MutableModels } from "@earendil-works/pi-ai/models";
 import type { NamedCredential, Verification } from "@melian-agent/core";
 import { MelianCredentialStore, PiCredentialStore } from "./credentials.ts";
 import type { CredentialStore, ModelRef } from "./harness.ts";
-import { unreadWording } from "./lens-tools.ts";
+import { maxDiffPaths, unreadWording } from "./lens-tools.ts";
 import { modelsOf, type ReviewModels, wrapModels } from "./models.ts";
 import type { ProbePolicy, ProbeSandbox } from "./probe.ts";
 import { verifierMarker } from "./verification-instructions.ts";
@@ -29,6 +29,14 @@ export { builtinProviders } from "@earendil-works/pi-ai/providers/all";
 export { createSession } from "@earendil-works/pi-durable";
 export { registerStorageConformance } from "@earendil-works/pi-durable/testing";
 
+/**
+ * How a fake lens reads the files it is given. By default the provider answers what Melian tells a lens of the files it
+ * has not read: it reads each and finds nothing more, and neither counts those requests nor takes a scripted reply for
+ * them. `"itself"` leaves that to the script, `"nothing"` reads none, and `"first"` reads every file before the script
+ * starts, in a call the lens's tools budget counts.
+ */
+export type LensReading = "itself" | "nothing" | "first";
+
 /** A scripted model provider for tests, registered in its own model collection. */
 export type FakeModels = {
 	readonly models: MutableModels;
@@ -37,11 +45,8 @@ export type FakeModels = {
 	readonly review: ReviewModels;
 	/** The reference a conversation's agent uses to select `modelId`, or the first model. */
 	ref(modelId?: string): ModelRef;
-	/**
-	 * Whether the test itself answers a lens told of files it has not read. Most fake lenses read none, so by default the
-	 * provider answers that it found nothing more, and neither counts the request nor takes a scripted reply for it.
-	 */
-	hearsUnread(messages: readonly Message[]): boolean;
+	/** How the lens that sent `messages` reads its files, as {@link LensReading} says; what it is told by default. */
+	reading(messages: readonly Message[]): LensReading | undefined;
 	/** Registers a provider of its own that holds a model `modelId` but no credentials, and returns that model's reference. */
 	withoutCredentials(modelId: string): ModelRef;
 };
@@ -101,12 +106,22 @@ export function createFakeModels(
 		};
 	}
 	const inner = provider.provider;
-	// The provider that answers a request: this one, or for a lens told of unread files one that finds nothing more.
+	// The provider that answers a request: this one, or one that only reads the files a lens lists or was told of.
 	const answering = (context: Parameters<typeof inner.stream>[1]) => {
 		const { messages } = normalizeContext(context);
-		if (!remindedOfUnread(messages) || fake.hearsUnread(messages)) return inner;
+		const reading = fake.reading(messages);
+		const reminder = reading === "itself" ? undefined : reminderOf(messages);
+		const read =
+			reading === "nothing"
+				? undefined
+				: reminder !== undefined
+					? nextRead(listedIn(reminder.said), messages.slice(reminder.at))
+					: reading === "first"
+						? nextRead(listedFiles(messages), messages)
+						: undefined;
+		if (reminder === undefined && read === undefined) return inner;
 		const quiet = fauxProvider(options);
-		quiet.setResponses([fauxAssistantMessage("Nothing more.")]);
+		quiet.setResponses([read ?? fauxAssistantMessage("Nothing more.")]);
 		return quiet.provider;
 	};
 	const registered: typeof inner = {
@@ -117,7 +132,7 @@ export function createFakeModels(
 	};
 	models.setProvider(registered);
 	const fake: FakeModels = {
-		hearsUnread: () => false,
+		reading: () => undefined,
 		models,
 		provider: { ...provider, provider: registered },
 		review: review ?? wrapModels(models, store),
@@ -153,19 +168,47 @@ export type ScriptedReply =
 	  ) => AssistantMessage | Promise<AssistantMessage>);
 
 /**
- * The replies for every conversation whose system prompt contains `match`, in order. `reminded` makes them answer what
- * Melian tells a lens of the files it has not read, too, as `FakeModels.hearsUnread` says.
+ * The replies for every conversation whose system prompt contains `match`, in order, and how a lens there reads its files.
  */
 export type ConversationScript = {
 	readonly match: string;
 	readonly replies: readonly ScriptedReply[];
-	readonly reminded?: true;
+	readonly reading?: LensReading;
 };
 
-const remindedOfUnread = (messages: readonly Message[]) => {
-	const last = messages.at(-1);
-	return last?.role === "user" && text(last).startsWith(unreadWording.unread);
+const reminderOf = (messages: readonly Message[]) => {
+	const at = messages.findLastIndex(({ role }) => role === "user");
+	const last = messages[at];
+	return last !== undefined && text(last).startsWith(unreadWording.unread) ? { at, said: text(last) } : undefined;
 };
+
+const listedIn = (said: string) =>
+	/<untrusted-\w+ label="listing">\n([\s\S]*?)\n<\/untrusted/.exec(said)![1]!.split("\n");
+// The next call that reads `paths` to the end, given the results so far, as `read_diff` tells a lens to go on; nothing
+// once each was read, or once a call was refused.
+const nextRead = (paths: readonly string[], since: readonly Message[]): AssistantMessage | undefined => {
+	let left = [...paths];
+	let startLine: number | undefined;
+	for (const result of since.filter(({ role }) => role === "toolResult").map(text)) {
+		if (left.length === 0) return undefined;
+		if (result.startsWith("[not run")) return undefined;
+		const named = left.splice(0, startLine === undefined ? maxDiffPaths : 1);
+		const next = /call read_diff again with startLine (\d+)\]/.exec(result)?.[1];
+		const unreached = [...result.matchAll(/^(.*): not reached$/gm)].map(([, path]) => path!);
+		startLine = next === undefined ? undefined : Number(next);
+		left = [...(startLine === undefined ? [] : [named[0]!]), ...unreached, ...left];
+	}
+	if (left.length === 0) return undefined;
+	const read: { paths: string[] } | { paths: string[]; startLine: number } =
+		startLine === undefined ? { paths: left.slice(0, maxDiffPaths) } : { paths: left.slice(0, 1), startLine };
+	return fauxAssistantMessage(fauxToolCall("read_diff", read), { stopReason: "toolUse" });
+};
+
+// The files a lens's prompt lists, each line its status, its path after any old one, its modes and its counts.
+const listedFiles = (messages: readonly Message[]) =>
+	listedIn(text(messages.find(({ role }) => role === "user")!)).map(
+		(line) => /^\S+ (?:.* -> )?(.*?)(?: mode [^+]*)? \+\d+ -\d+$/.exec(line)![1]!,
+	);
 
 function text(message: Message): string {
 	if (message.role === "system") {
@@ -202,8 +245,7 @@ export function scriptConversations(
 	verdicts: VerifierScript = {},
 ): Record<string, Message[][]> {
 	const requests: Record<string, Message[][]> = Object.fromEntries(scripts.map((script) => [script.match, []]));
-	fake.hearsUnread = (messages) =>
-		scripts.find((each) => systemPromptOf(messages).includes(each.match))?.reminded === true;
+	fake.reading = (messages) => scripts.find((each) => systemPromptOf(messages).includes(each.match))?.reading;
 	const respond = (
 		context: { readonly messages: readonly Message[] },
 		options: { readonly reasoning?: string } | undefined,

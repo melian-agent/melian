@@ -62,6 +62,7 @@ export const recordCodes = [
 	"withheld",
 	"unkeyed",
 	"unjudged",
+	"unread",
 ] as const;
 
 /**

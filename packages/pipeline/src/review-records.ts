@@ -431,7 +431,8 @@ export class ReviewRecords {
 								? {
 										...legacy(decided(record)),
 										status: record.status,
-										cause: record.cause === "unjudged" ? null : orNull(record.cause),
+										cause:
+											record.cause === "unjudged" || record.cause === "unread" ? null : orNull(record.cause),
 									}
 								: { ...legacy(decided(record)), status: record.status };
 						return [canonicalJson(entry), entry] as const;
@@ -845,8 +846,13 @@ function decided(record: CheckRecord): Omit<DecidedCheck, "status"> & { status: 
 	return {
 		name: record.name,
 		status: record.status,
-		// A verifier that left a claim unjudged says so by its cause, whatever its reason's text names.
-		reason: record.cause === "unjudged" ? "unjudged" : record.reason === undefined ? null : shared(record.reason),
+		// A verifier that left a claim unjudged, or a lens a file unread, says so by its cause, whatever its reason's text names.
+		reason:
+			record.cause === "unjudged" || record.cause === "unread"
+				? record.cause
+				: record.reason === undefined
+					? null
+					: shared(record.reason),
 		error: record.error === undefined ? null : shared(record.error),
 		version: sharedVersion({ check: record.name, version: record.version }),
 		level: orNull(record.level),

@@ -2321,7 +2321,7 @@ describe("escalation", () => {
 		});
 	});
 
-	it("counts a lens a budget ended at quick as run, with the capped escalation noted, when its ceiling is quick", async () => {
+	it("ends a lens a budget ended at quick with a file unread, with the capped escalation noted, when its ceiling is quick", async () => {
 		const decider = choosing("quick");
 		await open(decider);
 		const tight = lenses.map((lens) => {
@@ -2344,13 +2344,15 @@ describe("escalation", () => {
 
 		const reviewed = await review({ decider, lenses: tight, config: capped });
 
-		expect(lensRecord(reviewed)).toMatchObject({ status: "ran", level: "quick", budgetEnded: { budget: "tools" } });
-		expect(reviewed.verdict.status).toBe("passed");
+		const unread =
+			"it did not read the whole diff of 1 file, `src/user.ts`: raise the budget that ran out in the lens's file, then review again";
+		expect(lensRecord(reviewed)).toMatchObject({ status: "ended", level: "quick", budgetEnded: { budget: "tools" } });
+		expect(reviewed.verdict.status).toBe("not-reviewed");
 		// The note goes on the record beside the budget's end, which the lens's line describes.
 		const capping = "escalation capped at quick, its ceiling: at quick its tools budget ended it before it finished";
-		expect(lensRecord(reviewed)!.reason).toBe(`${capping}; ${lightly}`);
+		expect(lensRecord(reviewed)!.reason).toBe(`${unread}; ${capping}; ${lightly}`);
 		expect(reviewed.verdict.render(new Rendering())).toMatch(
-			/lens\.correctness {2}quick, stopped short: its tool call budget of 1 ran out/,
+			/lens\.correctness {2}ended at quick: its tool call budget of 1 ran out/,
 		);
 	});
 

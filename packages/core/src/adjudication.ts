@@ -293,10 +293,11 @@ export interface BudgetEnd {
 
 /**
  * Why a check skipped or failed, as a code a record can carry where `reason` is text: a mutation skip's cause; `covered`
- * for a lens a verified plan says owes nothing; `triage` for a lens triage skipped under a floor of `skip`; or
- * `unjudged` for a verifier that left a claim it owed unjudged.
+ * for a lens a verified plan says owes nothing; `triage` for a lens triage skipped under a floor of `skip`; `unjudged`
+ * for a verifier that left a claim it owed unjudged; or `unread` for a lens that ended for a changed file it left
+ * unread alone, so the files it read still count as read.
  */
-export type CheckCause = MutationSkipCause | "covered" | "triage" | "unjudged";
+export type CheckCause = MutationSkipCause | "covered" | "triage" | "unjudged" | "unread";
 
 /**
  * What one check of a review did, such as a lens, a static tool, or a guardrail. `reason` says why a check was skipped

@@ -7,6 +7,7 @@ import { ReviewHarness, reviewChangeset } from "../../src/review.ts";
 import {
 	createFakeModels,
 	fauxAssistantMessage,
+	type LensReading,
 	type ScriptedReply,
 	scriptConversations,
 	unconfinedSandbox,
@@ -15,10 +16,10 @@ import {
 export const plannerMatch = "Your role at this level: the attack planner";
 export const proberMatch = "You are the prober for the trust-boundary lens";
 
-/** The replies each provider gives each role; `planner` answers what it is told of unread files only when `reminded`. */
+/** The replies each provider gives each role; `planner` answers what it is told of unread files as `reading` says. */
 export type ProbingReplies = Record<
 	"first" | "second",
-	{ planner: ScriptedReply[]; prober: ScriptedReply[]; reminded?: true }
+	{ planner: ScriptedReply[]; prober: ScriptedReply[]; reading?: LensReading }
 >;
 
 export async function probingReview(
@@ -39,7 +40,11 @@ export async function probingReview(
 		] as const
 	).map(([fake, scripted]) =>
 		scriptConversations(fake, [
-			{ match: plannerMatch, replies: scripted.planner, ...(scripted.reminded ? { reminded: true } : {}) },
+			{
+				match: plannerMatch,
+				replies: scripted.planner,
+				...(scripted.reading === undefined ? {} : { reading: scripted.reading }),
+			},
 			{ match: proberMatch, replies: scripted.prober },
 			...(plain === undefined ? [] : [{ match: plain.match, replies: [fauxAssistantMessage("Done.")] }]),
 		]),

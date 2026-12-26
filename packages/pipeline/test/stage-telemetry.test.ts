@@ -483,7 +483,7 @@ describe("stage telemetry contract", { timeout: 60_000 }, () => {
 			rows.map(({ level, outcome, ended, limits }) => ({ level, outcome, ended, tokens: limits!.tokens })),
 		).toEqual([
 			{ level: "quick", outcome: "ended", ended: "tokens", tokens: 1 },
-			{ level: "careful", outcome: "ran", ended: undefined, tokens: 1 },
+			{ level: "careful", outcome: "ended", ended: undefined, tokens: 1 },
 		]);
 		const others = telemetry.stages.filter(({ name }) => name !== "melian.lens");
 		for (const stage of others) expect(stage).not.toHaveProperty("ended");

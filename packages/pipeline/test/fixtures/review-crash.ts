@@ -322,7 +322,12 @@ scriptConversations(fake, [
 				},
 			]
 		: []),
-	{ match: "You are the correctness reviewer", replies: correctness[scenario] },
+	{
+		match: "You are the correctness reviewer",
+		// A lens that has reported its one finding is told of no file, so it reads them before.
+		...(scenario === "verifier-failover" ? { reading: "first" as const } : {}),
+		replies: correctness[scenario],
+	},
 	{
 		match: "You are the contracts reviewer",
 		replies: [

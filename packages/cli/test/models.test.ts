@@ -95,7 +95,7 @@ it("sends effort high in the lens and triage requests of the committed routes", 
 		},
 	};
 	const fake = createFakeModels();
-	fake.hearsUnread = () => true;
+	fake.reading = () => "itself";
 	fake.provider.setResponses(
 		Array.from({ length: 12 }, () => async (request, options, _state, model) => {
 			const prompt = systemPromptOf(request.messages);

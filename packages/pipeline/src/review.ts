@@ -166,6 +166,7 @@ import {
 	lensPolicyHook,
 	lensReadToolsFor,
 	lensSources,
+	mayRead,
 	noChangedLines,
 	provingHunk,
 	type ReviewState,
@@ -179,7 +180,9 @@ import {
 	runProbeTool,
 	type StoredBudgetEnd,
 	skipAttack,
+	type UnreadDiffs,
 	unreadDiffs,
+	unreadPaths,
 	unreadPrompt,
 } from "./lens-tools.ts";
 import { hasCredentials, modelsOf, type ReviewModels } from "./models.ts";
@@ -285,8 +288,8 @@ interface LensRun {
 	// with `read_diff`. Set after `lensRequest` keys the run, since the prompt the key holds decides it; absent from a
 	// task an older Melian created.
 	readonly shown?: readonly string[];
-	// The path of each changed file the prompt gives the lens to read with `read_diff`, which a reminder names once it is
-	// left unread. Set as `shown` is; absent from a task an older Melian created, whose lenses get no reminder.
+	// The path of each changed file the lens must read and its prompt did not carry whole. One left unread leaves the
+	// change not reviewed. Set as `shown` is; absent from a task an older Melian created, which owes no such answer.
 	readonly given?: readonly string[];
 	// Why the first call could not read the head's functions for this run, when it could not; absent from a task an
 	// older Melian created, whose records carry no such note.
@@ -410,6 +413,9 @@ type LensOutcome =
 			readonly unread?: readonly string[];
 			// Set when the lens was told what it had not read and its model did not finish answering.
 			readonly unheard?: StoredUnheard;
+			// The files the lens must read and did not read whole, `spent` when no tokens or tool calls were left to read them;
+			// absent when it read them all.
+			readonly left?: UnreadDiffs & { spent?: true };
 			readonly escalation?: {
 				readonly trigger: EscalationTrigger;
 				readonly to?: string;
@@ -1014,7 +1020,9 @@ const LensTask = defineTask<StoredLensTaskInput, LensCheckpoint, LensResult>({
 					// A planner with no plan fails its level whatever it reads; a lens at its findings budget could report nothing.
 					if (planner && plan === undefined) return { answered };
 					if ((await sighted(lens)).length >= lens.budget.findings) return { answered };
-					const files = await unreadDiffs(runtime, id, lens.given ?? [], context);
+					// A lens with no tools has no way to read what its prompt left out.
+					if (lens.tools.length === 0 || !(await mayRead(runtime, id, context))) return { answered };
+					const { files } = await unreadDiffs(runtime, id, lens.given ?? [], context);
 					if (files.length === 0) return { answered };
 					const before = structuredClone({ files, diffRead: document.diffRead ?? [], plan: plan ?? [] });
 					told = before;
@@ -1114,9 +1122,13 @@ const LensTask = defineTask<StoredLensTaskInput, LensCheckpoint, LensResult>({
 					tokens: spends.reduce((sum, [, item]) => sum + item.totalTokens, 0),
 					cost: spends.reduce((sum, [, item]) => sum + item.cost.total, 0),
 				};
+				const left = await unreadDiffs(runtime, id, lens.given ?? [], context);
 				return {
 					status: "done",
 					model: planned.model,
+					...(left.files.length + left.tooLong.length === 0
+						? {}
+						: { left: { ...left, ...((await mayRead(runtime, id, context)) ? {} : { spent: true as const }) } }),
 					...(planned.refused === undefined ? {} : { refused: planned.refused }),
 					usage,
 					...(ended === undefined ? {} : { budgetEnded: ended }),
@@ -1548,8 +1560,8 @@ export class ChangePrompt {
 
 	/**
 	 * The bounded prompt, whether its size limit omitted any file's diff, and the head path of each file whose diff it
-	 * carried whole: none for a reader with tools, whose prompt quotes no diff. `given` is the path of each file such a
-	 * reader is given to read with `read_diff`, none for a reader without tools.
+	 * carried whole: none for a reader with tools, whose prompt quotes no diff. `given` is the path of each
+	 * file left for the reader to read, all of them for one with tools and those the limit omitted for one without.
 	 */
 	renderInput(
 		only?: readonly string[],
@@ -1640,7 +1652,12 @@ export class ChangePrompt {
 		// The functions follow the diff, past its limit, so a cut diff never costs a function, and a function never a hunk.
 		if (cut && options.functions !== undefined) parts.push(cutDiffNote);
 		if (!cut) parts.push(...functions());
-		return { text: parts.join("\n\n"), cut, shown, given: [] };
+		return {
+			text: parts.join("\n\n"),
+			cut,
+			shown,
+			given: files.map(({ path }) => path).filter((path) => !shown.includes(path)),
+		};
 	}
 }
 
@@ -1787,7 +1804,6 @@ export function runStands(
 	// Only a done outcome's record reads ran.
 	const done = outcome as Extract<LensOutcome, { status: "done" }>;
 	if (done.unread !== undefined && done.unread.length > 0) return false;
-	if (done.unheard !== undefined) return false;
 	return !judgedModels(done, run.probe).some((model) => refused(run.key, model));
 }
 
@@ -2502,10 +2518,9 @@ async function anyLensFailed(
 	);
 }
 
-// A run that finished without a dependency it asked for, or without answering for the files it had not read: a later
-// review may fare better.
+// A run that finished without a dependency it asked for, or with a file unread: a later review may fare better.
 function leftUnread(outcome: LensOutcome | undefined): boolean {
-	return outcome?.status === "done" && ((outcome.unread?.length ?? 0) > 0 || outcome.unheard !== undefined);
+	return outcome?.status === "done" && ((outcome.unread?.length ?? 0) > 0 || outcome.left !== undefined);
 }
 
 async function lensFailed(
@@ -2774,13 +2789,15 @@ function lensRecord(
 						];
 		const left = open.length === 0 ? [] : [unansweredNote(open, probing?.left ?? [])];
 		const ended = budgetEnded === undefined ? {} : { budgetEnded };
-		const said = [...lost, ...left, ...notes];
+		const said = [...unreadNotes(lens, outcome), ...lost, ...left, ...notes];
 		const reason = said.length === 0 ? {} : { reason: said.join("; ") };
 		// A budget is a cost control: its end says the lens stopped short, never that the change went unreviewed, so the
 		// lens counts with what it found, and its record says what it did not reach.
 		const stopped = budgetEnded !== undefined || capped !== undefined;
 		if (lens.standardsOmitted || openAttacks(probing) === "ends")
 			return { name, status: "ended", level, ...ended, ...reason };
+		// A changed file a lens must read and did not is not reviewed, by the maintainer's ruling of 2026-12-26.
+		if (outcome.left !== undefined) return { name, status: "ended", cause: "unread", level, ...ended, ...reason };
 		if (!stopped) return { name, status: "ran", level, ...noted };
 		return {
 			name,
@@ -2804,6 +2821,27 @@ function lensRecord(
 	const error = outcome?.reason ?? "no outcome";
 	const why = ["the lens did not finish", ...refusedNote(outcome?.refused ?? [])].join("; ");
 	return { name, status: "failed", level, reason: failed(why), error };
+}
+
+// What a lens that left a file unread says of it: which files, and how the next review can finish.
+function unreadNotes(lens: LensRun, outcome: Extract<LensOutcome, { status: "done" }>): string[] {
+	if (outcome.left === undefined) return [];
+	const { files, tooLong, spent } = outcome.left;
+	const stopped = spent !== undefined || outcome.capped !== undefined;
+	const next =
+		lens.tools.length === 0
+			? "its prompt had no room for all of it, so give the lens read-only tools in its file, or fewer paths"
+			: stopped
+				? "raise the budget that ran out in the lens's file, then review again"
+				: "review again to have it read them";
+	return [
+		...(files.length === 0 ? [] : [`it did not read the whole diff of ${unreadPaths(files)}: ${next}`]),
+		...(tooLong.length === 0
+			? []
+			: [
+					`no lens can read the whole diff of ${unreadPaths(tooLong)}, which has a line too long to show: reviewing again will not help, so leave ${tooLong.length === 1 ? "it" : "them"} out of the lens's paths`,
+				]),
+	];
 }
 
 // What a failed lens's record says of the models whose content filter refused it.
@@ -3570,11 +3608,12 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 						}),
 			});
 			const { shown, given } = new ChangePrompt(changeset, nonce).renderInput(files, rendering);
+			const skippable = changeLenses.skippable(lens);
 			return {
 				...keyed.unkeyed.bestEffort,
 				request: keyed.key,
 				shown,
-				given,
+				given: given.filter((path) => !skippable.has(path)),
 				...(escalation === undefined ? {} : { escalation }),
 			};
 		};

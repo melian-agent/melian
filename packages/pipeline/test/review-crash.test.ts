@@ -1356,12 +1356,10 @@ describe("report_finding across a crash", { timeout: 30_000 }, () => {
 		expect(toolResults(replayed!)).toEqual([expect.stringContaining("export interface User")]);
 		expect(toolResults(next!).at(-1)).toContain("return user.manager.name;");
 		expect(toolResults(next!).at(-1)).not.toContain("not run");
-		expect(verdict.ran?.find((check) => check.name === "lens.correctness")).toEqual({
-			name: "lens.correctness",
-			version: lenses.find(({ name }) => name === "correctness")!.version,
-			status: "ran",
-			level: "careful",
-		});
+		// Its two calls spent the budget with the change's diff unread, which is no budget's end.
+		const record = verdict.notRun.find((check) => check.name === "lens.correctness");
+		expect(record).toMatchObject({ status: "ended", level: "careful" });
+		expect(record).not.toHaveProperty("budgetEnded");
 	});
 
 	// The killed process committed the spent budget in the call that ends the lens, then died before Pi stored its
@@ -1398,11 +1396,11 @@ describe("report_finding across a crash", { timeout: 30_000 }, () => {
 			});
 
 			expect(requests["You are the correctness reviewer"]).toHaveLength(0);
-			const ended = verdict.ran?.find((check) => check.name === "lens.correctness");
+			const ended = verdict.notRun.find((check) => check.name === "lens.correctness");
 			expect(ended).toMatchObject(
 				scenario === "spent"
-					? { status: "ran", budgetEnded: { budget: "tools", limit: 1, tools: 1 } }
-					: { status: "ran", budgetEnded: { budget: "tokens", limit: 1, tools: 0 } },
+					? { status: "ended", budgetEnded: { budget: "tools", limit: 1, tools: 1 } }
+					: { status: "ended", budgetEnded: { budget: "tokens", limit: 1, tools: 0 } },
 			);
 			// The tokens are the killed process's: its one response, recorded before the crash, spent the budget.
 			expect(ended?.budgetEnded?.tokens).toBeGreaterThan(1);

@@ -1,6 +1,7 @@
 import type { StoredCheckRecord, StoredVerdict } from "@melian-agent/core";
 import { expect } from "vitest";
 import { blindCallers } from "../../src/caveats.ts";
+import { unreadWithheld } from "../../src/recorded-round.ts";
 import { withheld } from "../../src/review-records.ts";
 
 const checks = (verdict: StoredVerdict): StoredCheckRecord[] => [...(verdict.ran ?? []), ...verdict.notRun];
@@ -19,7 +20,8 @@ export function expectSharedVerdict(reader: StoredVerdict, host: StoredVerdict):
 	checks(reader).forEach((check, index) => {
 		const kept = own[index]!;
 		for (const field of ["reason", "error"] as const) {
-			const same = check[field] === kept[field] || (kept[field] !== undefined && check[field] === withheld);
+			const stands = field === "reason" && kept.cause === "unread" ? unreadWithheld : withheld;
+			const same = check[field] === kept[field] || (kept[field] !== undefined && check[field] === stands);
 			expect({ check: check.name, field, same }).toEqual({ check: check.name, field, same: true });
 		}
 		expect(check.caveats?.length).toBe(kept.caveats?.length);

@@ -46,6 +46,7 @@ import {
 	type FakeModels,
 	fauxAssistantMessage,
 	fauxToolCall,
+	type LensReading,
 	type ScriptedReply,
 	scriptConversations,
 	scriptVerifier,
@@ -213,7 +214,12 @@ function probing(script: string, extra: ScriptedReply[] = []): ScriptedReply[] {
 type ReviewOptions = Parameters<typeof reviewChangeset>[0];
 
 async function review(
-	scripts: { planner: ScriptedReply[]; prober: ScriptedReply[]; others?: ConversationScript[] },
+	scripts: {
+		planner: ScriptedReply[];
+		prober: ScriptedReply[];
+		others?: ConversationScript[];
+		reading?: LensReading;
+	},
 	options: {
 		writer?: ReviewOptions["writer"];
 		config?: Partial<MelianConfig>;
@@ -255,7 +261,11 @@ async function review(
 	// Other conversations first, so another lens's planner, whose prompt also names the planner's role, finds its own.
 	const requests = scriptConversations(fake, [
 		...(scripts.others ?? []),
-		{ match: planner, replies: scripts.planner },
+		{
+			match: planner,
+			replies: scripts.planner,
+			...(scripts.reading === undefined ? {} : { reading: scripts.reading }),
+		},
 		{ match: prober, replies: scripts.prober },
 	]);
 	// The head probes as they run, since a tree is gone once its probe ends.
@@ -672,6 +682,7 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		const policy = { kind: "revision", commit: gitIn(repo, "rev-parse", "main") } as const;
 		const { run, changeset, config, lenses } = await review(
 			{
+				reading: "first",
 				planner: [call("record_plan", { attacks: [attack, attack] }), fauxAssistantMessage("Planned 2 attacks.")],
 				prober: [
 					fauxAssistantMessage(
@@ -1519,7 +1530,7 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 			]);
 			const gaps: unknown[] = [];
 			const { run, requests } = await review(
-				{ planner: [reads, fauxAssistantMessage("Out of reads.")], prober: [] },
+				{ reading: "first", planner: [reads, fauxAssistantMessage("Out of reads.")], prober: [] },
 				{
 					lens: probingWith({}, { tools: 1 }),
 					...(requireProbes === undefined ? {} : { requireProbes }),
@@ -1637,6 +1648,7 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		it("says the planner's finding rests on no probe when its budget ends before any plan", async () => {
 			const { run, requests } = await review(
 				{
+					reading: "first",
 					planner: [
 						round([
 							["report_finding", read],
@@ -1647,7 +1659,7 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 					],
 					prober: [],
 				},
-				{ lens: probingWith({}, { tools: 2 }) },
+				{ lens: probingWith({}, { tools: 3 }) },
 			);
 			const { verdict } = await run;
 			expect(verdict.counted().map((each) => each.ruleId)).toEqual(["path-traversal"]);
@@ -2471,6 +2483,7 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 	it("counts a prober its tools budget stopped before an attack, and names that attack on the lens's line", async () => {
 		const { run } = await review(
 			{
+				reading: "first",
 				planner: [call("record_plan", { attacks: [attack, attack] }), fauxAssistantMessage("Planned 2 attacks.")],
 				prober: [
 					fauxAssistantMessage(
@@ -2654,6 +2667,7 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 
 	it("counts the files the planner read with read_diff as reached, and none for the prober, which reads the plan alone", async () => {
 		const { run, changeset } = await review({
+			reading: "nothing",
 			planner: [call("read_diff", { paths: ["src/load.ts"] }), ...plan],
 			prober: probing(failing),
 		});
@@ -3927,8 +3941,8 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 			["read_file", { path: "src/load.ts" }],
 		]);
 		const planned = await review(
-			{ planner: [reads, fauxAssistantMessage("Out of reads.")], prober: [] },
-			{ lens: probingWith({}, { tools: 1 }) },
+			{ reading: "first", planner: [reads, fauxAssistantMessage("Out of reads.")], prober: [] },
+			{ lens: probingWith({}, { tools: 2 }) },
 		);
 		expect(record((await planned.run).verdict)).toMatchObject({ status: "ran", budgetEnded: { budget: "tools" } });
 		expect(planned.requests[planner]).toHaveLength(2);

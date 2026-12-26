@@ -1206,7 +1206,8 @@ describe("melian compare misses", { timeout: 60_000 }, () => {
 		writeFileSync(join(repo, "src", "long.txt"), `x\n${"a".repeat(9 * 1024 * 1024)}`);
 		git(repo, "add", "src/long.txt");
 		git(repo, "commit", "--quiet", "-m", "add a file longer than a lens reads");
-		expect(melian(repo, ["review", range], env).status).toBe(1);
+		// No lens can read the whole diff of a file with a line this long, so the review reads not reviewed.
+		expect(melian(repo, ["review", range], env).status).toBe(2);
 		const path = join(files, "claude.json");
 		writeFileSync(
 			path,

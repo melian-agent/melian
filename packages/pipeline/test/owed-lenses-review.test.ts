@@ -156,9 +156,9 @@ describe("a review with an owed answer", { timeout: 60_000 }, () => {
 		expect(result.verdict.status).toBe("passed");
 		const shown = (await records.list(changeset.id))
 			.filter(({ kind }) => kind === "lens")
-			.map(({ payload }) => (payload as LensPayload).delivery?.shown.map(({ path, policy }) => [path, policy]));
+			.flatMap(({ payload }) => (payload as LensPayload).delivery!.shown.map(({ path, policy }) => [path, policy]));
 		// The read is stamped with the file's digest under the full selection, as a review with no answer stamps it.
-		expect(shown).toContainEqual([["src/b.ts", expect.stringMatching(/^[0-9a-f]{64}$/)]]);
+		expect(shown).toContainEqual(["src/b.ts", expect.stringMatching(/^[0-9a-f]{64}$/)]);
 	});
 
 	it("skips a lens the answer owes nothing as covered, and passes", async () => {

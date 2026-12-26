@@ -46,7 +46,7 @@ export async function unreadReview(
 	const first = createFakeModels({ provider: "first", models: [{ id: "a" }] });
 	const second = createFakeModels({ provider: "second", models: [{ id: "b" }] }, first.review);
 	const script = (given: readonly ScriptedReply[]) => [
-		{ match: correctness, replies: given, reminded: true as const },
+		{ match: correctness, replies: given, reading: "itself" as const },
 	];
 	const requests = scriptConversations(first, script(replies.first))[correctness]!;
 	const later = scriptConversations(second, script(replies.second ?? []))[correctness]!;

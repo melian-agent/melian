@@ -972,6 +972,7 @@ describe("the verifier", () => {
 		scriptConversations(fake, [
 			...lenses.map((lens, index) => ({
 				match: lens.instructions,
+				reading: "nothing" as const,
 				replies: [
 					...(index === 0
 						? [
@@ -1088,6 +1089,7 @@ describe("the verifier", () => {
 				{ match: "quoting finder", replies: [fauxAssistantMessage("Done.")] },
 				{
 					match: "reading finder",
+					reading: "nothing",
 					replies: [
 						fauxAssistantMessage(
 							[
@@ -1213,7 +1215,9 @@ describe("the verifier", () => {
 		changeset = await Changeset.resolve(repo, "main...feature");
 		expect(await changeset.mergeBases()).toHaveLength(2);
 		lenses = [Lens.from({ ...lenses[0]!.toJSON(), name: "reading", instructions: "reading finder" })];
-		scriptConversations(fake, [{ match: "reading finder", replies: [fauxAssistantMessage("Done.")] }]);
+		scriptConversations(fake, [
+			{ match: "reading finder", reading: "nothing", replies: [fauxAssistantMessage("Done.")] },
+		]);
 		const records = new MemoryRecordStore({ payloads: reviewPayloads });
 		const finder = fake.ref("finder");
 		await reviewChangeset({
@@ -1483,6 +1487,7 @@ describe("the verifier", () => {
 		scriptConversations(fake, [
 			{
 				match: "reading finder",
+				reading: "nothing",
 				replies: [
 					fauxAssistantMessage(fauxToolCall("read_diff", { paths: ["src/b.ts"] }), { stopReason: "toolUse" }),
 					fauxAssistantMessage("Done."),
@@ -1727,7 +1732,7 @@ describe("the verifier", () => {
 					fauxAssistantMessage("Done."),
 				],
 			},
-			{ match: "helper finder", replies: [fauxAssistantMessage("Done.")] },
+			{ match: "helper finder", reading: "nothing", replies: [fauxAssistantMessage("Done.")] },
 		]);
 		const records = new MemoryRecordStore({ payloads: reviewPayloads });
 		const source = { kind: "revision", commit: changeset.revision.base } as const;
@@ -1798,7 +1803,7 @@ describe("the verifier", () => {
 					fauxAssistantMessage("Done."),
 				],
 			},
-			{ match: "helper finder", replies: [fauxAssistantMessage("Done.")] },
+			{ match: "helper finder", reading: "nothing", replies: [fauxAssistantMessage("Done.")] },
 		]);
 		const records = new MemoryRecordStore({ payloads: reviewPayloads });
 		const source = { kind: "revision", commit: changeset.revision.base } as const;
