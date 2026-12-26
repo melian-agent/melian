@@ -46,7 +46,10 @@ export type CarriedClaim = {
 	// The earlier texts shown beside the claim's own, each once.
 	texts: ClaimText[];
 	// Each answer that did not refute one of the reports, by its verification record in ID order. A refutation names them all.
-	answers: EarlierAnswer[];
+	// Absent from a claim an older Melian stored.
+	answers?: EarlierAnswer[];
+	// What git says changed since the commits those reports and answers were made at; absent when none is another commit.
+	changes?: string;
 };
 
 // What a verifier said of a carried report before: that the problem was there, or could be. `head` is what it read, and
@@ -57,10 +60,13 @@ export type EarlierAnswer = {
 	verdict: Verification["verdict"];
 	reason: string;
 	cited: FileEntries[];
+	// Whether a file it rested on is no longer as it was, set once the present tree is read.
+	moved?: boolean;
 };
 
 type Earlier = {
 	readonly name: FindingPair;
+	readonly head: string | undefined;
 	readonly cited: readonly FileEntries[];
 	readonly answers: readonly EarlierAnswer[];
 	readonly finding: Finding;
@@ -96,6 +102,7 @@ function answersTo(name: FindingPair, record: SharedRecord): EarlierAnswer[] {
 
 // The reports of earlier rounds that this review's verifier must judge, since no judgement of them applies now.
 export class CarriedFindings {
+	// The lens records those reports are in.
 	readonly records: readonly SharedRecord[];
 	// By claim key, each claim's reports from the strictest down, then by record and hash, so no arrival order shows.
 	readonly #claims: ReadonlyMap<string, readonly Earlier[]>;
@@ -118,9 +125,8 @@ export class CarriedFindings {
 		for (const { sightings, answers } of input.candidates)
 			for (const { record: id, finding: stored, cited } of sightings) {
 				const report = FindingKey.of(id, stored);
-				const payload = records.find((record) => record.id === id && record.kind === "lens")?.payload as
-					| LensPayload
-					| undefined;
+				const record = records.find((record) => record.id === id && record.kind === "lens");
+				const payload = record?.payload as LensPayload | undefined;
 				if (
 					payload === undefined ||
 					!payload.sightings.some((sighting) => FindingKey.of(id, sighting.finding).equals(report))
@@ -137,6 +143,7 @@ export class CarriedFindings {
 					...(claims.get(key) ?? []),
 					{
 						name: report.pair(),
+						head: record?.revision === undefined ? undefined : Revision.parseKey(record.revision)?.head,
 						cited,
 						answers: records
 							.filter((each) => answers.includes(each.id))
@@ -153,7 +160,10 @@ export class CarriedFindings {
 				if (left !== right) return stricter(left, right) === left ? -1 : 1;
 				return `${a.name.record} ${a.name.finding}` < `${b.name.record} ${b.name.finding}` ? -1 : 1;
 			});
-		return new CarriedFindings(records, claims);
+		return new CarriedFindings(
+			records.filter(({ kind }) => kind === "lens"),
+			claims,
+		);
 	}
 
 	// The strictest report of each claim, which speaks for a claim this revision holds no report of.
@@ -198,9 +208,13 @@ export class CarriedFindings {
 		return reports === undefined ? undefined : answersOf(reports);
 	}
 
-	/** The entries each report of `claim` states of the files it cites, as they were when it was reported. */
-	stated(claim: { readonly id: string; readonly source: FindingSource }): FileEntries[] {
-		return (this.#claims.get(claimKey(claim)) ?? []).flatMap(({ cited }) => [...cited]);
+	/** The files the reports of `claim` cite, and the commits they were made at. */
+	made(claim: { readonly id: string; readonly source: FindingSource }): { paths: string[]; heads: string[] } {
+		const reports = this.#claims.get(claimKey(claim)) ?? [];
+		return {
+			paths: [...new Set(reports.flatMap(({ finding }) => finding.cited()))].sort(),
+			heads: [...new Set(reports.flatMap(({ head }) => (head === undefined ? [] : [head])))].sort(),
+		};
 	}
 
 	#all(): Earlier[] {

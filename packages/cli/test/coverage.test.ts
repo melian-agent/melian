@@ -465,7 +465,7 @@ describe("melian coverage", { timeout: 60_000 }, () => {
 			coveredBy: [],
 		});
 		expect(JSON.parse(bytes)).toEqual({
-			v: 3,
+			v: 4,
 			changeset: changeset.id,
 			revision: Revision.key(changeset.revision),
 			base,

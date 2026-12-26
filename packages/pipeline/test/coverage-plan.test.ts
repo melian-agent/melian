@@ -51,7 +51,11 @@ const plan = (): CoveragePlan =>
 			},
 		],
 		candidates: [
-			{ id, sightings: [{ record: record("2"), finding, cited: [{ path: "a.ts", base: null, head: null }] }] },
+			{
+				id,
+				sightings: [{ record: record("2"), finding, cited: [{ path: "a.ts", base: null, head: null }] }],
+				answers: [],
+			},
 		],
 		stoppedShort: 0,
 		legacyDismissals: 0,
@@ -127,7 +131,7 @@ describe("PlanBytes", () => {
 		).toBe("invalidPlan");
 	});
 
-	it.each([1, 2, 4])("refuses version %i, whatever its fields", (v) => {
+	it.each([1, 2, 3, 5])("refuses version %i, whatever its fields", (v) => {
 		expect(refusal(edited((value) => Object.assign(value, { v })))).toBe("invalidPlan");
 	});
 

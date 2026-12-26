@@ -2,7 +2,7 @@
 
 `v4.json` is the first verification wave's task, recorded by main at `2fae681a`, which stores version 4, before [issue #489](https://github.com/melian-agent/melian/issues/489). The script below was saved as `capture.ts` at the root of a worktree of that commit, with its own `npm ci --ignore-scripts`, and run as `node --conditions=@melian-agent/source capture.ts <file>`. That commit's own `reviewChangeset` stored the task, on fake models; the final verification task reused the wave's outcome and asked no model, so the wave's task is the one recorded, and `Harness.getTask` read it back. No stored shape was assembled by hand.
 
-The review routes the verifier to a first model that fails and one bare fallback, at `thinking: low`, so the stored candidate's route holds two models and names no level of its own. `test/verification-v8-reopen.test.ts` creates the input under a version-4 token, reopens it under the current definition, and expects its input intact and the task ended aborted with no model asked, since it names no build.
+The review routes the verifier to a first model that fails and one bare fallback, at `thinking: low`, so the stored candidate's route holds two models and names no level of its own. `test/verification-v9-reopen.test.ts` creates the input under a version-4 token, reopens it under the current definition, and expects its input intact and the task ended aborted with no model asked, since it names no build.
 
 ```ts
 // Copy to the recording commit's root and pass the output file. Records the input of the first verification wave's

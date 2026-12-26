@@ -384,6 +384,76 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 		expect(shown(round.verdict)).toEqual(shown(first.verdict));
 	});
 
+	// Issue #895: a fix is believed on the word of a verifier and a lens that read the file again, never on one alone.
+	describe("after a push that may have fixed a confirmed finding", () => {
+		const gone = (id: string, file: string): VerifierScript => ({
+			[id]: { verdict: "refuted", evidence: [{ file, line: 5, role: "cause" }] },
+		});
+		const blocked = async () => {
+			const first = await review({ reports: [report], owedFrom: null });
+			expect(await agreed(first)).toBe("failure");
+			return shown(first.verdict)[0]!;
+		};
+		const fix = () => push({ "a.ts": thirty("a", { 5: "a five, checked" }) });
+
+		it("passes once the verifier says the problem is gone and the lens reads the file again and is silent", async () => {
+			const id = await blocked();
+			fix();
+			const round = await review({ verifier: gone(id, "a.ts") });
+			expect(round.asked).toBeGreaterThan(0);
+			expect(await agreed(round)).toBe("success");
+			expect(shown(round.verdict)).toEqual([]);
+			// Nothing is asked again at that revision.
+			const again = await review();
+			expect(again.asked).toBe(0);
+			expect(await agreed(again)).toBe("success");
+		});
+
+		it("does not pass on the lens's silence alone, while the verifier says the problem is still there", async () => {
+			const id = await blocked();
+			fix();
+			const round = await review();
+			expect(await agreed(round)).toBe("failure");
+			expect(shown(round.verdict)).toEqual([id]);
+		});
+
+		it("does not pass on the verifier's word alone, while the lens has not read the file again", async () => {
+			const id = await blocked();
+			fix();
+			const round = await review({ verifier: gone(id, "a.ts"), reads: ["b.ts"] });
+			expect(await agreed(round)).not.toBe("success");
+		});
+
+		it("does not pass when no verifier answers, and still shows the finding", async () => {
+			const id = await blocked();
+			fix();
+			const round = await review({ verifier: false });
+			expect(round.verdict.status).toBe("not-reviewed");
+			expect(shown(round.verdict)).toEqual([id]);
+		});
+
+		it("passes on a fix in a file the finding does not cite, once the verifier names its lines", async () => {
+			const id = await blocked();
+			push({ "guard.ts": thirty("guard") });
+			const round = await review({ verifier: gone(id, "guard.ts") });
+			expect(await agreed(round)).toBe("success");
+			expect(ids(round.verdict.refuted ?? [])).toEqual([id]);
+		});
+
+		it("still fails after ten pushes that fix nothing, though the tenth verifier slips and names nothing changed", async () => {
+			const id = await blocked();
+			for (let count = 1; count < 10; count++) {
+				push({ "b.ts": thirty("b", { 5: `b five, push ${count}` }) });
+				const round = await review();
+				expect(await agreed(round)).toBe("failure");
+			}
+			push({ "b.ts": thirty("b", { 5: "b five, push 10" }) });
+			const round = await review({ verifier: gone(id, "a.ts") });
+			expect(await agreed(round)).not.toBe("success");
+			expect(shown(round.verdict)).toEqual([id]);
+		});
+	});
+
 	it("still waits for a person on a removed lens's injection report", async () => {
 		await (await review({ reports: [{ ...report, rule: "melian/injection-attempt" }], owedFrom: null })).relay();
 		rebased({ "melian.yaml": other });

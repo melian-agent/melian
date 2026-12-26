@@ -4788,6 +4788,14 @@ describe("an open finding closes once a verifier says the problem is gone", () =
 			expect(answer.settled).toEqual([]);
 		});
 
+		it("not when its file only moved, or git cannot say whether it did", () => {
+			const back: World = { "a.ts": ["1", "1"], "b.ts": ["3", "4"] };
+			for (const moved of [{ [R1.head]: { "a.ts": "b.ts" } }, { [R1.head]: null }]) {
+				const answer = read(reviewed(report()), { world: back, keys: ["b.ts"], sides: R2, moved });
+				expect(answer.findings[0]!.open).toHaveLength(1);
+			}
+		});
+
 		it("not for a report a probe proved, which only a probe or a person answers", () => {
 			const first = run({ world: W1, sightings: [F()], probe: true });
 			const answer = read([...reviewed(first), ...reviewed(reread(), answered(first, W2, R2, gone))], atW2);

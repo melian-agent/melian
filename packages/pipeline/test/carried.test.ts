@@ -120,6 +120,7 @@ describe("the reports earlier rounds left for this review's verifier", () => {
 				severity: "P1",
 				sightings: [name(high, severe), name(between, middle), name(low, mild)],
 				texts: [claimOf(middle), claimOf(mild)],
+				answers: [],
 			};
 			const carried = CarriedFindings.from(input(order % 2 === 0 ? records : records.reverse()), changeset);
 			expect(carried.under(claimOf(severe), undefined)).toEqual(expected);
@@ -199,7 +200,13 @@ describe("the reports earlier rounds left for this review's verifier", () => {
 			CarriedFindings.from(
 				{
 					...reworded,
-					candidates: [{ id: other.properties.id, sightings: [{ record: record.id, finding: other, cited: [] }] }],
+					candidates: [
+						{
+							id: other.properties.id,
+							sightings: [{ record: record.id, finding: other, cited: [] }],
+							answers: [],
+						},
+					],
 				},
 				changeset,
 			),

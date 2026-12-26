@@ -28,6 +28,7 @@ const fixtures = [
 	read("./fixtures/verification-v5-481/v5.json"),
 	read("./fixtures/verification-v6-main/v6.json"),
 	read("./fixtures/verification-v7-main/v7.json"),
+	read("./fixtures/verification-v8-main/v8.json"),
 ];
 
 const older = (recorded: Recorded, version: number) =>
@@ -47,7 +48,7 @@ const older = (recorded: Recorded, version: number) =>
 
 async function scenario(recorded: Recorded, run: (input: JsonObject, revision: string, file: string) => Promise<void>) {
 	const repo = crashRepository();
-	const directory = realpathSync(mkdtempSync(join(tmpdir(), "melian-verification-v8-")));
+	const directory = realpathSync(mkdtempSync(join(tmpdir(), "melian-verification-v9-")));
 	try {
 		const changeset = await Changeset.resolve(repo, "main...feature");
 		const old = recorded.task.input.revision as { base: string; head: string };
@@ -69,8 +70,9 @@ it.each([
 	[5, fixtures[1]!],
 	[6, fixtures[2]!],
 	[7, fixtures[3]!],
+	[8, fixtures[4]!],
 ])(
-	"reopens a recorded version-%i verification task under version 8 with its input intact, and ends it aborted since this build did not create it",
+	"reopens a recorded version-%i verification task under version 9 with its input intact, and ends it aborted since this build did not create it",
 	async (version, recorded) => {
 		expect(recorded.task).toMatchObject({ kind: "melian.verification", version });
 		await scenario(recorded, async (input, revision, file) => {
@@ -108,7 +110,7 @@ it.each([
 				second.resume();
 				await second.waitForTask(id, context);
 				expect(await second.getTask(id, context)).toMatchObject({
-					version: 8,
+					version: 9,
 					input,
 					state: { status: "terminal", outcome: { status: "aborted" } },
 				});
@@ -120,8 +122,8 @@ it.each([
 	},
 );
 
-it("leaves a version-8 verification task to a build that knows version 7", async () => {
-	const recorded = fixtures[3]!;
+it("leaves a version-9 verification task to a build that knows version 8", async () => {
+	const recorded = fixtures[4]!;
 	await scenario(recorded, async (input, _revision, file) => {
 		const fake = createFakeModels();
 		const first = await openHarness(await openSqliteStorage(file), {
@@ -138,7 +140,7 @@ it("leaves a version-8 verification task to a build that knows version 7", async
 		);
 		await first.close(context);
 		const registry = createRegistry();
-		registry.install(defineExtension({ name: "melian.verification", tasks: [older(recorded, 7)] }));
+		registry.install(defineExtension({ name: "melian.verification", tasks: [older(recorded, 8)] }));
 		const second = await openHarness(await openSqliteStorage(file), { models: fake.models, registry });
 		try {
 			const states = (await second.inspect(context)).tasks

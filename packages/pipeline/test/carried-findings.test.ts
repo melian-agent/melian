@@ -111,8 +111,15 @@ const repliesOf = (reports: readonly (typeof report)[]) => [
 	fauxAssistantMessage("Done."),
 ];
 
+const readsOf = (path: string | undefined) =>
+	path === undefined
+		? []
+		: [fauxAssistantMessage(fauxToolCall("read_diff", { paths: [path] }), { stopReason: "toolUse" })];
+
 type Round = {
 	readonly reports?: readonly (typeof report)[];
+	// The file whose diff the correctness lens reads before it reports, none by default.
+	readonly reads?: string;
 	// What the contracts lens reports, which runs only when this is given.
 	readonly contracts?: readonly (typeof report)[];
 	// What the verifier answers, or `false` for one whose model fails.
@@ -156,7 +163,7 @@ async function round(store: MemoryRecordStore, options: Round) {
 	const requests = scriptConversations(
 		fake,
 		[
-			{ match: correctness, replies: escalates ?? repliesOf(reports) },
+			{ match: correctness, replies: escalates ?? [...readsOf(options.reads), ...repliesOf(reports)] },
 			...(contracts === undefined ? [] : [{ match: contractsPrompt, replies: repliesOf(contracts) }]),
 			...(verifier === false ? [{ match: verifierMarker, replies: [] }] : []),
 		],
@@ -233,7 +240,9 @@ async function answerOf(stored: readonly RecordEnvelope[]): Promise<CoverageAnsw
 // What an owed-only round passes on from the answer.
 async function carry(stored: readonly RecordEnvelope[]): Promise<CarriedInput> {
 	const { candidates, relied } = await answerOf(stored);
-	const named = new Set(candidates.flatMap(({ sightings }) => sightings.map(({ record }) => record)));
+	const named = new Set(
+		candidates.flatMap(({ sightings, answers }) => [...sightings.map(({ record }) => record), ...answers]),
+	);
 	return {
 		candidates,
 		records: stored.filter((each) => named.has(SharedRecord.parseEnvelope(each).id)),
@@ -635,6 +644,82 @@ describe("a review that carries earlier rounds' findings", { timeout: 60_000 }, 
 	});
 });
 
+// Issue #895, on a real repository: whether a fix worked is asked of a verifier, and the lens reads the file again.
+describe("a finding whose problem may be gone", { timeout: 60_000 }, () => {
+	// A round whose verifier says the problem is there, then the push that may fix it.
+	async function confirmed(files: Record<string, string>) {
+		const store = new MemoryRecordStore({ payloads: reviewPayloads });
+		const first = await round(store, { reports: [report] });
+		const judged = await answerOf(first.stored);
+		expect(judged.findings).toMatchObject([{ verified: [first.verification!.id], candidate: false }]);
+		const earlier = first.claims[0]!.verification.reason;
+		commit(repo, files);
+		return { store, first, earlier, id: judged.findings[0]!.id, carried: await carry(first.stored) };
+	}
+	const gone = (id: string, file: string): VerifierScript => ({
+		[id]: { verdict: "refuted", evidence: [{ file, line: 1, role: "cause" }] },
+	});
+
+	it("shows the verifier the change and its own earlier answer, and names that answer in the claim", async () => {
+		const { store, first, earlier, id, carried } = await confirmed({
+			"src/a.ts": lines("export const a = 1; // fixed"),
+		});
+		expect(carried.candidates).toMatchObject([{ id, answers: [first.verification!.id] }]);
+		const second = await round(store, { carried, reads: "src/a.ts", verifier: gone(id, "src/a.ts") });
+
+		const shown = second.asked[0]!.map(textOf).join("\n");
+		expect(shown).toContain("+export const a = 1; // fixed");
+		expect(shown).toContain(`as a verifier answered it at ${first.changeset.revision.head}`);
+		expect(shown).toContain(earlier);
+		expect(second.claims[0]).toMatchObject({
+			doubts: [first.verification!.id],
+			verification: { verdict: "refuted" },
+		});
+	});
+
+	it("stays open on that answer while the lens has not read the file again", async () => {
+		const { store, first, id, carried } = await confirmed({ "src/a.ts": lines("export const a = 1; // fixed") });
+		const second = await round(store, { carried, verifier: gone(id, "src/a.ts") });
+		expect((await answerOf(second.stored)).findings).toMatchObject([
+			{ id, open: first.claims[0]!.from, candidate: false },
+		]);
+	});
+
+	it("closes when the fix is in a file the finding does not cite, once the verifier names it", async () => {
+		const { store, id, carried } = await confirmed({ "src/guard.ts": lines("export const guard = true;") });
+		const second = await round(store, { carried, verifier: gone(id, "src/guard.ts") });
+
+		expect(second.asked[0]!.map(textOf).join("\n")).toMatch(
+			/Other files changed since [0-9a-f]{40}:\n"src\/guard.ts"/,
+		);
+		expect(second.claims[0]!.cited.map(({ path }) => path)).toEqual(["src/a.ts", "src/caller.ts", "src/guard.ts"]);
+		expect((await answerOf(second.stored)).findings).toMatchObject([
+			{ id, open: [], verified: [], refuted: [second.verification!.id], candidate: false },
+		]);
+	});
+
+	it("takes no such answer that names only unchanged lines, so the finding still counts", async () => {
+		const { store, first, id, carried } = await confirmed({ "src/guard.ts": lines("export const guard = true;") });
+		await expect(round(store, { carried, verifier: gone(id, "src/a.ts") })).rejects.toMatchObject({
+			code: "verifierFailed",
+		});
+		const { stored } = { stored: await store.list(first.changeset.id) };
+		expect((await answerOf(stored)).findings).toMatchObject([
+			{ id, verified: [first.verification!.id], refuted: [], candidate: true },
+		]);
+	});
+
+	it("counts again at the new revision when the verifier says it is still there", async () => {
+		const { store, id, carried } = await confirmed({ "src/a.ts": lines("export const a = 2; // still doubled") });
+		const second = await round(store, { carried });
+		const answer = await answerOf(second.stored);
+		expect(answer.findings).toMatchObject([
+			{ id, open: [], verified: [second.verification!.id], refuted: [], candidate: false },
+		]);
+		expect(answer.settled).toMatchObject([{ state: "verified" }]);
+	});
+});
+
 describe("one verdict on a defect two lenses reported (issue 792)", { timeout: 60_000 }, () => {
 	// The contracts lens cites the changed file alone, and the correctness lens its caller too.
 	const other = { ...report, rule: "changed-return", evidence: [report.evidence[0]!] };
@@ -666,9 +751,6 @@ describe("one verdict on a defect two lenses reported (issue 792)", { timeout: 6
 		});
 		push();
 		const carried = await carry(first.stored);
-		const narrow = carried.candidates.find(
-			({ sightings }) => (sightings[0]!.finding as StoredFinding).ruleId === "changed-return",
-		)!;
 		const { claims, stored } = await round(store, { carried, contracts: [], ...now });
 		expect(claims.map(({ cited }) => cited.map(({ path }) => path))).toEqual([
 			["src/a.ts", "src/caller.ts"],
@@ -676,7 +758,10 @@ describe("one verdict on a defect two lenses reported (issue 792)", { timeout: 6
 		]);
 		expect((await answerOf(stored)).candidates).toEqual([]);
 		commit(repo, { "src/caller.ts": lines("export const reads = 'b';") });
-		expect((await answerOf(stored)).candidates.map(({ id }) => id)).toEqual([narrow.id]);
+		const { candidates } = await answerOf(stored);
+		expect(candidates.map(({ sightings }) => (sightings[0]!.finding as StoredFinding).ruleId).sort()).toEqual(
+			[report.rule, other.rule].sort(),
+		);
 	});
 
 	it("rests each verdict on the files of every report asked about beside it, this round's own and an earlier one's, in path order", async () => {
@@ -768,13 +853,10 @@ describe("one verdict on a defect two lenses reported (issue 792)", { timeout: 6
 		const { stored } = await round(store, { reports: [report], contracts: [other] });
 		commit(repo, { "src/caller.ts": lines("export const reads = 'b';") });
 		const { findings, candidates } = await answerOf(stored);
-		// The wider report no longer stands, since a file it cites moved on; the narrower one stands and is unjudged.
-		const narrow = stored
-			.map((each) => SharedRecord.parseEnvelope(each))
-			.filter(({ kind }) => kind === "lens")
-			.flatMap(sightingsOf)
-			.find(({ ruleId }) => ruleId === "changed-return")!.properties.id;
-		expect(candidates.map(({ id }) => id)).toEqual([narrow]);
+		// Neither is judged now: the wider report cites the file that changed, and the narrower one's verdict rests on it.
+		expect(candidates.map(({ sightings }) => (sightings[0]!.finding as StoredFinding).ruleId).sort()).toEqual(
+			[report.rule, other.rule].sort(),
+		);
 		expect(findings.every(({ verified }) => verified.length === 0)).toBe(true);
 	});
 });

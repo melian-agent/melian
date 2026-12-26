@@ -24,6 +24,9 @@ const still: Moves = { map: (span) => span, untouchedAt: () => true, changedAt: 
 // Lines no map can show untouched, nor changed.
 const touched: Moves = { map: () => undefined, untouchedAt: () => false, changedAt: () => false };
 
+// Every line of a file that was not there is new, though no map can say where one came from.
+const added: Moves = { ...touched, changedAt: () => true };
+
 // How far a dismissal reaches. A later sighting of its finding is covered only inside the lines it names, by the
 // maintainer's ruling of 2026-12-21 on pull request #858. A restatement, which the verifier judged the same, is covered
 // wherever it overlaps them.
@@ -78,6 +81,7 @@ export class RegionMaps {
 		const regular = (each: typeof older) => each === null || each.mode === "100644" || each.mode === "100755";
 		if (!regular(older) || !regular(newer)) return touched;
 		if (canonicalJson(older) === canonicalJson(newer)) return still;
+		if (older === null) return added;
 		return LineMap.between(this.#repoRoot, { from, to, path, attributesFrom: this.#present.base });
 	}
 }

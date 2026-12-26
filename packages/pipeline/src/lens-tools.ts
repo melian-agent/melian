@@ -62,6 +62,7 @@ import {
 	type ReadableDependency,
 } from "./dependency-reads.ts";
 import { DiffReads, type StoredDiffRead } from "./diff-reads.ts";
+import { RegionMaps } from "./dismissed-code.ts";
 import {
 	FindingsDocument,
 	hasSighting,
@@ -213,12 +214,15 @@ export type LensPolicy = {
 	// an older Melian created, which may lower nothing.
 	// `probe` says, for a claim of a probing level, whether its probe failed again when the task ran it before the
 	// verifier started; a claim it does not reproduce cannot be confirmed.
+	// `answers` names each earlier answer that did not refute the claim: the commit it read, and whether a file it rested on
+	// changed since.
 	claims?: {
 		label: string;
 		id: string;
 		source: FindingSource;
 		fence?: { coReported: boolean; silent: Severity[] };
 		probe?: { reproduced: boolean };
+		answers?: { head: string; moved: boolean }[];
 	}[];
 	// The dismissed findings a verifier judges every claim against for sameness, each by its label and ID.
 	dismissed?: { label: string; id: string }[];
@@ -1673,6 +1677,30 @@ const reportFindingTool = defineTool({
 // `textBytes` rides on the registration as data, as `argumentBytes` does, so a request's key can hold it.
 export const reportFinding = Object.assign(reportFindingTool, { textBytes: maxFindingTextBytes });
 
+// A verifier errs now and then, so asking again about the same code until it does would close a finding nobody fixed. The
+// coverage reader holds a refutation to the same rule; refusing it here lets the verifier look again.
+async function refuseUnchanged(
+	answers: readonly { readonly head: string; readonly moved: boolean }[],
+	evidence: NonNullable<Verification["evidence"]>,
+	review: Pick<ReviewState, "repoRoot" | "base" | "head">,
+): Promise<void> {
+	const maps = new RegionMaps(review.repoRoot, review);
+	for (const { head, moved } of answers) {
+		if (moved) continue;
+		const changed = await Promise.all(
+			evidence
+				.filter(({ revision }) => revision === "head")
+				.map(async ({ file, startLine, endLine = startLine }) =>
+					(await maps.moves(head, "head", file)).changedAt({ startLine, endLine }),
+				),
+		);
+		if (!changed.includes(true))
+			throw new Error(
+				`a verifier said at ${head} that this problem was there, no file that answer rested on has changed, and none of your evidence locations is on a line that changed since: name the changed lines at the head that fix it, or answer confirmed or plausible`,
+			);
+	}
+}
+
 const reportVerdictTool = defineTool({
 	name: "report_verdict",
 	executionMode: "sequential",
@@ -1732,6 +1760,7 @@ const reportVerdictTool = defineTool({
 				})),
 			});
 			const evidence = await evidenceFrom(args.evidence ?? [], review, revision, args.evidence?.[0]?.file ?? "");
+			if (args.verdict === "refuted") await refuseUnchanged(claim.answers ?? [], evidence, review);
 			const at = Revision.key(review);
 			const notes = await api.commit(async (tx) => {
 				if (
