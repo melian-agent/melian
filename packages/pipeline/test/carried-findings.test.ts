@@ -132,6 +132,8 @@ type Round = {
 	readonly contracts?: readonly (typeof report)[];
 	// What the verifier answers, or `false` for one whose model fails.
 	readonly verifier?: VerifierScript | false;
+	// Given what every message to the verifier said, whether or not the round fails.
+	readonly heard?: string[];
 	readonly carried?: CarriedInput;
 	readonly answer?: string;
 	readonly on?: Awaited<ReturnType<typeof host>>;
@@ -218,7 +220,7 @@ async function round(store: MemoryRecordStore, options: Round) {
 	});
 	// A round whose verifier fails exports its records, then says it judged nothing.
 	if (verifier === false) await expect(reviewing).rejects.toMatchObject({ code: "verifierFailed" });
-	else await reviewing;
+	else await reviewing.finally(() => options.heard?.push(...(requests[verifierMarker] ?? []).flat().map(textOf)));
 	const stored = await store.list(changeset.id);
 	const added = stored.map((each) => SharedRecord.parseEnvelope(each)).filter(({ id }) => !before.has(id));
 	const payloadOf = <T>(kind: string) => added.find((each) => each.kind === kind)?.payload as T;
@@ -885,9 +887,12 @@ describe("a finding whose problem may be gone", { timeout: 60_000 }, () => {
 		gitIn(repo, "reflog", "expire", "--expire=now", "--all");
 		gitIn(repo, "gc", "--quiet", "--prune=now");
 		expect(() => gitIn(repo, "cat-file", "-e", first.changeset.revision.head)).toThrow();
-		const next = round(store, { carried: await carry(first.stored), verifier: gone(id, "src/caller.ts") });
+		const heard: string[] = [];
+		const next = round(store, { carried: await carry(first.stored), verifier: gone(id, "src/caller.ts"), heard });
 		if (taken) expect((await next).claims).toMatchObject([{ id, verification: { verdict: "refuted" } }]);
 		else await expect(next).rejects.toMatchObject({ code: "verifierFailed" });
+		// It is told why, and not to look for new lines, which git cannot show here.
+		expect(heard.join("\n").includes("git cannot say which lines are new since: answer")).toBe(!taken);
 		const { findings } = await answerOf(await store.list(first.changeset.id));
 		expect(findings.find((each) => each.id === id)!.candidate).toBe(!taken);
 	});
