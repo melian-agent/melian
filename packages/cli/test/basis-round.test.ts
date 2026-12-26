@@ -46,6 +46,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeGitHub } from "../../github/test/fixtures/fake-github.ts";
 import { moveTo, pullRequestState } from "../../github/test/fixtures/scenario.ts";
 import type { AdjudicationTaskInput } from "../../pipeline/src/adjudication.ts";
+import { VerdictDocument } from "../../pipeline/src/adjudication.ts";
 import { ReviewIndex } from "../../pipeline/src/review-index.ts";
 import type { CountedSighting } from "../../pipeline/src/settled-round.ts";
 import { verifierMarker } from "../../pipeline/src/verification-instructions.ts";
@@ -538,6 +539,39 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 
 		expect(again.asked).toBe(0);
 		expect(await agreed(again)).toBe("success");
+	});
+
+	it("answers with the verdict a dismissal was made on, though another review replaces it at once", async () => {
+		await (await review({ reports: [report], owedFrom: null })).relay();
+		push({ "a.ts": thirty("a", { 5: "a five", 20: "a twenty" }) });
+		const round = await review({ reports: [report] });
+		const inner = round.machine.harness.harness;
+		const root = await inner.root(context);
+		const revision = Revision.key(round.changeset.revision);
+		// Each commit of the dismissal is followed by another review's, which leaves the revision no verdict.
+		const racing: typeof root = Object.create(root, {
+			commit: {
+				value: async (...args: Parameters<typeof root.commit>) => {
+					const result = await root.commit(...args);
+					await root.commit(async (tx) => {
+						delete (await tx.doc(VerdictDocument, root.id)).verdicts[revision];
+					}, context);
+					return result;
+				},
+			},
+		});
+		vi.spyOn(inner, "root").mockResolvedValue(racing);
+		const [id] = shown(round.verdict) as [string];
+
+		const { finding, verdict, decided } = await recordDismissal({
+			harness: inner,
+			revision: round.changeset.revision,
+			id,
+			dismissal: { by: "Ana", reason: "Handled.", at: new Date().toISOString(), kind: "false-positive" },
+			repoRoot: repo,
+		});
+
+		expect([finding.id, shown(verdict), decided]).toEqual([id, [id], false]);
 	});
 
 	it("says a dismissal decides nothing yet and what to do, and never to publish the verdict", async () => {
