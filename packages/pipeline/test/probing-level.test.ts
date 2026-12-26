@@ -2202,6 +2202,21 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		expect((await run).verdict.counted()).toHaveLength(1);
 	});
 
+	it("reads probe trust from the revision the host names, though the range's base has moved past it", async () => {
+		const deep = "tiers:\n  full: [lens.trust-boundary]\nlenses:\n  trust-boundary:\n    level: { floor: deep }\n";
+		withBasePolicy(`${deep}trust:\n  writers: true\n`);
+		const named = gitIn(repo, "rev-parse", "main");
+		gitIn(repo, "checkout", "--quiet", "main");
+		writeFiles(repo, { "melian.yaml": `${deep}trust:\n  writers: false\n` });
+		gitIn(repo, "commit", "--quiet", "--all", "-m", "trust no writer");
+		gitIn(repo, "checkout", "--quiet", "feature");
+		const { run } = await review(
+			{ planner: plan, prober: probing(failing) },
+			{ writer: { trusted: true, by: "writer" }, policy: { kind: "revision", commit: named } },
+		);
+		expect((await run).verdict.counted()).toHaveLength(1);
+	});
+
 	it("runs a level without probes when the head itself refuses them, as one past its tree limits does", async () => {
 		const limits = headTreeLimits as { entries: number };
 		const entries = limits.entries;

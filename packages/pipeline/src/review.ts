@@ -3147,17 +3147,17 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 	const reviewed = Revision.key(revision);
 	let basePolicy: Promise<MelianConfig> | undefined;
 	// The base is the policy revision the host named, as a pull request's base tip, or the commit the range's base is at.
-	const policyBase = options.policy?.kind === "revision" ? options.policy.commit : await changeset.namedBase();
+	const named = options.policy?.kind === "revision" ? options.policy.commit : undefined;
 	// Every strict load of the base checks its probe.tools names, so a level that probes meets a typo.
 	const baseConfig = () =>
-		(basePolicy ??= loadConfig(repoRoot, { kind: "revision", commit: policyBase }, ".").then(
-			async ({ config: policy }) => {
-				await checkProbeToolNames(request, policy, policyBase);
-				return policy;
-			},
-		));
+		(basePolicy ??= (async () => {
+			const commit = named ?? (await changeset.namedBase());
+			const { config: policy } = await loadConfig(repoRoot, { kind: "revision", commit }, ".");
+			await checkProbeToolNames(request, policy, commit);
+			return policy;
+		})());
 	// The host loaded a policy revision as `config`, so its names are checked here, whether or not a lens comes to probe.
-	if (options.policy?.kind === "revision") await checkProbeToolNames(request, config, policyBase);
+	if (named !== undefined) await checkProbeToolNames(request, config, named);
 	let decisionIndexWarning: string | undefined;
 	const loadDecisions = async () => {
 		const index = await DecisionFiles.load(repoRoot, base);

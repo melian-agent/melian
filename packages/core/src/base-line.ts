@@ -40,7 +40,7 @@ export class BaseLine {
 			return result.stdout.split("\n").filter(Boolean);
 		};
 		// Each commit of the line the merge base does not contain, newest first, with its parents.
-		const newer = (await read("rev-list", "--first-parent", "--parents", `${base}..${tip}`)).map((line) =>
+		const newer = (await read("rev-list", "--first-parent", "--parents", tip, `^${base}`)).map((line) =>
 			line.split(" "),
 		);
 		const left = newer.at(-1)![1];
@@ -50,7 +50,7 @@ export class BaseLine {
 				"shallowHistory",
 				"this clone holds too little history to tell whether the base branch ever was at the commit this change starts from; run git fetch --unshallow, then review again",
 			);
-		const after = new Set(await read("rev-list", "--ancestry-path", `${base}..${tip}`));
+		const after = new Set(await read("rev-list", "--ancestry-path", tip, `^${base}`));
 		const line = newer.map(([commit]) => commit!).reverse();
 		const merged = line.findIndex((commit) => after.has(commit));
 		return new BaseLine(repoRoot, base, tip, [...(left === undefined ? [] : [left]), ...line.slice(0, merged + 1)]);

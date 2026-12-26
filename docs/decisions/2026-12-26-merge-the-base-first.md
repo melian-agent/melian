@@ -21,7 +21,7 @@ The rule applies where the merge base is not one of the base branch's own commit
 - `melian review` asks first, and so does `reviewChangeset`, so another host is held to it. A `melian round` comment names the commit to merge.
 - The executable bit is not compared. A file and a link to it differ.
 
-Two reads leave the merge base instead, since nothing stores them: a checked-out range's probe settings and writer trust, and the configuration `melian mutants list` reads. Both now come from the commit the named base is at.
+Two reads leave the merge base instead, since nothing stores them: a checked-out range's probe settings and writer trust, and the configuration `melian mutants list` reads. Both now come from the commit the named base is at. So `mutation-enumeration.ts` leaves the list of files that `biome.json` lets read the merge base.
 
 Nothing new is stored and no key changes.
 

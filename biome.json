@@ -43,8 +43,7 @@
 				"!**/packages/evals/src/**",
 				"!**/packages/core/src/static.ts",
 				"!**/packages/pipeline/src/supersession.ts",
-				"!**/packages/pipeline/src/lens-tools.ts",
-				"!**/packages/pipeline/src/mutation-enumeration.ts"
+				"!**/packages/pipeline/src/lens-tools.ts"
 			]
 		}
 	],
