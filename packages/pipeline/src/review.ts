@@ -3446,11 +3446,13 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 				? standards.forFiles(standardsFiles)
 				: StandardsReading.from(standards)
 			: StandardsReading.from([]);
-		// The standards as their source gave them, for the lens's key. A preference file's path names the host, and its
-		// content reaches the configuration the run renders; a request drops a field left undefined.
+		// The standards as their source gave them, for the lens's key. The commit they were read from moves with the branch
+		// while their text, held here, stays. A preference file's path names the host, and its content reaches the
+		// configuration the run renders; a request drops a field left undefined.
 		const quoted = {
 			sections: reading.sections,
-			source: standards instanceof Standards ? { ...standards.source, preferences: undefined } : null,
+			source:
+				standards instanceof Standards ? { ...standards.source, commit: undefined, preferences: undefined } : null,
 			trusted: standardsSource,
 		};
 

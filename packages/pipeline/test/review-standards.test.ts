@@ -114,6 +114,30 @@ describe("per-lens standards", () => {
 		]);
 	});
 
+	// A range that is not checked out reads its standards from the tip of the branch it names, which moves on its own.
+	it.each([
+		["asks no lens again when an unrelated commit moves the branch its standards come from", "notes.txt", 1],
+		["asks the lenses again when that commit changes their standards", "AGENTS.md", 2],
+	])("%s", async (_, path, asked) => {
+		const { options, requests } = await setup();
+		await reviewChangeset(options);
+		gitIn(repo, "checkout", "--quiet", "main");
+		writeFiles(repo, { [path]: "# Something new\n" });
+		gitIn(repo, "add", "--all");
+		gitIn(repo, "commit", "--quiet", "-m", "move main on");
+		const source = { kind: "revision", commit: gitIn(repo, "rev-parse", "main") } as const;
+		const standards = await Standards.load(repo, source, options.changeset.revision.paths());
+		await reviewChangeset({ ...options, policy: source, standards });
+		for (const lens of Object.values(requests)) expect(lens).toHaveLength(asked);
+	});
+
+	it("asks the lenses again when the policy stops vouching for the same standards", async () => {
+		const { options, requests } = await setup();
+		await reviewChangeset(options);
+		await reviewChangeset({ ...options, policy: { kind: "worktree" } });
+		for (const lens of Object.values(requests)) expect(lens).toHaveLength(2);
+	});
+
 	it("reviews a head's nested import without sending ignored clone secrets", async () => {
 		writeFiles(repo, { "packages/core/src/AGENTS.md": "# Head rules\n@../../../melian.secrets.yaml\n" });
 		gitIn(repo, "commit", "--quiet", "-am", "head import");
@@ -295,7 +319,7 @@ describe("per-lens standards", () => {
 	});
 
 	it.each(["revision", "flat"] as const)(
-		"refreshes identical standards when their provenance changes to %s",
+		"refreshes identical standards handed over as sections, and not those read from another commit: %s",
 		async (kind) => {
 			rmSync(`${repo}/packages/core/src/AGENTS.md`);
 			gitIn(repo, "commit", "--quiet", "-am", "remove head carrier");
@@ -326,6 +350,11 @@ describe("per-lens standards", () => {
 			const after = (await options.harness.harness.snapshot(ReviewIndex, root.id, context))!.reviews[revision]!.task;
 			expect(before).toBeDefined();
 			expect(after).toBeDefined();
+			if (kind === "revision") {
+				expect(after).toBe(before);
+				expect(requests["You are the correctness reviewer"]).toHaveLength(1);
+				return;
+			}
 			expect(after).not.toBe(before);
 			expect(requests["You are the correctness reviewer"]).toHaveLength(2);
 			const first = systemPromptOf(requests["You are the correctness reviewer"]![0]!);
