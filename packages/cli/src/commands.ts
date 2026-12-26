@@ -1312,6 +1312,10 @@ export async function dismiss(
 			io.stdout(
 				"The dismissal is not shared: no record names the rounds the store held as it was made, so no review exports it. Dismiss it again with --records to share it, though no other machine counts it until https://github.com/melian-agent/melian/issues/925 lands.\n",
 			);
+		else if (unshared.length === 0)
+			io.stdout(
+				"The dismissal is shared, but no other machine counts it until https://github.com/melian-agent/melian/issues/925 lands.\n",
+			);
 		for (const { finding: report, code } of unshared)
 			io.stderr(`melian: the dismissal of ${report} is not shared with the records (${code})\n`);
 		const target = parseTarget(argument);

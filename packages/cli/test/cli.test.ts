@@ -1443,7 +1443,7 @@ describe("melian dismiss", { timeout: 60_000 }, () => {
 		return { repo, env, id };
 	}
 
-	it("writes the dismissal's record to the store at once, and says nothing of sharing, under a base that trusts writers", async () => {
+	it("writes the dismissal's record to the store at once, and says no other machine counts it yet, under a base that trusts writers", async () => {
 		const { repo, env } = goldenCheckout(goldens["correctness-null-deref"]!, undefined, null);
 		policyBase(repo, "trusting", trustingPolicy);
 		const store = join(scratch, "records");
@@ -1460,6 +1460,9 @@ describe("melian dismiss", { timeout: 60_000 }, () => {
 		expect(dismissed).toMatchObject({ status: 0, stderr: "" });
 		expect(dismissed.stdout).toContain("Verdict now: passed.\n");
 		expect(dismissed.stdout).not.toContain(unshared);
+		expect(dismissed.stdout).toContain(
+			"The dismissal is shared, but no other machine counts it until https://github.com/melian-agent/melian/issues/925 lands.\n",
+		);
 		const [changeset] = readdirSync(join(store, "changesets"));
 		const records = await DirectoryRecordStore.open(store, reviewPayloads);
 		const written = (await records.list(changeset!)).filter(({ kind }) => kind === "dismissal");
