@@ -1,6 +1,7 @@
 import {
 	type ChangedLines,
 	type Changeset,
+	ChangesetError,
 	type CitedRegion,
 	canonicalJson,
 	type DismissalPayload,
@@ -524,8 +525,12 @@ export class PresentChange {
 		const then = new Map<string, TreePairs | undefined>();
 		for (const made of readAt) {
 			const { base, head } = Revision.parseKey(made)!;
-			// Git may hold no such revision, as after a force push. One that cannot start has already failed the reads above.
-			then.set(made, await TreePairs.ofPaths(repoRoot, base, head, [...paths]).catch(() => undefined));
+			// Git may hold no such revision, as after a force push. One that cannot answer at all fails the read.
+			const entries = TreePairs.ofPaths(repoRoot, base, head, [...paths]).catch((error: unknown) => {
+				if (error instanceof ChangesetError && error.code === "gitFailed") return undefined;
+				throw error;
+			});
+			then.set(made, await entries);
 		}
 		// One diff per distinct head, in turn, so a changeset of many rounds starts no flood of git processes. The most
 		// heads a changeset on melian/state had on 2026-12-20 was 17, so 60 seconds for all of them is ample.
@@ -1379,7 +1384,7 @@ export class CoverageReader {
 			const awaited = (): Awaited => {
 				if (candidate) return "verifier";
 				// Barred by planted text alone, one its lens no longer reads included, which owes no read.
-				const held = open.some((each) => barred(each) && judgements.closing(each).some(refutes));
+				const held = open.every((each) => barred(each) && judgements.closing(each).some(refutes));
 				if (held && !counted.barsChecks) return "planted";
 				if (gone.length > 0 && !barsChecks) {
 					const again =

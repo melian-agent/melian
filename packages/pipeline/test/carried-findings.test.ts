@@ -725,6 +725,17 @@ describe("a finding whose problem may be gone", { timeout: 60_000 }, () => {
 		]);
 	});
 
+	it("takes it whatever attributes the fix commits, which could make git refuse the diff", async () => {
+		const { store, id, carried } = await confirmed({
+			".gitattributes": "* whitespace=indent-with-non-tab,tab-in-indent\n",
+			"src/guard.ts": lines("export const guard = true;"),
+		});
+		const second = await round(store, { carried, verifier: gone(id, "src/guard.ts") });
+		expect((await answerOf(second.stored)).findings).toMatchObject([
+			{ id, refuted: [second.verification!.id], candidate: false },
+		]);
+	});
+
 	it("takes no such answer that names only unchanged lines, so the finding still counts", async () => {
 		const { store, first, id, carried } = await confirmed({ "src/guard.ts": lines("export const guard = true;") });
 		await expect(round(store, { carried, verifier: gone(id, "src/a.ts") })).rejects.toMatchObject({
@@ -837,6 +848,28 @@ describe("a finding whose problem may be gone", { timeout: 60_000 }, () => {
 			expect(compare).not.toHaveBeenCalled();
 		} finally {
 			compare.mockRestore();
+		}
+	});
+
+	it("reads a revision git no longer holds as unknown, and fails when git itself cannot answer", async () => {
+		const { store, first } = await confirmed({ "src/a.ts": lines("export const a = 3;") });
+		const stored = await store.list(first.changeset.id);
+		const { ofPaths } = TreePairs;
+		const failing = (code: "gitFailed" | "gitUnavailable") =>
+			vi
+				.spyOn(TreePairs, "ofPaths")
+				.mockImplementation((root, base, head, paths) =>
+					head === first.changeset.revision.head
+						? Promise.reject(new ChangesetError(code, code))
+						: ofPaths.call(TreePairs, root, base, head, paths),
+				);
+		try {
+			failing("gitFailed");
+			expect((await answerOf(stored)).findings).toHaveLength(1);
+			failing("gitUnavailable");
+			await expect(answerOf(stored)).rejects.toMatchObject({ code: "gitUnavailable" });
+		} finally {
+			vi.restoreAllMocks();
 		}
 	});
 

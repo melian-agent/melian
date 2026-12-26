@@ -152,6 +152,13 @@ describe("what a verifier is told changed since an earlier round", () => {
 		expect(await lapsed(first, second, both, other, two, unnamed)).toEqual([false, true, true, false, false, false]);
 	});
 
+	it("reads attributes from the base, never from the head, which could make git refuse the diff", async () => {
+		commit(repo, { "a.ts": lines("1", "2") });
+		const given = await answered(head(), [line("a.ts", 2)]);
+		commit(repo, { ".gitattributes": "* whitespace=indent-with-non-tab,tab-in-indent\n", "a.ts": lines("1") });
+		expect(await lapsed(given)).toEqual([true]);
+	});
+
 	it("says no answer lapsed for a line that had gone when it was given, or that moved", async () => {
 		commit(repo, { "a.ts": lines("1", "2", "3") });
 		const made = head();
@@ -197,6 +204,12 @@ describe("what a verifier is told changed since an earlier round", () => {
 		expect(await lapsed({ ...given, cited: based })).toEqual([false]);
 		commit(repo, { "b.ts": lines("other") });
 		expect(await lapsed(given)).toEqual([false]);
+		gitIn(repo, "update-index", "--chmod=+x", "a.ts");
+		gitIn(repo, "commit", "--quiet", "-m", "mode");
+		expect(await lapsed(given)).toEqual([false]);
+		const absent = given.cited.map((entry) => ({ ...entry, head: null }));
+		expect(await lapsed({ ...given, cited: absent })).toEqual([false]);
+		gitIn(repo, "reset", "--quiet", "--hard");
 		commit(repo, { "a.ts": lines("other") });
 		expect(await lapsed(given)).toEqual([true]);
 	});

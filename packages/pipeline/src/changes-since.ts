@@ -1,12 +1,4 @@
-import {
-	ChangedLines,
-	type CitedRegion,
-	canonicalJson,
-	diffFlags,
-	type FileEntries,
-	git,
-	visibleText,
-} from "@melian-agent/core";
+import { ChangedLines, type CitedRegion, diffFlags, type FileEntries, git, visibleText } from "@melian-agent/core";
 import type { CarriedClaim } from "./carried.ts";
 import { TreePairs } from "./file-coverage.ts";
 
@@ -61,7 +53,7 @@ export async function lacksCommit(repoRoot: string, commit: string): Promise<boo
 // Whether the file `then` states is still at its path, with other content. Of a commit the clone lacks, this is all the
 // records can say, so it stands in for lines that changed.
 export const editedInPlace = (then: FileEntries, now: FileEntries | undefined): boolean =>
-	now !== undefined && now.head !== null && canonicalJson(then.head) !== canonicalJson(now.head);
+	then.head !== null && now?.head != null && then.head.oid !== now.head.oid;
 
 // Tells a carried claim what became of its code: the changes since each earlier commit it was reported or judged at, and
 // whether git alone shows that each earlier answer no longer holds.
@@ -145,6 +137,7 @@ async function since(
 				"diff",
 				...diffFlags,
 				...format,
+				"--end-of-options",
 				head,
 				at.head,
 				"--",

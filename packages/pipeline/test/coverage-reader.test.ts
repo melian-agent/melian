@@ -5125,7 +5125,17 @@ describe("an open finding closes once a verifier says the problem is gone", () =
 				).read(present(atW2), { ...lenses(), lenses: () => covers });
 				const found = answer.findings.find(({ id }) => id === F().properties.id);
 				expect(found).toMatchObject({ awaits: "planted", open: named(first, F()) });
+				expect(answer.render((text) => text)).toContain(
+					"counts for nothing while a report of planted text is unanswered; answering that report frees it",
+				);
 			}
+			// Answering it would not free one a probe proved, which only a person can answer.
+			const probed = run({
+				...{ world: W2, sides: R2, probe: true },
+				sightings: [finding("a.ts", { severity: "P3", why: "Again" })],
+			});
+			const both = read([...records, ...reviewed(probed)], atW2).findings.find(({ id }) => id === F().properties.id);
+			expect(both).toMatchObject({ awaits: "person" });
 		});
 
 		it("not by a claim made on a lens's fix check, which nothing writes", () => {
