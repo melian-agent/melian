@@ -73,8 +73,8 @@ Two range rounds of the fixes found two more holes, both where the clone had los
 
 ## The proof
 
-[The inventory](2026-12-25-issue-889-dismissal-reader-mutants.json) lists 726 mutants, over `main` at 216c30b51. 715 are killed, each by one named test run alone that passes unmutated. 11 are equivalent, each with its reason.
+[The inventory](2026-12-25-issue-889-dismissal-reader-mutants.json) lists 830 mutants, over `main` at 216c30b51. 813 are killed, each by one named test run alone that passes unmutated. 17 are equivalent, each with its reason.
 
-Most kills were run at an earlier head of this branch and carried to 26963305d by git's line map. Those on lines a merge rewrote by hand were run again there, with every claimed equivalent.
+Most kills were run at an earlier head of this branch and carried to 2eb620b61 by git's line map. The 29 that did not carry were run there, the equivalents among them. The review of record ran 172 of the first inventory's 726 again by hand, and agreed with each.
 
 It found missing tests and a few lines nothing needed, and no wrong code. One claim of equivalence did not hold when its reason was read against the code: a second look-up of one rename could pass the deadline and lose the first answer. It has a test now.
