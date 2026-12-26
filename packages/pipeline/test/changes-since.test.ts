@@ -1,3 +1,4 @@
+import { rmSync } from "node:fs";
 import { join } from "node:path";
 import { Changeset } from "@melian-agent/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -58,7 +59,7 @@ describe("what a verifier is told changed since an earlier round", () => {
 		const order = [near, far, lost].map((each) => changes!.indexOf(`Since ${each}`));
 		expect(order[0]).toBe(0);
 		expect(order).toEqual([...order].sort((a, b) => a - b));
-		expect(changes).toContain(`Since ${lost}: this clone does not hold that commit, so git cannot say what changed.`);
+		expect(changes).toContain(`Since ${lost}: git cannot say what changed.`);
 	});
 
 	it("cuts past its limit, and says so", async () => {
@@ -110,6 +111,31 @@ describe("what a verifier is told changed since an earlier round", () => {
 		gitIn(repo, "config", "diff.context", "0");
 		expect((await since(claim([answer]), [])).changes).toContain(`Since ${answer.head}, in the files`);
 		expect((await since(claim([answer]), [])).changes).toContain(" 2\n 3\n 4\n-5\n+five");
+	});
+
+	it("reads a file that only moved as it was, and one that is gone as changed", async () => {
+		const at = async () => {
+			const { revision } = await Changeset.resolve(repo, "main...feature");
+			return (await TreePairs.ofPaths(repo, revision.base, revision.head, ["a.ts"])).entries("a.ts");
+		};
+		const answer = { record: "1", head: head(), verdict: "confirmed" as const, reason: "There.", about: [["a.ts"]] };
+		const given = claim([{ ...answer, cited: [await at()] }]);
+		const start = head();
+		gitIn(repo, "mv", "a.ts", "v.ts");
+		commit(repo, {});
+		expect((await since(given, [])).answers[0]!.moved).toBe(false);
+		gitIn(repo, "reset", "--quiet", "--hard", start);
+		gitIn(repo, "rm", "--quiet", "a.ts");
+		commit(repo, {});
+		expect((await since(given, [])).answers[0]!.moved).toBe(true);
+	});
+
+	it("says git cannot say what changed when the clone holds the commit and not its files", async () => {
+		const then = head();
+		const blob = gitIn(repo, "rev-parse", "HEAD:a.ts").trim();
+		commit(repo, { "a.ts": lines("three") });
+		rmSync(join(repo, ".git", "objects", blob.slice(0, 2), blob.slice(2)));
+		expect((await since(claim(), [then])).changes).toBe(`Since ${then}: git cannot say what changed.`);
 	});
 
 	it("says nothing of a commit an answer does not name", async () => {

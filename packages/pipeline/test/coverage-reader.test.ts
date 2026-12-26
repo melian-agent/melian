@@ -474,7 +474,7 @@ type Now = {
 	// How the lines of a file whose entry changed moved since a record cited it; by default all of them were touched.
 	readonly lines?: Readonly<Record<string, Moves>>;
 	readonly hunks?: readonly { readonly file: string; readonly hash: string }[];
-	// Whether git cannot say which lines are new since an earlier answer.
+	// Whether git cannot say which lines are new since an earlier answer. Of a file that changed, line 1 alone is new.
 	readonly blind?: true;
 };
 const unmoved: Moves = { map: (span) => span, untouchedAt: () => true };
@@ -501,7 +501,16 @@ const present = (now: Now) => {
 		},
 		newSince: (revision, regions) => {
 			const then = answeredIn.get(revision);
-			return now.blind !== true && regions.some(({ path }) => then?.[path]?.[1] !== now.world[path]?.[1]);
+			return (
+				now.blind !== true &&
+				regions.some(
+					({ path, startLine, endLine }) =>
+						now.world[path]?.[1] != null &&
+						then?.[path]?.[1] !== now.world[path]?.[1] &&
+						startLine <= 1 &&
+						endLine >= 1,
+				)
+			);
 		},
 		at: (revision, path) => {
 			const then = worldAt.get(revision);
@@ -4785,6 +4794,7 @@ describe("an open finding closes once a verifier says the problem is gone", () =
 			// The role and side of the evidence that names lines, a cause at the head by default.
 			role?: "cause" | "context";
 			side?: "base" | "head";
+			lines?: [number, number];
 			checks?: SharedRecord;
 		} = {},
 	) => {
@@ -4804,7 +4814,8 @@ describe("an open finding closes once a verifier says the problem is gone", () =
 					evidence: [
 						{
 							file: fields.named ?? cited[0]!,
-							startLine: 1,
+							startLine: fields.lines?.[0] ?? 1,
+							...(fields.lines === undefined ? {} : { endLine: fields.lines[1] }),
 							role: fields.role ?? "cause",
 							revision: fields.side ?? "head",
 							snippet: "y",
@@ -5001,6 +5012,23 @@ describe("an open finding closes once a verifier says the problem is gone", () =
 			expect(answer.findings[0]).toMatchObject({ awaits: "undo", open: named(first, F()) });
 		});
 
+		it("not while a report of planted text is unanswered, in a file no lens reads either", () => {
+			const flagged = run({ world: W2, sides: R2, lens: "trust-boundary", sightings: [injection("b.ts")] });
+			const first = report();
+			const records = [
+				...reviewed(first),
+				...reviewed(reread(), answered(first, W2, R2, gone)),
+				...reviewed(flagged),
+			];
+			for (const covers of [[correctness, security], [security]]) {
+				const answer = CoverageReader.of(
+					RecordSet.of(records, { counts: everyRecordCounts, payloads: reviewPayloads }),
+					changeset,
+				).read(present(atW2), { ...lenses(), lenses: () => covers });
+				expect(answer.findings.find(({ id }) => id === F().properties.id)!.open).toEqual(named(first, F()));
+			}
+		});
+
 		it("not by a claim made on a lens's fix check, which nothing writes", () => {
 			const first = report();
 			const look = reread();
@@ -5100,6 +5128,10 @@ describe("an open finding closes once a verifier says the problem is gone", () =
 			{
 				name: "names changed lines as context alone",
 				fields: (there) => ({ doubts: [there], named: "b.ts", role: "context" }),
+			},
+			{
+				name: "names an unchanged line of a file that changed",
+				fields: (there) => ({ doubts: [there], named: "b.ts", lines: [2, 3] }),
 			},
 			{
 				name: "names lines of the base alone",
@@ -5364,6 +5396,31 @@ describe("an open finding closes once a verifier says the problem is gone", () =
 			expect(after.settled.map(({ state }) => state)).toEqual(states);
 		},
 	);
+
+	// A push that only moves the file leaves its old path empty, and nothing in it fixed.
+	it.each([
+		["moved", { "a.ts": "v.ts" }, 0],
+		["may have moved, for all git says", null, 0],
+		["is gone", {}, 1],
+	] as const)("when a file it cites %s, unless it names a new line, %j refuted %i", (_, moved, refuted) => {
+		const first = report();
+		const there = answered(first, W1, R1, "confirmed");
+		const world: World = { "v.ts": ["1", "2"], "b.ts": ["3", "4"], "a.ts": ["1", null] as never };
+		const now: Now = { world, sides: R2, keys: ["b.ts"], moved: { [R1.head]: moved, [R2.head]: {} } };
+		const read = (named: string) =>
+			CoverageReader.of(
+				RecordSet.of(
+					[
+						...reviewed(first, there),
+						...reviewed(answered(first, world, R2, gone, { doubts: [there], cited: ["a.ts"], named })),
+					],
+					{ counts: everyRecordCounts, payloads: reviewPayloads },
+				),
+				changeset,
+			).read(present(now), { ...lenses(), lenses: () => [security], unchanged: () => [security] }).findings[0]!;
+		expect(read("a.ts").refuted).toHaveLength(refuted);
+		expect(read("b.ts").refuted).toHaveLength(1);
+	});
 
 	it("gives one answer in every order the records arrive in, and the same once rebuilt", () => {
 		const first = report();

@@ -1026,21 +1026,20 @@ class Judgements {
 	// Whether a refutation of `sighting` outweighs `doubt`: it names the doubt's record and cites every file the doubt does,
 	// and a file the sighting cites changed since, or else it names lines that did. Without that, asking again about the
 	// same code until a verifier errs would close a finding nobody fixed. A change to another file the doubt rested on says
-	// nothing by itself, or a comment in one would do.
+	// nothing by itself, or a comment in one would do. Nor does a file that moved, or a push that only moved one would.
 	#settles(claim: CountedClaim, doubt: Omit<Judged, "named">, sighting: Sighting): boolean {
 		return (
 			(claim.doubts ?? []).includes(doubt.id) &&
 			doubt.claim.cited.every(({ path }) => claim.cited.some((each) => each.path === path)) &&
 			(doubt.claim.cited.some(
 				(entry) =>
-					sighting.cited.some(({ path }) => path === entry.path) && !same(entry, this.#present.cited(entry.path)),
+					sighting.cited.some(({ path }) => path === entry.path) &&
+					!same(entry, this.#present.cited(entry.path)) &&
+					doubt.revision !== undefined &&
+					this.#present.now(Revision.parseKey(doubt.revision)!.head, entry.path) === entry.path,
 			) ||
 				(doubt.revision !== undefined && this.#present.newSince(doubt.revision, namedLines(claim))))
 		);
-	}
-
-	#stated(claim: CountedClaim): boolean {
-		return claim.cited.every((entry) => same(entry, this.#present.cited(entry.path)));
 	}
 
 	// A claim judges a sighting its `from` names, by record and hash, under the sighting's own source, when it cites every
@@ -1059,7 +1058,7 @@ class Judgements {
 			claim.source.check === source.check &&
 			(claim.source.version ?? null) === (source.version ?? null) &&
 			sighting.cited.every(({ path }) => claim.cited.some((each) => each.path === path)) &&
-			this.#stated(claim) &&
+			claim.cited.every((entry) => same(entry, this.#present.cited(entry.path))) &&
 			typeof claim.verification.model === "string" &&
 			this.#verifier(claim.verification.model) &&
 			claim.verification.version === verifierVersion
@@ -1219,6 +1218,9 @@ export class CoverageReader {
 					stricter(each.finding.original(), fallen.finding.original()) === each.finding.original() &&
 					!judgements.closing(each).some(refutes),
 			);
+		// The maintainer's ruling "847 injection changeset": no fix check ends anything while a lens record before version 4
+		// is held, or a report of planted text is unanswered.
+		const barsChecks = counted.barsChecks || planted.open.length > 0;
 		const owing = new Map<Sighting, "read" | "owed">();
 		const confirmed = new Map<string, ReadCheck>();
 		// Whether nothing is left for `variant` to read of a fallen report: it reported the finding again, the verifier says
@@ -1234,8 +1236,7 @@ export class CoverageReader {
 			if (resighted(variant, fallen) || claims.some((each) => !refutes(each))) return true;
 			const [first] = claims;
 			const whole = covering.filter((run) => !stoppedShort(run));
-			if (first === undefined || counted.barsChecks || !counted.silentOn(fallen, present, whole, speaks))
-				return false;
+			if (first === undefined || barsChecks || !counted.silentOn(fallen, present, whole, speaks)) return false;
 			const looks = whole.filter((run) => present.readAsNow(run.revision, fallen.cited)).map(({ id }) => id);
 			const known = confirmed.get(fallen.key.text)?.rereads ?? [];
 			confirmed.set(fallen.key.text, {
@@ -1269,8 +1270,8 @@ export class CoverageReader {
 			});
 			const owed = (sighting: Sighting) => owing.get(sighting) === "owed" && !sighting.stands(present);
 			const removed = (sighting: Sighting) => lenses.removed(sighting.record.payload.name);
-			// While a record before version 4 stops every fix check, no refutation closes a report whose code changed.
-			const barred = (sighting: Sighting) => counted.barsChecks && !sighting.stands(present);
+			// While every fix check is stopped, no refutation closes a report whose code changed.
+			const barred = (sighting: Sighting) => barsChecks && !sighting.stands(present);
 			const claimed = (sighting: Sighting) =>
 				removed(sighting) || owed(sighting)
 					? []
@@ -1335,7 +1336,7 @@ export class CoverageReader {
 			const gone = open.filter((each) => owed(each) && judgements.closing(each).some(refutes));
 			const awaited = (): Awaited => {
 				if (candidate) return "verifier";
-				if (gone.length > 0 && !counted.barsChecks) {
+				if (gone.length > 0 && !barsChecks) {
 					const again =
 						({ record: { payload } }: Sighting) =>
 						(run: CountedRead) =>

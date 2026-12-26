@@ -1,4 +1,4 @@
-import { canonicalJson, diffFlags, git } from "@melian-agent/core";
+import { canonicalJson, diffFlags, git, movedPaths } from "@melian-agent/core";
 import type { CarriedClaim } from "./carried.ts";
 import { TreePairs } from "./file-coverage.ts";
 
@@ -7,6 +7,7 @@ export const changesSinceLimit = 24 * 1024;
 
 // How far a commit this clone lacks counts as being.
 const lost = Number.MAX_SAFE_INTEGER;
+const unsaid = (head: string) => `Since ${head}: git cannot say what changed.`;
 const cutNote = "[cut here; read the files at the head for the rest]";
 
 // Tells a carried claim what became of its code: the changes since each earlier commit it was reported or judged at, and
@@ -19,16 +20,18 @@ export async function withChangesSince(
 ): Promise<CarriedClaim> {
 	const rested = claim.answers.flatMap(({ cited }) => cited.map(({ path }) => path));
 	const entries = await TreePairs.ofPaths(repoRoot, at.base, at.head, [...new Set(rested)]);
-	const answers = claim.answers.map((answer) => ({
-		...answer,
-		// As the coverage reader asks of each report alone, or a verdict taken here would close only some of them.
-		moved: answer.about.every((paths) =>
-			answer.cited.some(
-				(entry) =>
-					paths.includes(entry.path) && canonicalJson(entry) !== canonicalJson(entries.entries(entry.path)),
-			),
-		),
-	}));
+	const answers = await Promise.all(
+		claim.answers.map(async (answer) => {
+			// Where git cannot say which files moved, none is known to have changed.
+			const to = answer.head === undefined ? undefined : await movedPaths(repoRoot, at.base, answer.head, at.head);
+			const changed = answer.cited
+				.filter((entry) => canonicalJson(entry) !== canonicalJson(entries.entries(entry.path)))
+				.filter(({ path }) => to !== undefined && !to.has(path))
+				.map(({ path }) => path);
+			// As the coverage reader asks of each report alone, or a verdict taken here would close only some of them.
+			return { ...answer, moved: answer.about.every((paths) => paths.some((path) => changed.includes(path))) };
+		}),
+	);
 	const heads = new Set([...cited.heads, ...answers.map(({ head }) => head)]);
 	heads.delete(at.head);
 	heads.delete(undefined);
@@ -53,10 +56,7 @@ async function changesSince(
 	const parts: string[] = [];
 	let left = changesSinceLimit;
 	for (const { head, distance } of distances) {
-		const part =
-			distance === lost
-				? `Since ${head}: this clone does not hold that commit, so git cannot say what changed.`
-				: await since(repoRoot, at, head, paths, left);
+		const part = distance === lost ? unsaid(head) : await since(repoRoot, at, head, paths, left);
 		const bytes = Buffer.from(part);
 		if (bytes.length > left) {
 			parts.push(`${new TextDecoder().decode(bytes.subarray(0, left), { stream: true })}\n${cutNote}`);
@@ -94,6 +94,8 @@ async function since(
 		);
 	const cited = await diff(["--unified=3"], paths);
 	const names = await diff(["--no-renames", "--name-only", "-z"], []);
+	// Git says nothing of a commit whose files the clone lacks, which is not that nothing changed.
+	if ([cited, names].some(({ code, truncated }) => code !== 0 && truncated !== true)) return unsaid(head);
 	const others = names.stdout.split("\0").filter((path) => path !== "" && !paths.includes(path));
 	return [
 		`Since ${head}, in the files the claim cites:\n${cited.stdout.trimEnd() || "no change"}`,

@@ -12,7 +12,7 @@ export interface NewLinesSides {
 	readonly attributesFrom: string;
 }
 
-// One color for each kind of line git tells apart, set on the command so no setting of the reader's changes it.
+// One colour for each kind of line git tells apart, set on the command so no setting of the reader's changes it.
 const colors = {
 	...{ new: "green", newMoved: "cyan", old: "red", oldMoved: "magenta" },
 	...{ meta: "normal", frag: "normal", func: "normal", context: "normal" },
