@@ -4790,10 +4790,13 @@ describe("an open finding closes once a verifier says the problem is gone", () =
 
 		it("not when its file only moved, or git cannot say whether it did", () => {
 			const back: World = { "a.ts": ["1", "1"], "b.ts": ["3", "4"] };
-			for (const moved of [{ [R1.head]: { "a.ts": "b.ts" } }, { [R1.head]: null }]) {
-				const answer = read(reviewed(report()), { world: back, keys: ["b.ts"], sides: R2, moved });
-				expect(answer.findings[0]!.open).toHaveLength(1);
-			}
+			// Its lens covers nothing in the change now, so no row can owe the read that would keep it open.
+			const open = (moved: Now["moved"]) =>
+				read(reviewed(report()), { world: back, keys: ["b.ts"], sides: R2, moved }, ["trust-boundary"]).findings[0]!
+					.open.length;
+			expect(open({ [R1.head]: { "a.ts": "b.ts" } })).toBe(1);
+			expect(open({ [R1.head]: null })).toBe(1);
+			expect(open({ [R1.head]: {} })).toBe(0);
 		});
 
 		it("not for a report a probe proved, which only a probe or a person answers", () => {

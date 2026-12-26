@@ -90,7 +90,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/pull-request-rounds.ts": "7c9d6332e8acd3abe68c144e73b9ba8d9a47c68e15abb87a343f3f9b78309af9",
 
-	"packages/core/src/record-payloads.ts": "e7cc5e81a61cc9efdef6eea2ca721f518339a581b073228142b5e4169393cd59",
+	"packages/core/src/record-payloads.ts": "befb1099034a73efb62442066ef9e419229a275b55c0472154809f8b77b67d5a",
 
 	"packages/core/src/record-store.ts": "cf22d37a4f0b82f5e63ee9b0661df3b5a32b0af9287de86dc1629ede2705fc13",
 

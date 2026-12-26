@@ -709,6 +709,12 @@ describe("a finding whose problem may be gone", { timeout: 60_000 }, () => {
 		]);
 	});
 
+	it("takes that answer on unchanged lines once a file the finding cites has changed", async () => {
+		const { store, id, carried } = await confirmed({ "src/caller.ts": lines("export const reads = 'b';") });
+		const second = await round(store, { carried, verifier: gone(id, "src/a.ts") });
+		expect(second.claims).toMatchObject([{ id, verification: { verdict: "refuted" } }]);
+	});
+
 	it("counts again at the new revision when the verifier says it is still there", async () => {
 		const { store, id, carried } = await confirmed({ "src/a.ts": lines("export const a = 2; // still doubled") });
 		const second = await round(store, { carried });
