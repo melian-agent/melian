@@ -17,4 +17,4 @@
   - A misfiled dismissal took away the valid one it named. It no longer does.
   - `melian findings` said a fixed finding was live again after a push. It no longer does.
 - **A test that failed on and off**, from [issue #870](https://github.com/melian-agent/melian/issues/870)'s work, dropped a commit while git's own maintenance could still pack it. With maintenance beside it the commit survived 7 of 60 runs, and none without. The fixture turns maintenance off.
-- `npm run check` passed on `41e64f003`, before the last merge of `main`: 16,581 tests passed and 127 were skipped. The mutation inventory joins this branch when its runs end.
+- `npm run check` passed on `be4035747`, with every fix in it. NTESTS The mutation inventory joins this branch when its runs end.

@@ -23,15 +23,7 @@ import {
 import { withLegacyCaveats } from "./caveats.ts";
 import { codeVersion, melianInstall } from "./code-version.ts";
 import { DismissError } from "./errors.ts";
-import {
-	type Dismissal,
-	dismissFinding,
-	FindingsDocument,
-	type FindingsState,
-	selected,
-	sightingsOf,
-	siteAt,
-} from "./findings.ts";
+import { type Dismissal, dismissFinding, FindingsDocument, selected, sightingsOf, siteAt } from "./findings.ts";
 import {
 	backgroundContext,
 	type Context,
@@ -39,7 +31,6 @@ import {
 	createRegistry,
 	defineExtension,
 	type Harness,
-	type JsonObject,
 	openHarness,
 	type Storage,
 	type TaskId,

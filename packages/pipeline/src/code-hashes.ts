@@ -264,13 +264,13 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/review-records.ts": "2d8382721eb4d837424968476da7807b5f0a356fed059ff18fce256bcc8a9364",
 
-	"packages/pipeline/src/review.ts": "c6ec1432775275da02786c8c4e72d9546e5b6c9a18cf7977fe3b91b8816797d8",
+	"packages/pipeline/src/review.ts": "2b8dfd75c42614d5cd2e488c9bbb9a33ac38291c6d4ef5469024574653a8a651",
 
 	"packages/pipeline/src/rounds.ts": "1e301ae88ee1b6305aaffc4baf10d408a9e4bdb274222f5d1fed01abe73792ab",
 
 	"packages/pipeline/src/sandbox-workspace.ts": "abee55dfbdc7c1a1e246306345a8e742252ce3c65b577112d3521bab5ee005b1",
 
-	"packages/pipeline/src/settled-round.ts": "602e7ca3380686e53510a36e07b9d60fc2804bd6aeb27331cc270addaf7a4436",
+	"packages/pipeline/src/settled-round.ts": "7acb398a0a1a93605614495146f38f102819a8c90db5d04e84e6959ad517c791",
 
 	"packages/pipeline/src/spans.ts": "cea8de44b60c2dbb45768ffe2db937a250605b33014d8b003a70c614aeac6f95",
 

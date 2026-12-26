@@ -159,7 +159,6 @@ import {
 	diffRowsDigest,
 	findingsCapped,
 	findingsLowered,
-	hunksOf,
 	injectionPolicySection,
 	LensDocument,
 	type LensPolicy,

@@ -30,7 +30,7 @@ A review with `--owed-from` makes its records before its verdict. It reads them 
 
 **`melian dismiss` records the dismissal and does not decide such a round.** It says so. Share the dismissal, then run the same review again, and that review decides with it. `melian publish` refuses the verdict until then, because the findings have moved since. This is [the coordinator's choice of 26 December 2026](https://github.com/melian-agent/melian/pull/937#issuecomment-8080235199), and not a ruling. The first version decided the round again on the host. Three of the six first reviews broke it: a dismissal nobody had shared turned the host's verdict to a pass that no other reader gave, and a file owed because of a false alarm stayed owed. Every fix rebuilt more of the coverage reader's work on the host.
 
-**A dismissal record filed under another finding than its own is skipped,** and takes nothing away from the dismissal it names. `melian findings` prints how many it skipped. Before, one such record made the whole round read not reviewed. The coordinator accepted the change on 25 December 2026; that is not a ruling. Skipping never passes anything, since the finding stays live.
+**A dismissal record filed under another finding than its own is skipped,** and takes nothing away from the dismissal it names. `melian findings` prints how many it skipped. Before, one such record made the whole round read not reviewed. The coordinator accepted the change on 25 December 2026; that is not a ruling. A skipped record closes no finding. The dismissal it named as replaced counts again, which can pass a round, and that dismissal is one a person made for that finding.
 
 ## Publishing
 

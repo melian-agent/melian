@@ -1,20 +1,6 @@
-import {
-	type CitedRegion,
-	type ConfigFor,
-	Finding,
-	type ProvingHunk,
-	resolutionOrder,
-	type StoredFinding,
-} from "@melian-agent/core";
+import { type CitedRegion, type ConfigFor, Finding, resolutionOrder, type StoredFinding } from "@melian-agent/core";
 import type { CoverageAnswer, SettledSighting } from "./coverage-reader.ts";
-import { DismissedCode } from "./dismissed-code.ts";
-import {
-	mergeSightings,
-	type SharedDismissal,
-	severityRank,
-	sharedDismissalHolds,
-	type VerificationClaim,
-} from "./findings.ts";
+import { mergeSightings, type SharedDismissal, severityRank, type VerificationClaim } from "./findings.ts";
 
 // A sighting a round at a basis counts, settled alone: a lens's as the coverage reader settled it, or one of the
 // round's other checks, which no verifier judges, as `reported` unless a dismissal covers it.
