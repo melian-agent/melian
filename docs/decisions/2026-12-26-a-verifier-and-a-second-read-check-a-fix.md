@@ -5,7 +5,7 @@ Choice: every review that acts on a store's answer asks the verifier about each 
 | The verifier says | The code the finding cites | Result |
 | --- | --- | --- |
 | Gone | changed | Closes once the lens that found it has read the same code again, in a finished run that reached no budget, and no run of it on that code reported the finding, whether or not a round names that run |
-| Gone | not changed, or in a file no lens reads | Closes as a refuted finding. One the trust floor protects still waits for a person |
+| Gone | not changed | Closes as a refuted finding. One the trust floor protects still waits for a person |
 | Still there, or could be | either | Counts at this commit, at its severity |
 | Nothing | either | Stays open, and the review says what it waits for and the command that ends it |
 
@@ -17,9 +17,6 @@ Amends: [a lens checks a fix, and the verifier confirms it](2026-12-20-a-lens-ch
 Amends: [a fix and its doubt share one finding key](2026-12-24-a-fix-and-its-doubt-share-one-finding-key.md), the lens's `checked` entry, and that a doubt lapses once its own files change: a new line the verifier names, or the loss of a line the finding cites, answers it
 Amends: [the coverage reader's rules](2026-12-12-coverage-reader-rules.md), how a lens variant's debt for a fallen sighting ends
 Amends: [a fixed finding stays owed until a revert](2026-12-20-a-fixed-finding-stays-owed-until-a-revert.md), the check it leaves to [issue #855](https://github.com/melian-agent/melian/issues/855)
-Amends: [a round acts on the answer it rebuilt](2026-12-19-a-round-acts-on-the-answer-it-rebuilt.md), a finding whose file its lens no longer covers
-Amends: [what the sighting rules settle and leave](2026-12-21-what-the-sighting-rules-settle-and-leave.md), a finding whose file its lens no longer covers
-Amends: [a review on the store's answer decides as a later reader does](2026-12-25-a-review-on-the-stores-answer-decides-as-a-later-reader-does.md), a finding whose file its lens no longer covers
 Amends: [a confirmed fix check retires the trust floor](2026-12-21-a-confirmed-fix-check-retires-the-trust-floor.md), the two looks it rests on are the verifier's answer and the lens's second read
 Amends: [a lens may call untested behaviour fixed by reading](2026-12-21-a-lens-may-call-untested-behaviour-fixed-by-reading.md), the verifier gives that answer, and names the test
 
@@ -56,7 +53,7 @@ One exception: a force push can take the commit of the "still there" from the cl
 
 ## A finding whose file left its lens's reach
 
-A push can move a file to where the lens no longer looks, while the policy still has the lens. No lens will read it again, so the verifier alone is asked, by the coordinator's choice on [issue #895](https://github.com/melian-agent/melian/issues/895). "Gone" closes it as a refuted finding, and one the trust floor protects still waits for a person. "Still there" counts at its severity. A lens removed from the policy only advises, by the ruling "Removed lens advises".
+A push can move a file to where the lens no longer looks, while the policy still has the lens. Such a finding waits for a person, as it did before this decision. No verifier is asked, and no earlier answer counts. Example: `src/cart.ts` moves to `scripts/cart.ts`, and the lens covers `src/` alone. The move makes the author update an import line in `checkout.ts`. That line is new, so a mistaken verifier could name it as the fix, and no lens reads the moved file again to notice. The coordinator first chose to let the verifier's word settle it, and withdrew that on 2026-12-26, [on pull request #939](https://github.com/melian-agent/melian/pull/939). Moving the file back ends it too. A lens removed from the policy only advises, by the ruling "Removed lens advises".
 
 ## What survives
 
