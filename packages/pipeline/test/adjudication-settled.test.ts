@@ -160,7 +160,7 @@ describe("the verdict of a round at a basis, from the sightings it counts", () =
 				{
 					name: "records",
 					status: "failed",
-					reason: `the round leaves finding ${id("lens.one")} undecided while ${record} stays open: no answer settles it; melian coverage <range|#pr> --records <store> says what it waits for`,
+					reason: `the round leaves finding ${id("lens.one")} undecided while ${record} stays open: no answer settles it; melian coverage '<range or #N>' --records <store> says what it waits for`,
 				},
 			],
 		]);

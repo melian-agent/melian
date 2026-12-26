@@ -94,16 +94,16 @@ export interface ReadFinding {
  */
 export type Awaited = "verifier" | "read" | "change" | "person" | "undo";
 
-/** What an open finding waits for, and the command that ends it. */
+// What an open finding waits for, and the command that ends it.
 export const waysOut: Readonly<Record<Awaited, (finding: string) => string>> = {
 	verifier: () =>
-		"no verifier has answered it at this revision; melian review <range|#pr> --owed-from <store> asks one",
+		"no verifier has answered it at this revision; melian review '<range or #N>' --owed-from <store> asks one",
 	read: () =>
-		"a verifier said it is gone, and its lens has not read the file again since; melian review <range|#pr> --owed-from <store> has it read",
+		"a verifier said it is gone, and its lens has not read the file again since; melian review '<range or #N>' --owed-from <store> has it read",
 	change: () =>
 		"a verifier refuted it, and its lens still reports it in the code as it is; it ends once that code changes, by a fix or by undoing the change",
 	person: (finding) =>
-		`only a person can answer it now; melian dismiss '<range or #N>' ${finding} --kind <kind> --reason <text> ends it, while the latest review holds it`,
+		`only a person can answer it now; melian dismiss '<range or #N>' ${finding} --kind <kind> --reason <text> --records dir:<path> ends it, while the latest review holds it`,
 	undo: () =>
 		"its code changed since it was reported, and no command can dismiss it then yet (https://github.com/melian-agent/melian/issues/889); undoing the change to its files ends it",
 };
@@ -138,7 +138,8 @@ export interface ReadCandidate {
 
 /**
  * A report whose code changed and whose finding is closed: a verifier says the problem is gone, and each lens that owed
- * the file has read it again since and did not report it, by the maintainer's ruling "Checker plus reread".
+ * the file has read it again since and did not report it, by the maintainer's ruling "Checker plus reread" of 2026-12-25,
+ * in the coordinator's session.
  */
 export interface ReadCheck {
 	readonly finding: string;
@@ -494,7 +495,9 @@ export class PresentChange {
 				add(claim.cited);
 				for (const pair of claim.from ?? []) {
 					const held = byId.get(pair.record);
-					const stored = (held?.payload as LensPayload | undefined)?.sightings.find(({ finding }) =>
+					const lens =
+						held?.kind === "lens" && citesEntries(held.payload as { v?: unknown }) ? held.payload : undefined;
+					const stored = (lens as LensPayload | undefined)?.sightings.find(({ finding }) =>
 						FindingKey.of(pair.record, finding).names(pair),
 					);
 					if (stored !== undefined && held!.revision !== undefined && held!.revision !== record.revision)
@@ -761,6 +764,9 @@ class CountedRecords {
 	readonly planted: readonly Sighting[];
 	// The ones no dismissal can match: a record before version 4 states no entries, and one with no revision no head.
 	readonly unanswerable: readonly PlantedReport[];
+	// Whether the changeset holds a lens record, named or not, of a payload version before 4, which cannot say what its lens
+	// met, so no fix check ends a debt, by the maintainer's ruling "847 injection changeset" of 2026-12-19.
+	readonly barsChecks: boolean;
 	// Each record a record of the changeset names that it does not hold, by the record that names it and then by its own ID.
 	readonly missing: readonly MissingRecord[];
 	readonly claims: readonly Judged[];
@@ -776,6 +782,7 @@ class CountedRecords {
 		this.sightings = fields.sightings;
 		this.planted = fields.planted;
 		this.unanswerable = fields.unanswerable;
+		this.barsChecks = fields.barsChecks;
 		this.missing = fields.missing;
 		this.claims = fields.claims;
 		this.doubts = fields.doubts;
@@ -844,6 +851,7 @@ class CountedRecords {
 		const sightings: Sighting[] = [];
 		const planted: Sighting[] = [];
 		const unanswerable: PlantedReport[] = [];
+		let barsChecks = false;
 		const claims: Judged[] = [];
 		const doubts: Omit<Judged, "named">[] = [];
 		const dismissals: { record: SharedRecord; payload: DismissalPayload }[] = [];
@@ -861,6 +869,7 @@ class CountedRecords {
 				if (!cites || record.revision === undefined)
 					unanswerable.push(...reports.map(({ id }) => ({ record: record.id, finding: id })));
 				// A lens record of an earlier payload version has no delivery, and its sightings cite nothing.
+				if (!cites) barsChecks = true;
 				if (!cites || record.revision === undefined) continue;
 				const lens = payload as LensPayload;
 				// An answer also states the files of the report it answers. A flag keeps its own alone, as a dismissal of it states.
@@ -897,6 +906,7 @@ class CountedRecords {
 			sightings,
 			planted,
 			unanswerable,
+			barsChecks,
 			missing,
 			claims,
 			doubts,
@@ -982,7 +992,7 @@ class Judgements {
 		const doubts = this.doubts(sighting);
 		const claims = this.#records.claims.filter((each) => this.#applies(each, sighting));
 		const refuting = claims.filter(
-			(each) => refutes(each) && doubts.every((doubt) => this.#settles(each.claim, doubt)),
+			(each) => refutes(each) && doubts.every((doubt) => this.#settles(each.claim, doubt, sighting)),
 		);
 		return (refuting.length > 0 ? refuting : claims.filter((each) => !refutes(each))).map(
 			({ id, revision, claim }) => ({ record: id, revision, claim }),
@@ -1001,14 +1011,18 @@ class Judgements {
 		return this.#records.doubts.filter(({ claim }) => (claim.from ?? []).some((pair) => sighting.key.names(pair)));
 	}
 
-	// Whether a refutation outweighs `doubt`: it names the doubt's record and cites every file the doubt does, and one of
-	// those files changed since, or else it names lines that did. Without that, asking again about the same code until a
-	// verifier errs would close a finding nobody fixed.
-	#settles(claim: CountedClaim, doubt: Omit<Judged, "named">): boolean {
+	// Whether a refutation of `sighting` outweighs `doubt`: it names the doubt's record and cites every file the doubt does,
+	// and a file the sighting cites changed since, or else it names lines that did. Without that, asking again about the
+	// same code until a verifier errs would close a finding nobody fixed. A change to another file the doubt rested on says
+	// nothing by itself, or a comment in one would do.
+	#settles(claim: CountedClaim, doubt: Omit<Judged, "named">, sighting: Sighting): boolean {
 		return (
 			(claim.doubts ?? []).includes(doubt.id) &&
 			doubt.claim.cited.every(({ path }) => claim.cited.some((each) => each.path === path)) &&
-			(!this.#stated(doubt.claim) ||
+			(doubt.claim.cited.some(
+				(entry) =>
+					sighting.cited.some(({ path }) => path === entry.path) && !same(entry, this.#present.cited(entry.path)),
+			) ||
 				(doubt.revision !== undefined && this.#present.code(doubt.revision, namedLines(claim))?.changed() === true))
 		);
 	}
@@ -1209,7 +1223,8 @@ export class CoverageReader {
 			if (resighted(variant, fallen) || claims.some((each) => !refutes(each))) return true;
 			const [first] = claims;
 			const whole = covering.filter((run) => !stoppedShort(run));
-			if (first === undefined || !counted.silentOn(fallen, present, whole, speaks)) return false;
+			if (first === undefined || counted.barsChecks || !counted.silentOn(fallen, present, whole, speaks))
+				return false;
 			const looks = whole.filter((run) => present.readAsNow(run.revision, fallen.cited)).map(({ id }) => id);
 			const known = confirmed.get(fallen.key.text)?.rereads ?? [];
 			confirmed.set(fallen.key.text, {
@@ -1305,7 +1320,7 @@ export class CoverageReader {
 			const gone = open.filter((each) => owed(each) && judgements.closing(each).some(refutes));
 			const awaited = (): Awaited => {
 				if (candidate) return "verifier";
-				if (gone.length > 0) {
+				if (gone.length > 0 && !counted.barsChecks) {
 					const again =
 						({ record: { payload } }: Sighting) =>
 						(run: CountedRead) =>

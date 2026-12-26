@@ -139,7 +139,7 @@ it("says what an answer owes: why no review of it counts first, then its first o
 	const finding = (id: string, owes: string[], awaits: string) => ({ id, open: [{ record: "2" }], owes, awaits });
 	const findings = [finding("f1", ["b.ts"], "person"), finding("f2", ["a.ts"], "read")];
 	expect(owing({ ...answer(undefined, owed), findings } as unknown as CoverageAnswer)).toBe(
-		"still owes a.ts to lens.correctness (changedFinding). Finding f2 is open: a verifier said it is gone, and its lens has not read the file again since; melian review <range|#pr> --owed-from <store> has it read",
+		"still owes a.ts to lens.correctness (changedFinding). Finding f2 is open: a verifier said it is gone, and its lens has not read the file again since; melian review '<range or #N>' --owed-from <store> has it read",
 	);
 });
 
@@ -155,7 +155,7 @@ it("names the first finding left open and each record that holds it open, in any
 
 	for (const each of [all, all.toReversed()])
 		expect(unsettledBy(each)).toBe(
-			`leaves finding ${idOf(one!)} undecided while 1, 2 stays open: no answer settles it; melian coverage <range|#pr> --records <store> says what it waits for`,
+			`leaves finding ${idOf(one!)} undecided while 1, 2 stays open: no answer settles it; melian coverage '<range or #N>' --records <store> says what it waits for`,
 		);
 	expect(unsettledBy([counted(one!, "verified"), counted(other!, "reported")])).toBeUndefined();
 });

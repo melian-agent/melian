@@ -167,7 +167,7 @@ describe("verificationRequest", () => {
 			"Claim <label> finding <id>, reported at P1. An earlier round reported it too, at an earlier head. Judge it against the present head.";
 		const answers = "Your one verdict answers for them all, so refute the claim only when every text is wrong.";
 		const naming =
-			"before that the problem was there. To refute the claim, give evidence locations at the head, with the role cause, on lines that changed since each such answer, unless a file that answer rested on has changed.";
+			"before that the problem was there. To refute the claim, give evidence locations at the head, with the role cause, on lines that changed since each such answer, unless a file the claim cites has changed since that answer.";
 		expect(lines!.split("\n\n").slice(-10)).toEqual([
 			"Claim c1 finding <id>, reported at P1",
 			"Claim c2 finding <id>",
@@ -239,7 +239,7 @@ describe("a verification no probe evidence reaches", () => {
 			identified: melianInstall().identified,
 		});
 		expect(KeyedRequest.of("verification", rest).key).toBe(
-			"7769adc7fcf49d9187b934e5aa8d7f08079c509259c01e73226c1a956d46ea16",
+			"f0188daf58abc3947717c6f8678166bbdd61fa1888862cf7b755b5c3f5b094e5",
 		);
 	});
 });

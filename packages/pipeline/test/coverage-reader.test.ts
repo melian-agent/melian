@@ -4818,12 +4818,12 @@ describe("an open finding closes once a verifier says the problem is gone", () =
 			// It was asked at this revision, so only the read is missing.
 			expect(told.findings[0]).toMatchObject({ candidate: false, awaits: "read", open: named(first, F()) });
 			expect(told.render((text) => text)).toContain(
-				"a verifier said it is gone, and its lens has not read the file again since; melian review <range|#pr> --owed-from <store> has it read",
+				"a verifier said it is gone, and its lens has not read the file again since; melian review '<range or #N>' --owed-from <store> has it read",
 			);
 			const unasked = read(reviewed(first), atW2);
 			expect(unasked.findings[0]!.awaits).toBe("verifier");
 			expect(unasked.render((text) => text)).toContain(
-				"no verifier has answered it at this revision; melian review <range|#pr> --owed-from <store> asks one",
+				"no verifier has answered it at this revision; melian review '<range or #N>' --owed-from <store> asks one",
 			);
 		});
 
@@ -4965,6 +4965,16 @@ describe("an open finding closes once a verifier says the problem is gone", () =
 			expect(answer.findings[0]).toMatchObject({ candidate: false, awaits: "person" });
 		});
 
+		// The ruling "847 injection changeset": a record before version 4 cannot say what its lens met.
+		it("not while the changeset holds a lens record before version 4, whatever it reports", () => {
+			const first = report();
+			const records = [...reviewed(first), ...reviewed(reread(), answered(first, W2, R2, gone))];
+			expect(read(records, atW2).findings[0]!.open).toEqual([]);
+			const old = lensV3(run({ world: W1, lens: "trust-boundary" }));
+			const answer = read([...records, old], atW2);
+			expect(answer.findings[0]).toMatchObject({ awaits: "undo", open: named(first, F()) });
+		});
+
 		it("not by a claim made on a lens's fix check, which nothing writes", () => {
 			const first = report();
 			const look = reread();
@@ -5004,7 +5014,7 @@ describe("an open finding closes once a verifier says the problem is gone", () =
 			const standing = read(reviewed(first), { world: W1 });
 			expect(standing.findings[0]!.awaits).toBe("person");
 			expect(standing.render((text) => text)).toContain(
-				`melian dismiss '<range or #N>' ${F().properties.id} --kind <kind> --reason <text> ends it, while the latest review holds it`,
+				`melian dismiss '<range or #N>' ${F().properties.id} --kind <kind> --reason <text> --records dir:<path> ends it, while the latest review holds it`,
 			);
 		});
 	});
@@ -5100,19 +5110,21 @@ describe("an open finding closes once a verifier says the problem is gone", () =
 			expect(answer.findings[0]!.verified).toHaveLength(10);
 		});
 
-		it("needs every file that answer rests on, as it is now, once one of them changed", () => {
+		it("needs every file that answer rests on, as it is now, and names the change in one the finding does not cite", () => {
 			const first = report();
 			const [then, now]: World[] = [["7"], ["8"]].map(([head]) => ({ ...W1, "e.ts": ["7", head!] }));
 			const there = answered(first, then!, R1, "confirmed", { cited: ["a.ts", "e.ts"] });
-			const closes = (cited: readonly string[]) =>
+			const closes = (cited: readonly string[], named: string) =>
 				read(
-					[...reviewed(first, there), ...reviewed(answered(first, now!, R2, gone, { doubts: [there], cited }))],
-					{
-						world: now!,
-						sides: R2,
-					},
+					[
+						...reviewed(first, there),
+						...reviewed(answered(first, now!, R2, gone, { doubts: [there], cited, named })),
+					],
+					{ world: now!, sides: R2, keys: ["a.ts", "e.ts"] },
 				).findings[0]!.refuted.length;
-			expect([closes(["a.ts"]), closes(["a.ts", "e.ts"])]).toEqual([0, 1]);
+			expect([closes(["a.ts"], "a.ts"), closes(["a.ts", "e.ts"], "e.ts")]).toEqual([0, 1]);
+			// The finding does not cite e.ts, so its change alone answers nothing: the refutation must name what changed there.
+			expect(closes(["a.ts", "e.ts"], "a.ts")).toBe(0);
 		});
 	});
 

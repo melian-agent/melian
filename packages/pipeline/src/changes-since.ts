@@ -8,7 +8,7 @@ export const changesSinceLimit = 24 * 1024;
 const cutNote = "[cut here; read the files at the head for the rest]";
 
 // Tells a carried claim what became of its code: the changes since each earlier commit it was reported or judged at, and
-// whether a file each earlier answer rested on is no longer as it was.
+// whether a file its reports cite is no longer as each earlier answer read it.
 export async function withChangesSince(
 	repoRoot: string,
 	at: { readonly base: string; readonly head: string },
@@ -20,7 +20,10 @@ export async function withChangesSince(
 	]);
 	const answers = (claim.answers ?? []).map((answer) => ({
 		...answer,
-		moved: answer.cited.some((entry) => canonicalJson(entry) !== canonicalJson(entries.entries(entry.path))),
+		moved: answer.cited.some(
+			(entry) =>
+				cited.paths.includes(entry.path) && canonicalJson(entry) !== canonicalJson(entries.entries(entry.path)),
+		),
 	}));
 	const heads = [...new Set([...cited.heads, ...answers.flatMap(({ head }) => head ?? [])])].filter(
 		(head) => head !== at.head,

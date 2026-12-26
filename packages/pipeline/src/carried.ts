@@ -61,7 +61,7 @@ export type EarlierAnswer = {
 	verdict: Verification["verdict"];
 	reason: string;
 	cited: FileEntries[];
-	// Whether a file it rested on is no longer as it was, set once the present tree is read.
+	// Whether a file the claim's reports cite is no longer as it read it, set once the present tree is read.
 	moved?: boolean;
 };
 

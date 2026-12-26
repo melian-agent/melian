@@ -72,7 +72,11 @@ const open: Harness[] = [];
 beforeEach(() => {
 	for (const [key, value] of Object.entries(isolatedGitEnv)) vi.stubEnv(key, value);
 	repo = baseAndHead(
-		{ "src/a.ts": lines("export const a = 1;"), "src/caller.ts": lines("export const reads = 'a';") },
+		{
+			"src/a.ts": lines("export const a = 1;"),
+			"src/caller.ts": lines("export const reads = 'a';"),
+			"src/kept.ts": lines("export const kept = 1;"),
+		},
 		{ "src/a.ts": lines("export const a = 2;") },
 	);
 });
@@ -731,6 +735,16 @@ describe("a finding whose problem may be gone", { timeout: 60_000 }, () => {
 		expect(second.claims).toMatchObject([{ id, verification: { verdict: "refuted" } }]);
 	});
 
+	it("is shown what changed since the report when no verifier answered it then", async () => {
+		const store = new MemoryRecordStore({ payloads: reviewPayloads });
+		const first = await round(store, { reports: [report], verifier: false });
+		commit(repo, { "src/a.ts": lines("export const a = 2; // fixed") });
+		const second = await round(store, { carried: await carry(first.stored) });
+		expect(second.asked[0]!.map(textOf).join("\n")).toContain(
+			`Since ${first.changeset.revision.head}, in the files the claim cites:\ndiff --git a/src/a.ts`,
+		);
+	});
+
 	it("rests on every file an earlier answer did, so a fix in one of them counts", async () => {
 		const { store, id, carried } = await confirmed({ "src/other.ts": lines("export const other = 1;") });
 		const still: VerifierScript = {
@@ -747,9 +761,8 @@ describe("a finding whose problem may be gone", { timeout: 60_000 }, () => {
 		{ name: "a changed line only as context", at: { role: "context" as const } },
 		{ name: "a line of the base", at: { role: "cause" as const, revision: "base" as const } },
 	])("takes no such answer that names $name", async ({ at }) => {
-		const { store, id, carried } = await confirmed({ "src/guard.ts": lines("export const guard = true;") });
-		const file = at.revision === "base" ? "src/a.ts" : "src/guard.ts";
-		const evidence = [{ file, line: 1, ...at }];
+		const { store, id, carried } = await confirmed({ "src/kept.ts": lines("export const kept = 2;") });
+		const evidence = [{ file: "src/kept.ts", line: 1, ...at }];
 		await expect(
 			round(store, { carried, verifier: { [id]: { verdict: "refuted", evidence } } }),
 		).rejects.toMatchObject({ code: "verifierFailed" });

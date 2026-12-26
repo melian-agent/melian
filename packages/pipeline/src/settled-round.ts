@@ -77,7 +77,12 @@ export function owing(answer: CoverageAnswer): string | undefined {
 	const stopped = answer.stopped();
 	if (stopped !== undefined) return stopped;
 	if (owed === undefined) return undefined;
-	const finding = answer.findings.find(({ owes }) => owes.includes(owed.key));
+	const finding = owed.reasons.includes("changedFinding")
+		? answer.findings.find(
+				({ owes, open }) =>
+					owes.includes(owed.key) && open.some(({ record }) => owed.records.changedFinding!.includes(record)),
+			)
+		: undefined;
 	return `still owes ${owed.key} to lens.${owed.lens} (${owed.reasons.join(", ")})${
 		finding?.awaits == null ? "" : `. Finding ${finding.id} is open: ${waysOut[finding.awaits](finding.id)}`
 	}`;
@@ -92,7 +97,7 @@ export function unsettledBy(counted: readonly CountedSighting[]): string | undef
 	const [first] = [...open].sort(([a], [b]) => (a < b ? -1 : 1));
 	if (first === undefined) return undefined;
 	const records = [...new Set(first[1].map(({ record }) => record))].sort().join(", ");
-	return `leaves finding ${first[0]} undecided while ${records} stays open: no answer settles it; melian coverage <range|#pr> --records <store> says what it waits for`;
+	return `leaves finding ${first[0]} undecided while ${records} stays open: no answer settles it; melian coverage '<range or #N>' --records <store> says what it waits for`;
 }
 
 // The findings `counted` make, by the decision that the verdict of a round at a basis is the reader's answer. A
