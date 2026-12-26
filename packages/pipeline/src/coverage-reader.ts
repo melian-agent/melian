@@ -876,8 +876,7 @@ class Judgements {
 	): boolean {
 		const code = this.#present.code(sighting.revision, Finding.parse(sighting.finding).regions());
 		return (
-			code !== undefined &&
-			code.untouched() &&
+			code?.untouched() &&
 			cited !== undefined &&
 			code.covers(cited) &&
 			mitigating.every((entry) => same(entry, this.#present.cited(entry.path))) &&

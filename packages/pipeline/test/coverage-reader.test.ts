@@ -43,7 +43,6 @@ import { PolicyDigest } from "../src/policy-digest.ts";
 import { probeClaimKey } from "../src/probing.ts";
 import type { LensRunOutcome } from "../src/review-records.ts";
 import { ReviewRecords } from "../src/review-records.ts";
-import { countedSightings, settle } from "../src/settled-round.ts";
 import { verifierVersion } from "../src/verification-instructions.ts";
 import { baseAndHead, commit, gitIn, removeRepository } from "./fixtures/repo.ts";
 

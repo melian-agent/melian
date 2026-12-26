@@ -483,7 +483,7 @@ describe("recording a dismissal", () => {
 		const id = (await reviewed(harness)).findings[0]!.properties.id;
 		const root = await harness.root(context);
 		await root.commit(async (tx) => {
-			(await tx.doc(FindingsDocument, root.id)).revisions = other ? ["0".repeat(40) + ".." + "1".repeat(40)] : [];
+			(await tx.doc(FindingsDocument, root.id)).revisions = other ? [`${"0".repeat(40)}..${"1".repeat(40)}`] : [];
 		}, context);
 		const made = dismiss(harness, id);
 		if (!other) {
