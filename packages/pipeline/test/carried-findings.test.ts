@@ -234,11 +234,14 @@ async function round(store: MemoryRecordStore, options: Round) {
 }
 
 // The answer the reader gives for the branch as it stands, under the lenses the rounds run.
-async function answerOf(stored: readonly RecordEnvelope[]): Promise<CoverageAnswer> {
+async function answerOf(
+	stored: readonly RecordEnvelope[],
+	lookup?: Parameters<typeof PresentChange.read>[2],
+): Promise<CoverageAnswer> {
 	const changeset = await Changeset.resolve(repo, "main...feature");
 	const records = RecordSet.of([...stored], { counts: everyRecordCounts, payloads: reviewPayloads });
 	const lenses = (await Lens.builtins()).filter(({ name }) => ["correctness", "contracts"].includes(name));
-	return CoverageReader.of(records, changeset.id).read(await PresentChange.read(changeset, records), {
+	return CoverageReader.of(records, changeset.id).read(await PresentChange.read(changeset, records, lookup), {
 		lenses: () => lenses,
 		digest: () => undefined,
 		unchanged: () => lenses,
@@ -789,9 +792,9 @@ describe("a finding whose problem may be gone", { timeout: 60_000 }, () => {
 		const next = round(store, { carried, verifier: gone(id, "src/caller.ts") });
 		if (taken) expect((await next).claims).toMatchObject([{ id, verification: { verdict: "refuted" } }]);
 		else await expect(next).rejects.toMatchObject({ code: "verifierFailed" });
-		// The reader holds the stored answer to the same rule, on the finding no lens reads again here.
+		// The reader holds the stored answer to the same rule: a verifier is owed the question until one counts.
 		const { findings } = await answerOf(await store.list(first.changeset.id));
-		expect(findings.find((each) => each.id === id)!.verified).toEqual(taken ? [] : findings[0]!.verified);
+		expect(findings.find((each) => each.id === id)!.candidate).toBe(!taken);
 	});
 
 	it("refuses that answer when the cited line had gone before a verifier said the problem was there", async () => {
@@ -806,6 +809,21 @@ describe("a finding whose problem may be gone", { timeout: 60_000 }, () => {
 		await expect(
 			round(store, { carried, verifier: gone(carried.candidates[0]!.id, "src/caller.ts") }),
 		).rejects.toMatchObject({ code: "verifierFailed" });
+	});
+
+	it.each([
+		["a new line", { "src/guard.ts": lines("export const guard = true;") }, "src/guard.ts"],
+		["a deleted one", { "src/a.ts": "" }, "src/caller.ts"],
+	])("reads %s only within the read's deadline, past which the answer counts for nothing", async (_, files, file) => {
+		const { store, first, id, carried } = await confirmed(files);
+		await round(store, { carried, verifier: gone(id, file) });
+		const stored = await store.list(first.changeset.id);
+		const asked = async (elapsed: number) => {
+			const times = [0];
+			const { findings } = await answerOf(stored, { clock: () => times.shift() ?? elapsed });
+			return findings.find((each) => each.id === id)!.candidate;
+		};
+		expect([await asked(59_999), await asked(60_000)]).toEqual([false, true]);
 	});
 
 	// A force push can take the commit of the earlier answer from the clone, so nothing can be compared with it.
@@ -823,6 +841,8 @@ describe("a finding whose problem may be gone", { timeout: 60_000 }, () => {
 		const next = round(store, { carried: await carry(first.stored), verifier: gone(id, "src/caller.ts") });
 		if (taken) expect((await next).claims).toMatchObject([{ id, verification: { verdict: "refuted" } }]);
 		else await expect(next).rejects.toMatchObject({ code: "verifierFailed" });
+		const { findings } = await answerOf(await store.list(first.changeset.id));
+		expect(findings.find((each) => each.id === id)!.candidate).toBe(!taken);
 	});
 
 	it("is shown what changed since the report when no verifier answered it then", async () => {

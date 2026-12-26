@@ -5025,8 +5025,12 @@ describe("an open finding closes once a verifier says the problem is gone", () =
 				}),
 				reread(),
 			];
-			const answer = read([...reviewed(first), ...reviewed(light, deep, answered(first, W2, R2, gone))], atW2);
-			expect(answer.findings.find(({ id }) => id === F().properties.id)!.open).toEqual([]);
+			const claim = answered(first, W2, R2, gone);
+			// A round names both runs, or it was cut off before it could.
+			for (const runs of [reviewed(light, deep, claim), [light, deep, ...reviewed(reread(), claim)]]) {
+				const answer = read([...reviewed(first), ...runs], atW2);
+				expect(answer.findings.find(({ id }) => id === F().properties.id)!.open).toEqual([]);
+			}
 		});
 
 		// A second read cut short leaves the finding open, and a push elsewhere must not leave it open for good.

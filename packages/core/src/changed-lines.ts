@@ -8,8 +8,8 @@ export interface ChangedLinesSides {
 	readonly from: string;
 	/** The newer commit. */
 	readonly to: string;
-	/** The commit whose `.gitattributes` decide the diff, as every Melian diff reads its base's. */
-	readonly attributesFrom: string;
+	/** The most bytes of diff to read, past which nothing is known. */
+	readonly maxBytes?: number;
 }
 
 // One colour for each kind of line git tells apart, set on the command so no setting of the reader's changes it.
@@ -27,7 +27,8 @@ type Change = { readonly gained: readonly number[]; readonly lost: readonly numb
  * Which lines one commit gained and lost since another, as git's moved-line detection says over the whole diff: a line
  * that left one place and came to another, whitespace aside, moved, and was neither gained nor lost. It compares two
  * trees, so a rebase between them changes nothing. A line copied from a file that still holds it is gained, since git
- * calls no copied line moved. A file git cannot diff as text gained and lost none.
+ * calls no copied line moved. Every file is read as text, or a line could hide in one a NUL byte or an attribute makes
+ * binary, and pass as deleted.
  */
 export class ChangedLines {
 	readonly #files: ReadonlyMap<string, Change>;
@@ -37,29 +38,34 @@ export class ChangedLines {
 	}
 
 	/**
-	 * Compares the two commits in `repoRoot`, or gives `undefined` when git cannot, as when the clone lacks one. Throws
+	 * Compares the two commits in `repoRoot`, or gives `undefined` when git cannot, as when the clone lacks one, or when their diff
+	 * is past `maxBytes`. Throws
 	 * `ChangesetError` `gitUnavailable` when git cannot be started.
 	 */
 	static async between(
 		repoRoot: string,
-		{ from, to, attributesFrom }: ChangedLinesSides,
+		{ from, to, maxBytes = 64 * 1024 * 1024 }: ChangedLinesSides,
 	): Promise<ChangedLines | undefined> {
 		const diff = (...format: string[]) =>
-			git(repoRoot, [
-				...Object.entries(colors).flatMap(([kind, color]) => ["-c", `color.diff.${kind}=${color}`]),
-				`--attr-source=${attributesFrom}`,
-				"diff",
-				...diffFlags,
-				// After the pinned --find-renames, so a renamed file's lines are read as moved, not as unchanged.
-				"--no-renames",
-				...format,
-				"--end-of-options",
-				from,
-				to,
-			]);
+			git(
+				repoRoot,
+				[
+					...Object.entries(colors).flatMap(([kind, color]) => ["-c", `color.diff.${kind}=${color}`]),
+					"diff",
+					...diffFlags,
+					// After the pinned --find-renames, so a renamed file's lines are read as moved, not as unchanged.
+					"--no-renames",
+					...format,
+					"--end-of-options",
+					from,
+					to,
+				],
+				{ maxBytes },
+			);
 		const [names, patch] = await Promise.all([
 			diff("--name-status", "-z"),
 			diff(
+				"--text",
 				"--unified=0",
 				"--color=always",
 				"--ws-error-highlight=none",
@@ -67,7 +73,7 @@ export class ChangedLines {
 				"--color-moved-ws=ignore-all-space",
 			),
 		]);
-		if (names.code !== 0 || patch.code !== 0) return undefined;
+		if ([names, patch].some(({ code, truncated }) => code !== 0 || truncated)) return undefined;
 		const fields = names.stdout.split("\0");
 		// Git prints a changed type, such as a file made a link, as a deletion and an addition, in two parts.
 		const paths = fields.flatMap((path, index) =>
@@ -76,7 +82,15 @@ export class ChangedLines {
 		const files = parse(patch.stdout.split("\n"));
 		// The two list the same files in one order, so a path needs no unquoting. A git that lists them otherwise says nothing.
 		if (paths.length !== files.length) return undefined;
-		return new ChangedLines(new Map(files.map((file, index) => [paths[index]!, file])));
+		const changes = new Map<string, Change>();
+		for (const [index, { gained, lost }] of files.entries()) {
+			const other = changes.get(paths[index]!);
+			changes.set(paths[index]!, {
+				gained: [...(other?.gained ?? []), ...gained],
+				lost: [...(other?.lost ?? []), ...lost],
+			});
+		}
+		return new ChangedLines(changes);
 	}
 
 	/** The lines of `span` in `path`, at the newer commit, that came from nowhere in the older one. */

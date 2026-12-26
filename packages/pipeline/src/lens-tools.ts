@@ -1682,18 +1682,21 @@ export const reportFinding = Object.assign(reportFindingTool, { textBytes: maxFi
 async function refuseUnchanged(
 	answers: readonly { readonly head: string; readonly lapsed: boolean }[],
 	evidence: NonNullable<Verification["evidence"]>,
-	review: Pick<ReviewState, "repoRoot" | "base" | "head">,
+	review: Pick<ReviewState, "repoRoot" | "head">,
 ): Promise<void> {
 	for (const { head, lapsed } of answers) {
 		if (lapsed) continue;
 		const lines = await ChangedLines.between(review.repoRoot, {
 			from: head,
 			to: review.head,
-			attributesFrom: review.base,
 		});
+		if (lines === undefined)
+			throw new Error(
+				`a verifier said earlier that this problem was there, and git cannot say which lines are new since: answer confirmed or plausible`,
+			);
 		const fixed = evidence.some(
 			({ file, startLine, endLine = startLine, revision, role }) =>
-				revision === "head" && role === "cause" && lines?.gained(file, { startLine, endLine }).length,
+				revision === "head" && role === "cause" && lines.gained(file, { startLine, endLine }).length > 0,
 		);
 		if (!fixed)
 			throw new Error(

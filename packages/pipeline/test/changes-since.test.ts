@@ -163,6 +163,15 @@ describe("what a verifier is told changed since an earlier round", () => {
 		expect(await lapsed(gone, stays)).toEqual([false, true]);
 	});
 
+	it("says no answer lapsed when the clone lacks the commit its report was made at", async () => {
+		const given = await answered("0123456789".repeat(4), [line("a.ts", 1)]);
+		commit(repo, { "a.ts": "" });
+		expect(await lapsed(given, { ...given, about: [{ ...given.about[0]!, head: given.head! }] })).toEqual([
+			false,
+			true,
+		]);
+	});
+
 	it("reads a file edited in place as changed where the clone lacks the answer's commit, or its record names none", async () => {
 		const given = await answered(undefined, [line("b.ts", 1), line("a.ts", 1)]);
 		const { head: _, ...none } = given;

@@ -554,7 +554,7 @@ export class PresentChange {
 		const lacking = new Set<string>();
 		// Past the deadline no line is known to be new or deleted, so a refutation that needs one counts for nothing.
 		const within = () => deadlineMs - (clock() - started) > 0;
-		const compared = comparing(repoRoot, revision.base);
+		const compared = comparing(repoRoot);
 		const compare = async (from: string, to: string) => (within() ? await compared(from, to) : undefined);
 		for (const [at, reports] of answeredAt) {
 			const { head } = Revision.parseKey(at)!;
@@ -936,7 +936,9 @@ class CountedRecords {
 				// An escalated run restated, refuted or left standing each finding its quick run carried, and only those it left
 				// count, as the host's verdict counts them. Without the escalated run's record nothing shows that, so all count.
 				const escalation = lens.outcome.status === "done" ? lens.outcome.escalation : null;
-				const settled = escalation !== null && [...(named ?? [])].some((id) => runs.get(id) === escalation.to);
+				// Of a review cut off before its round was written, any run at the same revision may be that one.
+				const beside = named ?? own.filter(({ revision }) => revision === record.revision).map(({ id }) => id);
+				const settled = escalation !== null && [...beside].some((id) => runs.get(id) === escalation.to);
 				const kept = each.filter(({ finding }) => !settled || escalation.kept.includes(finding.id));
 				reported.push(...kept);
 				if (named === undefined) continue;

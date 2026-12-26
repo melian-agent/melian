@@ -12,12 +12,12 @@ const cutNote = "[cut here; read the files at the head for the rest]";
 
 type Compare = (from: string, to: string) => Promise<ChangedLines | undefined>;
 
-// Compares commits of `repoRoot`, each two once, reading attributes from the commit `attributesFrom`.
-export function comparing(repoRoot: string, attributesFrom: string): Compare {
+// Compares commits of `repoRoot`, each two once.
+export function comparing(repoRoot: string): Compare {
 	const known = new Map<string, ReturnType<Compare>>();
 	return (from, to) => {
 		const key = `${from} ${to}`;
-		const read = known.get(key) ?? ChangedLines.between(repoRoot, { from, to, attributesFrom });
+		const read = known.get(key) ?? ChangedLines.between(repoRoot, { from, to });
 		known.set(key, read);
 		return read;
 	};
@@ -58,7 +58,7 @@ export async function withChangesSince(
 ): Promise<CarriedClaim> {
 	const rested = claim.answers.flatMap(({ cited }) => cited.map(({ path }) => path));
 	const entries = await TreePairs.ofPaths(repoRoot, at.base, at.head, [...new Set(rested)]);
-	const compare = comparing(repoRoot, at.base);
+	const compare = comparing(repoRoot);
 	const answers = await Promise.all(
 		claim.answers.map(async (answer) => {
 			const { head, about } = answer;

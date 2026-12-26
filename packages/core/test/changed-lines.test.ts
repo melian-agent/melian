@@ -17,7 +17,7 @@ type Span = number | [number, number];
 
 // The lines of each of `spans` in `path` that git says came or went, a number standing for a line alone.
 async function changed(side: "gained" | "lost", from: string, to: string, path: string, ...spans: Span[]) {
-	const read = (await ChangedLines.between(repo, { from, to, attributesFrom: from }))!;
+	const read = (await ChangedLines.between(repo, { from, to }))!;
 	return spans.map((span) => {
 		const [startLine, endLine] = typeof span === "number" ? [span, span] : span;
 		return read[side](path, { startLine, endLine });
@@ -123,18 +123,44 @@ describe("ChangedLines", () => {
 		expect(await newIn(from, commit({ "copy.ts": twenty("kept") }), "copy.ts", 1)).toEqual([true]);
 	});
 
-	it("calls nothing new in a binary file or one an attribute hides, and says nothing of a commit the clone lacks", async () => {
-		const from = commit({ ".gitattributes": "hidden.ts -diff\n", "hidden.ts": "a\n" });
-		const to = commit({ "hidden.ts": "b\n", "blob.bin": Buffer.from("a\0b\nc\n"), "seen.ts": "c\n" });
-		expect(await newIn(from, to, "hidden.ts", 1)).toEqual([false]);
-		expect(await newIn(from, to, "blob.bin", 1, 2)).toEqual([false, false]);
-		expect(await newIn(from, to, "seen.ts", 1)).toEqual([true]);
+	it("follows a line into a file git calls binary, by its text or an attribute, and reads that file's own changes", async () => {
+		const from = commit({ ".gitattributes": "gen.ts -diff\n", "a.ts": lines("1", "evil(x);", "3"), "gen.ts": "g\n" });
+		for (const [path, first] of [
+			["run.ts", "// \0"],
+			["gen.ts", "new"],
+		] as const) {
+			const to = commit({ "a.ts": lines("1", "3"), [path]: lines(first, "evil(x);") });
+			expect(await changed("lost", from, to, "a.ts", [1, 3])).toEqual([[]]);
+			expect(await changed("gained", from, to, path, [1, 9])).toEqual([[1]]);
+			gitIn(repo, "reset", "--quiet", "--hard", from);
+		}
+	});
+
+	it("says nothing of a commit the clone lacks", async () => {
+		const held = commit({ "a.ts": "a\n" });
 		for (const absent of ["0123456789".repeat(4), "--output=x"])
 			for (const sides of [
-				{ from: absent, to },
-				{ from, to: absent },
+				{ from: absent, to: held },
+				{ from: held, to: absent },
 			])
-				expect(await ChangedLines.between(repo, { ...sides, attributesFrom: from })).toBeUndefined();
+				expect(await ChangedLines.between(repo, sides)).toBeUndefined();
+	});
+
+	it("says nothing of a change past its size, and reads one at it", async () => {
+		const from = commit({ "a.ts": "a\n" });
+		const to = commit({ "a.ts": lines("a", "b") });
+		const reads = async (maxBytes: number) =>
+			(await ChangedLines.between(repo, { from, to, maxBytes })) !== undefined;
+		let [size, short] = [4096, 0];
+		while (size - short > 1) {
+			const middle = Math.floor((size + short) / 2);
+			if (await reads(middle)) size = middle;
+			else short = middle;
+		}
+		expect([await reads(size - 1), await reads(size)]).toEqual([false, true]);
+		expect(
+			(await ChangedLines.between(repo, { from, to, maxBytes: size }))!.gained("a.ts", { startLine: 1, endLine: 9 }),
+		).toEqual([2]);
 	});
 
 	it("reads no text of a line as git's own, and a path git would quote", async () => {
@@ -172,13 +198,14 @@ describe("ChangedLines", () => {
 	});
 
 	it("reads every file when one changed its type, whose change git prints in two parts", async () => {
-		const from = commit({ "a.ts": "a\n", "m.ts": "m\n", "z.ts": "z\n" });
+		const from = commit({ "a.ts": "a\n", "m.ts": lines("m", "n"), "z.ts": "z\n" });
 		rmSync(join(repo, "m.ts"));
 		symlinkSync("a.ts", join(repo, "m.ts"));
 		const to = commit({ "a.ts": lines("a", "new"), "z.ts": lines("z", "last") });
 		expect(await newIn(from, to, "a.ts", 1, 2)).toEqual([false, true]);
 		expect(await newIn(from, to, "z.ts", 1, 2)).toEqual([false, true]);
-		expect(await newIn(from, to, "m.ts", 1)).toEqual([true]);
+		expect(await changed("gained", from, to, "m.ts", [1, 9])).toEqual([[1]]);
+		expect(await changed("lost", from, to, "m.ts", [1, 9])).toEqual([[1, 2]]);
 	});
 
 	it("reads the lines after a last line that had no newline, whatever color git's note of it has", async () => {
@@ -196,17 +223,8 @@ describe("ChangedLines", () => {
 		expect(await changed("gained", from, to, "a.ts", [1, 3])).toEqual([[]]);
 	});
 
-	it("reads the attributes of the commit it is told, never the newer one's or the checkout's", async () => {
-		const from = commit({ "a.ts": "a\n" });
-		const to = commit({ ".gitattributes": "a.ts -diff\n", "a.ts": lines("a", "new") });
-		const read = (attributesFrom: string) => ChangedLines.between(repo, { from, to, attributesFrom });
-		const span = { startLine: 2, endLine: 2 };
-		expect((await read(from))!.gained("a.ts", span)).toEqual([2]);
-		expect((await read(to))!.gained("a.ts", span)).toEqual([]);
-	});
-
 	it("throws when git cannot start", async () => {
-		const sides = { from: "1".repeat(40), to: "2".repeat(40), attributesFrom: "1".repeat(40) };
+		const sides = { from: "1".repeat(40), to: "2".repeat(40) };
 		await expect(ChangedLines.between(`${repo}/absent`, sides)).rejects.toMatchObject({ code: "gitUnavailable" });
 	});
 });
