@@ -1,0 +1,56 @@
+# A verifier and a second read check a fix
+
+Choice: every review that acts on a store's answer asks the verifier about each open finding it has not been asked about at this commit. What the verifier says, and whether the code the finding cites has changed, decide it:
+
+| The verifier says | The code the finding cites | Result |
+| --- | --- | --- |
+| Gone | changed | Closes once the lens that found it has read the finding's file again at the same commit, in a finished run that reached no budget, and did not report it |
+| Gone | not changed, or in a file no lens reads | Closes as a refuted finding. One the trust floor protects still waits for a person |
+| Still there, or could be | either | Counts at this commit, at its severity |
+| Nothing | either | Stays open, and the review says what it waits for and the command that ends it |
+
+Why: a lens's silence is not evidence of a fix, and one model's word is one look. Example: `correctness` reports that `src/cart.ts` divides by a total that can be zero. The author edits the line. The verifier reads the finding's own words, the diff since, and the code, and says the problem is gone. `correctness` then reads `src/cart.ts` again and reports nothing. Two looks at one commit agree, so the finding closes.
+
+The maintainer ruled "Checker plus reread" on 2026-12-25, in the coordinator's session, [recorded on issue #895](https://github.com/melian-agent/melian/issues/895#issuecomment-8072842044), and "Fix check everywhere", that every review asks about the findings still open, [recorded there too](https://github.com/melian-agent/melian/issues/895#issuecomment-8077694462). The rest is the coordinator's or the builder's choice.
+
+Supersedes: [a lens checks a fix, and the verifier confirms it](2026-12-20-a-lens-checks-a-fix-and-the-verifier-confirms-it.md)
+Supersedes: [a fix and its doubt share one finding key](2026-12-24-a-fix-and-its-doubt-share-one-finding-key.md)
+Amends: [the coverage reader's rules](2026-12-12-coverage-reader-rules.md), how a lens variant's debt for a fallen sighting ends
+Amends: [a fixed finding stays owed until a revert](2026-12-20-a-fixed-finding-stays-owed-until-a-revert.md), the check it leaves to [issue #855](https://github.com/melian-agent/melian/issues/855)
+Amends: [a confirmed fix check retires the trust floor](2026-12-21-a-confirmed-fix-check-retires-the-trust-floor.md), the two looks it rests on are the verifier's answer and the lens's second read
+Amends: [a lens may call untested behaviour fixed by reading](2026-12-21-a-lens-may-call-untested-behaviour-fixed-by-reading.md), the verifier gives that answer, and names the test
+
+## A "gone" must answer every "still there"
+
+A verifier errs now and then. Asked about the same code at every push, it will one day say "gone", and a real finding closes with nothing fixed. So a refutation counts only when it does all of this for each earlier answer that the problem was there, whichever verifier gave it:
+
+- It names that answer's verification record, in `doubts`.
+- It cites every file that answer rested on, as the file is now.
+- One of those files has changed since, or the refutation names a line at the head that git says changed since that answer. Every line of a file that is new since counts as changed. Lines git cannot compare do not.
+
+Example: ten pushes each touch a comment in `b.ts`, and nine verifiers say the problem in `a.ts` is still there. The tenth says "gone" and names a line of `a.ts`. Nothing it names changed, so the finding still counts. An honest fix in a file the finding does not cite, such as a new guard in the caller, closes it, since the verifier names the guard's lines.
+
+`report_verdict` refuses such a refutation at once, so the verifier can look again, and the coverage reader checks it again from the records. A new verifier version owes the same: a finding an older one confirmed wrongly on unchanged code needs a dismissal.
+
+## What ends a finding with nobody asked
+
+- The change to the finding's file is undone. A file that moved is not undone, though its old path is as the base has it, and where git cannot say whether it moved the finding stays open.
+- Its lens reports the finding again at its severity or higher. The new report is then the open one.
+- A dismissal, as before.
+
+## What a verifier may not end
+
+- **A finding a probe proved** stays open until a person dismisses it or the change is undone, since "805 drop fresh probes" stands. [Issue #922](https://github.com/melian-agent/melian/issues/922) follows it up.
+- **A finding whose lens has left the policy at its file** waits for a person, unless the lens left the policy whole, when it advises.
+- **A report of planted text whose lines changed** waits for a person.
+- **A refuted re-report** keeps the earlier report's debt, by the maintainer's ruling "855 refuted resight keeps debt".
+
+## What survives from the decisions this replaces
+
+- A debt belongs to one variant of its lens, follows its file through a rename, and falls to every changed file where git cannot say.
+- An answer is about one report: a lens record and the hash of the finding as that record holds it. A claim names each report it judged in `from`, and each earlier answer it outweighs in `doubts`.
+- An answer holds while every file it cites is as it was.
+
+## What this gives up
+
+Two models can both be wrong, and for a changed trust finding nobody else reads it. A verifier is asked once more for each open finding at each new commit. A lens that reaches its budget every time never gives the second look, and its finding then waits for a dismissal.
