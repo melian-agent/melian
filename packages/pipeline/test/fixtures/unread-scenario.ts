@@ -1,8 +1,20 @@
 // A review of one lens, correctness, over the two files a branch changes, for tests of what Melian tells a lens it has
 // not read. Its route holds two providers, `first` and `second`, so a move between them shows.
-import { Changeset, defaultConfig, Lens, type LensBudget, MemoryRecordStore, reviewPayloads } from "@melian-agent/core";
-import type { OwedRow } from "../../src/change-lenses.ts";
+import {
+	Changeset,
+	defaultConfig,
+	everyRecordCounts,
+	Lens,
+	type LensBudget,
+	MemoryRecordStore,
+	RecordSet,
+	reviewPayloads,
+	Standards,
+} from "@melian-agent/core";
+import { ChangeLenses, type OwedRow, triageFloor } from "../../src/change-lenses.ts";
+import { CoverageReader, PresentChange } from "../../src/coverage-reader.ts";
 import type { Storage } from "../../src/harness.ts";
+import { FilePolicies } from "../../src/policy-digest.ts";
 import { ReviewHarness, reviewChangeset } from "../../src/review.ts";
 import {
 	createFakeModels,
@@ -27,6 +39,8 @@ export async function unreadReview(
 		readonly budget?: Partial<LensBudget>;
 		readonly tools?: readonly [];
 		readonly owed?: (version: string) => OwedRow[];
+		// Whether the base's own policy decides, as in a review whose records say what is still owed.
+		readonly policy?: true;
 	} = {},
 ) {
 	const first = createFakeModels({ provider: "first", models: [{ id: "a" }] });
@@ -49,22 +63,34 @@ export async function unreadReview(
 			});
 		});
 	const records = new MemoryRecordStore({ payloads: reviewPayloads });
+	const config = {
+		...defaultConfig,
+		tiers: { full: ["lens.correctness" as const] },
+		models: { heavy: { model: "first/a", fallbacks: ["second/b"] } },
+	};
+	const policy = { kind: "revision", commit: changeset.revision.base } as const;
+	const standards = await Standards.load(repo, policy, changeset.revision.paths());
 	const review = () =>
 		reviewChangeset({
 			harness,
 			changeset,
-			config: {
-				...defaultConfig,
-				tiers: { full: ["lens.correctness"] },
-				models: { heavy: { model: "first/a", fallbacks: ["second/b"] } },
-			},
+			config,
+			...(options.policy === undefined ? {} : { policy }),
 			lenses,
-			standards: [],
+			standards,
 			models: first.review,
 			records,
 			...(options.owed === undefined
 				? {}
 				: { owed: { rows: options.owed(lenses[0]!.version), hash: "e".repeat(64), basis: null } }),
 		});
-	return { harness, review, requests, later, records, changeset };
+	// What `shared` leaves each file owed to the lens, as a later review reads it.
+	const owes = async (shared: Parameters<typeof RecordSet.of>[0]): Promise<OwedRow[]> => {
+		const floor = triageFloor({ policy });
+		const selection = await ChangeLenses.read({ changeset, lenses, config, tier: "full", policy, floor });
+		const policies = await FilePolicies.read({ changeset, policy, lenses: selection, standards, floor, config });
+		const set = RecordSet.of(shared, { counts: everyRecordCounts, payloads: reviewPayloads });
+		return [...CoverageReader.of(set, changeset.id).read(await PresentChange.read(changeset, set), policies).rows];
+	};
+	return { harness, review, requests, later, records, changeset, owes };
 }

@@ -1787,6 +1787,7 @@ export function runStands(
 	// Only a done outcome's record reads ran.
 	const done = outcome as Extract<LensOutcome, { status: "done" }>;
 	if (done.unread !== undefined && done.unread.length > 0) return false;
+	if (done.unheard !== undefined) return false;
 	return !judgedModels(done, run.probe).some((model) => refused(run.key, model));
 }
 

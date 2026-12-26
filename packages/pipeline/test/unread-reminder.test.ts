@@ -133,11 +133,47 @@ describe("a lens that ends its turn with a file unread", { timeout: 60_000 }, ()
 		expect(await outcomeOf(made)).toMatchObject({ status: "done", model: "first/a" });
 	});
 
-	it("has read no file it opened for a reminder it did not finish answering", async () => {
-		const made = await reviewed({ first: [reads("src/a.ts"), done(), reads("src/b.ts"), limited()] });
+	it.each([
+		["one file", [reads("src/a.ts")], ["src/a.ts"]],
+		["nothing", [], []],
+	])("still has read %s after a reminder it did not finish answering", async (_, before, whole) => {
+		const made = await reviewed({ first: [...before, done(), reads("src/b.ts"), limited()] });
 
-		expect(made.requests).toHaveLength(4);
-		expect(await readWhole(made)).toEqual(["src/a.ts"]);
+		expect(made.requests).toHaveLength(before.length + 3);
+		expect(await readWhole(made)).toEqual(whole);
+	});
+
+	it("still owes a file its model refused, which a later review gives it in a turn that moves to the next model", async () => {
+		const refusal = failing("Provider stopped with: PROHIBITED_CONTENT");
+		rmSync(repo, { recursive: true, force: true });
+		const policy = [
+			"tiers: { full: [lens.correctness] }",
+			"models: { heavy: { model: first/a, fallbacks: [second/b] } }",
+			"",
+		].join("\n");
+		repo = baseAndHead(
+			{ "melian.yaml": policy, "src/a.ts": lines("a"), "src/b.ts": lines("b") },
+			{ "src/a.ts": lines("a2"), "src/b.ts": lines("b2") },
+		);
+		const earlier = await reviewed(
+			{ first: [reads("src/a.ts"), done(), reads("src/b.ts"), refusal], second: [done()] },
+			{ policy: true },
+		);
+		const kept = await earlier.records.list(earlier.changeset.id);
+		const rows = await earlier.owes(kept);
+		expect(rows.map(({ key, owed }) => [key, owed])).toEqual([
+			["src/a.ts", false],
+			["src/b.ts", true],
+		]);
+
+		const later = await reviewed(
+			{ first: [reads("src/b.ts"), refusal], second: [done()] },
+			{ policy: true, owed: () => rows },
+		);
+		expect([later.requests.length, later.later.length]).toEqual([2, 1]);
+		expect(await outcomeOf(later)).toMatchObject({ status: "done", model: "second/b" });
+		const both = [...kept, ...(await later.records.list(later.changeset.id))];
+		expect((await later.owes(both)).map(({ owed }) => owed)).toEqual([false, false]);
 	});
 
 	it("is told on the model that answered, once another had failed", async () => {
@@ -209,8 +245,11 @@ describe("a lens is told nothing", { timeout: 60_000 }, () => {
 		expect(told(requests)).toBeUndefined();
 	});
 
-	it("with one tool call left, unlike with none", async () => {
-		const { requests } = await reviewed({ first: [reads("src/a.ts"), done(), done()] }, { budget: { tools: 2 } });
+	it.each([
+		["of two", [reads("src/a.ts")], 2],
+		["of one", [], 1],
+	])("with one tool call left %s, unlike with none", async (_, before, tools) => {
+		const { requests } = await reviewed({ first: [...before, done(), done()] }, { budget: { tools } });
 
 		expect(told(requests)).toContain("src/b.ts");
 	});
@@ -302,7 +341,15 @@ describe("a lens that plans experiments", { timeout: 60_000 }, () => {
 });
 
 describe("across a crash inside the reminder", { timeout: 60_000 }, () => {
-	it("resumes it once, on its own model, after it read the last file", async () => {
+	it.each([
+		["counts the file once its own model answers", done(), ["src/a.ts", "src/b.ts"], undefined],
+		[
+			"puts back what it had read when its model then fails",
+			failing("the connection reset"),
+			["src/a.ts"],
+			"it was told of 1 file it had not read, and first/a did not finish answering",
+		],
+	])("resumes it once, and %s", async (_, answer, whole, reason) => {
 		const dir = scratch();
 		const [database, log] = [join(dir, "state.sqlite"), join(dir, "events.jsonl")];
 		const child = spawn(process.execPath, ["--conditions=@melian-agent/source", crashScript, repo, database, log], {
@@ -325,14 +372,18 @@ describe("across a crash inside the reminder", { timeout: 60_000 }, () => {
 		}
 		expect(await exited).toBe("SIGKILL");
 		const made = await unreadReview(repo, await openSqliteStorage(database), {
-			first: [done()],
+			first: [answer],
 			second: [],
 		});
 		open.push(made.harness);
 
-		expect((await made.review()).verdict.status).toBe("passed");
+		// Reopening unlocks the lens's whole route, as it did before it was told.
+		expect(await made.harness.resumedProviders(context)).toEqual(["first", "second"]);
+		const { verdict } = await made.review();
+		expect(verdict.status).toBe("passed");
 		expect([made.requests.length, made.later.length]).toEqual([1, 0]);
-		expect(await readWhole(made)).toEqual(["src/a.ts", "src/b.ts"]);
+		expect(await readWhole(made)).toEqual(whole);
+		expect(verdict.ran![0]!.reason).toBe(reason);
 	});
 });
 

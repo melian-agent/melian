@@ -4,7 +4,12 @@ Part one of [issue #919](https://github.com/melian-agent/melian/issues/919), by 
 
 - Before a lens with budget left ends, Melian names the files it was given and has not read whole, once, on the model that answered. The run stores what it was given, in `given`.
 - When that model does not finish, the lens's first answer, the files it had read and its plan stand, from `told`, and its record says so.
-- The first reviews of [pull request #946](https://github.com/melian-agent/melian/pull/946) found five defects in the first build: a reminder that moved to another model could fail a finished lens, a file read before the model refused it counted as read, a failed reminder kept a new plan, a refusal left no trace, and a lens whose last answer spent its tokens was still told. Each has a test that failed first.
+- The first reviews of [pull request #946](https://github.com/melian-agent/melian/pull/946) found five defects in the first build. Each has a test that failed first:
+  - A reminder that moved to another model could fail a finished lens.
+  - A file read before the model refused it counted as read.
+  - A failed reminder kept a new plan.
+  - A refusal left no trace.
+  - A lens whose last answer spent its tokens was still told.
 - Measured first: 48 of 169 full reviews from 12 to 26 December, in which every lens ran, left a file unread, and almost none for want of budget.
 - [The mutation proof](2026-12-26-issue-919-unread-reminder-mutants.json) holds 91 mutants in 3 files: 90 killed, each by one named test that passes unmutated, and 1 equivalent.
 - Next: count the gaps again over a few real reviews, then part two, the rule itself. On a throwaway prototype it failed more than 600 existing tests, whose fake lenses read nothing.
