@@ -3320,6 +3320,8 @@ describe("on real git", () => {
 
 		it("owes every file the change touches when the sighting's head is gone from the clone", async () => {
 			const repo = baseAndHead(cart, h1);
+			// Newer git detaches automatic maintenance after a commit, which can pack the dropped head beside the prune.
+			gitIn(repo, "config", "maintenance.auto", "false");
 			const gone = gitIn(repo, "rev-parse", "HEAD");
 			const { rows: answered } = await rows(repo, "src/cart.ts", () => {
 				gitIn(repo, "reset", "--quiet", "--hard", "main");
