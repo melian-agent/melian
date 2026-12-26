@@ -29,7 +29,7 @@ A verifier errs now and then. Asked about the same code at every push, it will o
 
 - It names that answer's verification record, in `doubts`.
 - It cites every file that answer rested on, as the file is now.
-- A file the finding cites has changed since, or the refutation names, as its cause, a line at the head that is new since that answer. A change to another file that answer rested on says nothing by itself, and neither does moving a file the finding cites, or a push that only moved it would do.
+- A file the finding cites has changed since, or the refutation names, as its cause, a line at the head that is new since that answer. A change to another file that answer rested on says nothing by itself, and neither does moving a file the finding cites, or a push that only moved it would do. Where git cannot say what moved, a file still at its path with other content changed, and one that is gone may only have moved.
 
 Example: ten pushes each touch a comment in `b.ts`, and nine verifiers say the problem in `a.ts` is still there. The tenth says "gone" and names a line of `a.ts`. Nothing it names changed, so the finding still counts. An honest fix in a file the finding does not cite, such as a new guard in the caller, closes it, since the verifier names the guard's lines.
 
