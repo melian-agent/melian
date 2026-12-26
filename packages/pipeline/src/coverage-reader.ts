@@ -573,7 +573,7 @@ export class PresentChange {
 			.filter(({ finding }) => finding.injectionAttempt());
 		const planted = await PlantedLines.read(
 			repoRoot,
-			real.map(({ finding, closedAt }) => ({ finding, closedAt: [closedAt] })),
+			real,
 			[Revision.key(revision), ...readAt],
 			() => clock() - started < deadlineMs,
 		);
@@ -1162,7 +1162,7 @@ class PlantedText {
 	constructor(records: CountedRecords, judgements: Judgements, lines: PlantedLines) {
 		const reports = records.planted.map((sighting) => {
 			const alarms = judgements.falseAlarms(sighting);
-			const removing = alarms.length > 0 ? [] : judgements.removing(sighting);
+			const removing = judgements.removing(sighting);
 			return {
 				sighting,
 				by: [...alarms, ...removing.map(({ record }) => record.id)],

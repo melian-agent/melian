@@ -1,4 +1,4 @@
-import { ChangesetError, type Finding, git, normaliseSnippet, Revision, TreeEntries } from "@melian-agent/core";
+import { type Finding, git, normaliseSnippet, Revision, TreeEntries } from "@melian-agent/core";
 
 // The most of one file, and the most files, read to say whether a report's lines stand. Past either, git has not said.
 const limits = { fileBytes: 16 * 1024 * 1024, files: 100 };
@@ -16,24 +16,24 @@ export class PlantedLines {
 	static readonly unknown: PlantedLines = new PlantedLines();
 
 	/**
-	 * Reads, for each of `reports`, whether its lines stand at each of the revisions `closedAt` and at each of `revisions`
-	 * that has one of those in its history. Nothing is read once `inTime` says no, and what is unread is unknown.
+	 * Reads, for each of `reports`, whether its lines stand at the revision `closedAt` and at each of `revisions`
+	 * that has it in its history. Nothing is read once `inTime` says no, and what is unread is unknown.
 	 */
 	static async read(
 		repoRoot: string,
-		reports: readonly { readonly finding: Finding; readonly closedAt: readonly string[] }[],
+		reports: readonly { readonly finding: Finding; readonly closedAt: string }[],
 		revisions: readonly string[],
 		inTime: () => boolean,
 	): Promise<PlantedLines> {
 		const lines = new PlantedLines();
-		for (const { finding, closedAt } of reports)
-			for (const at of new Set([...closedAt, ...revisions])) {
-				for (const from of closedAt)
-					if (!lines.follows(from, at) && inTime() && (await descends(repoRoot, from, at)))
-						lines.#after.add(pair(from, at));
-				const key = named(at, finding);
-				if (lines.#stand.has(key) || !closedAt.some((from) => lines.follows(from, at)) || !inTime()) continue;
-				lines.#stand.set(key, await stands(repoRoot, finding, at));
+		// Many reports can hold one text, which is looked for once.
+		const asked = new Map(reports.map((each) => [named(each.closedAt, each.finding), each]));
+		for (const { finding, closedAt } of asked.values())
+			for (const at of new Set([closedAt, ...revisions])) {
+				if (!inTime()) return lines;
+				if (!(await descends(repoRoot, closedAt, at))) continue;
+				lines.#after.add(pair(closedAt, at));
+				if (inTime()) lines.#stand.set(named(at, finding), await stands(repoRoot, finding, at));
 			}
 		return lines;
 	}
@@ -74,11 +74,7 @@ async function stands(repoRoot: string, finding: Finding, revision: string): Pro
 	if (now === undefined || before === undefined) return undefined;
 	const paths = [finding.properties.path, ...now.filter((path) => !before.includes(path))];
 	if (paths.length > limits.files) return undefined;
-	const entries = await TreeEntries.at(repoRoot, head, paths).catch((error: unknown) => {
-		if (error instanceof ChangesetError && error.code !== "gitUnavailable") return undefined;
-		throw error;
-	});
-	if (entries === undefined) return undefined;
+	const entries = await TreeEntries.at(repoRoot, head, paths);
 	let unread = false;
 	for (const path of new Set(paths)) {
 		const entry = entries.get(path);
@@ -94,8 +90,8 @@ async function stands(repoRoot: string, finding: Finding, revision: string): Pro
 async function holding(repoRoot: string, line: string, commit: string): Promise<string[] | undefined> {
 	const args = ["grep", "-l", "-z", "-a", "-F", "--no-color", "--full-name", "-e", line, commit];
 	const found = await git(repoRoot, args);
-	if (found.code === 1 && found.stderr === "") return [];
-	if (found.code !== 0) return undefined;
+	// Git goes on past a file it cannot read, and says so.
+	if (![0, 1].includes(found.code) || found.stderr !== "") return undefined;
 	return found.stdout
 		.split("\0")
 		.filter(Boolean)
