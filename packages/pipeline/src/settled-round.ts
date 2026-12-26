@@ -6,7 +6,7 @@ import {
 	resolutionOrder,
 	type StoredFinding,
 } from "@melian-agent/core";
-import type { CoverageAnswer, SettledSighting } from "./coverage-reader.ts";
+import { type CoverageAnswer, type SettledSighting, waysOut } from "./coverage-reader.ts";
 import { DismissedCode } from "./dismissed-code.ts";
 import {
 	mergeSightings,
@@ -115,7 +115,12 @@ export const fingerprinted = (counted: readonly CountedSighting[]): Finding[] =>
 export function owing(answer: CoverageAnswer): string | undefined {
 	if (answer.mergeBases === "none") return "shares no merge base with its base";
 	const owed = answer.rows.find((row) => row.owed);
-	return owed && `still owes ${owed.key} to lens.${owed.lens} (${owed.reasons.join(", ")})`;
+	if (owed === undefined) return undefined;
+	const [report] = owed.reasons.includes("changedFinding") ? owed.records.changedFinding! : [];
+	const finding = answer.findings.find(({ open }) => open.some(({ record }) => record === report));
+	return `still owes ${owed.key} to lens.${owed.lens} (${owed.reasons.join(", ")})${
+		finding?.awaits == null ? "" : `. Finding ${finding.id} is open: ${waysOut[finding.awaits](finding.id)}`
+	}`;
 }
 
 /** Why a round that counts `counted` decides nothing, or `undefined`: a sighting nothing settled, whichever round made it. */
@@ -127,7 +132,7 @@ export function unsettledBy(counted: readonly CountedSighting[]): string | undef
 	const [first] = [...open].sort(([a], [b]) => (a < b ? -1 : 1));
 	if (first === undefined) return undefined;
 	const records = [...new Set(first[1].map(({ record }) => record))].sort().join(", ");
-	return `leaves finding ${first[0]} undecided while ${records} stays open`;
+	return `leaves finding ${first[0]} undecided while ${records} stays open: no answer settles it; melian coverage <range|#pr> --records <store> says what it waits for`;
 }
 
 /**

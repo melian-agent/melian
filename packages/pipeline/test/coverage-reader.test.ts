@@ -729,6 +729,7 @@ describe("a report from a level no verifier follows is advice, which no later ro
 				dismissed: [],
 				candidate: false,
 				open: [],
+				awaits: null,
 				advice: named(first, quick()),
 			},
 		]);
@@ -1716,6 +1717,7 @@ describe("rule 5: judgements of this changeset apply to the standing sightings t
 		const decided = (fields: Partial<ReadFinding>): ReadFinding => ({
 			id: F.properties.id,
 			standing: true,
+			awaits: null,
 			sightings: named(sighted, F),
 			verified: [],
 			refuted: [refuted.id],
@@ -1737,6 +1739,7 @@ describe("rule 5: judgements of this changeset apply to the standing sightings t
 				refuted: [],
 				dismissed: [],
 				candidate: true,
+				awaits: "verifier",
 				open: named(sighted, F),
 			}),
 		]);
@@ -2256,6 +2259,7 @@ describe("the answer whole", () => {
 		const state = (id: string, fields: Partial<ReadFinding>): ReadFinding => ({
 			id,
 			standing: true,
+			awaits: "person",
 			sightings: [],
 			verified: [],
 			refuted: [],
@@ -4720,7 +4724,15 @@ describe("an open finding closes once a verifier says the problem is gone", () =
 			const told = read([...reviewed(first), ...reviewed(answered(first, W2, R2, gone))], atW2);
 			expect(told.rows[0]!.reasons).toContain("changedFinding");
 			// It was asked at this revision, so only the read is missing.
-			expect(told.findings[0]).toMatchObject({ candidate: false, open: named(first, F()) });
+			expect(told.findings[0]).toMatchObject({ candidate: false, awaits: "read", open: named(first, F()) });
+			expect(told.render((text) => text)).toContain(
+				"a verifier said it is gone, and its lens has not read the file again since; melian review <range|#pr> --owed-from <store> has it read",
+			);
+			const unasked = read(reviewed(first), atW2);
+			expect(unasked.findings[0]!.awaits).toBe("verifier");
+			expect(unasked.render((text) => text)).toContain(
+				"no verifier has answered it at this revision; melian review <range|#pr> --owed-from <store> asks one",
+			);
 		});
 
 		it.each<{ name: string; look: () => SharedRecord[] }>([
@@ -4803,7 +4815,10 @@ describe("an open finding closes once a verifier says the problem is gone", () =
 			const first = run({ world: W1, sightings: [F()], probe: true });
 			const answer = read([...reviewed(first), ...reviewed(reread(), answered(first, W2, R2, gone))], atW2);
 			expect(answer.rows[0]!.reasons).toContain("changedFinding");
-			expect(answer.findings[0]).toMatchObject({ candidate: false, open: named(first, F()) });
+			expect(answer.findings[0]).toMatchObject({ candidate: false, awaits: "person", open: named(first, F()) });
+			expect(answer.render((text) => text)).toContain(
+				`only a person can answer it now; melian dismiss <range|#pr> ${F().properties.id} --reason <text> ends it, while the latest review holds it`,
+			);
 		});
 	});
 

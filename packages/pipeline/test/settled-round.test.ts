@@ -146,13 +146,20 @@ it("fingerprints one report of each path, rule and producer, whatever closes it"
 
 it("says what an answer owes: a merge base first, then its first owed file", () => {
 	const row = (key: string, owed: boolean) => ({ key, lens: "correctness", owed, reasons: ["noRecord", "partial"] });
-	const answer = (mergeBases: string, ...rows: object[]) => ({ mergeBases, rows }) as unknown as CoverageAnswer;
+	const answer = (mergeBases: string, ...rows: object[]) =>
+		({ mergeBases, rows, findings: [] }) as unknown as CoverageAnswer;
 
 	expect(owing(answer("none", row("a.ts", true)))).toBe("shares no merge base with its base");
 	expect(owing(answer("one", row("a.ts", false), row("b.ts", true), row("c.ts", true)))).toBe(
 		"still owes b.ts to lens.correctness (noRecord, partial)",
 	);
 	expect(owing(answer("one", row("a.ts", false)))).toBeUndefined();
+	const owed = { ...row("a.ts", true), reasons: ["changedFinding"], records: { changedFinding: ["2"] } };
+	const finding = (id: string, record: string, awaits: string) => ({ id, open: [{ record }], awaits });
+	const findings = [finding("f1", "1", "person"), finding("f2", "2", "read")];
+	expect(owing({ ...answer("one", owed), findings } as unknown as CoverageAnswer)).toBe(
+		"still owes a.ts to lens.correctness (changedFinding). Finding f2 is open: a verifier said it is gone, and its lens has not read the file again since; melian review <range|#pr> --owed-from <store> has it read",
+	);
 });
 
 it("names the first finding left open and each record that holds it open, in any order of the reports", () => {
@@ -166,7 +173,9 @@ it("names the first finding left open and each record that holds it open, in any
 	];
 
 	for (const each of [all, all.toReversed()])
-		expect(unsettledBy(each)).toBe(`leaves finding ${idOf(one!)} undecided while 1, 2 stays open`);
+		expect(unsettledBy(each)).toBe(
+			`leaves finding ${idOf(one!)} undecided while 1, 2 stays open: no answer settles it; melian coverage <range|#pr> --records <store> says what it waits for`,
+		);
 	expect(unsettledBy([counted(one!, "verified"), counted(other!, "reported")])).toBeUndefined();
 });
 

@@ -41,6 +41,7 @@ const plan = (): CoveragePlan =>
 			{
 				id,
 				standing: true,
+				awaits: "verifier",
 				sightings: [],
 				verified: [],
 				refuted: [],

@@ -72,6 +72,8 @@ export interface ReadFinding {
 	 * decided, and `verified`, `refuted` and `dismissed` are empty.
 	 */
 	readonly open: readonly FindingPair[];
+	/** What it waits for while any is open, `null` while none is. */
+	readonly awaits: Awaited | null;
 	/**
 	 * Its standing sightings that no judgement names, from a run at a level no verifier follows, as `quick` is by default.
 	 * They are advice: no verifier is asked about them, and they leave the finding decided, though a floor still applies
@@ -79,6 +81,22 @@ export interface ReadFinding {
 	 */
 	readonly advice: readonly FindingPair[];
 }
+
+/**
+ * What an open finding waits for: a verifier's answer at this revision, its lens to read the file again now that a
+ * verifier said the problem is gone, or a person, since no verifier may answer it.
+ */
+export type Awaited = "verifier" | "read" | "person";
+
+/** What an open finding waits for, and the command that ends it. */
+export const waysOut: Readonly<Record<Awaited, (finding: string) => string>> = {
+	verifier: () =>
+		"no verifier has answered it at this revision; melian review <range|#pr> --owed-from <store> asks one",
+	read: () =>
+		"a verifier said it is gone, and its lens has not read the file again since; melian review <range|#pr> --owed-from <store> has it read",
+	person: (finding) =>
+		`only a person can answer it now; melian dismiss <range|#pr> ${finding} --reason <text> ends it, while the latest review holds it`,
+};
 
 /** What the records say of one sighting alone, whatever they say of another report of its finding. */
 export type SightingState = "dismissed" | "refuted" | "verified" | "advice" | "open";
@@ -141,7 +159,7 @@ export type CoveragePlan = Omit<PlanInputs, "records"> & {
 	readonly revision: string;
 	readonly records: PlanInputs["records"];
 	readonly rows: readonly ReadRow[];
-	readonly findings: readonly Omit<ReadFinding, "standing" | "sightings">[];
+	readonly findings: readonly Omit<ReadFinding, "standing" | "sightings" | "awaits">[];
 	readonly candidates: readonly ReadCandidate[];
 };
 
@@ -249,10 +267,10 @@ export class CoverageAnswer {
 			const open = sorted(finding.open.map(({ record }) => record)).join(", ");
 			const state = !finding.standing
 				? finding.open.length > 0
-					? `no sighting stands; not reviewed while ${open} stays open`
+					? `no sighting stands; not reviewed while ${open} stays open: ${waysOut[finding.awaits!](finding.id)}`
 					: "no sighting stands"
 				: !finding.candidate && finding.open.length > 0
-					? `not reviewed while ${open} stays open`
+					? `not reviewed while ${open} stays open: ${waysOut[finding.awaits!](finding.id)}`
 					: finding.dismissed.length > 0
 						? `dismissed by ${finding.dismissed.join(", ")}`
 						: finding.verified.length > 0
@@ -828,7 +846,7 @@ class Judgements {
 	of(
 		sightings: readonly Sighting[],
 		closing: (sighting: Sighting) => readonly Closing[],
-	): Omit<ReadFinding, "id" | "standing" | "sightings" | "candidate" | "advice"> {
+	): Omit<ReadFinding, "id" | "standing" | "sightings" | "candidate" | "advice" | "awaits"> {
 		const verified: string[] = [];
 		const refuted: string[] = [];
 		const dismissed: string[] = [];
@@ -1159,9 +1177,13 @@ export class CoverageReader {
 				]),
 			);
 			settled.push(...alone.values());
+			const looked = fallen.some(
+				(each) => owing.get(each) === "owed" && !left(each) && judgements.closing(each).some(refutes),
+			);
 			return {
 				id,
 				standing: standing.length > 0,
+				awaits: state.open.length === 0 ? null : candidate ? "verifier" : looked ? "read" : "person",
 				sightings: namesOf(standing),
 				...state,
 				// What closes another report of the finding says nothing of this text.
