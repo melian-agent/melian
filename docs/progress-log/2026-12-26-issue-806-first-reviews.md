@@ -22,3 +22,7 @@ Each fix began with a test that failed for the reported reason. The first test f
 ## Left as it is
 
 A guardrail or static check counts under the rules it ran under, since no record says which those were. It was so before, and the decision says it.
+
+## Mutants
+
+[The inventory](2026-12-26-issue-806-first-reviews-mutants.json) covers the pass's own commits, `a159b02a3...fa8c240b6`: 175 mutants, 174 killed and 1 equivalent. Each kill ran alone against its named test, and all 42 named tests pass unmutated. A first run left 17 of 164 alive. Most fell with code that was not needed. One showed that a round refused for another reason could have been told a record was lost.
