@@ -196,6 +196,19 @@ describe("saying it again", slow, () => {
 		const [one, other] = [await dismissAll(S, idOf(finding())), await dismissAll(S.toReversed(), idOf(finding()))];
 		expect(one.records.map(({ id }) => id)).toEqual(other.records.map(({ id }) => id));
 	});
+	it("orders the reports one round holds by their record, and those one record holds by their own hash", async () => {
+		const said = ["One", "Two", "Three", "Four"].map((why) => finding({ why }));
+		const runs = [await run(said), await run(said.toReversed()), await run([finding()])];
+		const S = await round([...runs, await verify(runs, [{ of: finding() }])]);
+		const { records } = await dismissAll(S, idOf(finding()));
+		const named = (records[0]!.payload as unknown as DismissalPayloadV3).sightings;
+		expect(named).toHaveLength(9);
+		expect(named).toEqual(
+			named.toSorted((a, b) =>
+				`${a.round} ${a.record} ${a.finding}` < `${b.round} ${b.record} ${b.finding}` ? -1 : 1,
+			),
+		);
+	});
 });
 
 describe("a false alarm someone called real", slow, () => {

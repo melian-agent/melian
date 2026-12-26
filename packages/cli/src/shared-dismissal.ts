@@ -64,12 +64,11 @@ export class SharedDismissal {
 		const by = await gitAuthor(repoRoot);
 		const { store } = await RecordSource.ofTarget(text, argument, io, repoRoot);
 		return SharedDismissal.in(store, reviewed, io.env, id, { ...dismissal, by }, only).catch((error: unknown) => {
-			if (!(error instanceof DismissError)) throw error;
-			if (error.code === "unknownFinding")
+			if (error instanceof DismissError && error.code === "unknownFinding")
 				throw new CliError(
 					`the records in ${visibleText(text)} report no finding ${id} that still counts; if only this machine's review found it, share that review first, with melian review --records or melian records relay`,
 				);
-			throw new CliError(visibleText(error.message));
+			throw error;
 		});
 	}
 

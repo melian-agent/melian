@@ -230,6 +230,17 @@ describe("melian dismiss on a pull request's own store", { timeout: 60_000 }, ()
 		expect(await dismissals()).toHaveLength(1);
 	});
 
+	it("writes nothing to the store when it already holds the dismissal in the same words", async () => {
+		const { said, dismissals, dismiss } = await reviewedElsewhere();
+		expect(await dismiss(), said.err).toBe(0);
+		const add = vi.spyOn(GitRecordStore.prototype, "add");
+
+		expect(await dismiss(), said.err).toBe(0);
+
+		expect(add).not.toHaveBeenCalled();
+		expect(await dismissals()).toHaveLength(1);
+	});
+
 	it("fetches nothing without --records, and says when this machine has no review", async () => {
 		const { said, dismiss, storage } = await reviewedElsewhere();
 		await targets.fetchedPullRequest("", {} as never, 7);
@@ -297,14 +308,15 @@ describe("melian dismiss on a pull request's own store", { timeout: 60_000 }, ()
 	it.each([
 		[
 			"git",
+			"unreachable",
 			new RecordError("unreachable", "git's own words"),
 			"melian/state refused or failed the write (unreachable)",
 		],
-		["git", new Error("Anything else"), "Anything else"],
-		["dir", new RecordError("unreachable", "The directory's words"), "The directory's words"],
+		["git", "unexpected", new Error("Anything else"), "Anything else"],
+		["dir", "unreachable", new RecordError("unreachable", "The directory's words"), "The directory's words"],
 	] as const)(
-		"names a %s store's failure by its code alone where git could have worded it, and closes it",
-		async (kind, error, message) => {
+		"names a %s store's %s failure by its code alone where git could have worded it, and closes it",
+		async (kind, _, error, message) => {
 			const { repo } = await reviewedElsewhere();
 			const Store = kind === "git" ? GitRecordStore : DirectoryRecordStore;
 			const add = vi.spyOn(Store.prototype, "add").mockRejectedValue(error);
