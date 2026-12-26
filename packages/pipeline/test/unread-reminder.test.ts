@@ -4,12 +4,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
-import type { LensPayload } from "@melian-agent/core";
+import { Changeset, type LensPayload } from "@melian-agent/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReviewError } from "../src/errors.ts";
 import { backgroundContext as context, createMemoryStorage, openSqliteStorage } from "../src/harness.ts";
 import { unreadPrompt, unreadWording } from "../src/lens-tools.ts";
-import type { ReviewHarness } from "../src/review.ts";
+import { ChangePrompt, type ReviewHarness } from "../src/review.ts";
 import { fauxAssistantMessage, fauxToolCall, type ScriptedReply } from "../src/testing.ts";
 import { plannerMatch, proberMatch, probingReview } from "./fixtures/probing-scenario.ts";
 import { baseAndHead, isolatedGitEnv, lines } from "./fixtures/repo.ts";
@@ -241,7 +241,9 @@ describe("a lens that plans experiments", { timeout: 60_000 }, () => {
 
 		expect(made.planner).toHaveLength(2);
 		expect(told(made.planner)).toBeUndefined();
-		expect(made.verdict.status).toBe("not-reviewed");
+		expect(made.verdict.notRun).toMatchObject([
+			{ name: "lens.trust-boundary", status: "failed", error: "the planner recorded no attack plan" },
+		]);
 	});
 });
 
@@ -275,11 +277,27 @@ describe("across a crash inside the reminder", { timeout: 60_000 }, () => {
 		open.push(made.harness);
 
 		expect(await made.harness.resumedProviders(context)).toEqual(["second"]);
+		// The same task, had the crash come before it created the lens's conversation.
+		const inspected = await made.harness.harness.inspect(context);
+		const early = structuredClone(inspected.tasks);
+		for (const { record } of early)
+			if (record.kind === "melian.lenses") Object.assign(record.state, { checkpoint: { phase: "spawn" } });
+		const inspect = vi.spyOn(made.harness.harness, "inspect").mockResolvedValue({ ...inspected, tasks: early });
+		expect(await made.harness.resumedProviders(context)).toEqual(["first", "second"]);
+		inspect.mockRestore();
 		expect((await made.review()).verdict.status).toBe("passed");
 		expect([made.requests.length, made.later.length]).toEqual([0, 2]);
 		expect(await readWhole(made)).toEqual(["src/a.ts", "src/b.ts"]);
 		rmSync(dir, { recursive: true, force: true });
 	});
+});
+
+it("gives a lens with tools its files to read, and one without tools their diffs", async () => {
+	const prompt = new ChangePrompt(await Changeset.resolve(repo, "main...feature"), "0");
+	const files = ["src/a.ts", "src/b.ts"];
+	expect(prompt.renderInput()).toMatchObject({ cut: false, shown: [], given: files });
+	expect(prompt.renderInput(["src/b.ts"])).toMatchObject({ given: ["src/b.ts"] });
+	expect(prompt.renderInput(undefined, { tools: false })).toMatchObject({ cut: false, shown: files, given: [] });
 });
 
 describe("what the reminder says", () => {
@@ -300,6 +318,31 @@ describe("what the reminder says", () => {
 		expect(text).toContain(`${20 - listed} more are not listed here`);
 		expect(listed).toBeLessThan(20);
 		expect(unreadPrompt(["a"], false, nonce)).not.toContain("not listed here");
+	});
+
+	it("says so in these lines and no other", () => {
+		const nonce = "f".repeat(24);
+		expect(unreadPrompt(["src/a.ts", "src/b.ts"], false, nonce).split("\n")).toEqual([
+			unreadWording.unread,
+			`<untrusted-${nonce} label="listing">`,
+			"src/a.ts",
+			"src/b.ts",
+			`</untrusted-${nonce}>`,
+			unreadWording.read,
+			unreadWording.end,
+		]);
+	});
+
+	it.each([
+		[1023, 16, ""],
+		[1024, 15, "1 more are not listed here"],
+	])("lists 16 KiB of names, a line of the last %i bytes", (last, listed, more) => {
+		// Fifteen lines of 1,024 bytes with their line ends leave the last exactly 1,024.
+		const names = [...Array.from({ length: 15 }, (_, i) => `${i}/`.padEnd(1023, "d")), "15/".padEnd(last, "d")];
+		const text = unreadPrompt(names, false, "f".repeat(24));
+		expect(text.split("\n").filter((line) => /^\d+\/d/.test(line))).toHaveLength(listed);
+		expect(text.includes("not listed here")).toBe(more !== "");
+		expect(text).toContain(more);
 	});
 
 	it("tells a planner alone that it may record its plan again", () => {

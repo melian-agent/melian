@@ -1297,7 +1297,7 @@ function cutPath(path: string, bytes: number): string {
 
 /**
  * The files of `given` whose diff the lens in `conversation` has not read whole, for a reminder to name: none once a
- * token, tool or findings budget leaves it no way to read one and report on it, and never a file `read_diff` cannot show
+ * token or tool budget leaves it no way to read one, and never a file `read_diff` cannot show
  * whole, whose diff holds a row past the bound of one call.
  */
 export async function unreadDiffs(
@@ -1306,15 +1306,14 @@ export async function unreadDiffs(
 	given: readonly string[],
 	context: Context,
 ): Promise<string[]> {
-	const { lens, spend, diffRead } = (await reader.snapshot(LensDocument, conversation, context)) ?? {};
-	if (lens === undefined || spend?.ended !== undefined || spend?.capped !== undefined) return [];
-	if (lens.limits?.tools !== undefined && (spend?.calls.length ?? 0) >= lens.limits.tools) return [];
+	const { lens, spend, diffRead } = (await reader.snapshot(LensDocument, conversation, context))!;
+	if (spend?.ended !== undefined || (spend?.calls.length ?? 0) >= (lens!.limits!.tools ?? Infinity)) return [];
 	const read = new Set(
 		DiffReads.of(structuredClone(diffRead ?? []))
 			.whole()
 			.map(({ path }) => path),
 	);
-	return lens.revision.files
+	return lens!.revision.files
 		.filter(
 			(file) =>
 				given.includes(file.path) &&

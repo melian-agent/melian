@@ -1002,9 +1002,9 @@ const LensTask = defineTask<StoredLensTaskInput, LensCheckpoint, LensResult>({
 				answered: Extract<Conversed, { status: "done" }>,
 			): Promise<Extract<Conversed, { status: "done" }>> => {
 				const planner = lens.probe !== undefined;
-				const budget = typeof lens.budget === "number" ? lens.budget : lens.budget.findings;
+				// A lens at its findings budget could report nothing it found.
 				const able =
-					(await sighted(lens)).length < budget &&
+					(await sighted(lens)).length < lens.budget.findings &&
 					(!planner || (await runtime.snapshot(ProbingDocument, id, context))?.plan !== undefined);
 				const unread = able ? await unreadDiffs(runtime, id, lens.given ?? [], context) : [];
 				const reminded = await remind(
@@ -1425,12 +1425,10 @@ export class ReviewHarness {
 						: undefined;
 				// A probing run's prober counts too, from its own attempt. A reminder's counter, once it has one, is where its
 				// conversation is, since the conversation it follows has finished.
-				const from = (key: string, ...reminders: string[]) =>
-					reminders.map((each) => started?.attempts[`lens:${key}:${each}`]).find((each) => each !== undefined) ??
-					started?.attempts[key] ??
-					0;
+				const from = (key: string, reminder: string) =>
+					started?.attempts[`lens:${key}:${reminder}`] ?? started?.attempts[key] ?? 0;
 				const remaining = (run: LensRun) => [
-					...run.route.slice(from(run.key, "unread", "plan")),
+					...run.route.slice(started?.attempts[`lens:${run.key}:unread`] ?? from(run.key, "plan")),
 					...(run.probe?.route.slice(from(`${run.key}/prober`, "answer")) ?? []),
 				];
 				// A copied lens asks no model.
