@@ -35,9 +35,10 @@ type Change = { readonly gained: readonly number[]; readonly lost: readonly numb
  * binary, and pass as deleted.
  */
 export class ChangedLines {
-	readonly #files: ReadonlyMap<string, Change>;
+	// By path, twice for a file whose type changed.
+	readonly #files: readonly (readonly [string, Change])[];
 
-	private constructor(files: ReadonlyMap<string, Change>) {
+	private constructor(files: readonly (readonly [string, Change])[]) {
 		this.#files = files;
 	}
 
@@ -87,30 +88,25 @@ export class ChangedLines {
 		const files = parse(patch.stdout.split("\n"));
 		// The two list the same files in one order, so a path needs no unquoting. A git that lists them otherwise says nothing.
 		if (paths.length !== files.length) return undefined;
-		const changes = new Map<string, Change>();
-		for (const [index, { gained, lost }] of files.entries()) {
-			const other = changes.get(paths[index]!);
-			changes.set(paths[index]!, {
-				gained: [...(other?.gained ?? []), ...gained],
-				lost: [...(other?.lost ?? []), ...lost],
-			});
-		}
-		return new ChangedLines(changes);
+		return new ChangedLines(files.map((file, index) => [paths[index]!, file]));
 	}
 
 	/** The lines of `span` in `path`, at the newer commit, that came from nowhere in the older one. */
 	gained(path: string, span: LineSpan): number[] {
-		return within(this.#files.get(path)?.gained, span);
+		return this.#within(path, "gained", span);
 	}
 
 	/** The lines of `span` in `path`, at the older commit, that went nowhere in the newer one. */
 	lost(path: string, span: LineSpan): number[] {
-		return within(this.#files.get(path)?.lost, span);
+		return this.#within(path, "lost", span);
+	}
+
+	#within(path: string, side: keyof Change, { startLine, endLine }: LineSpan): number[] {
+		return this.#files.flatMap(([file, change]) =>
+			file === path ? change[side].filter((line) => startLine <= line && line <= endLine) : [],
+		);
 	}
 }
-
-const within = (lines: readonly number[] = [], { startLine, endLine }: LineSpan) =>
-	lines.filter((line) => startLine <= line && line <= endLine);
 
 // Each file's changes, in order. A hunk's header counts the lines of its body, so no text in one is read as a header.
 function parse(lines: readonly string[]): Change[] {

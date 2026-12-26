@@ -1,7 +1,6 @@
 import {
 	type ChangedLines,
 	type Changeset,
-	ChangesetError,
 	type CitedRegion,
 	canonicalJson,
 	type DismissalPayload,
@@ -384,17 +383,6 @@ const citingClaims = (payload: { v?: unknown }): VerificationPayload["claims"] =
 // Regions seen at a revision, a {@link Revision.key}, mapped to the present one.
 type CodeNow = (revision: string, regions: readonly CitedRegion[]) => DismissedCode | undefined;
 
-// The entries of `paths` at a revision, or `undefined` when git holds no such revision, as after a force push. A git that
-// cannot start answers nothing, so it fails the read.
-async function entriesAt(repoRoot: string, base: string, head: string, paths: readonly string[]) {
-	try {
-		return await TreePairs.ofPaths(repoRoot, base, head, paths);
-	} catch (error) {
-		if (error instanceof ChangesetError && error.code !== "gitUnavailable") return undefined;
-		throw error;
-	}
-}
-
 /**
  * A change as it stands now: its revision, its merge bases, each changed file's entries and diff-rows hash, its proving
  * hunks, the entries of every path a record cites, and where the code each dismissal rests on is.
@@ -479,11 +467,13 @@ export class PresentChange {
 			if (record.changeset !== changeset.id) continue;
 			const payload = record.payload as { v?: unknown };
 			// Every record of a round shares its revision, so any of them names the head its lens records read.
-			if (record.revision !== undefined) heads.add(Revision.parseKey(record.revision)!.head);
+			if (record.revision !== undefined) {
+				heads.add(Revision.parseKey(record.revision)!.head);
+				readAt.add(record.revision);
+			}
 			const add = (entries: readonly FileEntries[]) => {
 				for (const { path } of entries) paths.add(path);
 			};
-			if (record.kind === "lens" && record.revision !== undefined) readAt.add(record.revision);
 			if (record.kind === "lens" && citesEntries(payload)) {
 				const lens = payload as LensPayload;
 				for (const { cited } of lens.sightings) add(cited);
@@ -534,7 +524,8 @@ export class PresentChange {
 		const then = new Map<string, TreePairs | undefined>();
 		for (const made of readAt) {
 			const { base, head } = Revision.parseKey(made)!;
-			then.set(made, await entriesAt(repoRoot, base, head, [...paths]));
+			// Git may hold no such revision, as after a force push. One that cannot start has already failed the reads above.
+			then.set(made, await TreePairs.ofPaths(repoRoot, base, head, [...paths]).catch(() => undefined));
 		}
 		// One diff per distinct head, in turn, so a changeset of many rounds starts no flood of git processes. The most
 		// heads a changeset on melian/state had on 2026-12-20 was 17, so 60 seconds for all of them is ample.

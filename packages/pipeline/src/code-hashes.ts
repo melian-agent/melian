@@ -8,7 +8,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/cause.ts": "1e75ff44ddce3c8f244dd812c23972a993c8b7be49f51241316af2a08e858dd8",
 
-	"packages/core/src/changed-lines.ts": "5636c78bf134592f580d6fc36e73bfc8c1d2744de0725ac4e4fa9a5db781bcde",
+	"packages/core/src/changed-lines.ts": "e720237a2f14fd02ee9b9088dd6068bb28d57284b836db7c3791a73dd7dc180e",
 
 	"packages/core/src/changeset.ts": "6b36a3fc0e52f452838c4a335cb6695c2c218d135c4d5d3a9345f433b39ac4b9",
 
@@ -158,7 +158,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/change-lenses.ts": "7216ffb905af37437c9240695fcb75c56826670502a077e36782279326db92bc",
 
-	"packages/pipeline/src/changes-since.ts": "ebe5dd6e00abd47bb7bad2f800b05f885f5baf3af08d8a7b9111811bcce03b85",
+	"packages/pipeline/src/changes-since.ts": "93f2e353f47bc3f2692b2a17eac453e1ea63d7fc8febf8ccfe3db2215318c0e6",
 
 	"packages/pipeline/src/check-request.ts": "84f83b4cd46117352264b10e14cdf30cc020036977294d547a9743955c98b259",
 
@@ -180,7 +180,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/coverage-identity.ts": "13d999595ef1a1bf347835503f324d899ff1a12a882fe4598d341b697d20fa6c",
 
-	"packages/pipeline/src/coverage-reader.ts": "9614aa4ec425cd0c6117f7bb5ae661d9a3249c57ae745a0be35f4e2c7975ee59",
+	"packages/pipeline/src/coverage-reader.ts": "7647121c707b460d94d197b745bb665db97ef93289808271e81c470b24367787",
 
 	"packages/pipeline/src/credentials.ts": "6c2e84358b4f90ae4454bf819b79bf8bd4e018f894dadbc9efdb31415b0d0595",
 

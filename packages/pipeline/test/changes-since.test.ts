@@ -1,9 +1,9 @@
 import { rmSync } from "node:fs";
 import { join } from "node:path";
-import { Changeset } from "@melian-agent/core";
+import { ChangedLines, Changeset } from "@melian-agent/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { CarriedClaim, EarlierAnswer } from "../src/carried.ts";
-import { changesSinceLimit, withChangesSince } from "../src/changes-since.ts";
+import { changesSinceLimit, lostSince, withChangesSince } from "../src/changes-since.ts";
 import { TreePairs } from "../src/file-coverage.ts";
 import { commit, createRepository, gitIn, lines, removeRepository } from "./fixtures/repo.ts";
 
@@ -170,6 +170,25 @@ describe("what a verifier is told changed since an earlier round", () => {
 			false,
 			true,
 		]);
+	});
+
+	it("calls no line lost when git can compare the report's commit with only one of the other two", async () => {
+		commit(repo, { "a.ts": lines("1", "2") });
+		const from = head();
+		commit(repo, { "a.ts": lines("1") });
+		const sides = { reported: from, answered: "answered", now: "now" };
+		const lost = (known: Record<string, string>) =>
+			lostSince(
+				async (_, to) =>
+					known[to] === undefined
+						? undefined
+						: await ChangedLines.between(repo, { from, to: known[to], attributesFrom: from }),
+				sides,
+				[line("a.ts", 2)],
+			);
+		expect(await lost({ answered: from, now: head() })).toBe(true);
+		expect(await lost({ now: head() })).toBe(false);
+		expect(await lost({ answered: from })).toBe(false);
 	});
 
 	it("reads no file as changed in place for its base's change alone, or one the report does not cite", async () => {

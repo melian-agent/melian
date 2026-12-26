@@ -115,8 +115,8 @@ async function changesSince(
 	distances.sort((a, b) => a.distance - b.distance);
 	const parts: string[] = [];
 	let left = changesSinceLimit;
-	for (const { head, distance } of distances) {
-		const part = distance === lacking ? unsaid(head) : await since(repoRoot, at, head, paths, left);
+	for (const { head } of distances) {
+		const part = await since(repoRoot, at, head, paths, left);
 		const bytes = Buffer.from(part);
 		if (bytes.length > left) {
 			parts.push(`${new TextDecoder().decode(bytes.subarray(0, left), { stream: true })}\n${cutNote}`);
