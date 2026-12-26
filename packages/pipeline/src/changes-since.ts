@@ -99,7 +99,12 @@ async function changesSince(
 ): Promise<string> {
 	const distances = await Promise.all(
 		heads.map(async (head) => {
-			const { code, stdout } = await git(repoRoot, ["rev-list", "--count", `${head}...${at.head}`]);
+			const { code, stdout } = await git(repoRoot, [
+				"rev-list",
+				"--count",
+				"--end-of-options",
+				`${head}...${at.head}`,
+			]);
 			return { head, distance: code === 0 ? Number(stdout) : lacking };
 		}),
 	);

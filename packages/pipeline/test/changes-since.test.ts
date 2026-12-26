@@ -1,4 +1,4 @@
-import { rmSync } from "node:fs";
+import { readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { ChangedLines, Changeset } from "@melian-agent/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -246,6 +246,13 @@ describe("what a verifier is told changed since an earlier round", () => {
 		commit(repo, { "a.ts": lines("three") });
 		rmSync(join(repo, ".git", "objects", blob.slice(0, 2), blob.slice(2)));
 		expect((await since(claim(), [then])).changes).toBe(`Since ${then}: git cannot say what changed.`);
+	});
+
+	it("reads no earlier commit as an option of git's", async () => {
+		const written = join(repo, "written");
+		const { changes } = await since(claim(), [`--output=${written}`]);
+		expect(changes).toBe(`Since --output=${written}: git cannot say what changed.`);
+		expect(readdirSync(repo).filter((name) => name.startsWith("written"))).toEqual([]);
 	});
 
 	it("says nothing of a commit an answer does not name", async () => {
