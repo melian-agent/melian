@@ -3,9 +3,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
 	Changeset,
+	DirectoryRecordStore,
 	type DismissalPayloadV3,
 	Finding,
 	pullRequestChangesetId,
+	RecordError,
 	Revision,
 	reviewPayloads,
 	SharedRecord,
@@ -21,6 +23,7 @@ import { ReviewRecords } from "../../pipeline/src/review-records.ts";
 import { baseAndHead, gitIn, isolatedGitEnv } from "../../pipeline/test/fixtures/repo.ts";
 import { decideRecords } from "../src/commands.ts";
 import { main } from "../src/main.ts";
+import { RecordSource } from "../src/record-source.ts";
 import { openStorage, storagePath } from "../src/repository.ts";
 import * as targets from "../src/target.ts";
 import { ownRemote, sshServing } from "./fixtures/github-remote.ts";
@@ -42,23 +45,26 @@ function scratch(): string {
 	return path;
 }
 
-const reported = Finding.create({
-	rule: "biome/lint",
-	message: "Wrong result",
-	file: "a.ts",
-	startLine: 1,
-	snippet: "2",
-	occurrence: 0,
-	severity: "P1",
-	cause: "introduced",
-	source: { check: "static.biome", version: "2.0.0" },
-	explanation: { what: "Wrong", whyHere: "Here", whatToDo: "Fix it" },
-}).toJSON();
+const ofRule = (rule: string, check = "static.biome", severity: "P1" | "P2" = "P1") =>
+	Finding.create({
+		rule,
+		message: "Wrong result",
+		file: "a.ts",
+		startLine: 1,
+		snippet: "2",
+		occurrence: 0,
+		severity,
+		cause: "introduced",
+		source: { check, version: "2.0.0" },
+		explanation: { what: "Wrong", whyHere: "Here", whatToDo: "Fix it" },
+	}).toJSON();
+const reported = ofRule("biome/lint");
+const beside = ofRule("tsc/ts2322", "static.tsc", "P2");
 const id = reported.properties.id;
 const where = { revision: "", finding: id };
 
 // Pull request #7, whose one round, made on another machine, stands on its repository's melian/state.
-async function reviewedElsewhere(fork = false) {
+async function reviewedElsewhere(fork = false, sightings = [reported]) {
 	const policy = "trust:\n  writers: true\ntiers:\n  full: [static.biome]\n";
 	const repo = baseAndHead({ "melian.yaml": policy, "a.ts": "1\n" }, { "a.ts": "2\n" });
 	cleanup.push(repo);
@@ -82,20 +88,31 @@ async function reviewedElsewhere(fork = false) {
 		return { pullRequest: await provider.pullRequest(7), changeset };
 	});
 	const records = ReviewRecords.of(changeset.id, changeset.revision);
-	const ran = { name: "static.biome", status: "ran" as const, version: "2.0.0", findings: 1, notes: [] };
-	const check = records.check("d".repeat(64), ran, [reported]);
+	const names = [...new Set(sightings.map(({ properties }) => properties.source.check))];
+	const checks = names.map((name, index) =>
+		records.check(
+			String(index).repeat(64),
+			{ name, status: "ran" as const, version: "2.0.0", findings: 1, notes: [] },
+			sightings.filter(({ properties }) => properties.source.check === name),
+		),
+	);
+	const [check] = checks;
 	const account = records.account({
 		basis: null,
-		checks: ["static.biome"],
-		records: [check],
+		checks: names,
+		records: checks,
 		filled: [],
 		allowSkip: [],
-		producers: [{ check: "static.biome", version: "2.0.0" }],
+		producers: names.map((check) => ({ check, version: "2.0.0" })),
 		resolutionPolicy: (
-			await configsFor(repo, { kind: "revision", commit: changeset.revision.base }, [Finding.from(reported)])
+			await configsFor(
+				repo,
+				{ kind: "revision", commit: changeset.revision.base },
+				sightings.map((each) => Finding.from(each)),
+			)
 		).fingerprint,
 	});
-	const round = records.round([check, account], undefined, [], []);
+	const round = records.round([...checks, account], undefined, [], []);
 	const withState = async <T>(use: (store: GitRecordStore) => Promise<T>) => {
 		const store = await GitRecordStore.open({ directory: scratch(), remote, payloads: reviewPayloads });
 		try {
@@ -104,7 +121,7 @@ async function reviewedElsewhere(fork = false) {
 			await store.close();
 		}
 	};
-	await withState((store) => store.add([check, account, round].map((each) => each.toJSON())));
+	await withState((store) => store.add([...checks, account, round].map((each) => each.toJSON())));
 	const said = { out: "", err: "" };
 	const io = {
 		cwd: repo,
@@ -118,6 +135,7 @@ async function reviewedElsewhere(fork = false) {
 		color: false,
 	};
 	return {
+		repo,
 		said,
 		remote,
 		check,
@@ -131,6 +149,14 @@ async function reviewedElsewhere(fork = false) {
 			),
 		dismiss: (records: readonly string[] = ["--records", "git:origin"]) =>
 			main(["dismiss", "#7", id, "--kind", "wont-fix", "--reason", "Meant.", ...records], io),
+		mitigated: (path: string) =>
+			main(
+				[
+					...["dismiss", "#7", id, "--kind", "mitigated-elsewhere", "--mitigated-by", path],
+					...["--reason", "Meant.", "--records", "git:origin"],
+				],
+				io,
+			),
 		// Storage of this machine for the pull request, which holds no review of it.
 		storage: async () => (await openStorage(await storagePath(repo, changeset.id, io.env, false))).close(context),
 		// What issue #806's report step asks once a dismissal lands, with no review on this machine.
@@ -163,7 +189,7 @@ describe("melian dismiss on a pull request's own store", { timeout: 60_000 }, ()
 				reason: "Meant.",
 				mitigatedBy: null,
 				revision: Revision.key(changeset.revision),
-				sightings: [{ round: round.id, record: check.id, finding: expect.stringMatching(/^[0-9a-f]{64}$/) }],
+				sightings: [{ round: round.id, record: check!.id, finding: expect.stringMatching(/^[0-9a-f]{64}$/) }],
 			}),
 		]);
 		expect(await decided()).toEqual({ repository: "melian-agent/example", rounds: [[round.id, "success"]] });
@@ -237,6 +263,62 @@ describe("melian dismiss on a pull request's own store", { timeout: 60_000 }, ()
 		expect([said.out, said.err]).toEqual(["", message]);
 		expect(await dismissals()).toEqual([]);
 	});
+
+	it("lists each report merged into the finding: dismissed with it or, with --only, still live", async () => {
+		const line = `  tsc/ts2322 from static.tsc (${beside.properties.id})\n`;
+		const cases = [
+			{ only: ["--only"], lists: `Still live, merged with it before:\n${line}`, keys: [id] },
+			{
+				only: [],
+				lists: `Also dismissed, as reports adjudication merged into it:\n${line}To dismiss one report alone, run melian dismiss with --only.\n`,
+				keys: [id, beside.properties.id].sort(),
+			},
+		];
+		for (const { only, lists, keys } of cases) {
+			const { said, dismissals, dismiss } = await reviewedElsewhere(false, [reported, beside]);
+			expect(await dismiss([...only, "--records", "git:origin"]), said.err).toBe(0);
+			expect(said.out.slice(said.out.indexOf("\n") + 1).startsWith(`${lists}This machine`), said.out).toBe(true);
+			expect((await dismissals()).map(({ key }) => key)).toEqual(keys);
+		}
+	});
+
+	it("says why the store's records refuse the dismissal", async () => {
+		const { said, dismissals, mitigated } = await reviewedElsewhere();
+
+		expect(await mitigated("gone.ts")).toBe(1);
+
+		expect(said).toEqual({
+			out: "",
+			err: "melian: the head holds no regular file at gone.ts, which the dismissal names\n",
+		});
+		expect(await dismissals()).toEqual([]);
+	});
+
+	it.each([
+		[
+			"git",
+			new RecordError("unreachable", "git's own words"),
+			"melian/state refused or failed the write (unreachable)",
+		],
+		["git", new Error("Anything else"), "Anything else"],
+		["dir", new RecordError("unreachable", "The directory's words"), "The directory's words"],
+	] as const)(
+		"names a %s store's failure by its code alone where git could have worded it, and closes it",
+		async (kind, error, message) => {
+			const { repo } = await reviewedElsewhere();
+			const Store = kind === "git" ? GitRecordStore : DirectoryRecordStore;
+			const add = vi.spyOn(Store.prototype, "add").mockRejectedValue(error);
+			const closed = vi.spyOn(Store.prototype, "close");
+			const store = await RecordSource.resolve(kind === "git" ? "git:origin" : `dir:${scratch()}`, repo, repo);
+
+			await expect(store.add([], repo, { ...process.env, MELIAN_STATE_DIR: scratch() })).rejects.toThrow(
+				expect.objectContaining({ message }),
+			);
+
+			expect(add).toHaveBeenCalledOnce();
+			expect(closed).toHaveBeenCalledOnce();
+		},
+	);
 
 	it("refuses a fork's head, and writes nothing", async () => {
 		const { said, dismissals, dismiss } = await reviewedElsewhere(true);

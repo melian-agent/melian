@@ -80,7 +80,7 @@ export class SharedDismissal {
 		env: Io["env"],
 		id: string,
 		dismissal: ReasonedDismissal,
-		only = false,
+		only: boolean,
 	): Promise<SharedDismissal> {
 		const owed = await OwedAnswer.read({ changeset, source, store, env });
 		const { records, answer, policy } = owed;

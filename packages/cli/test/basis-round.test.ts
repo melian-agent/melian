@@ -339,7 +339,7 @@ async function dismiss(
 async function sharedBy(changeset: Changeset, id: string, said: ReasonedDismissal): Promise<SharedDismissal> {
 	const base = { kind: "revision", commit: changeset.revision.base } as const;
 	const remote = await RecordSource.resolve("git:shared", repo, repo);
-	return SharedDismissal.in(remote, ReviewSource.of(changeset, base), env, id, said);
+	return SharedDismissal.in(remote, ReviewSource.of(changeset, base), env, id, said, false);
 }
 
 const second: Report = {
