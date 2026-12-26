@@ -4926,7 +4926,8 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 	// A round holds the findings this review's adjudication decided from. A later review of the revision can replace this
 	// one's runs and their sightings once it has decided, and a round read from those would stand for a verdict no
 	// adjudication reached; so this review exports none, and the review that replaced it exports its own.
-	// A round with a basis was made before its verdict, whose decision names the findings version the round was made at.
+	// A round with a basis was made before its verdict. Its decision names the findings version the round was made at, or
+	// the one left when a refused verification cleared its judgements, which such a round holds none of.
 	const owned =
 		decision?.task === adjudication && decision.findingsVersion === (findingsDecided?.versions[reviewed] ?? 0);
 	let unshared: readonly UnsharedDismissal[] = [];

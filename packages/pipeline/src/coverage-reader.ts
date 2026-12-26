@@ -848,9 +848,12 @@ class Judgements {
 			.map(({ id, claim }) => ({ record: id, claim }));
 	}
 
-	// Whether a verifier was ever shown `sighting`, though its claim may no longer apply.
+	// Whether a verifier ever judged `sighting`, though its claim may no longer apply. A claim on a fix check names the
+	// sighting too, and judges only whether it was fixed.
 	everJudged(sighting: Sighting): boolean {
-		return this.#records.claims.some(({ claim }) => (claim.from ?? []).some((pair) => sighting.key.names(pair)));
+		return this.#records.claims.some(
+			({ claim }) => claim.checks === undefined && (claim.from ?? []).some((pair) => sighting.key.names(pair)),
+		);
 	}
 
 	// A claim closes a sighting its `from` names, by record and hash, under the sighting's own source and every entry it
