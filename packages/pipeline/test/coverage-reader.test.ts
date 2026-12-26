@@ -910,6 +910,18 @@ describe("a report from a level no verifier follows is advice, which no later ro
 			},
 		);
 
+		it("leaves a quick report as advice beside a claim on another report", () => {
+			const first = looked();
+			const careful = finding("a.ts", { why: "Another text" });
+			const deeper = run({ world: W1, sightings: [careful] });
+			const other = judged([deeper], careful, W1, "confirmed");
+			const states = settledAs(reviewed(first, deeper, other)).settled.map(({ sighting, state }) => [
+				sighting.properties.source.version?.split("@")[1],
+				state,
+			]);
+			expect(states).toContainEqual(["quick", "advice"]);
+		});
+
 		it("leaves a quick report nobody judged as advice, which goes once its lines change", () => {
 			const records = reviewed(looked());
 			expect(settledAs(records).settled.map(({ state }) => state)).toEqual(["advice"]);

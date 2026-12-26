@@ -17,7 +17,7 @@
   - A misfiled dismissal took away the valid one it named. It no longer does.
   - `melian findings` said a fixed finding was live again after a push. It no longer does.
 - **The second full round's fixes**, for the round on `81b4cd979`.
-  - A push that moved a file out of its lens's reach, and changed a second file whose version of the lens has no verifier, turned a blocking finding into advice and dropped it. `main` had this too. Such a finding now stays open. The first fix dropped it once its lines changed too, so one rule now decides what is advice everywhere: a report a verifier ever judged is not, unless the policy removed its lens.
+  - A push that moved a file out of its lens's reach, and changed a second file whose version of the lens has no verifier, turned a blocking finding into advice and dropped it. `main` had this too. Such a finding now stays open. The first fix dropped it once its lines changed too, so a report a verifier ever judged is no advice once its lens has left its file, whatever changes after. Where the lens still covers the file, its setting decides, as before.
   - A review that runs no lens could replace the work of another review that had joined the same finished lens run. It now stands down.
   - `melian dismiss` read the verdict again after its commit, and could crash if another review had just replaced it.
   - The review index repeats the adjudication's input, so an older build sharing the store could decide such a round again and lose what earlier rounds reported. The index is version 5, which that build refuses.
