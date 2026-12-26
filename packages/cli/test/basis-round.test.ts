@@ -764,6 +764,18 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 		expect(out).toContain("so it decided no verdict");
 	});
 
+	it("says once what a dismissal both here and in the store said before", async () => {
+		const made = await onDisk({ reports: [report], owedFrom: null });
+		const [found] = shown(made.verdict);
+		await dismissIn(made.written, found!);
+
+		const { out } = await dismissIn([], found!, "--only", "--reason", "Another reason.");
+
+		expect(out).toMatch(/^Updated the dismissal of /);
+		expect(out).toContain(` said of ${found}, false-positive: Meant.\n`);
+		expect(out).not.toContain("It was dismissed by");
+	});
+
 	it("dismisses nothing here when the store cannot be read", async () => {
 		const made = await onDisk({ reports: [report], owedFrom: null });
 		const [found] = shown(made.verdict);
