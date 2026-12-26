@@ -176,7 +176,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/coverage-identity.ts": "13d999595ef1a1bf347835503f324d899ff1a12a882fe4598d341b697d20fa6c",
 
-	"packages/pipeline/src/coverage-reader.ts": "0e1480fdfb49611064ba95e4c815ce2fc402e2ed77deb562628330a082220a79",
+	"packages/pipeline/src/coverage-reader.ts": "ad31fb02c10c30cc38420fff3decb0d2b876a106fec326d05977e02ba7169fd8",
 
 	"packages/pipeline/src/credentials.ts": "6c2e84358b4f90ae4454bf819b79bf8bd4e018f894dadbc9efdb31415b0d0595",
 

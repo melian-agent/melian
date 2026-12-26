@@ -989,6 +989,13 @@ class Judgements {
 		);
 	}
 
+	// Whether a verifier was ever shown `sighting`, though its claim may no longer apply.
+	everJudged(sighting: Sighting): boolean {
+		return this.#records.claims.some(
+			({ claim }) => claim.checks === undefined && (claim.from ?? []).some((pair) => sighting.key.names(pair)),
+		);
+	}
+
 	// Every answer `sighting` had that did not refute it, whatever became of the files it rests on.
 	doubts(sighting: Sighting): readonly Omit<Judged, "named">[] {
 		return this.#records.doubts.filter(({ claim }) => (claim.from ?? []).some((pair) => sighting.key.names(pair)));
@@ -1161,12 +1168,13 @@ export class CoverageReader {
 				.paths(present)
 				.some((path) => covering(path).some(({ name }) => name === sighting.record.payload.name));
 		// A removed lens's report advises too, by the maintainer's ruling "Removed lens advises", unless it is an injection
-		// attempt, which waits for a person.
+		// attempt, which waits for a person. A lens that only left the file never makes advice of a report a verifier judged,
+		// whatever has changed since, or a push that moved the file would drop it.
 		const advises = new Set(
 			counted.sightings.filter(
 				(sighting) =>
 					(!sighting.citation.injection && lenses.removed(sighting.record.payload.name)) ||
-					sighting.advises(present, covering),
+					(sighting.advises(present, covering) && !(left(sighting) && judgements.everJudged(sighting))),
 			),
 		);
 		// Advice never needed a judgement, so once a file it cites changes it leaves nothing to check, and it ends no judged
@@ -1239,9 +1247,6 @@ export class CoverageReader {
 				removed(sighting) || owed(sighting) ? [] : judgements.closing(sighting);
 			// Whether a dismissal outlives a change to the file its lens owes a read of is issue #889's to say.
 			const dismissing = (sighting: Sighting) => (owed(sighting) ? [] : judgements.dismissed(sighting));
-			// A judged report is no advice, unless the policy removed its lens: one whose lens only left its file stays open.
-			const advised = (sighting: Sighting) =>
-				advises.has(sighting) && (removed(sighting) || judgements.closing(sighting).length === 0);
 			rested.push(
 				...[...standing, ...fallen.filter((each) => claimed(each).length > 0)].flatMap((sighting) => [
 					sighting.record.id,
@@ -1268,8 +1273,9 @@ export class CoverageReader {
 			// A verifier asked about a deeper report is shown the advice beside it, as the review's own verifier is.
 			const advice = standing.filter(
 				(sighting) =>
-					advised(sighting) &&
+					advises.has(sighting) &&
 					!(candidate && asked.includes(sighting)) &&
+					claimed(sighting).length === 0 &&
 					judgements.dismissed(sighting).length === 0,
 			);
 			const state = judgements.of(
@@ -1291,7 +1297,7 @@ export class CoverageReader {
 								...unsettled(sighting, present),
 								state: advises.has(sighting) && !fallen.includes(sighting) ? "advice" : "open",
 							}
-						: judgements.settle(sighting, advised(sighting), claimed(sighting)),
+						: judgements.settle(sighting, advises.has(sighting), claimed(sighting)),
 				]),
 			);
 			settled.push(...alone.values());

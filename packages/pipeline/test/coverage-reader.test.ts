@@ -894,11 +894,11 @@ describe("a report from a level no verifier follows is advice, which no later ro
 	// A push chooses which other files change, and the base's policy may have a variant with no verifier over one of them.
 	describe("once its file moves out of its lens's reach, whatever another changed file's variant asks", () => {
 		const moved: World = { ...W1, "lib/x.ts": ["7", "8"] };
-		const settledAs = (records: readonly SharedRecord[]) =>
+		const settledAs = (records: readonly SharedRecord[], world = moved) =>
 			CoverageReader.of(
 				RecordSet.of(records, { counts: everyRecordCounts, payloads: reviewPayloads }),
 				changeset,
-			).read(present({ world: moved, keys: ["a.ts", "lib/x.ts"] }), {
+			).read(present({ world, sides: world === moved ? R1 : R2, keys: ["a.ts", "lib/x.ts"] }), {
 				...verifying(),
 				lenses: (path) => (path === "lib/x.ts" ? verifying().lenses() : []),
 			});
@@ -909,11 +909,24 @@ describe("a report from a level no verifier follows is advice, which no later ro
 			expect(settledAs(reviewed(first)).settled).toMatchObject([{ ...named(first, F)[0]!, state: "open" }]);
 		});
 
-		it("counts a quick report a verifier confirmed, and leaves one nobody judged as advice", () => {
-			const first = looked();
-			const confirmed = judged([first], quick(), W1, "confirmed");
-			expect(settledAs(reviewed(first, confirmed)).settled.map(({ state }) => state)).toEqual(["verified"]);
-			expect(settledAs(reviewed(first)).settled.map(({ state }) => state)).toEqual(["advice"]);
+		it.each(["confirmed", "refuted"] as const)(
+			"counts a quick report as a verifier %s it, and keeps it open once its lines change",
+			(verdict) => {
+				const first = looked();
+				const records = reviewed(first, judged([first], quick(), W1, verdict));
+				const edited = { ...moved, "a.ts": W2["a.ts"]! };
+				const states = (world: World) => settledAs(records, world).settled.map(({ state }) => state);
+				expect([states(moved), states(edited)]).toEqual([
+					[verdict === "confirmed" ? "verified" : "refuted"],
+					["open"],
+				]);
+			},
+		);
+
+		it("leaves a quick report nobody judged as advice, which goes once its lines change", () => {
+			const records = reviewed(looked());
+			expect(settledAs(records).settled.map(({ state }) => state)).toEqual(["advice"]);
+			expect(settledAs(records, { ...moved, "a.ts": W2["a.ts"]! }).settled).toEqual([]);
 		});
 	});
 
