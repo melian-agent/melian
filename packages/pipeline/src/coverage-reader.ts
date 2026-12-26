@@ -679,10 +679,11 @@ class CountedRead {
 	readonly payload: LensPayload;
 	readonly shown: readonly Shown[];
 
+	// A record that names no revision has no head either, and so never covers.
 	constructor(record: SharedRecord, payload: LensPayload, shown: readonly Shown[]) {
 		this.id = record.id;
-		this.revision = record.revision!;
-		this.head = Revision.parseKey(record.revision!)!.head;
+		this.revision = record.revision ?? "";
+		this.head = Revision.parseKey(this.revision)?.head ?? "";
 		this.payload = payload;
 		this.shown = shown;
 	}
@@ -696,9 +697,17 @@ class CountedRead {
 		return outcome.status === "done" && outcome.capped === null && check?.status === "ran";
 	}
 
-	/** Whether the run, handed `sighting`'s report, restated it, which it can do under another ID. */
-	restated(sighting: Sighting): boolean {
-		return this.payload.v === 5 && this.payload.held.some((pair) => sighting.key.names(pair));
+	/**
+	 * Whether the run read other code than the present in a file `cited` names: git says so, or the record's own entries
+	 * where the clone lacks the commit. Where neither says, it does not.
+	 */
+	readOther(cited: readonly FileEntries[], present: PresentChange): boolean {
+		const { sightings, v } = this.payload;
+		const stated = [...this.shown, ...(citesEntries({ v }) ? sightings.flatMap((each) => each.cited) : [])];
+		return cited.some(({ path }) => {
+			const then = present.at(this.revision, path) ?? stated.find((each) => each.path === path);
+			return then !== undefined && !same(then, present.cited(path));
+		});
 	}
 
 	/**
@@ -784,11 +793,18 @@ class Sighting {
 	}
 }
 
+// A lens record of the changeset, whether or not a round names it, and the IDs of the findings it reported. A quick run
+// reported none of those its deeper run settled.
+type Reporting = { readonly run: CountedRead; readonly findings: ReadonlySet<string> };
+
 /** The records of one changeset that count: each read a round of its own revision names, and its judgements. */
 class CountedRecords {
 	readonly reads: readonly CountedRead[];
 	/** The sightings the review counts: an escalated run's settled the ones its quick run reported. */
 	readonly sightings: readonly Sighting[];
+	readonly reporting: readonly Reporting[];
+	// The finding each report in a lens record of the changeset is of, by the report's key.
+	readonly reported: ReadonlyMap<string, string>;
 	// Every report of planted text in a lens record of the changeset, whether or not a round names the record, an
 	// escalation settled the report or it answers a fix check: a run that met such text met it whatever followed.
 	readonly planted: readonly Sighting[];
@@ -810,6 +826,8 @@ class CountedRecords {
 	private constructor(fields: Omit<CountedRecords, "silentOn">) {
 		this.reads = fields.reads;
 		this.sightings = fields.sightings;
+		this.reporting = fields.reporting;
+		this.reported = fields.reported;
 		this.planted = fields.planted;
 		this.unanswerable = fields.unanswerable;
 		this.barsChecks = fields.barsChecks;
@@ -822,10 +840,11 @@ class CountedRecords {
 	}
 
 	/**
-	 * Whether a lens has read `sighting`'s code again and said nothing: one of `covering`, its runs that cover the
-	 * finding's file, read it with every edit in place, and none of its runs reported the finding on that same code. So a
-	 * silent rerun clears nothing the lens reported there. `speaks` says which runs are the lens's, finished or not, since a
-	 * run that stopped early still reported what it did. A quick run whose deeper run settled its report made none.
+	 * Whether a lens has read `sighting`'s code again and said nothing. A report speaks against unless something shows it
+	 * was made on other code; a silence counts only when everything shows it was made on this code. So one of `covering`,
+	 * the lens's runs that cover the finding's file, read every cited file as it is now, and none of its runs, which
+	 * `speaks` tells, reported the finding: finished or not, named by a round or not. A run also reports it by restating a
+	 * report of it, or by calling one fixed where a verifier said it still stands.
 	 */
 	silentOn(
 		sighting: Sighting,
@@ -833,13 +852,20 @@ class CountedRecords {
 		covering: readonly CountedRead[],
 		speaks: (run: CountedRead) => boolean,
 	): boolean {
-		// Its own file alone would not say so: a read made before another cited file changed still covers it.
-		const upToDate = (run: CountedRead) => present.readAsNow(run.revision, sighting.cited);
-		const reporting = [
-			...this.sightings.filter(({ finding }) => finding.id === sighting.finding.id).map(({ record }) => record),
-			...this.reads.filter((run) => run.restated(sighting)),
-		];
-		return covering.some(upToDate) && !reporting.some((run) => speaks(run) && upToDate(run));
+		const { id } = sighting.finding;
+		const ofIt = (pair: { record: string; finding: string }) => this.reported.get(FindingKey.from(pair).text) === id;
+		const doubted = new Set(
+			this.doubts.filter(({ claim }) => claim.from!.some(ofIt)).map(({ claim }) => claim.checks),
+		);
+		const reports = ({ run, findings }: Reporting) =>
+			findings.has(id) || doubted.has(run.id) || (run.payload.v === 5 && run.payload.held.some(ofIt));
+		return (
+			// Its own file alone would not say so: a read made before another cited file changed still covers it.
+			covering.some((run) => present.readAsNow(run.revision, sighting.cited)) &&
+			!this.reporting.some(
+				(each) => speaks(each.run) && reports(each) && !each.run.readOther(sighting.cited, present),
+			)
+		);
 	}
 
 	static of(records: RecordSet, changeset: string, store: RecordSet): CountedRecords {
@@ -869,6 +895,8 @@ class CountedRecords {
 		const byId = new Map(records.records().map((record) => [record.id, record]));
 		const reads: CountedRead[] = [];
 		const sightings: Sighting[] = [];
+		const reporting: Reporting[] = [];
+		const reported = new Map<string, string>();
 		const planted: Sighting[] = [];
 		const unanswerable: PlantedReport[] = [];
 		let barsChecks = false;
@@ -881,27 +909,34 @@ class CountedRecords {
 			const named = beside.get(naming);
 			if (named !== undefined) vouchers.set(record.id, rounds.get(naming)!);
 			if (record.kind === "lens") {
-				const reports = lensFindings(payload as LensPayload)
-					.map((each) => Finding.parse(each))
-					.filter((report) => report.injectionAttempt());
+				const lens = payload as LensPayload;
+				const found = lensFindings(lens).map((each) => ({
+					key: FindingKey.of(record.id, each),
+					of: Finding.parse(each),
+				}));
+				const reports = found.map(({ of }) => of).filter((report) => report.injectionAttempt());
 				const cites = citesEntries(payload);
+				// A v4 record with no delivery has no read to cover from, and its sightings still stand.
+				const read = new CountedRead(record, lens, lens.delivery?.shown ?? []);
+				const kept =
+					named === undefined || !cites
+						? () => true
+						: keptBy(
+								lens,
+								[...named].map((id) => byId.get(id)!),
+							);
+				for (const { key, of } of found) reported.set(key.text, of.id);
+				reporting.push({ run: read, findings: new Set(found.map(({ of }) => of.id).filter(kept)) });
 				if (!cites || record.revision === undefined)
 					unanswerable.push(...reports.map(({ id }) => ({ record: record.id, finding: id })));
 				// A lens record of an earlier payload version has no delivery, and its sightings cite nothing.
 				if (!cites) barsChecks = true;
 				if (!cites || record.revision === undefined) continue;
-				const lens = payload as LensPayload;
-				// A v4 record with no delivery has no read to cover from, and its sightings still stand.
-				const read = new CountedRead(record, lens, lens.delivery?.shown ?? []);
 				const each = lens.sightings.map(({ finding, cited }) => new Sighting(read, finding, cited));
 				const answers = flaggedBy(lens).map(({ finding, cited }) => new Sighting(read, finding, cited));
 				planted.push(...each.filter(({ citation }) => citation.injection), ...answers);
 				if (named === undefined) continue;
 				if (lens.delivery !== null) reads.push(read);
-				const kept = keptBy(
-					lens,
-					[...named].map((id) => byId.get(id)!),
-				);
 				sightings.push(...each.filter(({ finding }) => kept(finding.id)));
 			} else if (record.kind === "verification")
 				for (const claim of citingClaims(payload) as readonly CountedClaim[]) {
@@ -917,6 +952,8 @@ class CountedRecords {
 		return new CountedRecords({
 			reads,
 			sightings,
+			reporting,
+			reported,
 			planted,
 			unanswerable,
 			barsChecks,

@@ -72,9 +72,16 @@ Each answered report is tested alone. Two are never joined, so a report that spa
 A report falls when any file it cites changes, even on lines it does not cite. Its lens then owes the finding's file. The dismissal goes on closing that same report, by record and hash, once both of these hold:
 
 - every line the report cites is untouched since `revision`;
-- the same lens finished a read of the finding's file, whole, at a head where every file the report cites was as it is now, and no run of that lens on that same code reported the finding, or restated that report under another ID.
+- the same lens has read the finding's file again, on the code as it is now, and never reported the finding there.
 
-So running the lens again until it says nothing clears nothing: what it reported once on this code, a person answers. A run that did not finish, or whose level was too low to cover the file, counts here too, since it did report the finding. The coordinator first asked for finished runs, and agreed on 2026-12-26 that counting every run is safer. It agreed one more reading. The deeper run decides for the quick run that moved on to it, so a quick run whose report the deeper one settled made none. Otherwise a person would be asked again after every edit. Neither is a ruling.
+**A report speaks against unless something shows it was made on other code. A silence counts only when everything shows it was made on this code.** The coordinator put the second condition so on 2026-12-26, after the first reviews broke it three ways; it is not a ruling. Any doubt falls on the reporting side.
+
+- **What counts as silence.** A run that finished, that a complete round names, and that read the file whole at a head where git says every file the report cites was as it is now.
+- **What counts as a report.** The lens names the finding, restates any report of it under another ID, or calls one fixed where a verifier said it still stands. The run need not have finished, covered the file, or be named by a round. So a review cut off half-way can speak against, and never for. A record of any version counts.
+- **What shows other code.** Git, for a file at the run's commit. Where a force push took the commit from the clone, the entries the run's own record states. Where neither says, the report speaks against, and a person dismisses again.
+- **A quick run and the deeper run it moved to are one.** The deeper run decides, so a report it settled was never made. Otherwise a person would be asked again after every edit. The coordinator agreed this too.
+
+So running the lens again until it says nothing clears nothing: what it reported once on this code, a person answers.
 
 `CountedRecords.silentOn` is the second test, and the only place it is written. Coverage alone would not do. A finding in `a.ts` cites `lib/x.ts`, and only `lib/x.ts` is edited. The lens's old read of `a.ts` still covers it, though it never saw the edit.
 
