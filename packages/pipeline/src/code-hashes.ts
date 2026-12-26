@@ -142,9 +142,9 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/decisions/src/recorded.ts": "825e8ee8644d8a7a2f5850ad335db0d181cb0dea136e417870753380f4b2446a",
 
-	"packages/pipeline/src/adjudication.ts": "54f2bf06584f33eab585fd43501b50b59f95d55642b600a13082413e4e59e0a8",
+	"packages/pipeline/src/adjudication.ts": "4f7e711aa26ae48438176a7124d0f56a02d89b174ba98c9cb05d96d2b67a70db",
 
-	"packages/pipeline/src/answered-reports.ts": "6595398f4af7e74f639d67739ba4520e5691c105b3415d31545700c39b481b82",
+	"packages/pipeline/src/answered-reports.ts": "0aeffcb2b0618719b97d4efb4e97f8693d42e6bcf29f91ca10c98bb2cb1bd87c",
 
 	"packages/pipeline/src/built-by.ts": "b95b74ad7b9ad4cd63628b825856e6e96956b36bf812a311119b9f7a448e4d7e",
 
@@ -178,7 +178,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/coverage-identity.ts": "13d999595ef1a1bf347835503f324d899ff1a12a882fe4598d341b697d20fa6c",
 
-	"packages/pipeline/src/coverage-reader.ts": "13cbcbbea0e063e70d41e4ac2dec217d7904d39996824554a25c3129c304b8f5",
+	"packages/pipeline/src/coverage-reader.ts": "574630f1b6cff205dfd1e1d9636579fd563d635b0437cd598b949fcf4b6d529b",
 
 	"packages/pipeline/src/credentials.ts": "6c2e84358b4f90ae4454bf819b79bf8bd4e018f894dadbc9efdb31415b0d0595",
 
@@ -188,7 +188,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/diff-reads.ts": "e600f367f049cc27587925cc5db4505ba0ae341b92ed18417a41eca2c2265b16",
 
-	"packages/pipeline/src/dismissed-code.ts": "df28e6caa4307a15b311732aaad77646ac363d973932278f0c750256929ad5eb",
+	"packages/pipeline/src/dismissed-code.ts": "fae88dfef95ad8d669cabad9f53d2e857b25824bc397f753f1c3cddc02e3a4a2",
 
 	"packages/pipeline/src/docker-runsc.ts": "d409807dedcf34e0a66e3ab574b338862c31bfbcbef59e1b29b042b922efd07e",
 
@@ -202,7 +202,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/file-coverage.ts": "1554f8df7529867da5452bf65769cab30bf53894420aff06d7d187c6b3307a78",
 
-	"packages/pipeline/src/findings.ts": "68554f19dfba98cd0127b203cde02291e321d04e797a34bda45e050d78b08b4d",
+	"packages/pipeline/src/findings.ts": "16be451e08a7669e35ba14b081d84e462befd1a3b4503276dfec829aed8cbe38",
 
 	"packages/pipeline/src/graph-cache.ts": "e1e730c5a1f86852d9159f67664b36abc5fc69fad4c9bf56595e99289d194039",
 
@@ -262,15 +262,15 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/reasoning.ts": "fa1d55fd64f338400837c4fe49c0bf10da91ddfd487cdd0b9b8bd5d1cd2234e9",
 
-	"packages/pipeline/src/restatement.ts": "021219292cdd33fd9e573bfc9be7f36d0ee3aae35825381b5eb4afff0e5d1945",
+	"packages/pipeline/src/restatement.ts": "fc6dcc3d801c785cd02edfeb75caa210f4f8e7fff35ea3486e58072adc9762b5",
 
 	"packages/pipeline/src/review-coverage.ts": "bba1d78e7058f20b8858623758a14807e5ec06aaeeffbca169129755786dfc4c",
 
 	"packages/pipeline/src/review-index.ts": "5d06460b965c86104b36e2f699fb92249bf29d02fc98c4af37fbf3b0ff35ba4f",
 
-	"packages/pipeline/src/review-records.ts": "318802cbf9f175577a5b7ff573116195ffee35361943faac82fd3b563edd8ba5",
+	"packages/pipeline/src/review-records.ts": "fd084bc406a1794da7dd859d396374d45de2a8f496af310aadd8b38d26054bcd",
 
-	"packages/pipeline/src/review.ts": "3aaa31d2cfc782c296464db6c592d508f1b38b6d8b05c327ecf4d299bc2be245",
+	"packages/pipeline/src/review.ts": "e8c9fcd9995e064cb6ac9f885519dc1ec5031bb52b41b4d756cb02145e190ab2",
 
 	"packages/pipeline/src/round-account.ts": "dd67eb34be2b1090b8f1aff790af93c1ddcd8a738c638d26effccccc0681066e",
 
@@ -278,7 +278,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/sandbox-workspace.ts": "c4b6be1cec66afb6b648a64cfcfbf93e96aa43223ca457e7b084fa9b3251fe21",
 
-	"packages/pipeline/src/settled-round.ts": "1b3e2f7e9c03e83c285235ef3bcb2db5503c87a25697db05d876430bad0cd0e6",
+	"packages/pipeline/src/settled-round.ts": "899c2e13719343d152f82355676ca240de1a9561bed8f934a502ca66543435b6",
 
 	"packages/pipeline/src/spans.ts": "cea8de44b60c2dbb45768ffe2db937a250605b33014d8b003a70c614aeac6f95",
 

@@ -172,8 +172,10 @@ describe("saying it again", slow, () => {
 		const repeated = await dismissAll([...S, ...first], idOf(finding()), later);
 		expect(repeated.records).toEqual([]);
 		expect(repeated.findings).toEqual([idOf(finding())]);
-		const { records: next } = await dismissAll([...S, ...first], idOf(finding()), { ...later, reason: "Other." });
+		const other = { ...later, reason: "Other." };
+		const { records: next, replaced } = await dismissAll([...S, ...first], idOf(finding()), other);
 		expect(next.map((each) => each.supersedes)).toEqual([[first[0]!.id]]);
+		expect([repeated.replaced, replaced.map(({ record }) => record.id)]).toEqual([[], [first[0]!.id]]);
 		const { answer } = await decide([...S, ...first, ...next]);
 		expect(answer.findings[0]!.dismissed).toEqual([next[0]!.id]);
 	});
@@ -219,8 +221,9 @@ describe("a false alarm someone called real", slow, () => {
 		const { records: real } = await dismissAll(S, idOf(planted()), { kind: "wont-fix" }, both);
 		commit(repo, { "b.ts": thirty("b", { 5: "b five", 9: "b nine" }) });
 		expect(await waits([...S, ...real])).toBe(1);
-		const { records: alarm } = await dismissAll([...S, ...real], idOf(planted()), other, both);
+		const { records: alarm, replaced } = await dismissAll([...S, ...real], idOf(planted()), other, both);
 		expect(alarm.map((each) => each.supersedes)).toEqual([[real[0]!.id]]);
+		expect(replaced.map(({ record }) => record.id)).toEqual([real[0]!.id]);
 		expect(await waits([...S, ...real, ...alarm])).toBe(0);
 		expect((await dismissAll([...S, ...real, ...alarm], idOf(planted()), other, both)).records).toEqual([]);
 	});

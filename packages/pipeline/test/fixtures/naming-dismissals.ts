@@ -287,6 +287,7 @@ export async function check(
 }
 
 export type Reading = {
+	clock?: () => number;
 	// The lenses that apply to each file; "correctness" alone by default.
 	applies?: (path: string) => readonly string[];
 	floor?: ScrutinyLevel;
@@ -303,13 +304,17 @@ export const setOf = (records: readonly (SharedRecord | object)[]) =>
 // The coverage answer now, over `records` and the version 3 dismissals, and what a round at a basis decides on it.
 export async function decide(
 	records: readonly SharedRecord[],
-	{ applies = () => ["correctness"], floor = "careful", naming = [], store, lookup }: Reading = {},
+	{ applies = () => ["correctness"], floor = "careful", naming = [], store, lookup, clock }: Reading = {},
 ) {
 	const cs = await change();
 	const made = naming.map(recordOf);
 	const set = setOf([...records, ...made]);
 	const held = store === undefined ? set : setOf([...store, ...records, ...made]);
-	const present = await PresentChange.read(cs, set, { store: held, ...lookup });
+	const present = await PresentChange.read(cs, set, {
+		store: held,
+		...lookup,
+		...(clock === undefined ? {} : { clock }),
+	});
 	const at = (path: string) => applies(path).map(lens);
 	const answer = CoverageReader.of(set, cs.id, held).read(present, {
 		lenses: at,

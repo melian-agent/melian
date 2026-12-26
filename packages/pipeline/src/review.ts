@@ -4813,6 +4813,14 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 						),
 					),
 				],
+				// The account and the round are left out: each is written again once the verdict's policy is known.
+				records: [
+					...new Set([
+						...answer.relied.filter((id) => !written.has(id)),
+						...counted.flatMap(({ record }) => (record === undefined ? [] : [record])),
+						...records.filter(({ kind }) => kind !== "account" && kind !== "round").map(({ id }) => id),
+					]),
+				].sort(),
 			},
 		};
 	};

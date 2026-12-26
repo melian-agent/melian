@@ -1496,7 +1496,7 @@ describe("melian dismiss", { timeout: 60_000 }, () => {
 		expect(dismissed.stdout).toMatch(
 			new RegExp(
 				`^Dismissed null-dereference in src/user.ts line 7 \\(${id}\\) as Melian Test <test@melian.invalid>\\.\\n` +
-					"This machine holds no review of [0-9a-f]+[^\\n]*The next review that reads the store counts the dismissal\\.\\n$",
+					"This machine's latest review is not of [0-9a-f]+[^\\n]*The next review that reads the store counts the dismissal\\.\\n$",
 			),
 		);
 		expect(await dismissalsIn(directory)).toHaveLength(1);

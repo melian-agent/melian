@@ -339,7 +339,7 @@ export class OwedAnswer {
 		return this.lenses.unselected(this.answer.rows);
 	}
 
-	/** The answer of the store's records once it also holds `added`, under the policy this one was read under. */
+	// The answer of the store's records once it also holds `added`, under the policy this one was read under.
 	once(added: readonly RecordEnvelope[]): Promise<CoverageAnswer> {
 		return this.#answers(added);
 	}

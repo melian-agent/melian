@@ -826,10 +826,18 @@ describe("the record that shares a dismissal", () => {
 		dismissedReason: "Handled.",
 		dismissedKind: "mitigated-elsewhere",
 		dismissedMitigatedBy: ["b.ts", "a.ts", "b.ts"],
+		dismissedSighting: { revision: "one", sighting: {} },
 	};
 	const state = (fields: object = {}) =>
 		({ items: { [id]: { lifecycle: { ...lifecycle, ...fields } } } }) as unknown as FindingsState;
-	const said = { v: 3, by: "Ana", reason: "Handled.", kind: "mitigated-elsewhere", mitigatedBy: ["a.ts", "b.ts"] };
+	const said = {
+		v: 3,
+		by: "Ana",
+		reason: "Handled.",
+		kind: "mitigated-elsewhere",
+		mitigatedBy: ["a.ts", "b.ts"],
+		revision: "one",
+	};
 	const held = (payload: object = {}, fields: object = {}): RecordEnvelope => ({
 		v: 1,
 		changeset,
@@ -856,6 +864,7 @@ describe("the record that shares a dismissal", () => {
 			held({ mitigatedBy: ["a.ts"] }),
 			held({ mitigatedBy: null }),
 			held({ v: 2 }),
+			held({ revision: "two" }),
 			held({}, { kind: "round" }),
 			held({}, { changeset: "f".repeat(64) }),
 			held({}, { key: "fedcba9876543210" }),

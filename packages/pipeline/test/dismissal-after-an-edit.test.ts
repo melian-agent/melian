@@ -1,7 +1,7 @@
 // The maintainer's ruling of 2026-12-26, "889 reread keeps it", on real repositories: a dismissal made while a report stood
 // closes it once an edit elsewhere made it fall, from when the same lens has read the finding's file with every edit in
 // place. The cases are those that compared the rules he chose between.
-import type { SharedRecord } from "@melian-agent/core";
+import { reviewPayloads, SharedRecord } from "@melian-agent/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { close, decide, dismiss, finding, open, round, run, thirty, verify } from "./fixtures/naming-dismissals.ts";
 import { commit, gitIn } from "./fixtures/repo.ts";
@@ -22,6 +22,12 @@ const silent = async (r: Run = {}) => round([await run([], r)]);
 const sighted = async (f: Report, r: Run = {}, verdict: "confirmed" | "refuted" = "confirmed") => {
 	const made = await run([f], r);
 	return round([made, await verify([made], [{ of: f, verdict }])]);
+};
+// The same tree under a new commit, the one before it gone from the clone, as in a fresh clone on Actions.
+const forcePush = () => {
+	gitIn(repo, "commit", "--quiet", "--amend", "--allow-empty", "-m", "amended");
+	gitIn(repo, "reflog", "expire", "--expire=now", "--expire-unreachable=now", "--all");
+	gitIn(repo, "gc", "--quiet", "--prune=now");
 };
 const mergeMain = (change: () => unknown) => {
 	gitIn(repo, "checkout", "--quiet", "main");
@@ -188,11 +194,16 @@ describe("a silent rerun on the code the lens already read", slow, () => {
 	const milder = (o: Parameters<typeof finding>[0] = {}) => finding({ severity: "P3", why: "Milder", ...o });
 	const quick = () => milder({ level: "quick" });
 	const reported = async (f: Report, r: Run = {}) => round([await run([f], r)]);
-	const inBothOrders = async (first: () => Promise<SharedRecord[]>, applies: Applies = () => ["correctness"]) => {
+	const inBothOrders = async (
+		first: () => Promise<SharedRecord[]>,
+		{ applies = () => ["correctness"], push }: { applies?: Applies; push?: () => unknown } = {},
+	) => {
 		const before = [...(await sighted(finding())), ...(await silent({ lens: "contracts" }))];
 		const made = (await dismiss(before, finding(), {}, { applies }))!;
 		elsewhere();
-		const all = [...before, ...(await first()), ...(await silent()), ...(await silent({ lens: "contracts" }))];
+		const said = await first();
+		push?.();
+		const all = [...before, ...said, ...(await silent()), ...(await silent({ lens: "contracts" }))];
 		const statuses = [];
 		for (const records of [all, [...all].reverse()])
 			statuses.push((await decide(records, { applies, naming: [made] })).status);
@@ -211,10 +222,42 @@ describe("a silent rerun on the code the lens already read", slow, () => {
 		expect(await inBothOrders(first)).toEqual(owed);
 	});
 
+	// The clone no longer holds the commit the report was made at, so only its own record says what code it read.
+	it.each([
+		["more mildly", () => sighted(milder())],
+		["at other lines, and was refuted", () => sighted(finding({ at: 20, why: "Wrong" }), {}, "refuted")],
+	] as const)("clears nothing after a force push once a run reported it again %s", async (_, first) => {
+		expect(await inBothOrders(first, { push: forcePush })).toEqual(owed);
+	});
+
+	it("clears nothing after a force push where the report's record does not say what a cited file held", async () => {
+		const wide = () => finding({ cites: [["lib/x.ts", 10, 10]] });
+		const before = await sighted(wide());
+		const made = (await dismiss(before, wide()))!;
+		commit(repo, { "lib/x.ts": thirty("x", { 20: "gone" }) });
+		// It cites `a.ts` alone, and was shown no other file.
+		const all = [...before, ...(await sighted(milder(), { shown: ["a.ts"] }))];
+		forcePush();
+		all.push(...(await silent({ shown: ["a.ts", "b.ts", "lib/x.ts"] })));
+		expect((await decide(all, { naming: [made] })).status).toBe("not-reviewed");
+	});
+
+	it("keeps it after a force push where the report's own record says it was made on other code", async () => {
+		const push = () => {
+			edit({ 20: "a twenty again" });
+			forcePush();
+		};
+		expect(await inBothOrders(() => reported(quick(), { level: "quick" }), { push })).toEqual(holds);
+	});
+
+	it("clears nothing once a run reported it in a review cut off before its round", async () => {
+		expect(await inBothOrders(async () => [await run([milder()])])).toEqual(owed);
+	});
+
 	it("keeps the dismissal where another lens reported it", async () => {
-		expect(await inBothOrders(() => sighted(milder({ lens: "contracts" }), { lens: "contracts" }), both)).toEqual(
-			holds,
-		);
+		expect(
+			await inBothOrders(() => sighted(milder({ lens: "contracts" }), { lens: "contracts" }), { applies: both }),
+		).toEqual(holds);
 	});
 
 	it("keeps it where the lens reported it on code a later edit replaced", async () => {
@@ -230,6 +273,24 @@ describe("a silent rerun on the code the lens already read", slow, () => {
 	it("keeps it where a quick run reported it and the deeper run it moved to did not", async () => {
 		const first = async () =>
 			round([await run([quick()], { level: "quick", escalates: { kept: [] } }), await run([])]);
+		expect(await inBothOrders(first)).toEqual(holds);
+	});
+
+	it("keeps it where the early copy of a quick run holds the report its deeper run settled", async () => {
+		const first = async () => {
+			const final = await run([quick()], { level: "quick", escalates: { kept: [] } });
+			const early = SharedRecord.parse(
+				{
+					...final.toJSON(),
+					payload: {
+						...(final.payload as object),
+						outcome: { ...(final.payload as { outcome: object }).outcome, escalation: null },
+					},
+				} as never,
+				reviewPayloads,
+			);
+			return [early, ...(await round([final, await run([])]))];
+		};
 		expect(await inBothOrders(first)).toEqual(holds);
 	});
 });

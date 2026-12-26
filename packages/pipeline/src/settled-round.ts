@@ -28,7 +28,7 @@ export type Settlement = {
 const producerOf = ({ sighting }: CountedSighting) =>
 	`${sighting.properties.source.check}@${sighting.properties.source.version ?? ""}`;
 
-/** Every sighting a round counts: the lens sightings `answer` settled, and the `reported` ones of its other checks. */
+// Every sighting a round counts: the lens sightings `answer` settled, and the `reported` ones of its other checks.
 export function countedSightings(
 	answer: Pick<CoverageAnswer, "settled" | "covering">,
 	reported: readonly StoredFinding[],
@@ -134,7 +134,7 @@ export function judged({ sighting, claim }: Pick<CountedSighting, "sighting" | "
 export const asNew = (sighting: StoredFinding) =>
 	Finding.from({ ...sighting, properties: { ...sighting.properties, status: "new" } });
 
-/** Whether a verifier refuted a sighting and no trust floor keeps it for a person to read. */
+// Whether a verifier refuted a sighting and no trust floor keeps it for a person to read.
 export const refutedAway = (each: CountedSighting, configFor: ConfigFor) =>
 	each.state === "refuted" && rankOf(each, configFor)[0] === silent;
 
@@ -178,7 +178,7 @@ function merged(sightings: readonly CountedSighting[]): Finding[] {
 const order = (a: CoveringDismissal, b: CoveringDismissal) =>
 	a.at === b.at ? ((a.record ?? "") < (b.record ?? "") ? -1 : 1) : a.at < b.at ? -1 : 1;
 
-/** The dismissal of `dismissals` whose reason a finding shows. */
+// The dismissal of `dismissals` whose reason a finding shows.
 export const latest = <T extends CoveringDismissal>(dismissals: readonly T[]): T =>
 	dismissals.reduce((kept, each) => (order(kept, each) < 0 ? each : kept));
 
