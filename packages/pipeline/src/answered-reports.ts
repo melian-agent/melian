@@ -93,12 +93,13 @@ export class AnsweredReports {
 	/**
 	 * The standing dismissals of `finding` that call its report no false alarm, each with the false alarm that says it
 	 * replaces it, `undefined` for none. A person can correct the kind after a push, so where each was made does not matter.
+	 * One that answers no report the store holds takes nothing back.
 	 */
 	opposing(finding: string): { readonly taken: NamingDismissal; readonly alarm: NamingDismissal | undefined }[] {
 		const made = this.standing.filter(({ record }) => record.key === finding);
-		const alarms = made.filter(({ payload }) => payload.kind === "false-positive");
+		const alarms = made.filter(({ payload, reports }) => payload.kind === "false-positive" && reports.length > 0);
 		return made
-			.filter((each) => !alarms.includes(each))
+			.filter(({ payload }) => payload.kind !== "false-positive")
 			.map((taken) => ({ taken, alarm: alarms.find(({ record }) => record.supersedes.includes(taken.record.id)) }));
 	}
 }

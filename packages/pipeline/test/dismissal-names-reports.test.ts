@@ -6,7 +6,6 @@ import {
 	ChangesetError,
 	canonicalHash,
 	everyRecordCounts,
-	Finding,
 	type LensPayload,
 	RecordSet,
 	Revision,
@@ -822,10 +821,57 @@ describe("static checks and guardrails", slow, () => {
 		const [name] = d.payload.sightings;
 		expect(out.answer.relied).toEqual(expect.arrayContaining([idOf(d), name!.round, name!.record]));
 	});
-	it("T6 a report from a head of this change says its own revision, whatever round names it", async () => {
-		const cs = await change();
-		expect((await run([finding()])).revision).toBe(Revision.key(cs.revision));
-		expect(Finding.parse(finding()).cited()).toEqual(["a.ts"]);
+	it("T6 a report is of the revision of the round that names its record, which must be the record's own", async () => {
+		const S = await sighted();
+		const d = (await dismiss(S, finding()))!;
+		const [name] = d.payload.sightings;
+		const revision = Revision.key((await change()).revision);
+		edit({ 20: "a twenty" });
+		const other = await round([S.find(({ id }) => id === name!.record)!]);
+		const via: Naming = { ...d, payload: { ...d.payload, sightings: [{ ...name!, round: other.at(-1)!.id }] } };
+		const of = (naming: Naming) => AnsweredReports.of(setOf([...S, ...other, recordOf(naming)]), d.changeset);
+		expect(of(d).standing[0]!.reports.map((each) => each.revision)).toEqual([revision]);
+		expect(of(via).unanswered[0]!.reasons).toEqual(["its round holds no such report"]);
+	});
+});
+
+describe("planted text a person first called real", slow, () => {
+	const met = () => finding({ rule: "melian/injection-attempt" });
+	const real = async (S: SharedRecord[]) => (await dismiss(S, met(), { kind: "wont-fix" }))!;
+	const open = async (all: SharedRecord[], naming: Naming[]) => {
+		const { status, answer } = await decide(all, { naming });
+		return [status, answer.planted.length, answer.takenBack.length];
+	};
+
+	it("is not answered by that dismissal once an edit ended the false alarm that took it back", async () => {
+		const S = await sighted(met());
+		const first = await real(S);
+		edit({ 20: "a twenty" });
+		const again = await round([await run([])]);
+		const alarm: Naming = { ...(await dismiss([...S, ...again], met()))!, supersedes: [idOf(first)] };
+		expect(await open([...S, ...again], [first, alarm])).toEqual(["success", 0, 1]);
+		edit({ 25: "a twenty-five" });
+		const last = await round([await run([])]);
+		expect(await open([...S, ...again, ...last], [first, alarm])).toEqual(["not-reviewed", 1, 1]);
+	});
+
+	it("is not taken back by a false alarm that answers no report the store holds", async () => {
+		const S = await sighted(met());
+		const first = await real(S);
+		const alarm = (await dismiss(S, met()))!;
+		const [name] = alarm.payload.sightings;
+		const lost: Naming = {
+			...alarm,
+			supersedes: [idOf(first)],
+			payload: { ...alarm.payload, sightings: [{ ...name!, round: "0".repeat(64) }] },
+		};
+		expect(await open(S, [first, lost])).toEqual(["not-reviewed", 1, 0]);
+		// Another false alarm that does apply opposes the first and takes nothing back.
+		expect(await open(S, [first, lost, { ...alarm, payload: { ...alarm.payload, by: "Ben" } }])).toEqual([
+			"not-reviewed",
+			1,
+			0,
+		]);
 	});
 });
 
@@ -841,6 +887,26 @@ describe("what a second attack found in the built reader", slow, () => {
 			...base,
 			...Object.fromEntries(Array.from({ length: 22 }, (_, i) => [i + 9, `wholly other text ${i * 7919}`])),
 		});
+	it("reads a file the code came back to under a name nothing else mentions, and answers nothing there", async () => {
+		gitIn(repo, "checkout", "--quiet", "main");
+		commit(repo, { "old.ts": thirty("moved") });
+		gitIn(repo, "checkout", "--quiet", "feature");
+		gitIn(repo, "merge", "--quiet", "--no-edit", "main");
+		gitIn(repo, "mv", "old.ts", "new.ts");
+		commit(repo, { "new.ts": thirty("moved") });
+		const met = finding({ rule: "melian/injection-attempt", file: "new.ts" });
+		const shown = { shown: ["a.ts", "b.ts"] };
+		const S = await round([await run([met], shown)]);
+		commit(repo, {}, ["new.ts"]);
+		const quiet = await round([await run([], { shown: ["a.ts", "b.ts", "old.ts"] })]);
+		const d = (await dismiss([...S, ...quiet], met))!;
+		expect(await status([...S, ...quiet], { naming: [d] })).toBe("success");
+		// The file is back as the base has it, so the change does not name it.
+		commit(repo, { "old.ts": thirty("moved") });
+		expect(await status([...S, ...quiet, ...(await round([await run([], shown)]))], { naming: [d] })).toBe(
+			"not-reviewed",
+		);
+	});
 	it("follows a rename once for every report dismissed between the same two heads, so a slow second look loses nothing", async () => {
 		const [one, two] = [finding(), finding({ rule: "null-dereference" })];
 		const S = [...(await sighted(one)), ...(await sighted(two))];
@@ -933,26 +999,6 @@ describe("what a second attack found in the built reader", slow, () => {
 		commit(repo, { "lib/x.ts": thirty("x", { 30: "x thirty" }) });
 		const read = await quiet(["a.ts", "b.ts", "lib/x.ts", "src/guard.ts"]);
 		expect(await status([...S, ...read], { naming: [d] })).toBe("failure");
-	});
-	it("reads a file the code came back to under a name nothing else mentions, and answers nothing there", async () => {
-		gitIn(repo, "checkout", "--quiet", "main");
-		commit(repo, { "old.ts": thirty("moved") });
-		gitIn(repo, "checkout", "--quiet", "feature");
-		gitIn(repo, "merge", "--quiet", "--no-edit", "main");
-		gitIn(repo, "mv", "old.ts", "new.ts");
-		commit(repo, { "new.ts": thirty("moved") });
-		const met = finding({ rule: "melian/injection-attempt", file: "new.ts" });
-		const shown = { shown: ["a.ts", "b.ts"] };
-		const S = await round([await run([met], shown)]);
-		commit(repo, {}, ["new.ts"]);
-		const quiet = await round([await run([], { shown: ["a.ts", "b.ts", "old.ts"] })]);
-		const d = (await dismiss([...S, ...quiet], met))!;
-		expect(await status([...S, ...quiet], { naming: [d] })).toBe("success");
-		// The file is back as the base has it, so the change does not name it.
-		commit(repo, { "old.ts": thirty("moved") });
-		expect(await status([...S, ...quiet, ...(await round([await run([], shown)]))], { naming: [d] })).toBe(
-			"not-reviewed",
-		);
 	});
 	it.each([
 		["git that cannot start", new ChangesetError("gitUnavailable", "no git"), false],

@@ -1140,9 +1140,11 @@ class Judgements {
 
 	/** The IDs of the dismissals that apply to `sighting`: by the lines it cites, or by its name once it has fallen. */
 	dismissed(sighting: Sighting): string[] {
-		return [...this.covering(sighting.finding, sighting.regions(this.#present)), ...this.waiving(sighting)].map(
-			({ record }) => record,
-		);
+		return this.#applying(sighting).map(({ record }) => record);
+	}
+
+	#applying(sighting: Sighting): SharedDismissalRecord[] {
+		return [...this.covering(sighting.finding, sighting.regions(this.#present)), ...this.waiving(sighting)];
 	}
 
 	// What closes `sighting` alone: a dismissal first, whatever judged it, then a confirming claim before a refuting one.
@@ -1167,7 +1169,8 @@ class Judgements {
 	// mitigating file went, or the change's author could edit them and leave the false alarm alone.
 	falseAlarms(sighting: Sighting): string[] {
 		const opposed = this.#records.naming.opposing(sighting.finding.id).some(({ alarm }) => alarm === undefined);
-		return opposed ? [] : this.dismissed(sighting);
+		const alarms = this.#applying(sighting).filter(({ kind }) => kind === "false-positive");
+		return opposed ? [] : alarms.map(({ record }) => record);
 	}
 }
 
