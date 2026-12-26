@@ -1,8 +1,8 @@
 {
 	"melianMutants": 2,
 	"range": {
-		"base": "f3116a51cc3562dd71ee4e7b9ecc877cab3aeecc",
-		"head": "afda368b88d3c926e45371525d59613928a93698"
+		"base": "a76a290e41c6252211426586ae79ed70680cb2c1",
+		"head": "8bceab6ba88f5c0819c3f73b347569cb02e02c5f"
 	},
 	"claimsIn": [
 		"packages/core/src/findings.ts",
@@ -134,14 +134,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1039,
-			"column": 6,
-			"endLine": 1039,
-			"endColumn": 83,
-			"mutatorName": "ConditionalExpression",
-			"replacement": "true",
+			"line": 1036,
+			"column": 18,
+			"endLine": 1036,
+			"endColumn": 70,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
 			"status": "generated",
-			"id": "1b57fe5f2703ec8f83517552ca9bd7dc26359d2a9eb6c825b27c226e41b29d98",
+			"id": "5af2caf41d16cb4e8a90689b53a5d45dddaea37a27d67c4f1f56bb2fe2730cc2",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -156,21 +156,21 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1039,
-			"column": 6,
-			"endLine": 1039,
-			"endColumn": 83,
+			"line": 1036,
+			"column": 32,
+			"endLine": 1036,
+			"endColumn": 68,
 			"mutatorName": "LogicalOperator",
-			"replacement": "// A report of planted text already waits for a false alarm, and no severity says how planted it is.\nfinding.ruleId === injectionAttemptRuleId && !finding.worseThan(each.finding)",
+			"replacement": "finding.properties.otherClaims && []",
 			"status": "generated",
-			"id": "b0cdafea959cbca0674dcadfc19e102aa9719d1a9f36b110ffca4fc9eeb397eb",
+			"id": "79f1160597ad1f356113952a45f1c160e55d888c8e0371d64e49309893fe6d9b",
 			"claim": "killed",
 			"evidence": {
 				"test": {
 					"file": "packages/pipeline/test/dismissal-names-reports.test.ts",
 					"path": [
 						"fail-open",
-						"F2 a report that spans the lines of two answered ones stays live"
+						"F1 another lens's report on lines nobody answered stays live"
 					]
 				}
 			},
@@ -178,14 +178,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1039,
-			"column": 6,
-			"endLine": 1039,
-			"endColumn": 47,
-			"mutatorName": "ConditionalExpression",
-			"replacement": "false",
+			"line": 1036,
+			"column": 66,
+			"endLine": 1036,
+			"endColumn": 68,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
 			"status": "generated",
-			"id": "c6364594d7c58f43cc144581ed68002e21e0ee81bc893f9438433b4146d3721c",
+			"id": "fcf1ce1813082e047037272f0d93a9a3a8f6fd88c47341ae48eb4120839736b9",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -200,14 +200,58 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1039,
-			"column": 6,
-			"endLine": 1039,
-			"endColumn": 47,
-			"mutatorName": "EqualityOperator",
-			"replacement": "finding.ruleId !== injectionAttemptRuleId",
+			"line": 1037,
+			"column": 19,
+			"endLine": 1037,
+			"endColumn": 82,
+			"mutatorName": "MethodExpression",
+			"replacement": "claims.some(({\n  ruleId\n}) => ruleId === injectionAttemptRuleId)",
 			"status": "generated",
-			"id": "4a69dc141c2e2cbd7ca8993f70b9955440365c4f435b273e8986ab0cf1c6c147",
+			"id": "3d1e73d62b6415a501b278e67a12faed47fdec841b96c6011d0f6aecde6e6bc2",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissal-names-reports.test.ts",
+					"path": [
+						"a report that asks for more than the ones a dismissal names",
+						"asks again where planted text and a finding of another rule are merged, whichever speaks"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1037,
+			"column": 32,
+			"endLine": 1037,
+			"endColumn": 81,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "33431a3918a03d2b6e12725cc63bdc3c277d7b2e8b913656e9809838549e811b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissal-names-reports.test.ts",
+					"path": [
+						"a report that asks for more than the ones a dismissal names",
+						"is answered all the same where it is planted text, which no severity ranks"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1037,
+			"column": 48,
+			"endLine": 1037,
+			"endColumn": 81,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "dfafc3d579eb88e5f22daced477fa5186c514d8fc8a074ed9f7e3cf55a4b19a9",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -222,14 +266,102 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1039,
-			"column": 51,
-			"endLine": 1039,
-			"endColumn": 83,
+			"line": 1037,
+			"column": 48,
+			"endLine": 1037,
+			"endColumn": 81,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "7f9e6cb4f93957f120b09de4690939a048dc0ca2afc6ce2f23e03026e669d8cc",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissal-names-reports.test.ts",
+					"path": [
+						"a report that asks for more than the ones a dismissal names",
+						"is answered all the same where it is planted text, which no severity ranks"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1037,
+			"column": 48,
+			"endLine": 1037,
+			"endColumn": 81,
+			"mutatorName": "EqualityOperator",
+			"replacement": "ruleId !== injectionAttemptRuleId",
+			"status": "generated",
+			"id": "dbc42ccd8ee40d7d40cefc2373e1b12d291222868486f061ec6fe632990d2175",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissal-names-reports.test.ts",
+					"path": [
+						"fail-open",
+						"F14 a dismissal made on one lens's report closes a later one of another lens inside its lines, unless it is worse"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1041,
+			"column": 6,
+			"endLine": 1041,
+			"endColumn": 49,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "c1b6490cb372b4294d614d6886c1e4c4d702fb5f663a615fbaba015c9a2e41c7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissal-names-reports.test.ts",
+					"path": [
+						"fail-open",
+						"F14 a dismissal made on one lens's report closes a later one of another lens inside its lines, unless it is worse"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1041,
+			"column": 6,
+			"endLine": 1041,
+			"endColumn": 49,
+			"mutatorName": "LogicalOperator",
+			"replacement": "planted && !finding.worseThan(each.finding)",
+			"status": "generated",
+			"id": "2f16400e80f338b7cd3fea1e6194d9b6663d491ffd371a05fb8342889b901740",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissal-names-reports.test.ts",
+					"path": [
+						"fail-open",
+						"F2 a report that spans the lines of two answered ones stays live"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1041,
+			"column": 17,
+			"endLine": 1041,
+			"endColumn": 49,
 			"mutatorName": "BooleanLiteral",
 			"replacement": "finding.worseThan(each.finding)",
 			"status": "generated",
-			"id": "0874dd71bd42570746d3eda480d87d1b1c1c490eb4ba9495c5d52fca9a6ceb7b",
+			"id": "f89ca5342dcb747c8acc4ebbdcb524ef1a8a418fe4e7c464ef1f345649e7370d",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -243,7 +375,7 @@
 			"survivorClasses": []
 		}
 	],
-	"total": 11,
+	"total": 17,
 	"omitted": 0,
 	"unmutated": []
 }

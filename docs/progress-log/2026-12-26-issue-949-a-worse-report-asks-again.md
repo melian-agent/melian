@@ -14,4 +14,4 @@ A range round of those fixes found that the exception for planted text also let 
 
 ## The proof
 
-[The inventory](2026-12-26-issue-949-a-worse-report-asks-again-mutants.json) lists the 9 mutants of the changed lines. A named test, run alone after passing unmutated, kills each.
+[The inventory](2026-12-26-issue-949-a-worse-report-asks-again-mutants.json) lists the 15 mutants of the changed lines. A named test, run alone after passing unmutated, kills each.
