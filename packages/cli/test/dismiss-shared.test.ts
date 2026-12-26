@@ -575,6 +575,10 @@ describe("melian status review", { timeout: 60_000 }, () => {
 		await pushed(reviewed);
 		expect(await reviewed.status(...shared, "--post", "--round", "a".repeat(64))).toBe(1);
 		expect(reviewed.said.err).toContain("the record store holds no round of");
+		gitIn(reviewed.repo, "--git-dir", reviewed.remote, "update-ref", "-d", "refs/heads/melian/state");
+		reviewed.said.err = "";
+		expect(await reviewed.status(...shared, "--post", "--round", "a".repeat(64))).toBe(1);
+		expect(reviewed.said.err).toBe("melian: origin has no melian/state, so it holds no round\n");
 		expect(reviewed.github.statuses).toEqual([]);
 	});
 
