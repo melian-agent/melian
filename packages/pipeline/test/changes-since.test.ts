@@ -37,7 +37,7 @@ describe("what a verifier is told changed since an earlier round", () => {
 		commit(repo, { "a.ts": lines("three"), "b.ts": lines("two"), "new file.ts": lines("one") });
 		const { changes } = await since(claim(), [then]);
 		expect(changes).toContain(`Since ${then}, in the files the claim cites:\ndiff --git a/a.ts b/a.ts`);
-		expect(changes).toContain("-two\n+three");
+		expect(changes).toContain("-two\n+three\nOther files changed");
 		expect(changes!.endsWith(`Other files changed since ${then}:\n"b.ts"\n"new file.ts"`)).toBe(true);
 	});
 
@@ -94,6 +94,22 @@ describe("what a verifier is told changed since an earlier round", () => {
 		expect(Buffer.byteLength(await sized(fits))).toBe(changesSinceLimit);
 		expect(await sized(fits)).not.toContain("[cut here");
 		expect(await sized(fits + 1)).toContain("[cut here");
+	});
+
+	it("says what changed since a commit only an answer names, with the lines around, whatever the clone's settings", async () => {
+		commit(repo, { "a.ts": lines("1", "2", "3", "4", "5") });
+		const answer = {
+			record: "1",
+			head: head(),
+			verdict: "confirmed" as const,
+			reason: "There.",
+			cited: [],
+			about: [],
+		};
+		commit(repo, { "a.ts": lines("1", "2", "3", "4", "five") });
+		gitIn(repo, "config", "diff.context", "0");
+		expect((await since(claim([answer]), [])).changes).toContain(`Since ${answer.head}, in the files`);
+		expect((await since(claim([answer]), [])).changes).toContain(" 2\n 3\n 4\n-5\n+five");
 	});
 
 	it("says nothing of a commit an answer does not name", async () => {

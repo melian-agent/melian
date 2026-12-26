@@ -399,18 +399,23 @@ describe("a verification record of earlier reports", () => {
 		const carried = { records: [earlier], sightings: [name(earlier, one), name(earlier, two)] };
 		const answer = write(facts([], one, { carried }));
 		const given = input([earlier]);
+		// Another run's record holds one of the reports word for word, and the answer was not about that one.
+		const twin = lens([one]);
 		const claims = CarriedFindings.from(
 			{
 				...given,
-				records: [earlier, answer].map((record) => record.toJSON()),
-				candidates: given.candidates.map((each) => ({ ...each, answers: [answer.id] })),
+				records: [earlier, twin, answer].map((record) => record.toJSON()),
+				candidates: [...given.candidates, ...input([twin]).candidates].map((each) => ({
+					...each,
+					answers: [answer.id],
+				})),
 			},
 			changeset,
 		);
 		const { answers } = claims.under(claimOf(one), undefined)!;
 		expect(answers).toMatchObject([{ record: answer.id, head: at.head }]);
 		expect(answers![0]!.about.map((paths) => [...paths].sort()).sort()).toEqual([["a.ts"], ["a.ts", "x.ts"]]);
-		expect(claims.records).toEqual([expect.objectContaining({ id: earlier.id })]);
+		expect(claims.records.map(({ id }) => id)).toEqual([earlier.id, twin.id]);
 	});
 
 	it("gives a claim only the answers to its own reports, in one order, and says when a record names no commit", () => {

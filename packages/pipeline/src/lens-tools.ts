@@ -222,7 +222,7 @@ export type LensPolicy = {
 		source: FindingSource;
 		fence?: { coReported: boolean; silent: Severity[] };
 		probe?: { reproduced: boolean };
-		answers?: { head?: string; moved: boolean }[];
+		answers?: { head: string; moved: boolean }[];
 	}[];
 	// The dismissed findings a verifier judges every claim against for sameness, each by its label and ID.
 	dismissed?: { label: string; id: string }[];
@@ -1680,15 +1680,17 @@ export const reportFinding = Object.assign(reportFindingTool, { textBytes: maxFi
 // A verifier errs now and then, so asking again about the same code until it does would close a finding nobody fixed. The
 // coverage reader holds a refutation to the same rule; refusing it here lets the verifier look again.
 async function refuseUnchanged(
-	answers: readonly { readonly head?: string; readonly moved: boolean }[],
+	answers: readonly { readonly head: string; readonly moved: boolean }[],
 	evidence: NonNullable<Verification["evidence"]>,
 	review: Pick<ReviewState, "repoRoot" | "base" | "head">,
 ): Promise<void> {
 	for (const { head, moved } of answers) {
 		if (moved) continue;
-		// An answer whose record names no commit is compared with the head itself, where nothing is new.
-		const from = head ?? review.head;
-		const lines = await NewLines.between(review.repoRoot, { from, to: review.head, attributesFrom: review.base });
+		const lines = await NewLines.between(review.repoRoot, {
+			from: head,
+			to: review.head,
+			attributesFrom: review.base,
+		});
 		const fixed = evidence.some(
 			({ file, startLine, endLine = startLine, revision, role }) =>
 				revision === "head" && role === "cause" && lines.in(file, { startLine, endLine }),

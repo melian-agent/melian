@@ -760,6 +760,26 @@ describe("a finding whose problem may be gone", { timeout: 60_000 }, () => {
 		]);
 	});
 
+	it("takes a refutation once one of the lines it names is new, whatever else it names", async () => {
+		const { store, id, carried } = await confirmed({ "src/guard.ts": lines("export const guard = true;") });
+		const evidence = ["src/a.ts", "src/guard.ts"].map((file) => ({ file, line: 1, role: "cause" as const }));
+		const second = await round(store, { carried, verifier: { [id]: { verdict: "refuted", evidence } } });
+		expect(second.claims).toMatchObject([{ verification: { verdict: "refuted" } }]);
+	});
+
+	it("shows a report nothing changed since alone, and a round's own report alone", async () => {
+		const store = new MemoryRecordStore({ payloads: reviewPayloads });
+		const first = await round(store, { reports: [report] });
+		const own = first.asked[0]!.map(textOf).at(-1)!;
+		expect(own.match(/^Claim c1.*$/gm)).toEqual(["Claim c1"]);
+		expect(own.endsWith(">")).toBe(true);
+		const other = new MemoryRecordStore({ payloads: reviewPayloads });
+		const unasked = await round(other, { reports: [report], verifier: false });
+		const again = (await round(other, { carried: await carry(unasked.stored) })).asked[0]!.map(textOf).at(-1)!;
+		expect(again.match(/^Claim c1.*$/gm)).toEqual(["Claim c1"]);
+		expect(again.endsWith(">")).toBe(true);
+	});
+
 	it("ends undecided, naming its lenses, when git cannot say what changed", async () => {
 		const { store, carried } = await confirmed({ "src/guard.ts": lines("export const guard = true;") });
 		const ofPaths = TreePairs.ofPaths.bind(TreePairs);

@@ -220,8 +220,9 @@ export const VerificationTask = defineTask<VerificationInput, Checkpoint, Verifi
 											texts: earlier.texts.length,
 											answers: earlier.answers.length,
 										},
-										answers: earlier.answers.map(({ head, moved }) => ({
-											...(head === undefined ? {} : { head }),
+										// One whose record names no commit is compared with the head itself, where nothing is new.
+										answers: earlier.answers.map(({ head = task.input.revision.head, moved }) => ({
+											head,
 											moved: moved === true,
 										})),
 									}),
@@ -700,7 +701,7 @@ function verifierInput(
 	claims: readonly unknown[],
 	dismissed: readonly unknown[],
 	nonce: string,
-	earlier: readonly (Shown | undefined)[] = [],
+	earlier: readonly (Shown | undefined)[],
 ): string {
 	return claims
 		.flatMap((claim, index) => [
