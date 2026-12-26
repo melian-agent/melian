@@ -7,6 +7,7 @@ import {
 	type LoweringFields,
 	loweringSchema,
 	Merge,
+	trustFloorProtects,
 	Verdict,
 	type Verification,
 	VerificationRecord,
@@ -955,5 +956,17 @@ describe("adjudicating lowered and important pre-existing findings", () => {
 		}).verifiedAs({ ...verification, verdict: "refuted" });
 		expect(decide([refuted]).preExistingImportant).toBeUndefined();
 		expect(decide([refuted]).refuted).toHaveLength(1);
+	});
+});
+
+describe("trustFloorProtects", () => {
+	it.each([
+		["lens.trust-boundary", "any-rule", true],
+		["lens.tests", "any-rule", true],
+		["lens.correctness", "untested-behaviour", true],
+		["lens.correctness", "melian/injection-attempt", true],
+		["lens.correctness", "wrong-result", false],
+	])("for %s under %s is %s", (check, rule, protects) => {
+		expect(trustFloorProtects(check, rule)).toBe(protects);
 	});
 });
