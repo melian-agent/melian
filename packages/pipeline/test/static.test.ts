@@ -158,12 +158,14 @@ it("refuses a commit of a length no git ID has", async () => {
 	});
 });
 
-it("checks out each file as git stores it, whatever the reviewer's core.autocrlf says", {
+it("checks out each file as git stores it, whatever the reviewer's git configuration says", {
 	timeout: 60_000,
 }, async () => {
 	const source = "export const side = 'stored';\n";
 	const head = commit(repo, { "a.ts": source, ".gitattributes": "* text=auto eol=lf\n" });
 	gitIn(repo, "config", "core.autocrlf", "true");
+	writeFileSync(join(repo, ".git", "own-attributes"), "*.ts eol=crlf\n");
+	gitIn(repo, "config", "core.attributesFile", join(repo, ".git", "own-attributes"));
 
 	const read = await new Run(input("biome", head), context).inWorktree(async (root) =>
 		readFileSync(join(root, "a.ts"), "utf8"),

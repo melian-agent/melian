@@ -208,13 +208,14 @@ it("copies present optional artifacts and attaches existing graph coverage", asy
 	expect(f.graphStore.mock.calls[0]?.[0].files()["snapshot.meta.json"]).toBe("{}");
 });
 
-it("rejects a short base hash before creating a worktree", async () => {
+it.each(["short", "a".repeat(50)])("rejects the base %s, no full hash, before creating a worktree", async (base) => {
 	const f = await fixture();
-	Object.assign(f.run.input, { base: "short" });
+	Object.assign(f.run.input, { base });
 	await expect(f.enola.check()).rejects.toMatchObject({
 		code: "worktreeFailed",
 		message: "Enola base must be a full commit hash",
 	});
+	expect(f.shell.mock.calls.filter(([command]) => command.includes("worktree add"))).toEqual([]);
 });
 
 it("filters callers without locations and callers inside the diff", async () => {

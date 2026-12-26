@@ -16,7 +16,7 @@ A repository's `.gitattributes` changes what git shows of a file. `*.ts -diff` c
 - Melian needs git 2.41 or later. It said 2.40, but 2.40.1 rejects the option, so every diff failed there. A run of 2.41.0 and 2.42.0 showed that both pass the option on to a checkout.
 - git still calls a file binary by its content, so an image has no lines, as before.
 - `git status` keeps the attributes. It compares a person's own files with their commit, and judges nothing.
-- The attributes in a person's own git configuration, and in `.git/info/attributes`, still apply. They are theirs.
+- A person's own attributes are theirs, and still apply to a diff and a search. A static tool's checkout reads neither their `core.autocrlf` nor their `core.attributesFile`. It still reads `.git/info/attributes`, which git has no option to turn off. So a clone that sets a line end or a filter there can give Enola other bytes for a tree, and the graph saved from them serves every clone on that machine. It was so before this decision.
 - Two Biome rules hold the line. `biome/attributes-read.grit` reports a diff, a search or a `git worktree add` that reads attributes; its header names what it cannot see. `biome/policy-at-merge-base.grit` reports a policy source read at a merge base, by [the decision of 2026-12-25](2026-12-25-the-branch-a-range-names-judges-it.md). `biome.json` lists the four files that may: two compare the base with the head, and [issue #932](https://github.com/melian-agent/melian/issues/932) carries the other two.
 
 The other way was to read them from the base branch's tip. It would keep a team's marks, but the diffs and searches hold no such commit, so it needs a new field in what Melian stores. The checkouts need the empty tree anyway.
@@ -34,4 +34,4 @@ A `-diff` or `binary` mark no longer keeps a file from review. For a generated f
 
 - A file a team marked now has its lines reviewed until the team writes the above.
 - A file whose shown lines change is read once more, since a record holds a digest of the lines it covered.
-- A tool sees a file as git stores it, whatever the repository's marks or the reviewer's `core.autocrlf` say. A file kept by Git LFS is its pointer, and a file marked `eol=crlf` has the line ends git stores.
+- A tool sees a file as git stores it, whatever the repository's marks or the reviewer's git configuration say, but for `.git/info/attributes`. A file kept by Git LFS is its pointer, and a file marked `eol=crlf` has the line ends git stores.
