@@ -458,7 +458,7 @@ export class PresentChange {
 	readonly #moved: ReadonlyMap<string, ReadonlyMap<string, string> | undefined>;
 	/** The change's hunks, as a lens cites one as proof, which a dismissal's trigger is met against. */
 	readonly hunks: readonly ProvingHunk[];
-	/** Where regions seen at a revision are now: those a dismissal, an injection attempt or a report a verifier judged cites, `undefined` for any other. */
+	/** Where regions seen at a revision are now, asked only of those an injection attempt or a standing dismissal's reports cite. */
 	readonly code: CodeNow;
 	/** Whether one of `regions` holds a line that is new since `revision`: those a refutation names, since each answer it outweighs. */
 	readonly newSince: (revision: string, regions: readonly CitedRegion[]) => boolean;
