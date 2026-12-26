@@ -1130,6 +1130,10 @@ describe("verification as each lens ends", () => {
 		expect(await started(before)).toBeUndefined();
 		expect((await harness.snapshot(ReviewIndex, root.id, context))!.reviews[revision]).toEqual(entry);
 		expect(await started(entry)).toBeDefined();
+		await root.commit(async (tx) => {
+			delete (await tx.doc(ReviewIndex, root.id)).reviews[revision];
+		}, context);
+		expect(await started(entry)).toBeDefined();
 	});
 
 	it("records no verdict for a review whose reused wave another review's final verification retired", async () => {
