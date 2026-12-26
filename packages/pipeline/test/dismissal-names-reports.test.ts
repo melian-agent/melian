@@ -393,13 +393,16 @@ describe("fail-open", slow, () => {
 		const again = await round([await run([], { shown: ["src/guard.ts"] })]);
 		expect(await status([...S, ...quiet, ...again], { naming: [d] })).toBe("not-reviewed");
 	});
-	it("F14 a dismissal made on one lens's report closes a later P0 of another lens inside its lines, as the host does", async () => {
+	it("F14 a dismissal made on one lens's report closes a later one of another lens inside its lines, unless it is worse", async () => {
 		const S = await sighted(finding({ severity: "P3" }));
 		const d = (await dismiss(S, finding()))!;
-		const late = await sighted(finding({ lens: "contracts", severity: "P0", why: "Worse" }), "confirmed", {
-			lens: "contracts",
-		});
-		expect(await status([...S, ...late], { naming: [d], applies: both })).toBe("success");
+		const late = async (severity: "P0" | "P3") => {
+			const made = await sighted(finding({ lens: "contracts", severity, why: "Late" }), "confirmed", {
+				lens: "contracts",
+			});
+			return status([...S, ...made], { naming: [d], applies: both });
+		};
+		expect([await late("P3"), await late("P0")]).toEqual(["success", "failure"]);
 	});
 });
 
@@ -1274,8 +1277,7 @@ describe("what a second attack found in the built reader", slow, () => {
 	);
 });
 
-// The follow-up to pull request #929, by the severity fence of the decision that a dismissal carries to a restatement: a
-// dismissal closes no report more severe than every report it names.
+// The maintainer's ruling "942 louder asks again".
 describe("a report that asks for more than the ones a dismissal names", slow, () => {
 	const minor = () => finding({ severity: "P3" });
 	const worse = () => finding({ severity: "P0", why: "It loses data" });

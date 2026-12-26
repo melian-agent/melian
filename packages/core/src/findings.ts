@@ -3,7 +3,14 @@ import { posix } from "node:path";
 import Type, { type Static } from "typebox";
 import Value from "typebox/value";
 import type { Revision } from "./changeset.ts";
-import { type Resolution, resolutionOrder, resolutionSchema, type Severity, severitySchema } from "./config.ts";
+import {
+	type Resolution,
+	resolutionOrder,
+	resolutionSchema,
+	type Severity,
+	severitySchema,
+	stricter,
+} from "./config.ts";
 import { outcomeMarks, resolutionMarks, severityMarks, verifierMark, verifierMarks } from "./emoji.ts";
 import { FindingError } from "./errors.ts";
 import {
@@ -1398,6 +1405,14 @@ export class Finding {
 	/** The severity the lenses reported, before any lowering: `properties.originalSeverity`, else the severity. */
 	original(): Severity {
 		return this.properties.originalSeverity ?? this.properties.severity;
+	}
+
+	/**
+	 * Whether the lens reported it as more severe than every one of `answered`, so an answer to those is none to it: the
+	 * maintainer's ruling "942 louder asks again".
+	 */
+	worseThan(answered: readonly Finding[]): boolean {
+		return answered.every((each) => stricter(each.original(), this.original()) !== each.original());
 	}
 
 	/** The lens's severity and lowering reason; `includeTrustFloor: false` omits one the trust-floor notes already explain. */
