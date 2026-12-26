@@ -625,6 +625,22 @@ const never: Case[] = [
 		[a],
 	],
 	[
+		"a file the branch swapped for a link that holds the same text",
+		() => {
+			start({ [a]: "../code.ts" });
+			branch("earlier");
+			rmSync(join(repo, a));
+			symlinkSync("../code.ts", join(repo, a));
+			const middle = commit();
+			commit({ [a]: "../code.ts" });
+			on("main");
+			merge("earlier");
+			change(middle);
+			return undefined;
+		},
+		[a],
+	],
+	[
 		"a submodule the branch moved and moved back",
 		() => {
 			const submodule = (digit: string) => {
@@ -780,6 +796,21 @@ describe("the base branch's own line behind a change", { timeout: 60_000 }, () =
 		change(middle);
 		const line = await BaseLine.behind(await Changeset.resolve(repo, "main...change"));
 		expect([line!.commits, line!.tip]).toEqual([[left, during, merged], tip]);
+	});
+
+	it("lists every file that differs from main's last moment, where all of them judge", async () => {
+		between({ [a]: "a2\n", "code.ts": "1\n" }, { [a]: "a1\n", "code.ts": "2\n" });
+		const line = await BaseLine.behind(await Changeset.resolve(repo, "main...change"));
+		expect(await line!.neverHeld(() => true)).toEqual(["code.ts", a]);
+	});
+
+	it("fails when git does, and never reads that as an answer", async () => {
+		between({ [a]: "a2\n" }, { [a]: "a1\n" });
+		const changeset = await Changeset.resolve(repo, "main...change");
+		const line = await BaseLine.behind(changeset);
+		rmSync(join(repo, ".git"), { recursive: true });
+		await expect(BaseLine.behind(changeset)).rejects.toMatchObject({ code: "gitFailed" });
+		await expect(line!.neverHeld(judges)).rejects.toMatchObject({ code: "gitFailed" });
 	});
 
 	it("reads no graft, which would give a commit other parents", async () => {

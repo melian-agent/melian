@@ -6,7 +6,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/analyser.ts": "ff7133210e79be3fe940c0e00c6b2721da26bb3091afc35cd6e677c82d57ff70",
 
-	"packages/core/src/base-line.ts": "b3583016b357d520f4f4277616a3fbb93187568ffbb2e130a7d0036382d885bd",
+	"packages/core/src/base-line.ts": "c3f9303f1cf482850a53d5ee2650ab050fe707d02088667bd63dd08cdb62b97d",
 
 	"packages/core/src/cause.ts": "1e75ff44ddce3c8f244dd812c23972a993c8b7be49f51241316af2a08e858dd8",
 

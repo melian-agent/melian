@@ -250,7 +250,7 @@ export function publicVerdict(text) {
 	try {
 		const verdict = JSON.parse(text);
 		// The one reason that leaves for a round that never began: a commit's hash, which no tool or model wrote.
-		const merge = verdict?.error?.merge ?? verdict?.merge;
+		const merge = verdict.error?.merge ?? verdict.merge;
 		if (typeof merge === "string" && /^[0-9a-f]{40}$/.test(merge)) return { merge };
 		spend = spendOf(verdict);
 		const check = ({ name, status, lineage, ...rest }) => ({

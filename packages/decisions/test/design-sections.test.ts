@@ -1723,3 +1723,26 @@ async function checkCase(row: SectionCase): Promise<void> {
 		removeDirectory(repo);
 	}
 }
+
+it("names each file it reads at a commit, and docs/design.md where that commit has none", async () => {
+	const repo = temporaryDirectory();
+	const made = (files: Record<string, string>) => {
+		writeFiles(repo, files);
+		gitIn(repo, "add", "--all");
+		gitIn(repo, "commit", "--quiet", "--message=commit");
+		return gitIn(repo, "rev-parse", "HEAD");
+	};
+	try {
+		gitIn(repo, "init", "--quiet");
+		expect(await DesignSections.files(repo, made({ "a.md": "a\n" }))).toEqual(["docs/design.md"]);
+		const design = "# D\n[b](design/b.md) [a](design/a.md) [notes](notes.md) [part](notes.md#part) [code](a.ts)\n";
+		expect(await DesignSections.files(repo, made({ "docs/design.md": design }))).toEqual([
+			"docs/design.md",
+			"docs/design/a.md",
+			"docs/design/b.md",
+			"docs/notes.md",
+		]);
+	} finally {
+		removeDirectory(repo);
+	}
+});

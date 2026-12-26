@@ -2,7 +2,7 @@ import type { Changeset } from "./changeset.ts";
 import { ChangesetError } from "./errors.ts";
 import { git, gitFailure, withoutAttributes } from "./git.ts";
 
-const regular = /^100(?:644|755)$/;
+const regular = ["100644", "100755"];
 
 /**
  * The base branch's own commits, by first parent, from the one an earlier branch left it at to the one that merged that
@@ -43,7 +43,7 @@ export class BaseLine {
 		const newer = (await read("rev-list", "--first-parent", "--parents", `${base}..${tip}`)).map((line) =>
 			line.split(" "),
 		);
-		const left = newer.at(-1)?.[1];
+		const left = newer.at(-1)![1];
 		if (left === base) return undefined;
 		if ((await read("rev-parse", "--is-shallow-repository"))[0] !== "false")
 			throw new ChangesetError(
@@ -67,7 +67,7 @@ export class BaseLine {
 			differing = (await this.#changed(commit)).filter(judges);
 			if (differing.length === 0) return [];
 		}
-		return differing.sort();
+		return differing;
 	}
 
 	async #changed(commit: string): Promise<string[]> {
@@ -89,7 +89,7 @@ export class BaseLine {
 		const paths: string[] = [];
 		for (let index = 0; index + 1 < fields.length; index += 2) {
 			const [before, after, from, to] = fields[index]!.slice(1).split(" ") as [string, string, string, string];
-			if (from !== to || !(regular.test(before) && regular.test(after))) paths.push(fields[index + 1]!);
+			if (from !== to || !(regular.includes(before) && regular.includes(after))) paths.push(fields[index + 1]!);
 		}
 		return paths;
 	}

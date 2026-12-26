@@ -57,7 +57,9 @@ function grown(path: string, text: string | null): string {
 	return gitIn(repo, "rev-parse", "main");
 }
 const change = () => Changeset.resolve(repo, "main...feature");
-async function stopped(review: { config?: MelianConfig; policy?: RepositorySource; lenses?: readonly Lens[] } = {}) {
+async function stopped(
+	review: { config?: MelianConfig; policy?: RepositorySource | undefined; lenses?: readonly Lens[] } = {},
+) {
 	const judging = new JudgingFiles(await change(), {
 		config: enola,
 		policy: worktree,
@@ -65,7 +67,7 @@ async function stopped(review: { config?: MelianConfig; policy?: RepositorySourc
 		...review,
 	});
 	return await judging.requireHeld().then(
-		() => [],
+		() => "goes on",
 		(error: unknown) => {
 			expect(error).toBeInstanceOf(MergeBaseFirstError);
 			return (error as MergeBaseFirstError).files;
@@ -101,22 +103,23 @@ describe("the files a review is judged by at its merge base", { timeout: 60_000 
 		"leave out %s, which nothing reads there to judge this change",
 		async (path) => {
 			grown(path, "Another text.\n");
-			expect(await stopped()).toEqual([]);
+			expect(await stopped()).toBe("goes on");
 		},
 	);
 
 	it("hold Stryker's configuration only for a review with a lens that lists mutants", async () => {
 		grown("stryker.config.json", '{ "mutator": {} }\n');
 		expect(await stopped({ lenses: lenses.filter(({ name }) => name === "tests") })).toEqual(["stryker.config.json"]);
-		expect(await stopped({ lenses: lenses.filter(({ name }) => name !== "tests") })).toEqual([]);
+		expect(await stopped({ lenses: lenses.filter(({ name }) => name !== "tests") })).toBe("goes on");
 	});
 
 	it("hold Enola's rules only where it is on and reads them there", async () => {
 		const commit = grown("enola/constraints/layers.yaml", "rules: [{ id: core }]\n");
 		const path = ["enola/constraints/layers.yaml"];
 		expect(await stopped()).toEqual(path);
-		expect(await stopped({ config: defaultConfig })).toEqual([]);
-		expect(await stopped({ policy: { kind: "revision", commit } })).toEqual([]);
+		expect(await stopped({ policy: undefined })).toEqual(path);
+		expect(await stopped({ config: defaultConfig })).toBe("goes on");
+		expect(await stopped({ policy: { kind: "revision", commit } })).toBe("goes on");
 	});
 
 	it("say what to merge, and five of the files at most", async () => {
