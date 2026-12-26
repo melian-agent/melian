@@ -497,6 +497,19 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 		expect(state((await review()).verdict)).toBe("success");
 	});
 
+	it("decides again on a host that decided before, once another host's dismissal reaches the store", async () => {
+		const first = await review({ reports: [report], owedFrom: null });
+		await first.relay();
+		const machine = await host();
+		expect(state((await review({ on: machine })).verdict)).toBe("failure");
+		await dismiss(first, shown(first.verdict)[0]!);
+
+		const again = await review({ on: machine });
+
+		expect(again.asked).toBe(0);
+		expect(await agreed(again)).toBe("success");
+	});
+
 	it("goes on blocking on a dismissal only this host holds, as every later reader does", async () => {
 		const { machine, round, found } = await reported([report]);
 		await dismiss(round, found[0]!, { local: true });

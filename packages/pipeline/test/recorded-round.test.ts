@@ -1644,6 +1644,33 @@ describe("the dismissal records a reader applies", () => {
 			]);
 	});
 
+	it("closes no finding with a dismissal of another filed under its ID", async () => {
+		const { reviewed } = await dismissedAndReviewedAgain(blocks);
+		const { sighting, cited } = reviewed.stored.find(isDismissal)!.payload as DismissalJson & {
+			sighting: { revision: string; finding: StoredFinding };
+			cited: { path: string }[];
+		};
+		const { properties } = sighting.finding;
+		const other = Finding.create({
+			rule: "another-rule",
+			message: "Another result",
+			file: properties.path,
+			startLine: Finding.from(sighting.finding).regions()[0]!.startLine,
+			snippet: "another",
+			occurrence: 0,
+			severity: "P1",
+			cause: properties.cause,
+			source: properties.source,
+			...(properties.trigger === undefined ? {} : { trigger: properties.trigger }),
+			...(properties.evidence === undefined ? {} : { evidence: properties.evidence }),
+			explanation: properties.explanation,
+		}).toJSON();
+		const misfiled = redismissed(reviewed, { sighting: { ...sighting, finding: other }, cited } as never);
+		expect(misfiled.key).not.toBe(other.properties.id);
+
+		expect((await read(reviewed, withDismissals(reviewed, [misfiled]))).status).toBe("findings");
+	});
+
 	it("counts no misfiled dismissal of another changeset, though its record is the set's first", async () => {
 		const { reviewed } = await dismissedAndReviewedAgain(blocks);
 		const records = withDismissals(reviewed, []);

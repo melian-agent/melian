@@ -754,9 +754,10 @@ describe("a dismissal past a round that names a basis", () => {
 	});
 
 	it.each([
-		["holds past a later round that carried a report on the lines it answered", 1, true],
-		["ends at a later round that carried a report on other lines", 2, false],
-	])("of a round that names no basis %s", async (_, startLine, holds) => {
+		["holds past a later round that carried a report on the lines it answered", 1, "", true],
+		["ends at a later round that carried a report on other lines", 2, "", false],
+		["ends at a later round that carried a report for another trigger", 1, "another line", false],
+	])("of a round that names no basis %s", async (_, startLine, trigger, holds) => {
 		const found = sighting();
 		const own = await earlier(found, "confirmed", { decided: true });
 		const plain = await skipping(null, {
@@ -766,12 +767,22 @@ describe("a dismissal past a round that names a basis", () => {
 			resolves: [found],
 		});
 		const made = await dismissal(found, plain);
-		const carried = await earlier(sighting("P1", "wrong-result", { startLine }), "confirmed", { request: "c" });
-		// Another finding there, whatever lines it cites, is no report of the one dismissed.
-		const beside = await earlier(sighting("P1", "other-result", { startLine: 2 }), "confirmed", { request: "d" });
+		const again = sighting("P1", "wrong-result", { startLine });
+		const carried = await earlier(
+			trigger === ""
+				? again
+				: {
+						...again,
+						properties: { ...again.properties, trigger: { file: "src/a.ts", index: 0, snippet: trigger } },
+					},
+			"confirmed",
+			{ request: "c" },
+		);
+		// Another finding there, whatever lines it cites and though nothing judged it, is no report of the one dismissed.
+		const beside = await earlier(sighting("P1", "other-result", { startLine: 2 }), null, { request: "d" });
 		const since = await skipping(basisOf(), { resolves: [found] });
 
-		const { state } = stateOf([carried.run, carried.judged!, beside.run, beside.judged!]);
+		const { state } = stateOf([carried.run, carried.judged!, beside.run]);
 		const decided = await read(plain, state, {
 			envelopes: [...plain, ...since, made],
 		});
