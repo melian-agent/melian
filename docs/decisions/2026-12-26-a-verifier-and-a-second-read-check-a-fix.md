@@ -14,7 +14,7 @@ Why: a lens's silence is not evidence of a fix, and one model's word is one look
 The maintainer ruled "Checker plus reread" on 2026-12-25, in the coordinator's session, [recorded on issue #895](https://github.com/melian-agent/melian/issues/895#issuecomment-8072842044), and "Fix check everywhere", that every review asks about the findings still open, [recorded there too](https://github.com/melian-agent/melian/issues/895#issuecomment-8077694462). The rest is the coordinator's or the builder's choice.
 
 Amends: [a lens checks a fix, and the verifier confirms it](2026-12-20-a-lens-checks-a-fix-and-the-verifier-confirms-it.md), all of it but what "What survives" below lists: no lens is asked whether a finding is fixed
-Supersedes: [a fix and its doubt share one finding key](2026-12-24-a-fix-and-its-doubt-share-one-finding-key.md)
+Amends: [a fix and its doubt share one finding key](2026-12-24-a-fix-and-its-doubt-share-one-finding-key.md), the lens's `checked` entry, and that a doubt lapses only once its own files change: named lines that changed since answer it too
 Amends: [the coverage reader's rules](2026-12-12-coverage-reader-rules.md), how a lens variant's debt for a fallen sighting ends
 Amends: [a fixed finding stays owed until a revert](2026-12-20-a-fixed-finding-stays-owed-until-a-revert.md), the check it leaves to [issue #855](https://github.com/melian-agent/melian/issues/855)
 Amends: [a confirmed fix check retires the trust floor](2026-12-21-a-confirmed-fix-check-retires-the-trust-floor.md), the two looks it rests on are the verifier's answer and the lens's second read
