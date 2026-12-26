@@ -70,16 +70,16 @@ describe("movedPaths", () => {
 			writeFileSync(join(root, "src", "price.ts"), "p2\n");
 			writeFileSync(join(root, "src", "new.ts"), "n\n");
 		});
-		expect(await movedPaths(root, to, from, to)).toEqual(new Map([["src/cart.ts", "src/basket.ts"]]));
+		expect(await movedPaths(root, from, to)).toEqual(new Map([["src/cart.ts", "src/basket.ts"]]));
 	});
 
 	it("keeps a byte-order mark that begins a path", async () => {
 		const marked = `${String.fromCharCode(0xfeff)}basket.ts`;
 		const { root, from, to } = repository((root) => git(root, "mv", "src/cart.ts", marked));
-		expect(await movedPaths(root, to, from, to)).toEqual(new Map([["src/cart.ts", marked]]));
+		expect(await movedPaths(root, from, to)).toEqual(new Map([["src/cart.ts", marked]]));
 	});
 
-	it("reads attributes from the commit it is given, never the checkout", async () => {
+	it("reads no attributes, from the checkout or from either commit", async () => {
 		// Git ignores a CR before LF when it weighs text, but not in a file marked binary.
 		const lines = (end: string) => Array.from({ length: 40 }, (_, line) => `cart line ${line}${end}`).join("");
 		const { root, from, to } = repository(
@@ -90,8 +90,7 @@ describe("movedPaths", () => {
 			(root) => writeFileSync(join(root, "src", "cart.ts"), lines("\r\n")),
 		);
 		writeFileSync(join(root, ".gitattributes"), "*.ts -diff\n");
-		expect(await movedPaths(root, to, from, to)).toEqual(new Map([["src/cart.ts", "src/basket.ts"]]));
-		// The head a sighting's run read is the author's too, so attributes it commits change nothing.
+		expect(await movedPaths(root, from, to)).toEqual(new Map([["src/cart.ts", "src/basket.ts"]]));
 		const head = repository(
 			(root) => writeFileSync(join(root, ".gitattributes"), "*.ts -diff\n"),
 			(root) => writeFileSync(join(root, "src", "cart.ts"), lines("\r\n")),
@@ -101,9 +100,7 @@ describe("movedPaths", () => {
 		git(head.root, "add", "--all");
 		git(head.root, "commit", "--quiet", "-m", "later");
 		const later = git(head.root, "rev-parse", "HEAD");
-		expect(await movedPaths(head.root, head.from, head.to, later)).toEqual(
-			new Map([["src/cart.ts", "src/basket.ts"]]),
-		);
+		expect(await movedPaths(head.root, head.to, later)).toEqual(new Map([["src/cart.ts", "src/basket.ts"]]));
 	});
 
 	it("follows content when a file is renamed away and another renamed into its path", async () => {
@@ -111,7 +108,7 @@ describe("movedPaths", () => {
 			git(root, "mv", "src/cart.ts", "src/basket.ts");
 			git(root, "mv", "src/other.ts", "src/cart.ts");
 		});
-		expect(await movedPaths(root, to, from, to)).toEqual(
+		expect(await movedPaths(root, from, to)).toEqual(
 			new Map([
 				["src/cart.ts", "src/basket.ts"],
 				["src/other.ts", "src/cart.ts"],
@@ -130,7 +127,7 @@ describe("movedPaths", () => {
 				);
 				writeFileSync(join(root, "src", "basket.ts"), `${lines.join("\n")}\n`);
 			});
-			return movedPaths(root, to, from, to);
+			return movedPaths(root, from, to);
 		};
 		expect(await lookup(17)).toEqual(new Map([["src/cart.ts", "src/basket.ts"]]));
 		expect(await lookup(18)).toEqual(new Map());
@@ -140,7 +137,7 @@ describe("movedPaths", () => {
 		const { root, from, to } = repository((root) => git(root, "mv", "src/cart.ts", "src/basket.ts"));
 		git(root, "config", "diff.orderFile", join(root, "missing-order-file"));
 		expect(() => git(root, "diff", "--name-status", from, to)).toThrow();
-		expect(await movedPaths(root, to, from, to)).toEqual(new Map([["src/cart.ts", "src/basket.ts"]]));
+		expect(await movedPaths(root, from, to)).toEqual(new Map([["src/cart.ts", "src/basket.ts"]]));
 	});
 
 	it("answers nothing when content is copied away while its old path changes", async () => {
@@ -151,13 +148,13 @@ describe("movedPaths", () => {
 		expect(git(root, "diff", "-B", "-M", "-C", "--name-status", from, to)).toBe(
 			"C100\tsrc/cart.ts\tsrc/basket.ts\nM\tsrc/cart.ts",
 		);
-		expect(await movedPaths(root, to, from, to)).toBeUndefined();
+		expect(await movedPaths(root, from, to)).toBeUndefined();
 	});
 
 	it("answers nothing for a commit the clone does not hold", async () => {
 		const { root, to } = repository(() => {});
-		expect(await movedPaths(root, to, "e".repeat(40), to)).toBeUndefined();
-		expect(await movedPaths(root, to, to, to)).toEqual(new Map());
+		expect(await movedPaths(root, "e".repeat(40), to)).toBeUndefined();
+		expect(await movedPaths(root, to, to)).toEqual(new Map());
 	});
 
 	it("runs no git for a side that is not a commit ID", async () => {
@@ -165,30 +162,30 @@ describe("movedPaths", () => {
 		const marker = join(root, "ran");
 		standIn(`touch '${marker}'`);
 		for (const from of ["--output=/tmp/x", "E".repeat(40), "e".repeat(39), "e".repeat(63), "e".repeat(65)])
-			expect(await movedPaths(root, to, from, to)).toBeUndefined();
-		expect(await movedPaths(root, to, to, "e".repeat(41))).toBeUndefined();
-		expect(await movedPaths(root, "--output=/tmp/x", to, to)).toBeUndefined();
+			expect(await movedPaths(root, from, to)).toBeUndefined();
+		expect(await movedPaths(root, to, "e".repeat(41))).toBeUndefined();
+		expect(await movedPaths(root, "--output=/tmp/x", to)).toBeUndefined();
 		expect(existsSync(marker)).toBe(false);
 		// A SHA-256 repository names commits by 64 digits, so such a side runs git.
-		expect(await movedPaths(root, to, "e".repeat(64), to)).toEqual(new Map());
+		expect(await movedPaths(root, "e".repeat(64), to)).toEqual(new Map());
 		expect(existsSync(marker)).toBe(true);
 	});
 
 	it("answers nothing once git fails or passes its deadline", async () => {
 		const { root, from, to } = repository(() => {});
 		vi.stubEnv("PATH", scratch());
-		expect(await movedPaths(root, to, from, to)).toBeUndefined();
+		expect(await movedPaths(root, from, to)).toBeUndefined();
 		vi.unstubAllEnvs();
 		standIn("exit 1");
-		expect(await movedPaths(root, to, from, to)).toBeUndefined();
+		expect(await movedPaths(root, from, to)).toBeUndefined();
 		standIn("exec sleep 5");
 		const started = Date.now();
-		expect(await movedPaths(root, to, from, to, 200)).toBeUndefined();
+		expect(await movedPaths(root, from, to, 200)).toBeUndefined();
 		expect(Date.now() - started).toBeLessThan(4000);
 		standIn("exit 0");
 		const timers = vi.spyOn(globalThis, "setTimeout");
 		try {
-			expect(await movedPaths(root, to, from, to)).toEqual(new Map());
+			expect(await movedPaths(root, from, to)).toEqual(new Map());
 			expect(timers.mock.calls.map(([, delay]) => delay)).toContain(30_000);
 		} finally {
 			timers.mockRestore();
@@ -214,7 +211,7 @@ describe("movedPaths", () => {
 				},
 			);
 			if (renameLimit !== undefined) git(root, "config", "diff.renameLimit", renameLimit);
-			return movedPaths(root, to, from, to);
+			return movedPaths(root, from, to);
 		};
 		// The clone's own limit does not apply: the lookup sets git's default itself.
 		expect(await lookup(2, "1")).toEqual(new Map([["src/cart.ts", "src/basket.ts"]]));
@@ -223,7 +220,7 @@ describe("movedPaths", () => {
 		// Anything git says on standard error beside an answer leaves the answer in doubt.
 		const { root, from, to } = repository(() => {});
 		standIn("printf 'R100\\0a\\0b\\0'; echo note >&2");
-		expect(await movedPaths(root, to, from, to)).toBeUndefined();
+		expect(await movedPaths(root, from, to)).toBeUndefined();
 	});
 
 	it("answers nothing for output it does not read", async () => {
@@ -235,9 +232,9 @@ describe("movedPaths", () => {
 		unread.push("R100\\0a\\0b\\0R100\\0c\\0", "R100\\0a\\0b\\0Z\\0c\\0");
 		for (const output of [...unread, "R100\\0a\\0b\\0\\377\\0x\\0", "R100\\0\\377\\0b\\0"]) {
 			standIn(`printf '${output}'`);
-			expect(await movedPaths(root, to, from, to), output).toBeUndefined();
+			expect(await movedPaths(root, from, to), output).toBeUndefined();
 		}
 		standIn("printf 'M100\\0a\\0R087\\0b\\0c\\0A\\0d\\0D\\0e\\0T\\0f\\0M\\0g\\0'");
-		expect(await movedPaths(root, to, from, to)).toEqual(new Map([["b", "c"]]));
+		expect(await movedPaths(root, from, to)).toEqual(new Map([["b", "c"]]));
 	});
 });
