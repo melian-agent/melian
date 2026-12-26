@@ -32,6 +32,11 @@ Both ran on `a265217fa`: a full round with this branch's build, and [the review 
 It ran on `ba57075d2` with this branch's build: nothing blocking, seven to acknowledge.
 
 - A change to a file only an earlier answer rested on no longer lets a "gone" through. The answer must name what changed there.
-- Git's blame now says which lines of a new file are new, so a file moved and grown past git's rename detection hides nothing.
 - The bar on a changeset that holds a lens record before version 4 is back. It is the maintainer's ruling, and the first build dropped it.
 - The commands a review suggests quote their target, and a dismissal names the store it must reach.
+
+## The round on those fixes, and one question settled
+
+A round on `ba57075d2...2fd8ef467` found nothing blocking and ten to acknowledge. Seven were one class, for the third time: which lines of a file are new since an earlier answer. So it was raised as a design question, as AGENTS.md's Converging section says. The coordinator proposed git's moved-line detection, and core's `NewLines` reads it. It replaces three tests of the builder's and leaves `LineMap` and `RegionMaps` as `main` has them.
+
+The bar on old records now also holds for a finding in a file no lens reads. `report_verdict` asks of each report what the coverage reader asks, so it takes no verdict that would close only some of them.
