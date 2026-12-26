@@ -31,7 +31,6 @@ import {
 	createRegistry,
 	defineExtension,
 	type Harness,
-	type JsonObject,
 	openHarness,
 	type Storage,
 	type TaskId,
@@ -175,18 +174,14 @@ async function restingOn(
 // What a round with a basis counts, settled again by the store's answer once it holds the dismissal, or `undefined` for a
 // store that cannot speak for it: none, or one that lacks a record the round counted.
 function resettled(before: StoredSettlement, shared: DismissalOptions["records"]): StoredSettlement | undefined {
-	const { owing: _, ...kept } = before;
 	const counted = before.counted as unknown as CountedSighting[];
 	if (shared === undefined || !counted.every(({ record }) => record === undefined || shared.held.has(record)))
 		return undefined;
 	const { answer } = shared;
 	const reported = counted.filter(({ record }) => record === undefined).map(({ sighting }) => sighting);
-	const why = owing(answer);
-	return {
-		...kept,
-		...(why === undefined ? {} : { owing: why }),
-		counted: JSON.parse(JSON.stringify(countedSightings(answer, reported))) as JsonObject[],
-	};
+	return JSON.parse(
+		JSON.stringify({ ...before, owing: owing(answer), counted: countedSightings(answer, reported) }),
+	) as StoredSettlement;
 }
 
 /**

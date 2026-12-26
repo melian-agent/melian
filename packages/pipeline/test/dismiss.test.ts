@@ -443,6 +443,19 @@ describe("recording a dismissal", () => {
 		expect(stored.status).not.toBe("dismissed");
 	});
 
+	it("says the verdict was not decided again when the one it reads back still holds the finding live", async () => {
+		const harness = await reviewHarness(createMemoryStorage());
+		scriptFinding();
+		const id = (await reviewed(harness)).findings[0]!.properties.id;
+		// The adjudication never runs, and reads as recorded all the same.
+		vi.spyOn(harness, "resume").mockImplementation(() => {});
+		vi.spyOn(harness, "waitForTask").mockResolvedValue({
+			state: { status: "terminal", outcome: { status: "completed", result: "recorded" } },
+		} as never);
+
+		await expect(dismiss(harness, id)).rejects.toMatchObject({ name: "DismissError", code: "adjudicationFailed" });
+	});
+
 	it("reviews nothing when git cannot read the code a dismissed finding cites", async () => {
 		const harness = await reviewHarness(createMemoryStorage());
 		scriptFinding();
