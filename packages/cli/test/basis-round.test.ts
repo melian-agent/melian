@@ -5,7 +5,11 @@ import {
 	Changeset,
 	ChangesetError,
 	type CheckRecord,
+	canonicalHash,
+	canonicalJson,
+	Finding,
 	Lens,
+	type LensPayload,
 	loadConfig,
 	MemoryRecordStore,
 	type RecordEnvelope,
@@ -294,27 +298,51 @@ const state = (verdict: Verdict) => verdict.reviewStatus().state;
 const ids = (findings: readonly { id: string }[]) => findings.map(({ id }) => id);
 const shown = (verdict: Verdict) => ids(Object.values(verdict.findings).flat());
 
-// Dismisses `id` on the host that made `round`, writing the dismissal's record to melian/state unless `local`.
+// Dismisses `id` on the host that made `round`, writing to melian/state unless `local` a record that names each report of
+// it the round's own records hold, as issue #889's command will.
 async function dismiss(
-	{ machine, changeset }: Reviewed,
+	{ machine, changeset, id: roundId }: Reviewed,
 	id: string,
 	{ local = false, mitigatedBy }: { local?: boolean; mitigatedBy?: string[] } = {},
 ) {
-	const dismissing = (records?: { store: GitRecordStore; changeset: string }) =>
-		recordDismissal({
-			harness: machine.harness.harness,
-			revision: changeset.revision,
-			id,
-			dismissal: {
-				by: "Ana <ana@melian.invalid>",
-				reason: "Handled.",
-				at: new Date().toISOString(),
-				...(mitigatedBy === undefined ? { kind: "false-positive" } : { kind: "mitigated-elsewhere", mitigatedBy }),
-			},
-			repoRoot: repo,
-			...(records === undefined ? {} : { records }),
+	const said = {
+		by: "Ana <ana@melian.invalid>",
+		reason: "Handled.",
+		at: new Date().toISOString(),
+		...(mitigatedBy === undefined
+			? { kind: "false-positive" as const }
+			: { kind: "mitigated-elsewhere" as const, mitigatedBy }),
+	};
+	if (!local)
+		await withRemote(async (store) => {
+			const held = [...(await store.list(changeset.id))].map((each) => SharedRecord.parseEnvelope(each));
+			const round = held.find((each) => each.id === roundId)!;
+			const sightings = round.manifest()!.read.flatMap(({ id: record }) => {
+				const run = held.find((each) => each.id === record);
+				const reports = run?.kind === "lens" ? (run.payload as unknown as LensPayload).sightings : [];
+				return reports
+					.filter(({ finding }) => Finding.parse(finding).id === id)
+					.map(({ finding }) => ({ round: roundId, record, finding: canonicalHash(finding) }));
+			});
+			const payload = {
+				v: 3,
+				mitigatedBy: null,
+				...said,
+				revision: Revision.key(changeset.revision),
+				sightings: sightings.sort((a, b) => (canonicalJson(a) < canonicalJson(b) ? -1 : 1)),
+			};
+			const replaced = held.filter((each) => each.kind === "dismissal" && each.key === id).map((each) => each.id);
+			const supersedes = replaced.length === 0 ? {} : { supersedes: replaced.sort() };
+			const made = { v: 1, changeset: changeset.id, kind: "dismissal", key: id, payload, ...supersedes };
+			await store.add([SharedRecord.parse(made, reviewPayloads).toJSON()]);
 		});
-	return local ? await dismissing() : await withRemote((store) => dismissing({ store, changeset: changeset.id }));
+	return await recordDismissal({
+		harness: machine.harness.harness,
+		revision: changeset.revision,
+		id,
+		dismissal: said,
+		repoRoot: repo,
+	});
 }
 
 const second: Report = {
@@ -581,8 +609,9 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 			expect(printed).not.toContain("The verdict is not decided again");
 			return;
 		}
-		expect(printed).toContain("The verdict is not decided again: this review took it from the shared records.");
-		expect(printed).toContain("then run the same melian review --owed-from again.");
+		expect(printed).toContain(
+			"The verdict is not decided again: this review took it from the shared records, which count no dismissal this command writes until https://github.com/melian-agent/melian/issues/925 lands.",
+		);
 		expect(printed).not.toContain("Verdict now:");
 		expect(printed).not.toContain("melian publish");
 	});
@@ -615,7 +644,7 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 		await first.relay();
 		const round = await review();
 
-		await expect(dismiss(round, shown(first.verdict)[0]!)).rejects.toMatchObject({
+		await expect(dismiss(round, shown(first.verdict)[0]!, { local: true })).rejects.toMatchObject({
 			code: "notOwn",
 			message: expect.stringContaining("run melian review without --owed-from to report it again"),
 		});
@@ -631,7 +660,7 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 		const [id] = shown(round.verdict);
 
 		expect(id).toBe(shown(first.verdict)[0]);
-		await expect(dismiss(round, id!)).rejects.toMatchObject({ code: "notOwn" });
+		await expect(dismiss(round, id!, { local: true })).rejects.toMatchObject({ code: "notOwn" });
 	});
 
 	it("decides from its own reports and the earlier ones it carries, named apart, and each check as its record says", async () => {
@@ -758,7 +787,7 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 		expect(shown(again.verdict)).toEqual(shown(carrying.verdict));
 		expect(await publish(again)).toEqual(posted);
 
-		await dismiss(again, shown(again.verdict)[0]!);
+		await dismiss(again, shown(again.verdict)[0]!, { local: true });
 		await expect(publish(again)).rejects.toMatchObject({
 			code: "notReviewed",
 			message: expect.stringContaining("its findings changed after it was decided"),

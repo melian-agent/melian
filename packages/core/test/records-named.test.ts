@@ -35,6 +35,8 @@ const fields: Record<string, string> = {
 	"account basis.store.dir[]": "its writer read a store of its own",
 	"dismissal rounds[]": "its writer may have read another store",
 	"dismissal frontier[]": "its writer may have read another store",
+	"dismissal sightings[].round": "a reader says itself that the dismissal applies to nothing",
+	"dismissal sightings[].record": "a reader says itself that the dismissal applies to nothing",
 	"lens delivery.handed[].record": "counted",
 	"lens checked[].entry.record": "counted",
 	"lens held[].record": "counted",

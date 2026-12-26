@@ -2,6 +2,7 @@ import { rmSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
 import {
 	Changeset,
+	canonicalHash,
 	capSnippet,
 	everyRecordCounts,
 	Finding,
@@ -17,6 +18,7 @@ import {
 	snippetHash,
 } from "@melian-agent/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { AnsweredReports } from "../src/answered-reports.ts";
 import { CoverageReader, PresentChange } from "../src/coverage-reader.ts";
 import { DismissedFindings } from "../src/dismissed-code.ts";
 import { TreePairs } from "../src/file-coverage.ts";
@@ -140,14 +142,19 @@ async function sighted(found: StoredFinding, shown = ["a.ts"]): Promise<SharedRe
 	return [record, records.round([record], undefined, [], [])];
 }
 
-type Dismissed = { readonly record: SharedRecord; readonly state: FindingsState; readonly id: string };
+// The rounds whose reports the test's dismissals answer, which the reader's store holds beside the records it answers for.
+const answered: SharedRecord[] = [];
+beforeEach(() => {
+	answered.length = 0;
+});
+type Dismissed = {
+	readonly record: SharedRecord;
+	readonly state: FindingsState;
+	readonly id: string;
+};
 
 // `sighting` dismissed at the change's head, as the record a host shares and as the lifecycle that host keeps.
-async function dismiss(
-	found: StoredFinding,
-	mitigating: readonly string[] = [],
-	listing: readonly SharedRecord[] = [],
-): Promise<Dismissed> {
+async function dismiss(found: StoredFinding, mitigating: readonly string[] = []): Promise<Dismissed> {
 	const changeset = await change();
 	const sighting = triggered(found, changeset);
 	const revision = Revision.key(changeset.revision);
@@ -159,22 +166,26 @@ async function dismiss(
 	};
 	const guards = await pairsOf(changeset, mitigating);
 	const kind = mitigating.length === 0 ? "false-positive" : "mitigated-elsewhere";
-	const record = ReviewRecords.of("pr.1", changeset.revision).made(
+	const [reporting, reported] = (await sighted(sighting)) as [SharedRecord, SharedRecord];
+	answered.push(reporting, reported);
+	const record = SharedRecord.parse(
 		{
-			finding: id,
-			by: "maintainer",
-			reason: `Handled at ${changeset.revision.head}.`,
-			at: "2026-12-12T00:00:00.000Z",
-			severity: "P1",
-			sighting: { revision, finding: sighting },
-			rounds: [],
-			trigger,
-			kind,
-			...(mitigating.length === 0 ? {} : { mitigatedBy: [...mitigating] }),
-			cited: await pairsOf(changeset, Finding.from(sighting).cited()),
-			mitigating: guards,
+			v: 1,
+			changeset: "pr.1",
+			kind: "dismissal",
+			key: id,
+			payload: {
+				v: 3,
+				by: "maintainer",
+				reason: `Handled at ${changeset.revision.head}.`,
+				at: "2026-12-12T00:00:00.000Z",
+				kind,
+				mitigatedBy: mitigating.length === 0 ? null : [...mitigating],
+				revision,
+				sightings: [{ round: reported.id, record: reporting.id, finding: canonicalHash(sighting) }],
+			},
 		},
-		listing.map((record) => record.toJSON()),
+		reviewPayloads,
 	);
 	const lifecycle = {
 		status: "dismissed",
@@ -184,7 +195,11 @@ async function dismiss(
 		dismissedTrigger: trigger,
 		dismissedSighting: { revision, sighting },
 	};
-	return { record, id, state: { items: { [id]: { lifecycle, sightings: {} } } } as unknown as FindingsState };
+	return {
+		record,
+		id,
+		state: { items: { [id]: { lifecycle, sightings: {} } } } as unknown as FindingsState,
+	};
 }
 
 // The reader's answer now for the one finding `records` sighted, and the row of `key`.
@@ -197,7 +212,8 @@ async function reader(records: readonly SharedRecord[], lookup?: Parameters<type
 		mergeBases: () => changeset.mergeBases(),
 	} as unknown as Changeset;
 	const set = RecordSet.of(records, { counts: everyRecordCounts, payloads: reviewPayloads });
-	return CoverageReader.of(set, "pr.1").read(await PresentChange.read(own, set, lookup), {
+	const store = RecordSet.of([...records, ...answered], { counts: everyRecordCounts, payloads: reviewPayloads });
+	return CoverageReader.of(set, "pr.1", store).read(await PresentChange.read(own, set, { ...lookup, store }), {
 		lenses: () => [lens],
 		digest: () => policy(),
 		unchanged: () => [lens],
@@ -349,59 +365,29 @@ describe("the reader and the host agree on the lines a dismissal cites (issue 85
 		const made = await dismiss(finding());
 		const { base } = (await change()).revision;
 		const lost = Revision.key({ base, head: "f".repeat(40) });
-		const payload = made.record.payload as { sighting: object };
 		const elsewhere = {
 			...made.record.toJSON(),
-			payload: { ...payload, head: "f".repeat(40), sighting: { ...payload.sighting, revision: lost } },
+			payload: { ...(made.record.payload as object), revision: lost },
 		};
+		// The report it names was made at that head too.
+		const [record, round] = await sighted(finding());
 		const answer = await reader([
-			...(await sighted(finding())),
+			record!,
+			round!,
 			...RecordSet.of([elsewhere], { counts: everyRecordCounts, payloads: reviewPayloads }).records(),
 		]);
 		expect(answer.findings[0]).toMatchObject({ standing: true, dismissed: [], candidate: true });
 	});
 });
 
-describe("a dismissal that names an earlier one of the finding as replaced", () => {
-	const near = () => finding([["lib/x.ts", 10, 14]]);
-	// The finding sighted at two revisions, on lines 10 to 14 of lib/x.ts and then as `again` cites it, each dismissed.
-	async function both(again: StoredFinding, mitigating: readonly string[] = []) {
-		const records = await sighted(near());
-		const first = await dismiss(near());
-		commit(repo, { "c.ts": "c\n" });
-		records.push(...(await sighted(again)));
-		const second = await dismiss(again, mitigating, [first.record]);
-		expect(second.record.supersedes).toEqual([first.record.id]);
-		return { first, second, records: [...records, first.record, second.record] };
-	}
-	const states = async (records: readonly SharedRecord[]) =>
-		(await reader(records)).findings.map(({ dismissed, open }) => [dismissed, open.length]);
-
-	it("leaves the earlier one where it answered lines the later one does not", async () => {
-		const { first, second, records } = await both(finding([["lib/x.ts", 30]]));
-		expect(await states(records)).toEqual([[[first.record.id, second.record.id].sort(), 0]]);
-		expect(await states([...records].reverse())).toEqual(await states(records));
-	});
-
-	// Nobody has to answer lines again that an earlier dismissal holds, so one that does changes what was said of them.
-	it.each([
-		["the same lines", 10, 14, 0],
-		["those lines and more", 10, 20, 0],
-		["some of those lines", 12, 14, 1],
-	])("replaces the earlier one where the later one answered %s", async (_, from, to, open) => {
-		const { second, records } = await both(finding([["lib/x.ts", from, to]]), ["src/guard.ts"]);
-		expect(await states(records)).toEqual([[open === 0 ? [second.record.id] : [], open]]);
-		commit(repo, { "src/guard.ts": thirty("g", { 30: "g thirty" }) });
-		expect(await states(records)).toEqual([[[], 2]]);
-	});
-
-	it("lifts each of two injection attempts on other lines, each dismissed", async () => {
+describe("two injection attempts on other lines", () => {
+	it("are each answered by a dismissal of their own", async () => {
 		const attempt = (from: number, to: number) => finding([["lib/x.ts", from, to]], 5, "melian/injection-attempt");
 		const records = await sighted(attempt(10, 14));
 		const first = await dismiss(attempt(10, 14));
 		commit(repo, { "c.ts": "c\n" });
 		records.push(...(await sighted(attempt(30, 30))));
-		const second = await dismiss(attempt(30, 30), [], [first.record]);
+		const second = await dismiss(attempt(30, 30));
 		const { rows } = await reader([...records, first.record, second.record]);
 		expect(rows.find(({ key }) => key === "a.ts")!.reasons).toEqual([]);
 	});
@@ -515,6 +501,36 @@ describe("a dismissal's lift of an injection attempt, whose file changed since (
 		expect(await reasons()).toEqual([]);
 		commit(repo, { "a.ts": planted({ 15: "a fifteen again" }) });
 		expect(await reasons()).toEqual(["injection"]);
+	});
+
+	it("reads a fixed report's attempt as standing while the files it cites itself are as they were", async () => {
+		commit(repo, { "b.ts": "b\n" });
+		const [run] = await sighted(met(), ["a.ts", "b.ts"]);
+		const { unnamed, entry } = await stray();
+		const flagged = newest(run!, true, entry).toJSON();
+		const payload = flagged.payload as unknown as { checked: { cited: object[] }[] };
+		// The answer also states a file of the report it answers, which then changes.
+		const cited = [...payload.checked[0]!.cited, ...(await pairsOf(await change(), ["src/guard.ts"]))];
+		const made = SharedRecord.parse(
+			{ ...flagged, payload: { ...payload, checked: [{ ...payload.checked[0]!, cited }] } } as never,
+			reviewPayloads,
+		);
+		const { revision } = await change();
+		const round = ReviewRecords.of("pr.1", revision).round([made], undefined, [], []);
+		commit(repo, { "src/guard.ts": thirty("g", { 3: "g three" }) });
+		const lift = (await dismiss(met())).record;
+		const sightings = [
+			{ round: round.id, record: made.id, finding: canonicalHash(payload.checked[0]!["finding" as never]) },
+		];
+		const naming = SharedRecord.parse(
+			{ ...lift.toJSON(), payload: { ...(lift.payload as object), sightings } },
+			reviewPayloads,
+		);
+		commit(repo, { "a.ts": planted({ 28: "a twenty-eight" }) });
+		expect((await reader([unnamed, made, round, naming])).planted).toEqual([]);
+		const set = RecordSet.of([unnamed, made, round, naming], { counts: everyRecordCounts, payloads: reviewPayloads });
+		const [named] = AnsweredReports.of(set, "pr.1").standing[0]!.reports;
+		expect(named!.cited!.map(({ path }) => path)).toEqual(["a.ts"]);
 	});
 
 	it("follows an attempt whose own lines moved since it was sighted", async () => {

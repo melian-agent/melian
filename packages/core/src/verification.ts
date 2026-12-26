@@ -125,6 +125,10 @@ export const trustFloorChecks: ReadonlySet<string> = new Set([
 	"lens.tests",
 ]);
 
+/** Whether the trust floor protects a claim that `check` makes under `ruleId`, so one a verifier refuted may still need a person. */
+export const trustFloorProtects = (check: string, ruleId: string): boolean =>
+	trustFloorChecks.has(check) || ruleId === "untested-behaviour" || ruleId === injectionAttemptRuleId;
+
 /** A verifier's proposal to lower one claim's severity, held against the fence. */
 export class Lowering {
 	readonly fields: LoweringFields;

@@ -1015,6 +1015,12 @@ export function sharedVerdict(stored: Verification, shown: ReadonlySet<string>):
 	return named.length === 0 ? verification : { ...verification, matches: Object.fromEntries(named) };
 }
 
+// The trigger a dismissal of a finding sighted with `properties` accepts, as `dismissFinding` keeps one.
+export const acceptedTrigger = ({ cause, trigger }: Pick<StoredFinding["properties"], "cause" | "trigger">) => ({
+	hash: triggerCode(trigger),
+	proof: unionOf(proofOf(cause, trigger)),
+});
+
 /** A dismissal shared as a record: who made it, why, when, of what kind, and the trigger it accepted. */
 export type SharedDismissal = Readonly<Pick<FindingDismissal, "by" | "reason" | "at" | "kind" | "mitigatedBy">> & {
 	readonly trigger: { readonly hash: string; readonly proof: readonly ProvingHunk[] };
@@ -1042,17 +1048,12 @@ export function sharedDismissalHolds(
 
 /**
  * The findings `sightings` make once `claims` judge them, merged as {@link readFindings} merges one revision's, among
- * the sightings `producers` select. A finding reads `dismissed` when `dismissals` holds one for its ID that every one
- * of its sightings still meets at a revision of `hunks`, by the rule that reopens a dismissal on the host, and `new`
- * otherwise: the sightings carry no lifecycle of their own. Of several that hold, the finding carries the latest, and
- * of two made at one time the one listed last.
+ * the sightings `producers` select. Each reads `new`: the sightings carry no lifecycle of their own.
  */
 export function mergeSightings(
 	sightings: readonly StoredFinding[],
 	claims: readonly VerificationClaim[],
 	producers: readonly Producer[],
-	dismissals: ReadonlyMap<string, readonly SharedDismissal[]>,
-	hunks: readonly ProvingHunk[],
 ): Finding[] {
 	const at = "revision";
 	const items: Record<string, Pick<FindingRecord, "sightings" | "verifications">> = {};
@@ -1076,25 +1077,7 @@ export function mergeSightings(
 			const atHead = judgedAt(items[id]!, at, counts);
 			if (Object.keys(atHead).length === 0) return [];
 			const { winner, reportedBy } = adjudicate(atHead, true);
-			const sighted = Object.values(items[id]!.sightings[at]!);
-			let shared: SharedDismissal | undefined;
-			for (const each of dismissals.get(id) ?? [])
-				if (sharedDismissalHolds(each, sighted, hunks) && (shared === undefined || shared.at <= each.at))
-					shared = each;
-			const status =
-				shared === undefined
-					? { status: "new" as const }
-					: {
-							status: "dismissed" as const,
-							dismissal: {
-								by: shared.by,
-								reason: shared.reason,
-								at: shared.at,
-								...(shared.kind === undefined ? {} : { kind: shared.kind }),
-								...(shared.mitigatedBy === undefined ? {} : { mitigatedBy: [...shared.mitigatedBy] }),
-							},
-						};
-			return [Finding.from({ ...winner, properties: { ...winner.properties, ...status, reportedBy } })];
+			return [Finding.from({ ...winner, properties: { ...winner.properties, status: "new", reportedBy } })];
 		});
 }
 

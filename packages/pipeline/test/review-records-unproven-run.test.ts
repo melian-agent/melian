@@ -649,7 +649,7 @@ describe("a dismissed static finding whose run the store proves", () => {
 		kind: "false-positive" as const,
 	};
 
-	it("is recorded in the store, exported by a later round, and read back as dismissed", async () => {
+	it("is recorded in the store, and written no second time by a later round", async () => {
 		const store = new MemoryRecordStore({ payloads: reviewPayloads });
 		const first = await review(store, { checkRun: runUnder(current) }, undefined, proven);
 		const id = first.verdict.all().find(({ properties }) => properties.source.check === "static.biome")!.id;
@@ -671,7 +671,5 @@ describe("a dismissed static finding whose run the store proves", () => {
 
 		expect(second.unshared).toEqual([]);
 		expect(second.stored.filter(({ kind }) => kind === "dismissal")).toEqual(recorded);
-		const read = await readBack(second);
-		expect(read.dismissed.map(({ properties }) => properties.id)).toEqual([id]);
 	});
 });
