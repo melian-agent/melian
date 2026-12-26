@@ -252,6 +252,9 @@ describe("melian dismiss on a report of planted text", { timeout: 60_000 }, () =
 		const { said, dismiss } = await plantedRange(false);
 		expect(await dismiss("wont-fix"), said.err).toBe(0);
 		expect(said.out).toContain(stands);
+		expect(said.out).toContain(
+			"If this change is what deletes the text, its diff goes on showing it to every reviewer: read the reviews yourself, then answer with --kind false-positive.",
+		);
 		expect(said.out).not.toContain(counts);
 		said.out = "";
 		expect(await dismiss("false-positive"), said.err).toBe(0);

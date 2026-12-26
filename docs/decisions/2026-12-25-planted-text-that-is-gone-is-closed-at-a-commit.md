@@ -39,6 +39,7 @@ While a report of planted text waits for a person, no review of the change count
 ## What this gives up
 
 - **A reworded copy passes.** Melian compares the reported lines, not their meaning. The person says the text is gone, and `melian dismiss` says what Melian did not check.
+- **A change that itself deletes the planted text goes on waiting.** Example: `main` holds the text, and the change replaces that line. The diff shows the text to every reviewer of every version, so calling it real and gone closes nothing. A person who has read the reviews answers it as a false alarm, and `melian dismiss` says so. The coordinator chose this on 26 December 2026.
 - **A rebase asks the person once more**, and the reviews before it stop counting.
 - **A report only an unfinished round holds cannot be closed this way.** A dismissal names a report through its round. Finish the round, then dismiss.
 - **`wont-fix` is an odd word for "real, and removed".** A new kind would say it better and change the stored record.
