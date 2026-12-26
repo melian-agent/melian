@@ -3,6 +3,7 @@
 Amends: [An Actions round sets `melian/review`](2026-11-07-actions-round-sets-melian-review.md), which verdict sets it: every shared record's, not the round's own
 Amends: [A round acts on the answer it rebuilt](2026-12-19-a-round-acts-on-the-answer-it-rebuilt.md), how an Actions round is started, and that its report reads the round's own verdict
 Amends: [The shared record behind a store port](2026-11-13-shared-record-behind-a-store-port.md), that the worst standing round decides, for `melian/review` alone
+Amends: [A missing record stops every review](2026-12-25-a-missing-record-stops-every-review.md), "When a record is gone for good"
 
 Status: active, for [issue #806](https://github.com/melian-agent/melian/issues/806). It serves promises 5, 7, 13 and 15 of [what Melian promises](../promises.md). The rule is the builder's, which [the coordinator agreed on 26 December 2026](https://github.com/melian-agent/melian/issues/806#issuecomment-8084134981). It is not a ruling. A reader who had seen only the promises page and [the first plan](https://github.com/melian-agent/melian/issues/806#issuecomment-8084115835) broke that plan's rule, and this one is what it asked for.
 
@@ -28,7 +29,12 @@ The coverage reader answers 1 to 4 for any set of records. `RecordedRound.read` 
 
 So the order in which records land decides nothing. A review that crashed shared nothing and changes nothing. A later review cannot hide a finding by missing it.
 
-**A lost record is the one exception.** While one is missing every file is owed, by [its decision](2026-12-25-a-missing-record-stops-every-review.md), and no later record changes that. The way out is a full review of the present version. It decides on what it read, plus every finding the records left still show. It never decides past a report of planted text.
+**Two things no further review can clear.** The status stays `error` and names the way out:
+
+- **A lost record.** While one is missing every file is owed, by [its decision](2026-12-25-a-missing-record-stops-every-review.md). Open a new pull request from the same branch: its records are its own. The old one's findings do not follow it, and a person decides that openly.
+- **Several merge bases.** No read of the change is known to cover it. Merge the target branch in, which always leaves one, and review again.
+
+An earlier form let a full review decide past both. [An attack](https://github.com/melian-agent/melian/pull/944#issuecomment-8094133879) found four ways that turned a status green that should not be, and each patch was one more condition. And neither case had happened. No record was lost in 117 pull requests, and none of the 85 merges since 1 November 2026 had several merge bases. So there is no exception. The coordinator chose this on 26 December 2026; it is not a ruling.
 
 ## One command
 
@@ -54,4 +60,5 @@ The report job handed `MELIAN_STATUS_TOKEN` to `gh` alone. It now also hands it 
 - **`melian publish` still sets the status from one machine's own review,** and can put green over red. [Issue #941](https://github.com/melian-agent/melian/issues/941) owns that.
 - **A dismissal that lands while a review runs** makes the relay refuse that review's records. [Issue #942](https://github.com/melian-agent/melian/issues/942) owns that.
 - **A job killed between setting a status and reading again** can leave an old one. `status` puts it right.
-- **A blocking finding whose lens record was lost** goes with it, once a full review decides.
+- **A lost record costs a new pull request.** The lost record decision promised that a full review of the same one was enough.
+- **A guardrail or static check counts under the rules it ran under.** Example: a review passes, and `main` then adds a guardrail rule the change breaks. The old pass stands, since a review does not record the guardrail rules it read. That was so before this decision too. A new review finds it. The other way round, a finding of a rule `main` has since dropped blocks until a push or a dismissal.

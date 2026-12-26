@@ -123,6 +123,12 @@ function unreadable(error: unknown): string {
 
 const unread = (why: string): ReviewStatus => ({ state: "error", description: `Not reviewed: ${why}` });
 
+// What a person does where no further review of the pull request can count. GitHub shows 140 characters, base included.
+const waysOut = {
+	lostRecord: "a stored record is lost; open a new pull request from this branch",
+	mergeBases: "the change has several merge bases; merge the target branch in",
+};
+
 // The status the rounds of `revision` give. Each was decided on every record there is, so one that reviewed everything is
 // enough. They differ only in the checks each ran that are not lenses, so a blocking finding of any of them blocks.
 export function pooled(
@@ -158,6 +164,8 @@ export function pooled(
 	// A status is public. Only the reason Melian wrote of the records themselves is quoted: a check's own can hold what a
 	// tool printed. The round's ID and basis would fill the 140 characters GitHub shows. A round its own records refuse
 	// says nothing of the files owed, so one that owes some speaks first.
+	const impasse = rounds.find(({ read }) => read.impasse !== undefined)?.read.impasse;
+	if (impasse !== undefined) return { ...unread(waysOut[impasse]), files };
 	const speaking = [...rounds].sort((a, b) => Number(b.read.owed.length > 0) - Number(a.read.owed.length > 0));
 	const { owed } = speaking[0]!.read;
 	const gaps = speaking.flatMap(({ read }) => read.verdict.notRun);

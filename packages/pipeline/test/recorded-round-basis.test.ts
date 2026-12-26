@@ -870,7 +870,10 @@ describe("a dismissal at a round's basis", () => {
 
 		const { verdict: _, ...rest } = await read(written, state, { envelopes: written.slice(1) });
 
-		expect(rest).toEqual({ at: tip, basis: null, dismissals: [], owed: [], legacyDismissals: 0, unanswered: [] });
+		expect(rest).toEqual({
+			...{ at: tip, basis: null, dismissals: [], owed: [], legacyDismissals: 0, unanswered: [] },
+			impasse: "lostRecord",
+		});
 	});
 });
 

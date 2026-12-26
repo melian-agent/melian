@@ -1312,14 +1312,39 @@ describe("the status every record of the store decides together", { timeout: 60_
 		expect(read!.owed).toEqual([]);
 	});
 
-	it("lets a full review decide past a lost record, by what the other records still show", async () => {
+	// No review of the pull request brings a lost record back, so none decides, and what the records left show still blocks.
+	it("lets no review decide once a record is lost, a full one after it included", async () => {
 		const first = await review({ owedFrom: null, reports: [report] });
 		const kept = first.written.filter((each) => SharedRecord.parseEnvelope(each).kind !== "lens");
 		await withRemote((git) => git.add(kept));
+		expect((await status()).map(({ impasse, owed }) => [impasse, owed])).toEqual([["lostRecord", []]]);
 		push({ "b.ts": thirty("b", { 5: "b five", 20: "b twenty" }) });
 		await (await review({ owedFrom: null })).relay();
-		expect(await states()).toEqual(["success"]);
+		const [read] = await status();
+		expect([state(read!.verdict), read!.impasse, read!.owed]).toEqual(["error", "lostRecord", []]);
 		await (await review({ owedFrom: null, reports: [second] })).relay();
-		expect(await states()).toEqual(["failure", "failure"]);
+		expect((await status()).map(({ verdict }) => verdict.findings.block.length)).toEqual([1, 1]);
+	});
+
+	it("lets no review decide while the change has several merge bases, and one decide once main is merged in", async () => {
+		const on = (branch: string, act: () => void) => {
+			gitIn(repo, "checkout", "--quiet", branch);
+			act();
+			gitIn(repo, "checkout", "--quiet", "--detach", "main");
+		};
+		const merge = (from: string) => () => gitIn(repo, "merge", "--quiet", "--no-edit", from);
+		on("main", () => commit(repo, { "z.ts": "z\n" }));
+		const ahead = gitIn(repo, "rev-parse", "main");
+		on("main", merge("feature"));
+		on("feature", merge(ahead));
+		push({ "a.ts": thirty("a", { 5: "a five", 9: "a nine" }) });
+		expect(gitIn(repo, "merge-base", "--all", "main", "feature").split("\n")).toHaveLength(2);
+		await (await review({ owedFrom: null })).relay();
+		expect((await status()).map((read) => [state(read.verdict), read.impasse, read.owed])).toEqual([
+			["error", "mergeBases", []],
+		]);
+		on("feature", merge("main"));
+		await (await review()).relay();
+		expect((await status()).map((read) => [state(read.verdict), read.impasse])).toEqual([["success", undefined]]);
 	});
 });

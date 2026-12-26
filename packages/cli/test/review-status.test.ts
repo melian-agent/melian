@@ -22,11 +22,13 @@ type Given = {
 	readonly notRun?: readonly Partial<CheckRecord>[];
 	readonly ran?: readonly Partial<CheckRecord>[];
 	readonly owed?: readonly string[];
+	readonly impasse?: "lostRecord" | "mergeBases";
 };
-const round = ({ status = "findings", block = 0, acknowledge = 0, notRun = [], ran, owed = [] }: Given) => ({
+const round = ({ status = "findings", block = 0, acknowledge = 0, notRun = [], ran, owed = [], impasse }: Given) => ({
 	round: "",
 	read: {
 		owed,
+		...(impasse && { impasse }),
 		verdict: { status, findings: { block: Array(block), acknowledge: Array(acknowledge) }, notRun, ran },
 	},
 });
@@ -85,6 +87,21 @@ describe("the status several rounds give together", () => {
 		],
 	])("reads %s", (_, rounds, state, description) => {
 		expect(of(rounds)).toEqual({ state, description, files });
+	});
+
+	it.each([
+		["lostRecord", "a stored record is lost; open a new pull request from this branch"],
+		["mergeBases", "the change has several merge bases; merge the target branch in"],
+	] as const)("names the way out of %s, whichever round says it, and still says what blocks", (impasse, why) => {
+		const stuck = { ...unread, notRun: [records("lacks record 1")], impasse };
+		for (const rounds of [
+			[stuck, unread],
+			[unread, stuck],
+		])
+			expect(of(rounds)).toEqual({ state: "error", description: `Not reviewed: ${why}`, files });
+		expect(of([{ ...stuck, block: 1 }])).toMatchObject({ state: "failure" });
+		// GitHub shows 140 characters, 47 of them the reviewed base.
+		expect(`Not reviewed: ${why}`.length).toBeLessThanOrEqual(93);
 	});
 
 	it("names the files still owed only where the status is an error", () => {

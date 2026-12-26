@@ -139,6 +139,8 @@ export type RecordedRead = {
 	readonly legacyDismissals: number;
 	/** The files a lens still owes a read where that alone keeps a review from counting, in the answer's order; none for another cause. */
 	readonly owed: readonly string[];
+	/** What keeps every review of the changeset from counting, a further one included. */
+	readonly impasse?: "lostRecord" | "mergeBases";
 };
 
 /** What a round's records hold, for a caller that decides each sighting itself. */
@@ -166,7 +168,8 @@ type Pieces =
 			// The records the round names.
 			readonly named: readonly RecordEnvelope[];
 	  }
-	| { readonly refused: string };
+	// `lost` where a record it names is not there.
+	| { readonly refused: string; readonly lost?: true };
 
 type Decided = Exclude<Pieces, { readonly refused: string }>;
 
@@ -195,6 +198,7 @@ type BasisRead =
 			// The merge base or file its answer still owes, `undefined` when it owes none.
 			readonly owing: string | undefined;
 			readonly owed: readonly string[];
+			readonly impasse?: RecordedRead["impasse"];
 	  };
 
 /**
@@ -277,6 +281,7 @@ export class RecordedRound {
 			basis,
 			dismissals: [],
 			owed: [],
+			...("lost" in this.#pieces ? { impasse: "lostRecord" } : {}),
 			...this.#unapplied,
 		});
 		if ("refused" in contents) return refuse(contents.refused, null);
@@ -342,7 +347,16 @@ export class RecordedRound {
 	// the dismissals the tip holds, under the policy the basis names.
 	async #atBasis(
 		pieces: Decided,
-		{ tier, policy, covered, counted, decidedOn, owing, owed }: Exclude<BasisRead, { readonly refused: string }>,
+		{
+			tier,
+			policy,
+			covered,
+			counted,
+			decidedOn,
+			owing,
+			owed,
+			impasse,
+		}: Exclude<BasisRead, { readonly refused: string }>,
 		context: RecordedRoundContext,
 		commit: string | null,
 	): Promise<RecordedRead> {
@@ -378,6 +392,7 @@ export class RecordedRound {
 			basis: commit,
 			dismissals: settled.dismissals,
 			owed,
+			...(impasse === undefined ? {} : { impasse }),
 			...this.#unapplied,
 		};
 	}
@@ -485,7 +500,10 @@ function piecesOf(set: RecordSet, id: string): Pieces {
 	if (round === undefined) return { refused: "is not among the records, or does not count" };
 	const missing = set.missing(round);
 	if (missing.length > 0)
-		return { refused: `names records the set does not hold: ${missing.map((each) => each.id).join(", ")}` };
+		return {
+			refused: `names records the set does not hold: ${missing.map((each) => each.id).join(", ")}`,
+			lost: true,
+		};
 	const accountRecord = set.account(round);
 	if (accountRecord === undefined) return { refused: "names no account, or more than one" };
 	if ((accountRecord.payload as { v: number }).v === 1)
@@ -645,13 +663,12 @@ async function readUnder(
 		counted,
 		decidedOn: fingerprinted(countedSightings(before, counting)),
 		owing: owing(answer),
-		owed: owedFiles(answer),
+		...owedBy(answer),
 	};
 }
 
 // What a round that names no basis reads when every record of its changeset counts, `decidedOn` being the findings it
-// counts alone. A lost record owes every file for good, so such a round, which read the whole change, still decides then:
-// on the findings the records left show, and never past a report of planted text nobody has answered.
+// counts alone.
 async function readPooled(
 	{ store, account, named }: Pick<Decided, "store" | "account"> & { readonly named: readonly RecordEnvelope[] },
 	state: StoredState,
@@ -665,21 +682,25 @@ async function readPooled(
 		answer,
 		reportedBy(named).filter((sighting) => counts(producerOf(sighting.properties.source), sighting)),
 	);
-	const lost = answer.missing.length > 0 && answer.planted.length === 0;
 	return {
 		tier,
 		policy,
 		covered: [],
 		counted,
 		decidedOn,
-		owing: lost ? undefined : owing(answer),
-		owed: owedFiles(answer),
+		owing: owing(answer),
+		...owedBy(answer),
 	};
 }
 
-// The files `answer` owes a read. While no review counts at all every row is owed, and reading them would not help.
-const owedFiles = (answer: CoverageAnswer) =>
-	answer.stopped() === undefined ? [...new Set(answer.rows.filter(({ owed }) => owed).map(({ key }) => key))] : [];
+// The files `answer` owes a read. A lost record and several merge bases owe every file for good, whatever is read, and so
+// does a report of planted text until a person answers it, so then no file is named.
+function owedBy(answer: CoverageAnswer): Pick<RecordedRead, "owed" | "impasse"> {
+	if (answer.missing.length > 0) return { owed: [], impasse: "lostRecord" };
+	if (answer.mergeBases === "several") return { owed: [], impasse: "mergeBases" };
+	if (answer.stopped() !== undefined) return { owed: [] };
+	return { owed: [...new Set(answer.rows.filter(({ owed }) => owed).map(({ key }) => key))] };
+}
 
 // The reports of the checks that are not lenses among a round's `named` records.
 const reportedBy = (named: readonly RecordEnvelope[]) =>
