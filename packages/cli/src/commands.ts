@@ -1016,6 +1016,9 @@ export async function findings(
 	}
 }
 
+// A record store that holds no round of the revision asked about.
+export class NoRoundError extends CliError {}
+
 // The rounds a store holds of one revision, each decided from the store's records alone.
 export type DecidedRounds = {
 	readonly repoRoot: string;
@@ -1052,14 +1055,15 @@ export async function decideRecords(
 		given.kind === "git" ? await RecordSource.ofTarget(store, argument, io, repoRoot) : { store: given };
 	const { commit, records } = await from.read(changeset, io.env);
 	if (from.kind === "git" && commit === null)
-		throw new CliError(`${store.slice("git:".length)} has no melian/state, so it holds no round`);
+		throw new NoRoundError(`${store.slice("git:".length)} has no melian/state, so it holds no round`);
 	const state = commit === null ? undefined : await storedState(from, reviewed, commit, io.env);
 	const revision = Revision.key(changeset.revision);
 	const rounds = records
 		.map((each) => SharedRecord.parseEnvelope(each))
 		.filter((record) => record.kind === "round" && record.revision === revision)
 		.sort((left, right) => (left.id < right.id ? -1 : 1));
-	if (rounds.length === 0) throw new CliError(`the record store holds no round of ${short(changeset.revision.head)}`);
+	if (rounds.length === 0)
+		throw new NoRoundError(`the record store holds no round of ${short(changeset.revision.head)}`);
 	const tier = await reviewed.tierAccount();
 	// Every round here is of one revision and reads one store, so one read of the clone serves them all.
 	let closing: Promise<Closing> | undefined;

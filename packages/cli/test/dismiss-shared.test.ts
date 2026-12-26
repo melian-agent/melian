@@ -538,7 +538,7 @@ describe("melian status review", { timeout: 60_000 }, () => {
 		["no longer loads", { "melian.yaml": "tiers: [" }, "the base's policy does not load (invalidYaml)"],
 		["holds a lens that does not load", { ".melian/lenses/x/LENS.md": "none" }, "the base's policy does not load ("],
 	])("sets the status again when the base's policy %s while it sets it", async (_, change, why) => {
-		const { said, github, provider, repo, status } = await reviewedElsewhere();
+		const { said, github, provider, repo, round, status } = await reviewedElsewhere();
 		const set = provider.setStatus.bind(provider);
 		const { pullRequest, changeset } = await targets.fetchedPullRequest("", {} as never, 7);
 		vi.spyOn(provider, "setStatus").mockImplementation(async (...given) => {
@@ -552,7 +552,8 @@ describe("melian status review", { timeout: 60_000 }, () => {
 				return { pullRequest, changeset };
 			});
 		});
-		expect(await status(...shared, "--post"), said.err).toBe(0);
+		// As the workflow asks, naming a round the records hold, which says nothing of the policy.
+		expect(await status(...shared, "--post", "--round", round.id), said.err).toBe(0);
 		expect(github.statuses).toMatchObject([
 			{ state: "failure" },
 			{ state: "error", description: expect.stringContaining(why) },

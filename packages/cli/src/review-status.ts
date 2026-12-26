@@ -10,7 +10,7 @@ import {
 	StandardsError,
 	type Verdict,
 } from "@melian-agent/core";
-import { type DecidedRounds, decideRecords, type Io } from "./commands.ts";
+import { type DecidedRounds, decideRecords, type Io, NoRoundError } from "./commands.ts";
 import { RecordSource } from "./record-source.ts";
 import { CliError } from "./repository.ts";
 import { checkApproved, fetchedPullRequest, gitHubFor } from "./target.ts";
@@ -107,8 +107,8 @@ export class PullRequestStatus {
 		try {
 			decided = await decideRecords(this.#io, `#${this.#number}`, this.#store, { pooled: true });
 		} catch (error) {
-			// An answer that lacks the round it must hold is too old to say anything, a missing store included.
-			if (round !== undefined) throw error;
+			// An answer that lacks the round it must hold is too old to say anything. Any other failure is of the present.
+			if (round !== undefined && error instanceof NoRoundError) throw error;
 			return given({ ...unread(unreadable(error)), repository: null, ...at });
 		}
 		if (round !== undefined && !decided.rounds.some((each) => each.round === round))
