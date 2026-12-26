@@ -573,7 +573,8 @@ async function dismissedReview(store: MemoryRecordStore, shared = true) {
 describe("a review that names a record store after a dismissal", () => {
 	it("shares no dismissal made with no store, and names it as unshared", async () => {
 		const store = new MemoryRecordStore({ payloads: reviewPayloads });
-		const { id } = await dismissedReview(store, false);
+		const { id, first } = await dismissedReview(store, false);
+		expect(first.unshared).toEqual([]);
 		const later = await review(store);
 		expect(dismissalsOf(later.stored)).toEqual([]);
 		expect(later.unshared).toEqual([{ finding: id, code: "madeWithoutStore" }]);
@@ -582,8 +583,10 @@ describe("a review that names a record store after a dismissal", () => {
 	it("adds the same dismissal record, by its bytes and its ID, when a later round is exported", async () => {
 		const store = new MemoryRecordStore({ payloads: reviewPayloads });
 		await dismissedReview(store);
-		const once = dismissalsOf((await review(store)).stored);
+		const shared = await review(store);
+		const once = dismissalsOf(shared.stored);
 		expect(once).toHaveLength(1);
+		expect(shared.unshared).toEqual([]);
 
 		commit(repo, { "src/b.ts": lines("export const b = 1;") });
 		const later = await review(store);

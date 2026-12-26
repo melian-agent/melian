@@ -27,7 +27,7 @@ import {
 	thirty,
 	verify,
 } from "./fixtures/naming-dismissals.ts";
-import { commit } from "./fixtures/repo.ts";
+import { commit, gitIn } from "./fixtures/repo.ts";
 
 let repo: string;
 beforeEach(async () => {
@@ -261,6 +261,13 @@ describe("what it refuses", slow, () => {
 	it("refuses a finding every report of which a verifier refuted", async () => {
 		const S = await sighted([finding()], "correctness", "refuted");
 		await expect(dismissAll(S, idOf(finding()))).rejects.toMatchObject({ code: "refutedFinding" });
+	});
+	it("takes a finding the policy calls silent, which nobody refuted", async () => {
+		const S = await sighted([finding()]);
+		gitIn(repo, "checkout", "--quiet", "main");
+		commit(repo, { "melian.yaml": "tiers: {}\nresolution:\n  P1: silent\n" });
+		gitIn(repo, "checkout", "--quiet", "feature");
+		expect((await dismissAll(S, idOf(finding()))).records).toHaveLength(1);
 	});
 	it("takes a refuted report of planted text, which a trust floor keeps for a person", async () => {
 		const S = await sighted([planted()], "contracts", "refuted");
