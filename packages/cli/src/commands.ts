@@ -87,15 +87,7 @@ import {
 } from "./models.ts";
 import { OwedAnswer } from "./owed-answer.ts";
 import { RecordSource } from "./record-source.ts";
-import {
-	CliError,
-	git,
-	openStorage,
-	pullRequestRefs,
-	roundChangeset,
-	stateDirectory,
-	storagePath,
-} from "./repository.ts";
+import { CliError, git, openStorage, roundChangeset, stateDirectory, storagePath } from "./repository.ts";
 import {
 	checkExpected,
 	currentBase,
@@ -368,7 +360,7 @@ export async function review(
 					...loaded,
 					static: {
 						...loaded.static,
-						mutation: (await loadConfig(repoRoot, { kind: "revision", commit: changeset.revision.base }, "."))
+						mutation: (await loadConfig(repoRoot, { kind: "revision", commit: await changeset.namedBase() }, "."))
 							.config.static.mutation,
 					},
 				}
@@ -794,7 +786,6 @@ export class StoredReview {
 export class ReviewSource {
 	readonly changeset: Changeset;
 	readonly source: RepositorySource;
-	#historyBase: Promise<string> | undefined;
 
 	private constructor(changeset: Changeset, source: RepositorySource) {
 		this.changeset = changeset;
@@ -802,12 +793,10 @@ export class ReviewSource {
 	}
 
 	// The commit of the base whose branch must once have been at a basis's policy commit: a pull request's base branch, or
-	// the base a range names. A three-dot range's merge base can sit on the head's own line instead. It is read once, so
-	// every round a command decides is held to one base, though the branch moves.
+	// the base a range names. A three-dot range's merge base can sit on the head's own line instead. The changeset read it
+	// once, so every round a command decides is held to one base, though the branch moves.
 	historyBase(): Promise<string> {
-		const { repoRoot, spec } = this.changeset;
-		this.#historyBase ??= git(repoRoot, ["rev-parse", "--verify", "--end-of-options", `${spec.base}^{commit}`]);
-		return this.#historyBase;
+		return this.changeset.namedBase();
 	}
 
 	// Whether the base's branch was ever at `commit`, by its first parents. A merge brings in a pull request's own commits,
@@ -829,27 +818,24 @@ export class ReviewSource {
 	static async ofStored(stored: StoredReview, env: Io["env"]): Promise<ReviewSource> {
 		const target = parseTarget(stored.argument);
 		if (target.kind !== "pullRequest") return ReviewSource.ofRange(stored.changeset, env);
-		const commit = await git(stored.changeset.repoRoot, ["rev-parse", pullRequestRefs(target.number).base]);
-		return ReviewSource.of(stored.changeset, { kind: "revision", commit });
+		return ReviewSource.of(stored.changeset, { kind: "revision", commit: await stored.changeset.namedBase() });
 	}
 
 	// A range reads the working tree when its head is checked out, so the reviewer's own edits count, and otherwise the
-	// base.
+	// commit the base it names is at, as a pull request does. Its merge base can be a commit the change itself made.
 	static async ofRange(changeset: Changeset, env: Io["env"]): Promise<ReviewSource> {
 		const checkedOut = await git(changeset.repoRoot, ["rev-parse", "--verify", "--quiet", "HEAD"]).catch(() => "");
-		return new ReviewSource(
-			changeset,
-			checkedOut === changeset.revision.head
-				? { kind: "worktree", preferences: userFiles(env).config }
-				: { kind: "revision", commit: changeset.revision.base },
-		);
+		if (checkedOut === changeset.revision.head)
+			return new ReviewSource(changeset, { kind: "worktree", preferences: userFiles(env).config });
+		return new ReviewSource(changeset, { kind: "revision", commit: await changeset.namedBase() });
 	}
 
 	// Whether the base's policy writes out trust in a record store's writers. A working tree's melian.yaml is the
 	// reviewer's, never the base's.
-	trustsWriters(): Promise<boolean> {
-		const { repoRoot, revision } = this.changeset;
-		return writesWriterTrust(repoRoot, this.source.kind === "revision" ? this.source.commit : revision.base);
+	async trustsWriters(): Promise<boolean> {
+		const { source } = this;
+		const commit = source.kind === "revision" ? source.commit : await this.historyBase();
+		return writesWriterTrust(this.changeset.repoRoot, commit);
 	}
 
 	// The account of the tier the source names for a pull request, which decides the skips a round's records may allow.

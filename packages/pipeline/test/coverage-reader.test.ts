@@ -929,6 +929,24 @@ describe("a report from a level no verifier follows is advice, which no later ro
 			},
 		);
 
+		it("counts each quick report one confirming claim names", () => {
+			const both = [looked(), looked()];
+			const edited = settledAs(reviewed(...both, judged(both, quick(), W1, "confirmed")));
+			expect(edited.settled.map(({ state }) => state)).toEqual(["verified", "verified"]);
+		});
+
+		it("leaves a quick report as advice beside a claim on another report", () => {
+			const first = looked();
+			const careful = finding("a.ts", { why: "Another text" });
+			const deeper = run({ world: W1, sightings: [careful] });
+			const other = judged([deeper], careful, W1, "confirmed");
+			const states = settledAs(reviewed(first, deeper, other)).settled.map(({ sighting, state }) => [
+				sighting.properties.source.version?.split("@")[1],
+				state,
+			]);
+			expect(states).toContainEqual(["quick", "advice"]);
+		});
+
 		it("leaves a quick report nobody judged as advice, which goes once its lines change", () => {
 			const records = reviewed(looked());
 			expect(settledAs(records).settled.map(({ state }) => state)).toEqual(["advice"]);
@@ -4406,6 +4424,14 @@ describe("one rule for every sighting: each open sighting is closed on its own",
 			const first = run({ world: W1, sightings: [P0()] });
 			expect(states(answer([...reviewed(first), dismissal(P0(), W1)]))).toEqual(["dismissed"]);
 		});
+
+		it("names no claim for a report a dismissal closed, whatever a verifier said of it", () => {
+			const first = run({ world: W1, sightings: [P0()] });
+			const records = reviewed(first, judged([first], P0(), W1, "refuted"));
+			expect(read([...records, dismissal(P0(), W1)], { world: W1 }).settled).toMatchObject([
+				{ state: "dismissed", claims: [] },
+			]);
+		});
 	});
 
 	it("reads a finding verified when a dismissal closes one sighting and a confirmation the other, and open with one alone", () => {
@@ -4460,7 +4486,7 @@ describe("one rule for every sighting: each open sighting is closed on its own",
 		expect(settled.map(({ dismissals }) => dismissals.map(({ record }) => record))).toEqual([[newer.id], [newer.id]]);
 	});
 
-	it("settles a fallen sighting as open, with no lines, dismissal or claim", () => {
+	it("settles a fallen sighting as open, with no dismissal or claim", () => {
 		const F = finding("a.ts", { evidence: ["x.ts"] });
 		const fell = run({ world: { ...W1, "x.ts": ["5", "5"] }, sightings: [F] });
 		const { settled } = read(reviewed(fell), { world: { ...W1, "x.ts": ["5", "6"] } }, ["trust-boundary"]);
@@ -5312,6 +5338,32 @@ describe("an open finding closes once a verifier says the problem is gone", () =
 			).toThrow(core.RecordError);
 		});
 	});
+
+	// A claim on a lens's fix check closes nothing, but one that says the report still stands judged it.
+	it.each([
+		["refuted", []],
+		["confirmed", ["open"]],
+		["plausible", ["open"]],
+	] as const)(
+		"leaves a quick report whose file left the lens's reach, once %s on a fix check, %j",
+		(verdict, states) => {
+			const quick = finding("a.ts", { level: "quick" });
+			const first = run({ world: W1, level: "quick", sightings: [quick] });
+			const look = reread();
+			const claim = answered(first, W2, R2, verdict, { checks: look });
+			const after = CoverageReader.of(
+				RecordSet.of([...reviewed(first), ...reviewed(look, claim)], {
+					counts: everyRecordCounts,
+					payloads: reviewPayloads,
+				}),
+				changeset,
+			).read(present({ world: { ...W2, "lib/x.ts": ["7", "8"] }, sides: R2, keys: ["a.ts", "lib/x.ts"] }), {
+				...lenses(),
+				lenses: (path) => (path === "lib/x.ts" ? lenses().lenses() : []),
+			});
+			expect(after.settled.map(({ state }) => state)).toEqual(states);
+		},
+	);
 
 	it("gives one answer in every order the records arrive in, and the same once rebuilt", () => {
 		const first = report();
