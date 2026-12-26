@@ -1,0 +1,449 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "19670273c3a211e6d00cf9fe74fcedebf318842e",
+		"head": "4fd45fa2bc91e3129bf4d3936439afca88a95721"
+	},
+	"claimsIn": [
+		"packages/cli/src/commands.ts",
+		"packages/core/src/changeset.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "889815dbc411ef48e0448956f77f1baf18c27b6d038a6145e3794865414a9654",
+	"mutants": [
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 844,
+			"column": 37,
+			"endLine": 844,
+			"endColumn": 94,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "911f3a469168c48e41d6f6d175c7504dce747a65e00716c28a138016fa48542a",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/range-policy.test.ts",
+					"path": [
+						"a range whose merge base is a commit of its own that weakens the policy",
+						"is never passed by melian review with no check run"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 844,
+			"column": 45,
+			"endLine": 844,
+			"endColumn": 55,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "ec26ec3f909fb4070b05670661fd8bbf754d3709fbfb3a26d5317aa237c925b5"
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 101,
+			"column": 14,
+			"endLine": 101,
+			"endColumn": 93,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "735567f382bfd87180e12ede68b2ce025d662fa60e70f9f11095ce0c04a1e87d",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/range-policy.test.ts",
+					"path": [
+						"ReviewSource.ofRange",
+						"refuses a base name that refs/tags/main shares with the branch"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 101,
+			"column": 15,
+			"endLine": 101,
+			"endColumn": 19,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "6bbfc6208c0369c981276cbe177e8a7eb3e140440e72fb7fe48349e17fa54131"
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 101,
+			"column": 21,
+			"endLine": 101,
+			"endColumn": 50,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "5a14211fa768ebb3cc62d1062a6610d7fd73de019b5575b0fe742ad1b5d629bd"
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 101,
+			"column": 52,
+			"endLine": 101,
+			"endColumn": 63,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "0c4719be4097ece839d0d82d8f2d0d772bd513d56d42325a9a115a09228dee59"
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 101,
+			"column": 65,
+			"endLine": 101,
+			"endColumn": 87,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "b29a83810a06aa623e515077107fb2487fe241d5d1cee84e399348d50946897e"
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 102,
+			"column": 42,
+			"endLine": 102,
+			"endColumn": 66,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "778c20559b563eff0b064faf1a4aef01d822248d890c508f3ee4c7d11a1fdf9c",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/range-policy.test.ts",
+					"path": [
+						"ReviewSource.ofRange",
+						"refuses a shared name where git speaks another language"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 102,
+			"column": 49,
+			"endLine": 102,
+			"endColumn": 64,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "b0d8ed5223243679feb87993de6ed4f463ff57283a93728f84afb7120848ccae",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/range-policy.test.ts",
+					"path": [
+						"ReviewSource.ofRange",
+						"refuses a shared name where git speaks another language"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 102,
+			"column": 59,
+			"endLine": 102,
+			"endColumn": 62,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "d31a2289a333670cc6a27bf4e7c9776b4387534988722cb3b6a99a24149d6d8a"
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 106,
+			"column": 5,
+			"endLine": 106,
+			"endColumn": 52,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "e2e8e029ee2b8cd0c69d1b2e0e249e0a903813dd31307b14a073db3c02838696",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/range-policy.test.ts",
+					"path": [
+						"a range whose merge base is a commit of its own that weakens the policy",
+						"is never passed by melian review with no check run"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 106,
+			"column": 5,
+			"endLine": 106,
+			"endColumn": 52,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "54371dc29d6b53bb56f40ecde956654241ebe59dc139d94642167f562a927706",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/range-policy.test.ts",
+					"path": [
+						"ReviewSource.ofRange",
+						"refuses a base name that refs/tags/main shares with the branch"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 106,
+			"column": 5,
+			"endLine": 106,
+			"endColumn": 32,
+			"mutatorName": "Regex",
+			"replacement": "/refname '.' is ambiguous/",
+			"status": "generated",
+			"id": "b58f60c97b1a19b0fb2608cd8b27196acc8a17be7cbe27bfdd142c3fb0c5fe9f",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/range-policy.test.ts",
+					"path": [
+						"ReviewSource.ofRange",
+						"refuses a base name that refs/tags/main shares with the branch"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 108,
+			"column": 3,
+			"endLine": 108,
+			"endColumn": 17,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "0110327a0f48b0631430520162e50d979fb8133cdc7b950f70c421d022902872"
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 109,
+			"column": 3,
+			"endLine": 109,
+			"endColumn": 80,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "dcef37ef5e5071e00bace6d562a7f3b660d020e02e47bccf2af270a971c0f8a2"
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 110,
+			"column": 3,
+			"endLine": 110,
+			"endColumn": 10,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "4c42fd8e970e43e965c1b93be42d18624dbf06e69b5e1935432e29ee1ba83525",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/range-policy.test.ts",
+					"path": [
+						"ReviewSource.ofRange",
+						"refuses a base name that refs/tags/main shares with the branch"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 665,
+			"column": 3,
+			"endLine": 671,
+			"endColumn": 4,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "ae17da6b8e7b77f75ff1185dcbff4274b3c99edec0f3f6be926c0054e85e4b58",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/range-policy.test.ts",
+					"path": [
+						"a range whose merge base is a commit of its own that weakens the policy",
+						"is never passed by melian review with no check run"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 666,
+			"column": 10,
+			"endLine": 666,
+			"endColumn": 17,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "2835a977a53fe997879baa643793d845f8008292342afa1f1ef32959beedeb68"
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 667,
+			"column": 8,
+			"endLine": 667,
+			"endColumn": 89,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "8658a26af0ac80ad63433a60f810577ffab11cd1f9415441515922af3fa781c0"
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 667,
+			"column": 17,
+			"endLine": 667,
+			"endColumn": 87,
+			"mutatorName": "MethodExpression",
+			"replacement": "createHash(\"sha256\").update(identity).digest(\"hex\")",
+			"status": "generated",
+			"id": "bce290a614a5258df4d78c8b617d1df311e23ec2abeca7828126efaa3a3c1bb6",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/changeset-id.test.ts",
+					"path": [
+						"isChangesetId",
+						"accepts the ID each builder returns"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 667,
+			"column": 28,
+			"endLine": 667,
+			"endColumn": 36,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "464331daa0b9c0216d071a0aa149be418200607bfbb791103647198b197e94df"
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 667,
+			"column": 62,
+			"endLine": 667,
+			"endColumn": 67,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "b0b442eaa7b9473bf2a5de1619f43a6e2d201584ac6a6e8b4de52766b92ce338"
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 682,
+			"column": 9,
+			"endLine": 682,
+			"endColumn": 67,
+			"mutatorName": "LogicalOperator",
+			"replacement": "this.#namedBase && commitOf(this.repoRoot, this.spec.base)",
+			"status": "generated",
+			"id": "88ef6a8593c6b4538c8652f6a9968f1d447c210e437ec1958734f07bc38ae028",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/range-policy.test.ts",
+					"path": [
+						"ReviewSource.ofRange",
+						"reads its base once, though the branch moves, with main checked out"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 11,
+			"column": 35,
+			"endLine": 11,
+			"endColumn": 101,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "ae4a554e1710bc637c9b0957d0d16d9ec282369bd0ad455a5aaae5ced8e30287"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 43,
+			"column": 32,
+			"endLine": 43,
+			"endColumn": 98,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "c695e5c21c9b6bdcd394d41f51562e106d04437164903532ef21a776a1c1f9c8"
+		}
+	],
+	"total": 25,
+	"omitted": 0,
+	"unmutated": []
+}

@@ -591,7 +591,10 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 		expect([finding.id, shown(verdict), decided]).toEqual([id, [id], false]);
 	});
 
-	it("says a dismissal decides nothing yet and what to do, and never to publish the verdict", async () => {
+	it.each([
+		["decides nothing yet and what to do, and never to publish the verdict", undefined],
+		["gives a new verdict to publish, after a review that read no store", null],
+	])("says a dismissal %s", async (_, owedFrom) => {
 		await (await review({ reports: [report], owedFrom: null })).relay();
 		const state = { ...env, MELIAN_STATE_DIR: join(outside, "state") };
 		push({ "a.ts": thirty("a", { 5: "a five", 20: "a twenty" }) });
@@ -602,7 +605,7 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 		gitIn(repo, "update-ref", refs.head, "feature");
 		const { id: changeset } = await pullRequestChangeset(repo, 7);
 		const machine = await host(await openStorage(await storagePath(repo, changeset, state, false)));
-		const { verdict } = await review({ on: machine, reports: [report] });
+		const { verdict } = await review({ on: machine, reports: [report], ...(owedFrom === null ? { owedFrom } : {}) });
 		await machine.harness.close(context);
 		open.splice(open.indexOf(machine.harness), 1);
 		const io = {
@@ -617,6 +620,12 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 		expect(await main(["dismiss", "#7", id, "--kind", "false-positive", "--reason", "Constant."], io)).toBe(0);
 
 		const printed = io.stdout.mock.calls.map(([text]) => text).join("");
+		if (owedFrom === null) {
+			expect(printed).toContain("Verdict now: passed.");
+			expect(printed).toMatch(/Run melian publish \S*#7\S* to post the new verdict to the pull request\./);
+			expect(printed).not.toContain("The verdict is not decided again");
+			return;
+		}
 		expect(printed).toContain("The verdict is not decided again: this review took it from the shared records.");
 		expect(printed).toContain("Dismiss the finding again with --records to share the dismissal and decide it.");
 		expect(printed).not.toContain("Verdict now:");

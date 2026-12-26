@@ -1,6 +1,6 @@
 import { chmod, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { ToolResult } from "../src/container-command.ts";
 import { ContainerSlots, DockerAdapter, type DockerAdapterOptions, dockerSettings } from "../src/docker-workspace.ts";
@@ -135,7 +135,8 @@ describe("the Docker client as the adapter runs it", () => {
 		]);
 		for (const each of calls) {
 			expect(each.args[0]).toBe("--config");
-			expect(each.args[1]!.startsWith(join(scratch, "melian-docker-"))).toBe(true);
+			expect(dirname(each.args[1]!)).toBe(scratch);
+			expect(basename(each.args[1]!)).toMatch(new RegExp(`^melian-docker-[0-9a-f]{16}-${process.pid}-[0-9a-f]{8}$`));
 			expect(each.dir).toBe(true);
 			expect(each.env).toEqual([]);
 		}
@@ -163,7 +164,8 @@ describe("the Docker client as the adapter runs it", () => {
 		expect(calls).toHaveLength(2);
 		for (const each of calls) {
 			expect(each.args.slice(0, 1)).toEqual(["--config"]);
-			expect(each.args[1]!.startsWith(join(scratch, "melian-docker-"))).toBe(true);
+			expect(dirname(each.args[1]!)).toBe(scratch);
+			expect(basename(each.args[1]!)).toMatch(new RegExp(`^melian-docker-[0-9a-f]{16}-${process.pid}-[0-9a-f]{8}$`));
 			expect(each.args[2]).toBe("run");
 			expect(each.dir).toBe(true);
 			expect(each.env).toEqual([]);

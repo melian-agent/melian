@@ -361,7 +361,7 @@ describe("melian review --owed-from", { timeout: 60_000 }, () => {
 			const plan = await planned(owed);
 			const changeset = await Changeset.resolve(repo, "main...feature");
 			const bases = await changeset.mergeBases();
-			const source = { kind: "revision", commit: changeset.revision.base } as const;
+			const source = { kind: "revision", commit: await changeset.namedBase() } as const;
 			for (const order of [[...bases].sort(), [...bases].sort().reverse()])
 				expect((await OwedAnswer.checkPlan({ changeset, source, plan }, order)).plan.mergeBases).toEqual(
 					[...bases].sort(),
