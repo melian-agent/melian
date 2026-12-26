@@ -105,6 +105,6 @@ if (later === "later-round") {
 gitIn(repo, "bundle", "create", join(output, "repo.bundle"), "--all");
 writeFileSync(
 	join(output, "recorded.json"),
-	`${JSON.stringify({ commit, changeset: changeset.toJSON(), pending, state }, null, 2)}\n`,
+	JSON.stringify({ commit, changeset: changeset.toJSON(), pending, state }, null, 2) + "\n",
 );
 rmSync(repo, { recursive: true, force: true });

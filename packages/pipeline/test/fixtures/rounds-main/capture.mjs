@@ -79,9 +79,9 @@ await harness.close(context);
 gitIn(repo, "bundle", "create", join(dirname(path), "repo.bundle"), "--all");
 writeFileSync(
 	join(dirname(path), "recorded.json"),
-	`${JSON.stringify(
+	JSON.stringify(
 		{ commit: "ac4e8c07", changeset: changeset.id, key, pending, finding: finding.id, external: external.id },
 		null,
 		2,
-	)}\n`,
+	) + "\n",
 );

@@ -68,6 +68,6 @@ for (let i = 0; i < 2; i++) {
 }
 writeFileSync(
 	join(output, "recorded.json"),
-	`${JSON.stringify({ commit, revisions, external: external.id }, null, 2)}\n`,
+	JSON.stringify({ commit, revisions, external: external.id }, null, 2) + "\n",
 );
 rmSync(repo, { recursive: true, force: true });

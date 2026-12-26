@@ -5054,7 +5054,7 @@ describe("an open finding closes once a verifier says the problem is gone", () =
 		});
 
 		it("changes nothing beside a round whose every list names records the store holds", () => {
-			const { first, claim, records } = made();
+			const { first, records } = made();
 			const naming = listing({
 				replaces: [records.at(-1)!.id],
 				before: [records[1]!.id],
@@ -5066,7 +5066,7 @@ describe("an open finding closes once a verifier says the problem is gone", () =
 
 		it("changes nothing for a lost record of another changeset", () => {
 			const other = ReviewRecords.of("pr.2", R2).round([], undefined, [], [absent]);
-			const { first, claim, records } = made();
+			const { records } = made();
 			expect(lines([...records, other])).toEqual(ends);
 			expect(answer([...records, other], W2).missing).toEqual([]);
 		});
@@ -5120,7 +5120,7 @@ describe("an open finding closes once a verifier says the problem is gone", () =
 		});
 
 		it("refuses the whole answer for a record that cannot be read, rather than reading it as missing", () => {
-			const { first, claim, records } = made();
+			const { claim, records } = made();
 			const broken = { ...claim.toJSON(), payload: { v: 6 } } as unknown as RecordEnvelope;
 			expect(() =>
 				RecordSet.of([...records, broken], { counts: everyRecordCounts, payloads: reviewPayloads }),

@@ -1544,12 +1544,12 @@ const tables: { name: string; cases: Pair[] }[] = [
 				"lines: a linked file counts too",
 				section(
 					"# D\n[a](design/a.md)",
-					{ "docs/design/a.md": `# A\n${"x\n".repeat(19999)}` },
+					{ "docs/design/a.md": "# A\n" + "x\n".repeat(19999) },
 					"docs/design.md:1 — D\ndocs/design/a.md:1 — A",
 				),
 				section(
 					"# D\n[a](design/a.md)",
-					{ "docs/design/a.md": `# A\n${"x\n".repeat(20000)}` },
+					{ "docs/design/a.md": "# A\n" + "x\n".repeat(20000) },
 					{ code: "incomplete", message: "Design file docs/design/a.md has 20001 lines" },
 				),
 			],
