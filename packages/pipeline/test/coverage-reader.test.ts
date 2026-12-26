@@ -4343,10 +4343,16 @@ describe("one rule for every sighting: each open sighting is closed on its own",
 		const orders = confirming.flatMap((yes) => refuting.map((no) => [yes, no] as const));
 		for (const [yes, no] of [orders.find(([a, b]) => a.id < b.id)!, orders.find(([a, b]) => a.id > b.id)!]) {
 			const [settled] = read(reviewed(sighted, yes, no), { world: W1 }).settled;
-			expect([settled!.state, settled!.claim!.verification.verdict]).toEqual(["verified", "confirmed"]);
+			expect([settled!.state, ...settled!.claims.map((claim) => claim.verification.verdict)]).toEqual([
+				"verified",
+				"confirmed",
+			]);
 		}
 		const [refuted] = read(reviewed(sighted, refuting[0]!), { world: W1 }).settled;
-		expect([refuted!.state, refuted!.claim!.verification.verdict]).toEqual(["refuted", "refuted"]);
+		expect([refuted!.state, ...refuted!.claims.map((claim) => claim.verification.verdict)]).toEqual([
+			"refuted",
+			"refuted",
+		]);
 	});
 
 	it("lets a dismissal supersede one whose report cites the same lines in another order", () => {
@@ -4369,7 +4375,9 @@ describe("one rule for every sighting: each open sighting is closed on its own",
 		const F = finding("a.ts", { evidence: ["x.ts"] });
 		const fell = run({ world: { ...W1, "x.ts": ["5", "5"] }, sightings: [F] });
 		const { settled } = read(reviewed(fell), { world: { ...W1, "x.ts": ["5", "6"] } }, ["trust-boundary"]);
-		expect(settled).toStrictEqual([{ ...named(fell, F)[0]!, state: "open", sighting: F, dismissals: [] }]);
+		expect(settled).toStrictEqual([
+			{ ...named(fell, F)[0]!, state: "open", sighting: F, claims: [], dismissals: [] },
+		]);
 	});
 
 	it("names the mitigating files of the dismissal that closes a sighting", () => {
@@ -5813,7 +5821,7 @@ describe("a confirmed fix check ends a fallen sighting's debt", () => {
 				const made = scenario({ F, first: { world: W2, sides: R2, level } });
 				const result = answer(made.records, W2);
 				expect(result.settled).toMatchObject([
-					{ ...named(made.first, F)[0]!, state: "refuted", claim: { verification: { verdict: "refuted" } } },
+					{ ...named(made.first, F)[0]!, state: "refuted", claims: [{ verification: { verdict: "refuted" } }] },
 				]);
 				const { findings, advice } = settle(countedSightings(result, []), () => core.defaultConfig);
 				expect(findings.map((each) => [each.id, each.refuted()])).toEqual([[F.properties.id, true]]);

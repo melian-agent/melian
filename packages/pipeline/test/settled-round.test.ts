@@ -65,14 +65,20 @@ const configFor = () => defaultConfig;
 it("counts what the answer settled, and another check's report as dismissed only when a dismissal covers it", () => {
 	const [first, covered, open] = [reported(), ...["static.tsc", "guardrails"].map((check) => reported({ check }))];
 	const made = dismissal({ record: "d".repeat(64) });
-	const settled = { ...counted(first!, "verified"), finding: "f".repeat(64) } as unknown as SettledSighting;
+	const claims = ["confirmed", "plausible"].map((verdict) => ({ verification: { verdict } }));
+	const settled = [claims, []].map((each) => ({
+		...counted(first!, "verified"),
+		claims: each,
+		finding: "f".repeat(64),
+	})) as unknown as SettledSighting[];
 	const answer = {
-		settled: [settled],
+		settled,
 		covering: (finding: Finding) => (finding.properties.source.check === "static.tsc" ? [made] : []),
 	} as unknown as CoverageAnswer;
 
 	const regions = Finding.from(first!).regions();
 	expect(countedSightings(answer, [covered!, open!])).toEqual([
+		...claims.map((claim) => counted(first!, "verified", { claim: claim as never })),
 		counted(first!, "verified"),
 		{ sighting: covered, state: "dismissed", regions, dismissals: [made] },
 		{ sighting: open, state: "reported", regions, dismissals: [] },

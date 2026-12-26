@@ -92,8 +92,8 @@ export interface SettledSighting extends FindingPair {
 	readonly sighting: StoredFinding;
 	/** The lines it cites as they are now, absent once one is touched. */
 	readonly regions?: readonly CitedRegion[];
-	/** The claim that judges a verified or refuted one. */
-	readonly claim?: VerificationClaim;
+	/** The claims that judge a verified or refuted one: each that does not refute it, or with none each that does. */
+	readonly claims: readonly VerificationClaim[];
 	/** The dismissals that cover a dismissed one, in record ID order. */
 	readonly dismissals: readonly SharedDismissalRecord[];
 }
@@ -339,6 +339,7 @@ const unsettled = (sighting: Sighting, present: PresentChange): SettledSighting 
 	sighting: sighting.stored as StoredFinding,
 	// Nothing maps the lines of one that has fallen and no dismissal answers.
 	...regionsNow(sighting.stands(present) ? sighting.finding.regions() : undefined),
+	claims: [],
 	dismissals: [],
 });
 const regionsNow = (regions: readonly CitedRegion[] | undefined) => (regions === undefined ? {} : { regions });
@@ -872,12 +873,12 @@ class Judgements {
 		);
 	}
 
-	/** The IDs of the dismissals that apply to `sighting`. */
+	// The IDs of the dismissals that apply to `sighting`.
 	dismissed(sighting: Sighting): string[] {
 		return this.covering(sighting.finding, sighting.regions(this.#present)).map(({ record }) => record);
 	}
 
-	/** The dismissals of the finding that cover a report of it citing `cited` now, in record ID order. */
+	// The dismissals of the finding that cover a report of it citing `cited` now, in record ID order.
 	covering(finding: Finding, cited: readonly CitedRegion[] | undefined): SharedDismissalRecord[] {
 		return this.#said(finding.id)
 			.filter(({ payload }) => this.#covers(payload, { finding, cited }))
@@ -889,15 +890,17 @@ class Judgements {
 		const regions = sighting.regions(this.#present);
 		const dismissals = this.covering(sighting.finding, regions);
 		const claims = closing.map(({ claim }) => claim);
-		const claim = claims.find(({ verification }) => verification.verdict !== "refuted") ?? claims[0];
-		const judged = claim?.verification.verdict === "refuted" ? "refuted" : "verified";
-		const state = dismissals.length > 0 ? "dismissed" : claim !== undefined ? judged : advice ? "advice" : "open";
+		// Two verifiers can differ on one report, so each keeps its say, and the round takes the strictest.
+		const holding = claims.filter(({ verification }) => verification.verdict !== "refuted");
+		const judged = holding.length === 0 ? "refuted" : "verified";
+		const state = dismissals.length > 0 ? "dismissed" : claims.length > 0 ? judged : advice ? "advice" : "open";
+		const judging = state === "dismissed" ? [] : holding.length === 0 ? claims : holding;
 		return {
 			...sighting.key.pair(),
 			state,
 			sighting: sighting.stored as StoredFinding,
 			...regionsNow(regions),
-			...(claim === undefined || state === "dismissed" ? {} : { claim: claim as unknown as VerificationClaim }),
+			claims: judging as unknown as VerificationClaim[],
 			dismissals,
 		};
 	}
@@ -934,7 +937,7 @@ class Judgements {
 // so neither deleting the text nor a verifier's refutation does.
 class PlantedText {
 	readonly open: readonly PlantedReport[];
-	/** The sightings of `open`, but for the ones no dismissal can match. */
+	// The sightings of `open`, but for the ones no dismissal can match.
 	readonly sightings: readonly Sighting[];
 	readonly answers: readonly string[];
 
@@ -1154,6 +1157,9 @@ export class CoverageReader {
 		const ids = sorted(counted.sightings.map(({ finding }) => finding.id));
 		const candidates: ReadCandidate[] = [];
 		const settled: SettledSighting[] = [];
+		// Nothing else said of an unanswered report of planted text closes it, and one a deeper run settled is shown too, so
+		// there is always a finding to dismiss.
+		const unanswered = new Map(planted.sightings.map((each) => [each.key.text, each]));
 		const rested = [...rows.filter(({ owed }) => !owed).flatMap(({ coveredBy }) => coveredBy), ...planted.answers];
 		const findings = ids.map((id): ReadFinding => {
 			const standing = counted.sightings.filter((each) => each.finding.id === id && each.stands(present));
@@ -1196,12 +1202,14 @@ export class CoverageReader {
 					id,
 					sightings: asked.map(({ record, stored, cited }) => ({ record: record.id, finding: stored, cited })),
 				});
-			const alone = new Map(
+			const alone = new Map<string, SettledSighting>(
 				[...standing, ...fallen].map((sighting) => [
 					sighting.key.text,
 					fallen.includes(sighting)
 						? unsettled(sighting, present)
-						: judgements.settle(sighting, advises.has(sighting), claimed(sighting)),
+						: unanswered.has(sighting.key.text)
+							? { ...unsettled(sighting, present), state: advises.has(sighting) ? "advice" : "open" }
+							: judgements.settle(sighting, advises.has(sighting), claimed(sighting)),
 				]),
 			);
 			settled.push(...alone.values());
@@ -1216,10 +1224,8 @@ export class CoverageReader {
 				candidate,
 			};
 		});
-		// Each unanswered report of planted text is shown, whatever a deeper run settled, so there is a finding to dismiss.
 		const names = new Set(settled.map((each) => FindingKey.from(each).text));
-		const attempts = new Map(planted.sightings.map((each) => [each.key.text, each]));
-		for (const [name, attempt] of attempts) if (!names.has(name)) settled.push(unsettled(attempt, present));
+		for (const [name, attempt] of unanswered) if (!names.has(name)) settled.push(unsettled(attempt, present));
 		const checked = [...confirmed.values()];
 		rested.push(...checked.flatMap(({ checking, verification }) => [checking, verification]));
 		return new CoverageAnswer({

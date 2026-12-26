@@ -390,8 +390,8 @@ export class RecordedRound {
 			repoRoot === undefined
 				? { findings: [], advice: new Set<string>(), dismissals: [] }
 				: settle(counted, await configsFor(repoRoot, policy, counted.map(judged)));
-		const closed = new Set(
-			settled.findings.flatMap(({ properties: { id, status } }) => (status === "dismissed" ? [id] : [])),
+		const live = new Set(
+			settled.findings.flatMap(({ properties: { id, status } }) => (status === "dismissed" ? [] : [id])),
 		);
 		const covering = new Set(counted.flatMap(({ dismissals }) => dismissals.map(({ record }) => record)));
 		const verdict = await this.#decide(
@@ -421,7 +421,7 @@ export class RecordedRound {
 			dismissals: settled.dismissals,
 			// A dismissal made at another revision that still covers its lines ended nothing.
 			ended: pieces.dismissals.flatMap((pending) =>
-				"ended" in pending && !closed.has(pending.ended.finding) && !covering.has(pending.ended.record)
+				"ended" in pending && live.has(pending.ended.finding) && !covering.has(pending.ended.record)
 					? [pending.ended]
 					: [],
 			),
