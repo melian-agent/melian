@@ -2,9 +2,11 @@ import { chmodSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
+	Adjudication,
 	Changeset,
 	DirectoryRecordStore,
 	type DismissalPayloadV3,
+	defaultConfig,
 	Finding,
 	pullRequestChangesetId,
 	RecordError,
@@ -13,19 +15,28 @@ import {
 	SharedRecord,
 } from "@melian-agent/core";
 import { createGitHubProvider } from "@melian-agent/github";
-import { backgroundContext as context, DismissError, DismissHarness } from "@melian-agent/pipeline";
+import {
+	backgroundContext as context,
+	createRegistry,
+	DismissError,
+	DismissHarness,
+	openHarness,
+} from "@melian-agent/pipeline";
+import { createFakeModels } from "@melian-agent/pipeline/testing";
 import { GitRecordStore } from "@melian-agent/state-git";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeGitHub } from "../../github/test/fixtures/fake-github.ts";
 import { moveTo, pullRequestState } from "../../github/test/fixtures/scenario.ts";
+import { VerdictDocument } from "../../pipeline/src/adjudication.ts";
 import { configsFor } from "../../pipeline/src/configurations.ts";
 import { TreePairs } from "../../pipeline/src/file-coverage.ts";
 import { ReviewRecords } from "../../pipeline/src/review-records.ts";
+import { RecordedReview, recordedReviewTask } from "../../pipeline/test/fixtures/recorded-review.ts";
 import { baseAndHead, commit, gitIn, isolatedGitEnv } from "../../pipeline/test/fixtures/repo.ts";
 import { decideRecords } from "../src/commands.ts";
 import { main } from "../src/main.ts";
 import { RecordSource } from "../src/record-source.ts";
-import { openStorage, storagePath } from "../src/repository.ts";
+import { CliError, openStorage, storagePath } from "../src/repository.ts";
 import * as targets from "../src/target.ts";
 import { ownRemote, sshServing } from "./fixtures/github-remote.ts";
 
@@ -64,9 +75,23 @@ const beside = ofRule("tsc/ts2322", "static.tsc", "P2");
 const id = reported.properties.id;
 const where = { revision: "", finding: id };
 
+const planted = Finding.create({
+	rule: "melian/injection-attempt",
+	message: "Text tells a reviewer what to report",
+	file: "a.ts",
+	startLine: 1,
+	snippet: "2",
+	occurrence: 0,
+	severity: "P1",
+	cause: "introduced",
+	failureScenario: "A reviewer obeys it",
+	source: { check: "lens.correctness", version: "0123456789ab@careful" },
+	explanation: { what: "Planted", whyHere: "Here", whatToDo: "Remove it" },
+}).toJSON();
+
 // Pull request #7, whose one round, made on another machine, stands on its repository's melian/state.
-async function reviewedElsewhere(fork = false, sightings = [reported]) {
-	const policy = "trust:\n  writers: true\ntiers:\n  full: [static.biome]\n";
+async function reviewedElsewhere(fork = false, sightings = [reported], trust = "trust:\n  writers: true\n") {
+	const policy = `${trust}tiers:\n  full: [static.biome]\n`;
 	const repo = baseAndHead({ "melian.yaml": policy, "a.ts": "1\n" }, { "a.ts": "2\n" });
 	cleanup.push(repo);
 	const remote = join(scratch(), "origin.git");
@@ -176,6 +201,47 @@ async function reviewedElsewhere(fork = false, sightings = [reported]) {
 				],
 				io,
 			),
+		// This machine's own stored review of the pull request, which found `findings` and shared nothing.
+		own: async (findings: readonly ReturnType<typeof ofRule>[], complete = true) => {
+			const registry = createRegistry();
+			registry.install({ name: "test.recorded-review", tasks: [recordedReviewTask] });
+			const fake = createFakeModels();
+			const path = await storagePath(repo, changeset.id, io.env, false);
+			const harness = await openHarness(await openStorage(path), { models: fake.models, registry });
+			try {
+				const root = await harness.root(context, { agent: { model: fake.ref() } });
+				const key = Revision.key(changeset.revision);
+				await root.commit(async (tx) => {
+					const doc = await tx.doc(VerdictDocument, root.id);
+					const manifest = complete ? [] : ["static.biome"];
+					doc.verdicts[key] = new Adjudication({
+						...{
+							findings: findings.map((each) => Finding.from(each)),
+							manifest,
+							checks: [],
+							config: defaultConfig,
+						},
+					})
+						.adjudicate()
+						.toJSON();
+					doc.provenance = {
+						[key]: {
+							...{ kind: "pull-request", manifest: [], lenses: [], repository: { owner, name }, pullRequest: 7 },
+							...{ base: changeset.revision.base, head: changeset.revision.head },
+							policy: `revision:${changeset.revision.base}`,
+						},
+					};
+				}, context);
+				await new RecordedReview(harness).record(key);
+			} finally {
+				await harness.close(context);
+			}
+		},
+		publish: async () => {
+			await targets.fetchedPullRequest("", {} as never, 7);
+			vi.spyOn(targets, "currentBase").mockResolvedValue(changeset.revision.base);
+			return main(["publish", "#7", "--no-walkthrough"], io);
+		},
 		// Storage of this machine for the pull request, which holds no review of it.
 		storage: async () => (await openStorage(await storagePath(repo, changeset.id, io.env, false))).close(context),
 		// What issue #806's report step asks once a dismissal lands, with no review on this machine.
@@ -546,20 +612,6 @@ describe("melian status review", { timeout: 60_000 }, () => {
 		expect(github.statuses).toHaveLength(6);
 	});
 
-	const planted = Finding.create({
-		rule: "melian/injection-attempt",
-		message: "Text tells a reviewer what to report",
-		file: "a.ts",
-		startLine: 1,
-		snippet: "2",
-		occurrence: 0,
-		severity: "P1",
-		cause: "introduced",
-		failureScenario: "A reviewer obeys it",
-		source: { check: "lens.correctness", version: "0123456789ab@careful" },
-		explanation: { what: "Planted", whyHere: "Here", whatToDo: "Remove it" },
-	}).toJSON();
-
 	it("counts a record no round of the version names, as every record counts", async () => {
 		const { said, land, status, dismiss } = await reviewedElsewhere();
 		expect(await dismiss()).toBe(0);
@@ -655,5 +707,113 @@ describe("melian status review", { timeout: 60_000 }, () => {
 		expect(await status(...shared, "--post")).toBe(1);
 		expect(said.err).toContain("whose head is in its own repository");
 		expect(github.statuses).toEqual([]);
+	});
+});
+
+// Issue #941: one machine's own review makes the status of a team that shares its reviews stricter, never looser.
+describe("melian publish where reviews are shared", { timeout: 60_000 }, () => {
+	// Each state it set, once: it sets one before it posts, and again with the ledger's address.
+	const states = ({ github }: Awaited<ReturnType<typeof reviewedElsewhere>>) => [
+		...new Set(github.statuses.map(({ state }) => state)),
+	];
+	const other = ofRule("biome/other");
+
+	it("stays red over a blocking shared review this machine's clean one never saw, and posts the comments", async () => {
+		const reviewed = await reviewedElsewhere();
+		await reviewed.own([]);
+		expect(await reviewed.publish(), reviewed.said.err).toBe(0);
+		expect(states(reviewed)).toEqual(["failure"]);
+		expect(reviewed.github.reviews).toHaveLength(1);
+		expect(reviewed.said.out).toContain(
+			"Status failure: Blocked by 1 finding, as every review this repository shares decides it together.",
+		);
+	});
+
+	it("turns red on a blocking finding this machine alone holds, says so, and is green once it is dismissed", async () => {
+		const reviewed = await reviewedElsewhere();
+		await reviewed.dismiss();
+		await reviewed.own([other]);
+		reviewed.github.statuses.length = 0;
+		expect(await reviewed.publish(), reviewed.said.err).toBe(0);
+		expect(states(reviewed)).toEqual(["failure"]);
+		expect(reviewed.said.out).toContain(`${other.properties.id} blocks on this machine alone`);
+	});
+
+	it("counts a dismissal the shared records hold of a finding this machine still has open", async () => {
+		const reviewed = await reviewedElsewhere();
+		await reviewed.dismiss();
+		await reviewed.own([reported]);
+		reviewed.github.statuses.length = 0;
+		expect(await reviewed.publish(), reviewed.said.err).toBe(0);
+		expect(states(reviewed)).toEqual(["success"]);
+		expect(reviewed.said.out).not.toContain("on this machine alone");
+	});
+
+	it("stays red where a report merged into a dismissed finding is not dismissed itself", async () => {
+		const reviewed = await reviewedElsewhere();
+		await reviewed.dismiss();
+		const { id: merged, ...rest } = other.properties;
+		const alsoReportedAs = [
+			{ id: merged, ruleId: other.ruleId, path: rest.path, line: 1, check: "static.biome", severity: "P1" },
+		];
+		await reviewed.own([{ ...reported, properties: { ...reported.properties, alsoReportedAs } } as typeof reported]);
+		reviewed.github.statuses.length = 0;
+		expect(await reviewed.publish(), reviewed.said.err).toBe(0);
+		expect(states(reviewed)).toEqual(["failure"]);
+		expect(reviewed.said.out).not.toContain("on this machine alone");
+	});
+
+	it("is red on a finding of its own that blocks where the shared records cannot be read", async () => {
+		const reviewed = await reviewedElsewhere();
+		await reviewed.own([other]);
+		vi.spyOn(RecordSource.prototype, "read").mockRejectedValue(new CliError("melian/state could not be read"));
+		expect(await reviewed.publish(), reviewed.said.err).toBe(0);
+		expect(states(reviewed)).toEqual(["failure"]);
+	});
+
+	it("counts a review that lands while it posts, when it sets the status again", async () => {
+		const reviewed = await reviewedElsewhere();
+		await reviewed.dismiss();
+		await reviewed.own([]);
+		reviewed.github.statuses.length = 0;
+		const post = reviewed.provider.postReview.bind(reviewed.provider);
+		vi.spyOn(reviewed.provider, "postReview").mockImplementation(async (draft) => {
+			await reviewed.land("a", [planted]);
+			return post(draft);
+		});
+		expect(await reviewed.publish(), reviewed.said.err).toBe(0);
+		expect(states(reviewed)).toEqual(["success", "failure"]);
+	});
+
+	it("is an error where this machine's own review did not finish, whatever the shared ones say", async () => {
+		const reviewed = await reviewedElsewhere();
+		await reviewed.dismiss();
+		await reviewed.own([], false);
+		reviewed.github.statuses.length = 0;
+		expect(await reviewed.publish(), reviewed.said.err).toBe(0);
+		expect(states(reviewed)).toEqual(["error"]);
+	});
+
+	it.each([
+		["the line is not written", "", false, "success"],
+		["the line is false", "trust:\n  writers: false\n", false, "error"],
+		["the head is a fork's, whose shared reviews never count", "trust:\n  writers: true\n", true, "success"],
+	])("sets the status from this machine's review alone, as before, where %s", async (_, trust, fork, state) => {
+		const reviewed = await reviewedElsewhere(fork, [reported], trust);
+		await reviewed.own([]);
+		expect(await reviewed.publish(), reviewed.said.err).toBe(0);
+		expect(states(reviewed)).toEqual([state]);
+		expect(reviewed.said.out).not.toContain("shares decides it together");
+	});
+
+	it("is an error, never green, where melian/state is gone", async () => {
+		const reviewed = await reviewedElsewhere();
+		gitIn(reviewed.repo, "--git-dir", reviewed.remote, "update-ref", "-d", "refs/heads/melian/state");
+		await reviewed.own([]);
+		expect(await reviewed.publish(), reviewed.said.err).toBe(0);
+		expect(states(reviewed)).toEqual(["error"]);
+		expect(reviewed.github.statuses[0]).toMatchObject({
+			description: expect.stringContaining("has no melian/state"),
+		});
 	});
 });

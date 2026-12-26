@@ -136,7 +136,7 @@ describe("advisory publication", { timeout: 60_000 }, () => {
 			"",
 			`Verification: ${second.verdict.verificationSummary()}; 0 refuted findings not posted.`,
 			"",
-			"melian/review: success (1 finding, none blocking).",
+			"This review alone: success (1 finding, none blocking).",
 			"",
 			"</details>",
 		]);

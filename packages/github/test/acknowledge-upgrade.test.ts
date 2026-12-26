@@ -76,13 +76,13 @@ it.each([false, true])(
 			});
 			expect(state.reviews).toHaveLength(1);
 			if (completed) {
-				expect(state.reviews[0]!.body).not.toContain("melian/review:");
+				expect(state.reviews[0]!.body).not.toContain("This review alone:");
 			} else {
 				expect(state.reviews[0]!.body).toContain(
-					"melian/review: failure (1 finding, 0 blocking, 1 unresolved acknowledgement).",
+					"This review alone: failure (1 finding, 0 blocking, 1 unresolved acknowledgement).",
 				);
 			}
-			expect(state.ledgers[0]!.body).toContain("melian/review: failure");
+			expect(state.ledgers[0]!.body).toContain("This review alone: failure");
 			await publishReview({
 				harness: opened.harness,
 				provider,
