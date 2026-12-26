@@ -1074,6 +1074,18 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 		).toEqual([{ name: "guardrails", status: "ran" }, failed]);
 	});
 
+	it("names among the records it counted one whose run covers no file any more", async () => {
+		const first = await review({ reports: [report], owedFrom: null });
+		await first.relay();
+		push({ "a.ts": thirty("a", { 5: "a five", 20: "a twenty" }), "b.ts": thirty("b", { 5: "b six" }) });
+
+		const { counted, records } = (await (await review()).input()).settled!;
+
+		const [fallen] = counted.map((each) => (each as unknown as CountedSighting).record);
+		expect(first.written.map((each) => SharedRecord.parseEnvelope(each).id)).toContain(fallen);
+		expect(records).toContain(fallen);
+	});
+
 	it("reads not reviewed while a file its lens never read is still owed, naming it", async () => {
 		await (await review({ owedFrom: null })).relay();
 		push({ "b.ts": thirty("b", { 5: "b six" }) });
