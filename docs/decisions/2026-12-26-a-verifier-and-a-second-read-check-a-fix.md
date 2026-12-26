@@ -4,7 +4,7 @@ Choice: every review that acts on a store's answer asks the verifier about each 
 
 | The verifier says | The code the finding cites | Result |
 | --- | --- | --- |
-| Gone | changed | Closes once the lens that found it has read the same code again, in a finished run that reached no budget, and no run of it on that code reported the finding |
+| Gone | changed | Closes once the lens that found it has read the same code again, in a finished run that reached no budget, and no run of it on that code reported the finding, whether or not a round names that run |
 | Gone | not changed, or in a file no lens reads | Closes as a refuted finding. One the trust floor protects still waits for a person |
 | Still there, or could be | either | Counts at this commit, at its severity |
 | Nothing | either | Stays open, and the review says what it waits for and the command that ends it |
@@ -14,7 +14,7 @@ Why: a lens's silence is not evidence of a fix, and one model's word is one look
 The maintainer ruled "Checker plus reread" on 2026-12-25, in the coordinator's session, [recorded on issue #895](https://github.com/melian-agent/melian/issues/895#issuecomment-8072842044), and "Fix check everywhere", that every review asks about the findings still open, [recorded there too](https://github.com/melian-agent/melian/issues/895#issuecomment-8077694462). The rest is the coordinator's or the builder's choice.
 
 Amends: [a lens checks a fix, and the verifier confirms it](2026-12-20-a-lens-checks-a-fix-and-the-verifier-confirms-it.md), all of it but what "What survives" below lists: no lens is asked whether a finding is fixed
-Amends: [a fix and its doubt share one finding key](2026-12-24-a-fix-and-its-doubt-share-one-finding-key.md), the lens's `checked` entry, and that a doubt lapses only once its own files change: named lines that changed since answer it too
+Amends: [a fix and its doubt share one finding key](2026-12-24-a-fix-and-its-doubt-share-one-finding-key.md), the lens's `checked` entry, and that a doubt lapses once its own files change: a new line the verifier names, or the loss of a line the finding cites, answers it
 Amends: [the coverage reader's rules](2026-12-12-coverage-reader-rules.md), how a lens variant's debt for a fallen sighting ends
 Amends: [a fixed finding stays owed until a revert](2026-12-20-a-fixed-finding-stays-owed-until-a-revert.md), the check it leaves to [issue #855](https://github.com/melian-agent/melian/issues/855)
 Amends: [a round acts on the answer it rebuilt](2026-12-19-a-round-acts-on-the-answer-it-rebuilt.md), a finding whose file its lens no longer covers
@@ -29,11 +29,15 @@ A verifier errs now and then. Asked about the same code at every push, it will o
 
 - It names that answer's verification record, in `doubts`.
 - It cites every file that answer rested on, as the file is now.
-- A file the finding cites has changed since, or the refutation names, as its cause, a line at the head that is new since that answer. A change to another file that answer rested on says nothing by itself, and neither does moving a file the finding cites, or a push that only moved it would do. Where git cannot say what moved, a file still at its path with other content changed, and one that is gone may only have moved.
+- It names, as its cause, a line at the head that is new since that answer; or a line the finding cites was deleted since. Nothing else will do: not another change to a file the finding cites, and not moving one.
 
-Example: ten pushes each touch a comment in `b.ts`, and nine verifiers say the problem in `a.ts` is still there. The tenth says "gone" and names a line of `a.ts`. Nothing it names changed, so the finding still counts. An honest fix in a file the finding does not cite, such as a new guard in the caller, closes it, since the verifier names the guard's lines.
+Example: ten pushes each touch a comment in `b.ts`, and nine verifiers say the problem in `a.ts` is still there. The tenth says "gone" and names a line of `a.ts`. That line is not new, so the finding still counts. An honest fix in a file the finding does not cite, such as a new guard in the caller, closes it, since the verifier names the guard's lines. So does deleting the bad call the finding cites, though that leaves no line to name.
 
-Git says which lines are new, by its own moved-line detection over the whole diff between the two commits. A line that also went from somewhere else moved, and is not new, in whatever file it now is and however it is indented. A line beside a change is not new. A deletion counts in a range that spans it. The coordinator proposed this on 2026-12-26. Three narrower tests of the builder's had each fallen to a case it did not cover: calling every line of a new file new, git's rename detection, and git's blame. Blame cannot see across a rebase. The moved-line detection compares two trees, so history does not matter.
+Git says which lines are new and which were deleted, by its own moved-line detection over the whole diff between two commits. A line that left one place and came to another moved: it is neither, in whatever file it now is and however it is indented. A changed line is one deleted and one new. A deletion counts only among the lines the finding cites, or the verifier could point at any. It must also be since that answer: a line already gone when a verifier said "still there" does not end the finding.
+
+The coordinator chose this on 2026-12-26, in messages to the builder; it is no ruling of the maintainer's. Narrower tests of the builder's had each fallen to a case it did not cover: calling every line of a new file new, git's rename detection, git's blame, and whether a file the finding cites had changed, which a push that only moves the file passes. Blame cannot see across a rebase. The moved-line detection compares two trees, so history does not matter.
+
+One exception: a force push can take the commit of the "still there" from the clone, and then nothing can be compared with it. There, a file the finding cites that is still at its path with other content is enough. Without the exception, no fix pushed by a rebase could close a finding in such a clone. An author can force a push on purpose, so this is a limit. It still takes a verifier to err, and, where the lens reads the file, the lens to say nothing.
 
 `report_verdict` refuses such a refutation at once, so the verifier can look again, and the coverage reader checks it again from the records. A new verifier version owes the same: a finding an older one confirmed wrongly on unchanged code needs a dismissal.
 
@@ -62,4 +66,4 @@ A push can move a file to where the lens no longer looks, while the policy still
 
 ## What this gives up
 
-Two models can both be wrong, and for a changed trust finding nobody else reads it. A line copied from a file that still holds it reads as new, since git calls no copied line moved. So does one moved out of a file the base marks as binary. Each matters only once a verifier errs and names it. A fix whose every line was moved from elsewhere reads as nothing new, so the verifier must name a better line. Lines deleted at the very start or end of a file have no line on one side, so no range names them. A verifier is asked once more for each open finding at each new commit. A lens that reaches its budget every time never gives the second look, and its finding then waits for a dismissal.
+Two models can both be wrong, and for a changed trust finding nobody else reads it. A line copied from a file that still holds it reads as new, since git calls no copied line moved. So does one moved out of a file the base marks as binary. Each matters only once a verifier errs and names it. A fix whose every line was moved from elsewhere reads as nothing new, so the verifier must name a better line. A fix that only deletes lines the finding does not cite leaves nothing to name either, and waits for a dismissal. An edit to a cited line that fixes nothing counts as a change to it. A verifier is asked once more for each open finding at each new commit. A lens that reaches its budget every time never gives the second look, and its finding then waits for a dismissal.
