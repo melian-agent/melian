@@ -393,7 +393,7 @@ describe("a verification record of earlier reports", () => {
 	const write = (given: Parameters<ReviewRecords["verification"]>[1]) =>
 		ReviewRecords.of(changeset, at).verification((++requests).toString(16).padStart(64, "0"), given);
 
-	it("gives a claim each answer it had once, with the files of every report that answer was about", () => {
+	it("gives a claim each answer it had once, with the lines of every report that answer was about", () => {
 		const [one, two] = [finding("a.ts", { why: "One" }), finding("a.ts", { why: "Two", cites: ["x.ts"] })];
 		const earlier = lens([one, two]);
 		const carried = { records: [earlier], sightings: [name(earlier, one), name(earlier, two)] };
@@ -414,7 +414,9 @@ describe("a verification record of earlier reports", () => {
 		);
 		const { answers } = claims.under(claimOf(one), undefined)!;
 		expect(answers).toMatchObject([{ record: answer.id, head: at.head }]);
-		expect(answers![0]!.about.map((paths) => [...paths].sort()).sort()).toEqual([["a.ts"], ["a.ts", "x.ts"]]);
+		const about = [one, two].map((each) => ({ head: at.head, regions: Finding.from(each).regions() }));
+		expect(answers![0]!.about).toHaveLength(2);
+		expect(answers![0]!.about).toEqual(expect.arrayContaining(about));
 		expect(claims.records.map(({ id }) => id)).toEqual([earlier.id, twin.id]);
 	});
 

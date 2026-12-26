@@ -454,6 +454,7 @@ export {
 
 export const packageName = "@melian-agent/core";
 
+export { ChangedLines, type ChangedLinesSides } from "./changed-lines.ts";
 export {
 	Adjudication as ComparisonAdjudication,
 	type ComparisonAdjudicationRecord,
@@ -563,7 +564,6 @@ export {
 	type MutationTestIdentity,
 	survivorClasses,
 } from "./mutation-inventory.ts";
-export { NewLines, type NewLinesSides } from "./new-lines.ts";
 export {
 	type ProcessControl,
 	type ProcessEntry,

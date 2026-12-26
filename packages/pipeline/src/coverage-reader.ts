@@ -1,4 +1,5 @@
 import {
+	type ChangedLines,
 	type Changeset,
 	ChangesetError,
 	type CitedRegion,
@@ -12,7 +13,6 @@ import {
 	type LensPayload,
 	lensFindings,
 	movedPaths,
-	NewLines,
 	type ProvingHunk,
 	type RecordSet,
 	Revision,
@@ -25,6 +25,7 @@ import {
 	type VerificationPayload,
 	type VerificationPayloadV6,
 } from "@melian-agent/core";
+import { comparing, editedInPlace, lacksCommit, lostSince } from "./changes-since.ts";
 import { DismissedCode, RegionMaps, type SharedDismissalRecord, sharedDismissal, sightedBy } from "./dismissed-code.ts";
 import { coverageVersion, FindingCitation, TreePairs } from "./file-coverage.ts";
 import { sharedDismissalHolds, type VerificationClaim } from "./findings.ts";
@@ -412,6 +413,10 @@ export class PresentChange {
 	readonly code: CodeNow;
 	/** Whether one of `regions` holds a line that is new since `revision`: those a refutation names, since each answer it outweighs. */
 	readonly newSince: (revision: string, regions: readonly CitedRegion[]) => boolean;
+	/** Whether a line a report made at `reported` cites was there at the revision `answered` and is gone now, not moved. */
+	readonly lostSince: (answered: string, reported: string, regions: readonly CitedRegion[]) => boolean;
+	/** Whether the clone lacks the head of an earlier answer's revision, so nothing can be compared with it. */
+	readonly lacks: (revision: string) => boolean;
 	/** The entries of `path` at a revision a lens run read, `undefined` where git holds no such revision. */
 	readonly at: (revision: string, path: string) => FileEntries | undefined;
 
@@ -427,6 +432,8 @@ export class PresentChange {
 		hunks: readonly ProvingHunk[];
 		code: CodeNow;
 		newSince: PresentChange["newSince"];
+		lostSince: PresentChange["lostSince"];
+		lacks: PresentChange["lacks"];
 		at: PresentChange["at"];
 	}) {
 		this.revision = fields.revision;
@@ -440,6 +447,8 @@ export class PresentChange {
 		this.hunks = fields.hunks;
 		this.code = fields.code;
 		this.newSince = fields.newSince;
+		this.lostSince = fields.lostSince;
+		this.lacks = fields.lacks;
 		this.at = fields.at;
 	}
 
@@ -461,7 +470,8 @@ export class PresentChange {
 			const regions = finding.regions();
 			seen.set(canonicalJson([at, regions]), [at, regions]);
 		};
-		const answeredAt = new Set<string>();
+		// Each earlier answer's revision, with the reports a refutation that names it judges.
+		const answeredAt = new Map<string, (readonly [string, readonly CitedRegion[]])[]>();
 		const byId = new Map(records.records().map((record) => [record.id, record]));
 		for (const record of records.records()) {
 			if (record.changeset !== changeset.id) continue;
@@ -492,6 +502,7 @@ export class PresentChange {
 			if (record.kind !== "verification") continue;
 			for (const claim of citingClaims(payload) as readonly CountedClaim[]) {
 				add(claim.cited);
+				const judged: (readonly [string, readonly CitedRegion[]])[] = [];
 				for (const pair of claim.from ?? []) {
 					const held = byId.get(pair.record);
 					const lens =
@@ -499,13 +510,16 @@ export class PresentChange {
 					const stored = (lens as LensPayload | undefined)?.sightings.find(({ finding }) =>
 						FindingKey.of(pair.record, finding).names(pair),
 					);
-					if (stored !== undefined && held!.revision !== undefined && held!.revision !== record.revision)
-						locate(held!.revision, Finding.parse(stored.finding));
+					const made = held?.revision;
+					if (stored === undefined || made === undefined) continue;
+					const report = Finding.parse(stored.finding);
+					judged.push([made, report.regions()]);
+					if (made !== record.revision) locate(made, report);
 				}
 				if (claim.verification.verdict !== "refuted") continue;
 				for (const doubt of claim.doubts ?? []) {
 					const at = byId.get(doubt)?.revision;
-					if (at !== undefined) answeredAt.add(at);
+					if (at !== undefined) answeredAt.set(at, [...(answeredAt.get(at) ?? []), ...judged]);
 				}
 			}
 		}
@@ -535,12 +549,23 @@ export class PresentChange {
 			const left = deadlineMs - (clock() - started);
 			code.set(key, left > 0 ? await DismissedCode.read(maps, at, regions) : DismissedCode.atRevision([]));
 		}
-		const since = new Map<string, NewLines>();
-		for (const at of answeredAt) {
-			const from = Revision.parseKey(at)!.head;
-			// Past the deadline nothing is known to be new, so a refutation that needs it counts for nothing.
-			if (deadlineMs - (clock() - started) > 0)
-				since.set(at, await NewLines.between(repoRoot, { from, to: revision.head, attributesFrom: revision.base }));
+		const since = new Map<string, ChangedLines>();
+		const lost = new Set<string>();
+		const lacking = new Set<string>();
+		// Past the deadline no line is known to be new or deleted, so a refutation that needs one counts for nothing.
+		const within = () => deadlineMs - (clock() - started) > 0;
+		const compared = comparing(repoRoot, revision.base);
+		const compare = async (from: string, to: string) => (within() ? await compared(from, to) : undefined);
+		for (const [at, reports] of answeredAt) {
+			const { head } = Revision.parseKey(at)!;
+			if (within() && (await lacksCommit(repoRoot, head))) lacking.add(at);
+			if (lacking.has(at)) continue;
+			const lines = await compare(head, revision.head);
+			if (lines !== undefined) since.set(at, lines);
+			for (const [made, regions] of reports) {
+				const sides = { reported: Revision.parseKey(made)!.head, answered: head, now: revision.head };
+				if (await lostSince(compare, sides, regions)) lost.add(canonicalJson([at, made, regions]));
+			}
 		}
 		return new PresentChange({
 			revision: Revision.key(revision),
@@ -553,7 +578,9 @@ export class PresentChange {
 			moved,
 			hunks: hunksOf(revision.files),
 			code: (at, regions) => code.get(canonicalJson([at, regions])),
-			newSince: (at, regions) => regions.some(({ path, ...span }) => since.get(at)?.in(path, span) === true),
+			newSince: (at, regions) => regions.some(({ path, ...span }) => since.get(at)?.gained(path, span).length),
+			lostSince: (answered, made, regions) => lost.has(canonicalJson([answered, made, regions])),
+			lacks: (at) => lacking.has(at),
 			at: (made, path) => then.get(made)?.entries(path),
 		});
 	}
@@ -575,6 +602,8 @@ export class PresentChange {
 		readonly hunks: readonly ProvingHunk[];
 		readonly code: CodeNow;
 		readonly newSince?: PresentChange["newSince"];
+		readonly lostSince?: PresentChange["lostSince"];
+		readonly lacks?: PresentChange["lacks"];
 		readonly at?: PresentChange["at"];
 	}): PresentChange {
 		const moved = Object.entries(fields.moved).map(
@@ -585,6 +614,8 @@ export class PresentChange {
 			rows: new Map(Object.entries(fields.rows)),
 			moved: new Map(moved),
 			newSince: fields.newSince ?? (() => false),
+			lostSince: fields.lostSince ?? (() => false),
+			lacks: fields.lacks ?? (() => false),
 			at: fields.at ?? (() => undefined),
 		});
 	}
@@ -768,6 +799,9 @@ class CountedRecords {
 	readonly reads: readonly CountedRead[];
 	/** The sightings the review counts: an escalated run's settled the ones its quick run reported. */
 	readonly sightings: readonly Sighting[];
+	// The same, with those of each lens record no round names: a review cut off before its round was written still
+	// reported what it did, which no silent rerun takes back.
+	readonly reported: readonly Sighting[];
 	// Every report of planted text in a lens record of the changeset, whether or not a round names the record, an
 	// escalation settled the report or it answers a fix check: a run that met such text met it whatever followed.
 	readonly planted: readonly Sighting[];
@@ -789,6 +823,7 @@ class CountedRecords {
 	private constructor(fields: Omit<CountedRecords, "silentOn" | "reportedOn">) {
 		this.reads = fields.reads;
 		this.sightings = fields.sightings;
+		this.reported = fields.reported;
 		this.planted = fields.planted;
 		this.unanswerable = fields.unanswerable;
 		this.barsChecks = fields.barsChecks;
@@ -802,8 +837,9 @@ class CountedRecords {
 
 	// Whether a lens has read `sighting`'s code again and said nothing: one of `covering`, its runs that cover the
 	// finding's file, read it with every edit in place, and none of its runs reported the finding on that same code. So a
-	// silent rerun clears nothing the lens reported there. `speaks` says which runs are the lens's, finished or not, since a
-	// run that stopped early still reported what it did. A quick run whose deeper run settled its report made none.
+	// silent rerun clears nothing the lens reported there. `speaks` says which runs are the lens's, finished or not and named
+	// by a round or not, since a run that stopped early still reported what it did. Only a run a complete round names covers.
+	// A quick run whose deeper run settled its report made none.
 	silentOn(
 		sighting: Sighting,
 		present: PresentChange,
@@ -817,11 +853,16 @@ class CountedRecords {
 		);
 	}
 
-	// Whether one of the runs `speaks` picks reported `sighting`'s finding on the code it cites as that code is now.
+	// Whether one of the runs `speaks` picks reported `sighting`'s finding on the code it cites as that code is now. It did
+	// unless git, or the report's own entries where git holds no such commit, show other code.
 	reportedOn(sighting: Sighting, present: PresentChange, speaks: (run: CountedRead) => boolean): boolean {
-		return this.sightings.some(
-			({ finding, record }) =>
-				finding.id === sighting.finding.id && speaks(record) && present.readAsNow(record.revision, sighting.cited),
+		const elsewhere = ({ record, cited }: Sighting) =>
+			sighting.cited.some(({ path }) => {
+				const entry = present.at(record.revision, path) ?? cited.find((each) => each.path === path);
+				return entry !== undefined && !same(entry, present.cited(path));
+			});
+		return this.reported.some(
+			(each) => each.finding.id === sighting.finding.id && speaks(each.record) && !elsewhere(each),
 		);
 	}
 
@@ -858,6 +899,7 @@ class CountedRecords {
 		);
 		const reads: CountedRead[] = [];
 		const sightings: Sighting[] = [];
+		const reported: Sighting[] = [];
 		const planted: Sighting[] = [];
 		const unanswerable: PlantedReport[] = [];
 		let barsChecks = false;
@@ -891,13 +933,15 @@ class CountedRecords {
 				const each = lens.sightings.map(({ finding, cited }) => new Sighting(read, finding, cited));
 				const answers = flagged.map(({ finding, cited }) => new Sighting(read, finding, cited));
 				planted.push(...[...each, ...answers].filter(({ citation }) => citation.injection));
-				if (named === undefined) continue;
-				if (lens.delivery !== null) reads.push(read);
 				// An escalated run restated, refuted or left standing each finding its quick run carried, and only those it left
 				// count, as the host's verdict counts them. Without the escalated run's record nothing shows that, so all count.
 				const escalation = lens.outcome.status === "done" ? lens.outcome.escalation : null;
-				const settled = escalation !== null && [...named].some((id) => runs.get(id) === escalation.to);
-				sightings.push(...each.filter(({ finding }) => !settled || escalation.kept.includes(finding.id)));
+				const settled = escalation !== null && [...(named ?? [])].some((id) => runs.get(id) === escalation.to);
+				const kept = each.filter(({ finding }) => !settled || escalation.kept.includes(finding.id));
+				reported.push(...kept);
+				if (named === undefined) continue;
+				if (lens.delivery !== null) reads.push(read);
+				sightings.push(...kept);
 			} else if (record.kind === "verification")
 				for (const claim of citingClaims(payload) as readonly CountedClaim[]) {
 					const { id, revision } = record;
@@ -913,6 +957,7 @@ class CountedRecords {
 		return new CountedRecords({
 			reads,
 			sightings,
+			reported,
 			planted,
 			unanswerable,
 			barsChecks,
@@ -1024,27 +1069,22 @@ class Judgements {
 	}
 
 	// Whether a refutation of `sighting` outweighs `doubt`: it names the doubt's record and cites every file the doubt does,
-	// and a file the sighting cites changed since, or else it names lines that did. Without that, asking again about the
-	// same code until a verifier errs would close a finding nobody fixed. A change to another file the doubt rested on says
-	// nothing by itself, or a comment in one would do. Nor does a file that moved, or a push that only moved one would.
+	// and it names a line new since, or a line the sighting cites was deleted since. Without that, asking again about the
+	// same code until a verifier errs would close a finding nobody fixed. Against a commit the clone lacks no line can be
+	// compared, so a file the sighting cites must be edited in place.
 	#settles(claim: CountedClaim, doubt: Omit<Judged, "named">, sighting: Sighting): boolean {
 		return (
 			(claim.doubts ?? []).includes(doubt.id) &&
 			doubt.claim.cited.every(({ path }) => claim.cited.some((each) => each.path === path)) &&
-			(doubt.claim.cited.some(
-				(entry) => sighting.cited.some(({ path }) => path === entry.path) && this.#changed(entry, doubt.revision),
-			) ||
-				(doubt.revision !== undefined && this.#present.newSince(doubt.revision, namedLines(claim))))
+			(doubt.revision === undefined || this.#present.lacks(doubt.revision)
+				? doubt.claim.cited.some(
+						(entry) =>
+							sighting.cited.some(({ path }) => path === entry.path) &&
+							editedInPlace(entry, this.#present.cited(entry.path)),
+					)
+				: this.#present.newSince(doubt.revision, namedLines(claim)) ||
+					this.#present.lostSince(doubt.revision, sighting.record.revision, sighting.finding.regions()))
 		);
-	}
-
-	// Whether the file `entry` states, as `revision` held it, changed and did not only move. Where git cannot say, as after
-	// a force push took that revision from the clone, a file still at its path did, and one that is gone may have moved.
-	#changed(entry: FileEntries, revision: string | undefined): boolean {
-		const present = this.#present.cited(entry.path);
-		if (same(entry, present)) return false;
-		const now = revision === undefined ? undefined : this.#present.now(Revision.parseKey(revision)!.head, entry.path);
-		return now === undefined ? present?.head != null : now === entry.path;
 	}
 
 	// A claim judges a sighting its `from` names, by record and hash, under the sighting's own source, when it cites every

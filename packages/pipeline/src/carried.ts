@@ -1,4 +1,5 @@
 import {
+	type CitedRegion,
 	canonicalJson,
 	type FileEntries,
 	Finding,
@@ -60,10 +61,11 @@ export type EarlierAnswer = {
 	verdict: Verification["verdict"];
 	reason: string;
 	cited: FileEntries[];
-	// The files each report it was about cites.
-	about: string[][];
-	// Whether each of those reports cites a file that is no longer as it read it, set once the present tree is read.
-	moved?: boolean;
+	// Each report it was about: the commit it was made at, absent as `head` is, and the lines it cites there.
+	about: { head?: string; regions: CitedRegion[] }[];
+	// Whether git alone shows it no longer holds: each of those reports lost a line it cites since, or the clone lacks
+	// `head` and each cites a file edited in place. Set once the present head is read.
+	lapsed?: boolean;
 };
 
 type Earlier = {
@@ -76,15 +78,17 @@ type Earlier = {
 	readonly finder: string | undefined;
 };
 
-// Every answer `reports` had, each once, in the order a claim names them, with the files of each report it was about.
+// Every answer `reports` had, each once, in the order a claim names them, with the lines of each report it was about.
 const answersOf = (reports: readonly Earlier[]): EarlierAnswer[] => {
 	const answers = Map.groupBy(
-		reports.flatMap(({ answers, finding }) => answers.map((answer) => ({ answer, cited: finding.cited() }))),
+		reports.flatMap(({ answers, head, finding }) =>
+			answers.map((answer) => ({ answer, report: { ...(head && { head }), regions: finding.regions() } })),
+		),
 		({ answer }) => answer.record,
 	);
 	return [...answers.keys()].sort().map((record) => {
 		const about = answers.get(record)!;
-		return { ...structuredClone(about[0]!.answer), about: about.map(({ cited }) => cited) };
+		return { ...structuredClone(about[0]!.answer), about: about.map(({ report }) => report) };
 	});
 };
 

@@ -732,10 +732,97 @@ describe("a finding whose problem may be gone", { timeout: 60_000 }, () => {
 		]);
 	});
 
-	it("takes that answer on unchanged lines once a file the finding cites has changed", async () => {
-		const { store, id, carried } = await confirmed({ "src/caller.ts": lines("export const reads = 'b';") });
-		const second = await round(store, { carried, verifier: gone(id, "src/a.ts") });
-		expect(second.claims).toMatchObject([{ id, verification: { verdict: "refuted" } }]);
+	// Each answer names `src/caller.ts`, whose line the finding cites and no push here changes.
+	const body = ["export const b = 2;", "export const c = 3;", "export const d = 4;", "export const e = 5;"];
+	const bad = "export const a = 1;";
+	it.each<{ name: string; push: () => void; taken: boolean }>([
+		{
+			name: "takes that answer on an unchanged line once a line the finding cites is deleted",
+			push: () => void commit(repo, { "src/a.ts": lines(...body) }),
+			taken: true,
+		},
+		{
+			name: "takes it once the finding's file is deleted",
+			push: () => {
+				gitIn(repo, "rm", "--quiet", "src/a.ts");
+				commit(repo, {});
+			},
+			taken: true,
+		},
+		{
+			name: "takes it once the file moved without the line",
+			push: () => {
+				gitIn(repo, "mv", "src/a.ts", "src/v.ts");
+				commit(repo, { "src/v.ts": lines(...body) });
+			},
+			taken: true,
+		},
+		{
+			name: "refuses it when only another line of the file changed",
+			push: () => void commit(repo, { "src/a.ts": lines(bad, ...body.slice(0, 3), "export const e = 6;") }),
+			taken: false,
+		},
+		{
+			name: "refuses it when the file only moved",
+			push: () => {
+				gitIn(repo, "mv", "src/a.ts", "src/v.ts");
+				commit(repo, {});
+			},
+			taken: false,
+		},
+		{
+			// The copy leaves git unable to say where a file went, and the stub leaves one at its old path.
+			name: "refuses it when the line moved behind a stub, beside a copied file",
+			push: () => {
+				const copied = lines(...Array.from({ length: 9 }, (_, index) => `export const n${index} = ${index};`));
+				commit(repo, { "src/v.ts": lines(bad, ...body), "src/a.ts": "// moved\n" });
+				commit(repo, { "src/many.ts": `${copied}// 2\n`, "src/copy.ts": copied });
+			},
+			taken: false,
+		},
+	])("$name", async ({ push: change, taken }) => {
+		const many = Array.from({ length: 9 }, (_, index) => `export const n${index} = ${index};`);
+		commit(repo, { "src/a.ts": lines(bad, ...body), "src/many.ts": lines(...many) });
+		const { store, first, id } = await confirmed({});
+		change();
+		const carried = await carry(first.stored);
+		const next = round(store, { carried, verifier: gone(id, "src/caller.ts") });
+		if (taken) expect((await next).claims).toMatchObject([{ id, verification: { verdict: "refuted" } }]);
+		else await expect(next).rejects.toMatchObject({ code: "verifierFailed" });
+		// The reader holds the stored answer to the same rule, on the finding no lens reads again here.
+		const { findings } = await answerOf(await store.list(first.changeset.id));
+		expect(findings.find((each) => each.id === id)!.verified).toEqual(taken ? [] : findings[0]!.verified);
+	});
+
+	it("refuses that answer when the cited line had gone before a verifier said the problem was there", async () => {
+		commit(repo, { "src/a.ts": lines(bad, ...body) });
+		const store = new MemoryRecordStore({ payloads: reviewPayloads });
+		const first = await round(store, { reports: [report], verifier: false });
+		commit(repo, { "src/a.ts": lines(...body) });
+		const second = await round(store, { carried: await carry(first.stored) });
+		expect(second.claims).toMatchObject([{ verification: { verdict: "confirmed" } }]);
+		commit(repo, { "src/other.ts": "o\n" });
+		const carried = await carry(second.stored);
+		await expect(
+			round(store, { carried, verifier: gone(carried.candidates[0]!.id, "src/caller.ts") }),
+		).rejects.toMatchObject({ code: "verifierFailed" });
+	});
+
+	// A force push can take the commit of the earlier answer from the clone, so nothing can be compared with it.
+	it.each([
+		["takes", "changed", { "src/a.ts": "export const a = 3;\n" }, true],
+		["refuses", "is as it was", { "src/other.ts": "o\n" }, false],
+	] as const)("%s that answer when the clone lacks the commit and the file %s", async (_, __, files, taken) => {
+		gitIn(repo, "config", "maintenance.auto", "false");
+		const { store, id, first } = await confirmed({});
+		gitIn(repo, "reset", "--quiet", "--soft", "main");
+		commit(repo, files);
+		gitIn(repo, "reflog", "expire", "--expire=now", "--all");
+		gitIn(repo, "gc", "--quiet", "--prune=now");
+		expect(() => gitIn(repo, "cat-file", "-e", first.changeset.revision.head)).toThrow();
+		const next = round(store, { carried: await carry(first.stored), verifier: gone(id, "src/caller.ts") });
+		if (taken) expect((await next).claims).toMatchObject([{ id, verification: { verdict: "refuted" } }]);
+		else await expect(next).rejects.toMatchObject({ code: "verifierFailed" });
 	});
 
 	it("is shown what changed since the report when no verifier answered it then", async () => {

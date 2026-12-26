@@ -221,9 +221,9 @@ export const VerificationTask = defineTask<VerificationInput, Checkpoint, Verifi
 											answers: earlier.answers.length,
 										},
 										// One whose record names no commit is compared with the head itself, where nothing is new.
-										answers: earlier.answers.map(({ head = task.input.revision.head, moved }) => ({
+										answers: earlier.answers.map(({ head = task.input.revision.head, lapsed }) => ({
 											head,
-											moved: moved === true,
+											lapsed: lapsed === true,
 										})),
 									}),
 							...(candidate.fence === undefined ? {} : { fence: structuredClone(candidate.fence) }),
@@ -593,7 +593,7 @@ function claimLine(label: string, id: string, severity: Severity | undefined, ea
 	const answers =
 		earlier.answers === 0
 			? ""
-			: ` A verifier said ${earlier.answers === 1 ? "once" : `${earlier.answers} times`} before that the problem was there. To refute the claim, give evidence locations at the head, with the role cause, on lines that changed since each such answer, unless every report that answer was about cites a file that changed since.`;
+			: ` A verifier said ${earlier.answers === 1 ? "once" : `${earlier.answers} times`} before that the problem was there. To refute the claim, give evidence locations at the head, with the role cause, on lines new since each such answer. None is needed for an answer whose every report cites a line deleted since, which moving a line does not do.`;
 	return `${line}. ${origin} Judge it against the present head.${texts}${answers}`;
 }
 

@@ -113,41 +113,66 @@ describe("what a verifier is told changed since an earlier round", () => {
 		expect((await since(claim([answer]), [])).changes).toContain(" 2\n 3\n 4\n-5\n+five");
 	});
 
-	it("reads a file that only moved as it was, and one that is gone as changed", async () => {
-		const at = async () => {
-			const { revision } = await Changeset.resolve(repo, "main...feature");
-			return (await TreePairs.ofPaths(repo, revision.base, revision.head, ["a.ts"])).entries("a.ts");
+	const line = (path: string, startLine: number, side: "head" | "base" = "head") => ({
+		path,
+		side,
+		startLine,
+		endLine: startLine,
+	});
+	// An earlier answer about a report made at `at` that cites `regions`, resting on the files as they are now.
+	const answered = async (at: string | undefined, regions: ReturnType<typeof line>[]): Promise<EarlierAnswer> => {
+		const { revision } = await Changeset.resolve(repo, "main...feature");
+		const paths = ["a.ts", "b.ts"];
+		const pairs = await TreePairs.ofPaths(repo, revision.base, revision.head, paths);
+		return {
+			record: "1",
+			head: head(),
+			verdict: "confirmed",
+			reason: "There.",
+			cited: paths.map((path) => pairs.entries(path)),
+			about: [{ ...(at && { head: at }), regions }],
 		};
-		const answer = { record: "1", head: head(), verdict: "confirmed" as const, reason: "There.", about: [["a.ts"]] };
-		const given = claim([{ ...answer, cited: [await at()] }]);
-		const start = head();
-		gitIn(repo, "mv", "a.ts", "v.ts");
-		commit(repo, {});
-		expect((await since(given, [])).answers[0]!.moved).toBe(false);
-		gitIn(repo, "reset", "--quiet", "--hard", start);
-		gitIn(repo, "rm", "--quiet", "a.ts");
-		commit(repo, {});
-		expect((await since(given, [])).answers[0]!.moved).toBe(true);
+	};
+	const lapsed = async (...answers: EarlierAnswer[]) =>
+		(await since(claim(answers), [])).answers.map((answer) => answer.lapsed);
+
+	it("says an answer lapsed once every report it was about lost a line it cites at the head", async () => {
+		commit(repo, { "a.ts": lines("1", "2", "3"), "b.ts": lines("b1", "b2") });
+		const at = head();
+		const answer = async (...regions: ReturnType<typeof line>[]) => answered(at, regions);
+		const [first, second, both] = [
+			await answer(line("a.ts", 1)),
+			await answer(line("a.ts", 2)),
+			await answer(line("b.ts", 1), line("a.ts", 2)),
+		];
+		const other = await answer(line("a.ts", 2, "base"));
+		const two = { ...second, about: [...second.about, ...first.about] };
+		const unnamed = await answered(undefined, [line("a.ts", 2)]);
+		commit(repo, { "a.ts": lines("1", "3") });
+		expect(await lapsed(first, second, both, other, two, unnamed)).toEqual([false, true, true, false, false, false]);
 	});
 
-	it("reads a file that is where it was as changed by its content, though git cannot say what moved", async () => {
-		const at = async () => {
-			const { revision } = await Changeset.resolve(repo, "main...feature");
-			return (await TreePairs.ofPaths(repo, revision.base, revision.head, ["a.ts"])).entries("a.ts");
-		};
-		const said = { verdict: "confirmed" as const, reason: "There.", about: [["a.ts", "b.ts"]], cited: [await at()] };
-		// A force push took one commit from the clone, and the other's record names none.
-		const given = claim([
-			{ ...said, record: "1", head: "0123456789".repeat(4) },
-			{ ...said, record: "2" },
-		]);
-		const moved = async () => (await since(given, [])).answers.map((answer) => answer.moved);
-		expect(await moved()).toEqual([false, false]);
+	it("says no answer lapsed for a line that had gone when it was given, or that moved", async () => {
+		commit(repo, { "a.ts": lines("1", "2", "3") });
+		const made = head();
+		commit(repo, { "a.ts": lines("1", "3") });
+		const [gone, stays] = [await answered(made, [line("a.ts", 2)]), await answered(made, [line("a.ts", 3)])];
+		commit(repo, { "a.ts": lines("1"), "b.ts": lines("one", "3") });
+		expect(await lapsed(gone, stays)).toEqual([false, false]);
+		commit(repo, { "b.ts": lines("one") });
+		expect(await lapsed(gone, stays)).toEqual([false, true]);
+	});
+
+	it("reads a file edited in place as changed where the clone lacks the answer's commit, or its record names none", async () => {
+		const given = await answered(undefined, [line("b.ts", 1), line("a.ts", 1)]);
+		const { head: _, ...none } = given;
+		const answers = [{ ...given, head: "0123456789".repeat(4) }, none];
+		expect(await lapsed(...answers)).toEqual([false, false]);
 		commit(repo, { "a.ts": lines("fixed") });
-		expect(await moved()).toEqual([true, true]);
-		gitIn(repo, "mv", "a.ts", "v.ts");
+		expect(await lapsed(...answers)).toEqual([true, true]);
+		gitIn(repo, "rm", "--quiet", "a.ts");
 		commit(repo, {});
-		expect(await moved()).toEqual([false, false]);
+		expect(await lapsed(...answers)).toEqual([false, false]);
 	});
 
 	it("says git cannot say what changed when the clone holds the commit and not its files", async () => {
@@ -159,14 +184,8 @@ describe("what a verifier is told changed since an earlier round", () => {
 	});
 
 	it("says nothing of a commit an answer does not name", async () => {
-		const unnamed: EarlierAnswer = {
-			record: "1",
-			verdict: "confirmed",
-			reason: "There.",
-			cited: [],
-			about: [["a.ts"]],
-		};
-		expect(await since(claim([unnamed]), [head()])).toEqual(claim([{ ...unnamed, moved: false }]));
+		const { head: _, ...unnamed } = await answered(undefined, [line("a.ts", 1)]);
+		expect(await since(claim([unnamed]), [head()])).toEqual(claim([{ ...unnamed, lapsed: false }]));
 	});
 
 	it("ends the review when git cannot start, rather than say nothing changed", async () => {
@@ -174,27 +193,5 @@ describe("what a verifier is told changed since an earlier round", () => {
 		await expect(
 			withChangesSince(join(repo, "absent"), revision, claim(), { paths: ["a.ts"], heads: ["1".repeat(40)] }),
 		).rejects.toMatchObject({ code: "gitUnavailable" });
-	});
-
-	it("says which earlier answers read a file the claim cites as it no longer is", async () => {
-		const at = async (paths: readonly string[]) => {
-			const { revision } = await Changeset.resolve(repo, "main...feature");
-			const pairs = await TreePairs.ofPaths(repo, revision.base, revision.head, [...paths]);
-			return paths.map((path) => pairs.entries(path));
-		};
-		const answer = async (record: string, paths: readonly string[]): Promise<EarlierAnswer> => ({
-			record,
-			head: head(),
-			verdict: "confirmed",
-			reason: "Still there.",
-			cited: await at(paths),
-			about: [["a.ts"]],
-		});
-		const both = await answer("2", ["a.ts", "b.ts"]);
-		// The third was about a second report too, which cites c.ts alone, and that did not change.
-		const answers = [await answer("1", ["b.ts"]), both, { ...both, record: "3", about: [["a.ts"], ["c.ts"]] }];
-		// The claim cites a.ts alone, so a change to b.ts says nothing of either answer.
-		commit(repo, { "a.ts": lines("three"), "b.ts": lines("two") });
-		expect((await since(claim(answers), [])).answers!.map(({ moved }) => moved)).toEqual([false, true, false]);
 	});
 });

@@ -476,6 +476,10 @@ type Now = {
 	readonly hunks?: readonly { readonly file: string; readonly hash: string }[];
 	// Whether git cannot say which lines are new since an earlier answer. Of a file that changed, line 1 alone is new.
 	readonly blind?: true;
+	// The files git says only moved since, or changed on lines no finding cites; every line of another that changed is lost.
+	readonly kept?: readonly string[];
+	// The revisions whose head the clone lacks.
+	readonly lacks?: readonly string[];
 };
 const unmoved: Moves = { map: (span) => span, untouchedAt: () => true };
 const rewritten: Moves = { map: () => undefined, untouchedAt: () => false };
@@ -512,6 +516,16 @@ const present = (now: Now) => {
 				)
 			);
 		},
+		// A line of the report's file is lost once that file differs, so one that differed when it was answered had gone.
+		lostSince: (answered, made, regions) =>
+			now.blind !== true &&
+			regions.some(({ path, side }) => {
+				const [first, then, last] = [worldAt.get(made), answeredIn.get(answered), now.world].map(
+					(world) => world?.[path]?.[1],
+				);
+				return side === "head" && now.kept?.includes(path) !== true && first === then && then !== last;
+			}),
+		lacks: (revision) => now.lacks?.includes(revision) === true,
 		at: (revision, path) => {
 			const then = worldAt.get(revision);
 			return then === undefined ? undefined : entries(then, path);
@@ -4949,6 +4963,72 @@ describe("an open finding closes once a verifier says the problem is gone", () =
 			},
 		);
 
+		// The coordinator's correction, one rule with pull request #929: a review cut off before its round was written still
+		// reported what it did, and a silence counts only from a run a complete round names.
+		it("not on a silent read beside a report no round names, nor on a silent read none names", () => {
+			const first = report();
+			const claim = answered(first, W2, R2, gone);
+			const cut = reread({ sightings: [finding("a.ts", { severity: "P3", why: "Again" })] });
+			const beside = read([...reviewed(first), cut, ...reviewed(reread(), claim)], atW2);
+			expect(beside.findings[0]).toMatchObject({ awaits: "change", open: named(first, F()) });
+			const unnamed = read([...reviewed(first), reread(), ...reviewed(claim)], atW2);
+			expect(unnamed.findings[0]).toMatchObject({ awaits: "read", open: named(first, F()) });
+			// One another lens reported, or on code that has changed since, is no report of it.
+			const other = reread({ lens: "trust-boundary", sightings: [finding("a.ts", { lens: "trust-boundary" })] });
+			const then = run({ world: { "a.ts": ["1", "9"] }, sides: at("d"), sightings: [F()] });
+			for (const each of [other, then])
+				expect(read([...reviewed(first), each, ...reviewed(reread(), claim)], atW2).findings[0]!.open).toEqual([]);
+		});
+
+		// The coordinator's second correction, shared too: a report speaks against unless something shows it was made on other
+		// code. After a force push git holds no such commit, and the record's own entries say which code it cites.
+		it("not beside a report made on this code at a commit the clone lacks, and on one its entries show was other code", () => {
+			const first = report();
+			const claim = answered(first, W2, R2, gone);
+			const beside = (sides: Sides, world: World) => {
+				const again = run({ world, sides, sightings: [finding("a.ts", { severity: "P3", why: "Again" })] });
+				worldAt.delete(Revision.key(sides));
+				return read([...reviewed(first), ...reviewed(again), ...reviewed(reread(), claim)], atW2).findings[0]!;
+			};
+			const [lost, other] = ["7", "8"].map((digit) => ({ base, head: digit.repeat(40) })) as [Sides, Sides];
+			expect(beside(lost, W2).open).toContainEqual(named(first, F())[0]);
+			expect(beside(other, { "a.ts": ["1", "9"] }).open).not.toContainEqual(named(first, F())[0]);
+		});
+
+		it("not when a verifier said the report still stood after a run of the lens called it fixed on this code", () => {
+			const first = report();
+			const look = reread();
+			const still = answered(first, W2, R2, "confirmed", { checks: look });
+			const claim = answered(first, W2, R2, gone, { doubts: [still], cited: ["a.ts"] });
+			const found = read([...reviewed(first), ...reviewed(look, still), ...reviewed(reread(), claim)], atW2);
+			expect(found.findings[0]!.open).toEqual(named(first, F()));
+		});
+
+		it("on a careful run's silence, though the quick run it settled reported the finding", () => {
+			const first = report();
+			const quick = finding("a.ts", { level: "quick" });
+			const [light, deep] = [
+				reread({
+					level: "quick",
+					check: null,
+					sightings: [quick],
+					outcome: {
+						status: "done",
+						model: "fake/heavy",
+						escalation: {
+							trigger: { kind: "severity", severity: "P1" },
+							to: `correctness@${correctness.version}@careful`,
+							carried: [quick.properties.id],
+							refuted: [quick.properties.id],
+						},
+					},
+				}),
+				reread(),
+			];
+			const answer = read([...reviewed(first), ...reviewed(light, deep, answered(first, W2, R2, gone))], atW2);
+			expect(answer.findings.find(({ id }) => id === F().properties.id)!.open).toEqual([]);
+		});
+
 		// A second read cut short leaves the finding open, and a push elsewhere must not leave it open for good.
 		it("on a later revision's read of the same code, when the first one did not finish", () => {
 			const first = report();
@@ -5398,43 +5478,45 @@ describe("an open finding closes once a verifier says the problem is gone", () =
 		},
 	);
 
-	// A push that only moves the file leaves its old path empty, and nothing in it fixed.
-	it.each([
-		["moved", { "a.ts": "v.ts" }, 0],
-		["may have moved, for all git says", null, 0],
-		["is gone", {}, 1],
-		["changed where it is, though git says nothing of where it went", null, 1, "7" as string | null],
-		["moved, and another took its place", { "a.ts": "v.ts" }, 0, "7"],
-	] as const)(
-		"when a file it cites %s, unless it names a new line, %j refuted %i",
-		(_, moved, refuted, after: string | null = null) => {
-			const first = report();
-			const there = answered(first, W1, R1, "confirmed");
-			const world: World = { "v.ts": ["1", "2"], "b.ts": ["3", "4"], "a.ts": ["1", after] as never };
-			const now: Now = { world, sides: R2, keys: ["b.ts"], moved: { [R1.head]: moved, [R2.head]: {} } };
-			const read = (named: string, lines?: [number, number]) =>
-				CoverageReader.of(
-					RecordSet.of(
-						[
-							...reviewed(first, there),
-							...reviewed(
-								answered(first, world, R2, gone, {
-									doubts: [there],
-									cited: ["a.ts"],
-									named,
-									...(lines && { lines }),
-								}),
-							),
-						],
-						{ counts: everyRecordCounts, payloads: reviewPayloads },
-					),
-					changeset,
-				).read(present(now), { ...lenses(), lenses: () => [security], unchanged: () => [security] }).findings[0]!;
+	describe("that names no new line, after a verifier said it was still there", () => {
+		const settled = (now: Partial<Now>, after: string | null, there = W1, made = W1) => {
+			const first = run({ world: made, sightings: [F()] });
+			const doubt = answered(first, there, R1, "confirmed");
+			const world: World = { "b.ts": ["3", "4"], "a.ts": ["1", after] as never };
 			// It names line 2, which is new in no file here.
-			expect(read("a.ts", [2, 2]).refuted).toHaveLength(refuted);
-			expect(read("b.ts").refuted).toHaveLength(1);
-		},
-	);
+			const claim = answered(first, world, R2, gone, { doubts: [doubt], cited: ["a.ts"], lines: [2, 2] });
+			return CoverageReader.of(
+				RecordSet.of([...reviewed(first, doubt), ...reviewed(claim)], {
+					counts: everyRecordCounts,
+					payloads: reviewPayloads,
+				}),
+				changeset,
+			).read(present({ world, sides: R2, keys: ["b.ts"], ...now }), {
+				...lenses(),
+				lenses: () => [security],
+				unchanged: () => [security],
+			}).findings[0]!.refuted.length;
+		};
+		const lacks = [Revision.key(R1)];
+
+		it.each<[string, Partial<Now>, string | null, number]>([
+			["a line it cites was deleted", {}, "7", 1],
+			["its file was deleted", {}, null, 1],
+			["its file only moved, or changed on another line", { kept: ["a.ts"] }, "7", 0],
+			["git cannot say", { blind: true }, "7", 0],
+			["the clone lacks the commit, and its file is edited in place", { lacks, blind: true }, "7", 1],
+			["the clone lacks the commit, and its file is as it was", { lacks }, "2", 0],
+			["the clone lacks the commit, and its file is gone", { lacks }, null, 0],
+		])("counts when %s: %j, %j, %i", (_, now, after, counted) => {
+			expect(settled(now, after)).toBe(counted);
+		});
+
+		it("does not count for a line that had gone before that answer", () => {
+			const other: World = { "a.ts": ["1", "5"] };
+			expect(settled({}, "7", other, W1)).toBe(0);
+			expect(settled({}, "7", other, other)).toBe(1);
+		});
+	});
 
 	it("gives one answer in every order the records arrive in, and the same once rebuilt", () => {
 		const first = report();

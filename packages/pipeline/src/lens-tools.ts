@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import {
 	type ChangedFile,
+	ChangedLines,
 	canonicalJson,
 	capSnippet,
 	dependencyReasons,
@@ -24,7 +25,6 @@ import {
 	maxFindingTextBytes,
 	maxPathBytes,
 	maxVerdictTextBytes,
-	NewLines,
 	otherDefectRuleId,
 	otherDefectRuleOf,
 	type ProvingHunk,
@@ -214,15 +214,15 @@ export type LensPolicy = {
 	// an older Melian created, which may lower nothing.
 	// `probe` says, for a claim of a probing level, whether its probe failed again when the task ran it before the
 	// verifier started; a claim it does not reproduce cannot be confirmed.
-	// `answers` names each earlier answer that did not refute the claim: the commit it read, and whether each report it was
-	// about cites a file that changed since.
+	// `answers` names each earlier answer that did not refute the claim: the commit it read, and whether git alone shows it no
+	// longer holds.
 	claims?: {
 		label: string;
 		id: string;
 		source: FindingSource;
 		fence?: { coReported: boolean; silent: Severity[] };
 		probe?: { reproduced: boolean };
-		answers?: { head: string; moved: boolean }[];
+		answers?: { head: string; lapsed: boolean }[];
 	}[];
 	// The dismissed findings a verifier judges every claim against for sameness, each by its label and ID.
 	dismissed?: { label: string; id: string }[];
@@ -1680,24 +1680,24 @@ export const reportFinding = Object.assign(reportFindingTool, { textBytes: maxFi
 // A verifier errs now and then, so asking again about the same code until it does would close a finding nobody fixed. The
 // coverage reader holds a refutation to the same rule; refusing it here lets the verifier look again.
 async function refuseUnchanged(
-	answers: readonly { readonly head: string; readonly moved: boolean }[],
+	answers: readonly { readonly head: string; readonly lapsed: boolean }[],
 	evidence: NonNullable<Verification["evidence"]>,
 	review: Pick<ReviewState, "repoRoot" | "base" | "head">,
 ): Promise<void> {
-	for (const { head, moved } of answers) {
-		if (moved) continue;
-		const lines = await NewLines.between(review.repoRoot, {
+	for (const { head, lapsed } of answers) {
+		if (lapsed) continue;
+		const lines = await ChangedLines.between(review.repoRoot, {
 			from: head,
 			to: review.head,
 			attributesFrom: review.base,
 		});
 		const fixed = evidence.some(
 			({ file, startLine, endLine = startLine, revision, role }) =>
-				revision === "head" && role === "cause" && lines.in(file, { startLine, endLine }),
+				revision === "head" && role === "cause" && lines?.gained(file, { startLine, endLine }).length,
 		);
 		if (!fixed)
 			throw new Error(
-				`a verifier said earlier that this problem was there, a report it was about cites no file that changed since, and none of your evidence locations with the role cause is on a line that changed since: name the changed lines at the head that fix it, with the role cause, or answer confirmed or plausible`,
+				`a verifier said earlier that this problem was there, no line a report of it cites has been deleted since, and none of your evidence locations with the role cause is on a line that is new since: name the new lines at the head that fix it, with the role cause, or answer confirmed or plausible`,
 			);
 	}
 }
