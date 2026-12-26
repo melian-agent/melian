@@ -186,13 +186,13 @@ export class GitRecordStore implements RecordStore {
 	}
 
 	/**
-	 * Adds `records` in one commit. With `onto`, each tip the commit would land on is first checked: `holds` is given the
-	 * IDs of `onto.changeset`'s records there, and when it answers false nothing is written and the call fails with
+	 * Adds `records` in one commit. With `onto`, each tip the commit would land on is first checked: `holds` is given
+	 * `onto.changeset`'s records there, whose payloads no check has read, and when it answers false nothing is written and the call fails with
 	 * `ontoRefused`. A lost race checks the new tip again.
 	 */
 	async add(
 		records: RecordEnvelope[],
-		onto?: { readonly changeset: string; readonly holds: (ids: readonly string[]) => boolean },
+		onto?: { readonly changeset: string; readonly holds: (records: readonly RecordEnvelope[]) => boolean },
 	): Promise<void> {
 		if (this.#closed) throw new RecordError("closed", "the record store is closed");
 		const parsed = records.map((record) => SharedRecord.parse(record, this.#payloads).storable());
@@ -204,8 +204,7 @@ export class GitRecordStore implements RecordStore {
 			}
 			if (onto !== undefined) {
 				tree.refuse(onto.changeset);
-				const held = tree.records(onto.changeset).map((record) => record.id);
-				if (!onto.holds(held))
+				if (!onto.holds(tree.records(onto.changeset).map((record) => record.toJSON())))
 					throw new RecordError("ontoRefused", `the check of ${onto.changeset}'s records at the tip failed`);
 			}
 			const missing = new Map(
