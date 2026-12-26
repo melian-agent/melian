@@ -1221,7 +1221,7 @@ describe("what a read at a basis shares and refuses", () => {
 
 		expect([decided.verdict.status, reasonOf(decided.verdict)]).toEqual([
 			"not-reviewed",
-			`round ${roundOf(written)} names policy commit ${basePolicy} for its basis, whose policy does not load (${error.code})`,
+			`round ${roundOf(written)} is read under policy commit ${basePolicy}, which does not load (${error.code})`,
 		]);
 	});
 
@@ -1239,7 +1239,7 @@ describe("what a read at a basis shares and refuses", () => {
 		const decided = await failed(new LensError("missingFrontMatter", "x/LENS.md", "secret-words"));
 
 		expect([reasonOf(decided.verdict), decided.at, decided.basis]).toEqual([
-			`round ${roundOf(written)} names policy commit ${basePolicy} for its basis, whose policy does not load (missingFrontMatter)`,
+			`round ${roundOf(written)} is read under policy commit ${basePolicy}, which does not load (missingFrontMatter)`,
 			tip,
 			basisCommit,
 		]);

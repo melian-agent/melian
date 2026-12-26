@@ -69,15 +69,17 @@ export class PullRequestStatus {
 
 	// Decides the status and sets it on the head, then decides again and sets it again while the answer moved, with the
 	// records or with the base's policy. So of two writers, the last to write says what both say. With `decided` it throws
-	// where the records gave no status, and sets none, so what it returns is always what it set.
+	// where the records give no status and sets none for it, naming the one it had set, if any.
 	async post({ decided = false }: { readonly decided?: boolean } = {}): Promise<DecidedStatus> {
 		let { status, set } = await this.#read();
+		let was = "";
 		for (let turn = 0; ; turn += 1) {
-			if (decided && status.repository === null) throw new CliError(status.description);
+			if (decided && status.repository === null) throw new CliError(`${was}${status.description}`);
 			await set();
 			const after = await this.#read();
 			if (after.status.head !== status.head || isDeepStrictEqual(after.status, status)) return status;
 			if (turn === settling) throw new CliError("the pull request's records keep moving; decide its status again");
+			was = `it was set to ${status.state}, and then could not be decided again: `;
 			({ status, set } = after);
 		}
 	}
@@ -105,6 +107,8 @@ export class PullRequestStatus {
 		try {
 			decided = await decideRecords(this.#io, `#${this.#number}`, this.#store, { pooled: true });
 		} catch (error) {
+			// An answer that lacks the round it must hold is too old to say anything, a missing store included.
+			if (round !== undefined) throw error;
 			return given({ ...unread(unreadable(error)), repository: null, ...at });
 		}
 		if (round !== undefined && !decided.rounds.some((each) => each.round === round))

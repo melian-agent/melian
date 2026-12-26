@@ -774,6 +774,7 @@ describe("the melian round workflow", () => {
 			RECORDED: actions("needs.record.result"),
 			ROUND: actions("needs.record.outputs.round"),
 			ATTEMPT: actions("github.run_attempt"),
+			PENDING: actions("needs.pending.outputs.attempt"),
 			PULL_URL: `${actions("github.server_url")}/${actions("github.repository")}/pull/${actions("inputs.pull_request")}`,
 		});
 		// The job's own token only reads: melian-status-bot posts the comment, so nothing here posts as github-actions[bot].
@@ -822,6 +823,7 @@ describe("the melian round workflow", () => {
 							REVIEW: "owed",
 							RECORDED: "success",
 							ATTEMPT: "1",
+							PENDING: "1",
 						},
 						ROUND: "c".repeat(64),
 						...{ GITHUB_TOKEN: "bot", PULL_URL: "https://github.com/o/r/pull/7" },
@@ -854,6 +856,10 @@ describe("the melian round workflow", () => {
 				code: 1,
 				said: "::error::the round's records did not reach melian/state (failure); start a new round\n",
 				...{ asked: undefined, posted: undefined },
+			});
+			// Every job of a rerun of them all runs again, so pending already stands over what was decided since.
+			expect(step({ RECORDED: "failure", ATTEMPT: "2", PENDING: "2" })).toMatchObject({
+				...{ code: 0, posted: { state: "error" } },
 			});
 			// A relay that names no round is none this step can count.
 			expect(step({ ROUND: "" })).toMatchObject({ code: 1, asked: undefined, posted: undefined });
@@ -920,6 +926,8 @@ describe("the melian round workflow", () => {
 		expect(pending.needs).toBe("gate");
 		expect(pending.environment).toBe("melian-round");
 		expect(pending.permissions).toEqual({ contents: "read" });
+		// A rerun of the failed jobs alone keeps the attempt that set it.
+		expect(pending.outputs).toEqual({ attempt: actions("github.run_attempt") });
 		expect(round.needs).toEqual(["gate", "pending"]);
 		expect(pending.steps.map((step) => step.name)).toEqual([
 			"Refuse a commit the default branch has moved past",

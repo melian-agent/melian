@@ -166,6 +166,9 @@ jobs:
     environment: melian-round
     permissions:
       contents: read
+    # Kept when only the failed jobs run again, so the report job knows whether its own attempt set pending.
+    outputs:
+      attempt: ${{ github.run_attempt }}
     steps:
       - name: Refuse a commit the default branch has moved past
         env:
@@ -572,7 +575,8 @@ jobs:
       - run: npm ci --ignore-scripts
       # The status says what every record the pull request's rounds share says together, never what this round concluded.
       # Records that did not land leave this round's findings out of them, so the status is then error, with the cause. A
-      # rerun can come long after its run, when a later round or a dismissal has decided the status, so it writes none.
+      # rerun of the failed jobs alone can come long after its run, when a later round or a dismissal has decided the
+      # status, and it set no pending of its own, so it writes none.
       # Naming the round relayed refuses an answer of GitHub's that is older than it.
       # Melian reads the records and sets the status itself, and refuses a pull request that moved since the gate.
       - name: Decide melian/review from the shared records
@@ -587,6 +591,7 @@ jobs:
           RECORDED: ${{ needs.record.result }}
           ROUND: ${{ needs.record.outputs.round }}
           ATTEMPT: ${{ github.run_attempt }}
+          PENDING: ${{ needs.pending.outputs.attempt }}
           PULL_URL: ${{ github.server_url }}/${{ github.repository }}/pull/${{ inputs.pull_request }}
         run: |
           if [ -z "$GITHUB_TOKEN" ]; then echo "::error::the melian-round Environment holds no MELIAN_STATUS_TOKEN"; exit 1; fi
@@ -598,7 +603,7 @@ jobs:
             round=(--round "$ROUND")
           else
             lost="the round's records did not reach melian/state ($RECORDED); start a new round"
-            if [ "$ATTEMPT" != 1 ]; then echo "::error::$lost"; exit 1; fi
+            if [ "$ATTEMPT" != "$PENDING" ]; then echo "::error::$lost"; exit 1; fi
             why="Not reviewed: $lost"
             jq -n --arg target "$PULL_URL" --arg why "$why" \
               '{ state: "error", context: "melian/review", description: $why, target_url: $target }' > "$RUNNER_TEMP/status.json"

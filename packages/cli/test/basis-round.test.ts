@@ -150,6 +150,8 @@ type Round = {
 	readonly marker?: string;
 	// What the tests lens reports, where the policy runs it beside the lens whose replies are scripted.
 	readonly beside?: readonly Report[];
+	// Whether the policy is main's as it is now, as a pull request's is, and not the merge base's.
+	readonly now?: true;
 };
 
 // One review of the branch as it stands, its records then relayed to the remote's melian/state.
@@ -164,11 +166,13 @@ async function review({
 	pull,
 	marker = "You are the correctness reviewer",
 	beside,
+	now,
 }: Round = {}) {
 	const machine = on ?? (await host());
 	const { fake } = machine;
 	const changeset = await Changeset.resolve(repo, "main...feature");
-	const source = { kind: "revision", commit: changeset.revision.base } as const;
+	const commit = now ? gitIn(repo, "rev-parse", "main") : changeset.revision.base;
+	const source = { kind: "revision", commit } as const;
 	const paths = changeset.revision.paths();
 	const { config } = await loadConfig(repo, source, ".");
 	const script = (match: string, made: readonly Report[]) => ({
@@ -1242,9 +1246,12 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 
 // Issue #806: the status weighs every record the store holds, not one round against another.
 describe("the status every record of the store decides together", { timeout: 60_000 }, () => {
-	const status = async () => {
+	const together = async () => {
 		const io = { cwd: repo, env, color: false, stdout: () => {}, stderr: () => {} } satisfies Io;
-		return (await decideRecords(io, "main...feature", "git:shared", { pooled: true })).rounds.map(({ read }) => read);
+		return (await decideRecords(io, "main...feature", "git:shared", { pooled: true })).rounds;
+	};
+	const status = async () => {
+		return (await together()).map(({ read }) => read);
 	};
 	const states = async () => (await status()).map(({ verdict }) => state(verdict)).sort();
 
@@ -1347,6 +1354,17 @@ describe("the status every record of the store decides together", { timeout: 60_
 		const [read] = await status();
 		expect([state(read!.verdict), read!.owed]).toEqual(["error", ["a.ts", "b.ts"]]);
 		expect((await later(owed.id)).status).toBe("passed");
+	});
+
+	it("counts a round whose skipped lens another review read under main's policy as it is now", async () => {
+		await (await review({ owedFrom: null })).relay();
+		const skipping = await review();
+		await skipping.relay();
+		rule("lenses:\n  correctness:\n    level: { floor: deep }\n");
+		expect(await states()).toEqual(["error", "error"]);
+		await (await review({ owedFrom: null, now: true })).relay();
+		const reads = await together();
+		expect(reads.find(({ round }) => round === skipping.id)!.read.verdict.status).toBe("passed");
 	});
 
 	it("lets no review of what was owed decide under a resolution main has changed, until one is made under it", async () => {

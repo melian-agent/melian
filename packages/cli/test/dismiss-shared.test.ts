@@ -510,7 +510,7 @@ describe("melian status review", { timeout: 60_000 }, () => {
 		expect(await dismissals()).toHaveLength(1);
 		expect(said.out).not.toContain("melian/review");
 		expect(said.err).toBe(
-			`melian: the dismissal is shared, and melian/review could not be decided and set: Resource not accessible; melian status review "#7" --post, with the same --records and a login that may set one, decides it again\n`,
+			`melian: the dismissal is shared, and melian/review could not be settled: Resource not accessible; melian status review "#7" --post, with the same --records and a login that may set one, decides it again\n`,
 		);
 	});
 
@@ -525,7 +525,7 @@ describe("melian status review", { timeout: 60_000 }, () => {
 		expect(github.statuses.map(({ state }) => state)).toEqual(["success"]);
 		expect(said.out).not.toContain("melian/review");
 		expect(said.err).toContain(
-			"melian/review could not be decided and set: Not reviewed: melian/state gave no answer",
+			"melian/review could not be settled: it was set to success, and then could not be decided again: Not reviewed: melian/state gave no answer; melian status review",
 		);
 	});
 
@@ -567,6 +567,14 @@ describe("melian status review", { timeout: 60_000 }, () => {
 		expect(github.statuses).toEqual([]);
 		expect(await status(...shared, "--post", "--round", round.id)).toBe(0);
 		expect(github.statuses).toMatchObject([{ state: "failure" }]);
+	});
+
+	it("sets nothing where the records hold no round of the version, and it is told to count one", async () => {
+		const reviewed = await reviewedElsewhere();
+		await pushed(reviewed);
+		expect(await reviewed.status(...shared, "--post", "--round", "a".repeat(64))).toBe(1);
+		expect(reviewed.said.err).toContain("the record store holds no round of");
+		expect(reviewed.github.statuses).toEqual([]);
 	});
 
 	it("sets the status again when a record lands while it sets it", async () => {
@@ -717,9 +725,7 @@ describe("melian status review", { timeout: 60_000 }, () => {
 		expect(await reviewed.dismissals()).toHaveLength(1);
 		expect(reviewed.github.statuses).toEqual([]);
 		expect(reviewed.said.out).not.toContain("melian/review");
-		expect(reviewed.said.err).toContain(
-			"could not be decided and set: Not reviewed: the record store holds no round of",
-		);
+		expect(reviewed.said.err).toContain("could not be settled: Not reviewed: the record store holds no round of");
 	});
 
 	it("sets error where the store holds no round of the version", async () => {

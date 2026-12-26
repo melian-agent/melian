@@ -50,7 +50,7 @@ The workflow's `review` input is `owed` by default. `full` reads everything. `st
 
 The workflow names the round it relayed, so an answer from GitHub older than that round decides nothing.
 
-When a round's records do not reach `melian/state`, the status is `error` with the cause, whatever the earlier records say. A rerun writes no such `error`, since a later round or a dismissal may have decided the status meanwhile. The round's own verdict is shown in its comment and decides nothing.
+When a round's records do not reach `melian/state`, the status is `error` with the cause, whatever the earlier records say. A rerun of the failed jobs alone writes no such `error`, since a later round or a dismissal may have decided the status meanwhile. The round's own verdict is shown in its comment and decides nothing.
 
 ## What this changes in trust
 

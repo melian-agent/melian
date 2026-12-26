@@ -52,7 +52,8 @@ Commands:
                          written out in the base's melian.yaml. A range reads only a dir: store, and git:<remote>
                          must name the pull request's own repository. --plan acts on a plan melian coverage wrote,
                          once its bytes hash to --expect-plan and it rebuilds byte for byte from the store.
-  status review <#pr> --records git:<remote> [--post] [--expect-base <sha> --expect-head <sha>]
+  status review <#pr> --records git:<remote> [--post] [--round <id>] [--expect-base <sha>
+         --expect-head <sha>]
                          Decide the pull request's melian/review status from every record its repository shares, and
                          print it as JSON. It asks no model. --post sets it on the head. git:<remote> must name the
                          pull request's own repository.
@@ -180,7 +181,8 @@ Options:
   --open, --all, --json  For findings; --json also applies to review, telemetry, coverage, probe and compare
                          evidence.
   --notes                Show each distinct lens note once (review, findings).
-  --round <id>          Read a stored verdict; select a range comparison by ID or unattributed.
+  --round <id>          Read a stored verdict; select a range comparison by ID or unattributed; for status review, the
+                         round the records must hold.
   --accept              Accept rejected members (compare refresh only).
   --apply               Remove what the dry run lists (store prune).
   --rounds              List a target's stored rounds (findings).

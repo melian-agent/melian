@@ -607,7 +607,7 @@ describe("melian findings --records git:<remote>, for a round with a basis", { t
 		const decided = await findingsOf(roundId(bad));
 		expect([decided.verdict.status, refusal(decided)]).toEqual([
 			"not-reviewed",
-			`round ${roundId(bad)} names policy commit ${broken} for its basis, whose policy does not load (invalidYaml)`,
+			`round ${roundId(bad)} is read under policy commit ${broken}, which does not load (invalidYaml)`,
 		]);
 	});
 
@@ -632,7 +632,7 @@ describe("melian findings --records git:<remote>, for a round with a basis", { t
 		const decided = await findingsOf(roundId(bad));
 		expect([decided.verdict.status, refusal(decided), decided.read.basis]).toEqual([
 			"not-reviewed",
-			`round ${roundId(bad)} names policy commit ${broken} for its basis, whose policy does not load (missingFrontMatter)`,
+			`round ${roundId(bad)} is read under policy commit ${broken}, which does not load (missingFrontMatter)`,
 			basis,
 		]);
 	});

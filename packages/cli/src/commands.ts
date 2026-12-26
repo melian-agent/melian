@@ -1312,7 +1312,7 @@ export async function dismiss(
 			({ state, description }) => io.stdout(`melian/review is now ${state}: ${visibleText(description)}.\n`),
 			(error: unknown) =>
 				io.stderr(
-					`melian: the dismissal is shared, and melian/review could not be decided and set: ${visibleText(error instanceof Error ? error.message : String(error))}; melian status review ${shellQuote(argument)} --post, with the same --records and a login that may set one, decides it again\n`,
+					`melian: the dismissal is shared, and melian/review could not be settled: ${visibleText(error instanceof Error ? error.message : String(error))}; melian status review ${shellQuote(argument)} --post, with the same --records and a login that may set one, decides it again\n`,
 				),
 		);
 	}

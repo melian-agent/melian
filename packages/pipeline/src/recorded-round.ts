@@ -627,11 +627,11 @@ async function readAtBasis(
 	}
 }
 
-// Why a round cannot be read when `error` says that its basis's policy, at commit `policy`, does not load. One round's
+// Why a round cannot be read when `error` says that the policy at commit `policy` does not load. One round's
 // policy decides that round alone, so the others are still read.
 function unloadable(policy: string, error: unknown): string | undefined {
 	return error instanceof ConfigError || error instanceof LensError || error instanceof StandardsError
-		? `names policy commit ${policy} for its basis, whose policy does not load (${error.code})`
+		? `is read under policy commit ${policy}, which does not load (${error.code})`
 		: undefined;
 }
 
