@@ -15,3 +15,14 @@ Whole reviews on a real repository, with a scripted model, found three defects b
 - A round that carried an earlier answer failed to write its record.
 
 Two older tests changed meaning. A confirmation by an earlier verifier must now be named by a refutation, where it was ignored before. A finding whose code changed is asked about again, where it waited for a revert.
+
+## The first reviews
+
+Both ran on `a265217fa`: a full round with this branch's build, and [the review of record](https://github.com/melian-agent/melian/pull/939#issuecomment-8083351699), which would have blocked. [The report](https://github.com/melian-agent/melian/pull/939#issuecomment-8083351937) lists every finding. Each fix began with a test that failed for the reported reason. What changed in the rule:
+
+- No silent rerun ends a finding its lens still reports in the code as it is. The test is `CountedRecords.silentOn`, written to the rule and signature [pull request #929](https://github.com/melian-agent/melian/pull/929) gives it, so the two merge as one.
+- A second read counts at any commit whose code is the same, so one cut short no longer leaves a finding open for good.
+- Only a line git says changed counts, and only one the verifier names as its cause. A line beside a change, or in a file only moved or copied, does not.
+- A change is undone only when no file the finding cites holds one.
+- A finding whose file left its lens's reach is asked about, at the coordinator's request.
+- A dismissed finding an edit reopened is named. Ending it is left to [issue #889](https://github.com/melian-agent/melian/issues/889).

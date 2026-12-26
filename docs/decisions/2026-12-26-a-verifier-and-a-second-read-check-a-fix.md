@@ -4,12 +4,12 @@ Choice: every review that acts on a store's answer asks the verifier about each 
 
 | The verifier says | The code the finding cites | Result |
 | --- | --- | --- |
-| Gone | changed | Closes once the lens that found it has read the finding's file again at the same commit, in a finished run that reached no budget, and did not report it |
+| Gone | changed | Closes once the lens that found it has read the same code again, in a finished run that reached no budget, and no run of it on that code reported the finding |
 | Gone | not changed, or in a file no lens reads | Closes as a refuted finding. One the trust floor protects still waits for a person |
 | Still there, or could be | either | Counts at this commit, at its severity |
 | Nothing | either | Stays open, and the review says what it waits for and the command that ends it |
 
-Why: a lens's silence is not evidence of a fix, and one model's word is one look. Example: `correctness` reports that `src/cart.ts` divides by a total that can be zero. The author edits the line. The verifier reads the finding's own words, the diff since, and the code, and says the problem is gone. `correctness` then reads `src/cart.ts` again and reports nothing. Two looks at one commit agree, so the finding closes.
+Why: a lens's silence is not evidence of a fix, and one model's word is one look. Example: `correctness` reports that `src/cart.ts` divides by a total that can be zero. The author edits the line. The verifier reads the finding's own words, the diff since, and the code, and says the problem is gone. `correctness` then reads `src/cart.ts` again and reports nothing. Two looks at the same code agree, so the finding closes.
 
 The maintainer ruled "Checker plus reread" on 2026-12-25, in the coordinator's session, [recorded on issue #895](https://github.com/melian-agent/melian/issues/895#issuecomment-8072842044), and "Fix check everywhere", that every review asks about the findings still open, [recorded there too](https://github.com/melian-agent/melian/issues/895#issuecomment-8077694462). The rest is the coordinator's or the builder's choice.
 
@@ -26,7 +26,7 @@ A verifier errs now and then. Asked about the same code at every push, it will o
 
 - It names that answer's verification record, in `doubts`.
 - It cites every file that answer rested on, as the file is now.
-- One of those files has changed since, or the refutation names a line at the head that git says changed since that answer. Every line of a file that is new since counts as changed. Lines git cannot compare do not.
+- One of those files has changed since, or the refutation names, as its cause, a line at the head that git says changed since that answer. A line beside a change did not change. A deletion counts in a range that spans it. Every line of a file git calls added counts, but none of one that was only moved or copied. Lines git cannot compare do not.
 
 Example: ten pushes each touch a comment in `b.ts`, and nine verifiers say the problem in `a.ts` is still there. The tenth says "gone" and names a line of `a.ts`. Nothing it names changed, so the finding still counts. An honest fix in a file the finding does not cite, such as a new guard in the caller, closes it, since the verifier names the guard's lines.
 
@@ -34,16 +34,19 @@ Example: ten pushes each touch a comment in `b.ts`, and nine verifiers say the p
 
 ## What ends a finding with nobody asked
 
-- The change to the finding's file is undone. A file that moved is not undone, though its old path is as the base has it, and where git cannot say whether it moved the finding stays open.
+- The change is undone: the finding's file held a change, and no file the finding cites holds one now. Restoring its own file alone does not count while the cause it cites elsewhere is still changed. A file that moved is not undone, though its old path is as the base has it, and where git cannot say whether it moved the finding stays open.
 - Its lens reports the finding again at its severity or higher. The new report is then the open one.
-- A dismissal, as before.
+- A dismissal, while the finding's code stands as it was reported. Whether one outlives an edit is [issue #889](https://github.com/melian-agent/melian/issues/889)'s to decide. Until it lands, an edit elsewhere in the file reopens the finding, and the review names it.
 
 ## What a verifier may not end
 
-- **A finding a probe proved** stays open until a person dismisses it or the change is undone, since "805 drop fresh probes" stands. [Issue #922](https://github.com/melian-agent/melian/issues/922) follows it up.
-- **A finding whose lens has left the policy at its file** waits for a person, unless the lens left the policy whole, when it advises.
+- **A finding a probe proved** stays open until a person dismisses it or the change is undone, since "805 drop fresh probes" stands. No dismissal reaches one whose code changed until issue #889 lands. [Issue #922](https://github.com/melian-agent/melian/issues/922) follows it up.
 - **A report of planted text whose lines changed** waits for a person.
-- **A refuted re-report** keeps the earlier report's debt, by the maintainer's ruling "855 refuted resight keeps debt".
+- **A finding its lens still reports in the code as it is.** Refuting that report keeps the earlier one's debt, by the maintainer's ruling "855 refuted resight keeps debt". No silent rerun of the same code ends it, at this push or a later one: a lens asked again until it says nothing would clear what it just reported. It ends once that code changes.
+
+## A finding whose file left its lens's reach
+
+A push can move a file to where the lens no longer looks, while the policy still has the lens. No lens will read it again, so the verifier alone is asked, by the coordinator's choice on [issue #895](https://github.com/melian-agent/melian/issues/895). "Gone" closes it as a refuted finding, and one the trust floor protects still waits for a person. "Still there" counts at its severity. A lens removed from the policy only advises, by the ruling "Removed lens advises".
 
 ## What survives
 
