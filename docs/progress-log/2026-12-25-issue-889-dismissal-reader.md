@@ -69,6 +69,8 @@ Three reviews read 59a63f1f5 together: the `melian round` workflow, a full round
 - **An early copy of a run could never be answered.** It counts as one report with the final copy.
 - **Messages sent a person to a command whose record closes nothing.** They say so until [issue #925](https://github.com/melian-agent/melian/issues/925) lands.
 
+A range round of these fixes alone found one more hole in the silent-rerun rule. After a force push, a record's entries for a renamed file were compared with entries paired another way, so a repeated report read as made on other code. Its test failed first.
+
 ## The proof
 
 [The inventory](2026-12-25-issue-889-dismissal-reader-mutants.json) lists 726 mutants, over `main` at 216c30b51. 715 are killed, each by one named test run alone that passes unmutated. 11 are equivalent, each with its reason.

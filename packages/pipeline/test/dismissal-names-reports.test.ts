@@ -915,6 +915,9 @@ describe("planted text a person first called real", slow, () => {
 			payload: { ...alarm.payload, sightings: [{ ...name!, round: "0".repeat(64) }] },
 		};
 		expect(await open(S, [first, lost])).toEqual(["not-reviewed", 1, 0]);
+		// It opposes no false alarm that does apply, either.
+		const applies: Naming = { ...alarm, payload: { ...alarm.payload, by: "Ben" } };
+		expect(await open(S, [lost, applies])).toEqual(["success", 0, 0]);
 		// Another false alarm that does apply opposes the first and takes nothing back.
 		expect(await open(S, [first, lost, { ...alarm, payload: { ...alarm.payload, by: "Ben" } }])).toEqual([
 			"not-reviewed",

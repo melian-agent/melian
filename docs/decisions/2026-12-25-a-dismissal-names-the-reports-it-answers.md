@@ -80,7 +80,7 @@ A report falls when any file it cites changes, even on lines it does not cite. I
 
 - **What counts as silence.** A run that finished, that a complete round names, and that read the file whole at a head where git says every file the report cites was as it is now.
 - **What counts as a report.** The lens names the finding, restates any report of it under another ID, or calls one fixed where a verifier said it still stands. The run need not have finished, covered the file, or be named by a round. So a review cut off half-way can speak against, and never for. A record of any version counts.
-- **What shows other code.** Git, for a file at the run's commit. Where a force push took the commit from the clone, the entries the run's own record states. Where neither says, the report speaks against, and a person dismisses again.
+- **What shows other code.** Git, for a file at the run's commit. Where a force push took the commit from the clone, the entries the run's own record states, each compared as it was read. Where neither says, the report speaks against, and a person dismisses again.
 - **A quick run and the deeper run it moved to are one.** The deeper run decides, so a report it settled was never made. Otherwise a person would be asked again after every edit. The coordinator agreed this too.
 
 So running the lens again until it says nothing clears nothing: what it reported once on this code, a person answers.
@@ -148,7 +148,7 @@ Without `--records` nothing changes: the dismissal stays on this machine.
 
 ## Versions 1 and 2
 
-A shared dismissal of version 1 or 2 is read without failing, and closes nothing. `melian coverage` and `melian findings` say how many there are, and that each must be made again. No such record is on `melian/state`: its relay always refused them, and on 2026-12-25 it held none among 8,916 files. Only a private `dir:` store could hold one. No stored record is rewritten, since a record is written once. A dismissal on the host that made it, with no store, is untouched.
+A shared dismissal of version 1 or 2 is read without failing, and closes nothing. `melian coverage` and `melian findings` say how many there are. Each must be made again once the command that writes version 3 lands. No such record is on `melian/state`: its relay always refused them, and on 2026-12-25 it held none among 8,916 files. Only a private `dir:` store could hold one. No stored record is rewritten, since a record is written once. A dismissal on the host that made it, with no store, is untouched.
 
 This took out the rules for a copied dismissal: its frontier, the rounds since it, what a push ended, and which copy replaced another by the entries it cites.
 
