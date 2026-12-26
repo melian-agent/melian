@@ -137,7 +137,7 @@ A finding can carry other reports of the same defect, which Melian merged into i
 
 If the repository's review policy changed in the working tree after the review, the dismissal is recorded but the verdict is not decided again. Run the review again, and it counts the dismissal.
 
-Dismissing a finding again replaces its reason and keeps the old one. A dismissal stays on this machine until it is published: for a pull request, it reaches GitHub only through `melian publish`, which still waits for the user to say so.
+Dismissing a finding again replaces its reason and keeps the old one. To share the dismissal, so every review that reads the store counts it, add `--records` with the record store the review used: `dir:` and its path, or `git:origin` for a pull request. It also dismisses a finding another machine reported. `git:origin` writes to GitHub at once, with the user's name and reason, so ask the user before you add it. Being told to dismiss a finding is not being told to share it. Without `--records`, a dismissal stays on this machine until it is published: for a pull request, it reaches GitHub only through `melian publish`, which still waits for the user to say so.
 
 ## Publish to a pull request
 

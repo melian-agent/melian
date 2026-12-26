@@ -4,8 +4,7 @@ import {
 	type CheckPayload,
 	type CheckRecord,
 	canonicalJson,
-	type DismissalKind,
-	type DismissalPayload,
+	type DismissalPayloadV3,
 	type EnolaSnapshot,
 	type FileEntries,
 	FindingKey,
@@ -15,7 +14,6 @@ import {
 	isReceipt,
 	isToolVersion,
 	KeyedRequest,
-	type LegacyDismissalPayload,
 	type LensPayload,
 	type NamedRecord,
 	objectIdPattern,
@@ -45,11 +43,9 @@ import {
 } from "@melian-agent/core";
 import { blindCallers, lightTriage } from "./caveats.ts";
 import type { CheckRunRecord } from "./checks.ts";
-import { DismissError } from "./errors.ts";
 import type { FindingsState } from "./findings.ts";
 import type { StoredBudgetEnd } from "./lens-tools.ts";
 import { probeClaimKey } from "./probing.ts";
-import type { StaticProof } from "./static-proof.ts";
 
 type DecidedCheck = NonNullable<VerificationPayload["check"]>;
 type LensCheck = NonNullable<LensPayload["check"]>;
@@ -111,27 +107,6 @@ export type VerificationFacts = {
 	readonly probed?: ReadonlySet<string>;
 	// The earlier rounds' lens records a carried report is in, and the reports of theirs the verifier was shown.
 	readonly carried?: { readonly records: readonly SharedRecord[]; readonly sightings: readonly FindingPair[] };
-};
-
-/** A dismissal as the findings document's lifecycle keeps it, with what a dismissal record needs present. */
-export type DismissalFacts = {
-	readonly finding: string;
-	readonly by: string;
-	readonly reason: string;
-	readonly at: string;
-	readonly severity: Severity;
-	// `run` is the request key the sighting's check run stamped when it was dismissed, which no payload carries.
-	readonly sighting: { readonly revision: string; readonly finding: StoredFinding; readonly run?: string };
-	readonly rounds: readonly string[];
-	// The rounds of the changeset the writer's store held as the dismissal was made, which only `made` knows.
-	readonly frontier?: readonly string[];
-	readonly trigger: { readonly hash: string; readonly proof: readonly { file: string; hash: string }[] };
-	// Why it was dismissed, the files that mitigate it, and the entries of the files it rests on; absent from a dismissal
-	// made without a kind, whose record is a version 1 record.
-	readonly kind?: DismissalKind;
-	readonly mitigatedBy?: readonly string[];
-	readonly cited?: readonly FileEntries[];
-	readonly mitigating?: readonly FileEntries[];
 };
 
 const micros = (dollars: number): number => Math.round(dollars * 1_000_000);
@@ -476,195 +451,30 @@ export class ReviewRecords {
 	}
 
 	/**
-	 * The record of the dismissal of `id`, a finding `state` holds, that `melian dismiss` wrote to the store and `held`
-	 * holds, so every round shares the same bytes; `undefined` for a finding with no frozen sighting, which a dismissal
-	 * stored before findings document version 11 lacks and every reopen drops. It throws `DismissError`
-	 * `madeWithoutStore` when `held` holds no such record: only the writer, as it dismissed, could name the rounds its
-	 * store held then.
+	 * The ID of the record in `held` that shares the dismissal of `id`, a finding `state` holds: the first, in ID order,
+	 * that says the same of it but for the time, at the revision it was made at: an earlier one in the same words can have
+	 * ended since, and `melian dismiss` then writes another.
+	 * `undefined` when none does, or when `state` holds no dismissal of it.
 	 */
-	dismissalOf(
-		state: FindingsState,
-		id: string,
-		held: readonly RecordEnvelope[],
-		proof?: StaticProof,
-	): SharedRecord | undefined {
-		const facts = ReviewRecords.#dismissalFacts(state, id);
-		return facts === undefined ? undefined : this.dismissal(facts, held, proof);
-	}
-
-	/** The record `held` holds of the dismissal `facts` describe, as for `dismissalOf`. */
-	dismissal(facts: DismissalFacts, held: readonly RecordEnvelope[], proof?: StaticProof): SharedRecord {
-		const copy = this.#heldCopy(this.#dismissalEnvelope(facts, proof), held);
-		if (copy !== undefined) return copy;
-		throw new DismissError(
-			"madeWithoutStore",
-			`The dismissal of ${facts.finding} was made with no record store, so no record names the rounds its host held then, and it is not shared.`,
-			{ revision: facts.sighting.revision, finding: facts.finding },
-		);
-	}
-
-	/**
-	 * What tells the dismissal of `id`, a finding `state` holds, from any other: the ID of the record `held` holds of
-	 * it, or for a dismissal made with no store, the ID its record would have with no frontier and no supersedes.
-	 * `undefined` as for `dismissalOf`.
-	 */
-	dismissalIdentity(state: FindingsState, id: string, held: readonly RecordEnvelope[]): string | undefined {
-		const facts = ReviewRecords.#dismissalFacts(state, id);
-		if (facts === undefined) return undefined;
-		const envelope = this.#dismissalEnvelope(facts);
-		return this.#heldCopy(envelope, held)?.id ?? ReviewRecords.#bare(envelope);
-	}
-
-	/** The record `made` writes for the dismissal of `id` that `state` holds, or `undefined` as for `dismissalOf`. */
-	madeOf(
-		state: FindingsState,
-		id: string,
-		listing: readonly RecordEnvelope[],
-		proof?: StaticProof,
-	): SharedRecord | undefined {
-		const facts = ReviewRecords.#dismissalFacts(state, id);
-		return facts === undefined ? undefined : this.made(facts, listing, proof);
-	}
-
-	static #dismissalFacts(state: FindingsState, id: string): DismissalFacts | undefined {
-		const { lifecycle } = state.items[id]!;
-		const sighting = lifecycle.dismissedSighting;
-		if (sighting === undefined) return undefined;
-		return {
-			finding: id,
-			by: lifecycle.dismissedBy!,
-			reason: lifecycle.dismissedReason!,
-			at: lifecycle.dismissedAt!,
-			severity: lifecycle.dismissedSeverity!,
-			// A sighting holds no lifecycle, so it reads as new, as `dismissedRoots` reads it.
-			sighting: {
-				revision: sighting.revision,
-				finding: { ...sighting.sighting, properties: { ...sighting.sighting.properties, status: "new" } },
-				...(sighting.run === undefined ? {} : { run: sighting.run }),
-			},
-			rounds: [],
-			trigger: lifecycle.dismissedTrigger!,
-			...(lifecycle.dismissedKind === undefined
-				? {}
-				: {
-						kind: lifecycle.dismissedKind,
-						...(lifecycle.dismissedMitigatedBy === undefined
-							? {}
-							: { mitigatedBy: lifecycle.dismissedMitigatedBy }),
-						...(lifecycle.dismissedCited === undefined
-							? {}
-							: { cited: lifecycle.dismissedCited, mitigating: lifecycle.dismissedMitigating ?? [] }),
-					}),
-		};
-	}
-
-	/**
-	 * The record of a dismissal `melian dismiss` has just made, written once, keyed by the finding's ID; it carries no
-	 * revision, by rule 5, and names the head of its own sighting. `listing` holds the records the writer's store holds
-	 * as the dismissal is made: the record names every round of the changeset there as its frontier, and supersedes each
-	 * dismissal of its finding that stands there: of those, a version 2 record supersedes only a version 2 record whose
-	 * sighting cites the same files at the same entries, since one that rests on other code may still hold where it does
-	 * not, and a version 1 record only a version 1 record. The record `listing` already holds for this dismissal is
-	 * returned as it is, so a dismissal made again writes nothing new.
-	 */
-	made(facts: DismissalFacts, listing: readonly RecordEnvelope[], proof?: StaticProof): SharedRecord {
-		const frontier = listing
-			.filter((each) => each.kind === "round" && each.changeset === this.changeset)
-			.map((each) => SharedRecord.parseEnvelope(each).id);
-		const envelope = this.#dismissalEnvelope({ ...facts, frontier }, proof);
-		const copy = this.#heldCopy(envelope, listing);
-		if (copy !== undefined) return copy;
-		const own = SharedRecord.parse(envelope, reviewPayloads).id;
-		// Only a record in the same slot supersedes, as `RecordSet` rules, so an edge from any other is no replacement.
-		const cited = (each: RecordEnvelope) => {
-			const payload = each.payload as { v?: unknown; cited?: unknown };
-			return payload.v === 2 ? canonicalJson(payload.cited as RecordJson) : undefined;
-		};
-		const citing = cited(envelope);
-		const slot = listing.filter(
-			(each) =>
-				each.kind === "dismissal" &&
-				each.changeset === this.changeset &&
-				each.key === facts.finding &&
-				cited(each) === citing,
-		);
-		const replaced = new Set(slot.flatMap((each) => each.supersedes ?? []));
-		const standing = slot.flatMap((each) => {
-			const { id } = SharedRecord.parseEnvelope(each);
-			return id === own || replaced.has(id) ? [] : [id];
-		});
-		if (standing.length === 0) return SharedRecord.parse(envelope, reviewPayloads);
-		return SharedRecord.parse({ ...envelope, supersedes: [...new Set(standing)].sort() }, reviewPayloads);
-	}
-
-	// A record in `held` that is this dismissal, whatever its writer's listing let it supersede or name as its frontier.
-	#heldCopy(envelope: RecordEnvelope, held: readonly RecordEnvelope[]): SharedRecord | undefined {
-		const own = ReviewRecords.#bare(envelope);
-		const copy = held.find(
-			(each) =>
-				each.kind === "dismissal" &&
-				each.changeset === this.changeset &&
-				each.key === envelope.key &&
-				ReviewRecords.#bare(each) === own,
-		);
-		return copy === undefined ? undefined : SharedRecord.parse(copy, reviewPayloads);
-	}
-
-	static #bare(envelope: RecordEnvelope): string {
-		const { supersedes: _, payload, ...rest } = envelope;
-		const { frontier: __, ...kept } = payload as { frontier?: unknown };
-		return SharedRecord.parseEnvelope({ ...rest, payload: kept as RecordJson }).id;
-	}
-
-	// A static finding's dismissal is shared only when `proof` shows the run its sighting was stamped with stored none of
-	// its tool's text.
-	#dismissalEnvelope(facts: DismissalFacts, proof?: StaticProof): RecordEnvelope {
-		const { id, source } = facts.sighting.finding.properties;
-		// A reader refuses a set holding such a record, so writing one would cost every round that reads it.
-		if (id !== facts.finding) throw new Error(`a dismissal of ${facts.finding} holds a sighting of ${id}`);
-		const { check } = source;
-		if (check.startsWith("static.") && proof?.asks(check, facts.sighting.run) !== true)
-			throw new DismissError(
-				"unprovenRun",
-				`The dismissed ${check} finding carries no proof that the run which sighted it stored none of its tool's text, so its dismissal is not shared.`,
-				{ revision: facts.sighting.revision, finding: facts.finding },
-			);
-		const legacy: LegacyDismissalPayload = {
-			v: 1,
-			by: facts.by,
-			reason: facts.reason,
-			at: facts.at,
-			severity: facts.severity,
-			sighting: {
-				revision: facts.sighting.revision,
-				finding: shareable(sighting(facts.sighting.finding)) as unknown as RecordJson,
-			},
-			head: Revision.parseKey(facts.sighting.revision)!.head,
-			rounds: [...new Set(facts.rounds)].sort(),
-			...(facts.frontier === undefined ? {} : { frontier: [...new Set(facts.frontier)].sort() }),
-			trigger: { hash: facts.trigger.hash, proof: facts.trigger.proof.map(({ file, hash }) => ({ file, hash })) },
-		};
-		const { kind, cited } = facts;
-		if (kind !== undefined && cited === undefined)
-			throw new Error(`a dismissal of ${facts.finding} has a kind and no entries of the files it rests on`);
-		const payload: LegacyDismissalPayload | DismissalPayload =
-			kind === undefined
-				? legacy
-				: {
-						...legacy,
-						v: 2,
-						kind,
-						mitigatedBy: facts.mitigatedBy === undefined ? null : [...facts.mitigatedBy],
-						cited: cited!.map(entriesOf),
-						mitigating: (facts.mitigating ?? []).map(entriesOf),
-					};
-		return {
-			v: 1,
-			changeset: this.changeset,
-			kind: "dismissal",
-			key: facts.finding,
-			payload: payload as unknown as RecordJson,
-		};
+	sharedDismissal(state: FindingsState, id: string, held: readonly RecordEnvelope[]): string | undefined {
+		const { status, dismissedBy, dismissedReason, dismissedKind, dismissedMitigatedBy, dismissedSighting } =
+			state.items[id]!.lifecycle;
+		if (status !== "dismissed") return undefined;
+		const said = canonicalJson([
+			dismissedBy ?? null,
+			dismissedReason ?? null,
+			dismissedKind ?? null,
+			dismissedMitigatedBy === undefined ? null : [...new Set(dismissedMitigatedBy)].sort(),
+			dismissedSighting?.revision ?? null,
+		]);
+		return held
+			.filter((each) => {
+				if (each.kind !== "dismissal" || each.changeset !== this.changeset || each.key !== id) return false;
+				const { v, by, reason, kind, mitigatedBy, revision } = each.payload as unknown as DismissalPayloadV3;
+				return v === 3 && canonicalJson([by, reason, kind, mitigatedBy, revision]) === said;
+			})
+			.map((each) => SharedRecord.parseEnvelope(each).id)
+			.sort()[0];
 	}
 
 	#record(kind: string, key: string, payload: unknown): SharedRecord {

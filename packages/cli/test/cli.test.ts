@@ -1430,7 +1430,7 @@ describe("melian review and findings", { timeout: 60_000 }, () => {
 describe("melian dismiss", { timeout: 60_000 }, () => {
 	const reason = "The manager is always set for users in this report.";
 	const unshared =
-		"The dismissal is not shared: no record names the rounds the store held as it was made, so no review exports it. Dismiss it again with --records to share it, though no other machine counts it until https://github.com/melian-agent/melian/issues/925 lands.";
+		"The dismissal is not shared, so it counts on this machine alone. Dismiss it again with --records to share it.";
 
 	// A reviewed golden whose one blocking finding is the null dereference, and that finding's ID. The range names its
 	// branch, so another worktree, where HEAD names something else, names the same changeset.
@@ -1443,31 +1443,115 @@ describe("melian dismiss", { timeout: 60_000 }, () => {
 		return { repo, env, id };
 	}
 
-	it("writes the dismissal's record to the store at once, and says no other machine counts it yet, under a base that trusts writers", async () => {
+	// A reviewed change whose review shared its records with a directory store, and its one blocking finding.
+	function sharedNullDeref() {
 		const { repo, env } = goldenCheckout(goldens["correctness-null-deref"]!, undefined, null);
 		policyBase(repo, "trusting", trustingPolicy);
-		const store = join(scratch, "records");
-		melian(repo, ["review", "trusting"], env);
+		const directory = join(scratch, "records");
+		const store = `dir:${directory}`;
+		melian(repo, ["review", "trusting", "--records", store], env);
 		const stored = JSON.parse(melian(repo, ["findings", "trusting", "--json"], env).stdout) as StoredVerdict;
 		const id = stored.findings.block[0]!.properties.id;
+		const dismiss = (...rest: string[]) =>
+			melian(
+				repo,
+				["dismiss", "trusting", id, "--kind", "false-positive", "--reason", reason, "--records", store, ...rest],
+				env,
+			);
+		return { repo, env, id, store, directory, dismiss };
+	}
 
-		const dismissed = melian(
+	async function dismissalsIn(directory: string) {
+		const [changeset] = readdirSync(join(directory, "changesets"));
+		const records = await DirectoryRecordStore.open(directory, reviewPayloads);
+		const written = (await records.list(changeset!)).filter(({ kind }) => kind === "dismissal");
+		await records.close();
+		return written;
+	}
+
+	it("writes the dismissal to the store at once, and every reader of it then counts the finding out", async () => {
+		const { repo, env, id, store, directory, dismiss } = sharedNullDeref();
+
+		const dismissed = dismiss();
+
+		expect(dismissed).toMatchObject({ status: 0, stderr: "" });
+		expect(dismissed.stdout).toBe(
+			`Dismissed null-dereference in src/user.ts line 7 (${id}) as Melian Test <test@melian.invalid>.\nVerdict now: passed.\n`,
+		);
+		expect((await dismissalsIn(directory)).map(({ key, payload }) => [key, payload])).toMatchObject([
+			[id, { v: 3, reason, sightings: [{}] }],
+		]);
+		const read = melian(repo, ["findings", "trusting", "--records", store], env);
+		expect(read).toMatchObject({ status: 0, stderr: "" });
+		expect(read.stdout).toContain("Verdict: passed");
+	});
+
+	it("dismisses the finding on a machine that never reviewed the change, and decides its verdict from the records", async () => {
+		const { repo, env, id, store, directory, dismiss } = sharedNullDeref();
+		env.MELIAN_STATE_DIR = join(scratch, "another-machine");
+
+		const dismissed = dismiss();
+
+		expect(dismissed).toMatchObject({ status: 0, stderr: "" });
+		expect(dismissed.stdout).toMatch(
+			new RegExp(
+				`^Dismissed null-dereference in src/user.ts line 7 \\(${id}\\) as Melian Test <test@melian.invalid>\\.\\n` +
+					"This machine holds no verdict of [0-9a-f]+[^\\n]*The next review that reads the store counts the dismissal\\.\\n$",
+			),
+		);
+		expect(await dismissalsIn(directory)).toHaveLength(1);
+		expect(melian(repo, ["findings", "trusting", "--records", store], env).stdout).toContain("Verdict: passed");
+	});
+
+	it("writes nothing the second time, says so, and decides this machine's verdict with it", async () => {
+		const { env, directory, dismiss } = sharedNullDeref();
+		const own = env.MELIAN_STATE_DIR;
+		env.MELIAN_STATE_DIR = join(scratch, "another-machine");
+		dismiss();
+		const written = await dismissalsIn(directory);
+		if (own === undefined) delete env.MELIAN_STATE_DIR;
+		else env.MELIAN_STATE_DIR = own;
+
+		const again = dismiss();
+
+		expect(again).toMatchObject({ status: 0, stderr: "" });
+		expect(again.stdout).toContain("The record store already holds this dismissal in the same words");
+		expect(again.stdout).toContain("Verdict now: passed.\n");
+		expect(await dismissalsIn(directory)).toEqual(written);
+	});
+
+	it("refuses a finding the store's records do not report, and dismisses nothing", async () => {
+		const { repo, env, directory, id } = sharedNullDeref();
+		const other = "0123456789abcdef";
+
+		const refused = melian(
 			repo,
-			["dismiss", "trusting", id, "--kind", "false-positive", "--reason", reason, "--records", `dir:${store}`],
+			["dismiss", "trusting", other, "--kind", "wont-fix", "--reason", reason, "--records", `dir:${directory}`],
 			env,
 		);
 
-		expect(dismissed).toMatchObject({ status: 0, stderr: "" });
-		expect(dismissed.stdout).toContain("Verdict now: passed.\n");
-		expect(dismissed.stdout).not.toContain(unshared);
-		expect(dismissed.stdout).toContain(
-			"The dismissal is shared, but no other machine counts it until https://github.com/melian-agent/melian/issues/925 lands.\n",
-		);
-		const [changeset] = readdirSync(join(store, "changesets"));
-		const records = await DirectoryRecordStore.open(store, reviewPayloads);
-		const written = (await records.list(changeset!)).filter(({ kind }) => kind === "dismissal");
-		await records.close();
-		expect(written.map(({ key, payload }) => [key, (payload as { reason: string }).reason])).toEqual([[id, reason]]);
+		expect(refused).toMatchObject({
+			status: 1,
+			stdout: "",
+			stderr: `melian: the records in dir:${directory} report no finding ${other} that still counts; if only this machine's review found it, share that review first, with melian review --records or melian records relay\n`,
+		});
+		expect(await dismissalsIn(directory)).toEqual([]);
+		expect(melian(repo, ["findings", "trusting"], env).stdout).toContain(id);
+	});
+
+	it("refuses a git store for a range", () => {
+		const { repo, env, id } = sharedNullDeref();
+
+		expect(
+			melian(
+				repo,
+				["dismiss", "trusting", id, "--kind", "wont-fix", "--reason", reason, "--records", "git:origin"],
+				env,
+			),
+		).toMatchObject({
+			status: 1,
+			stderr: "melian: a range's dismissal goes to a dir: store alone; a git store holds a pull request's records\n",
+		});
 	});
 
 	it("reads a round whose records cannot stand as not reviewed, and names no dismissal ended", () => {
@@ -1482,25 +1566,6 @@ describe("melian dismiss", { timeout: 60_000 }, () => {
 
 		expect(read.stdout).toContain("Verdict: not reviewed");
 		expect(read.stderr).not.toMatch(/live again|TypeError/);
-	});
-
-	// The command writes the older form until issue #925.
-	it("says a dismissal it shared closes nothing for a reader of the store, and leaves the finding live there", () => {
-		const { repo, env } = goldenCheckout(goldens["correctness-null-deref"]!, undefined, null);
-		policyBase(repo, "trusting", trustingPolicy);
-		const store = `dir:${join(scratch, "records")}`;
-		melian(repo, ["review", "trusting", "--records", store], env);
-		const stored = JSON.parse(melian(repo, ["findings", "trusting", "--json"], env).stdout) as StoredVerdict;
-		const id = stored.findings.block[0]!.properties.id;
-		const how = ["--kind", "false-positive", "--reason", reason, "--records", store];
-		expect(melian(repo, ["dismiss", "trusting", id, ...how], env).status).toBe(0);
-
-		const read = melian(repo, ["findings", "trusting", "--records", store], env);
-
-		expect(read.stderr).toContain("was read without 1 dismissal in the older form, which closes nothing\n");
-		expect(read.stdout).toContain(id);
-		const here = JSON.parse(melian(repo, ["findings", "trusting", "--json"], env).stdout) as StoredVerdict;
-		expect(here.findings.block).toEqual([]);
 	});
 
 	it.each([

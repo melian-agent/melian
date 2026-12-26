@@ -1,6 +1,7 @@
 import { rmSync } from "node:fs";
 import {
 	Changeset,
+	canonicalHash,
 	type DismissalKind,
 	defaultConfig,
 	everyRecordCounts,
@@ -9,6 +10,7 @@ import {
 	Lens,
 	type MelianConfig,
 	MemoryRecordStore,
+	type RecordEnvelope,
 	Rendering,
 	Revision,
 	reviewPayloads,
@@ -52,10 +54,10 @@ import {
 	verificationClaims,
 } from "../src/findings.ts";
 import { ReviewIndex, type ReviewIndexState } from "../src/review-index.ts";
-import { ReviewRecords } from "../src/review-records.ts";
 import type * as Verification from "../src/verification.ts";
 import { type VerificationInput, verificationRequest } from "../src/verification.ts";
 import { verifierMarker } from "../src/verification-instructions.ts";
+import { sharing } from "./fixtures/dismissal-records.ts";
 import { reviewedTier } from "./fixtures/read-exported.ts";
 import { baseAndHead, gitIn, isolatedGitEnv, lines, writeFiles } from "./fixtures/repo.ts";
 import { twoLensTiers, withBudget } from "./fixtures/review-scenario.ts";
@@ -235,7 +237,7 @@ function replacingVerifier(root: string, at: Revision, replaced: typeof dismissa
 	return { judged, verify };
 }
 
-async function review(): Promise<Review> {
+async function review(records?: MemoryRecordStore): Promise<Review> {
 	const changeset = await Changeset.resolve(repo, "main...feature");
 	return reviewChangeset({
 		harness,
@@ -245,6 +247,7 @@ async function review(): Promise<Review> {
 		standards: [],
 		models: fake.review,
 		checks: [...deterministicRan],
+		...(records === undefined ? {} : { records }),
 	});
 }
 
@@ -263,13 +266,13 @@ function pushElsewhere(name: string): void {
 // The root's dismissal reaches `store` when one is given, as `melian dismiss --records` writes it.
 async function dismissedRoot(reported = nullDeref, store?: MemoryRecordStore): Promise<string> {
 	script([reported]);
-	const first = await review();
+	const first = await review(store);
 	const [finding] = first.verdict.attention();
 	expect(finding?.properties.severity).toBe("P1");
 	const records =
 		store === undefined
 			? {}
-			: { records: { store, changeset: (await Changeset.resolve(repo, "main...feature")).id } };
+			: { records: await sharing(store, await Changeset.resolve(repo, "main...feature"), finding!.id, dismissal) };
 	await recordDismissal({
 		harness,
 		revision: await revision(),
@@ -1341,7 +1344,9 @@ describe("a dismissal carrying to a restatement", () => {
 			.input as unknown as VerificationInput;
 		const record = SharedRecord.parseEnvelope(exported[0]!).id;
 		expect(input.candidates[0]!.dismissed?.map(({ id, record }) => [id, record])).toEqual([[root, record]]);
-		const verification = (await store.list(changeset.id)).find(({ kind }) => kind === "verification")!.payload as {
+		const verification = (await store.list(changeset.id)).find(
+			({ kind, revision }) => kind === "verification" && revision === Revision.key(changeset.revision),
+		)!.payload as {
 			claims: { verification: { matches?: Record<string, string> } }[];
 			dismissals: unknown[];
 		};
@@ -1367,7 +1372,9 @@ describe("a dismissal carrying to a restatement", () => {
 			.verification!;
 		const input = (await harness.getTask(entry.task as unknown as TaskId<string>, context))!
 			.input as unknown as VerificationInput;
-		const verification = stored.find(({ kind }) => kind === "verification")!.payload as {
+		const verification = stored.find(
+			({ kind, revision }) => kind === "verification" && revision === Revision.key(changeset.revision),
+		)!.payload as {
 			dismissals: { finding: string; record: string }[];
 		};
 		return {
@@ -1376,63 +1383,48 @@ describe("a dismissal carrying to a restatement", () => {
 			named: verification.dismissals,
 		};
 	};
-	// Another host's dismissal of `root`, under a reason of its own, as an import would add it.
-	const foreignDismissal = async (changeset: Changeset, root: string) => {
-		const state = (await harness.snapshot(FindingsDocument, (await harness.root(context)).id, context))!;
-		const { base, head } = changeset.revision;
-		const own = ReviewRecords.of(changeset.id, { base, head }).madeOf(state, root, [])!.toJSON();
-		const payload = { ...(own.payload as object), by: "Another host", reason: "Accepted elsewhere." };
-		return SharedRecord.parse({ ...own, payload }, reviewPayloads);
-	};
+	// Another host's dismissal of `root`, in the words this one used and under its own time, or in words of its own.
+	const elsewhere = (own: RecordEnvelope, said: object) =>
+		SharedRecord.parse({ ...own, payload: { ...(own.payload as object), ...said } }, reviewPayloads);
 
-	it("names the record of a root dismissed again with the store, which supersedes another host's dismissal it held", async () => {
-		const root = await dismissedRoot();
-		pushElsewhere("other");
-		script([restatement]);
-		const store = new MemoryRecordStore({ payloads: reviewPayloads });
-		const changeset = await Changeset.resolve(repo, "main...feature");
-		const imported = await foreignDismissal(changeset, root);
-		await store.add([imported.toJSON()]);
-		const { revision: dismissedAt } = await Changeset.resolve(repo, "main...feature~1");
-		const again = { ...dismissal, reason: "Managers are always set by the loader.", at: "2026-10-05T01:00:00.000Z" };
-		await recordDismissal({
-			harness,
-			revision: dismissedAt,
-			id: root,
-			dismissal: again,
-			repoRoot: repo,
-			records: { store, changeset: changeset.id },
-		});
-		const { dismissals, shown, named } = await roundFor(store, changeset, root);
-		const made = dismissals.map((each) => SharedRecord.parseEnvelope(each)).find((each) => each.id !== imported.id)!;
-		expect(dismissals).toHaveLength(2);
-		expect(made.supersedes).toEqual([imported.id]);
-		expect(shown).toEqual([[root, made.id]]);
-		expect(named).toEqual([{ finding: root, record: made.id }]);
-	});
-
-	it("leaves a dismissal imported after the review listed its store out of what the review names and supersedes", async () => {
+	it("names the record that says what this host's dismissal says, not another host's of the same root", async () => {
 		const store = new MemoryRecordStore({ payloads: reviewPayloads });
 		const root = await dismissedRoot(nullDeref, store);
 		pushElsewhere("other");
 		script([restatement]);
 		const changeset = await Changeset.resolve(repo, "main...feature");
-		const imported = await foreignDismissal(changeset, root);
-		const list = store.list.bind(store);
-		let listed = 0;
-		vi.spyOn(store, "list").mockImplementation(async (id) => {
-			const held = await list(id);
-			if (listed++ === 0) await store.add([imported.toJSON()]);
-			return held;
-		});
+		const own = (await store.list(changeset.id)).find(({ kind }) => kind === "dismissal")!;
+		const others = [{ by: "Another host" }, { reason: "Accepted elsewhere." }, { kind: "wont-fix" }].map((said) =>
+			elsewhere(own, said).toJSON(),
+		);
+		await store.add(others);
 		const { dismissals, shown, named } = await roundFor(store, changeset, root);
-		const exported = dismissals
-			.map((each) => SharedRecord.parseEnvelope(each))
-			.find((each) => each.id !== imported.id)!;
-		expect(dismissals).toHaveLength(2);
-		expect(exported.supersedes).toEqual([]);
-		expect(shown).toEqual([[root, exported.id]]);
-		expect(named).toEqual([{ finding: root, record: exported.id }]);
+		const { id } = SharedRecord.parseEnvelope(own);
+		expect(dismissals).toHaveLength(4);
+		expect(shown).toEqual([[root, id]]);
+		expect(named).toEqual([{ finding: root, record: id }]);
+	});
+
+	it("names a root no record shares by a hash of its dismissal, whatever has seen the finding since", async () => {
+		const root = await dismissedRoot();
+		const owner = await harness.root(context);
+		const { lifecycle } = (await harness.snapshot(FindingsDocument, owner.id, context))!.items[root]!;
+		const dismissed = Object.entries(lifecycle).filter(([name]) => name === "status" || name.startsWith("dismissed"));
+		const record = canonicalHash(Object.fromEntries(dismissed));
+		await owner.commit(async (tx) => {
+			const seen = (await tx.doc(FindingsDocument, owner.id)).items[root]!.lifecycle;
+			seen.firstSeenRevision = "an earlier revision";
+			seen.lastSeenRevision = "a later revision";
+			seen.proof = [{ file: "src/user.ts", hash: "f".repeat(64) }];
+			seen.history = [{ dismissedBy: "Ana", dismissedReason: "Once.", dismissedAt: "2026-10-01T00:00:00Z" }];
+		}, context);
+		pushElsewhere("other");
+		script([restatement]);
+		const store = new MemoryRecordStore({ payloads: reviewPayloads });
+		const { dismissals, shown, named } = await roundFor(store, await Changeset.resolve(repo, "main...feature"), root);
+		expect(dismissals).toEqual([]);
+		expect(shown).toEqual([[root, record]]);
+		expect(named).toEqual([{ finding: root, record }]);
 	});
 
 	it("never treats a dismissed static finding as a root, so a lens claim of its rule is verified on its own", async () => {

@@ -46,6 +46,7 @@ import type { LensRunOutcome } from "../src/review-records.ts";
 import { ReviewRecords } from "../src/review-records.ts";
 import { countedSightings, settle } from "../src/settled-round.ts";
 import { verifierVersion } from "../src/verification-instructions.ts";
+import { copiedDismissal as copied } from "./fixtures/dismissal-records.ts";
 import { baseAndHead, commit, gitIn, removeRepository } from "./fixtures/repo.ts";
 
 // The rename lookup, spied on and run as it is, so a test can see what each lookup was asked.
@@ -459,18 +460,12 @@ function dismissal(
 
 // A dismissal as an earlier Melian shared one, a copy of what it dismissed.
 const copiedDismissal = (sighting: StoredFinding) =>
-	ReviewRecords.of(changeset, R1).made(
-		{
-			finding: sighting.properties.id,
-			by: "maintainer",
-			reason: "Handled.",
-			at: "2026-12-12T00:00:00.000Z",
-			severity: "P1",
-			sighting: { revision: Revision.key(R1), finding: sighting },
-			rounds: [],
-			trigger: { hash: triggerOf(sighting), proof: [] },
-		},
-		[],
+	copied(
+		changeset,
+		sighting,
+		Revision.key(R1),
+		{ by: "maintainer", reason: "Handled.", at: "2026-12-12T00:00:00.000Z" },
+		triggerOf(sighting),
 	);
 
 // A verification as a review writes it after its verifier was shown `shown`, the round's own lens records: one claim for
@@ -2470,7 +2465,7 @@ describe("the answer whole", () => {
 				...lines,
 				"No review counts until a person answers each report of planted text, so every row is owed.",
 				"<planted text: finding F1, reported in r1>",
-				"No command answers one yet. A dismissal melian dismiss shares now is in the older form, which closes nothing: https://github.com/melian-agent/melian/issues/925",
+				"If a report is a false alarm, melian dismiss <range|#pr> <finding> --kind false-positive --reason <text> --records <store> ends it, whether or not this machine reviewed the change.",
 				"2 covered reads came from runs their budget ended.",
 			].join("\n")}\n`,
 		);
@@ -2479,7 +2474,7 @@ describe("the answer whole", () => {
 				...lines,
 				"Every file is owed: the change has several merge bases, or one that is not the revision's base.",
 				"2 covered reads came from runs their budget ended.",
-				"3 dismissals in the older form close nothing. No command writes the newer one yet: https://github.com/melian-agent/melian/issues/925",
+				"3 dismissals in the older form close nothing; make each again.",
 			].join("\n")}\n`,
 		);
 	});

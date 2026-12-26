@@ -339,6 +339,11 @@ export class OwedAnswer {
 		return this.lenses.unselected(this.answer.rows);
 	}
 
+	// The answer of the store's records once it also holds `added`, under the policy this one was read under.
+	once(added: readonly RecordEnvelope[]): Promise<CoverageAnswer> {
+		return this.#answers(added);
+	}
+
 	// What a review acts on: the rows, the findings it carries, and the reader of the store that decides its round.
 	owed(): NonNullable<ReviewOptions["owed"]> {
 		const { rows, candidates, relied } = this.answer;

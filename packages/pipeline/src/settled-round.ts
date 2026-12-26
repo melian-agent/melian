@@ -29,7 +29,10 @@ const producerOf = ({ sighting }: CountedSighting) =>
 	`${sighting.properties.source.check}@${sighting.properties.source.version ?? ""}`;
 
 // Every sighting a round counts: the lens sightings `answer` settled, and the `reported` ones of its other checks.
-export function countedSightings(answer: CoverageAnswer, reported: readonly StoredFinding[]): CountedSighting[] {
+export function countedSightings(
+	answer: Pick<CoverageAnswer, "settled" | "covering">,
+	reported: readonly StoredFinding[],
+): CountedSighting[] {
 	return [
 		// A report two claims judge counts once under each, and the strictest speaks.
 		...answer.settled.flatMap(({ finding: _, claims, ...each }) =>
@@ -130,6 +133,10 @@ export function judged({ sighting, claim }: Pick<CountedSighting, "sighting" | "
 // A sighting as a finding with no lifecycle of its own.
 export const asNew = (sighting: StoredFinding) =>
 	Finding.from({ ...sighting, properties: { ...sighting.properties, status: "new" } });
+
+// Whether a verifier refuted a sighting and no trust floor keeps it for a person to read.
+export const refutedAway = (each: CountedSighting, configFor: ConfigFor) =>
+	each.state === "refuted" && rankOf(each, configFor)[0] === silent;
 
 // How much a sighting asks for alone: its resolution, then a refuted one after one that stands, then its severity.
 // Adjudication leaves a refuted finding out unless a trust floor asks for a person's read of it, which the resolution

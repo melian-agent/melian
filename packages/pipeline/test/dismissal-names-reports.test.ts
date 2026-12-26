@@ -49,6 +49,8 @@ beforeEach(async () => {
 	repo = await open();
 });
 afterEach(close);
+// A record that says `path` handles the defect, which the command refuses to write.
+const byHand = (d: Naming, path: string): Naming => ({ ...d, payload: { ...d.payload, mitigatedBy: [path] } });
 const slow = { timeout: 60_000 };
 const base = { 5: "a five" };
 const edit = (more: Record<number, string> = {}) => commit(repo, { "a.ts": thirty("a", { ...base, ...more }) });
@@ -642,7 +644,7 @@ describe("stuck", slow, () => {
 	});
 	it("K12 a refuted finding is refused, and one refuted report beside a live one is not named", async () => {
 		const S = await sighted(finding(), "refuted");
-		await expect(dismiss(S, finding())).rejects.toThrow("refused");
+		await expect(dismiss(S, finding())).rejects.toMatchObject({ code: "refutedFinding" });
 	});
 });
 
@@ -707,7 +709,7 @@ describe("order, parallel rounds and replacement", slow, () => {
 	});
 	it("O6 a version 2 dismissal closes nothing beside a version 3 one, and is replaced by none", async () => {
 		const S = await sighted();
-		const v2 = await dismiss2(finding(), S);
+		const v2 = await dismiss2(finding());
 		expect(await status([...S, v2])).toBe("failure");
 		const d = (await dismiss(S, finding()))!;
 		expect(await status([...S, v2], { naming: [{ ...d, supersedes: [v2.id] }] })).toBe("success");
@@ -1251,7 +1253,8 @@ describe("what a second attack found in the built reader", slow, () => {
 		gitIn(repo, "update-index", "--add", "--cacheinfo", `160000,${head()},vendor`);
 		gitIn(repo, "commit", "--quiet", "-m", "sub");
 		const S = await sighted(finding(), "confirmed", { shown: ["a.ts", "b.ts", "vendor"] });
-		const d = (await dismiss(S, finding(), { mitigatedBy: ["vendor"] }))!;
+		await expect(dismiss(S, finding(), { mitigatedBy: ["vendor"] })).rejects.toMatchObject({ code: "noSuchFile" });
+		const d = byHand((await dismiss(S, finding(), { mitigatedBy: ["src/guard.ts"] }))!, "vendor");
 		expect(await status(S, { naming: [d] })).toBe("failure");
 	});
 	it("R17 a mitigating symlink whose target loses the guard ends the dismissal", async () => {
@@ -1259,7 +1262,8 @@ describe("what a second attack found in the built reader", slow, () => {
 		commit(repo, {});
 		const shown = ["a.ts", "b.ts", "g.ts"];
 		const S = await sighted(finding(), "confirmed", { shown });
-		const d = (await dismiss(S, finding(), { mitigatedBy: ["g.ts"] }))!;
+		await expect(dismiss(S, finding(), { mitigatedBy: ["g.ts"] })).rejects.toMatchObject({ code: "noSuchFile" });
+		const d = byHand((await dismiss(S, finding(), { mitigatedBy: ["src/guard.ts"] }))!, "g.ts");
 		commit(repo, { "src/guard.ts": "gone\n" });
 		expect(await status([...S, ...(await quiet(["src/guard.ts"]))], { naming: [d] })).toBe("failure");
 	});
@@ -1268,8 +1272,7 @@ describe("what a second attack found in the built reader", slow, () => {
 		async (path) => {
 			const S = await sighted();
 			const d = (await dismiss(S, finding(), { mitigatedBy: ["src/guard.ts"] }))!;
-			const bad: Naming = { ...d, payload: { ...d.payload, mitigatedBy: [path] } };
-			expect(await status(S, { naming: [bad] })).toBe("failure");
+			expect(await status(S, { naming: [byHand(d, path)] })).toBe("failure");
 		},
 	);
 });

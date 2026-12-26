@@ -4,7 +4,6 @@ import {
 	type AccountPayload,
 	Changeset,
 	type CheckPayload,
-	type DismissalPayload,
 	defaultConfig,
 	everyRecordCounts,
 	Finding,
@@ -55,6 +54,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CoverageReader, PresentChange } from "../src/coverage-reader.ts";
 import { accountKey, ReviewRecords } from "../src/review-records.ts";
 import { verifierVersion } from "../src/verification-instructions.ts";
+import { copiedDismissal } from "./fixtures/dismissal-records.ts";
 import { provenRun } from "./fixtures/proven-run.ts";
 import { reviewedTier } from "./fixtures/read-exported.ts";
 import { baseAndHead, gitIn, isolatedGitEnv, lines } from "./fixtures/repo.ts";
@@ -563,11 +563,18 @@ async function dismissedAndReviewedAgain(reported: object = changedReturn, judge
 			...judged,
 		},
 		repoRoot: repo,
-		records: { store, changeset: first.changeset.id },
 	});
 	return { reviewed: await review(store, { contracts: [reports(reported), quiet, quiet] }), id };
 }
 
+// The dismissal of the first finding `reviewed` dismissed, as an earlier Melian shared one.
+const copyOf = (reviewed: Reviewed, changeset: string, kind?: "false-positive") => {
+	const [{ properties, ...rest }] = reviewed.verdict.dismissed.map((each) => each.toJSON()) as [StoredFinding];
+	const { status: _, dismissal: __, ...reported } = properties;
+	const finding = Finding.from({ ...rest, properties: { ...reported, status: "new" } } as StoredFinding).toJSON();
+	const said = { by: "maintainer", reason: "a is meant to be 2", at: "2026-11-16T00:00:00.000Z", kind };
+	return copiedDismissal(changeset, finding, Revision.key(reviewed.changeset.revision), said).toJSON();
+};
 const isDismissal = (envelope: RecordEnvelope) => envelope.kind === "dismissal";
 const blocks = { ...changedReturn, severity: "P1" };
 
@@ -583,13 +590,8 @@ describe("a round read with a dismissal an earlier Melian shared beside it", () 
 	it.each([2, 1])("leaves the finding live, and counts a version %s dismissal to make again", async (v) => {
 		const { reviewed, id } = await dismissedAndReviewedAgain(blocks);
 		expect(reviewed.verdict.status).toBe("passed");
-		const records = reviewed.stored.map((envelope) => {
-			if (!isDismissal(envelope) || v === 2) return envelope;
-			const { by, reason, at, severity, sighting, head, rounds, trigger, frontier } =
-				envelope.payload as DismissalPayload;
-			const payload = { by, reason, at, severity, sighting, head, rounds, trigger, frontier };
-			return SharedRecord.parseEnvelope({ ...envelope, payload: { ...payload, v } }).toJSON();
-		});
+		const copy = copyOf(reviewed, reviewed.changeset.id, v === 2 ? "false-positive" : undefined);
+		const records = [...reviewed.stored, copy];
 		expect(records.filter(isDismissal).map(({ payload }) => (payload as { v: number }).v)).toEqual([v]);
 		const read = await RecordedRound.of(records, roundOf(records), everyRecordCounts).read({
 			revision: reviewed.changeset.revision,
@@ -604,11 +606,7 @@ describe("a round read with a dismissal an earlier Melian shared beside it", () 
 
 	it("counts none of another changeset", async () => {
 		const { reviewed } = await dismissedAndReviewedAgain(blocks);
-		const records = reviewed.stored.map((envelope) =>
-			isDismissal(envelope)
-				? SharedRecord.parseEnvelope({ ...envelope, changeset: "f".repeat(64) }).toJSON()
-				: envelope,
-		);
+		const records = [...reviewed.stored, copyOf(reviewed, "f".repeat(64), "false-positive")];
 		const { legacyDismissals } = await RecordedRound.of(records, roundOf(records), everyRecordCounts).read({
 			revision: reviewed.changeset.revision,
 			config: reviewed.config,
@@ -903,7 +901,6 @@ describe("a merged finding the verifier left partly unjudged, once a dismissal t
 			},
 			only: true,
 			repoRoot: repo,
-			records: { store, changeset: first.changeset.id },
 		});
 		expect(recorded.verdict.status).toBe("not-reviewed");
 		expect(resolutions(recorded.verdict)).toEqual([[member!.id, "new", "block"]]);
@@ -913,8 +910,8 @@ describe("a merged finding the verifier left partly unjudged, once a dismissal t
 			roundOf(first.stored),
 		);
 		expect(reader.status).toBe("not-reviewed");
-		// The host shares its dismissal in a form that closes nothing for a reader, so the speaker is live there too, and
-		// the member is merged into it.
+		// The host kept its dismissal to itself, so the speaker is live for a reader of the store, and the member is merged
+		// into it.
 		expect(reader.findings.block[0]!.properties.alsoReportedAs).toEqual([
 			expect.objectContaining({ id: member!.id }),
 		]);

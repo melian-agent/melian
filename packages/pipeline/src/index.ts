@@ -224,6 +224,7 @@ export { ReviewTranscript } from "./review-coverage.ts";
 export { Round, RoundError, RoundReader } from "./rounds.ts";
 export { asRoot, SandboxAdapter, type SandboxAdapterOptions } from "./sandbox-workspace.ts";
 export { type PrepareRecord, PrepareSpans, type Span } from "./spans.ts";
+export { type AnsweringDismissal, type ReasonedDismissal, StoreFindings } from "./store-findings.ts";
 export {
 	evidenceAgeDays,
 	graphAgeDays,

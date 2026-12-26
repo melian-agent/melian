@@ -267,7 +267,7 @@ describe("a dismissal in a round with no basis", slow, () => {
 	it("N6 a version 2 dismissal closes nothing, and is counted so a person makes it again", async () => {
 		const f = finding();
 		const N = await fullRound([await run([f])], [src(f)]);
-		const v2 = await dismiss2(f, N);
+		const v2 = await dismiss2(f);
 		expect(await noBasis([...N, v2], last(N), [])).toBe(false);
 		expect(RecordedRound.of(envs([...N, v2]), last(N), everyRecordCounts).refusal()).toBeUndefined();
 		const read = await RecordedRound.of(envs([...N, v2]), last(N), everyRecordCounts).read({

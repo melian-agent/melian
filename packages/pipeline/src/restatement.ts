@@ -1,4 +1,5 @@
 import {
+	canonicalHash,
 	type Defect,
 	injectionAttemptRuleId,
 	LineMap,
@@ -89,12 +90,20 @@ export class Predecessors {
 	}
 
 	/**
-	 * The identity of root `id`'s dismissal in `changeset`, from the findings the roots were read from and `held`, the
-	 * review's one listing of its store: the ID of the record a round exports for it, as `dismissalIdentity` gives it.
-	 * Every root froze a sighting, so each has one.
+	 * What tells root `id`'s dismissal in `changeset` from any other: the ID of the record in `held` that shares it, as
+	 * `sharedDismissal` finds it, or, for one no record shares, a hash of the dismissal as this host holds it.
 	 */
 	recordOf(changeset: string, id: string, held: readonly RecordEnvelope[]): string {
-		return ReviewRecords.of(changeset, this.#review).dismissalIdentity(this.#state, id, held)!;
+		// Where the finding was seen, what proves its cause since and what it was once dismissed for say nothing of this
+		// dismissal, and a run that only sees the finding again changes them.
+		const {
+			firstSeenRevision: _,
+			lastSeenRevision: __,
+			proof: ___,
+			history: ____,
+			...said
+		} = this.#state.items[id]!.lifecycle;
+		return ReviewRecords.of(changeset, this.#review).sharedDismissal(this.#state, id, held) ?? canonicalHash(said);
 	}
 
 	static #members(defect: Defect): string[] {

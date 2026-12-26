@@ -6,9 +6,8 @@ import { commit, createRepository, gitIn, removeRepository } from "../../pipelin
 import type { Io } from "../src/commands.ts";
 import { main } from "../src/main.ts";
 
-const unshared = [{ finding: "f-static-1", code: "unprovenRun" as const }];
+const unshared = [{ finding: "f-static-1", code: "madeWithoutStore" as const }];
 const failWith = vi.hoisted(() => ({ fail: false, bare: false, index: undefined as string | undefined }));
-const dismissed = vi.hoisted(() => ({ records: false, storeFails: false }));
 
 vi.mock("@melian-agent/pipeline", async (importOriginal) => {
 	const actual = await importOriginal<typeof Pipeline>();
@@ -24,31 +23,6 @@ vi.mock("@melian-agent/pipeline", async (importOriginal) => {
 				...(failWith.bare ? {} : { unshared }),
 			});
 		},
-		recordDismissal: async (options: Parameters<typeof actual.recordDismissal>[0]) => {
-			dismissed.records = options.records !== undefined;
-			if (dismissed.storeFails) {
-				throw new actual.DismissError(
-					"storeFailed",
-					"the dismissal is not recorded, because the record store failed",
-					{
-						revision: "r",
-						finding: "f-static-1",
-						cause: new Error("the disk is full"),
-					},
-				);
-			}
-			return {
-				finding: {
-					ruleId: "biome/no-debugger",
-					properties: { path: "a.ts", id: "f-static-1" },
-					locations: [{ physicalLocation: { region: { startLine: 1 } } }],
-				},
-				also: [],
-				live: [],
-				verdict: { status: "passed", blocking: false },
-				unshared,
-			} as unknown as Awaited<ReturnType<typeof actual.recordDismissal>>;
-		},
 	};
 });
 
@@ -61,7 +35,6 @@ beforeEach(() => {
 	failWith.fail = false;
 	failWith.bare = false;
 	failWith.index = undefined;
-	dismissed.storeFails = false;
 	repo = createRepository();
 	commit(repo, {
 		"a.ts": "export const a = 1;\n",
@@ -89,7 +62,7 @@ afterEach(() => {
 	removeRepository(repo);
 });
 
-const warning = "the dismissal of f-static-1 is not shared with the records (unprovenRun)";
+const warning = "the dismissal of f-static-1 is not shared with the records (madeWithoutStore)";
 
 it.each([false, true])("warns of each dismissal the review left unshared (json=%s)", async (json) => {
 	expect(await main(["review", "main...HEAD", ...(json ? ["--json"] : [])], io)).toBe(0);
@@ -130,53 +103,4 @@ it("gives the decision index warning before each unshared dismissal", async () =
 	expect(JSON.parse(io.stdout.mock.calls[0]![0])).toMatchObject({
 		warnings: ["The decision log is long.", warning],
 	});
-});
-
-it("names each dismissal melian dismiss --records left unshared", async () => {
-	expect(await main(["review", "main...HEAD"], io)).toBe(0);
-	io.stderr.mockClear();
-	io.stdout.mockClear();
-	const store = `dir:${join(repo, "records")}`;
-	const id = "0123456789abcdef";
-
-	expect(
-		await main(
-			["dismiss", "main...HEAD", id, "--kind", "wont-fix", "--reason", "meant to stay", "--records", store],
-			io,
-		),
-	).toBe(0);
-
-	expect(dismissed.records).toBe(true);
-	expect(io.stderr.mock.calls).toEqual([[`melian: ${warning}\n`]]);
-	expect(io.stdout.mock.calls.join("")).not.toContain("The dismissal is shared");
-});
-
-it("names the record store melian dismiss --records refused on, and records nothing", async () => {
-	expect(await main(["review", "main...HEAD"], io)).toBe(0);
-	io.stdout.mockClear();
-	io.stderr.mockClear();
-	dismissed.storeFails = true;
-	const store = `dir:${join(repo, "records")}`;
-
-	expect(
-		await main(
-			[
-				"dismiss",
-				"main...HEAD",
-				"0123456789abcdef",
-				"--kind",
-				"wont-fix",
-				"--reason",
-				"meant to stay",
-				"--records",
-				store,
-			],
-			io,
-		),
-	).toBe(1);
-
-	expect(io.stderr.mock.calls).toEqual([
-		[`melian: the dismissal is not recorded, because the record store ${store} failed: the disk is full\n`],
-	]);
-	expect(io.stdout).not.toHaveBeenCalled();
 });

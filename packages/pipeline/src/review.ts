@@ -2751,7 +2751,6 @@ type RoundRecords = {
 	readonly checks: readonly CheckPayload[];
 	// The checks that ran and no record holds, which leave the round decided by no reader.
 	readonly unrecorded: readonly CheckRecord[];
-	readonly dismissals: readonly SharedRecord[];
 	readonly unshared: readonly UnsharedDismissal[];
 	// Every record of the round, the round itself last.
 	under(resolutionPolicy: string | null, walkthrough?: SharedRecord): SharedRecord[];
@@ -4114,20 +4113,14 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 				resolutionPolicy,
 				basis: options.owed?.basis ?? null,
 			});
-		const dismissals: SharedRecord[] = [];
-		const unsharedDismissals: UnsharedDismissal[] = [];
-		// A dismissal's record is written once: a store that holds it already gets nothing again.
-		const stored = new Set(held.map((each) => SharedRecord.parseEnvelope(each).id));
-		for (const id of state === undefined ? [] : Object.keys(state.items)) {
-			try {
-				const record = records.dismissalOf(state!, id, held, proof);
-				if (record !== undefined && !stored.has(record.id)) dismissals.push(record);
-			} catch (error) {
-				if (!(error instanceof DismissError) || (error.code !== "unprovenRun" && error.code !== "madeWithoutStore"))
-					throw error;
-				unsharedDismissals.push({ finding: id, code: error.code });
-			}
-		}
+		// Only `melian dismiss --records` shares a dismissal, since it alone reads which reports the store holds. One with no
+		// frozen sighting, which every reopen drops, dismisses nothing.
+		const unsharedDismissals = Object.entries(state?.items ?? {}).flatMap(
+			([id, { lifecycle }]): UnsharedDismissal[] =>
+				lifecycle.dismissedSighting === undefined || records.sharedDismissal(state!, id, held) !== undefined
+					? []
+					: [{ finding: id, code: "madeWithoutStore" }],
+		);
 		const previous = state?.revisions.filter((each) => each !== reviewed).at(-1);
 		// A round replaces none: records are immutable, and a list naming rounds this writer never read would hand
 		// issue #395 data it had to distrust. `before` names only rounds of the one listing `held`, which this writer read.
@@ -4138,7 +4131,6 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 				(record) =>
 					record.name !== "verifier" && record.status !== "skipped" && !covered.has(checkIdentity(record)),
 			),
-			dismissals,
 			unshared: unsharedDismissals,
 			under: (resolutionPolicy, walkthrough) => {
 				const read = [...counted.map(({ record }) => record), ...triageRecord, account(resolutionPolicy)];
@@ -4821,6 +4813,14 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 						),
 					),
 				],
+				// The account and the round are left out: each is written again once the verdict's policy is known.
+				records: [
+					...new Set([
+						...answer.relied.filter((id) => !written.has(id)),
+						...counted.flatMap(({ record }) => (record === undefined ? [] : [record])),
+						...records.filter(({ kind }) => kind !== "account" && kind !== "round").map(({ id }) => id),
+					]),
+				].sort(),
 			},
 		};
 	};
@@ -4966,7 +4966,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 						summary.walkthrough,
 					),
 		);
-		await request.records.add([...round, ...made.dismissals].map((record) => record.toJSON()));
+		await request.records.add(round.map((record) => record.toJSON()));
 		unshared = made.unshared;
 	}
 	const exhausted = settled.flatMap(({ run, outcome }) =>

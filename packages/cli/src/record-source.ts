@@ -250,6 +250,25 @@ export class RecordSource {
 		});
 	}
 
+	// Adds `records` in one write, which a `git:` store repeats on the new tip when another writer wins the push.
+	async add(records: readonly RecordEnvelope[], repoRoot: string, env: NodeJS.ProcessEnv): Promise<void> {
+		const location = this.#location;
+		const store =
+			location.kind === "git"
+				? await this.open(repoRoot, env)
+				: await DirectoryRecordStore.open(location.path, reviewPayloads);
+		try {
+			await store.add([...records]);
+		} catch (error) {
+			// A store's message can quote git's own words, which a public log must not carry.
+			if (error instanceof RecordError && location.kind === "git")
+				throw new CliError(`melian/state refused or failed the write (${error.code})`);
+			throw error;
+		} finally {
+			await store.close();
+		}
+	}
+
 	async #withStore<T>(
 		changeset: Changeset,
 		env: NodeJS.ProcessEnv,

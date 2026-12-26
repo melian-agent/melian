@@ -6,9 +6,7 @@ import { join } from "node:path";
 import {
 	Changeset,
 	DirectoryRecordStore,
-	type DismissalPayload,
 	defaultConfig,
-	everyRecordCounts,
 	Lens,
 	type LensPayload,
 	lensFindings,
@@ -16,8 +14,6 @@ import {
 	MemoryRecordStore,
 	type RecordEnvelope,
 	RecordError,
-	type RecordJson,
-	RecordSet,
 	type RepositorySource,
 	Revision,
 	reviewPayloads,
@@ -49,12 +45,12 @@ import {
 import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from "vitest";
 import { VerdictDocument } from "../src/adjudication.ts";
 import { type CheckRunRecord, headCodeChecks } from "../src/checks.ts";
-import { DismissError } from "../src/errors.ts";
 import { dismissFinding, FindingsDocument } from "../src/findings.ts";
 import { type ConversationId, StorageRejected, type Tx } from "../src/harness.ts";
 import { RelayBatch } from "../src/record-relay.ts";
 import { ReviewRecords } from "../src/review-records.ts";
 import { publishedWalkthrough, publishedWalkthroughNote } from "../src/summarize.ts";
+import { sharing } from "./fixtures/dismissal-records.ts";
 import { provenRun } from "./fixtures/proven-run.ts";
 import { baseAndHead, commit, isolatedGitEnv, lines } from "./fixtures/repo.ts";
 import { twoLensTiers } from "./fixtures/review-scenario.ts";
@@ -562,7 +558,7 @@ const dismissalsOf = (stored: RecordEnvelope[]) => stored.filter(({ kind }) => k
 async function dismissedReview(store: MemoryRecordStore, shared = true) {
 	const first = await review(store);
 	const id = first.verdict.all().find(({ ruleId }) => ruleId === "changed-return")!.id;
-	const records = shared ? { records: { store, changeset: first.changeset.id } } : {};
+	const records = shared ? { records: await sharing(store, first.changeset, id, dismissal) } : {};
 	await recordDismissal({
 		harness: harness!,
 		repoRoot: repo,
@@ -577,104 +573,25 @@ async function dismissedReview(store: MemoryRecordStore, shared = true) {
 describe("a review that names a record store after a dismissal", () => {
 	it("shares no dismissal made with no store, and names it as unshared", async () => {
 		const store = new MemoryRecordStore({ payloads: reviewPayloads });
-		const { id } = await dismissedReview(store, false);
+		const { id, first } = await dismissedReview(store, false);
+		expect(first.unshared).toEqual([]);
 		const later = await review(store);
 		expect(dismissalsOf(later.stored)).toEqual([]);
 		expect(later.unshared).toEqual([{ finding: id, code: "madeWithoutStore" }]);
 	});
 
-	it("shares the dismissal as melian dismiss stored it, at the head it was made at, naming the rounds its store held", async () => {
-		const store = new MemoryRecordStore({ payloads: reviewPayloads });
-		const { first, id } = await dismissedReview(store);
-		expect(dismissalsOf(first.stored)).toEqual([]);
-		const held = (await store.list(first.changeset.id)).filter(({ kind }) => kind === "round");
-		expect(held).toHaveLength(1);
-
-		const { stored } = await review(store);
-		const root = (await harness!.root(context)).id;
-		const { lifecycle } = (await harness!.snapshot(FindingsDocument, root, context))!.items[id]!;
-		const { base, head } = first.changeset.revision;
-		expect(dismissalsOf(stored)).toEqual([
-			{
-				v: 1,
-				changeset: first.changeset.id,
-				kind: "dismissal",
-				key: id,
-				payload: {
-					v: 2,
-					by: dismissal.by,
-					reason: dismissal.reason,
-					at: dismissal.at,
-					severity: "P2",
-					sighting: {
-						revision: `${base}..${head}`,
-						finding: JSON.parse(
-							JSON.stringify({
-								...lifecycle.dismissedSighting!.sighting,
-								properties: { ...lifecycle.dismissedSighting!.sighting.properties, status: "new" },
-							}),
-						),
-					},
-					head,
-					rounds: [],
-					frontier: held.map((each) => SharedRecord.parseEnvelope(each).id),
-					trigger: {
-						hash: lifecycle.dismissedTrigger!.hash,
-						proof: JSON.parse(JSON.stringify(lifecycle.dismissedTrigger!.proof)),
-					},
-					kind: dismissal.kind,
-					mitigatedBy: null,
-					cited: JSON.parse(JSON.stringify(lifecycle.dismissedCited)),
-					mitigating: [],
-				},
-			},
-		]);
-	});
-
-	it("adds the same dismissal record, by its bytes and its ID, when a later round is exported", async () => {
+	it("adds no dismissal of its own to the store's when a later round is exported", async () => {
 		const store = new MemoryRecordStore({ payloads: reviewPayloads });
 		await dismissedReview(store);
-		const once = dismissalsOf((await review(store)).stored);
+		const shared = await review(store);
+		const once = dismissalsOf(shared.stored);
 		expect(once).toHaveLength(1);
+		expect(shared.unshared).toEqual([]);
 
 		commit(repo, { "src/b.ts": lines("export const b = 1;") });
 		const later = await review(store);
-		expect(later.changeset.revision.head).not.toBe((once[0]!.payload as { head: string }).head);
-		const again = dismissalsOf(later.stored);
-		expect(again).toEqual(once);
-		expect(again.map((each) => SharedRecord.parseEnvelope(each).id)).toEqual(
-			once.map((each) => SharedRecord.parseEnvelope(each).id),
-		);
-	});
-
-	it("writes a dismissal made again with the store as superseding the one it replaced, and the next review writes nothing", async () => {
-		const store = new MemoryRecordStore({ payloads: reviewPayloads });
-		const { first, id } = await dismissedReview(store);
-		const [once] = dismissalsOf((await review(store)).stored).map((each) => SharedRecord.parseEnvelope(each));
-		const again = { ...dismissal, reason: "a is 2 by design.", at: "2026-11-17T00:00:00.000Z" };
-		const made = await recordDismissal({
-			harness: harness!,
-			repoRoot: repo,
-			revision: first.changeset.revision,
-			id,
-			dismissal: again,
-			records: { store, changeset: first.changeset.id },
-		});
-		const written = dismissalsOf(await store.list(first.changeset.id)).map((each) =>
-			SharedRecord.parseEnvelope(each),
-		);
-		const replacing = written.find((each) => each.id !== once!.id)!;
-		expect(written).toHaveLength(2);
-		expect(replacing.supersedes).toEqual([once!.id]);
-		expect((replacing.toJSON().payload as { reason: string }).reason).toBe(again.reason);
-
-		const add = vi.spyOn(store, "add");
-		const stored = dismissalsOf((await review(store)).stored).map((each) => SharedRecord.parseEnvelope(each));
-		expect(dismissalsOf(add.mock.calls.flatMap(([records]) => [...records]))).toEqual([]);
-		expect(stored.map(({ id }) => id).sort()).toEqual(written.map(({ id }) => id).sort());
-		const standing = RecordSet.of(stored, { counts: everyRecordCounts, payloads: reviewPayloads }).unsuperseded();
-		expect(standing.map(({ id }) => id)).toEqual([replacing.id]);
-		expect(made.unshared).toEqual([]);
+		expect((once[0]!.payload as { revision: string }).revision).not.toBe(Revision.key(later.changeset.revision));
+		expect(dismissalsOf(later.stored)).toEqual(once);
 	});
 
 	it("writes nothing on a second review for a dismissal whose record the store holds", async () => {
@@ -689,43 +606,12 @@ describe("a review that names a record store after a dismissal", () => {
 		expect(dismissalsOf(again.stored)).toEqual(once);
 	});
 
-	it("keeps a dismissal record an earlier build exported with what it superseded, and writes no other", async () => {
-		const store = new MemoryRecordStore({ payloads: reviewPayloads });
-		const { first, id } = await dismissedReview(store);
-		const [once] = dismissalsOf((await review(store)).stored).map((each) => SharedRecord.parseEnvelope(each));
-		const again = { ...dismissal, reason: "a is 2 by design.", at: "2026-11-17T00:00:00.000Z" };
-		await recordDismissal({
-			harness: harness!,
-			repoRoot: repo,
-			revision: first.changeset.revision,
-			id,
-			dismissal: again,
-		});
-		// An earlier build built the record at export, superseding every dismissal of the finding its listing held.
-		const root = (await harness!.root(context)).id;
-		const state = (await harness!.snapshot(FindingsDocument, root, context))!;
-		const made = ReviewRecords.of(first.changeset.id, first.changeset.revision).madeOf(state, id, [])!.toJSON();
-		const { frontier: _, ...unbounded } = made.payload as { frontier?: string[] };
-		const earlier = SharedRecord.parse(
-			{ ...made, payload: unbounded as RecordJson, supersedes: [once!.id] },
-			reviewPayloads,
-		);
-		await store.add([earlier.toJSON()]);
-
-		const add = vi.spyOn(store, "add");
-		const stored = dismissalsOf((await review(store)).stored).map((each) => SharedRecord.parseEnvelope(each));
-		expect(dismissalsOf(add.mock.calls.flatMap(([records]) => [...records]))).toEqual([]);
-		expect(stored.map(({ id }) => id).sort()).toEqual([once!.id, earlier.id].sort());
-		const standing = RecordSet.of(stored, { counts: everyRecordCounts, payloads: reviewPayloads }).unsuperseded();
-		expect(standing.map(({ id }) => id)).toEqual([earlier.id]);
-	});
-
 	it("shares no dismissal made again with no store, so the record of the one it replaced stands alone", async () => {
 		const store = new MemoryRecordStore({ payloads: reviewPayloads });
 		const { first, id } = await dismissedReview(store);
 		const [once] = dismissalsOf((await review(store)).stored).map((each) => SharedRecord.parseEnvelope(each));
 		const again = { ...dismissal, reason: "a is 2 by design.", at: "2026-11-17T00:00:00.000Z" };
-		const made = await recordDismissal({
+		const _made = await recordDismissal({
 			harness: harness!,
 			repoRoot: repo,
 			revision: first.changeset.revision,
@@ -737,7 +623,6 @@ describe("a review that names a record store after a dismissal", () => {
 		const later = await review(store);
 		expect(dismissalsOf(later.stored).map((each) => SharedRecord.parseEnvelope(each).id)).toEqual([once!.id]);
 		expect(later.unshared).toEqual([{ finding: id, code: "madeWithoutStore" }]);
-		expect(made.unshared).toEqual([]);
 	});
 
 	it("exports no record of a dismissal stored with no sighting, as one before findings document version 11 was", async () => {
@@ -753,130 +638,41 @@ describe("a review that names a record store after a dismissal", () => {
 		expect((await harness!.snapshot(FindingsDocument, root.id, context))!.items[id]!.lifecycle.status).toBe("new");
 		expect(dismissalsOf(stored)).toEqual([]);
 	});
-
-	it("writes no record when a dismissal stored with no sighting is made again with the store", async () => {
-		const store = new MemoryRecordStore({ payloads: reviewPayloads });
-		const first = await review(store);
-		const id = first.verdict.all().find(({ ruleId }) => ruleId === "changed-return")!.id;
-		const root = await harness!.root(context);
-		const { base, head } = first.changeset.revision;
-		await root.commit((tx) => dismissFinding(tx, root.id, id, unkinded, `${base}..${head}`), context);
-
-		const made = await recordDismissal({
-			harness: harness!,
-			repoRoot: repo,
-			revision: first.changeset.revision,
-			id,
-			dismissal: unkinded,
-			records: { store, changeset: first.changeset.id },
-		});
-
-		expect(made.unshared).toEqual([]);
-		expect(dismissalsOf(await store.list(first.changeset.id))).toEqual([]);
-	});
-
-	it("shares a dismissal made again with the same reason after a push, at the pushed revision", async () => {
-		const store = new MemoryRecordStore({ payloads: reviewPayloads });
-		const { id } = await dismissedReview(store);
-		commit(repo, { "src/b.ts": lines("export const b = 1;") });
-		const pushed = await review(store);
-		const revision = Revision.key(pushed.changeset.revision);
-		await recordDismissal({
-			harness: harness!,
-			repoRoot: repo,
-			revision: pushed.changeset.revision,
-			id,
-			dismissal: { ...dismissal, at: "2026-11-18T00:00:00.000Z" },
-			records: { store, changeset: pushed.changeset.id },
-		});
-
-		const madeAt = dismissalsOf(await store.list(pushed.changeset.id)).map(({ key, payload }) => [
-			key,
-			(payload as unknown as DismissalPayload).sighting.revision,
-		]);
-		expect(madeAt).toHaveLength(2);
-		expect(madeAt).toContainEqual([id, revision]);
-	});
-});
-
-describe("a review that names a record store, when building a dismissal's record fails", () => {
-	it.each([
-		["an error of no dismissal", () => new Error("the store's record is malformed")],
-		[
-			"a dismissal error that is no reason to leave the record unshared",
-			() => new DismissError("notInstalled", "no dismissal task", { revision: "r", finding: "f" }),
-		],
-	])("fails the review on %s", async (_, made) => {
-		const store = new MemoryRecordStore({ payloads: reviewPayloads });
-		await dismissedReview(store);
-		const thrown = made();
-		const spy = vi.spyOn(ReviewRecords.prototype, "dismissalOf").mockImplementation(() => {
-			throw thrown;
-		});
-		try {
-			await expect(review(store)).rejects.toBe(thrown);
-		} finally {
-			spy.mockRestore();
-		}
-	});
-});
-
-describe("a review that names a record store, when a dismissal's run is unproven", () => {
-	it("names the dismissal unshared, and finishes the review", async () => {
-		const store = new MemoryRecordStore({ payloads: reviewPayloads });
-		const { id } = await dismissedReview(store);
-		const spy = vi.spyOn(ReviewRecords.prototype, "dismissalOf").mockImplementation(() => {
-			throw new DismissError("unprovenRun", "the run is unproven", { revision: "r", finding: id });
-		});
-		try {
-			const later = await review(store);
-			expect(later.unshared).toEqual([{ finding: id, code: "unprovenRun" }]);
-		} finally {
-			spy.mockRestore();
-		}
-	});
 });
 
 describe("a dismissal made with a store that fails", () => {
-	const dismiss = (store: MemoryRecordStore, first: Awaited<ReturnType<typeof review>>, id: string) =>
+	const dismiss = async (store: MemoryRecordStore, first: Awaited<ReturnType<typeof review>>, id: string) =>
 		recordDismissal({
 			harness: harness!,
 			repoRoot: repo,
 			revision: first.changeset.revision,
 			id,
 			dismissal,
-			records: { store, changeset: first.changeset.id },
+			records: await sharing(store, first.changeset, id, dismissal),
 		});
 	const statusOf = async (id: string) => {
 		const root = (await harness!.root(context)).id;
 		return (await harness!.snapshot(FindingsDocument, root, context))!.items[id]!.lifecycle.status;
 	};
 
-	it.each(["list", "add"] as const)(
-		"refuses when the store's %s fails, and records nothing on the host or in the store",
-		async (method) => {
-			const store = new MemoryRecordStore({ payloads: reviewPayloads });
-			const first = await review(store);
-			const id = first.verdict.all().find(({ ruleId }) => ruleId === "changed-return")!.id;
-			const refused = new Error(`the store's ${method} is unreachable`);
-			vi.spyOn(store, method).mockRejectedValueOnce(refused);
+	it("refuses when the store's add fails, and records nothing on the host or in the store", async () => {
+		const store = new MemoryRecordStore({ payloads: reviewPayloads });
+		const first = await review(store);
+		const id = first.verdict.all().find(({ ruleId }) => ruleId === "changed-return")!.id;
+		const refused = new Error("the store's add is unreachable");
+		vi.spyOn(store, "add").mockRejectedValueOnce(refused);
 
-			const made = dismiss(store, first, id);
-
-			await expect(made).rejects.toMatchObject({ code: "storeFailed", cause: refused });
-			await expect(made).rejects.toThrow(
-				new RegExp(
-					`^the dismissal is not recorded, because the record store failed: the store's ${method} is unreachable${
-						method === "add" ? "; the store may hold its record, so run the command again" : ""
-					}$`,
-				),
-			);
-			const root = (await harness!.root(context)).id;
-			const verdict = await readVerdict(harness!, root, Revision.key(first.changeset.revision), context);
-			expect([await statusOf(id), verdict?.defect(id)?.speaker.properties.status]).toEqual(["new", "new"]);
-			expect(dismissalsOf(await store.list(first.changeset.id))).toEqual([]);
-		},
-	);
+		await expect(dismiss(store, first, id)).rejects.toMatchObject({
+			code: "storeFailed",
+			cause: refused,
+			message:
+				"the dismissal is not recorded, because the record store failed: the store's add is unreachable; the store may hold its record, so run the command again",
+		});
+		const root = (await harness!.root(context)).id;
+		const verdict = await readVerdict(harness!, root, Revision.key(first.changeset.revision), context);
+		expect([await statusOf(id), verdict?.defect(id)?.speaker.properties.status]).toEqual(["new", "new"]);
+		expect(dismissalsOf(await store.list(first.changeset.id))).toEqual([]);
+	});
 
 	it("keeps the record in the store, records nothing on the host, and refuses, when the store's add lands and then fails, until dismiss again writes the same record", async () => {
 		const store = new MemoryRecordStore({ payloads: reviewPayloads });
