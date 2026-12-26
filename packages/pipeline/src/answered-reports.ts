@@ -9,6 +9,7 @@ import {
 	type LensPayloadV3,
 	lensFindings,
 	type RecordSet,
+	recordsNamed,
 	type SharedRecord,
 	type StoredFinding,
 } from "@melian-agent/core";
@@ -137,8 +138,10 @@ function lookUp(
 ): AnsweredReport | UnansweredReason {
 	const round = byId.get(name.round);
 	if (round?.kind !== "round" || round.changeset !== dismissal.changeset) return "its round is not in the store";
-	if (store.missing(round).length > 0) return "its round names a record the store does not hold";
 	const { read } = round.manifest()!;
+	const whole = [round, ...read.flatMap(({ id }) => byId.get(id) ?? [])].flatMap(recordsNamed);
+	if (store.missing(round).length > 0 || !whole.every((id) => byId.has(id)))
+		return "its round names a record the store does not hold";
 	const record = read.some(({ id }) => id === name.record) ? byId.get(name.record) : undefined;
 	// A round that names a record of another revision never made its reports, whatever it says.
 	const report =

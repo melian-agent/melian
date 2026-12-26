@@ -875,6 +875,53 @@ describe("planted text a person first called real", slow, () => {
 	});
 });
 
+describe("a round a dismissal names that the store holds in part", slow, () => {
+	it.each([
+		["the round", 0],
+		["the lens record", 1],
+	] as const)("answers nothing while a record %s names is missing", async (_, which) => {
+		const gone = "0".repeat(64);
+		const f = finding();
+		const made = await run([f]);
+		// The report's record was handed a report nobody holds any more.
+		const handed = SharedRecord.parse(
+			{
+				...made.toJSON(),
+				payload: {
+					...(made.payload as object),
+					v: 5,
+					delivery: {
+						...(made.payload as { delivery: object }).delivery,
+						handed: [
+							{ record: gone, finding: gone, id: "00000000000000ab", list: 1, claims: "version", cut: false },
+						],
+					},
+					checked: [],
+					held: [],
+				},
+			} as never,
+			reviewPayloads,
+		);
+		const cs = await change();
+		const records = ReviewRecords.of(cs.id, cs.revision);
+		const holding = which === 0 ? made : handed;
+		const partial = records.round([holding], undefined, [], which === 0 ? [gone] : []);
+		const S = await sighted(f);
+		const d = (await dismiss(S, f))!;
+		const via: Naming = {
+			...d,
+			payload: {
+				...d.payload,
+				sightings: [{ round: partial.id, record: holding.id, finding: canonicalHash(f) }],
+			},
+		};
+		// Only the store holds that round, so the answer itself lacks nothing.
+		const out = await decide(S, { naming: [via], store: [holding, partial] });
+		expect([out.status, out.answer.missing]).toEqual(["failure", []]);
+		expect(out.unanswered[0]!.reasons).toEqual(["its round names a record the store does not hold"]);
+	});
+});
+
 describe("what a second attack found in the built reader", slow, () => {
 	const quiet = async (shown = ["a.ts", "b.ts"]) => round([await run([], { shown })]);
 	const renamed = async (to: string) => {
