@@ -335,9 +335,8 @@ export class RecordedRound {
 		for (const pending of pieces.dismissals)
 			if (!("ended" in pending) && (await holdsPastBases(pending, contents, readBasis)))
 				dismissals.push(pending.dismissal);
-		const counts = selected(producersOf(pieces.account));
 		const findings = mergeSightings(
-			contents.sightings.filter((sighting) => counts(producerOf(sighting.properties.source), sighting)),
+			contents.sightings,
 			pieces.claims,
 			producersOf(pieces.account),
 			byFinding(dismissals),
