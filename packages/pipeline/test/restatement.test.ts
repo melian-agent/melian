@@ -1405,10 +1405,19 @@ describe("a dismissal carrying to a restatement", () => {
 		expect(named).toEqual([{ finding: root, record: id }]);
 	});
 
-	it("names a root no record shares by a hash of its dismissal", async () => {
+	it("names a root no record shares by a hash of its dismissal, whatever has seen the finding since", async () => {
 		const root = await dismissedRoot();
-		const state = (await harness.snapshot(FindingsDocument, (await harness.root(context)).id, context))!;
-		const record = canonicalHash(state.items[root]!.lifecycle);
+		const owner = await harness.root(context);
+		const { lifecycle } = (await harness.snapshot(FindingsDocument, owner.id, context))!.items[root]!;
+		const dismissed = Object.entries(lifecycle).filter(([name]) => name === "status" || name.startsWith("dismissed"));
+		const record = canonicalHash(Object.fromEntries(dismissed));
+		await owner.commit(async (tx) => {
+			const seen = (await tx.doc(FindingsDocument, owner.id)).items[root]!.lifecycle;
+			seen.firstSeenRevision = "an earlier revision";
+			seen.lastSeenRevision = "a later revision";
+			seen.proof = [{ file: "src/user.ts", hash: "f".repeat(64) }];
+			seen.history = [{ dismissedBy: "Ana", dismissedReason: "Once.", dismissedAt: "2026-10-01T00:00:00Z" }];
+		}, context);
 		pushElsewhere("other");
 		script([restatement]);
 		const store = new MemoryRecordStore({ payloads: reviewPayloads });
