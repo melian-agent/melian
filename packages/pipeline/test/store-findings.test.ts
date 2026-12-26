@@ -68,8 +68,8 @@ describe("which findings one dismissal answers", slow, () => {
 	});
 	it("answers the one report alone with only", async () => {
 		const S = [...(await sighted([finding()])), ...(await sighted([second()], "contracts"))];
-		const { findings } = await dismissAll(S, idOf(finding()), { only: true }, both);
-		expect(findings).toEqual([idOf(finding())]);
+		const { findings, live } = await dismissAll(S, idOf(finding()), { only: true }, both);
+		expect([findings, live]).toEqual([[idOf(finding())], [idOf(second())]]);
 	});
 	it("answers what stands of a finding whose own report a verifier refuted, by the ID a reader shows it by", async () => {
 		const [f, g] = [finding(), second()];
