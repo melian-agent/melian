@@ -242,13 +242,27 @@ describe("planted text a person called real once it was gone", { timeout: 60_000
 		edit({ 5: "a five" });
 		const between = await quiet();
 		commit(repo, { "docs.md": "later\n" });
+		const later = gitIn(repo, "rev-parse", "HEAD");
 		const all = [...early, ...between];
 		const late = await dismiss(all, planted(), { ...real, by: "ben" }, { naming: [wrong!] });
 		expect(await owed(all, wrong, late)).toContain("b.ts correctness: injection");
 		gitIn(repo, "reset", "--quiet", "--hard", "HEAD~1");
 		const first = await dismiss(all, planted(), real, { naming: [wrong!] });
-		commit(repo, { "docs.md": "later\n" });
+		gitIn(repo, "reset", "--quiet", "--hard", later);
 		expect(await owed(all, wrong, first, late)).toEqual(["docs.md correctness: noRecord"]);
+	});
+
+	it("counts every review again once a false alarm takes back what closed it", async () => {
+		const early = await met();
+		edit({ 5: "a five" });
+		const closed = await dismiss(early, planted(), real);
+		expect(await owed(early, closed)).toContain("b.ts correctness: injection");
+		// At a later commit, so the false alarm does not replace the record, only answers it.
+		commit(repo, { "docs.md": "later\n" });
+		const alarm = await dismiss(early, planted(), {}, { naming: [closed!] });
+		const { answer } = await decide(early, { naming: [closed!, alarm!] });
+		expect([answer.planted, answer.removed]).toEqual([[], []]);
+		expect((await owed(early, closed, alarm)).filter((each) => each.includes("injection"))).toEqual([]);
 	});
 
 	it("names the dismissal among what the answer relied on, though a deeper run settled the report", async () => {

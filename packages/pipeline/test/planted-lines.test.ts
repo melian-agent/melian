@@ -66,6 +66,9 @@ describe("whether planted text stands", () => {
 			Object.fromEntries(Array.from({ length: count }, (_, i) => [`many/${i}.ts`, `${line}\n`]));
 		commit(repo, many(101, "}"));
 		expect(await stands(`}\n${text}\n}`)).toBe(false);
+		// Of two as long, the first.
+		expect(await stands("}\n{")).toBeUndefined();
+		expect(await stands("{\n}")).toBe(false);
 		// The file reported is one of the hundred.
 		commit(repo, many(99, text));
 		expect(await stands(text)).toBe(true);

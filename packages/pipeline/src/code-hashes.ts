@@ -240,7 +240,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/npm-source.ts": "c74fc08185c2d5c81ee2476269752eacb4685037448c7b3c52a43d32b73ab9ba",
 
-	"packages/pipeline/src/planted-lines.ts": "5f60ce89eee18c05e9a5360401e34026c491afdbb2532f073cbc5756cbc671e3",
+	"packages/pipeline/src/planted-lines.ts": "81bae2ea506fdf600d9b262758e763a41807332433121743e6e3c331cbfd7f0a",
 
 	"packages/pipeline/src/policy-digest.ts": "5507406aff54cf386035e7d4716f6fbf82bc5699701b21266d4b7ff2a065b374",
 

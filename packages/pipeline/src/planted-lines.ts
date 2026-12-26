@@ -80,7 +80,8 @@ async function stands(repoRoot: string, finding: Finding, revision: string): Pro
 		const entry = entries.get(path);
 		if (entry === null) continue;
 		const file = await git(repoRoot, ["cat-file", "blob", entry.oid], { maxBytes: limits.fileBytes });
-		if (file.code !== 0 || file.truncated === true) unread = true;
+		// A file past the limit is stopped, and reads as a failure too.
+		if (file.code !== 0) unread = true;
 		else if (normaliseSnippet(file.stdout).includes(sought)) return true;
 	}
 	return unread ? undefined : false;
