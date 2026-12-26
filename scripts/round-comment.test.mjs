@@ -365,6 +365,19 @@ describe("RoundComment", () => {
 			"Decided: error. Not reviewed: a \\u0060\\u0060\\u0060b",
 			...rest,
 		]);
+		const lines = (count) => {
+			const owed = Array.from({ length: count }, (_, index) => `f${index}`);
+			const path = join(directory(), "status.json");
+			writeFileSync(path, JSON.stringify({ ...passed, state: "error", owed }));
+			return read({ decided: path }).body().split("\n").slice(6);
+		};
+		expect(lines(1).slice(0, 3)).toEqual([
+			"Still to read: 1 file. Start the melian round workflow again as it is: it reads only these, for far less than a full review.",
+			"  f0",
+			"",
+		]);
+		expect(lines(20).slice(20, 22)).toEqual(["  f19", ""]);
+		expect(lines(21).slice(20, 23)).toEqual(["  f19", "  and 1 more", ""]);
 		for (const bad of ["", "null", { state: "success" }, { description: "Passed" }])
 			expect(opening(bad)[1]).toBe("Verdict: not reviewed, blocking");
 	});

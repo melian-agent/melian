@@ -199,6 +199,9 @@ function details({ properties: { explanation, failureScenario } }) {
 	].filter(([, text]) => typeof text === "string");
 }
 
+// The most owed files a comment names.
+const maxOwed = 20;
+
 // What melian/review now says and what it rests on, from the JSON `melian status review` printed: the lines a comment opens
 // with, none when it cannot be read. A reason can name a path in the head, so they sit inside the fence.
 function decidedLines(text) {
@@ -216,7 +219,16 @@ function decidedLines(text) {
 			: [
 					`Read ${read} of ${plural(changed, "changed file")} at this version.${read < changed && status.state !== "error" ? " Earlier reviews cover the rest." : ""}`,
 				];
-	return [oneLine(`Decided: ${status.state}. ${status.description}`), ...files, "", "This round alone:"];
+	const owed = Array.isArray(status.owed) ? status.owed.filter((each) => typeof each === "string") : [];
+	const left =
+		owed.length === 0
+			? []
+			: [
+					`Still to read: ${plural(owed.length, "file")}. Start the melian round workflow again as it is: it reads only these, for far less than a full review.`,
+					...owed.slice(0, maxOwed).map((each) => oneLine(`  ${each}`)),
+					...(owed.length > maxOwed ? [`  and ${owed.length - maxOwed} more`] : []),
+				];
+	return [oneLine(`Decided: ${status.state}. ${status.description}`), ...files, ...left, "", "This round alone:"];
 }
 
 // The base and head of the last round `melian findings --rounds --json` lists, or undefined when there is none to read.

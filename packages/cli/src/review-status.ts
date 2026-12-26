@@ -17,6 +17,8 @@ export type DecidedStatus = ReviewStatus & {
 	readonly head: string;
 	/** The files the change holds, and how many of them the reviews of this version were shown; none when unread. */
 	readonly files?: { readonly changed: number; readonly read: number };
+	/** The files still owed a read where that keeps the status from success, which one more review of them settles. */
+	readonly owed?: readonly string[];
 };
 
 /**
@@ -99,7 +101,12 @@ export class PullRequestStatus {
 		);
 		const ids = records.map((each) => SharedRecord.parseEnvelope(each).id).sort();
 		const files = { changed: changeset.revision.paths().length, read: read.size };
-		return given({ ...weighed(rounds), repository: decided.repository, ...at, files }, ids.join(" "));
+		const status = weighed(rounds);
+		const owed = status.state === "error" ? (rounds[0]?.read.owed ?? []) : [];
+		return given(
+			{ ...status, ...(owed.length === 0 ? {} : { owed }), repository: decided.repository, ...at, files },
+			ids.join(" "),
+		);
 	}
 }
 

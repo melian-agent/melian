@@ -1023,6 +1023,7 @@ describe("the status every record of the store decides together", { timeout: 60_
 		const [read] = await status();
 		expect(state(read!.verdict)).toBe("error");
 		expect(read!.verdict.notRun[0]?.reason).toContain("still owes a.ts");
+		expect(read!.owed).toEqual(["a.ts"]);
 	});
 
 	it.each([
@@ -1038,6 +1039,7 @@ describe("the status every record of the store decides together", { timeout: 60_
 		const [read] = await status();
 		expect(state(read!.verdict)).toBe("error");
 		expect(read!.verdict.notRun[0]!.reason).toContain(lost ? "lacks record" : "unanswered report of planted text");
+		expect(read!.owed).toEqual([]);
 	});
 
 	it("lets a full review decide past a lost record, by what the other records still show", async () => {

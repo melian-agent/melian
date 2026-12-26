@@ -137,6 +137,8 @@ export type RecordedRead = {
 	readonly unanswered: readonly UnansweredDismissal[];
 	/** How many dismissal records of the changeset an earlier Melian wrote, which copied their finding and close nothing. */
 	readonly legacyDismissals: number;
+	/** The files a lens still owes a read where that alone keeps a review from counting, sorted; none for another cause. */
+	readonly owed: readonly string[];
 };
 
 /** What a round's records hold, for a caller that decides each sighting itself. */
@@ -192,6 +194,7 @@ type BasisRead =
 			readonly decidedOn: readonly Finding[];
 			// The merge base or file its answer still owes, `undefined` when it owes none.
 			readonly owing: string | undefined;
+			readonly owed: readonly string[];
 	  };
 
 /**
@@ -273,6 +276,7 @@ export class RecordedRound {
 			at,
 			basis,
 			dismissals: [],
+			owed: [],
 			...this.#unapplied,
 		});
 		if ("refused" in contents) return refuse(contents.refused, null);
@@ -329,6 +333,7 @@ export class RecordedRound {
 			at,
 			basis: null,
 			dismissals: byName.map(({ record }) => record).sort(),
+			owed: [],
 			...this.#unapplied,
 		};
 	}
@@ -337,7 +342,7 @@ export class RecordedRound {
 	// the dismissals the tip holds, under the policy the basis names.
 	async #atBasis(
 		pieces: Decided,
-		{ tier, policy, covered, counted, decidedOn, owing }: Exclude<BasisRead, { readonly refused: string }>,
+		{ tier, policy, covered, counted, decidedOn, owing, owed }: Exclude<BasisRead, { readonly refused: string }>,
 		context: RecordedRoundContext,
 		commit: string | null,
 	): Promise<RecordedRead> {
@@ -372,6 +377,7 @@ export class RecordedRound {
 			at: context.state!.tip,
 			basis: commit,
 			dismissals: settled.dismissals,
+			owed,
 			...this.#unapplied,
 		};
 	}
@@ -639,6 +645,7 @@ async function readUnder(
 		counted,
 		decidedOn: fingerprinted(countedSightings(before, counting)),
 		owing: owing(answer),
+		owed: owedFiles(answer),
 	};
 }
 
@@ -659,8 +666,22 @@ async function readPooled(
 		reportedBy(named).filter((sighting) => counts(producerOf(sighting.properties.source), sighting)),
 	);
 	const lost = answer.missing.length > 0 && answer.planted.length === 0;
-	return { tier, policy, covered: [], counted, decidedOn, owing: lost ? undefined : owing(answer) };
+	return {
+		tier,
+		policy,
+		covered: [],
+		counted,
+		decidedOn,
+		owing: lost ? undefined : owing(answer),
+		owed: owedFiles(answer),
+	};
 }
+
+// The files `answer` owes a read. While no review counts at all every row is owed, and reading them would not help.
+const owedFiles = (answer: CoverageAnswer) =>
+	answer.stopped() === undefined
+		? [...new Set(answer.rows.filter(({ owed }) => owed).map(({ key }) => key))].sort()
+		: [];
 
 // The reports of the checks that are not lenses among a round's `named` records.
 const reportedBy = (named: readonly RecordEnvelope[]) =>
