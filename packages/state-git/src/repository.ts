@@ -2,10 +2,18 @@ import { randomUUID } from "node:crypto";
 import type { Stats } from "node:fs";
 import { lstat, mkdir, opendir, rename, rm } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
-import { ChangesetError, type GitResult, git, ProcessTable, RecordError, stderrLimit } from "@melian-agent/core";
+import {
+	ChangesetError,
+	type GitResult,
+	git,
+	Owner,
+	type Processes,
+	ProcessTable,
+	RecordError,
+	stderrLimit,
+} from "@melian-agent/core";
 import { checkConfiguration, writeConfiguration } from "./configuration.ts";
 import type { Deadline } from "./deadline.ts";
-import { Owner, type Processes } from "./owner.ts";
 import { listingLimit } from "./state-tree.ts";
 
 // Settings that would run a program, set on every command so that no configuration of the user's or this repository's

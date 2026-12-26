@@ -1,8 +1,8 @@
 import { execFile } from "node:child_process";
 import { constants, existsSync, realpathSync } from "node:fs";
 import { cp, type FileHandle, lstat, mkdir, mkdtemp, open, rename, rm, writeFile } from "node:fs/promises";
-import { platform, tmpdir } from "node:os";
-import { join } from "node:path";
+import { platform } from "node:os";
+import { dirname, join } from "node:path";
 import { promisify } from "node:util";
 import { visibleText } from "@melian-agent/core";
 import { asStored, git } from "./probe.ts";
@@ -105,13 +105,36 @@ async function present(path: string): Promise<boolean> {
 // Deletes a tree nothing runs in. find -P never follows a link and -type d never names one; -execdir hands chmod
 // `./<name>` from inside the parent, so neither a long path nor a leading dash reaches it, and each directory opens
 // before find reads it. rm walks by directory, so a tree deeper than a path can name goes too, where Node's fails.
-async function purge(path: string): Promise<void> {
+export async function purge(path: string): Promise<void> {
 	await execFileAsync(
 		program(findPaths, "find"),
 		["-P", path, "-type", "d", "!", "-perm", "-u=rwx", "-execdir", program(chmodPaths, "chmod"), "u+rwx", "{}", ";"],
 		{ env: {}, maxBuffer: 1_048_576 },
 	);
 	await execFileAsync(program(rmPaths, "rm"), ["-rf", "--", path], { env: {}, maxBuffer: 1_048_576 });
+}
+
+const block = 4096;
+
+// The bytes `commit`'s tree takes on disk, from git's own sizes, or Infinity once they are known to pass `size`. A tree
+// can name one blob or folder many times over, so every entry counts at least a block and the listing stops at a bound:
+// a line of `d` digits is at most five bytes for each block its entry fills, so more output than that is over `size`.
+async function headBytes(repository: string, commit: string, size: number): Promise<number> {
+	const listed = await git(
+		repository,
+		["ls-tree", "-r", "-t", "--full-tree", "--format=%(objectsize)", commit],
+		repository,
+		{},
+		Math.ceil(size / block) * 5,
+	).catch((error: { code?: unknown }) => {
+		if (error.code === "ERR_CHILD_PROCESS_STDIO_MAXBUFFER") return undefined;
+		throw error;
+	});
+	if (listed === undefined) return Number.POSITIVE_INFINITY;
+	return listed
+		.split("\n")
+		.filter((bytes) => bytes !== "")
+		.reduce((sum, bytes) => sum + Math.max(1, Math.ceil((Number(bytes) || 0) / block)) * block, block);
 }
 
 /**
@@ -137,12 +160,19 @@ export class WorkspaceTree {
 	/**
 	 * Writes `commit`'s tracked tree at the fresh path `path` from git's objects, as a probe's tree is written: a
 	 * temporary repository borrows the checkout's object store, git runs under no user or system configuration, and
-	 * attributes turn off every filter and conversion. Nothing of the checkout's working tree reaches it.
+	 * attributes turn off every filter and conversion. Nothing of the checkout's working tree reaches it. Before it
+	 * writes any of it, `room` may refuse the bytes the head takes, which are Infinity once they are known to pass `size`.
 	 */
-	static async fromHead(checkout: string, commit: string, path: string): Promise<WorkspaceTree> {
+	static async fromHead(
+		checkout: string,
+		commit: string,
+		path: string,
+		size: number = Number.POSITIVE_INFINITY,
+		room: (bytes: number) => Promise<void> = async () => {},
+	): Promise<WorkspaceTree> {
 		if (!/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(commit))
 			throw new WorkspaceError("invalid", `${commit} is not a full commit hash`);
-		const repository = realpathSync(await mkdtemp(join(tmpdir(), "melian-workspace-head-")));
+		const repository = await mkdtemp(join(realpathSync(dirname(path)), "head-"));
 		try {
 			await mkdir(path, { mode: 0o700 });
 			const common = await git(checkout, ["rev-parse", "--path-format=absolute", "--git-common-dir"], repository);
@@ -158,10 +188,12 @@ export class WorkspaceTree {
 			await writeFile(join(repository, "objects", "info", "alternates"), `${join(common, "objects")}\n`);
 			await writeFile(join(repository, "info", "attributes"), asStored);
 			const at = { GIT_DIR: repository, GIT_WORK_TREE: path };
+			await room(await headBytes(repository, commit, size));
 			await git(path, ["read-tree", commit], repository, at);
 			await git(path, ["checkout-index", "--all"], repository, at);
 			return new WorkspaceTree(path);
 		} catch (error) {
+			if (error instanceof WorkspaceError) throw error;
 			throw new WorkspaceError("invalid", `the head ${commit} could not be written from ${checkout}`, {
 				cause: error,
 			});
@@ -179,14 +211,16 @@ export class WorkspaceTree {
 	 * Copies this tree to the fresh path `target`, storing only differences where the host allows: a file clone on
 	 * APFS through `cloner`, a reflink on btrfs and XFS through Node's copy, a plain copy otherwise. Links are copied as
 	 * links, never followed. Refuses a target that exists, and a tree holding anything but files, directories and links,
-	 * which only a command could have made.
+	 * which only a command could have made. `room` may refuse the bytes this tree takes.
 	 */
 	async clone(
 		target: string,
+		room: (bytes: number) => Promise<void> = async () => {},
 		cloner: string | null = clonePaths.find((path) => existsSync(path)) ?? null,
 	): Promise<WorkspaceTree> {
 		if (existsSync(target)) throw new WorkspaceError("invalid", `${target} already exists`);
 		await this.#refuseSpecialFiles();
+		await room(await this.usage());
 		if (cloner !== null) {
 			const cloned = await execFileAsync(cloner, ["-c", "-R", "-P", this.path, target], { env: {} }).then(
 				() => true,
@@ -326,14 +360,15 @@ export class WorkspaceTree {
 	}
 
 	/**
-	 * The bytes the tree holds on disk, by allocated blocks so a sparse file counts what it uses, as `du` reads them
-	 * without following a link or leaving the filesystem. It runs while a command writes the copy, so it asks `du`,
+	 * The bytes a plain copy of the tree takes on disk, by allocated blocks so a sparse file counts what it uses, and with
+	 * each hard link of a file counted, since a copy writes each one out. `du` reads them without following a link or
+	 * leaving the filesystem. It runs while a command writes the copy, so it asks `du`,
 	 * which walks by directory handle, never a path a command could swap for a link to the host. An entry that vanished
 	 * during the walk counts as gone. Throws when the tree itself, or any directory, cannot be read, or the reading passes
 	 * its deadline, so a caller bounding a command's disk use fails closed rather than counting less or waiting.
 	 */
 	async usage(du: string = program(duPaths, "du"), deadline: number = readingDeadline): Promise<number> {
-		const read = await execFileAsync(du, ["-s", "-k", "-P", "-x", this.path], {
+		const read = await execFileAsync(du, ["-s", "-k", "-l", "-P", "-x", this.path], {
 			env: {},
 			maxBuffer: 1_048_576,
 			timeout: deadline,

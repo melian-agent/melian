@@ -288,14 +288,21 @@ export const asStored = "* -text -eol -ident -filter -working-tree-encoding\n";
 const execFileAsync = promisify(execFile);
 
 // git with no system or user configuration, so the reviewer's own aliases, filters and hooks never apply.
-export async function git(cwd: string, args: readonly string[], home: string, more: Record<string, string> = {}) {
+export async function git(
+	cwd: string,
+	args: readonly string[],
+	home: string,
+	more: Record<string, string> = {},
+	// Node takes `undefined` here as no limit at all, so its own default is written out.
+	maxBuffer = 1_048_576,
+) {
 	const env = {
 		PATH: process.env.PATH ?? "/usr/bin:/bin",
 		HOME: home,
 		GIT_CONFIG_GLOBAL: "/dev/null",
 		GIT_CONFIG_NOSYSTEM: "1",
 	};
-	return (await execFileAsync("git", args, { cwd, env: { ...env, ...more } })).stdout.trim();
+	return (await execFileAsync("git", args, { cwd, env: { ...env, ...more }, maxBuffer })).stdout.trim();
 }
 
 async function shell(command: string): Promise<{ code: number; output: string }> {

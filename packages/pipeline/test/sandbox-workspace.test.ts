@@ -12,6 +12,7 @@ import {
 	realpathSync,
 	rmSync,
 	symlinkSync,
+	watch,
 	writeFileSync,
 } from "node:fs";
 import type * as nodeFsPromises from "node:fs/promises";
@@ -195,6 +196,11 @@ function pathsOf(host: SandboxHost, checkout?: string): readonly string[] {
 }
 
 describe("SandboxAdapter.find", () => {
+	// bubblewrap ends its command with Melian, as the real suite's kill shows, so any later open removes its folders.
+	it("says no command outlives Melian", () => {
+		expect(SandboxAdapter.find([], { listed: [] }).outlives).toBe(false);
+	});
+
 	it("takes a host and a user ID only through a seam the package's entry does not export", () => {
 		expect(Object.values(entry)).not.toContain(hostSeam);
 		// @ts-expect-error The package's entry names no host, so a caller there cannot build one to hand in.
@@ -1257,6 +1263,7 @@ describe("SandboxAdapter.start", () => {
 		const { sandbox, spawns } = await started();
 		const scratch = sandbox.policies[0]!.write[1]!;
 		expect(dirname(scratch)).toBe(join(root, "scratch"));
+		expect(basename(scratch)).toMatch(new RegExp(`^melian-sandbox-[0-9a-f]{16}-${process.pid}-`));
 		expect(existsSync(join(scratch, "home"))).toBe(true);
 		expect(existsSync(join(scratch, "tmp"))).toBe(true);
 		expect(sandbox.policies).toEqual([
@@ -1299,6 +1306,18 @@ describe("SandboxAdapter.start", () => {
 		expect(sandbox.policies[0]!.deny).toContain(join(host.home, ".npmrc"));
 		expect(sandbox.policies[0]!.deny).not.toContain(join(root, "decoy"));
 		expect(sandbox.policies[0]!.deny).not.toContain(join(root, "decoy-user"));
+	});
+
+	it("names npm's empty project for this process, so a later open removes one a dead run left", async () => {
+		const made = new Set<string | null>();
+		const watcher = watch(join(root, "scratch"), (_, name) => made.add(name));
+		try {
+			await started();
+			const project = new RegExp(`^melian-npm-[0-9a-f]{16}-${process.pid}-[0-9a-f]{8}$`);
+			await vi.waitFor(() => expect([...made].filter((name) => name?.match(project))).toHaveLength(1));
+		} finally {
+			watcher.close();
+		}
 	});
 
 	it("reads no .npmrc of the checkout it is given, which npm run reads inside the sandbox", async () => {
