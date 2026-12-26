@@ -868,7 +868,8 @@ describe("a dismissal at a round's basis", () => {
 	it("reads a round its records cannot stand for as reading nothing at a basis", async () => {
 		const { written, state } = await standing();
 
-		const { verdict: _, ...rest } = await read(written, state, { envelopes: written.slice(1) });
+		const { verdict, ...rest } = await read(written, state, { envelopes: written.slice(1) });
+		expect(reasonOf(verdict)).toContain(`names records the set does not hold: ${written[0]!.id}`);
 
 		expect(rest).toEqual({
 			...{ at: tip, basis: null, dismissals: [], owed: [], legacyDismissals: 0, unanswered: [] },
@@ -1299,6 +1300,20 @@ describe("a round read with every record of its changeset", () => {
 		);
 		expect(owed).toEqual([]);
 	});
+
+	it.each<[string, () => RepositorySource | undefined]>([
+		["no policy", () => undefined],
+		["a working tree's policy", () => worktree],
+	])(
+		"reads a round at a basis not reviewed with %s where every record counts, whatever its basis names",
+		async (_, source) => {
+			const [found, { state }] = [sighting(), stateOf([])];
+			const written = await skipping(basisOf(), { resolves: [found] });
+			const { verdict, basis } = await read(written, state, { policy: source(), pooled: true });
+			expect(reasonOf(verdict)).toContain("is read with no committed policy to pool its records under");
+			expect(basis).toBe(basisCommit);
+		},
+	);
 
 	it("reads neither the pool nor what is owed for a full round no caller asked to pool", async () => {
 		const { state, asked } = stateOf([], { mergeBases: "none" });

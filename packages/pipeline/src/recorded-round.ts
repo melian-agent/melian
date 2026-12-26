@@ -140,7 +140,7 @@ export type RecordedRead = {
 	/** The files a lens still owes a read where that alone keeps a review from counting, in the answer's order; none for another cause. */
 	readonly owed: readonly string[];
 	/** What keeps every review of the changeset from counting, a further one included. */
-	readonly impasse?: "lostRecord" | "mergeBases";
+	readonly impasse?: "lostRecord" | "mergeBases" | undefined;
 };
 
 /** What a round's records hold, for a caller that decides each sighting itself. */
@@ -190,7 +190,7 @@ type BasisRead =
 	| { readonly refused: string }
 	| {
 			readonly tier: TierAccount;
-			readonly policy: RepositorySource;
+			readonly policy: Extract<RepositorySource, { readonly kind: "revision" }>;
 			readonly covered: readonly string[];
 			readonly counted: readonly CountedSighting[];
 			// The findings it counted when it ran, before any record made since.
@@ -281,7 +281,7 @@ export class RecordedRound {
 			basis,
 			dismissals: [],
 			owed: [],
-			...("lost" in this.#pieces ? { impasse: "lostRecord" } : {}),
+			impasse: "refused" in this.#pieces && this.#pieces.lost ? "lostRecord" : undefined,
 			...this.#unapplied,
 		});
 		if ("refused" in contents) return refuse(contents.refused, null);
@@ -302,7 +302,7 @@ export class RecordedRound {
 			} catch (error) {
 				// Deciding a round loads more of its basis's policy than reading its coverage does: the melian.yaml nearest
 				// each finding.
-				const reason = unloadable(context.pooled === true ? now! : basis.account!.basis!.policy, error);
+				const reason = unloadable(read.policy.commit, error);
 				if (reason === undefined) throw error;
 				return refuse(reason, commit);
 			}
@@ -396,7 +396,7 @@ export class RecordedRound {
 			basis: commit,
 			dismissals: settled.dismissals,
 			owed,
-			...(impasse === undefined ? {} : { impasse }),
+			impasse,
 			...this.#unapplied,
 		};
 	}

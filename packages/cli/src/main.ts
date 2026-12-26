@@ -501,10 +501,7 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
 					const { round } = values;
 					if (round !== undefined && !/^[0-9a-f]{64}$/.test(round))
 						throw new UsageError("--round takes a round's ID, 64 lowercase hex digits");
-					const status = PullRequestStatus.of(scoped, target.number, values.records, {
-						...(expected === undefined ? {} : { at: expected }),
-						...(round === undefined ? {} : { round }),
-					});
+					const status = PullRequestStatus.of(scoped, target.number, values.records, { at: expected, round });
 					io.stdout(`${JSON.stringify(await (values.post ? status.post() : status.decide()))}\n`);
 					return 0;
 				}

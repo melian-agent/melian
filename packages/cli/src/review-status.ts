@@ -33,9 +33,9 @@ export type DecidedStatus = ReviewStatus & {
 
 type Expected = {
 	// The base and head the pull request must still be at.
-	readonly at?: { readonly base: string; readonly head: string };
+	readonly at?: { readonly base: string; readonly head: string } | undefined;
 	// The round the records must hold, so a read that misses it decides nothing.
-	readonly round?: string;
+	readonly round?: string | undefined;
 };
 
 // The `melian/review` status of a pull request, decided from the records its repository shares and from nothing a
@@ -166,9 +166,9 @@ export function pooled(
 	// says nothing of the files owed, so one that owes some speaks first.
 	const impasse = rounds.find(({ read }) => read.impasse !== undefined)?.read.impasse;
 	if (impasse !== undefined) return { ...unread(waysOut[impasse]), files };
-	const speaking = [...rounds].sort((a, b) => Number(b.read.owed.length > 0) - Number(a.read.owed.length > 0));
-	const { owed } = speaking[0]!.read;
-	const gaps = speaking.flatMap(({ read }) => read.verdict.notRun);
+	const first = rounds.find(({ read }) => read.owed.length > 0) ?? rounds[0]!;
+	const { owed } = first.read;
+	const gaps = [first, ...rounds].flatMap(({ read }) => read.verdict.notRun);
 	const why = gaps.find(({ name }) => name === "records")?.reason ?? `${gaps[0]!.name} did not run`;
 	return {
 		...unread(why.replace(/^round [0-9a-f]{64} (at its basis [0-9a-f]{40} )?/, "")),

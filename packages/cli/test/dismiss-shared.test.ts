@@ -557,7 +557,8 @@ describe("melian status review", { timeout: 60_000 }, () => {
 	});
 
 	it("sets nothing where the records lack the round it is told to count", async () => {
-		const { said, github, round, status } = await reviewedElsewhere();
+		const { said, github, round, status, land } = await reviewedElsewhere();
+		await land("a", [], true);
 		expect(await status(...shared, "--post", "--round", "a".repeat(64))).toBe(1);
 		expect(said.err).toBe(`melian: melian/state does not hold round ${"a".repeat(64)}, so no status was decided\n`);
 		expect(github.statuses).toEqual([]);
@@ -678,6 +679,11 @@ describe("melian status review", { timeout: 60_000 }, () => {
 		[["status", "merge-group", "--round", "a".repeat(64)], "status merge-group takes --head and --base alone"],
 		[["status", "merge-group", ...base, ...head], "status merge-group takes --head and --base alone"],
 		[["status", "review", "#7", "--records", "git:origin", "--round", "abc"], "--round takes a round's ID"],
+		[["status", "review", "#7", "--records", "git:origin", "--round", "a".repeat(65)], "--round takes a round's ID"],
+		[
+			["status", "review", "#7", "--records", "git:origin", "--round", `${"a".repeat(64)}z`],
+			"--round takes a round's ID",
+		],
 		[["review", "#7", "--round", "a".repeat(64)], `--round ${only} findings, compare and status review`],
 		[["findings", "#7", "--post"], `--post ${only} status review`],
 		[["telemetry", "#7", "--records", "git:origin"], `--records ${only} review, findings, dismiss, coverage and`],
