@@ -3,6 +3,7 @@ import { chmod, mkdir, mkdtemp, readdir, readFile, rm, stat, symlink, writeFile 
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { PassThrough } from "node:stream";
+import { Owner } from "@melian-agent/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ToolProcess, ToolResult } from "../src/container-command.ts";
 import {
@@ -82,6 +83,7 @@ class FakeDocker {
 			paths: [process.execPath],
 			uid: 1000,
 			gid: 1001,
+			owner: "test-owner",
 			grace: 20,
 			slots: new ContainerSlots(4),
 			name: () => `melian-ws-test${names++}`,
@@ -703,6 +705,10 @@ describe("start", () => {
 			"never",
 			"--name",
 			"melian-ws-test0",
+			"--label",
+			"melian.user=1000",
+			"--label",
+			"melian.owner=test-owner",
 			"--network",
 			"none",
 			"--user",
@@ -766,7 +772,9 @@ describe("start", () => {
 			args.slice(0, end).filter((arg) => !arg.startsWith("melian-ws-") && !arg.startsWith("type=bind"));
 		expect(flags(check, at)).toEqual(flags(command, command.indexOf(image)));
 		expect(check[check.indexOf("--mount") + 1]).toMatch(
-			/^type=bind,source=.*melian-docker-check-[^,]*,target=\/work$/,
+			new RegExp(
+				`^type=bind,source=[^,]*/melian-docker-check-[0-9a-f]{16}-${process.pid}-[0-9a-f]{8}(/[^,]*)?,target=/work$`,
+			),
 		);
 	});
 
@@ -1783,5 +1791,74 @@ describe("a root Melian's copy", () => {
 			}
 		}
 		expect(await readFile(join(copy, "sub", "file"), "utf8")).toBe("f");
+	});
+});
+
+describe("what an earlier Melian left", () => {
+	const asked = [
+		"ps",
+		"--all",
+		"--no-trunc",
+		"--filter",
+		"label=melian.user=1000",
+		"--format",
+		'{{json .ID}} {{json (.Label "melian.owner")}}',
+	];
+	const [first, second] = ["a".repeat(64), "b".repeat(64)];
+	const answered = async (stdout: string, code = 0) => {
+		const docker = new FakeDocker();
+		docker.answers.set(asked.join(" "), { code, stdout, stderr: "" });
+		return { docker, adapter: await DockerAdapter.find(docker.options()) };
+	};
+
+	it("lists this user's containers with the owner each names, and removes one by Docker's ID", async () => {
+		// Finding 72805b9a95c50b55: a label printed as it stands could hold a line that names another container.
+		const forged = `x\n${second} dead`;
+		const { docker, adapter } = await answered(`"${first}" ${JSON.stringify(forged)}\n"${second}" "some one"\n`);
+		const left = await adapter.left();
+		expect(left.map(({ owner }) => owner)).toEqual([forged, "some one"]);
+		await left[0]!.end();
+		expect(docker.calls.at(-1)).toEqual(["rm", "-f", first]);
+	});
+
+	it("takes a container already gone as ended, and rejects for one Docker did not remove", async () => {
+		const { docker, adapter } = await answered(`"${first}" "one"\n"${second}" "two"\n`);
+		docker.answers.set(`rm -f ${first}`, { code: 1, stdout: "", stderr: `Error: No such container: ${first}` });
+		docker.answers.set(`rm -f ${second}`, { code: 1, stdout: "", stderr: "permission denied" });
+		const left = await adapter.left();
+		await left[0]!.end();
+		await expect(left[1]!.end()).rejects.toThrow(`the container ${second} could not be removed`);
+	});
+
+	it.each([
+		["Docker does not answer", "", 1, "Docker did not list its containers"],
+		["a line holds no ID", '"short" "one"\n', 0, "Docker listed a container Melian cannot read"],
+		["a line holds more before an ID", `x"${first}" "one"\n`, 0, "Docker listed a container Melian cannot read"],
+		[
+			"a line holds more after an owner",
+			`"${first}" "one" "two"\n`,
+			0,
+			"Docker listed a container Melian cannot read",
+		],
+	])("rejects when %s, so nothing reads as ended", async (_, stdout, code, message) => {
+		const { adapter } = await answered(stdout, code);
+		await expect(adapter.left()).rejects.toThrow(message);
+	});
+
+	it("says its commands can outlive Melian", async () => {
+		expect((await answered("")).adapter.outlives).toBe(true);
+	});
+
+	it("rejects with no client to ask", async () => {
+		const adapter = await DockerAdapter.find({ ...new FakeDocker().options(), paths: ["/nonexistent/docker"] });
+		await expect(adapter.left()).rejects.toThrow("there is no Docker client to ask");
+	});
+
+	it("names this process as each container's owner unless a test names another", async () => {
+		const docker = new FakeDocker();
+		const { owner: _, ...options } = docker.options();
+		await (await DockerAdapter.find(options)).refusal(recipe);
+		const label = docker.runs[0]!.args.find((each) => each.startsWith("melian.owner="));
+		expect(Owner.parse(label!.slice("melian.owner=".length))).toMatchObject({ pid: process.pid });
 	});
 });

@@ -17,10 +17,9 @@ import type * as Fs from "node:fs/promises";
 import { lstat, opendir, readdir } from "node:fs/promises";
 import { hostname, tmpdir } from "node:os";
 import { join } from "node:path";
-import { type ProcessEntry, ProcessTable } from "@melian-agent/core";
+import { Owner, type ProcessEntry, ProcessTable } from "@melian-agent/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Clock } from "../src/deadline.ts";
-import { Owner } from "../src/owner.ts";
 import { RecordRepository, sweepBound } from "../src/repository.ts";
 import { Remote } from "./fixtures/remote.ts";
 
@@ -205,6 +204,16 @@ describe("the sweep when the store opens", { timeout: 60_000 }, () => {
 		const store = await remote.open({ directory, processes: { list: () => table } });
 		expect(planted(suffix)).toEqual(there);
 		expect(store.sweep).toEqual({ removed: [], kept: names(suffix), failed: [] });
+	});
+
+	it("removes what a killed call left whose process only waits to be reaped", async () => {
+		const zombie = { pid: 4_000_000, ppid: 1, start: "Mon Nov 16 01:00:00 2026", state: "Zs" };
+		const table = [...new ProcessTable().list(), zombie];
+		const suffix = owned(zombie.pid);
+		plant(suffix);
+		const store = await remote.open({ directory, processes: { list: () => table } });
+		expect(planted(suffix)).toEqual(gone);
+		expect(store.sweep).toEqual({ removed: names(suffix), kept: [], failed: [] });
 	});
 
 	it("removes what a pid the table does not list left", async () => {

@@ -1,0 +1,345 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "9ae377153a7715267a8e1c2c42e2c3cbe32698c3",
+		"head": "28a505d53cd06970d810c9e41b797a8f9397da1d"
+	},
+	"claimsIn": [
+		"packages/cli/src/commands.ts",
+		"packages/core/src/changeset.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "889815dbc411ef48e0448956f77f1baf18c27b6d038a6145e3794865414a9654",
+	"mutants": [
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 376,
+			"column": 44,
+			"endLine": 376,
+			"endColumn": 101,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "ec488a0f8c8cfd439dc1b662dd3e5a1e68b44fd73c8f30f5d9b8dde2c35e6c88",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/range-policy.test.ts",
+					"path": [
+						"a range whose merge base is a commit of its own that weakens the policy",
+						"takes the mutation check's settings from its base when it is checked out"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 376,
+			"column": 52,
+			"endLine": 376,
+			"endColumn": 62,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "9a7b9d33c27f11f8ad48cedd3281100e2613224dfb44d0a4d1495549739d23c7"
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 376,
+			"column": 103,
+			"endLine": 376,
+			"endColumn": 106,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "4a1834dd43fafd0ea029eea3149a34a47612ee2f6c97a349d3bdc9684f30538d"
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 813,
+			"column": 2,
+			"endLine": 813,
+			"endColumn": 50,
+			"mutatorName": "AssignmentOperator",
+			"replacement": "this.#historyBase &&= this.changeset.namedBase()",
+			"status": "generated",
+			"id": "0d744276733ec41b875974fe313b43feaea83bf9d68e152de0aba614fc2358ec",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/range-policy.test.ts",
+					"path": [
+						"a range whose merge base is a commit of its own that weakens the policy",
+						"has melian coverage trust no record store its base does not, with feature checked out"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 845,
+			"column": 6,
+			"endLine": 845,
+			"endColumn": 44,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "2da5f24da4245683f98f92b4b8e697f3c46e37ed7d286fd3b2069960ba1f4849",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/range-policy.test.ts",
+					"path": [
+						"ReviewSource.ofRange",
+						"reads the policy of the base main...feature names"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 845,
+			"column": 6,
+			"endLine": 845,
+			"endColumn": 44,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "0588e40d57f43862150c5253147fd12fe9cde7aa07b6a0beffd2ba71df3cbe96",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/range-policy.test.ts",
+					"path": [
+						"a range whose merge base is a commit of its own that weakens the policy",
+						"takes the mutation check's settings from its base when it is checked out"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 845,
+			"column": 6,
+			"endLine": 845,
+			"endColumn": 44,
+			"mutatorName": "EqualityOperator",
+			"replacement": "checkedOut !== changeset.revision.head",
+			"status": "generated",
+			"id": "ef7c57ce41add73507a1e672fc0218ccef336dd129b0f3e5cdef76090102ee1b",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/range-policy.test.ts",
+					"path": [
+						"a range whose merge base is a commit of its own that weakens the policy",
+						"takes the mutation check's settings from its base when it is checked out"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 846,
+			"column": 38,
+			"endLine": 846,
+			"endColumn": 94,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "8026abff8a49f19eedda32b246ab093d13703d9d6fa5a61a3ff4ba8bf5270b38",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/range-policy.test.ts",
+					"path": [
+						"a range whose merge base is a commit of its own that weakens the policy",
+						"has melian findings trust no record store its base does not, with feature checked out"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 846,
+			"column": 46,
+			"endLine": 846,
+			"endColumn": 56,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "5e1e050649f9ea381c70d4b8fb6ea5f128cbfe37408d41b23dbab00aee1502b1"
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 848,
+			"column": 47,
+			"endLine": 848,
+			"endColumn": 75,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "0343bb346795530e4afbc396a7a50f982ff5ba7eade98c8c8ddd44b0f4563ed6",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/range-policy.test.ts",
+					"path": [
+						"a range whose merge base is a commit of its own that weakens the policy",
+						"is never passed by melian review with no check run"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 848,
+			"column": 55,
+			"endLine": 848,
+			"endColumn": 65,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "b0f57775a825f7a4c4b0b8bc59633d36ef8bb74a1383a1fc32ffe8533aaf6d47"
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 857,
+			"column": 17,
+			"endLine": 857,
+			"endColumn": 43,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "ad698fbbf8e2b52d311a08ae9ce9e8cc1f2eef1d6032fd384707d6b9ba3e28c7",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/range-policy.test.ts",
+					"path": [
+						"a range whose merge base is a commit of its own that weakens the policy",
+						"has melian coverage trust no record store its base does not, with feature checked out"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 857,
+			"column": 17,
+			"endLine": 857,
+			"endColumn": 43,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "aafd1d6859b10273684f962e7c1986000dd1e2bd3af85ef115da79b106afcaab",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/range-policy.test.ts",
+					"path": [
+						"ReviewSource.ofRange",
+						"asks the policy commit a host names whether it trusts writers, not the base the range names"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 857,
+			"column": 17,
+			"endLine": 857,
+			"endColumn": 43,
+			"mutatorName": "EqualityOperator",
+			"replacement": "source.kind !== \"revision\"",
+			"status": "generated",
+			"id": "128e74c7c7c0d3a9c52197131e09755f0911104df4e80d4c14462f4aba989430",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/range-policy.test.ts",
+					"path": [
+						"a range whose merge base is a commit of its own that weakens the policy",
+						"has melian coverage trust no record store its base does not, with feature checked out"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 857,
+			"column": 33,
+			"endLine": 857,
+			"endColumn": 43,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "10d77308054eef308bc79534fc5461aa3a03b000ca5fba5d3ca663efc445460c"
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 661,
+			"column": 30,
+			"endLine": 663,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "9ba063acd5f7ca144203186a9ba023cc3ca1364cfb642623a11e3338fcbd844f",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/range-policy.test.ts",
+					"path": [
+						"a range whose merge base is a commit of its own that weakens the policy",
+						"is never passed by melian review with no check run"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 11,
+			"column": 35,
+			"endLine": 11,
+			"endColumn": 101,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "ae4a554e1710bc637c9b0957d0d16d9ec282369bd0ad455a5aaae5ced8e30287"
+		}
+	],
+	"total": 17,
+	"omitted": 0,
+	"unmutated": []
+}

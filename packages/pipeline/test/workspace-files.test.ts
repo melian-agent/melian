@@ -2,6 +2,7 @@ import { execFileSync, spawn } from "node:child_process";
 import {
 	chmodSync,
 	existsSync,
+	linkSync,
 	lstatSync,
 	mkdirSync,
 	mkdtempSync,
@@ -20,6 +21,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { gitIn, rejection } from "../../core/test/fixtures/repo.ts";
+import { git } from "../src/probe.ts";
 import { WorkspaceError, WorkspaceTree } from "../src/workspace-files.ts";
 
 // The host routines a workspace is touched through, each against the hostile fixtures the attacking review of issue #778
@@ -342,7 +344,7 @@ describe("clone", () => {
 		mkdirSync(join(tree.path, "src"));
 		writeFileSync(join(tree.path, "src/a.js"), "a + b\n");
 		symlinkSync("../outside/secret.txt", join(tree.path, "rel"));
-		const copy = await tree.clone(join(scratch, "clone"), cloner);
+		const copy = await tree.clone(join(scratch, "clone"), undefined, cloner);
 		expect(readFileSync(join(copy.path, "src/a.js"), "utf8")).toBe("a + b\n");
 		expect(readlinkSync(join(copy.path, "rel"))).toBe("../outside/secret.txt");
 		writeFileSync(join(copy.path, "src/a.js"), "changed\n");
@@ -356,7 +358,7 @@ describe("clone", () => {
 		writeFileSync(join(tree.path, "b.js"), "b\n");
 		const partial = join(scratch, "partial-cp");
 		writeFileSync(partial, `#!/bin/sh\nmkdir -p "$5/src" && echo partial > "$5/src/a.js"\nexit 1\n`, { mode: 0o755 });
-		const copy = await tree.clone(join(scratch, "clone"), partial);
+		const copy = await tree.clone(join(scratch, "clone"), undefined, partial);
 		expect(readFileSync(join(copy.path, "src/a.js"), "utf8")).toBe("a + b\n");
 		expect(readFileSync(join(copy.path, "b.js"), "utf8")).toBe("b\n");
 		expect(readdirSync(scratch).filter((name) => name.endsWith(".trash"))).toEqual([]);
@@ -369,7 +371,9 @@ describe("clone", () => {
 		writeFileSync(join(tree.path, "a"), "a");
 		mkdirSync(join(scratch, "taken"));
 		writeFileSync(join(scratch, "taken/keep"), "keep");
-		expect((await rejection(tree.clone(join(scratch, "taken"), cloner), WorkspaceError)).code).toBe("invalid");
+		expect((await rejection(tree.clone(join(scratch, "taken"), undefined, cloner), WorkspaceError)).code).toBe(
+			"invalid",
+		);
 		expect(readdirSync(join(scratch, "taken"))).toEqual(["keep"]);
 	});
 
@@ -378,6 +382,33 @@ describe("clone", () => {
 		const error = await rejection(tree.clone(join(scratch, "clone")), WorkspaceError);
 		expect(error.code).toBe("refused");
 		expect(existsSync(join(scratch, "clone"))).toBe(false);
+	});
+});
+
+describe("a copy's size", () => {
+	// Finding 9945331a846faff6: du counts a file of many links once, and a copy writes each link out.
+	it("counts every link of a file", async () => {
+		const tree = await WorkspaceTree.empty(join(scratch, "linked"));
+		writeFileSync(join(tree.path, "one"), Buffer.alloc(1024 ** 2, 1));
+		for (let i = 0; i < 9; i += 1) linkSync(join(tree.path, "one"), join(tree.path, `link${i}`));
+		const asked: number[] = [];
+		await tree.clone(join(scratch, "linked-copy"), async (bytes) => {
+			asked.push(bytes);
+		});
+		expect(asked).toHaveLength(1);
+		expect(asked[0]).toBeGreaterThanOrEqual(10 * 1024 ** 2);
+		// The limit on a command must not pass a tree that a copy is then refused.
+		expect(await tree.usage()).toBe(asked[0]);
+	});
+});
+
+describe("git's output", () => {
+	// Finding 11dd3f1aeaa9b592: a limit passed as undefined took Node's own 1 MiB off every other call.
+	it("stops past 1 MiB unless a caller names another limit", async () => {
+		const print = (limit?: number) => git(scratch, ["config", "--file", "big.ini", "a.b"], scratch, {}, limit);
+		writeFileSync(join(scratch, "big.ini"), `[a]\n\tb = ${"c".repeat(1024 ** 2)}\n`);
+		await expect(print()).rejects.toMatchObject({ code: "ERR_CHILD_PROCESS_STDIO_MAXBUFFER" });
+		expect(await print(2 * 1024 ** 2)).toHaveLength(1024 ** 2);
 	});
 });
 
@@ -448,23 +479,16 @@ describe("fromHead", () => {
 	});
 
 	it("leaves no temporary repository behind, whether the head is written or refused", async () => {
-		const temporary = join(scratch, "tmp");
-		mkdirSync(temporary);
+		const beside = join(scratch, "beside");
+		mkdirSync(beside);
 		const checkout = join(scratch, "checkout");
 		mkdirSync(checkout);
 		gitIn(checkout, "init", "--quiet");
 		gitIn(checkout, "commit", "--quiet", "--allow-empty", "-m", "empty");
 		const commit = gitIn(checkout, "rev-parse", "HEAD");
-		const original = process.env.TMPDIR;
-		process.env.TMPDIR = temporary;
-		try {
-			await WorkspaceTree.fromHead(checkout, commit, join(scratch, "written"));
-			await rejection(WorkspaceTree.fromHead(checkout, "b".repeat(40), join(scratch, "refused")), WorkspaceError);
-		} finally {
-			if (original === undefined) delete process.env.TMPDIR;
-			else process.env.TMPDIR = original;
-		}
-		expect(readdirSync(temporary)).toEqual([]);
+		await WorkspaceTree.fromHead(checkout, commit, join(beside, "written"));
+		await rejection(WorkspaceTree.fromHead(checkout, "b".repeat(40), join(beside, "refused")), WorkspaceError);
+		expect(readdirSync(beside).filter((name) => name !== "refused")).toEqual(["written"]);
 	});
 
 	it("keeps git's failure as the cause when a head cannot be written", async () => {

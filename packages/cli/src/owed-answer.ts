@@ -153,7 +153,7 @@ export class OwedAnswer {
 		const policy =
 			source.kind === "revision"
 				? ({ kind: "revision", commit: source.commit } as const)
-				: ({ kind: "revision", commit: changeset.revision.base } as const);
+				: ({ kind: "revision", commit: await changeset.namedBase() } as const);
 		const { config } = await loadConfig(changeset.repoRoot, policy, ".");
 		// The floor the review of this target takes. A pull request's policy is a revision, and no decider the CLI builds is
 		// calibrated, so where its policy comes from decides it.
