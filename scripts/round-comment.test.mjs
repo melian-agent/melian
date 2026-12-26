@@ -343,6 +343,32 @@ describe("RoundComment", () => {
 		);
 	});
 
+	it("opens with what the shared records decided and how much was read, inside the fence, and without them when unread", () => {
+		const opening = (status) => {
+			const path = join(directory(), "status.json");
+			writeFileSync(path, typeof status === "string" ? status : JSON.stringify(status));
+			return read({ decided: path }).body().split("\n").slice(3, 8);
+		};
+		const passed = { state: "success", description: "Passed", files: { changed: 31, read: 4 } };
+		const rest = ["", "This round alone:", "Verdict: not reviewed, blocking"];
+		expect(opening(passed)).toEqual([
+			"```text",
+			"Decided: success. Passed",
+			"Read 4 of 31 changed files at this version. Earlier reviews cover the rest.",
+			...rest.slice(0, 2),
+		]);
+		expect(opening({ ...passed, files: { changed: 1, read: 1 } })[2]).toBe(
+			"Read 1 of 1 changed file at this version.",
+		);
+		expect(opening({ ...passed, state: "error" })[2]).toBe("Read 4 of 31 changed files at this version.");
+		expect(opening({ state: "error", description: "Not reviewed: a\n```b" }).slice(1)).toEqual([
+			"Decided: error. Not reviewed: a \\u0060\\u0060\\u0060b",
+			...rest,
+		]);
+		for (const bad of ["", "null", { state: "success" }, { description: "Passed" }])
+			expect(opening(bad)[1]).toBe("Verdict: not reviewed, blocking");
+	});
+
 	it("escapes U+061C in a finding's text, as core's visibleText does", () => {
 		const text = `left${String.fromCharCode(0x061c)}right`;
 		const body = comment(verdict({ blocking: true, block: [finding({ resolution: "block", text })] }), "1");
