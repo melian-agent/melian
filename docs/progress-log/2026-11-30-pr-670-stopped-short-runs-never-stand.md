@@ -2,7 +2,7 @@
 
 The maintainer ruled on 2026-11-30, in the coordinator's session, that a lens run a budget stopped counts for its own review but never stands for a later one. The ruling is recorded on [pull request #670](https://github.com/melian-agent/melian/pull/670#issuecomment-7263124895). Before it, `runStands` in `packages/pipeline/src/review.ts` reused any run whose record read `ran`, so a run a budget had cut short was copied into the next review in place of a whole run.
 
-- `runStands` now refuses a record with `budgetEnded` or `capped`. That covers the row of [the decision's table](../decisions/2026-11-29-a-budget-end-counts-with-a-note.md#when-an-open-attack-counts) for an attack the prober's own budget stopped it reaching, since that budget's end always sets the record's `budgetEnded`. The table's last cell now reads "no".
+- `runStands` now refuses a record with `budgetEnded` or `capped`. That covers the row of [the decision's table](../decisions-archive/2026-11-29-a-budget-end-counts-with-a-note.md#when-an-open-attack-counts) for an attack the prober's own budget stopped it reaching, since that budget's end always sets the record's `budgetEnded`. The table's last cell now reads "no".
 - The decision, the pipeline guideline's section on lens reuse, and the identity guideline's row for the lens request key say the same.
 
 ## Tests first

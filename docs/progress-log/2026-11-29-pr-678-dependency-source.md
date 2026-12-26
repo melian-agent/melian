@@ -1,6 +1,6 @@
 # [Pull request 678](https://github.com/melian-agent/melian/pull/678): a lens reads a dependency's source
 
-[Issue #674](https://github.com/melian-agent/melian/issues/674). [The decision](../decisions/2026-11-29-a-lens-reads-a-dependency-the-head-pins.md) records the design and the maintainer's rulings of 2026-11-29.
+[Issue #674](https://github.com/melian-agent/melian/issues/674). [The decision](../decisions-archive/2026-11-29-a-lens-reads-a-dependency-the-head-pins.md) records the design and the maintainer's rulings of 2026-11-29.
 
 ## A defect the tests found
 

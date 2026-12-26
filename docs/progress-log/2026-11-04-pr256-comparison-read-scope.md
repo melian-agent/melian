@@ -4,7 +4,7 @@ For [pull request #256](https://github.com/melian-agent/melian/pull/256), `melia
 
 ## The contract
 
-[The exact-round decision](../decisions/2026-10-18-compare-rounds-exact-rule.md) has stats read the saved membership snapshot offline for the unattributed count. [The CLI guideline](../guidelines/cli.md#comparisons) now states the scope:
+[The exact-round decision](../decisions-archive/2026-10-18-compare-rounds-exact-rule.md) has stats read the saved membership snapshot offline for the unattributed count. [The CLI guideline](../guidelines/cli.md#comparisons) now states the scope:
 
 - Backlog reads comparison entries only.
 - Stats reads comparison entries and the saved membership histories.

@@ -1,10 +1,11 @@
 # The coverage reader ends a dismissal by the lines it cites
 
-Amends: [the coverage reader's rules](2026-12-12-coverage-reader-rules.md), when a dismissal applies to a sighting
-Amends: [the decision that a dismissal holds while the code it cites is untouched](2026-12-13-a-dismissal-holds-while-the-code-it-cites-is-untouched.md), the coverage reader now follows its rule
+Amends: [STORAGE-27](2026-12-26-delta-review-is-coverage-by-file-content-computed-from-records.md), what it holds of [the coverage reader's rules](../decisions-archive/2026-12-12-coverage-reader-rules.md): when a dismissal applies to a sighting
+Amends: [FINDING-20](2026-12-26-a-dismissal-holds-only-while-the-lines-it-cites-are-untouched.md), what it holds of [the decision that a dismissal holds while the code it cites is untouched](../decisions-archive/2026-12-13-a-dismissal-holds-while-the-code-it-cites-is-untouched.md): the coverage reader now follows its rule
+Amends: [FINDING-9](2026-12-26-melian-dismiss-is-the-one-way-to-answer-a-finding.md), what it holds of [the decision that a dismissal holds while the code it cites is untouched](../decisions-archive/2026-12-13-a-dismissal-holds-while-the-code-it-cites-is-untouched.md): the coverage reader now follows its rule
 Amends: [the decision that an unanswered report of planted text stops every review](2026-12-25-an-unanswered-report-of-planted-text-stops-every-review.md), when a dismissal answers a report whose file changed
 
-Status: the rule is the maintainer's, by the rulings of 2026-12-12, 2026-12-20 and 2026-12-21 that [the dismissal decision](2026-12-13-a-dismissal-holds-while-the-code-it-cites-is-untouched.md) records, "807 cited lines" and "807 contain not overlap" among them. That decision left the coverage reader to [issue #859](https://github.com/melian-agent/melian/issues/859). The builder chose how the reader applies it, below. [Issue #794](https://github.com/melian-agent/melian/issues/794) asked for the check on a record's key.
+Status: the rule is the maintainer's, by the rulings of 2026-12-12, 2026-12-20 and 2026-12-21 that [the dismissal decision](2026-12-26-a-dismissal-holds-only-while-the-lines-it-cites-are-untouched.md) records, "807 cited lines" and "807 contain not overlap" among them. That decision left the coverage reader to [issue #859](https://github.com/melian-agent/melian/issues/859). The builder chose how the reader applies it, below. [Issue #794](https://github.com/melian-agent/melian/issues/794) asked for the check on a record's key.
 
 ## Problem
 
@@ -28,7 +29,7 @@ A dismissal does not count once a later one names it as replaced, cites the same
 - **A report of planted text** stops every read counting until a dismissal as a false alarm answers it, by [the planted-text decision](2026-12-25-an-unanswered-report-of-planted-text-stops-every-review.md). It need not stand: its own file may have changed since. So the reader follows the lines it cited from the revision that reported it. A dismissal answers it while those lines and the dismissal's own are untouched, whatever else in the file changed. The coordinator [agreed that](https://github.com/melian-agent/melian/pull/909#issuecomment-8074503135) on 25 December 2026. So a later report of the same lines needs no answer of its own. An edit inside them ends the answer, even one that deletes the text.
 - **A dismissal that says planted text was real** outweighs a false alarm wherever its own lines went. An edit ends it as an answer, like any other. If an edit also stopped it counting against the false alarm, the change's author could edit a line it cites and leave the false alarm alone.
 - **The time it takes.** Following renames has 60 seconds, and no map starts once they are spent. The lines of each dismissal left then count as touched. A map that has started runs to its end.
-- **A revert** brings the dismissal back in the reader, which derives its answer, and not on the host, which stores that it reopened the finding. [The dismissal decision](2026-12-13-a-dismissal-holds-while-the-code-it-cites-is-untouched.md) names this difference, and it stays.
+- **A revert** brings the dismissal back in the reader, which derives its answer, and not on the host, which stores that it reopened the finding. [The dismissal decision](2026-12-26-a-dismissal-holds-only-while-the-lines-it-cites-are-untouched.md) names this difference, and it stays.
 
 ## A dismissal filed under another finding
 

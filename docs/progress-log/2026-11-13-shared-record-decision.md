@@ -2,7 +2,7 @@
 
 The maintainer asked on 2026-11-13, in the coordinator's session, for the design of durable state to be re-examined, after a review found its gaps traced to one cause: the state branch ships a changeset's whole Pi log, working state and record together.
 
-[The shared record decision](../decisions/2026-11-13-shared-record-behind-a-store-port.md) proposes that working state stays on the host that runs and that hosts share a record of immutable facts behind a store port. It is proposed, not ruled, and must be attacked before a build.
+[The shared record decision](../decisions-archive/2026-11-13-shared-record-behind-a-store-port.md) proposes that working state stays on the host that runs and that hosts share a record of immutable facts behind a store port. It is proposed, not ruled, and must be attacked before a build.
 
 Six spikes tested the first draft under [issue #368](https://github.com/melian-agent/melian/issues/368), on scripts and the fake model: [issue #369](https://github.com/melian-agent/melian/issues/369), [issue #370](https://github.com/melian-agent/melian/issues/370), [issue #371](https://github.com/melian-agent/melian/issues/371), [issue #372](https://github.com/melian-agent/melian/issues/372), [issue #373](https://github.com/melian-agent/melian/issues/373) and [issue #374](https://github.com/melian-agent/melian/issues/374). Every pass condition held, and each report named where the contract was wrong. The draft takes those corrections: a record that replaces another names it, a round names the rounds before it, `add` takes a batch, keys carry the route and the candidate, and the envelope is strict.
 

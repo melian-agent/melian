@@ -7,7 +7,7 @@ Thinking-only overrides preserve route derivation. Lens selection includes escal
 Doctor prints each tier's level and setting file. Live evals accept per-run overrides and print levels through existing spend telemetry.
 Committed routes remain unset. No dependency manifest or lockfile changes.
 
-The [decision](../decisions/2026-10-19-tier-thinking-routes.md) updates the route contract and records the stored version changes.
+The [decision](../decisions-archive/2026-10-19-tier-thinking-routes.md) updates the route contract and records the stored version changes.
 Main-written fixtures pin unset provider bodies and reopen the previous task inputs and verdict database.
 Fake-provider tests cover configured requests, both failovers, compaction, cache identity, local overrides, doctor and eval routing.
 The branch report and mutation inventory live under `/Users/tal/dev/Melian/tmp/m2/scratch-thinking/`.

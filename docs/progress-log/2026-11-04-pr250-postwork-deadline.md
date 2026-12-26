@@ -4,7 +4,7 @@ For [pull request #250](https://github.com/melian-agent/melian/pull/250), enforc
 The adapter checks before parsing worker output and after scratch cleanup.
 The listing checks after adapter completion and after installation hashing and inventory construction.
 These success-path checks preserve syntax, import and invalid-output errors when cleanup crosses the deadline.
-The [bounded protocol](../decisions/2026-11-03-bounded-mutant-protocol.md) and [direct-call cap](../decisions/2026-11-04-direct-enumeration-deadline.md) remain unchanged.
+The [bounded protocol](../decisions-archive/2026-11-03-bounded-mutant-protocol.md) and [direct-call cap](../decisions-archive/2026-11-04-direct-enumeration-deadline.md) remain unchanged.
 
 Against base `e4f828136e0367a9658cb9b575a848db4ac2caff`, five deterministic expiry regressions failed because work returned success.
 The five controls at 119999 milliseconds and three error-precedence cases passed.

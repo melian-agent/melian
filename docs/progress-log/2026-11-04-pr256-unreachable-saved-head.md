@@ -4,7 +4,7 @@ For [pull request #256](https://github.com/melian-agent/melian/pull/256), `melia
 
 ## The contract
 
-[The exact-round decision](../decisions/2026-10-18-compare-rounds-exact-rule.md) says a member that becomes unreachable, its commit collected or its storage deleted, stays in the snapshot marked unreachable. It keeps its number and its adjudications. A refresh fails closed only when a rule now rejects an earlier member.
+[The exact-round decision](../decisions-archive/2026-10-18-compare-rounds-exact-rule.md) says a member that becomes unreachable, its commit collected or its storage deleted, stays in the snapshot marked unreachable. It keeps its number and its adjudications. A refresh fails closed only when a rule now rejects an earlier member.
 
 ## The defect
 

@@ -8,7 +8,7 @@ For [issue #877](https://github.com/melian-agent/melian/issues/877), [pull reque
 
 Each has a test that failed first, for the reason reported.
 
-Both rounds also found that first-parent history can hold a commit the branch was never at, after a rebase merge or a fast-forward. Git cannot tell. The coordinator kept the rule, and [the decision](../decisions/2026-12-24-a-basis-policy-is-on-the-base-history.md) now names the limit. [Issue #911](https://github.com/melian-agent/melian/issues/911) tracks closing it.
+Both rounds also found that first-parent history can hold a commit the branch was never at, after a rebase merge or a fast-forward. Git cannot tell. The coordinator kept the rule, and [the decision](../decisions-archive/2026-12-24-a-basis-policy-is-on-the-base-history.md) now names the limit. [Issue #911](https://github.com/melian-agent/melian/issues/911) tracks closing it.
 
 The tests lens found two notices no test read: a dismissal a push ended, for a round refused at its basis and for one left undecided. Both are now asserted. So are a lens and a standards file that do not load, where only `melian.yaml` was.
 

@@ -2,7 +2,7 @@
 
 [Pull request #148](https://github.com/melian-agent/melian/pull/148), phase 1b of plan step 23, "`melian compare` reaches a merged pull request's rounds".
 
-The second attack held [the rounds decision](../decisions/2026-10-18-compare-rounds-exact-rule.md) with changes, and the decision takes each:
+The second attack held [the rounds decision](../decisions-archive/2026-10-18-compare-rounds-exact-rule.md) with changes, and the decision takes each:
 
 - Legacy rounds come from every key that holds a verdict or a comparison; a key with no verdict is an undecided round, so `main`'s orphaned comparisons stay reachable.
 - An unreachable member stays in the snapshot, marked so. A refresh fails closed only when a rule now rejects an earlier member.

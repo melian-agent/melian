@@ -1,7 +1,7 @@
 # Doctor alone chooses a workspace adapter, until a review opens one
 
-Amends: [A Linux workspace runs commands in Docker on gVisor](2026-12-16-a-linux-workspace-runs-commands-in-docker-on-gvisor.md), which pull request adds the review's `--workspace` and `--workspace-cause` options, the fallback's record, and how doctor names an image's volumes and keys
-Amends: [The Docker adapter as built](2026-12-20-the-docker-adapter-as-built.md), what chooses the adapter
+Amends: [TRUST-24](2026-12-26-a-linux-workspace-opens-under-docker-on-proved-gvisor.md), what it holds of [A Linux workspace runs commands in Docker on gVisor](../decisions-archive/2026-12-16-a-linux-workspace-runs-commands-in-docker-on-gvisor.md): which pull request adds the review's `--workspace` and `--workspace-cause` options, the fallback's record, and how doctor names an image's volumes and keys
+Amends: [TRUST-26](2026-12-26-the-docker-adapter-what-it-requires-bounds-and-refuses.md), what it holds of [The Docker adapter as built](../decisions-archive/2026-12-20-the-docker-adapter-as-built.md): what chooses the adapter
 
 Status: active. The coordinator chose this on 2026-12-25, [recorded on issue #879](https://github.com/melian-agent/melian/issues/879#issuecomment-8051400380), as a choice of approach and not a ruling. The rule for which adapter opens, and for which head, is the maintainer's and stays as the Docker decision states it.
 

@@ -1,6 +1,6 @@
 # Step 23 build 2: comparisons by round
 
-[Pull request #162](https://github.com/melian-agent/melian/pull/162) builds item 2 of [the rounds decision](../decisions/2026-10-18-compare-rounds-exact-rule.md). Build 1 landed in [pull request #152](https://github.com/melian-agent/melian/pull/152).
+[Pull request #162](https://github.com/melian-agent/melian/pull/162) builds item 2 of [the rounds decision](../decisions-archive/2026-10-18-compare-rounds-exact-rule.md). Build 1 landed in [pull request #152](https://github.com/melian-agent/melian/pull/152).
 
 Comparison document version 2 keys comparisons by full round ID. Range imports, matches, unmatches and adjudications accept an explicit round. Without one, a write uses the current round and refuses an undecided round. An earlier decided round keeps its own verdict when the current round is undecided.
 

@@ -1,6 +1,6 @@
 # The verifier takes its route's first model
 
-[Issue #766](https://github.com/melian-agent/melian/issues/766). The maintainer said "drop the family preference" on 2026-12-12, in the coordinator's session, and [the decision](../decisions/2026-12-12-verifier-is-its-routes-first-model.md) records the rule.
+[Issue #766](https://github.com/melian-agent/melian/issues/766). The maintainer said "drop the family preference" on 2026-12-12, in the coordinator's session, and [the decision](../decisions-archive/2026-12-12-verifier-is-its-routes-first-model.md) records the rule.
 
 - `verifierRoute` in `packages/core/src/plan.ts` keeps the route's own order: its entries, then `accept`, credentialed only. The finder's own model moves last and is never removed.
 - A planned model stores its catalogue `name`, and the plan tells the finder's own model with `sameModel` over it, so the same model under Bedrock's or OpenRouter's provider counts. A plan stored before names tells only the same reference. The family is no longer derived; an older plan's `family` still loads.

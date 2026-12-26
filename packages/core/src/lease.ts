@@ -37,7 +37,7 @@ function time(value: unknown): value is string {
 
 /**
  * The right to write one changeset across processes and hosts, as [the coordination
- * decision](../../../docs/decisions/2026-11-08-how-melian-coordinates.md) sets: a holder, when it was taken, when it
+ * decision](../../../docs/decisions/2026-12-26-one-coordination-mechanism-per-kind-of-collision.md) sets: a holder, when it was taken, when it
  * expires, an incarnation, and a fencing generation that rises every time it is taken. The incarnation is minted when
  * the lease record is first created and kept by every later taking, so generations compare only within one record. A
  * record disposed and created again starts afresh, under a new incarnation. Taking it is a compare-and-set on the store

@@ -7,7 +7,7 @@ export type RecordCell = { value?: string; version?: string };
 
 /**
  * The record store port of rule 3 of [the shared record
- * decision](../../../docs/decisions/2026-11-13-shared-record-behind-a-store-port.md). It promises this much and no
+ * decision](../../../docs/decisions/2026-12-26-hosts-share-immutable-records-behind-a-store-port.md). It promises this much and no
  * more: `add` can be repeated, and a batch that landed in part is completed by a repeat; `list` and `readCell` are
  * fresh, or fail; `writeCell` succeeds only while the cell's version is still the expected one, and every successful
  * write changes the version; `dispose` first marks the cell, after which `add` and `writeCell` refuse the changeset for

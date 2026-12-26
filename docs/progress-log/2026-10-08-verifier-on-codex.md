@@ -4,7 +4,7 @@ The verifier accepts `openai-codex/gpt-5.6-terra` through the ChatGPT subscripti
 
 The recovered regression verifies a candidate through the OAuth-only fake provider, with and without a plan. It exercises provisional credential discovery, command unlocking and `hasCredentials`. Doctor names the resolved verifier route and provider on its routes line. A live design-golden regression runs the finder and a separate Terra verifier on the fake collection. No real provider was called.
 
-Commits: `203c09c2` accepts the route; `e7f8a493` keeps accepted notices out of warnings; `28b6583f` proves subscription resolution; `8985c259` adds doctor routes; `ae92c88e` proves live design-golden routing. The documentation commit adds the [decision](../decisions/2026-10-08-verifier-on-codex-subscription.md) and updates the design and CLI guidance.
+Commits: `203c09c2` accepts the route; `e7f8a493` keeps accepted notices out of warnings; `28b6583f` proves subscription resolution; `8985c259` adds doctor routes; `ae92c88e` proves live design-golden routing. The documentation commit adds the [decision](../decisions-archive/2026-10-08-verifier-on-codex-subscription.md) and updates the design and CLI guidance.
 
 Mutation inventory: rejecting every accepted same-family route fails the accepted-case tests. Accepting every same-family route fails the unaccepted-case tests. Removing the routed-tier requirement fails the refusal regression whose verifier tier is unrouted. Accepting one fallback instead of every fallback fails the mixed-acceptance regression. Treating notices as warnings fails the notice regression.
 

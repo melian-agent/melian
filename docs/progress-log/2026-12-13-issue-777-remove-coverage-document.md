@@ -9,7 +9,7 @@ A review no longer writes the coverage document, `melian.coverage`, that [pull r
 - The identity guideline loses the covered-file and cited-entries rows. `triageFloor`'s TSDoc now names `melian coverage` as the reader of digests under the same floor.
 - Editing `review.ts`, `adjudication.ts`, `file-coverage.ts` and `change-lenses.ts` moves the recorded code hashes of the producers that reach them, so the first review after this lands reuses no stored run. The adjudication, triage and walkthrough producers no longer reach `file-coverage.ts`, `change-lenses.ts` or `policy-digest.ts`; the lens and verifier producers still do.
 
-[The capped-run decision](../decisions/2026-12-13-a-capped-run-covers-nothing.md) records the maintainer's ruling of 2026-12-13 that a run its findings cap stopped covers nothing, which the reader's rules had recorded as the coordinator's choice.
+[The capped-run decision](../decisions-archive/2026-12-13-a-capped-run-covers-nothing.md) records the maintainer's ruling of 2026-12-13 that a run its findings cap stopped covers nothing, which the reader's rules had recorded as the coordinator's choice.
 
 `adjudication.ts`, `review.ts` and `file-coverage.ts` guard durability, since each held a stored-shape write. Every change to them is a deletion. `melian mutants list origin/main...HEAD --claims-in` each of them lists no mutant in any of the three, so no inventory is owed; the sampler refuses one whose claimed files hold no mutant.
 

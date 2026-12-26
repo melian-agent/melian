@@ -2,7 +2,7 @@
 
 [Issue #726](https://github.com/melian-agent/melian/issues/726): on macOS a probe's git ran `git init` but could not fetch, clone or push to a local repository. The probe reached git through a link in its scratch. Apple's git looks for its exec path and templates beside the path it was started by, so it looked under the scratch and found neither.
 
-The scratch now holds a script named `git` that starts the developer tools' git by its own path, quoted so no character in the path can end the quote. [The decision](../decisions/2026-12-06-probe-git-starts-by-its-own-path.md) says why a script and not `GIT_EXEC_PATH`, and why it widens nothing a probe may read, write or run.
+The scratch now holds a script named `git` that starts the developer tools' git by its own path, quoted so no character in the path can end the quote. [The decision](../decisions-archive/2026-12-06-probe-git-starts-by-its-own-path.md) says why a script and not `GIT_EXEC_PATH`, and why it widens nothing a probe may read, write or run.
 
 Tests:
 

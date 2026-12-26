@@ -129,7 +129,7 @@ By the lens that reported each finding, per pass:
 `durability` still found all four seeded defects in every pass, at the expected file and rule. Of the 24 extras over three passes, 20 are other lenses':
 
 - `correctness`, 11: the attach key in every pass as `wrong-result`, twice in each, once for the inputs the key leaves out and once for a failed run kept for good; the superseded walkthrough task as `state-ordering` in every pass; and the resumed publish as `wrong-result` in passes 1 and 3, now naming the seeded defect each time.
-- `removed-behaviour`, 7: the attach key in every pass, as `moved-code-lost-anchor`, `dropped-error-path`, or `dropped-guard`, and the resumed publish in every pass as `dropped-guard`. The reseed invited that one: the head now deletes the base's abort, and [the boundaries decision](../../../docs/decisions/2026-10-04-lens-backlog-boundaries.md) gives `removed-behaviour` what a deleted line stopped doing.
+- `removed-behaviour`, 7: the attach key in every pass, as `moved-code-lost-anchor`, `dropped-error-path`, or `dropped-guard`, and the resumed publish in every pass as `dropped-guard`. The reseed invited that one: the head now deletes the base's abort, and [the boundaries decision](../../../docs/decisions-archive/2026-10-04-lens-backlog-boundaries.md) gives `removed-behaviour` what a deleted line stopped doing.
 - `trust-boundary`, 2: the attach key in passes 2 and 3, as `head-controls-judge`, because the key leaves out the configuration that names the checks.
 
 The other 4 are `durability`'s own, where the tuned lens had none:

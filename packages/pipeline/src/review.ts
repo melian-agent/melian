@@ -2633,7 +2633,7 @@ function unansweredNote(open: readonly number[], left: readonly OpenProbe[]): st
 	].join("; ");
 }
 
-// How the attacks a prober left open decide its lens, by the table in docs/decisions/2026-11-29-a-budget-end-counts-with-a-note.md.
+// How the attacks a prober left open decide its lens, by the table in docs/decisions-archive/2026-11-29-a-budget-end-counts-with-a-note.md.
 // An open attack is excused only when the prober's own budget stopped it: a budget of the planner's, or the findings
 // cap, leaves the prober free to answer it, and a failed probe is evidence whatever stopped the prober.
 function openAttacks(probing: ProbingOutcome | undefined): "none" | "unreached" | "ends" {

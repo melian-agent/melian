@@ -18,7 +18,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { gitIn, isolatedGitEnv } from "../../core/test/fixtures/repo.ts";
 import { Probe, ProbeError, type ProbeOptions } from "../src/probe.ts";
 
-// An independent check of the rule in docs/decisions/2026-11-07-probes-run-under-sandbox-runtime.md: a head whose tracked
+// An independent check of the rule in docs/decisions/2026-12-26-probes-run-under-pinned-sandbox-runtime.md: a head whose tracked
 // links leave the tree, reach its root, or reach a node_modules is refused before setup writes through them.
 
 const original = process.env.TMPDIR;

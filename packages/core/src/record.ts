@@ -6,7 +6,7 @@ import { findingIdPattern } from "./findings.ts";
 export type RecordJson = null | boolean | number | string | RecordJson[] | { [key: string]: RecordJson };
 
 /**
- * One fact in the shared record, as [the shared record decision](../../../docs/decisions/2026-11-13-shared-record-behind-a-store-port.md)
+ * One fact in the shared record, as [the shared record decision](../../../docs/decisions/2026-12-26-hosts-share-immutable-records-behind-a-store-port.md)
  * rule 3 sets it out. It holds these fields and no other.
  */
 export type RecordEnvelope = {

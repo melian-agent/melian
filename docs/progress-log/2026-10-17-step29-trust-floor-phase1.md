@@ -2,7 +2,7 @@
 
 [Pull request #144](https://github.com/melian-agent/melian/pull/144) is a phase-1 draft for an attacking review. Commit `72470e04` adds the exact proposed decision, planned design wording and regression tests. No production code or dependency changed. Step 29 remains unchecked until implementation and review finish.
 
-The proposed [decision](../decisions/2026-10-17-trust-floor-exact-rule.md) supersedes the earlier step-29 decision and restates its surviving clauses. Lowering still changes severity. A protected lowering or verifier refutation keeps an acknowledgement for a maintainer. Classification reads original claims and root approval-path policy, not a model's prose. The decision covers merged members, refutation, dismissal, step 28's status rule and visible reasons.
+The proposed [decision](../decisions-archive/2026-10-17-trust-floor-exact-rule.md) supersedes the earlier step-29 decision and restates its surviving clauses. Lowering still changes severity. A protected lowering or verifier refutation keeps an acknowledgement for a maintainer. Classification reads original claims and root approval-path policy, not a model's prose. The decision covers merged members, refutation, dismissal, step 28's status rule and visible reasons.
 
 The motivating case is `73ad09e0` from round nine of [pull request #125](https://github.com/melian-agent/melian/pull/125): P2 lowered to P3 plausible, then found again by the review of record. F4 of the attack on [pull request #142](https://github.com/melian-agent/melian/pull/142) supplies the refutation case.
 

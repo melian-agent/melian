@@ -2,7 +2,7 @@
 
 For [issue #877](https://github.com/melian-agent/melian/issues/877), after [the first entry](2026-12-21-issue-877-basis-reader.md).
 
-The maintainer ruled on 2026-12-24, "877 basis policy on base history", and the coordinator [recorded it on the issue](https://github.com/melian-agent/melian/issues/877#issuecomment-8041209367). `RecordedRound.read` now reads a round not reviewed when the policy commit its basis names is not on the base's history: the base branch's tip for a pull request, and a range's base. `melian findings` asks git's `merge-base --is-ancestor`, and a commit git cannot place reads as off the history. [The decision](../decisions/2026-12-24-a-basis-policy-is-on-the-base-history.md) records the rule against the owed-only round decision.
+The maintainer ruled on 2026-12-24, "877 basis policy on base history", and the coordinator [recorded it on the issue](https://github.com/melian-agent/melian/issues/877#issuecomment-8041209367). `RecordedRound.read` now reads a round not reviewed when the policy commit its basis names is not on the base's history: the base branch's tip for a pull request, and a range's base. `melian findings` asks git's `merge-base --is-ancestor`, and a commit git cannot place reads as off the history. [The decision](../decisions-archive/2026-12-24-a-basis-policy-is-on-the-base-history.md) records the rule against the owed-only round decision.
 
 ## Tests first
 

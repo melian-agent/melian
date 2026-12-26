@@ -1,6 +1,6 @@
 # What one finding may hold, and when a report may lower one
 
-[Issue #635](https://github.com/melian-agent/melian/issues/635), with [issue #564](https://github.com/melian-agent/melian/issues/564), [issue #642](https://github.com/melian-agent/melian/issues/642) and [issue #676](https://github.com/melian-agent/melian/issues/676). [The decision](../decisions/2026-12-25-what-one-finding-may-hold.md) gives the numbers and why.
+[Issue #635](https://github.com/melian-agent/melian/issues/635), with [issue #564](https://github.com/melian-agent/melian/issues/564), [issue #642](https://github.com/melian-agent/melian/issues/642) and [issue #676](https://github.com/melian-agent/melian/issues/676). [The decision](../decisions-archive/2026-12-25-what-one-finding-may-hold.md) gives the numbers and why.
 
 - A finding's text, a snippet, a path, a verdict's text and the number of findings a lens may report each have a bound, and 64 findings at every bound fit one record. A change that names a path over 512 bytes is refused before any check. Before, a review could store its verdict and then fail to export a record over 4 MiB.
 - A report at a lower severity than the finding the lens holds is refused unless it says that it corrects it. The run's note names each finding that came down.

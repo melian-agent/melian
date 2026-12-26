@@ -4,7 +4,7 @@ Fix pass 3 on [issue #213](https://github.com/melian-agent/melian/issues/213#iss
 
 The review binds its spans to its adjudication's round. The CLI captures run details in a new document family keyed by that round ID. Capture checks the current round, verdict, adjudication, check parent and exact preparation record. Publication requests the validated round's snapshot, validates again, and checks the run ID in the durable task. It drops another round's stored table. A round without a snapshot uses the existing fallback. Detached stage reads keep their earlier shape.
 
-The ruling amends the [run details decision](../decisions/2026-10-25-run-details-from-telemetry.md) through the [round binding decision](../decisions/2026-10-27-run-details-bound-to-round.md). Old document and task versions remain unchanged. The new version-1 snapshot family has a two-reopen SQLite test.
+The ruling amends the [run details decision](../decisions-archive/2026-10-25-run-details-from-telemetry.md) through the [round binding decision](../decisions-archive/2026-10-27-run-details-bound-to-round.md). Old document and task versions remain unchanged. The new version-1 snapshot family has a two-reopen SQLite test.
 
 All six defect regressions were run against the starting head, `5ed29934`, with source restored afterwards. Each failed for its reported reason:
 

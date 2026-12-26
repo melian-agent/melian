@@ -5,7 +5,7 @@ Implementation: `c8dff4a5`, `fix(github): keep advisories out of review threads`
 
 The rehearsal on [pull request #164](https://github.com/melian-agent/melian/pull/164) opened an advisory thread.
 The required conversation rule made that advisory block the merge.
-[The maintainer's decision](../decisions/2026-10-22-advisories-in-review-body.md) puts advisories in the body alone.
+[The maintainer's decision](../decisions-archive/2026-10-22-advisories-in-review-body.md) puts advisories in the body alone.
 
 Each advisory now has a signed entry with an escaped file:line link to the head, its rule and a short summary.
 The existing body limit bounds the list. Important pre-existing findings keep their label.

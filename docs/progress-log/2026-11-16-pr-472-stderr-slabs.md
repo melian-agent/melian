@@ -4,7 +4,7 @@
 - The tests at the limit and one byte past it, in `packages/core/test/git.test.ts`, pass unchanged.
 - Standard output, under a caller's `maxBytes`, still keeps a `Buffer` for each chunk. Only callers that read local objects pass `maxBytes`, so no remote writes there, and this pass leaves it alone.
 
-Mutants: Stryker's instrumenter lists 20 on the changed lines of `git.ts`, at `408502a7`. `melian mutants list` leaves the file unmutated, since it sends signals. Its only signalling is a bare `child.kill()`, so [the exception](../decisions/2026-11-16-real-signals-under-mutation-for-a-bare-child-kill.md) lets them run with real signals, in a cloud container. Each ran alone against its named test, which passed unmutated first. No pid the runner recorded still ran after any run.
+Mutants: Stryker's instrumenter lists 20 on the changed lines of `git.ts`, at `408502a7`. `melian mutants list` leaves the file unmutated, since it sends signals. Its only signalling is a bare `child.kill()`, so [the exception](../decisions-archive/2026-11-16-real-signals-under-mutation-for-a-bare-child-kill.md) lets them run with real signals, in a cloud container. Each ran alone against its named test, which passed unmutated first. No pid the runner recorded still ran after any run.
 
 - 15 failed their named tests.
 - 3 turn the copy loop into one that never ends, and were stopped at the runner's 60-second timeout by their recorded pids: `offset <= chunk.length`, an emptied loop body, and `stderrSize * stderrSlab` for the slab's offset.

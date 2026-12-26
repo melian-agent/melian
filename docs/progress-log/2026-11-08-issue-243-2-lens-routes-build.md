@@ -1,4 +1,4 @@
-The build of [plan step 37](../design-implementation-plan.md), [issue #243](https://github.com/melian-agent/melian/issues/243), follows [the lens-route rule](../decisions/2026-11-08-lens-routes.md) the maintainer accepted on 2026-11-08. It landed in six pieces on one branch, each its own commit.
+The build of [plan step 37](../design-implementation-plan.md), [issue #243](https://github.com/melian-agent/melian/issues/243), follows [the lens-route rule](../decisions-archive/2026-11-08-lens-routes.md) the maintainer accepted on 2026-11-08. It landed in six pieces on one branch, each its own commit.
 
 - Configuration: `lenses.<name>.route` takes a tier route's keys. Only the root sets its policy keys, a preference file sets `model`, `thinking` and `fallbacks`, a nested file sets none, and a merged route must name a `model` or an `accept`. The route lineage records committed lens routes and the files that changed one.
 - The lens: `Lens.configured` ignores a routed lens's `tier`, so neither its levels nor its version move.

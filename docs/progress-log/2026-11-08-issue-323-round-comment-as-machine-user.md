@@ -2,7 +2,7 @@
 
 - The report job never edits a marked comment from another login. It fails before posting when the secret is empty.
 - The report job's own token drops to `pull-requests: read`, so nothing in that job posts as `github-actions[bot]`.
-- The AGENTS.md check now reads only `melian-status-bot`'s comments, and runs on REST alone. The maintainer ruled on 2026-11-08, in the builder's session, that the nonce need not be checked; [the decision](../decisions/2026-11-08-round-comment-as-the-machine-user.md) says why.
+- The AGENTS.md check now reads only `melian-status-bot`'s comments, and runs on REST alone. The maintainer ruled on 2026-11-08, in the builder's session, that the nonce need not be checked; [the decision](../decisions-archive/2026-11-08-round-comment-as-the-machine-user.md) says why.
 - `docs/design.md`, AGENTS.md's round paragraph and the plan-step template say who posts.
 - AGENTS.md's builder-voice bullet, which [pull request #320](https://github.com/melian-agent/melian/pull/320) had placed between the check's prose and its code block, now sits after the check.
 

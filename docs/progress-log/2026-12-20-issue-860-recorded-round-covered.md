@@ -1,6 +1,6 @@
 # [Issue #860](https://github.com/melian-agent/melian/issues/860): a recorded round decides a skip as covered from its basis
 
-[Issue #860](https://github.com/melian-agent/melian/issues/860), part (a1) of [the owed-only round decision](../decisions/2026-12-19-a-round-acts-on-the-answer-it-rebuilt.md), on [pull request #871](https://github.com/melian-agent/melian/pull/871).
+[Issue #860](https://github.com/melian-agent/melian/issues/860), part (a1) of [the owed-only round decision](../decisions-archive/2026-12-19-a-round-acts-on-the-answer-it-rebuilt.md), on [pull request #871](https://github.com/melian-agent/melian/pull/871).
 
 `RecordedRound` now decides a round that skips a lens as covered only from the answer its reader's own store gives at the account's basis, passed in as `RecordedRoundContext.covered`. A round with no such skip reads as before. It reads the round not reviewed when the account names no basis, when the reader can read no store, when the round holds a lens record of a lens it skips as covered, or when the reader cannot read the basis's state.
 

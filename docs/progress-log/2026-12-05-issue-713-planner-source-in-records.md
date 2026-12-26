@@ -1,6 +1,6 @@
 # Issue 713, first pull request: shared records take a probing planner's source
 
-Builder agent: the first of [issue #713](https://github.com/melian-agent/melian/issues/713)'s two pull requests. Shared records now accept the source a probing run's planner will report under, `lens.<name>` at `<version>@<level>@planner`. Nothing writes that source yet: the second pull request does. The coordinator chose the shape on 2026-12-05 as a matter of approach, with five additions, and [the decision](../decisions/2026-12-05-shared-records-take-a-probing-planners-source.md) records it for the maintainer.
+Builder agent: the first of [issue #713](https://github.com/melian-agent/melian/issues/713)'s two pull requests. Shared records now accept the source a probing run's planner will report under, `lens.<name>` at `<version>@<level>@planner`. Nothing writes that source yet: the second pull request does. The coordinator chose the shape on 2026-12-05 as a matter of approach, with five additions, and [the decision](../decisions-archive/2026-12-05-shared-records-take-a-probing-planners-source.md) records it for the maintainer.
 
 - `sourceVersion` in `packages/core/src/record-payloads.ts` takes an optional third segment, `planner`, after a level. Every lens source a record names passes through it: a verification's claim, an account's producer and a dismissal's sighting.
 - A lens record's sightings may name the run's planner only when the record says the run probes, `probe: true`.

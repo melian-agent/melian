@@ -2,7 +2,7 @@
 
 The `melian round` workflow's round on a3129da set `melian/review` to failure on one P1, the host-limit finding, which restates the maintainer's ruling "805 name host limit" of 2026-12-20. No dismissal of it had been recorded when this entry was written.
 
-This pass answers three of the round's other findings in [the decision](../decisions/2026-12-19-a-round-acts-on-the-answer-it-rebuilt.md), as the coordinator agreed:
+This pass answers three of the round's other findings in [the decision](../decisions-archive/2026-12-19-a-round-acts-on-the-answer-it-rebuilt.md), as the coordinator agreed:
 
 - The summary of what a verifier change asks again no longer promises that every route change does. A route reorder or a thinking change asks nothing again, by the judgement-validity limit, which still awaits the maintainer's answer.
 - `--owed-from` refuses a range whose head is checked out, since its working-tree records name no policy commit and could never clear its verdict. A change with several merge bases reads no store and runs a full review with today's verdict.

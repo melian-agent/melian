@@ -1,6 +1,6 @@
 # The reader ends a fallen sighting's debt on a confirmed fix check
 
-For [issue #855](https://github.com/melian-agent/melian/issues/855), part 1 of 3 of [the fix-check decision](../decisions/2026-12-20-a-lens-checks-a-fix-and-the-verifier-confirms-it.md), stacked on [pull request #892](https://github.com/melian-agent/melian/pull/892). It adds the stored shapes and the reader's rule. Nothing writes them yet, so no debt ends until [issue #895](https://github.com/melian-agent/melian/issues/895) hands the lists to the lenses and [issue #896](https://github.com/melian-agent/melian/issues/896) has the verifier judge the answers.
+For [issue #855](https://github.com/melian-agent/melian/issues/855), part 1 of 3 of [the fix-check decision](../decisions-archive/2026-12-20-a-lens-checks-a-fix-and-the-verifier-confirms-it.md), stacked on [pull request #892](https://github.com/melian-agent/melian/pull/892). It adds the stored shapes and the reader's rule. Nothing writes them yet, so no debt ends until [issue #895](https://github.com/melian-agent/melian/issues/895) hands the lists to the lenses and [issue #896](https://github.com/melian-agent/melian/issues/896) has the verifier judge the answers.
 
 ## The problem
 
@@ -8,7 +8,7 @@ A lens reports F on `a.ts`. The author fixes it, F's file changes, and F's sight
 
 ## What changed
 
-- [The shared-key decision](../decisions/2026-12-24-a-fix-and-its-doubt-share-one-finding-key.md) amends the fix-check decision in two places: a doubt is found from the claim's own `from` key, and a `checked` entry is `{ entry, finding, cited, probe }`.
+- [The shared-key decision](../decisions-archive/2026-12-24-a-fix-and-its-doubt-share-one-finding-key.md) amends the fix-check decision in two places: a doubt is found from the claim's own `from` key, and a `checked` entry is `{ entry, finding, cited, probe }`.
 - `FindingKey` in `packages/core/src/finding-key.ts` is the pair a claim's `from` already held: a lens record's ID and `canonicalHash` of the finding as that record holds it. The claim writer and the reader now both build it through `FindingKey.of`.
 - The reader's answer and plan name each sighting by that pair too, through `FindingKey`. It replaces the `SightingName` type [pull request #892](https://github.com/melian-agent/melian/pull/892) added.
 - Lens record payload version 5 in `packages/core/src/record-payloads.ts` adds `delivery.handed`, `checked` and `held`. The validator refuses an answer or restatement of an entry the run was not handed, and a list out of order or with an entry twice. It also refuses a fixed report another lens wrote, and one whose `cited` leaves out a file it cites. `lensFindings` lists a fixed report only when it flags an injection attempt.

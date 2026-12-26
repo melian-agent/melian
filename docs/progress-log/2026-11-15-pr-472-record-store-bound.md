@@ -1,6 +1,6 @@
 # The record store reads a git run past core's standard error bound as unreachable
 
-[Pull request #472](https://github.com/melian-agent/melian/pull/472) bounds the standard error core's `git` keeps, as [issue #469](https://github.com/melian-agent/melian/issues/469) asks. This entry covers the record store's side, which waited for [pull request #433](https://github.com/melian-agent/melian/pull/433) to land the store. [The amendment](../decisions/2026-11-15-git-bounds-its-standard-error.md) retires the decision row that left that stream unbounded.
+[Pull request #472](https://github.com/melian-agent/melian/pull/472) bounds the standard error core's `git` keeps, as [issue #469](https://github.com/melian-agent/melian/issues/469) asks. This entry covers the record store's side, which waited for [pull request #433](https://github.com/melian-agent/melian/pull/433) to land the store. [The amendment](../decisions-archive/2026-11-15-git-bounds-its-standard-error.md) retires the decision row that left that stream unbounded.
 
 Codex's adversarial review, and the review of record, found that a push which lands and then has more than 4 MiB written to its standard error, by a `post-receive` hook, read as a failure: the bound rejected before the store could check whether the push landed. The store also let core's `ChangesetError` escape, where every other failure to reach the remote is its own `unreachable`.
 

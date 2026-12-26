@@ -45,4 +45,4 @@ Five goldens share the `canPublish` default in `src/publish.ts` that three lense
 
 The sentence did not move Opus. Its precision stayed within the spread of the passes before it, and it reported as many findings as before, 33 and 34 against 31 and 33. The writer-trust goldens still drew two to five reports where one or two are expected. Sol, which already cited the breaking line, was unchanged.
 
-Two passes of one cell cannot show a small effect, but the effect the sentence was meant to have, one report per defect on the writer-trust goldens, did not appear in either pass. The sentence was removed, and the merge by shared cause is held for a structural rule, as [the decision](../../docs/decisions/2026-10-16-merge-by-shared-cause.md) records.
+Two passes of one cell cannot show a small effect, but the effect the sentence was meant to have, one report per defect on the writer-trust goldens, did not appear in either pass. The sentence was removed, and the merge by shared cause is held for a structural rule, as [the decision](../../docs/decisions-archive/2026-10-16-merge-by-shared-cause.md) records.

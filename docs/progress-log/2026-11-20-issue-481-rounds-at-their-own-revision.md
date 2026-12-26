@@ -4,7 +4,7 @@ For [issue #481](https://github.com/melian-agent/melian/issues/481), on [pull re
 
 `RecordedRound` now tests each round since a dismissal at the revision that round reviewed, as the host tested each sighting when it was seen. It resolves that revision from the checkout's git, by its base and head, with `Changeset.resolve`, the diff the CLI reads the read round from. A round after a retarget is tested at its own base. `contents` is now asynchronous and takes the checkout. A commit the checkout lacks, as in a shallow clone, refuses the round and names the commit; it never lets the dismissal hold.
 
-The coordinator chose this design, the builder's option (a), on 2026-11-20, after the maintainer said he had no preference; it is the coordinator's choice, not a ruling. [The frontier decision](../decisions/2026-11-19-a-dismissal-record-names-the-rounds-its-writer-held.md) and the cli guideline's `findings --records` row say that the reader needs the repository's history.
+The coordinator chose this design, the builder's option (a), on 2026-11-20, after the maintainer said he had no preference; it is the coordinator's choice, not a ruling. [The frontier decision](../decisions-archive/2026-11-19-a-dismissal-record-names-the-rounds-its-writer-held.md) and the cli guideline's `findings --records` row say that the reader needs the repository's history.
 
 The test of a round since the dismissal at a revision that lacked an accepted hunk was `it.fails` before the change, failing with `expected [ 'passed', false ] to deeply equal [ 'findings', true ]`. It is `it` now and passes. With the since-round test forced to hold, it and the retarget test that takes `src/a.ts` fail.
 
