@@ -76,7 +76,7 @@ export class StoreFindings {
 	}): Promise<StoreFindings> {
 		const { changeset, records, answer, policy } = options;
 		const now = Revision.key(changeset.revision);
-		const all = records.records().filter((each) => each.changeset === changeset.id);
+		const all = records.records();
 		// A coverage answer speaks for each lens record that states its entries; any other counts at its own revision alone.
 		const apart = all.filter(
 			({ kind, payload, revision }) =>
@@ -208,8 +208,5 @@ const byName = (a: Name, b: Name) =>
 
 // Each finding once, as a verdict over these reports would show it: dismissed when every report of it is, else live.
 function speakers(reports: readonly NamedReport[], config: ConfigFor): Finding[] {
-	return [...Map.groupBy(reports, ({ id }) => id).values()].flatMap((each) => {
-		const [finding] = settle(each, config).findings;
-		return finding === undefined ? [] : [finding];
-	});
+	return [...Map.groupBy(reports, ({ id }) => id).values()].flatMap((each) => settle(each, config).findings);
 }

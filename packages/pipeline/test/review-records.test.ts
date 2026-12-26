@@ -10,6 +10,7 @@ import {
 	type StoredFinding,
 } from "@melian-agent/core";
 import { describe, expect, it } from "vitest";
+import type { FindingsState } from "../src/findings.ts";
 import { probeClaimKey } from "../src/probing.ts";
 import { checkIdentity, ReviewRecords, withheld } from "../src/review-records.ts";
 
@@ -814,5 +815,62 @@ describe("checkIdentity", () => {
 	it("names any other check by its name alone", () => {
 		const guardrails = { name: "guardrails", status: "failed" };
 		expect(checkIdentity(guardrails)).toBe("guardrails");
+	});
+});
+
+describe("the record that shares a dismissal", () => {
+	const id = "0123456789abcdef";
+	const lifecycle = {
+		status: "dismissed",
+		dismissedBy: "Ana",
+		dismissedReason: "Handled.",
+		dismissedKind: "mitigated-elsewhere",
+		dismissedMitigatedBy: ["b.ts", "a.ts", "b.ts"],
+	};
+	const state = (fields: object = {}) =>
+		({ items: { [id]: { lifecycle: { ...lifecycle, ...fields } } } }) as unknown as FindingsState;
+	const said = { v: 3, by: "Ana", reason: "Handled.", kind: "mitigated-elsewhere", mitigatedBy: ["a.ts", "b.ts"] };
+	const held = (payload: object = {}, fields: object = {}): RecordEnvelope => ({
+		v: 1,
+		changeset,
+		kind: "dismissal",
+		key: id,
+		payload: { ...said, ...payload },
+		...fields,
+	});
+	const idOf = (each: RecordEnvelope) => SharedRecord.parseEnvelope(each).id;
+	const shared = (from: FindingsState, ...listing: RecordEnvelope[]) => records().sharedDismissal(from, id, listing);
+
+	it("is the first, in ID order, of those that say the same but for the time", () => {
+		const copies = [1, 2, 3, 4].map((hour) => held({ at: `2026-12-25T0${hour}:00:00.000Z` }));
+		const [first] = copies.map(idOf).sort();
+		expect(shared(state(), ...copies)).toBe(first);
+		expect(shared(state(), ...copies.toReversed())).toBe(first);
+	});
+
+	it("is none that differs in any one thing it says, or is another kind, changeset, finding or version", () => {
+		const others = [
+			held({ by: "Ben" }),
+			held({ reason: "Other." }),
+			held({ kind: "wont-fix" }),
+			held({ mitigatedBy: ["a.ts"] }),
+			held({ mitigatedBy: null }),
+			held({ v: 2 }),
+			held({}, { kind: "round" }),
+			held({}, { changeset: "f".repeat(64) }),
+			held({}, { key: "fedcba9876543210" }),
+		];
+		expect(others.map((each) => shared(state(), each))).toEqual(others.map(() => undefined));
+		expect(shared(state(), ...others, held())).toBe(idOf(held()));
+	});
+
+	it("is one that names no mitigating file for a dismissal that names none", () => {
+		const plain = held({ kind: "wont-fix", mitigatedBy: null });
+		const own = state({ dismissedKind: "wont-fix", dismissedMitigatedBy: undefined });
+		expect(shared(own, plain)).toBe(idOf(plain));
+	});
+
+	it("is none once the finding is no longer dismissed here", () => {
+		expect(shared(state({ status: "open" }), held())).toBeUndefined();
 	});
 });

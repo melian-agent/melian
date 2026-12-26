@@ -2,13 +2,19 @@
 import { mkdirSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
 import {
+	canonicalHash,
 	type DismissalPayloadV3,
 	injectionAttemptRuleId,
-	type SharedRecord,
+	type LensPayload,
+	type RecordEnvelope,
+	Revision,
+	reviewPayloads,
+	SharedRecord,
 	type StoredFinding,
 } from "@melian-agent/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
+	change,
 	check,
 	close,
 	decide,
@@ -116,6 +122,45 @@ describe("which reports a record names", slow, () => {
 		await expect(dismissAll([await run([finding()])], idOf(finding()))).rejects.toMatchObject({
 			code: "unknownFinding",
 		});
+		const biome = finding({ check: "static.biome", rule: "biome/lint" });
+		await expect(dismissAll([await check("static.biome", [biome])], idOf(biome))).rejects.toMatchObject({
+			code: "unknownFinding",
+		});
+	});
+	it("names a report of a lens record too old to state its entries, at its own revision alone", async () => {
+		const f = finding();
+		const { payload, ...fields } = (await run([f])).toJSON();
+		const { sightings, checked: _, ...old } = payload as unknown as LensPayload & { checked?: unknown };
+		const version3 = {
+			...fields,
+			payload: { ...old, v: 3, delivery: null, sightings: sightings.map((each) => each.finding) },
+		};
+		const lens = SharedRecord.parse(version3 as unknown as RecordEnvelope, reviewPayloads);
+		const { check: name, version } = f.properties.source;
+		const S = await fullRound([lens], [{ check: name, version: version! }]);
+		expect(answers((await dismissAll(S, idOf(f))).records[0]!)).toEqual([lens.id]);
+	});
+	it("names the reports of the finding alone, and replaces no dismissal of another", async () => {
+		const [f, other] = [finding(), finding({ file: "b.ts", snippet: "b five" })];
+		const S = await round([await run([f, other])]);
+		const { records: first } = await dismissAll(S, idOf(other));
+		const { records: made, finding: named } = await dismissAll([...S, ...first], idOf(f));
+		const { sightings } = made[0]!.payload as unknown as DismissalPayloadV3;
+		expect(sightings).toEqual([{ round: S.at(-1)!.id, record: S[0]!.id, finding: canonicalHash(f) }]);
+		expect([made[0]!.supersedes, named.id]).toEqual([[], idOf(f)]);
+		expect((await dismissAll(S, idOf(other))).finding.id).toBe(idOf(other));
+	});
+	it("names them by round, then record", async () => {
+		const [one, two] = [
+			await round(await Promise.all([1, 2, 3, 4].map((n) => run([finding({ why: `One ${n}` })])))),
+			await round(await Promise.all([1, 2, 3, 4].map((n) => run([finding({ why: `Two ${n}` })])))),
+		];
+		const { records } = await dismissAll([...one, ...two], idOf(finding()));
+		const lines = (records[0]!.payload as unknown as DismissalPayloadV3).sightings.map(
+			(each) => `${each.round} ${each.record}`,
+		);
+		expect(lines).toHaveLength(8);
+		expect(lines).toEqual(lines.toSorted());
 	});
 });
 
@@ -166,6 +211,16 @@ describe("a false alarm someone called real", slow, () => {
 		expect(await waits([...S, ...real, ...alarm])).toBe(0);
 		expect((await dismissAll([...S, ...real, ...alarm], idOf(planted()), other, both)).records).toEqual([]);
 	});
+	it("replaces those of this revision and an earlier one in one list, in ID order", async () => {
+		const S = await sighted([planted()], "contracts");
+		const said = (reason: string) => dismissAll(S, idOf(planted()), { kind: "wont-fix", reason }, both);
+		const older = await Promise.all(["1", "2", "3", "4"].map(said));
+		commit(repo, { "b.ts": thirty("b", { 5: "b five", 9: "b nine" }) });
+		const newer = await Promise.all(["5", "6", "7", "8"].map(said));
+		const real = [...older, ...newer].flatMap(({ records }) => records);
+		const { records } = await dismissAll([...S, ...real], idOf(planted()), other, both);
+		expect(records[0]!.supersedes).toEqual(real.map(({ id }) => id).sort());
+	});
 	it("writes the same words again once another person has called it real beside them", async () => {
 		const S = await sighted([planted()], "contracts");
 		const [{ records: alarm }, { records: real }] = [
@@ -197,7 +252,11 @@ describe("what it refuses", slow, () => {
 		await expect(dismissAll(S, "0123456789abcdef")).rejects.toMatchObject({
 			code: "unknownFinding",
 			message: "the store reports no finding 0123456789abcdef",
+			finding: "0123456789abcdef",
+			revision: Revision.key((await change()).revision),
 		});
+		const merged = [...(await sighted([finding()])), ...(await sighted([second()], "contracts"))];
+		await expect(dismissAll(merged, "0123456789abcdef", {}, both)).rejects.toMatchObject({ code: "unknownFinding" });
 	});
 	it("refuses a finding every report of which a verifier refuted", async () => {
 		const S = await sighted([finding()], "correctness", "refuted");
@@ -214,6 +273,7 @@ describe("what it refuses", slow, () => {
 		const S = await sighted([finding()]);
 		const by = (path: string) => dismissAll(S, idOf(finding()), { mitigatedBy: ["b.ts", path] });
 		expect((await by("lib/x.ts")).records[0]!.payload).toMatchObject({ mitigatedBy: ["b.ts", "lib/x.ts"] });
+		expect((await by("a.ts")).records[0]!.payload).toMatchObject({ mitigatedBy: ["a.ts", "b.ts"] });
 		for (const path of ["gone.ts", "lib", "link.ts"])
 			await expect(by(path)).rejects.toMatchObject({
 				code: "noSuchFile",

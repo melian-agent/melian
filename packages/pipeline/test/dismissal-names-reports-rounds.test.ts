@@ -278,6 +278,27 @@ describe("a dismissal in a round with no basis", slow, () => {
 		expect([read.legacyDismissals, read.dismissals]).toEqual([1, []]);
 	});
 
+	it("lists the dismissals of two findings in ID order, whichever finding comes first", async () => {
+		const [f, g] = [finding(), finding({ rule: "other", at: 12 })];
+		const N = await fullRound([await run([f, g])], [src(f)]);
+		const listed = async (reason: string) => {
+			const made = [(await dismiss(N, f, { reason }))!, (await dismiss(N, g))!];
+			const read = await RecordedRound.of(envs([...N, ...made.map(recordOf)]), last(N), everyRecordCounts).read({
+				revision: (await change()).revision,
+				config: defaultConfig,
+				naming: namingOf,
+				tier: tierOf([], []),
+			});
+			return [read.dismissals, made.map(idOf)];
+		};
+		const orders = new Set<boolean>();
+		for (let attempt = 0; orders.size < 2; attempt++) {
+			const [read, ids] = (await listed(`Again ${attempt}.`)) as [string[], string[]];
+			expect(read).toEqual([...ids].sort());
+			orders.add(ids[0]! < ids[1]!);
+		}
+	});
+
 	it("N10 a dismissal that answers nothing is said to", async () => {
 		const f = finding();
 		const N = await fullRound([await run([f])], [src(f)]);

@@ -496,6 +496,32 @@ describe("a dismissal's lift of an injection attempt, whose file changed since (
 		expect(await reasons()).toEqual(["injection"]);
 	});
 
+	it("reads a fixed report's attempt as standing while the files it cites itself are as they were", async () => {
+		commit(repo, { "b.ts": "b\n" });
+		const [run] = await sighted(met(), ["a.ts", "b.ts"]);
+		const flagged = newest(run!, true).toJSON();
+		const payload = flagged.payload as unknown as { checked: { cited: object[] }[] };
+		// The answer also states a file of the report it answers, which then changes.
+		const cited = [...payload.checked[0]!.cited, ...(await pairsOf(await change(), ["src/guard.ts"]))];
+		const made = SharedRecord.parse(
+			{ ...flagged, payload: { ...payload, checked: [{ ...payload.checked[0]!, cited }] } } as never,
+			reviewPayloads,
+		);
+		const { revision } = await change();
+		const round = ReviewRecords.of("pr.1", revision).round([made], undefined, [], []);
+		commit(repo, { "src/guard.ts": thirty("g", { 3: "g three" }) });
+		const lift = (await dismiss(met())).record;
+		const sightings = [
+			{ round: round.id, record: made.id, finding: canonicalHash(payload.checked[0]!["finding" as never]) },
+		];
+		const naming = SharedRecord.parse(
+			{ ...lift.toJSON(), payload: { ...(lift.payload as object), sightings } },
+			reviewPayloads,
+		);
+		commit(repo, { "a.ts": planted({ 28: "a twenty-eight" }) });
+		expect((await reader([made, round, naming])).planted).toEqual([]);
+	});
+
 	it("follows an attempt whose own lines moved since it was sighted", async () => {
 		commit(repo, { "b.ts": "b\n" });
 		const records = await sighted(met(), ["a.ts", "b.ts"]);
