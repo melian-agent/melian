@@ -1318,7 +1318,7 @@ export async function dismiss(
 	}
 	if (recorded === undefined) {
 		io.stdout(
-			`This machine's latest review is not of ${short(changeset.revision.head)} with the finding, so it decided no verdict. The next review that reads the store counts the dismissal.\n`,
+			`This machine holds no verdict of ${short(changeset.revision.head)} with the finding that it can decide again, so it decided none. The next review that reads the store counts the dismissal.\n`,
 		);
 		return 0;
 	}
@@ -1327,7 +1327,7 @@ export async function dismiss(
 		io.stdout(
 			shared === undefined
 				? "The verdict is not decided again: this review took it from the shared records. Dismiss the finding again with --records to share the dismissal and decide it.\n"
-				: "The verdict is not decided again: this review counted a record the store does not hold. Run the same melian review --owed-from again.\n",
+				: "The verdict is not decided again: this review counted a record the store does not hold, or an older Melian made it and did not say what it counted. Run the same melian review --owed-from again.\n",
 		);
 		return 0;
 	}

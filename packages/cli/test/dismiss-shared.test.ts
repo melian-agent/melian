@@ -286,7 +286,7 @@ describe("melian dismiss on a pull request's own store", { timeout: 60_000 }, ()
 		expect(said.err).toBe("");
 		expect(said.out).toMatch(
 			new RegExp(
-				`^Dismissed biome/lint in a\\.ts line 1 \\(${id}\\) as [^\\n]+\\.\\nmelian/review is now success: Passed\\.\\nThis machine's latest review is not of [0-9a-f]+ with the finding, so it decided no verdict\\. The next review that reads the store counts the dismissal\\.\\n$`,
+				`^Dismissed biome/lint in a\\.ts line 1 \\(${id}\\) as [^\\n]+\\.\\nmelian/review is now success: Passed\\.\\nThis machine holds no verdict of [0-9a-f]+ with the finding that it can decide again, so it decided none\\. The next review that reads the store counts the dismissal\\.\\n$`,
 			),
 		);
 		const [made, ...others] = await dismissals();
@@ -336,7 +336,7 @@ describe("melian dismiss on a pull request's own store", { timeout: 60_000 }, ()
 
 		expect(await dismiss(), said.err).toBe(0);
 
-		expect(said.out).toContain("so it decided no verdict");
+		expect(said.out).toContain("so it decided none");
 		expect(await dismissals()).toHaveLength(1);
 	});
 
