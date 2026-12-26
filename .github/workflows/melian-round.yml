@@ -402,6 +402,8 @@ jobs:
     permissions:
       contents: write
       pull-requests: read
+    outputs:
+      round: ${{ steps.relay.outputs.round }}
     steps:
       # A round outlasts several merges to main, so a first attempt carries on after the default branch moves, by the
       # report job's rule and its reasons: this job runs only when the round's records step ran, after the round job's
@@ -488,7 +490,9 @@ jobs:
           path: ${{ runner.temp }}/records
       # The relay checks the batch whole again and adds it in one write, or adds nothing. `gh auth setup-git` writes a
       # credential helper into the runner's global git configuration, which melian/state's push reads.
+      # The batch holds one round, whose file is named by its ID, and the report job decides nothing without it.
       - name: Relay the round's records to melian/state
+        id: relay
         working-directory: melian
         env:
           GH_TOKEN: ${{ github.token }}
@@ -500,6 +504,7 @@ jobs:
           export MELIAN_STATE_DIR="$RUNNER_TEMP/state" XDG_CONFIG_HOME="$RUNNER_TEMP/config"
           node packages/cli/bin/melian.js records relay "#$NUMBER" --from "dir:$RUNNER_TEMP/records" \
             --expect-base "$BASE" --expect-head "$HEAD"
+          echo "round=$(basename "$RUNNER_TEMP"/records/changesets/*/round/*/*.json .json)" >> "$GITHUB_OUTPUT"
 
   # Waits for the records, since the status is decided from them.
   report:
@@ -566,7 +571,9 @@ jobs:
       # The status step runs Melian, whose packages a fresh runner does not have.
       - run: npm ci --ignore-scripts
       # The status says what every record the pull request's rounds share says together, never what this round concluded.
-      # Records that did not land leave this round's findings out of them, so the status is then error, with the cause.
+      # Records that did not land leave this round's findings out of them, so the status is then error, with the cause. A
+      # rerun can come long after its run, when a later round or a dismissal has decided the status, so it writes none.
+      # Naming the round relayed refuses an answer of GitHub's that is older than it.
       # Melian reads the records and sets the status itself, and refuses a pull request that moved since the gate.
       - name: Decide melian/review from the shared records
         id: decide
@@ -578,20 +585,30 @@ jobs:
           HEAD: ${{ needs.gate.outputs.head }}
           REVIEW: ${{ inputs.review }}
           RECORDED: ${{ needs.record.result }}
+          ROUND: ${{ needs.record.outputs.round }}
+          ATTEMPT: ${{ github.run_attempt }}
           PULL_URL: ${{ github.server_url }}/${{ github.repository }}/pull/${{ inputs.pull_request }}
         run: |
           if [ -z "$GITHUB_TOKEN" ]; then echo "::error::the melian-round Environment holds no MELIAN_STATUS_TOKEN"; exit 1; fi
           export MELIAN_STATE_DIR="$RUNNER_TEMP/state" XDG_CONFIG_HOME="$RUNNER_TEMP/config"
-          if [ "$REVIEW" != status ] && [ "$RECORDED" != success ]; then
-            why="Not reviewed: the round's records did not reach melian/state ($RECORDED); start a new round"
+          if [ "$REVIEW" = status ]; then
+            round=()
+          elif [ "$RECORDED" = success ]; then
+            if [ -z "$ROUND" ]; then echo "::error::the relay named no round"; exit 1; fi
+            round=(--round "$ROUND")
+          else
+            lost="the round's records did not reach melian/state ($RECORDED); start a new round"
+            if [ "$ATTEMPT" != 1 ]; then echo "::error::$lost"; exit 1; fi
+            why="Not reviewed: $lost"
             jq -n --arg target "$PULL_URL" --arg why "$why" \
               '{ state: "error", context: "melian/review", description: $why, target_url: $target }' > "$RUNNER_TEMP/status.json"
             GH_TOKEN="$GITHUB_TOKEN" gh api -X POST "repos/$REPOSITORY/statuses/$HEAD" --input "$RUNNER_TEMP/status.json" > /dev/null
-          else
-            node packages/cli/bin/melian.js status review "#$NUMBER" --records git:origin --post \
-              --expect-base "$BASE" --expect-head "$HEAD" > "$RUNNER_TEMP/status.json"
+            exit 0
           fi
-          jq -r '"melian/review: \(.state), \(.description)"' "$RUNNER_TEMP/status.json"
+          node packages/cli/bin/melian.js status review "#$NUMBER" --records git:origin --post \
+            --expect-base "$BASE" --expect-head "$HEAD" "${round[@]}" > "$RUNNER_TEMP/status.json"
+          # As JSON, so a path the description names can put no line of its own in the log.
+          jq -r '"melian/review: " + ({state, description} | tojson)' "$RUNNER_TEMP/status.json"
       # A round that finished uploaded its artefact, so a missing one fails this job rather than post a comment that
       # says the round ended before a verdict. An empty name would download every artefact of the run.
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2

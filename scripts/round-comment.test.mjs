@@ -360,7 +360,14 @@ describe("RoundComment", () => {
 		expect(opening({ ...passed, files: { changed: 1, read: 1 } })[2]).toBe(
 			"Read 1 of 1 changed file at this version.",
 		);
-		expect(opening({ ...passed, state: "error" })[2]).toBe("Read 4 of 31 changed files at this version.");
+		for (const state of ["error", "failure"])
+			expect(opening({ ...passed, state })[2]).toBe("Read 4 of 31 changed files at this version.");
+		// A verdict that cannot be read opens with what was decided all the same.
+		const path = join(directory(), "status.json");
+		writeFileSync(path, JSON.stringify(passed));
+		const torn = join(directory(), "verdict.json");
+		writeFileSync(torn, "not json");
+		expect(read({ verdict: torn, decided: path }).body()).toContain("Decided: success. Passed\n");
 		expect(opening({ state: "error", description: "Not reviewed: a\n```b" }).slice(1)).toEqual([
 			"Decided: error. Not reviewed: a \\u0060\\u0060\\u0060b",
 			...rest,
@@ -702,6 +709,13 @@ describe("the command", () => {
 		});
 		expect([probed.status, probed.stdout]).toEqual([0, read({ rounds, probeGaps: gaps }).body()]);
 		expect(probed.stdout).not.toBe(ran.stdout);
+		const status = join(directory(), "status.json");
+		writeFileSync(status, JSON.stringify({ state: "success", description: "Passed" }));
+		const decided = spawnSync(process.execPath, [script, ...options, ...commits, ...current, "--decided", status], {
+			encoding: "utf8",
+		});
+		expect([decided.status, decided.stdout]).toEqual([0, read({ rounds, decided: status }).body()]);
+		expect(decided.stdout).toContain("Decided: success. Passed\n");
 		const unread = spawnSync(process.execPath, [script, ...options, ...commits], { encoding: "utf8" });
 		expect(unread.stdout).toBe(read({ rounds, current: undefined }).body());
 		const usage =

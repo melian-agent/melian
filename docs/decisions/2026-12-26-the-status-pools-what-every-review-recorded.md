@@ -35,12 +35,14 @@ So the order in which records land decides nothing. A review that crashed shared
 `melian status review "#N" --records git:<remote>` decides and prints the status, and `--post` sets it. The `melian round` workflow and `melian dismiss` run the same code, so a dismissal moves the status with no review and no model.
 
 - **It names the repository it read.** It refuses a `dir:` store, another repository's store, a fork's head, and a transport that authenticates no server. Then it sets nothing.
-- **After it sets a status it reads the records again,** and sets it again while they moved. So of two writers, the last to write says what the records say.
+- **After it sets a status it decides again,** and sets it again while the answer moved, with the records or with the policy they are judged by. So of two writers, the last to write says what both say.
 - **Its description quotes only Melian's own words about the records.** A check's reason can hold what a tool printed, and a status is public.
 
 The workflow's `review` input is `owed` by default. `full` reads everything. `status` runs no review and decides again, for a person whose login may not set a status and for a status a killed job left wrong.
 
-When a round's records do not reach `melian/state`, the status is `error` with the cause, whatever the earlier records say. The round's own verdict is shown in its comment and decides nothing.
+The workflow names the round it relayed, so an answer from GitHub older than that round decides nothing.
+
+When a round's records do not reach `melian/state`, the status is `error` with the cause, whatever the earlier records say. A rerun writes no such `error`, since a later round or a dismissal may have decided the status meanwhile. The round's own verdict is shown in its comment and decides nothing.
 
 ## What this changes in trust
 
