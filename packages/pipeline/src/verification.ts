@@ -682,11 +682,12 @@ function earlierBlocks(label: string, shown: Shown | undefined, nonce: string): 
 	if (shown === undefined) return [];
 	const said = (what: string, kind: "findings" | "diff", text: string) =>
 		`Claim ${label}, ${what}\n${quoteUntrusted(kind, text, nonce)}`;
+	const { changes } = shown;
+	const since =
+		changes === undefined ? undefined : said("what changed since it was reported or judged", "diff", changes);
 	return [
 		...shown.texts.map((text) => said("as an earlier round reported it", "findings", JSON.stringify(text))),
-		...(shown.changes === undefined
-			? []
-			: [said("what changed since it was reported or judged", "diff", shown.changes)]),
+		...(since === undefined ? [] : [since]),
 		...shown.answers.map(({ head, verdict, reason }) =>
 			said(
 				`as a verifier answered it at ${head ?? "a commit its record does not name"}`,

@@ -167,7 +167,7 @@ describe("what a verifier is told changed since an earlier round", () => {
 		expect(await lapsed(first, second, both, other, two, unnamed)).toEqual([false, true, true, false, false, false]);
 	});
 
-	it("reads attributes from the base, never from the head, which could make git refuse the diff", async () => {
+	it("reads no attributes a commit holds, which could make git refuse the diff", async () => {
 		commit(repo, { "a.ts": lines("1", "2") });
 		const given = await answered(head(), [line("a.ts", 2)]);
 		commit(repo, { ".gitattributes": "* whitespace=indent-with-non-tab,tab-in-indent\n", "a.ts": lines("1") });
@@ -202,9 +202,7 @@ describe("what a verifier is told changed since an earlier round", () => {
 		const lost = (known: Record<string, string>) =>
 			lostSince(
 				async (_, to) =>
-					known[to] === undefined
-						? undefined
-						: await ChangedLines.between(repo, { from, to: known[to], attributesFrom: from }),
+					known[to] === undefined ? undefined : await ChangedLines.between(repo, { from, to: known[to] }),
 				sides,
 				[line("a.ts", 2)],
 			);

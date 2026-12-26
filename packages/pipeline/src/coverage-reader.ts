@@ -638,7 +638,7 @@ export class PresentChange {
 		const lacking = new Set<string>();
 		// Past the deadline no line is known to be new or deleted, so a refutation that needs one counts for nothing.
 		const left = () => deadlineMs - (clock() - started);
-		const compared = comparing(repoRoot, revision.base);
+		const compared = comparing(repoRoot);
 		const compare = async (from: string, to: string) => {
 			const remaining = left();
 			return remaining > 0 ? await compared(from, to, remaining) : undefined;

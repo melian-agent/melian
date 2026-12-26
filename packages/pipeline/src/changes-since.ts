@@ -1,4 +1,12 @@
-import { ChangedLines, type CitedRegion, diffFlags, type FileEntries, git, visibleText } from "@melian-agent/core";
+import {
+	ChangedLines,
+	type CitedRegion,
+	diffFlags,
+	type FileEntries,
+	git,
+	visibleText,
+	withoutAttributes,
+} from "@melian-agent/core";
 import type { CarriedClaim } from "./carried.ts";
 import { TreePairs } from "./file-coverage.ts";
 
@@ -11,8 +19,8 @@ const cutNote = "[cut here; read the files at the head for the rest]";
 
 type Compare = (from: string, to: string, deadlineMs?: number) => Promise<ChangedLines | undefined>;
 
-// Compares commits of `repoRoot`, each two once, reading attributes from the commit `attributesFrom`.
-export function comparing(repoRoot: string, attributesFrom: string): Compare {
+// Compares commits of `repoRoot`, each two once.
+export function comparing(repoRoot: string): Compare {
 	const known = new Map<string, ReturnType<Compare>>();
 	return (from, to, deadlineMs) => {
 		const key = `${from} ${to}`;
@@ -21,7 +29,6 @@ export function comparing(repoRoot: string, attributesFrom: string): Compare {
 			ChangedLines.between(repoRoot, {
 				from,
 				to,
-				attributesFrom,
 				...(deadlineMs === undefined ? {} : { deadlineMs }),
 			});
 		known.set(key, read);
@@ -64,7 +71,7 @@ export async function withChangesSince(
 ): Promise<CarriedClaim> {
 	const rested = claim.answers.flatMap(({ cited }) => cited.map(({ path }) => path));
 	const entries = await TreePairs.ofPaths(repoRoot, at.base, at.head, [...new Set(rested)]);
-	const compare = comparing(repoRoot, at.base);
+	const compare = comparing(repoRoot);
 	const answers = await Promise.all(
 		claim.answers.map(async (answer) => {
 			const { head, about } = answer;
@@ -137,7 +144,7 @@ async function since(
 			repoRoot,
 			[
 				"--literal-pathspecs",
-				`--attr-source=${at.base}`,
+				withoutAttributes(at.head),
 				"diff",
 				...diffFlags,
 				...format,

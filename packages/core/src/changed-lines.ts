@@ -1,15 +1,13 @@
 import { diffFlags } from "./changeset.ts";
-import { git } from "./git.ts";
+import { git, withoutAttributes } from "./git.ts";
 import type { LineSpan } from "./line-map.ts";
 
 /** Which commits {@link ChangedLines} compares. */
 export interface ChangedLinesSides {
 	/** The older commit. */
 	readonly from: string;
-	/** The newer commit. */
+	/** The newer commit, a full ID. */
 	readonly to: string;
-	/** The commit whose `.gitattributes` git reads, as every Melian diff reads its base's: git refuses some it could hold. */
-	readonly attributesFrom: string;
 	/** How long each git command may run, past which nothing is known. */
 	readonly deadlineMs?: number;
 	/** The most bytes of diff to read, past which nothing is known. */
@@ -49,14 +47,14 @@ export class ChangedLines {
 	 */
 	static async between(
 		repoRoot: string,
-		{ from, to, attributesFrom, deadlineMs, maxBytes = 64 * 1024 * 1024 }: ChangedLinesSides,
+		{ from, to, deadlineMs, maxBytes = 64 * 1024 * 1024 }: ChangedLinesSides,
 	): Promise<ChangedLines | undefined> {
 		const diff = (...format: string[]) =>
 			git(
 				repoRoot,
 				[
 					...Object.entries(colors).flatMap(([kind, color]) => ["-c", `color.diff.${kind}=${color}`]),
-					`--attr-source=${attributesFrom}`,
+					withoutAttributes(to),
 					"diff",
 					...diffFlags,
 					// After the pinned --find-renames, so a renamed file's lines are read as moved, not as unchanged.

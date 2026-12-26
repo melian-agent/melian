@@ -1684,7 +1684,6 @@ async function refuseUnchanged(
 		const lines = await ChangedLines.between(review.repoRoot, {
 			from: head,
 			to: review.head,
-			attributesFrom: review.base,
 		});
 		if (lines === undefined)
 			throw new Error(
