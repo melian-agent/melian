@@ -6,4 +6,14 @@
 - The writer of version 2 records is gone, and a review exports no dismissal. A review still warns of each one made with no store.
 - A review made with `--owed-from` takes its verdict from the shared records, so a dismissal decides it again only by the store's own answer, and only when the store holds every record the review counted. Otherwise the command records the dismissal, says what to run, and `melian publish` refuses the verdict until then.
 
-[2026-12-26-issue-925-dismiss-writes-mutants.json](2026-12-26-issue-925-dismiss-writes-mutants.json) holds the 508 mutants of the eleven files that guard trust or durability, listed over 59a63f1f5...fd5483470. Each was run by hand against one named test alone, which passes unmutated: 499 fail their test, and nine are equivalent, each with its reason. [Pull request #929](https://github.com/melian-agent/melian/pull/929)'s last merge rewrote a few of those lines and renamed a test, so twelve ran again at 77d7e7757. Seven on one line it split ran at fd5483470. The others ran at the heads before it.
+The first reviews of [pull request #935](https://github.com/melian-agent/melian/pull/935#issuecomment-8089423166) changed these, by [a decision of its own](../decisions/2026-12-26-melian-dismiss-answers-from-the-shared-records.md). Each has a test that failed first:
+
+- the store must hold every record the review counted, which the review's stored input now lists, before a dismissal decides that review again;
+- the command says whose dismissal it replaces, and names every finding the store's merge dismisses;
+- it refuses a refuted finding with no store too, and answers from the store at a head this machine has since reviewed past;
+- a dismissal is warned of as unshared even when an older record says the same;
+- the agent skills ask the user before they share a dismissal on GitHub.
+
+The reviews' one blocking finding, a false alarm that could never answer a run's early copy, is fixed in [pull request #929](https://github.com/melian-agent/melian/pull/929). A whole-review test in `packages/cli/test/basis-round.test.ts` holds it.
+
+[2026-12-26-issue-925-dismiss-writes-mutants.json](2026-12-26-issue-925-dismiss-writes-mutants.json) holds the 569 mutants of the eleven files that guard trust or durability, listed over 2eb620b61...1a0d1ffb3. Each was run by hand against one named test alone, which passes unmutated: 560 fail their test, and nine are equivalent, each with its reason. Those a later commit left alone ran at the head that wrote them. `adjudication.ts` changed a stored type alone, which has no mutant.

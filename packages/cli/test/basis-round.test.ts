@@ -761,7 +761,7 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 		const { code, out, keys } = await dismissIn(elsewhere.written, found!);
 
 		expect([code, keys]).toEqual([0, [found]]);
-		expect(out).toContain("so it decided no verdict");
+		expect(out).toContain("so it decided none");
 	});
 
 	it("says once what a dismissal both here and in the store said before", async () => {
@@ -772,7 +772,7 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 		const { out } = await dismissIn([], found!, "Another reason.");
 
 		expect(out).toMatch(/^Updated the dismissal of /);
-		expect(out).toContain(` said of ${found}, false-positive: Meant.\n`);
+		expect(out.split(` said of ${found}, false-positive: Meant.\n`)).toHaveLength(2);
 		expect(out).not.toContain("It was dismissed by");
 	});
 
@@ -800,7 +800,7 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 		const { code, err, out, keys } = await dismissIn(elsewhere.written, found!);
 
 		expect([err, code, keys]).toEqual(["", 0, [found]]);
-		expect(out).toContain("so it decided no verdict");
+		expect(out).toContain("so it decided none");
 	});
 
 	it("names each finding the store dismisses, one this machine's review did not merge included", async () => {
@@ -843,7 +843,7 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 
 		const out = stdout.mock.calls.map(([text]) => text).join("");
 		expect(out).toContain(
-			"The verdict is not decided again: this review counted a record the store does not hold. Run the same melian review --owed-from again.",
+			"The verdict is not decided again: this review counted a record the store does not hold, or an older Melian made it and did not say what it counted. Run the same melian review --owed-from again.",
 		);
 		expect(out).not.toContain("Verdict now");
 	});
