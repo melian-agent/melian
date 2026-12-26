@@ -64,7 +64,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/lens.ts": "e372d038abe8ce1cfeadb314672e1ff9516cac6bb0d77750763da23cedb6163c",
 
-	"packages/core/src/line-map.ts": "76e6dc52bb306fc244f42b41464290c2ce4aa7f143923b9fb94eb0f2fe803c5c",
+	"packages/core/src/line-map.ts": "faee2c3b5bd06fb8339f8ca5d2397cb65c2172fae5c441f092a26b746d29880c",
 
 	"packages/core/src/miss-cause.ts": "9a6eb40cf2ca3a974382dda220cb35bc9761bc169d89605b8c918eb8f1bbfe05",
 
@@ -148,13 +148,13 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/callers.ts": "206f88d3a7e93898600a5410581110af923ed4133c8cd17c7c8a65d25bb26c21",
 
-	"packages/pipeline/src/carried.ts": "c8ab1997d0d3aa887dd4f4a0ecaba51fca4369967db82089a0b1d6cd831e1c48",
+	"packages/pipeline/src/carried.ts": "3e55523f1739dc5e6cc7790e42255f76dc94b8128cb680c8d78fdc88dbcae32b",
 
 	"packages/pipeline/src/caveats.ts": "a3febc6a61106a2661287965bb5d01fc19219572a48f376810f248e152e1724c",
 
 	"packages/pipeline/src/change-lenses.ts": "7216ffb905af37437c9240695fcb75c56826670502a077e36782279326db92bc",
 
-	"packages/pipeline/src/changes-since.ts": "08ce807b6f9370e45459edc993d3b13bf872100892a0fe3ad45762b8be77b2b0",
+	"packages/pipeline/src/changes-since.ts": "7c692974bc5c2f3a6b68cc08c6b199108a9aa93827a67b6689f489bf202fbca2",
 
 	"packages/pipeline/src/check-request.ts": "84f83b4cd46117352264b10e14cdf30cc020036977294d547a9743955c98b259",
 
@@ -176,7 +176,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/coverage-identity.ts": "13d999595ef1a1bf347835503f324d899ff1a12a882fe4598d341b697d20fa6c",
 
-	"packages/pipeline/src/coverage-reader.ts": "eafc888eb02288db59071146ebd023fe6fc0006bcebeccf5376562af099f4ef6",
+	"packages/pipeline/src/coverage-reader.ts": "0e1480fdfb49611064ba95e4c815ce2fc402e2ed77deb562628330a082220a79",
 
 	"packages/pipeline/src/credentials.ts": "6c2e84358b4f90ae4454bf819b79bf8bd4e018f894dadbc9efdb31415b0d0595",
 
@@ -186,7 +186,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/diff-reads.ts": "e600f367f049cc27587925cc5db4505ba0ae341b92ed18417a41eca2c2265b16",
 
-	"packages/pipeline/src/dismissed-code.ts": "cf4e96af2b958c8871023c77bf84d7928bc7073db67e25601ce7b4e6386499fd",
+	"packages/pipeline/src/dismissed-code.ts": "e5911b83a0e2720eed1eefa0dc4d40593b6b5a2e2e7dccd5baa33c804e6ef4ae",
 
 	"packages/pipeline/src/docker-runsc.ts": "d409807dedcf34e0a66e3ab574b338862c31bfbcbef59e1b29b042b922efd07e",
 
@@ -216,7 +216,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/lens-reuse.ts": "4625c50dc5ba027de2ec36b8062cc190125913cd6464685d3888dd5e7b2ca926",
 
-	"packages/pipeline/src/lens-tools.ts": "d478149a6f9125d02f77b3b1444295a609ca69baf9c5bb869286778c5dbfedbb",
+	"packages/pipeline/src/lens-tools.ts": "6f759cdce75fa9b88dda8b2f4451c35f5ae51981e0a098cb2db87ecc92dbd8f9",
 
 	"packages/pipeline/src/link-dependencies.ts": "81e454dfff8c83528569ad7da7da8172c0f5c64db3ed8f45d77121c2fcff39b2",
 
@@ -272,7 +272,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/sandbox-workspace.ts": "abee55dfbdc7c1a1e246306345a8e742252ce3c65b577112d3521bab5ee005b1",
 
-	"packages/pipeline/src/settled-round.ts": "93f962a86e98cfc7f4df152b5d0a43c94ce84dcb5883058c43fce614acc79f58",
+	"packages/pipeline/src/settled-round.ts": "12561c28f3a8fcd19b4d0bd0e5828554f0ad5b25ffa805bfdc425854f8b251ed",
 
 	"packages/pipeline/src/spans.ts": "cea8de44b60c2dbb45768ffe2db937a250605b33014d8b003a70c614aeac6f95",
 
@@ -297,11 +297,11 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 	"packages/pipeline/src/untrusted.ts": "cbd76a901cf86be5d8deeb39e20b3584593f92fa709f5b9e4a00e760a8c1aae1",
 
 	"packages/pipeline/src/verification-instructions.ts":
-		"c7273e6a450407702fac426dc27d2631e5afcc81e259138ba7a14940d2d9e142",
+		"bf46cc3dc70202a6179e7757255e0d872fd92d19f2987c522648f3980af2c5a7",
 
 	"packages/pipeline/src/verification-waves.ts": "142aefe6d45e35e8bf273c0ee7ea675128e7a8bb68fd452579c2b85baa80176f",
 
-	"packages/pipeline/src/verification.ts": "df077ff8ea4889c2ca9aa7cac0bff12aa3d324a49c1acde457dac22f3ab2ed30",
+	"packages/pipeline/src/verification.ts": "d5bee2be4d7506a743c81bfee469f6febd50fa120d28acd25e7a7e5c4084ba7f",
 
 	"packages/pipeline/src/workspace-files.ts": "67ccf248417b1336afd065a3fcc2cf6309e68a19ce061d989c76ff7db49b3a14",
 

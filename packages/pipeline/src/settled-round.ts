@@ -77,8 +77,7 @@ export function owing(answer: CoverageAnswer): string | undefined {
 	const stopped = answer.stopped();
 	if (stopped !== undefined) return stopped;
 	if (owed === undefined) return undefined;
-	const [report] = owed.reasons.includes("changedFinding") ? owed.records.changedFinding! : [];
-	const finding = answer.findings.find(({ open }) => open.some(({ record }) => record === report));
+	const finding = answer.findings.find(({ owes }) => owes.includes(owed.key));
 	return `still owes ${owed.key} to lens.${owed.lens} (${owed.reasons.join(", ")})${
 		finding?.awaits == null ? "" : `. Finding ${finding.id} is open: ${waysOut[finding.awaits](finding.id)}`
 	}`;

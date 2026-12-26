@@ -135,8 +135,9 @@ it("says what an answer owes: why no review of it counts first, then its first o
 	);
 	expect(owing(answer(undefined, row("a.ts", false)))).toBeUndefined();
 	const owed = { ...row("a.ts", true), reasons: ["changedFinding"], records: { changedFinding: ["2"] } };
-	const finding = (id: string, record: string, awaits: string) => ({ id, open: [{ record }], awaits });
-	const findings = [finding("f1", "1", "person"), finding("f2", "2", "read")];
+	// Both are in one record, and only the second is owed a read of a.ts.
+	const finding = (id: string, owes: string[], awaits: string) => ({ id, open: [{ record: "2" }], owes, awaits });
+	const findings = [finding("f1", ["b.ts"], "person"), finding("f2", ["a.ts"], "read")];
 	expect(owing({ ...answer(undefined, owed), findings } as unknown as CoverageAnswer)).toBe(
 		"still owes a.ts to lens.correctness (changedFinding). Finding f2 is open: a verifier said it is gone, and its lens has not read the file again since; melian review <range|#pr> --owed-from <store> has it read",
 	);

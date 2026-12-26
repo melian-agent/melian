@@ -424,6 +424,28 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 			fix();
 			const round = await review({ verifier: gone(id, "a.ts"), reads: ["b.ts"] });
 			expect(await agreed(round)).not.toBe("success");
+			expect(shown(round.verdict)).toEqual([id]);
+		});
+
+		// The first review of record's P1.
+		it("does not pass on a rerun in which the lens is silent, once it reported the finding again on the same code", async () => {
+			const id = await blocked();
+			push({ "a.ts": thirty("a", { 5: "a five", 20: "a twenty" }) });
+			const again = await review({ reports: [report], verifier: gone(id, "a.ts") });
+			expect(await agreed(again)).not.toBe("success");
+			for (const rerun of [await review({ verifier: gone(id, "a.ts") }), await review()]) {
+				expect(await agreed(rerun)).not.toBe("success");
+				expect(shown(rerun.verdict)).toEqual([id]);
+			}
+		});
+
+		it("does not pass on a change to another line beside one the verifier names", async () => {
+			const id = await blocked();
+			push({ "b.ts": thirty("b", { 5: "b five", 20: "b twenty" }) });
+			const named = (line: number): VerifierScript => ({
+				[id]: { verdict: "refuted", evidence: [{ file: "b.ts", line, role: "cause" }] },
+			});
+			expect(await agreed(await review({ verifier: named(21) }))).not.toBe("success");
 		});
 
 		it("does not pass when no verifier answers, and still shows the finding", async () => {
@@ -486,6 +508,17 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 		expect(shown(first.verdict)).toHaveLength(1);
 		expect(shown(round.verdict)).toEqual(shown(first.verdict));
 		expect(round.verdict.findings.advisory).toEqual([]);
+		// The verifier alone is asked, since no lens will look there again, and its word that the problem is gone ends it.
+		expect(round.asked).toBeGreaterThan(0);
+		push({ "c.ts": thirty("c", { 5: "c five, checked" }) });
+		const [id] = shown(first.verdict) as [string];
+		const fixed = await review({
+			marker: "You are the tests reviewer",
+			verifier: { [id]: { verdict: "refuted", evidence: [{ file: "c.ts", line: 5, role: "cause" }] } },
+		});
+		await agreed(fixed);
+		expect(ids(fixed.verdict.refuted ?? [])).toEqual([id]);
+		expect(shown(fixed.verdict)).toEqual([]);
 	});
 
 	it("passes over a finding dismissed in the store, on a host that never saw it", async () => {

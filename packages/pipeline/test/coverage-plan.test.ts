@@ -42,6 +42,7 @@ const plan = (): CoveragePlan =>
 				id,
 				standing: true,
 				awaits: "verifier",
+				owes: [],
 				sightings: [],
 				verified: [],
 				refuted: [],
@@ -194,9 +195,9 @@ describe("PlanBytes", () => {
 			}
 			return "accepted";
 		};
-		expect(message("[]")).toBe("the plan does not fit version 3 of its schema at /");
+		expect(message("[]")).toBe("the plan does not fit version 4 of its schema at /");
 		expect(message(edited((value) => Object.assign(value, { v: 1 })))).toBe(
-			"the plan does not fit version 3 of its schema at /v",
+			"the plan does not fit version 4 of its schema at /v",
 		);
 	});
 
