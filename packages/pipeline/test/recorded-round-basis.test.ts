@@ -876,6 +876,21 @@ describe("a dismissal at a round's basis", () => {
 			impasse: "lostRecord",
 		});
 	});
+
+	it("names no lost record for a round refused for another reason", async () => {
+		const { written, state } = await standing();
+		const round = RecordedRound.of(
+			written.map((record) => record.toJSON()),
+			"0".repeat(64),
+			everyRecordCounts,
+		);
+		const { verdict, impasse } = await round.read({
+			...{ revision: changeset.revision, config: defaultConfig, state },
+			tier: TierAccount.of({ ...defaultConfig, tiers: { relay: [] } }, "relay", { loaded: [], selected: [] }),
+		});
+		expect(reasonOf(verdict)).toContain("is not among the records");
+		expect(impasse).toBeUndefined();
+	});
 });
 
 // By the owed-only round decision each standing sighting is judged on its own, at the severity its record holds. One
