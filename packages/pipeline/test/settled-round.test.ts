@@ -56,7 +56,6 @@ const counted = (
 	sighting,
 	state,
 	record: "c".repeat(64),
-	regions: Finding.from(sighting).regions(),
 	dismissals: [],
 	...fields,
 });
@@ -76,12 +75,11 @@ it("counts what the answer settled, and another check's report as dismissed only
 		covering: (finding: Finding) => (finding.properties.source.check === "static.tsc" ? [made] : []),
 	} as unknown as CoverageAnswer;
 
-	const regions = Finding.from(first!).regions();
 	expect(countedSightings(answer, [covered!, open!])).toEqual([
 		...claims.map((claim) => counted(first!, "verified", { claim: claim as never })),
 		counted(first!, "verified"),
-		{ sighting: covered, state: "dismissed", regions, dismissals: [made] },
-		{ sighting: open, state: "reported", regions, dismissals: [] },
+		{ sighting: covered, state: "dismissed", dismissals: [made] },
+		{ sighting: open, state: "reported", dismissals: [] },
 	]);
 });
 

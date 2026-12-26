@@ -94,10 +94,16 @@ export class Predecessors {
 	 * `sharedDismissal` finds it, or, for one no record shares, a hash of the dismissal as this host holds it.
 	 */
 	recordOf(changeset: string, id: string, held: readonly RecordEnvelope[]): string {
-		return (
-			ReviewRecords.of(changeset, this.#review).sharedDismissal(this.#state, id, held) ??
-			canonicalHash(this.#state.items[id]!.lifecycle)
-		);
+		// Where the finding was seen, what proves its cause since and what it was once dismissed for say nothing of this
+		// dismissal, and a run that only sees the finding again changes them.
+		const {
+			firstSeenRevision: _,
+			lastSeenRevision: __,
+			proof: ___,
+			history: ____,
+			...said
+		} = this.#state.items[id]!.lifecycle;
+		return ReviewRecords.of(changeset, this.#review).sharedDismissal(this.#state, id, held) ?? canonicalHash(said);
 	}
 
 	static #members(defect: Defect): string[] {

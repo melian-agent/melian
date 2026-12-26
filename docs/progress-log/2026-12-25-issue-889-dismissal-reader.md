@@ -51,16 +51,30 @@ Until the command lands, `melian dismiss --records dir:<path>` still writes vers
 
 `main` brought [the rule that a missing record stops every review](../decisions/2026-12-25-a-missing-record-stops-every-review.md). A dismissal names records too, and `recordsNamed` leaves those out. The reader looks them up itself, in every record it was given, and says which it lacks. So a dismissal whose report is gone answers nothing, and stops no review.
 
-## The proof
-
-[The inventory](2026-12-25-issue-889-dismissal-reader-mutants.json) lists 718 mutants of this change's own lines, over [issue #861](https://github.com/melian-agent/melian/issues/861)'s branch at 81b4cd979. 707 are killed, each by one named test run alone that passes unmutated. 11 are equivalent, each with its reason.
-
-Most kills were run at 9ed11c98e, 996c07a45 or 01d314529, and carried to 191cc1d88 by git's line map. The 9 on lines the last merge rewrote by hand were run again there, with the 15 that did not carry. The last two were run at the head this entry lands on.
-
-It found missing tests and a few lines nothing needed, and no wrong code. One claim of equivalence did not hold when its reason was read against the code: a second look-up of one rename could pass the deadline and lose the first answer. It has a test now.
-
 ## A silent rerun clears nothing
 
 The review of record on [pull request #939](https://github.com/melian-agent/melian/pull/939) found a gap that this reader shared. After an edit, one silent run ended a dismissed report's debt even where another run of the lens had reported the finding on that same code, more mildly or at lines where it was refuted. So one could run the lens again until it said nothing. [The coordinator asked for one rule](https://github.com/melian-agent/melian/pull/939#issuecomment-8083365891), which both pull requests use: `CountedRecords.silentOn`.
 
 Five tests in `dismissal-after-an-edit.test.ts` read `success` where they should read `not-reviewed` before the fix, in both arrival orders, and pass after it. Three more hold what must still clear the debt.
+
+## The first reviews
+
+Three reviews read 59a63f1f5 together: the `melian round` workflow, a full round of this branch's own build, and [the review of record](https://github.com/melian-agent/melian/pull/929#issuecomment-8089172214), which would have blocked. Codex's review was missed: its login answered 401. Each fix below began with a test that failed at that head.
+
+- **The silent-rerun rule had four holes.** A force push hid a repeated report. A review cut off before its round did too. So did a run that restated the finding from another report. And a fix check a verifier had rejected counted as silence. The coordinator's one line replaced the list of cases: a report speaks against unless something shows it was made on other code, and a silence counts only when everything shows it was made on this code. Checking each branch against it found two more: an older Melian's record, and one that names no revision.
+
+- **Planted text was answered by the wrong dismissal.** Once a false alarm took back a dismissal that called the text real, that dismissal could itself answer the text. Only a false alarm that applies does now.
+- **A dismissal could name a report in a round the store holds in part.** The look-up now asks for every record the round and its records name.
+- **`melian coverage` threw** when a renamed file was back under a name nothing else mentions.
+- **An early copy of a run could never be answered.** It counts as one report with the final copy.
+- **Messages sent a person to a command whose record closes nothing.** They say so until [issue #925](https://github.com/melian-agent/melian/issues/925) lands.
+
+Two range rounds of the fixes found two more holes, both where the clone had lost a report's commit and its record had to say what code it was made on. Each came from the files the run was shown, which pair a renamed file with its old path. The second time, that source went, rather than get a third patch: only the entries the run's own reports cite count now.
+
+## The proof
+
+[The inventory](2026-12-25-issue-889-dismissal-reader-mutants.json) lists 726 mutants, over `main` at 216c30b51. 715 are killed, each by one named test run alone that passes unmutated. 11 are equivalent, each with its reason.
+
+Most kills were run at an earlier head of this branch and carried to 26963305d by git's line map. Those on lines a merge rewrote by hand were run again there, with every claimed equivalent.
+
+It found missing tests and a few lines nothing needed, and no wrong code. One claim of equivalence did not hold when its reason was read against the code: a second look-up of one rename could pass the deadline and lose the first answer. It has a test now.

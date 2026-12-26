@@ -174,9 +174,10 @@ async function restingOn(
 // What a round with a basis counts, settled again by the store's answer once it holds the dismissal, or `undefined` for a
 // store that cannot speak for it: none, or one that lacks a record the round counted.
 function resettled(before: StoredSettlement, shared: DismissalOptions["records"]): StoredSettlement | undefined {
+	const { records } = before;
+	if (shared === undefined || records === undefined) return undefined;
+	if (!records.every((id) => shared.held.has(id))) return undefined;
 	const counted = before.counted as unknown as CountedSighting[];
-	if (shared === undefined || !counted.every(({ record }) => record === undefined || shared.held.has(record)))
-		return undefined;
 	const { answer } = shared;
 	const reported = counted.filter(({ record }) => record === undefined).map(({ sighting }) => sighting);
 	return JSON.parse(
@@ -200,7 +201,8 @@ function resettled(before: StoredSettlement, shared: DismissalOptions["records"]
  *
  * Throws core's `FindingError` `invalidDismissal` for a dismissal it refuses, a file in `mitigatedBy` the head holds
  * none at included, and {@link DismissError}: `notReviewed` when no verdict is stored for the revision,
- * `unknownFinding` when the verdict holds no finding with the ID, `notOwn` when a round with a basis shows it from the
+ * `unknownFinding` when the verdict holds no finding with the ID, `refutedFinding` when it lists the finding as refuted
+ * and no store is named, `notOwn` when a round with a basis shows it from the
  * shared records alone, `notNewest` when the revision is not the newest the
  * changeset was reviewed at, or the store records no order for it, `reviewChanged` when a review changed the finding's
  * sightings while the dismissal read their files, `notInstalled` when the harness does not define the adjudication
@@ -272,6 +274,9 @@ export async function recordDismissal(options: DismissalOptions): Promise<Record
 				where,
 			);
 		}
+		// The store's own answer says which findings it lists as refuted, and refuses those before this commit.
+		if (shared === undefined && Verdict.from(stored).refuted?.some((each) => each.id === found.speaker.id))
+			throw new DismissError("refutedFinding", `a verifier refuted ${id}, so there is nothing to dismiss`, where);
 		const counts = selected(previous.producers);
 		const settled = previous.settled !== undefined;
 		// A report's site at this revision, as the snippet pass groups by, among the producers the review selected. A
