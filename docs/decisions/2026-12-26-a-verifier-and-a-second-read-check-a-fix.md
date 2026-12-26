@@ -13,7 +13,7 @@ Why: a lens's silence is not evidence of a fix, and one model's word is one look
 
 The maintainer ruled "Checker plus reread" on 2026-12-25, in the coordinator's session, [recorded on issue #895](https://github.com/melian-agent/melian/issues/895#issuecomment-8072842044), and "Fix check everywhere", that every review asks about the findings still open, [recorded there too](https://github.com/melian-agent/melian/issues/895#issuecomment-8077694462). The rest is the coordinator's or the builder's choice.
 
-Supersedes: [a lens checks a fix, and the verifier confirms it](2026-12-20-a-lens-checks-a-fix-and-the-verifier-confirms-it.md)
+Amends: [a lens checks a fix, and the verifier confirms it](2026-12-20-a-lens-checks-a-fix-and-the-verifier-confirms-it.md), all of it but what "What survives" below lists: no lens is asked whether a finding is fixed
 Supersedes: [a fix and its doubt share one finding key](2026-12-24-a-fix-and-its-doubt-share-one-finding-key.md)
 Amends: [the coverage reader's rules](2026-12-12-coverage-reader-rules.md), how a lens variant's debt for a fallen sighting ends
 Amends: [a fixed finding stays owed until a revert](2026-12-20-a-fixed-finding-stays-owed-until-a-revert.md), the check it leaves to [issue #855](https://github.com/melian-agent/melian/issues/855)
@@ -45,7 +45,7 @@ Example: ten pushes each touch a comment in `b.ts`, and nine verifiers say the p
 - **A report of planted text whose lines changed** waits for a person.
 - **A refuted re-report** keeps the earlier report's debt, by the maintainer's ruling "855 refuted resight keeps debt".
 
-## What survives from the decisions this replaces
+## What survives
 
 - A debt belongs to one variant of its lens, follows its file through a rename, and falls to every changed file where git cannot say.
 - An answer is about one report: a lens record and the hash of the finding as that record holds it. A claim names each report it judged in `from`, and each earlier answer it outweighs in `doubts`.
