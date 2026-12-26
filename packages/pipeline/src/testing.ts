@@ -12,6 +12,7 @@ import {
 	fauxToolCall,
 	type Message,
 	type Model,
+	normalizeContext,
 	type RegisterFauxProviderOptions,
 } from "@earendil-works/pi-ai";
 import { createModels, type MutableModels } from "@earendil-works/pi-ai/models";
@@ -36,6 +37,11 @@ export type FakeModels = {
 	readonly review: ReviewModels;
 	/** The reference a conversation's agent uses to select `modelId`, or the first model. */
 	ref(modelId?: string): ModelRef;
+	/**
+	 * Whether the test itself answers a lens told of files it has not read. Most fake lenses read none, so by default the
+	 * provider answers that it found nothing more, and neither counts the request nor takes a scripted reply for it.
+	 */
+	hearsUnread(messages: readonly Message[]): boolean;
 	/** Registers a provider of its own that holds a model `modelId` but no credentials, and returns that model's reference. */
 	withoutCredentials(modelId: string): ModelRef;
 };
@@ -94,9 +100,24 @@ export function createFakeModels(
 			},
 		};
 	}
-	const registered = { ...provider.provider, auth };
+	const inner = provider.provider;
+	// The provider that answers a request: this one, or for a lens told of unread files one that finds nothing more.
+	const answering = (context: Parameters<typeof inner.stream>[1]) => {
+		const { messages } = normalizeContext(context);
+		if (!remindedOfUnread(messages) || fake.hearsUnread(messages)) return inner;
+		const quiet = fauxProvider(options);
+		quiet.setResponses([fauxAssistantMessage("Nothing more.")]);
+		return quiet.provider;
+	};
+	const registered: typeof inner = {
+		...inner,
+		auth,
+		stream: (model, context, given) => answering(context).stream(model, context, given),
+		streamSimple: (model, context, given) => answering(context).streamSimple(model, context, given),
+	};
 	models.setProvider(registered);
-	return {
+	const fake: FakeModels = {
+		hearsUnread: () => false,
 		models,
 		provider: { ...provider, provider: registered },
 		review: review ?? wrapModels(models, store),
@@ -116,6 +137,7 @@ export function createFakeModels(
 			return { provider: model.provider, modelId: model.id };
 		},
 	};
+	return fake;
 }
 
 /**
@@ -131,8 +153,8 @@ export type ScriptedReply =
 	  ) => AssistantMessage | Promise<AssistantMessage>);
 
 /**
- * The replies for every conversation whose system prompt contains `match`, in order. A lens Melian tells of the files it
- * has not read finds nothing more, and that request is left out of the requests recorded, unless `reminded` is set.
+ * The replies for every conversation whose system prompt contains `match`, in order. `reminded` makes them answer what
+ * Melian tells a lens of the files it has not read, too, as `FakeModels.hearsUnread` says.
  */
 export type ConversationScript = {
 	readonly match: string;
@@ -140,9 +162,10 @@ export type ConversationScript = {
 	readonly reminded?: true;
 };
 
-const remindedOfUnread = (messages: readonly Message[]) =>
-	text(messages.findLast(({ role }) => role === "user") ?? messages[0]!).includes(unreadWording.unread) &&
-	messages.at(-1)?.role === "user";
+const remindedOfUnread = (messages: readonly Message[]) => {
+	const last = messages.at(-1);
+	return last?.role === "user" && text(last).startsWith(unreadWording.unread);
+};
 
 function text(message: Message): string {
 	if (message.role === "system") {
@@ -179,6 +202,8 @@ export function scriptConversations(
 	verdicts: VerifierScript = {},
 ): Record<string, Message[][]> {
 	const requests: Record<string, Message[][]> = Object.fromEntries(scripts.map((script) => [script.match, []]));
+	fake.hearsUnread = (messages) =>
+		scripts.find((each) => systemPromptOf(messages).includes(each.match))?.reminded === true;
 	const respond = (
 		context: { readonly messages: readonly Message[] },
 		options: { readonly reasoning?: string } | undefined,
@@ -187,8 +212,6 @@ export function scriptConversations(
 	): AssistantMessage | Promise<AssistantMessage> => {
 		const prompt = systemPromptOf(context.messages);
 		const script = scripts.find((each) => prompt.includes(each.match));
-		if (script?.reminded === undefined && remindedOfUnread(context.messages))
-			return fauxAssistantMessage("Nothing more.");
 		if (script === undefined && prompt.includes(verifierMarker)) {
 			requests[verifierMarker] ??= [];
 			requests[verifierMarker]!.push(structuredClone([...context.messages]));

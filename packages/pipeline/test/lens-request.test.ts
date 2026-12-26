@@ -19,6 +19,7 @@ import {
 	reportFinding,
 	runProbe,
 	skipAttack,
+	unreadWording,
 } from "../src/lens-tools.ts";
 import { probingWording, probingWordingOf } from "../src/probing.ts";
 import { identityNonce, injectionPolicy } from "../src/untrusted.ts";
@@ -149,6 +150,8 @@ describe("lensRequest", () => {
 		const { request } = build(sample);
 		expect(request.policy).toEqual({ section: "injection_policy", text: injectionPolicy(identityNonce) });
 		expect(request.handover).toEqual({ continue: handoverWording.continue, fresh: handoverWording.fresh });
+		expect(request.unread).toEqual(unreadWording);
+		expect(build({ ...sample, run: { ...sample.run, tools: [] } }).request.unread).toBeUndefined();
 		expect(request.tools).toEqual(
 			[lensListedTools.read_file, lensListedTools.search, readDiff, reportFinding, recordPlan].map(specOf),
 		);

@@ -16,6 +16,7 @@ import {
 	reportFinding,
 	runProbe,
 	skipAttack,
+	unreadWording,
 } from "./lens-tools.ts";
 import { probingWording, probingWordingOf } from "./probing.ts";
 import { identityNonce, injectionPolicy } from "./untrusted.ts";
@@ -98,6 +99,7 @@ type LensRequestBody = {
 	tools: ToolSpec[];
 	limits: typeof lensToolLimits;
 	handover: typeof handoverWording;
+	unread?: typeof unreadWording;
 	probing?: { tools: ToolSpec[] };
 	base: string;
 	head: string;
@@ -123,7 +125,7 @@ const specOf = ({ name, description, parameters, outputLimits, argumentBytes, te
  * A lens run's request, keyed by what its conversations are shown: the run under a fixed nonce, the version of Melian's
  * code that runs it and handles its answers, the installed packages beneath Pi Durable and pi-ai, which render and send
  * it, the injection policy that renders ahead of its instructions with the name of the section that tags it, each tool
- * its planner and prober are offered by name, description and schema, both wordings a failover may send, the revision's
+ * its planner and prober are offered by name, description and schema, both wordings a failover may send, what a run is told of files it has not read, the revision's
  * base and head, how the head's package configuration applies to its dependency reads, the hash of the owed answer the
  * review acts on, `escalateAt`, the escalation by
  * its next run's key, the probing wording of its own lens for a run that probes and the shared lines for one that
@@ -153,6 +155,8 @@ export function lensRequest<Run extends LensRequestRun>(
 			),
 			limits: lensToolLimits,
 			handover: handoverWording,
+			// What a run that reads diffs by tool is told once it ends its turn with one unread.
+			...(read.length === 0 ? {} : { unread: unreadWording }),
 			...(probes
 				? {
 						probing: {
