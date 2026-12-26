@@ -4979,16 +4979,18 @@ describe("a confirmed fix check ends a fallen sighting's debt", () => {
 		reports.set(canonicalJson([Revision.key(R1), F]), reviewed(made.first) as [SharedRecord, SharedRecord]);
 		const dismissed = dismissal(F, W1);
 		const again = finding("a.ts", { rule: "other" });
-		const reread = (held: readonly Pair[]) => {
+		const reread = (held: readonly Pair[], ...later: SharedRecord[]) => {
 			const reporting = older(
 				answered(run({ world: W2, sides: R2, sightings: [again] }), made.entry, made.report, W2),
 				() => ({ checked: [], held }),
 			);
-			const records = [...reviewed(made.first), ...reviewed(reporting), dismissed];
+			const records = [...reviewed(made.first), ...reviewed(reporting), ...later, dismissed];
 			return summary(answer(records, W2, { "a.ts": unmoved }), { F }).find((row) => row.startsWith("F: "));
 		};
 		expect(reread([])).toBe("F: fallen");
 		expect(reread([made.entry])).toBe("F: fallen,open");
+		// Nor does a silent rerun on the same code make it one.
+		expect(reread([made.entry], ...reviewed(run({ world: W2, sides: R2 })))).toBe("F: fallen,open");
 	});
 
 	it("leaves the debt when the verifier confirms or finds the earlier finding plausible", () => {

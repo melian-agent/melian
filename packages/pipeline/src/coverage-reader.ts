@@ -707,17 +707,9 @@ class CountedRead {
 		return outcome.status === "done" && outcome.capped === null && check?.status === "ran";
 	}
 
-	/**
-	 * Whether the run, which covers the file `sighting`'s finding sits in, read it with every edit in place and did not
-	 * report the finding. Its own file alone would not say so: a read made before another cited file changed still covers it.
-	 */
-	silentOn(sighting: Sighting, present: PresentChange): boolean {
-		return (
-			present.readAsNow(this.revision, sighting.cited) &&
-			!this.payload.sightings.some(({ finding }) => Finding.parse(finding).id === sighting.finding.id) &&
-			// A run handed the report can restate it under another ID.
-			!(this.payload.v === 5 && this.payload.held.some((pair) => sighting.key.names(pair)))
-		);
+	/** Whether the run, handed `sighting`'s report, restated it, which it can do under another ID. */
+	restated(sighting: Sighting): boolean {
+		return this.payload.v === 5 && this.payload.held.some((pair) => sighting.key.names(pair));
 	}
 
 	/**
@@ -826,7 +818,7 @@ class CountedRecords {
 	/** Each lens and verification record that counts, by ID, with the rounds that make it count and their accounts. */
 	readonly vouchers: ReadonlyMap<string, ReadonlySet<string>>;
 
-	private constructor(fields: Omit<CountedRecords, never>) {
+	private constructor(fields: Omit<CountedRecords, "silentOn">) {
 		this.reads = fields.reads;
 		this.sightings = fields.sightings;
 		this.planted = fields.planted;
@@ -838,6 +830,27 @@ class CountedRecords {
 		this.legacyDismissals = fields.legacyDismissals;
 		this.naming = fields.naming;
 		this.vouchers = fields.vouchers;
+	}
+
+	/**
+	 * Whether a lens has read `sighting`'s code again and said nothing: one of `covering`, its runs that cover the
+	 * finding's file, read it with every edit in place, and none of its runs reported the finding on that same code. So a
+	 * silent rerun clears nothing the lens reported there. `speaks` says which runs are the lens's, finished or not, since a
+	 * run that stopped early still reported what it did. A quick run whose deeper run settled its report made none.
+	 */
+	silentOn(
+		sighting: Sighting,
+		present: PresentChange,
+		covering: readonly CountedRead[],
+		speaks: (run: CountedRead) => boolean,
+	): boolean {
+		// Its own file alone would not say so: a read made before another cited file changed still covers it.
+		const upToDate = (run: CountedRead) => present.readAsNow(run.revision, sighting.cited);
+		const reporting = [
+			...this.sightings.filter(({ finding }) => finding.id === sighting.finding.id).map(({ record }) => record),
+			...this.reads.filter((run) => run.restated(sighting)),
+		];
+		return covering.some(upToDate) && !reporting.some((run) => speaks(run) && upToDate(run));
 	}
 
 	static of(records: RecordSet, changeset: string, store: RecordSet): CountedRecords {
@@ -1525,7 +1538,9 @@ export class CoverageReader {
 						sighting.record.speaksFor(variant, sighting.citation.path, named) &&
 						!ended(lens, sighting)
 					) {
-						const silent = covering.some((read) => read.silentOn(sighting, present));
+						const silent = counted.silentOn(sighting, present, covering, (run) =>
+							run.speaksFor(variant, key, named),
+						);
 						owing.set(sighting, silent && owing.get(sighting) !== false);
 						if (!closed(sighting, silent)) give("changedFinding", sighting.record.id);
 					}

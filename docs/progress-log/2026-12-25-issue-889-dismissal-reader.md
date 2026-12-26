@@ -12,7 +12,7 @@ What changed:
 - `packages/pipeline/src/recorded-round.ts` asks the coverage reader which dismissals close a report of a round with no basis, and hands it the branch's tip to look reports up in.
 - `melian coverage` and `melian findings --records` print each dismissal that applies to nothing, and why.
 
-The maintainer ruled on 2026-12-26, "889 reread keeps it". An edit elsewhere in a cited file makes a report fall. Its dismissal goes on closing it once the same lens has read the finding's file with every edit in place and did not report it. `CountedRead.silentOn` is that test, and [issue #895](https://github.com/melian-agent/melian/issues/895) uses the same one.
+The maintainer ruled on 2026-12-26, "889 reread keeps it". An edit elsewhere in a cited file makes a report fall. Its dismissal goes on closing it once the same lens has read the finding's file with every edit in place and did not report it. `CountedRecords.silentOn` is that test, and [issue #895](https://github.com/melian-agent/melian/issues/895) uses the same one.
 
 ## The attack on the rule
 
@@ -58,3 +58,9 @@ Until the command lands, `melian dismiss --records dir:<path>` still writes vers
 Most kills were run at 9ed11c98e, 996c07a45 or 01d314529, and carried to 191cc1d88 by git's line map. The 9 on lines the last merge rewrote by hand were run again there, with the 15 that did not carry. The last two were run at the head this entry lands on.
 
 It found missing tests and a few lines nothing needed, and no wrong code. One claim of equivalence did not hold when its reason was read against the code: a second look-up of one rename could pass the deadline and lose the first answer. It has a test now.
+
+## A silent rerun clears nothing
+
+The review of record on [pull request #939](https://github.com/melian-agent/melian/pull/939) found a gap that this reader shared. After an edit, one silent run ended a dismissed report's debt even where another run of the lens had reported the finding on that same code, more mildly or at lines where it was refuted. So one could run the lens again until it said nothing. [The coordinator asked for one rule](https://github.com/melian-agent/melian/pull/939#issuecomment-8083365891), which both pull requests use: `CountedRecords.silentOn`.
+
+Five tests in `dismissal-after-an-edit.test.ts` read `success` where they should read `not-reviewed` before the fix, in both arrival orders, and pass after it. Three more hold what must still clear the debt.
