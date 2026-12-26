@@ -17,19 +17,21 @@ afterAll(() => removeRepository(repo));
 
 type Given = {
 	readonly status?: Verdict["status"];
-	readonly block?: number;
-	readonly acknowledge?: number;
+	readonly block?: number | readonly string[];
+	readonly acknowledge?: number | readonly string[];
 	readonly notRun?: readonly Partial<CheckRecord>[];
 	readonly ran?: readonly Partial<CheckRecord>[];
 	readonly owed?: readonly string[];
 	readonly impasse?: "lostRecord" | "mergeBases";
 };
+const found = (given: number | readonly string[]) =>
+	(typeof given === "number" ? Array.from({ length: given }, (_, index) => `${index}`) : given).map((id) => ({ id }));
 const round = ({ status = "findings", block = 0, acknowledge = 0, notRun = [], ran, owed = [], impasse }: Given) => ({
 	round: "",
 	read: {
 		owed,
 		...(impasse && { impasse }),
-		verdict: { status, findings: { block: Array(block), acknowledge: Array(acknowledge) }, notRun, ran },
+		verdict: { status, findings: { block: found(block), acknowledge: found(acknowledge) }, notRun, ran },
 	},
 });
 const of = (rounds: readonly Given[], records: readonly RecordEnvelope[] = []) => {
@@ -51,12 +53,47 @@ describe("the status several rounds give together", () => {
 		["one finding that blocks", [{ block: 1 }], "failure", "Blocked by 1 finding"],
 		["a block in one round alone", [{}, { block: 2 }, {}], "failure", "Blocked by 2 findings"],
 		["a block in a round that did not finish", [{ ...unread, block: 1 }], "failure", "Blocked by 1 finding"],
+		[
+			"blocks two rounds share, and one of each",
+			[{ block: ["a", "b"] }, { block: ["b", "c"] }],
+			"failure",
+			"Blocked by 3 findings",
+		],
+		[
+			"one to acknowledge that another round alone raised",
+			[{}, { acknowledge: ["a"] }],
+			"success",
+			"Passed; 1 finding to acknowledge",
+		],
+		[
+			"one to acknowledge of a round that did not finish",
+			[{ ...unread, acknowledge: ["a"] }, {}],
+			"success",
+			"Passed; 1 finding to acknowledge",
+		],
+		[
+			"each to acknowledge once",
+			[{ acknowledge: ["a", "b"] }, { acknowledge: ["b"] }],
+			"success",
+			"Passed; 2 findings to acknowledge",
+		],
+		[
+			"a lens that stopped short in another round alone",
+			[{ ran: [{}] }, { ran: [{ ...short, name: "lens.a" }] }],
+			"success",
+			"Passed; 1 lens stopped short",
+		],
 		["one to acknowledge", [{ acknowledge: 1 }], "success", "Passed; 1 finding to acknowledge"],
-		["a lens that stopped short", [{ ran: [short, {}] }], "success", "Passed; 1 lens stopped short"],
+		[
+			"a lens that stopped short",
+			[{ ran: [{ ...short, name: "lens.a" }, {}] }],
+			"success",
+			"Passed; 1 lens stopped short",
+		],
 		["lenses that ran whole", [{ ran: [{}] }], "success", "Passed"],
 		[
 			"two lenses that stopped short, and two to acknowledge",
-			[{ acknowledge: 2, ran: [short, short] }],
+			[{ acknowledge: 2, ran: ["lens.a", "lens.b"].map((name) => ({ ...short, name })) }],
 			"success",
 			"Passed; 2 findings to acknowledge; 2 lenses stopped short",
 		],

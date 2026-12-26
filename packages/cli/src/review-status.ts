@@ -8,6 +8,7 @@ import {
 	Revision,
 	SharedRecord,
 	StandardsError,
+	type Verdict,
 } from "@melian-agent/core";
 import { type DecidedRounds, decideRecords, type Io } from "./commands.ts";
 import { RecordSource } from "./record-source.ts";
@@ -144,19 +145,22 @@ export function pooled(
 	);
 	const files = { changed: revision.paths().length, read: read.size };
 	const verdicts = rounds.map((round) => round.read.verdict);
-	const blocks = Math.max(...verdicts.map(({ findings }) => findings.block.length));
-	const reviewed = verdicts.find(({ status }) => status !== "not-reviewed");
+	// A check that is not a lens reports in its own round alone, so each count is of every round's, once.
+	const distinct = (each: (verdict: Verdict) => readonly string[]) => new Set(verdicts.flatMap(each)).size;
+	const blocks = distinct(({ findings }) => findings.block.map(({ id }) => id));
 	if (blocks > 0) return { state: "failure", description: `Blocked by ${plural(blocks, "finding")}`, files };
-	if (reviewed !== undefined) {
-		const acknowledge = reviewed.findings.acknowledge.length;
+	if (verdicts.some(({ status }) => status !== "not-reviewed")) {
+		const acknowledge = distinct(({ findings }) => findings.acknowledge.map(({ id }) => id));
 		// A lens a budget stopped short counts, and the status says so, though it decides nothing.
-		const short = reviewed.ran?.filter((check) => describeStoppedShort(check).length > 0).length;
+		const short = distinct(({ ran = [] }) =>
+			ran.filter((check) => describeStoppedShort(check).length > 0).map(({ name }) => name),
+		);
 		return {
 			state: "success",
 			description: [
 				"Passed",
 				...(acknowledge > 0 ? [`${plural(acknowledge, "finding")} to acknowledge`] : []),
-				...(short ? [`${short === 1 ? "1 lens" : `${short} lenses`} stopped short`] : []),
+				...(short > 0 ? [`${short === 1 ? "1 lens" : `${short} lenses`} stopped short`] : []),
 			].join("; "),
 			files,
 		};
