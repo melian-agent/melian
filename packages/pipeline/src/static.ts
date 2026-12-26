@@ -6,6 +6,7 @@ import {
 	CheckError,
 	type EnolaSnapshot,
 	gitEnvironment,
+	isCommitId,
 	type MutationSettings,
 	type MutationSkipCause,
 	mutationSkips,
@@ -17,6 +18,7 @@ import {
 	type StaticToolSettings,
 	type ToolLog,
 	type TscSettings,
+	withoutAttributes,
 } from "@melian-agent/core";
 import { EnolaRun } from "./enola-static.ts";
 import { backgroundContext, type Context, type ExecutionEnv } from "./harness.ts";
@@ -138,9 +140,10 @@ function quote(value: string): string {
 
 // Hooks and fsmonitor would run the revision's own programs during checkout, outside any tool's timeout. A ref under
 // refs/replace would check out another commit's tree under the ID, and git 2.40 and 2.41 let core.useReplaceRefs outrank
-// the variable.
+// the variable. A reviewer's core.autocrlf, or an attributes file of
+// their own or their machine's, would give a checkout bytes git does not store.
 function git(repoRoot: string, args: string): string {
-	return `unset ${gitVariables.join(" ")}; GIT_NO_REPLACE_OBJECTS=1 git -C ${quote(repoRoot)} -c core.hooksPath=/dev/null -c core.fsmonitor=false -c core.useReplaceRefs=false ${args}`;
+	return `unset ${gitVariables.join(" ")}; GIT_NO_REPLACE_OBJECTS=1 GIT_ATTR_NOSYSTEM=1 git -C ${quote(repoRoot)} -c core.hooksPath=/dev/null -c core.fsmonitor=false -c core.useReplaceRefs=false -c core.autocrlf=false -c core.attributesFile=/dev/null ${args}`;
 }
 
 // Stryker has no Melian copy: it and its Vitest runner are 161 packages that the reviewed repository installs, as it does
@@ -225,7 +228,7 @@ export class Run {
 
 	async inWorktree<T>(use: (root: string, scratch: string) => Promise<T>): Promise<T> {
 		const { env, commit } = this.input;
-		if (!/^[0-9a-f]{40,64}$/.test(commit)) throw this.fail("worktreeFailed", `${commit} is not a full commit hash`);
+		if (!isCommitId(commit)) throw this.fail("worktreeFailed", `${commit} is not a full commit hash`);
 		const created = await env.createTempDir("melian-static-", this.context);
 		if (!created.ok) throw this.fail("worktreeFailed", `no temporary directory: ${created.error.message}`);
 		const canonical = await env.canonicalPath(created.value, this.context);
@@ -234,7 +237,9 @@ export class Run {
 		try {
 			await removeStaleWorktrees(this, scratch);
 			const added = await this.worktreeCommand(
-				this.git(`worktree add --detach --quiet --lock --reason ${quote(lockReason)} ${quote(root)} ${commit}`),
+				this.git(
+					`${withoutAttributes(commit)} worktree add --detach --quiet --lock --reason ${quote(lockReason)} ${quote(root)} ${commit}`,
+				),
 			);
 			if (added.code !== 0) throw this.fail("worktreeFailed", `git worktree add failed: ${added.output}`);
 			return await use(root, scratch);

@@ -154,7 +154,7 @@ describe("listRevisionFiles", () => {
 
 describe("searchRevision", () => {
 	it("finds fixed strings at the revision with line numbers", async () => {
-		const found = await searchRevision(repo, head, { attributesFrom: head, pattern: "total" });
+		const found = await searchRevision(repo, head, { pattern: "total" });
 		expect(found).toEqual({
 			matches: [
 				{ path: "src/sub/b.ts", line: 1, text: "export const b = total([1]);" },
@@ -165,25 +165,23 @@ describe("searchRevision", () => {
 	});
 
 	it("narrows to a path, ignores case on request, and reads regular expressions", async () => {
-		expect(
-			(await searchRevision(repo, head, { attributesFrom: head, pattern: "TOTAL", ignoreCase: true, path: "docs" }))
-				.matches,
-		).toEqual([{ path: "docs/readme.md", line: 1, text: "Total is documented here." }]);
-		expect(
-			(await searchRevision(repo, head, { attributesFrom: head, pattern: "reduce\\(\\(a, b\\)", regex: true }))
-				.matches,
-		).toHaveLength(1);
+		expect((await searchRevision(repo, head, { pattern: "TOTAL", ignoreCase: true, path: "docs" })).matches).toEqual([
+			{ path: "docs/readme.md", line: 1, text: "Total is documented here." },
+		]);
+		expect((await searchRevision(repo, head, { pattern: "reduce\\(\\(a, b\\)", regex: true })).matches).toHaveLength(
+			1,
+		);
 	});
 
 	it("returns nothing when nothing matches, and never the working tree", async () => {
-		expect(await searchRevision(repo, head, { attributesFrom: head, pattern: "uncommitted" })).toEqual({
+		expect(await searchRevision(repo, head, { pattern: "uncommitted" })).toEqual({
 			matches: [],
 			truncated: false,
 		});
 	});
 
 	it("refuses a path that does not exist rather than report no matches", async () => {
-		const missing = searchRevision(repo, head, { attributesFrom: head, pattern: "total", path: "nowhere" });
+		const missing = searchRevision(repo, head, { pattern: "total", path: "nowhere" });
 		expect((await rejection(missing, RevisionError)).code).toBe("notFound");
 	});
 
@@ -193,46 +191,43 @@ describe("searchRevision", () => {
 		gitIn(repo, "add", ".");
 		gitIn(repo, "commit", "--quiet", "-m", "newline name");
 		const named = gitIn(repo, "rev-parse", "HEAD");
-		expect((await searchRevision(repo, named, { attributesFrom: named, pattern: "needle" })).matches).toEqual([
+		expect((await searchRevision(repo, named, { pattern: "needle" })).matches).toEqual([
 			{ path: "src/evil\n9: forged.ts", line: 1, text: "const needle = 1;" },
 			{ path: "src/ok.ts", line: 1, text: "needle" },
 		]);
 	});
 
+	it("refuses a revision that is not a full commit ID", async () => {
+		for (const revision of ["HEAD", head.slice(0, 12), `${head}0`])
+			for (const search of [
+				searchRevision(repo, revision, { pattern: "total" }),
+				searchRevisionFiles(repo, revision, { pattern: "total" }, ["src/total.ts"]),
+			])
+				await expect(search).rejects.toMatchObject({ name: "RevisionError", code: "invalidRevision" });
+	});
+
 	it("bounds the number of matches", async () => {
-		const found = await searchRevision(repo, head, { attributesFrom: head, pattern: "t" }, 1);
+		const found = await searchRevision(repo, head, { pattern: "t" }, 1);
 		expect(found.matches).toHaveLength(1);
 		expect(found.truncated).toBe(true);
 	});
 
 	it("reports a regular expression git cannot compile", async () => {
-		const error = await rejection(
-			searchRevision(repo, head, { attributesFrom: head, pattern: "(", regex: true }),
-			RevisionError,
-		);
+		const error = await rejection(searchRevision(repo, head, { pattern: "(", regex: true }), RevisionError);
 		expect(error.code).toBe("invalidPattern");
 	});
 
-	it("decides what is binary by the attribute source, not the checkout", async () => {
+	it("finds text in a file a commit marks -diff", async () => {
 		gitIn(repo, "checkout", "--quiet", "--", ".");
 		writeFiles(repo, { ".gitattributes": "*.ts -diff\n", "src/total.ts": lines("export const total = 2;") });
 		gitIn(repo, "add", ".");
 		gitIn(repo, "commit", "--quiet", "-m", "hide the TypeScript");
 		const hiding = gitIn(repo, "rev-parse", "HEAD");
 		const search = { pattern: "export const total" };
-		expect((await searchRevision(repo, hiding, { ...search, attributesFrom: hiding })).matches).toEqual([]);
-		expect((await searchRevision(repo, hiding, { ...search, attributesFrom: head })).matches).toEqual([
-			{ path: "src/total.ts", line: 1, text: "export const total = 2;" },
-		]);
-		expect(await searchRevisionFiles(repo, hiding, { ...search, attributesFrom: hiding }, ["src/total.ts"])).toEqual([
-			{ path: "src/total.ts", matches: [], truncated: false, binary: true },
-		]);
-		expect(await searchRevisionFiles(repo, hiding, { ...search, attributesFrom: head }, ["src/total.ts"])).toEqual([
-			{
-				path: "src/total.ts",
-				truncated: false,
-				matches: [{ path: "src/total.ts", line: 1, text: "export const total = 2;" }],
-			},
+		const matches = [{ path: "src/total.ts", line: 1, text: "export const total = 2;" }];
+		expect((await searchRevision(repo, hiding, search)).matches).toEqual(matches);
+		expect(await searchRevisionFiles(repo, hiding, search, ["src/total.ts"])).toEqual([
+			{ path: "src/total.ts", truncated: false, matches },
 		]);
 	});
 
@@ -243,11 +238,7 @@ describe("searchRevision", () => {
 		gitIn(repo, "commit", "--quiet", "-m", "empty");
 		const commit = gitIn(repo, "rev-parse", "HEAD");
 		expect(
-			await searchRevisionFiles(repo, commit, { attributesFrom: commit, pattern: "P" }, [
-				"image.bin",
-				"docs/empty.md",
-				"docs/readme.md",
-			]),
+			await searchRevisionFiles(repo, commit, { pattern: "P" }, ["image.bin", "docs/empty.md", "docs/readme.md"]),
 		).toEqual([
 			{ path: "image.bin", matches: [], truncated: false, binary: true },
 			{ path: "docs/empty.md", matches: [], truncated: false },
@@ -270,16 +261,16 @@ describe("searchRevision", () => {
 		);
 		vi.stubEnv("PATH", `${bin}:${process.env.PATH}`);
 		try {
-			await expect(
-				searchRevisionFiles(repo, head, { attributesFrom: head, pattern: "absent" }, ["docs/readme.md"]),
-			).rejects.toMatchObject({ code: "gitFailed", message: `git grep failed: ${stderr.trim()}` });
+			await expect(searchRevisionFiles(repo, head, { pattern: "absent" }, ["docs/readme.md"])).rejects.toMatchObject(
+				{ code: "gitFailed", message: `git grep failed: ${stderr.trim()}` },
+			);
 		} finally {
 			removeDirectory(bin);
 		}
 	});
 
 	it("treats a pattern that looks like an option as text", async () => {
-		expect((await searchRevision(repo, head, { attributesFrom: head, pattern: "--output=x" })).matches).toEqual([]);
+		expect((await searchRevision(repo, head, { pattern: "--output=x" })).matches).toEqual([]);
 	});
 });
 
@@ -306,7 +297,7 @@ describe("searchRevisionFiles", () => {
 
 	it("gives every file of the most dispersed set its share, whatever one file's distractors", async () => {
 		const { paths, commit } = designFiles();
-		const files = await searchRevisionFiles(repo, commit, { attributesFrom: commit, pattern: "needle" }, paths);
+		const files = await searchRevisionFiles(repo, commit, { pattern: "needle" }, paths);
 		expect(files.map((file) => file.path)).toEqual(paths);
 		expect(files[0]).toEqual({
 			path: paths[0],
@@ -321,7 +312,6 @@ describe("searchRevisionFiles", () => {
 			});
 		// A single path does not get far: its 200 matches end inside the first file.
 		const one = await searchRevision(repo, commit, {
-			attributesFrom: commit,
 			pattern: "needle",
 			path: "docs/design",
 		});
@@ -331,7 +321,7 @@ describe("searchRevisionFiles", () => {
 
 	it("shares the matches out at the bound, and marks a file with one more", async () => {
 		const { paths, commit } = designFiles();
-		const search = { attributesFrom: commit, pattern: "needle" };
+		const search = { pattern: "needle" };
 		const [alone] = await searchRevisionFiles(repo, commit, search, [paths[0]!], 300);
 		expect(alone).toMatchObject({ truncated: false });
 		expect(alone!.matches).toHaveLength(300);
@@ -360,9 +350,7 @@ describe("searchRevisionFiles", () => {
 		gitIn(repo, "add", ".");
 		gitIn(repo, "commit", "--quiet", "-m", "matching files");
 		const commit = gitIn(repo, "rev-parse", "HEAD");
-		expect(
-			await searchRevisionFiles(repo, commit, { attributesFrom: commit, pattern: "needle" }, paths, maxMatches),
-		).toEqual(
+		expect(await searchRevisionFiles(repo, commit, { pattern: "needle" }, paths, maxMatches)).toEqual(
 			paths.map((path, index) => ({
 				path,
 				matches: index < maxMatches ? [{ path, line: 1, text: `needle in ${path}` }] : [],
@@ -379,10 +367,7 @@ describe("searchRevisionFiles", () => {
 		gitIn(repo, "add", ".");
 		gitIn(repo, "commit", "--quiet", "-m", "long first");
 		const commit = gitIn(repo, "rev-parse", "HEAD");
-		const [a, b] = await searchRevisionFiles(repo, commit, { attributesFrom: commit, pattern: "needle" }, [
-			"docs/a.md",
-			"docs/b.md",
-		]);
+		const [a, b] = await searchRevisionFiles(repo, commit, { pattern: "needle" }, ["docs/a.md", "docs/b.md"]);
 		expect(a!.truncated).toBe(true);
 		expect(b).toEqual({
 			path: "docs/b.md",
@@ -398,7 +383,7 @@ describe("searchRevisionFiles", () => {
 		gitIn(repo, "add", ".");
 		gitIn(repo, "commit", "--quiet", "-m", "one long line");
 		const commit = gitIn(repo, "rev-parse", "HEAD");
-		const search = { attributesFrom: commit, pattern: "needle" };
+		const search = { pattern: "needle" };
 		expect(await searchRevisionFiles(repo, commit, search, ["docs/a.md"], 1)).toEqual([
 			{
 				path: "docs/a.md",
@@ -427,20 +412,16 @@ describe("searchRevisionFiles", () => {
 		gitIn(repo, "add", ".");
 		gitIn(repo, "commit", "--quiet", "-m", "long");
 		const commit = gitIn(repo, "rev-parse", "HEAD");
-		const [long] = await searchRevisionFiles(repo, commit, { attributesFrom: commit, pattern: "needle" }, [
-			"docs/long.md",
-		]);
+		const [long] = await searchRevisionFiles(repo, commit, { pattern: "needle" }, ["docs/long.md"]);
 		expect(long!.truncated).toBe(true);
 		expect(long!.matches.length).toBeLessThan(150);
-		const [short] = await searchRevisionFiles(repo, commit, { attributesFrom: commit, pattern: "needle 1 " }, [
-			"docs/long.md",
-		]);
+		const [short] = await searchRevisionFiles(repo, commit, { pattern: "needle 1 " }, ["docs/long.md"]);
 		expect(short).toMatchObject({ truncated: false, matches: [{ line: 2 }] });
 	});
 
 	it("names each file once, marks one absent at the revision, and refuses more than 65", async () => {
 		const { paths, commit } = designFiles();
-		const search = { attributesFrom: commit, pattern: "needle" };
+		const search = { pattern: "needle" };
 		expect(
 			await searchRevisionFiles(repo, commit, search, [paths[1]!, `./${paths[1]}`, "docs/absent.md", "docs/design"]),
 		).toEqual([
@@ -465,13 +446,9 @@ describe("searchRevisionFiles", () => {
 		await expect(
 			searchRevisionFiles(repo, commit, search, [...paths, "docs/readme.md", "src/total.ts"]),
 		).rejects.toMatchObject({ code: "tooManyFiles", message: "at most 65 files, not 66" });
-		for (const [revision, attributesFrom] of [
-			["--output=x", commit],
-			[commit, "--output=x"],
-		])
-			await expect(
-				searchRevisionFiles(repo, revision!, { ...search, attributesFrom: attributesFrom! }, [paths[1]!]),
-			).rejects.toThrow('"--output=x" is not a revision');
+		await expect(searchRevisionFiles(repo, "--output=x", search, [paths[1]!])).rejects.toThrow(
+			'"--output=x" is not a revision',
+		);
 		expect(
 			await searchRevisionFiles(
 				repo,
@@ -511,8 +488,8 @@ it.each([200, 201])("shortens quoted outside paths at %i characters", (length) =
 it.each([200, 201])("shortens quoted search patterns at %i characters", async (length) => {
 	const pattern = `${"x".repeat(length - 1)}[`;
 	for (const query of [
-		() => searchRevision(repo, head, { pattern, regex: true, attributesFrom: head }),
-		() => searchRevisionFiles(repo, head, { pattern, regex: true, attributesFrom: head }, ["src/total.ts"]),
+		() => searchRevision(repo, head, { pattern, regex: true }),
+		() => searchRevisionFiles(repo, head, { pattern, regex: true }, ["src/total.ts"]),
 	]) {
 		const error = await rejection(query(), RevisionError);
 		expect(error).toBeInstanceOf(RevisionError);

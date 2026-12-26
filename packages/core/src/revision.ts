@@ -1,6 +1,6 @@
 import { posix } from "node:path";
 import { OutsideRepositoryError, RevisionError } from "./errors.ts";
-import { git, requireGitVersion } from "./git.ts";
+import { git, isCommitId, requireGitVersion, withoutAttributes } from "./git.ts";
 import { parseTree } from "./source.ts";
 
 /** What a path names at a revision. A submodule is a commit recorded in the tree, not a directory to read. */
@@ -31,12 +31,6 @@ export interface RevisionMatch {
 /** What {@link searchRevision} looks for. */
 export interface RevisionSearch {
 	readonly pattern: string;
-	/**
-	 * The commit whose `.gitattributes` decide which files are binary and so skipped: a review's base, the same as its
-	 * diff's. Without it git reads the working tree's, often the head's, and a head adding `*.ts -diff` would hide its
-	 * own files from search.
-	 */
-	readonly attributesFrom: string;
 	/** Read `pattern` as a POSIX extended regular expression. Default: a fixed string. */
 	readonly regex?: boolean;
 	readonly ignoreCase?: boolean;
@@ -75,6 +69,11 @@ function checkRevision(revision: string): void {
 	if (revision === "" || revision.startsWith("-") || /[\s:]/.test(revision)) {
 		throw new RevisionError("invalidRevision", `"${revision}" is not a revision`);
 	}
+}
+
+// A search turns attributes off for the commit it names, by the length of that commit's full ID.
+function checkCommit(revision: string): void {
+	if (!isCommitId(revision)) throw new RevisionError("invalidRevision", `"${revision}" is not a revision's full ID`);
 }
 
 function pathspec(path: string, directory = false): string[] {
@@ -201,7 +200,7 @@ export type RevisionFileMatches = {
 	readonly matches: RevisionMatch[];
 	readonly truncated: boolean;
 	readonly missing?: true;
-	/** Git skipped the file as binary, by the attribute source or its content, so it was not searched. */
+	/** Git skipped the file as binary, by its content, so it was not searched. */
 	readonly binary?: true;
 };
 
@@ -221,8 +220,7 @@ export async function searchRevisionFiles(
 	paths: readonly string[],
 	maxMatches: number = revisionLimits.searchMatches,
 ): Promise<RevisionFileMatches[]> {
-	checkRevision(revision);
-	checkRevision(search.attributesFrom);
+	checkCommit(revision);
 	const targets = [...new Set(paths.map(repositoryPath))];
 	if (targets.length > revisionLimits.searchFiles)
 		throw new RevisionError("tooManyFiles", `at most ${revisionLimits.searchFiles} files, not ${targets.length}`);
@@ -243,7 +241,7 @@ export async function searchRevisionFiles(
 				// A file with content that matched nothing may be one git skipped. Ask for its name alone, so a long line
 				// cannot cut the answer: a text file with content always matches an empty pattern.
 				const skipped =
-					found.matches.length === 0 && sizes.get(path)! > 0 && !(await isText(repoRoot, revision, search, path));
+					found.matches.length === 0 && sizes.get(path)! > 0 && !(await isText(repoRoot, revision, path));
 				grepped.set(path, { ...found, ...(skipped ? { binary: true as const } : {}) });
 			}),
 		);
@@ -262,8 +260,8 @@ export async function searchRevisionFiles(
 	});
 }
 
-async function isText(repoRoot: string, revision: string, search: RevisionSearch, path: string) {
-	const args = [`--attr-source=${search.attributesFrom}`, "--literal-pathspecs", "grep", "-l", "-I", "-e", ""];
+async function isText(repoRoot: string, revision: string, path: string) {
+	const args = [withoutAttributes(revision), "--literal-pathspecs", "grep", "-l", "-I", "-e", ""];
 	const result = await git(repoRoot, [...args, revision, "--", path]);
 	if (result.code === 0) return true;
 	if (result.code === 1 && result.stderr === "") return false;
@@ -273,7 +271,7 @@ async function isText(repoRoot: string, revision: string, search: RevisionSearch
 // One more than the share tells a file that had more from one that had exactly its share.
 async function grepFile(repoRoot: string, revision: string, search: RevisionSearch, path: string, share: number) {
 	const args = [
-		`--attr-source=${search.attributesFrom}`,
+		withoutAttributes(revision),
 		"-c",
 		"grep.column=false",
 		"--literal-pathspecs",
@@ -307,8 +305,8 @@ async function grepFile(repoRoot: string, revision: string, search: RevisionSear
 }
 
 /**
- * Searches the files at `revision` with `git grep`, skipping files that `search.attributesFrom`'s attributes, or their
- * content, mark binary. Returns at most `maxMatches` matching lines,
+ * Searches the files at `revision`, a full commit ID, with `git grep`, skipping files whose content is binary. Returns at
+ * most `maxMatches` matching lines,
  * each cut at {@link revisionLimits} `matchChars`, with `truncated` set when more matched.
  *
  * Throws {@link RevisionError} `invalidPattern` for a regular expression git cannot compile, and as
@@ -320,14 +318,13 @@ export async function searchRevision(
 	search: RevisionSearch,
 	maxMatches: number = revisionLimits.searchMatches,
 ): Promise<{ matches: RevisionMatch[]; truncated: boolean }> {
-	checkRevision(revision);
-	checkRevision(search.attributesFrom);
+	checkCommit(revision);
 	await requireGitVersion(repoRoot);
 	const target = repositoryPath(search.path ?? "");
 	// git grep finds nothing under a missing path, which would read as "no matches".
 	await entryAt(repoRoot, revision, target);
 	const args = [
-		`--attr-source=${search.attributesFrom}`,
+		withoutAttributes(revision),
 		// grep.column would add a column field to every match.
 		"-c",
 		"grep.column=false",

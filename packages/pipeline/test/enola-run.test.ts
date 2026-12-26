@@ -6,6 +6,7 @@ import {
 	GraphCoverage,
 	GraphSnapshot,
 	ToolManifest,
+	withoutAttributes,
 } from "@melian-agent/core";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { CallerContext } from "../src/callers.ts";
@@ -207,13 +208,14 @@ it("copies present optional artifacts and attaches existing graph coverage", asy
 	expect(f.graphStore.mock.calls[0]?.[0].files()["snapshot.meta.json"]).toBe("{}");
 });
 
-it("rejects a short base hash before creating a worktree", async () => {
+it.each(["short", "a".repeat(50)])("rejects the base %s, no full hash, before creating a worktree", async (base) => {
 	const f = await fixture();
-	Object.assign(f.run.input, { base: "short" });
+	Object.assign(f.run.input, { base });
 	await expect(f.enola.check()).rejects.toMatchObject({
 		code: "worktreeFailed",
 		message: "Enola base must be a full commit hash",
 	});
+	expect(f.shell.mock.calls.filter(([command]) => command.includes("worktree add"))).toEqual([]);
 });
 
 it("filters callers without locations and callers inside the diff", async () => {
@@ -422,7 +424,9 @@ it("uses head as the baseline when no base is supplied", async () => {
 	const result = await enola.check();
 	if (result.status !== "ran") throw new Error("No check");
 	expect(result.snapshots?.map((snapshot) => snapshot.commit)).toEqual([f.run.input.commit, f.run.input.commit]);
-	expect(f.shell.mock.calls.find(([command]) => command.includes("worktree add"))?.[0]).toContain(f.run.input.commit);
+	const checkout = f.shell.mock.calls.find(([command]) => command.includes("worktree add"))?.[0];
+	expect(checkout).toContain(f.run.input.commit);
+	expect(checkout).toContain(`${withoutAttributes(f.run.input.commit)} worktree add`);
 });
 
 it("queries a deletion's remaining declaration and bounds symbols by the next declaration", async () => {

@@ -326,12 +326,11 @@ describe("mutant enumeration", { timeout: 60_000 }, () => {
 	});
 
 	it("reports a binary production file as unmutated", async () => {
-		write(".gitattributes", "src/a.ts -diff\n");
 		write("src/a.ts", "export const a = (x: number) => x > 0;\n");
-		git("add", ".gitattributes", "src/a.ts");
-		git("commit", "-m", "attributes");
+		git("add", "src/a.ts");
+		git("commit", "-m", "base");
 		git("update-ref", "refs/remotes/origin/main", "HEAD");
-		write("src/a.ts", "export const a = (x: number) => x >= 0;\n");
+		write("src/a.ts", "export const a = (x: number) => x >= 0; // \0\n");
 		git("add", "src/a.ts");
 		git("commit", "-m", "binary");
 		expect(await enumerateMutants({ cwd: root })).toEqual({

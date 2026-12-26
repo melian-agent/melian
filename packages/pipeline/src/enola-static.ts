@@ -10,10 +10,12 @@ import {
 	type GraphFiles,
 	GraphSnapshot,
 	graphFiles,
+	isCommitId,
 	normaliseEnolaSarif,
 	TestCoverage,
 	type ToolLog,
 	visibleText,
+	withoutAttributes,
 } from "@melian-agent/core";
 import type { CallerData, CallerGroup } from "./callers.ts";
 import { CoverageCache } from "./coverage-cache.ts";
@@ -352,12 +354,11 @@ export class EnolaRun {
 
 	async check(): Promise<StaticRun> {
 		const base = this.#run.input.base ?? this.#run.input.commit;
-		if (!/^[a-f0-9]{40,64}$/.test(base))
-			throw this.#run.fail("worktreeFailed", "Enola base must be a full commit hash");
+		if (!isCommitId(base)) throw this.#run.fail("worktreeFailed", "Enola base must be a full commit hash");
 		const baseRoot = posix.join(this.#scratch, "base", "tree");
 		const added = await this.#run.worktreeCommand(
 			this.#run.git(
-				`worktree add --detach --quiet --lock --reason ${quote(`melian-static pid ${process.pid}`)} ${quote(baseRoot)} ${base}`,
+				`${withoutAttributes(base)} worktree add --detach --quiet --lock --reason ${quote(`melian-static pid ${process.pid}`)} ${quote(baseRoot)} ${base}`,
 			),
 		);
 		if (added.code !== 0) throw this.#run.fail("worktreeFailed", `Enola base worktree failed: ${added.output}`);

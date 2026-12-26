@@ -3158,7 +3158,7 @@ describe("on real git", () => {
 				vi.mocked(core.movedPaths).mockClear();
 				const clock = () => times.shift() ?? 61_000;
 				await PresentChange.read(changeset, set, deadlineMs === undefined ? { clock } : { clock, deadlineMs });
-				return vi.mocked(core.movedPaths).mock.calls.map((call) => call[4]);
+				return vi.mocked(core.movedPaths).mock.calls.map((call) => call[3]);
 			};
 			expect(await deadlines([1_000, 1_000, 31_000])).toEqual([60_000, 30_000]);
 			expect(await deadlines([1_000, 1_000, 61_000])).toEqual([60_000]);
@@ -3204,7 +3204,7 @@ describe("on real git", () => {
 		});
 
 		// Git ignores a CR before LF when it weighs text, but not in a file the head marks binary.
-		it("reads attributes from the change's base, never from a head", async () => {
+		it("reads no attributes a head adds", async () => {
 			const lines = (end: string) => Array.from({ length: 40 }, (_, line) => `cart line ${line}${end}`).join("");
 			const repo = baseAndHead(
 				{ "src/cart.ts": lines("\r\n"), "src/price.ts": "p1\n" },
@@ -3334,21 +3334,20 @@ describe("on real git", () => {
 				gitIn(repo, "mv", "src/cart.ts", "src/basket.ts");
 				commit(repo, {});
 			});
-			const { base, head } = changeset.revision;
+			const { head } = changeset.revision;
 			const sightedAt = Revision.parseKey(set.records().find((each) => each.kind === "lens")!.revision!)!.head;
 			const lookups = async (elapsed: number) => {
 				vi.mocked(core.movedPaths).mockClear();
 				const times = [1_000, 1_000 + elapsed];
 				const now = await PresentChange.read(changeset, set, { clock: () => times.shift() ?? 1_000 + elapsed });
-				// Each lookup reads attributes from the change's base and has what is left of the pass; a head looked up
-				// nowhere owes every changed file.
+				// Each lookup has what is left of the pass; a head looked up nowhere owes every changed file.
 				return {
 					calls: vi.mocked(core.movedPaths).mock.calls,
 					price: now.reaches(sightedAt, "src/cart.ts", "src/price.ts"),
 				};
 			};
-			expect(await lookups(0)).toEqual({ calls: [[repo, base, sightedAt, head, 60_000]], price: false });
-			expect((await lookups(59_999)).calls).toEqual([[repo, base, sightedAt, head, 1]]);
+			expect(await lookups(0)).toEqual({ calls: [[repo, sightedAt, head, 60_000]], price: false });
+			expect((await lookups(59_999)).calls).toEqual([[repo, sightedAt, head, 1]]);
 			expect(await lookups(60_000)).toEqual({ calls: [], price: true });
 		});
 

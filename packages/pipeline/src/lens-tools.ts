@@ -662,9 +662,6 @@ export async function findingsLowered(
 // Core's BudgetEnd as a JSON type, for task results and stored check records.
 export type StoredBudgetEnd = { budget: "tokens" | "tools"; limit: number; tokens: number; tools: number };
 
-// The empty tree: a dependency's own attributes never decide what search skips as binary.
-const emptyTree = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
-
 const dependencyArgument = Type.Optional(
 	Type.Object(
 		{
@@ -834,10 +831,8 @@ export function lensReadToolsFor(reads: DependencyReads) {
 				const dependency = await dependencyAt(reads, api, review, args, context);
 				const at = where(review, dependency, revision === "base" ? review.base : review.head);
 				const label = dependency === undefined ? ("search" as const) : at.label;
-				// The base's attributes decide what is binary, as they do for the diff, so a head cannot hide its files.
-				const search = { ...query, attributesFrom: dependency === undefined ? review.base : emptyTree };
-				if (paths !== undefined) return searchFiles(at, label, review.nonce, search, paths);
-				const { matches, truncated } = await searchRevision(at.repoRoot, at.commit, search);
+				if (paths !== undefined) return searchFiles(at, label, review.nonce, query, paths);
+				const { matches, truncated } = await searchRevision(at.repoRoot, at.commit, query);
 				// A single matching line longer than the output bound leaves nothing whole to show; that is not "no matches".
 				if (matches.length === 0 && truncated)
 					return text([

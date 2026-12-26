@@ -1,4 +1,4 @@
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
@@ -129,6 +129,65 @@ it("checks out with core.useReplaceRefs read as false though the repository's co
 
 	expect(answers.length).toBeGreaterThan(0);
 	expect(new Set(answers)).toEqual(new Set(["false"]));
+});
+
+// A tool must see the source git stores.
+it("checks out each file as git stores it, whatever the commit's .gitattributes says", {
+	timeout: 60_000,
+}, async () => {
+	const source = "export const side = 'stored';\n";
+	commit(repo, { "a.ts": source });
+	gitIn(repo, "config", "filter.rewrite.smudge", "sed s/stored/rewritten/");
+	for (const attributes of ["working-tree-encoding=UTF-16LE", "eol=crlf", "filter=rewrite"]) {
+		// Written without a checkout, which would convert the file under the new attribute.
+		const blob = execFileSync("git", ["hash-object", "-w", "--stdin"], { cwd: repo, input: `*.ts ${attributes}\n` });
+		gitIn(repo, "update-index", "--add", "--cacheinfo", `100644,${String(blob).trim()},.gitattributes`);
+		gitIn(repo, "commit", "--quiet", "-m", attributes);
+		const run = new Run(input("biome", gitIn(repo, "rev-parse", "HEAD")), context);
+
+		expect(await run.inWorktree(async (root) => readFileSync(join(root, "a.ts"), "utf8")), attributes).toBe(source);
+	}
+});
+
+it("checks out with the machine's own attributes file turned off", async () => {
+	const head = commit(repo, { "a.ts": "export const side = 'stored';\n" });
+	const bin = join(repo, ".git", "bin");
+	const seen = join(repo, ".git", "seen");
+	mkdirSync(bin);
+	const real = execFileSync("sh", ["-c", "command -v git"], { encoding: "utf8" }).trim();
+	writeFileSync(join(bin, "git"), `#!/bin/sh\necho "$GIT_ATTR_NOSYSTEM" >> '${seen}'\nexec '${real}' "$@"\n`, {
+		mode: 0o755,
+	});
+	vi.stubEnv("PATH", `${bin}:${process.env.PATH}`);
+
+	await new Run(input("biome", head), context).inWorktree(async () => undefined);
+
+	expect(new Set(readFileSync(seen, "utf8").trim().split("\n"))).toEqual(new Set(["1"]));
+});
+
+it("refuses a commit of a length no git ID has", async () => {
+	const run = new Run(input("biome", "a".repeat(50)), context);
+
+	await expect(run.inWorktree(async () => "read")).rejects.toMatchObject({
+		code: "worktreeFailed",
+		message: `${"a".repeat(50)} is not a full commit hash`,
+	});
+});
+
+it("checks out each file as git stores it, whatever the reviewer's git configuration says", {
+	timeout: 60_000,
+}, async () => {
+	const source = "export const side = 'stored';\n";
+	const head = commit(repo, { "a.ts": source, ".gitattributes": "* text=auto eol=lf\n" });
+	gitIn(repo, "config", "core.autocrlf", "true");
+	writeFileSync(join(repo, ".git", "own-attributes"), "*.ts eol=crlf\n");
+	gitIn(repo, "config", "core.attributesFile", join(repo, ".git", "own-attributes"));
+
+	const read = await new Run(input("biome", head), context).inWorktree(async (root) =>
+		readFileSync(join(root, "a.ts"), "utf8"),
+	);
+
+	expect(read).toBe(source);
 });
 
 const tsconfig = JSON.stringify({

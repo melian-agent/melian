@@ -1,0 +1,301 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "2cffc21586cb3a371e08e9c5e54e49032cc38beb",
+		"head": "33da33383fc8428f0cb279a1e4a37020f1b140c0"
+	},
+	"claimsIn": [
+		"packages/core/src/graph.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "889815dbc411ef48e0448956f77f1baf18c27b6d038a6145e3794865414a9654",
+	"mutants": [
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 69,
+			"column": 12,
+			"endLine": 69,
+			"endColumn": 51,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "90057015415945ceee21de7ff56c83af8070b554895c49f6b2264150f25a3fe8"
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 69,
+			"column": 12,
+			"endLine": 69,
+			"endColumn": 51,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "269e3a724040b0cd1c5c8fe6c4e0b4f8b87e695ab51f976af43cd2c5aaaecf6d"
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 69,
+			"column": 12,
+			"endLine": 69,
+			"endColumn": 51,
+			"mutatorName": "LogicalOperator",
+			"replacement": "atLeast(version, [2, 41]) || attrSource",
+			"status": "generated",
+			"id": "89e5a4f3b913dd22fce2dbb38a09a9709dc481bffee6ec49a70b4cbfe3bfee33"
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 69,
+			"column": 29,
+			"endLine": 69,
+			"endColumn": 36,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "29df9dfb355dde11b5a5fbf52f418e8f2e382516c29e4a18f972a6ee425fb0f6"
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 73,
+			"column": 10,
+			"endLine": 73,
+			"endColumn": 124,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "8988a244ff6a04261c305409694231cc507029523acc0a88a869b05656d08112"
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 73,
+			"column": 52,
+			"endLine": 73,
+			"endColumn": 63,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "b1b062432c50ba20e83edc4390f150c3c551bccddf439a19a82f839bf1b4182c"
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 73,
+			"column": 66,
+			"endLine": 73,
+			"endColumn": 79,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "32e2f9c4f82f86baadfa6cc7171b4b76453b4872361e2c11eebdf75698b88777"
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 73,
+			"column": 87,
+			"endLine": 73,
+			"endColumn": 89,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"Stryker was here!\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "b0c7355fce687b946914fea021f337f5b7725d92a68a6e675c5dd26cf5af9e89"
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 73,
+			"column": 92,
+			"endLine": 73,
+			"endColumn": 122,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "7674a05b62fdc4521251507670507aea15dc4c3004ab18fcb8aa99ad75eca95b"
+		},
+		{
+			"file": "packages/core/src/graph.ts",
+			"line": 63,
+			"column": 14,
+			"endLine": 63,
+			"endColumn": 22,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "162382d6f2cda3ee7c40d9792926ad8df4c3ef6c2e95d7b9d9aaeb1449f89fad"
+		},
+		{
+			"file": "packages/core/src/graph.ts",
+			"line": 65,
+			"column": 12,
+			"endLine": 65,
+			"endColumn": 88,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "2ad0d1f7ed1c9e481031a72c2d4f2d98f309bd4b07ea7710c21a1cd6a2897808",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/graph.test.ts",
+					"path": [
+						"validates stored snapshot syntax before comparing graph identities"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/graph.ts",
+			"line": 65,
+			"column": 68,
+			"endLine": 65,
+			"endColumn": 87,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "9c1b59953a48483742707696ecc4b2c74482c46bccfcf2b71632afeef246e506"
+		},
+		{
+			"file": "packages/core/src/graph.ts",
+			"line": 65,
+			"column": 94,
+			"endLine": 65,
+			"endColumn": 98,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "a873c9e22518dc03713eb485d69741cd3207ca5a77f1c6d6741797d0f0f608cd"
+		},
+		{
+			"file": "packages/core/src/graph.ts",
+			"line": 66,
+			"column": 12,
+			"endLine": 66,
+			"endColumn": 17,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "8f02b857925c860ec51f920b239e62381c826d1b9b9f58d974123a2ddfe91ab6"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 11,
+			"column": 35,
+			"endLine": 11,
+			"endColumn": 101,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "ae4a554e1710bc637c9b0957d0d16d9ec282369bd0ad455a5aaae5ced8e30287"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 51,
+			"column": 29,
+			"endLine": 51,
+			"endColumn": 95,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "34aae7402d13768f4bbc49790aa6ab2a3ff39cf97e3a74c1cb5d4ec19764faa1"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 55,
+			"column": 31,
+			"endLine": 55,
+			"endColumn": 97,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "db0aaaed3514085fb87174f1e6eeb1a8469ce5bd97ff62aa46068d7422860428"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 67,
+			"column": 34,
+			"endLine": 67,
+			"endColumn": 100,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "8a8c7f9c8021c0177eb8060775b17a9b053f30314769bff629ed57fa2252e3b3"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 187,
+			"column": 44,
+			"endLine": 187,
+			"endColumn": 110,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "394a9096f43ecad19b602d50a5b0694aac9568a4291df1f64a29d9d17feffdf7"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 277,
+			"column": 36,
+			"endLine": 277,
+			"endColumn": 102,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "8d2295cc6aee292a0f33828c295347bf85a1d94036842e069b141373a6e8a75b"
+		}
+	],
+	"total": 20,
+	"omitted": 0,
+	"unmutated": [
+		{
+			"file": "packages/core/src/git.ts",
+			"reason": "it sends process signals, and a mutant there could signal a process outside the run"
+		},
+		{
+			"file": "packages/pipeline/src/static.ts",
+			"reason": "it sends process signals, and a mutant there could signal a process outside the run"
+		},
+		{
+			"file": "biome/attributes-read.grit",
+			"reason": "no mutation adapter handles this language"
+		},
+		{
+			"file": "biome/policy-at-merge-base.grit",
+			"reason": "no mutation adapter handles this language"
+		}
+	]
+}
