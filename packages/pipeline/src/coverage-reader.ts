@@ -515,7 +515,7 @@ export class PresentChange {
 
 	/**
 	 * Reads `changeset` now from its clone, with the entries of every path a record of it in `records` cites, and the
-	 * lines each of its dismissals and injection attempts cites, mapped to now. Its lookups at earlier commits share one deadline, `deadlineMs` by `clock`; what is past it is looked up nowhere.
+	 * lines each of its dismissals and injection attempts cites, mapped to now. Its lookups of moves, of the trees earlier runs read and of the lines new since an earlier answer share one deadline, `deadlineMs` by `clock`, and none starts past it.
 	 * The reports a dismissal names are looked up in `store`, which is `records` unless given.
 	 */
 	static async read(

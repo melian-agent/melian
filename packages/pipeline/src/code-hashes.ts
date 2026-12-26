@@ -124,7 +124,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/tool-manifest.ts": "21407f46f81459224319b5427d8528167e7824e9b36e7a6f2f477c4c337609b9",
 
-	"packages/core/src/tree-entries.ts": "323db7e16550be26c65916f73a4869d869e05790126d23a80bd24f1dc25c5369",
+	"packages/core/src/tree-entries.ts": "50a85c2ed60ef1e40e7a204a81b954e0e3d83547dfeb356eb479e2f013744eed",
 
 	"packages/core/src/triage.ts": "d332193360aea9a0b764d772dcb79f87c1a4757d8b2ec8df12a153d2672fd38d",
 
@@ -182,7 +182,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/coverage-identity.ts": "13d999595ef1a1bf347835503f324d899ff1a12a882fe4598d341b697d20fa6c",
 
-	"packages/pipeline/src/coverage-reader.ts": "f6cd5ad1d5730479c27b1ab81733cb4209dd8e4e703a0b5ce771a0037bbf5126",
+	"packages/pipeline/src/coverage-reader.ts": "231ad281c295dc5234dcfa990fa014823e6c42f54d423814b05a6b0bd9dbb2b6",
 
 	"packages/pipeline/src/credentials.ts": "6c2e84358b4f90ae4454bf819b79bf8bd4e018f894dadbc9efdb31415b0d0595",
 

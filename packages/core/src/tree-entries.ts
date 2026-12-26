@@ -53,14 +53,13 @@ export class TreeEntries {
 		deadlineMs?: number,
 	): Promise<TreeEntries> {
 		const wanted = new Set(paths);
-		const started = performance.now();
+		const end = deadlineMs === undefined ? undefined : performance.now() + deadlineMs;
 		const entries = new Map<string, TreeEntry>();
 		for (const run of batches([...wanted])) {
 			// Git walks into a directory to reach a path inside it and, without `-t`, then prints no entry for the directory.
 			const args = ["--literal-pathspecs", "ls-tree", "-z", "-t", "--full-tree", commit, "--", ...run];
 			// The deadline is the whole read's, so each batch has what the ones before it left. A millisecond ends git at once.
-			const options =
-				deadlineMs === undefined ? {} : { deadlineMs: Math.max(1, deadlineMs - (performance.now() - started)) };
+			const options = end === undefined ? {} : { deadlineMs: Math.max(1, end - performance.now()) };
 			// Node throws a spawn failure such as E2BIG from `spawn` itself, so it reaches here as a plain error.
 			const output = await gitOutputBytes(repoRoot, args, options).catch((cause: unknown) => {
 				if (cause instanceof ChangesetError) throw cause;

@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -855,6 +855,7 @@ describe("a finding whose problem may be gone", { timeout: 60_000 }, () => {
 			expect(trees.mock.calls.map(([, , , , left]) => left)).toContain(1);
 			expect(await asked(60_000)).toBe(true);
 			expect(compare).not.toHaveBeenCalled();
+			expect(trees.mock.calls.filter(([, , , , left]) => left !== undefined)).toEqual([]);
 		} finally {
 			compare.mockRestore();
 			trees.mockRestore();
@@ -927,11 +928,15 @@ describe("a finding whose problem may be gone", { timeout: 60_000 }, () => {
 		// A stand-in for git, first on PATH, that is slow to look a commit up, as a partial clone's can be.
 		const real = execFileSync("sh", ["-c", "command -v git"], { encoding: "utf8" }).trim();
 		const bin = mkdtempSync(join(tmpdir(), "melian-git-"));
-		const slow = `#!/bin/sh\ncase " $* " in *" cat-file -e "*) sleep 3 ;; esac\nexec '${real}' "$@"\n`;
+		const log = join(bin, "log");
+		const slow = `#!/bin/sh\ncase " $* " in *" cat-file -e "*) echo asked >> '${log}'; sleep 3 ;; esac\nexec '${real}' "$@"\n`;
 		writeFileSync(join(bin, "git"), slow, { mode: 0o755 });
 		try {
 			vi.stubEnv("PATH", `${bin}:${process.env.PATH}`);
+			expect(await asked(60_000)).toBe(true);
+			expect(existsSync(log)).toBe(false);
 			expect(await asked(59_500)).toBe(true);
+			expect(existsSync(log)).toBe(true);
 		} finally {
 			rmSync(bin, { recursive: true });
 		}
@@ -1004,24 +1009,30 @@ describe("a finding whose problem may be gone", { timeout: 60_000 }, () => {
 		expect(findings.find((each) => each.id === id)!.candidate).toBe(!taken);
 	});
 
-	it("takes no answer that names a line new since one earlier answer and not since the other, whichever is first", async () => {
-		const { store, first, id, carried } = await confirmed({ "src/guard.ts": lines("export const guard = true;") });
+	it("takes no answer that names a line new since one earlier answer and not since the other, whichever that is", async () => {
+		// This file is there at the first answer, gone at the second and back at the end, so it is new since the second alone.
+		const back = { "src/back.ts": lines("export const back = true;") };
+		commit(repo, back);
+		const { store, first, id } = await confirmed({ "src/guard.ts": lines("export const guard = true;") });
+		gitIn(repo, "rm", "--quiet", "src/back.ts");
+		commit(repo, {});
+		const carried = await carry(first.stored);
 		const still: VerifierScript = {
 			[id]: { verdict: "confirmed", evidence: [{ file: "src/a.ts", line: 1, role: "cause" }] },
 		};
 		const second = await round(store, { carried, verifier: still });
-		push();
+		commit(repo, back);
 		const both = await carry(second.stored);
 		const { answers } = both.candidates[0]!;
 		expect([...answers].sort()).toEqual([first.verification!.id, second.verification!.id].sort());
-		const refusing = async (records: readonly RecordEnvelope[]) => {
+		const refusing = async (file: string) => {
 			const heard: string[] = [];
-			const next = round(store, { carried: { ...both, records }, verifier: gone(id, "src/guard.ts"), heard });
+			const next = round(store, { carried: both, verifier: gone(id, file), heard });
 			await expect(next).rejects.toMatchObject({ code: "verifierFailed" });
 			expect(heard.join("\n")).toContain("name the new lines at the head that fix it");
 		};
-		await refusing(both.records);
-		await refusing([...both.records].reverse());
+		await refusing("src/guard.ts");
+		await refusing("src/back.ts");
 		commit(repo, { "src/guard.ts": lines("export const guard = 1;") });
 		const fixed = await round(store, {
 			carried: await carry(await store.list(first.changeset.id)),
