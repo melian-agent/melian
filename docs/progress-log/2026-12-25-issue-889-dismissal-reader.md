@@ -12,7 +12,7 @@ What changed:
 - `packages/pipeline/src/recorded-round.ts` asks the coverage reader which dismissals close a report of a round with no basis, and hands it the branch's tip to look reports up in.
 - `melian coverage` and `melian findings --records` print each dismissal that applies to nothing, and why.
 
-The maintainer ruled on 2026-12-26, "889 reread keeps it". An edit elsewhere in a cited file makes a report fall. Its dismissal goes on closing it once the same lens has read the finding's file with every edit in place and did not report it. `CountedRead.silentOn` is that test, and [issue #895](https://github.com/melian-agent/melian/issues/895) uses the same one.
+The maintainer ruled on 2026-12-26, "889 reread keeps it". An edit elsewhere in a cited file makes a report fall. Its dismissal goes on closing it once the same lens has read the finding's file with every edit in place and did not report it. `CountedRecords.silentOn` is that test, and [issue #895](https://github.com/melian-agent/melian/issues/895) uses the same one.
 
 ## The attack on the rule
 
@@ -46,3 +46,21 @@ Until the command lands, `melian dismiss --records dir:<path>` still writes vers
 ## With the fix-check reader
 
 `main` brought the reader's half of the fix check, from [pull request #902](https://github.com/melian-agent/melian/pull/902). A verifier's confirmation that a report is fixed closes that one report. The reader of a round at a basis, from [pull request #898](https://github.com/melian-agent/melian/pull/898), would have taken it for a confirmation of the defect. Here each report is settled by the claim that closes it, so a confirmed fix settles it as refuted and a doubted fix leaves it live. `basis-verdict.test.ts` holds both, through to the verdict. No review writes a fix check yet.
+
+## With a missing record
+
+`main` brought [the rule that a missing record stops every review](../decisions/2026-12-25-a-missing-record-stops-every-review.md). A dismissal names records too, and `recordsNamed` leaves those out. The reader looks them up itself, in every record it was given, and says which it lacks. So a dismissal whose report is gone answers nothing, and stops no review.
+
+## The proof
+
+[The inventory](2026-12-25-issue-889-dismissal-reader-mutants.json) lists 718 mutants of this change's own lines, over [issue #861](https://github.com/melian-agent/melian/issues/861)'s branch at 81b4cd979. 707 are killed, each by one named test run alone that passes unmutated. 11 are equivalent, each with its reason.
+
+Most kills were run at 9ed11c98e, 996c07a45 or 01d314529, and carried to 191cc1d88 by git's line map. The 9 on lines the last merge rewrote by hand were run again there, with the 15 that did not carry. The last two were run at the head this entry lands on.
+
+It found missing tests and a few lines nothing needed, and no wrong code. One claim of equivalence did not hold when its reason was read against the code: a second look-up of one rename could pass the deadline and lose the first answer. It has a test now.
+
+## A silent rerun clears nothing
+
+The review of record on [pull request #939](https://github.com/melian-agent/melian/pull/939) found a gap that this reader shared. After an edit, one silent run ended a dismissed report's debt even where another run of the lens had reported the finding on that same code, more mildly or at lines where it was refuted. So one could run the lens again until it said nothing. [The coordinator asked for one rule](https://github.com/melian-agent/melian/pull/939#issuecomment-8083365891), which both pull requests use: `CountedRecords.silentOn`.
+
+Five tests in `dismissal-after-an-edit.test.ts` read `success` where they should read `not-reviewed` before the fix, in both arrival orders, and pass after it. Three more hold what must still clear the debt.

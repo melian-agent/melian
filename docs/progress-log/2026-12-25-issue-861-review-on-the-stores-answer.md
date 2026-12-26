@@ -16,5 +16,10 @@
   - An unanswered report of planted text passed when no lens owed a file. It now stops the round there too, and shows as live whatever else was said of it.
   - A misfiled dismissal took away the valid one it named. It no longer does.
   - `melian findings` said a fixed finding was live again after a push. It no longer does.
+- **The second full round's fixes**, for the round on `81b4cd979`.
+  - A push that moved a file out of its lens's reach, and changed a second file whose version of the lens has no verifier, turned a blocking finding into advice and dropped it. `main` had this too. Such a finding now stays open. The first fix dropped it once its lines changed too, so one rule now decides what is advice everywhere: a report a verifier ever judged is not, unless the policy removed its lens.
+  - A review that runs no lens could replace the work of another review that had joined the same finished lens run. It now stands down.
+  - `melian dismiss` read the verdict again after its commit, and could crash if another review had just replaced it.
+  - The review index repeats the adjudication's input, so an older build sharing the store could decide such a round again and lose what earlier rounds reported. The index is version 5, which that build refuses.
 - **A test that failed on and off**, from [issue #870](https://github.com/melian-agent/melian/issues/870)'s work, dropped a commit while git's own maintenance could still pack it. With maintenance beside it the commit survived 7 of 60 runs, and none without. The fixture turns maintenance off.
 - `npm run check` passed on `8637e5daf`, with every fix in it: 16,711 tests passed and 127 were skipped. The mutation inventory joins this branch when its runs end.

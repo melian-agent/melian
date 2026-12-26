@@ -742,17 +742,9 @@ class CountedRead {
 		return outcome.status === "done" && outcome.capped === null && check?.status === "ran";
 	}
 
-	/**
-	 * Whether the run, which covers the file `sighting`'s finding sits in, read it with every edit in place and did not
-	 * report the finding. Its own file alone would not say so: a read made before another cited file changed still covers it.
-	 */
-	silentOn(sighting: Sighting, present: PresentChange): boolean {
-		return (
-			present.readAsNow(this.revision, sighting.cited) &&
-			!this.payload.sightings.some(({ finding }) => Finding.parse(finding).id === sighting.finding.id) &&
-			// A run handed the report can restate it under another ID.
-			!(this.payload.v === 5 && this.payload.held.some((pair) => sighting.key.names(pair)))
-		);
+	/** Whether the run, handed `sighting`'s report, restated it, which it can do under another ID. */
+	restated(sighting: Sighting): boolean {
+		return this.payload.v === 5 && this.payload.held.some((pair) => sighting.key.names(pair));
 	}
 
 	/**
@@ -797,15 +789,17 @@ class Sighting {
 
 	// Whether it is advice, by the maintainer's ruling "901 quick stays advice": no verifier follows the level its run was
 	// at. The setting the lens has now decides, over every changed file and the sighting's own, where `covering` gives the
-	// lenses of each; where the policy no longer has the lens or its level, every level but `quick` has a verifier. One
-	// judges what a run that moved on to a deeper run reported, and none what a run its ceiling stopped did.
+	// lenses of each; where the lens or its level no longer covers the sighting's own file, every level but `quick` has a
+	// verifier, or a push could make a finding advice by moving its file. One judges what a run that moved on to a deeper
+	// run reported, and none what a run its ceiling stopped did.
 	advises(present: PresentChange, covering: (path: string) => readonly Lens[]): boolean {
 		const { name, level, outcome } = this.record.payload;
 		if (outcome.status === "done" && outcome.escalation !== null && outcome.escalation.to !== null) return false;
-		const settings = [...present.keys, ...this.paths(present)]
-			.flatMap(covering)
-			.flatMap((lens) => (lens.name === name ? (lens.levels[level] ?? []) : []));
-		return settings.length === 0 ? level === "quick" : !settings.some(({ verify }) => verify);
+		const settings = (paths: readonly string[]) =>
+			paths.flatMap(covering).flatMap((lens) => (lens.name === name ? (lens.levels[level] ?? []) : []));
+		const own = settings(this.paths(present));
+		if (own.length === 0 && level !== "quick") return false;
+		return ![...own, ...settings(present.keys)].some(({ verify }) => verify);
 	}
 
 	/** Rule 4: each file it cites is at its entries now; the record's validation holds that it cites every file its finding does (1d). */
@@ -864,7 +858,7 @@ class CountedRecords {
 	/** Each lens and verification record that counts, by ID, with the rounds that make it count and their accounts. */
 	readonly vouchers: ReadonlyMap<string, ReadonlySet<string>>;
 
-	private constructor(fields: Omit<CountedRecords, "heard">) {
+	private constructor(fields: Omit<CountedRecords, "heard" | "silentOn">) {
 		this.reads = fields.reads;
 		this.sightings = fields.sightings;
 		this.planted = fields.planted;
@@ -886,6 +880,27 @@ class CountedRecords {
 			reads: this.reads.filter(({ revision }) => planted.voiding(revision).length === 0),
 			claims: this.claims.filter(({ revision }) => planted.voiding(revision).length === 0),
 		});
+	}
+
+	/**
+	 * Whether a lens has read `sighting`'s code again and said nothing: one of `covering`, its runs that cover the
+	 * finding's file, read it with every edit in place, and none of its runs reported the finding on that same code. So a
+	 * silent rerun clears nothing the lens reported there. `speaks` says which runs are the lens's, finished or not, since a
+	 * run that stopped early still reported what it did. A quick run whose deeper run settled its report made none.
+	 */
+	silentOn(
+		sighting: Sighting,
+		present: PresentChange,
+		covering: readonly CountedRead[],
+		speaks: (run: CountedRead) => boolean,
+	): boolean {
+		// Its own file alone would not say so: a read made before another cited file changed still covers it.
+		const upToDate = (run: CountedRead) => present.readAsNow(run.revision, sighting.cited);
+		const reporting = [
+			...this.sightings.filter(({ finding }) => finding.id === sighting.finding.id).map(({ record }) => record),
+			...this.reads.filter((run) => run.restated(sighting)),
+		];
+		return covering.some(upToDate) && !reporting.some((run) => speaks(run) && upToDate(run));
 	}
 
 	static of(records: RecordSet, changeset: string, store: RecordSet): CountedRecords {
@@ -1115,6 +1130,13 @@ class Judgements {
 		return this.#records.claims
 			.filter(({ claim, named }) => claim.id === sighting.finding.id && this.#applies(claim, named, sighting))
 			.map(({ id, claim }) => ({ record: id, claim }));
+	}
+
+	// Whether a verifier was ever shown `sighting`, though its claim may no longer apply.
+	everJudged(sighting: Sighting): boolean {
+		return this.#records.claims.some(
+			({ claim }) => claim.checks === undefined && (claim.from ?? []).some((pair) => sighting.key.names(pair)),
+		);
 	}
 
 	// A claim closes a sighting its `from` names, by record and hash, under the sighting's own source and every entry it
@@ -1393,7 +1415,8 @@ export class CoverageReader {
 	 */
 	read(present: PresentChange, lenses: Lenses): CoverageAnswer {
 		const verifier = (model: string) => lenses.verifierAccepts(model);
-		const planted = new PlantedText(this.#counted, new Judgements(this.#counted, present, verifier), present.planted);
+		const ever = new Judgements(this.#counted, present, verifier);
+		const planted = new PlantedText(this.#counted, ever, present.planted);
 		const counted = this.#counted.heard(planted);
 		const judgements = new Judgements(counted, present, verifier);
 		// A lens has left the policy for a sighting when no present variant of its name applies to the file it cites now.
@@ -1426,12 +1449,13 @@ export class CoverageReader {
 			];
 		};
 		// A removed lens's report advises too, by the maintainer's ruling "Removed lens advises", unless it is an injection
-		// attempt, which waits for a person.
+		// attempt, which waits for a person. A lens that only left the file never makes advice of a report a verifier judged,
+		// whatever has changed since, or a push that moved the file would drop it.
 		const advises = new Set(
 			counted.sightings.filter(
 				(sighting) =>
 					(!sighting.citation.injection && lenses.removed(sighting.record.payload.name)) ||
-					sighting.advises(present, covering),
+					(sighting.advises(present, covering) && !(left(sighting) && ever.everJudged(sighting))),
 			),
 		);
 		// Advice never needed a judgement, so once a file it cites changes it leaves nothing to check, and it ends no judged
@@ -1630,7 +1654,9 @@ export class CoverageReader {
 						sighting.record.speaksFor(variant, sighting.citation.path, named) &&
 						!ended(lens, sighting)
 					) {
-						const silent = covering.some((read) => read.silentOn(sighting, present));
+						const silent = counted.silentOn(sighting, present, covering, (run) =>
+							run.speaksFor(variant, key, named),
+						);
 						owing.set(sighting, silent && owing.get(sighting) !== false);
 						if (!closed(sighting, silent)) give("changedFinding", sighting.record.id);
 					}

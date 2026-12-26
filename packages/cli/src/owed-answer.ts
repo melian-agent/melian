@@ -344,7 +344,7 @@ export class OwedAnswer {
 		return this.#answers(added);
 	}
 
-	/** What a review acts on: the rows, the findings it carries, and the reader of the store that decides its round. */
+	// What a review acts on: the rows, the findings it carries, and the reader of the store that decides its round.
 	owed(): NonNullable<ReviewOptions["owed"]> {
 		const { rows, candidates, relied } = this.answer;
 		const carrying = new Set(candidates.flatMap(({ sightings }) => sightings.map(({ record }) => record)));

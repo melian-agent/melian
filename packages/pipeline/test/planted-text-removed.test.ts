@@ -296,6 +296,23 @@ describe("planted text a person called real once it was gone", { timeout: 60_000
 		});
 	});
 
+	it("makes no advice of a report a verifier judged before the text was gone, once its lens has left the file", async () => {
+		edit({ 5: text });
+		const quick = finding({ level: "quick", file: "b.ts", snippet: "b five" });
+		const made = await run([quick], { level: "quick" });
+		const judged = await verify([made], [{ of: quick }]);
+		const early = await round([await run([planted()]), made, judged]);
+		edit({ 5: "a five" });
+		const at = await quiet();
+		const naming = await dismiss([...early, ...at], planted(), real);
+		const { answer } = await decide([...early, ...at], {
+			naming: [naming!],
+			applies: (path) => (path === "b.ts" ? [] : ["correctness"]),
+		});
+		const found = answer.findings.find(({ id }) => id === quick.properties.id)!;
+		expect([found.advice, found.open.length]).toEqual([[], 1]);
+	});
+
 	it("lets real outweigh a false alarm until a person takes it back", async () => {
 		const early = await met();
 		const ana = await dismiss(early, planted(), real);

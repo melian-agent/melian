@@ -936,6 +936,42 @@ describe("a report from a level no verifier follows is advice, which no later ro
 		expect(answer.findings[0]).toMatchObject({ candidate: true, advice: [] });
 	});
 
+	// A push chooses which other files change, and the base's policy may have a variant with no verifier over one of them.
+	describe("once its file moves out of its lens's reach, whatever another changed file's variant asks", () => {
+		const moved: World = { ...W1, "lib/x.ts": ["7", "8"] };
+		const settledAs = (records: readonly SharedRecord[], world = moved) =>
+			CoverageReader.of(
+				RecordSet.of(records, { counts: everyRecordCounts, payloads: reviewPayloads }),
+				changeset,
+			).read(present({ world, sides: world === moved ? R1 : R2, keys: ["a.ts", "lib/x.ts"] }), {
+				...verifying(),
+				lenses: (path) => (path === "lib/x.ts" ? verifying().lenses() : []),
+			});
+
+		it("keeps a careful report open", () => {
+			const F = finding("a.ts");
+			const first = run({ world: W1, sightings: [F] });
+			expect(settledAs(reviewed(first)).settled).toMatchObject([{ ...named(first, F)[0]!, state: "open" }]);
+		});
+
+		it.each(["confirmed", "refuted"] as const)(
+			"keeps a quick report a verifier %s open, once its lines change too",
+			(verdict) => {
+				const first = looked();
+				const records = reviewed(first, judged([first], quick(), W1, verdict));
+				const edited = { ...moved, "a.ts": W2["a.ts"]! };
+				for (const world of [moved, edited])
+					expect(settledAs(records, world).settled.map(({ state }) => state)).toEqual(["open"]);
+			},
+		);
+
+		it("leaves a quick report nobody judged as advice, which goes once its lines change", () => {
+			const records = reviewed(looked());
+			expect(settledAs(records).settled.map(({ state }) => state)).toEqual(["advice"]);
+			expect(settledAs(records, { ...moved, "a.ts": W2["a.ts"]! }).settled).toEqual([]);
+		});
+	});
+
 	describe("when a file it cites changes, by the coordinator's decision on issue 901", () => {
 		const cites = ["a.ts", "lib/x.ts"];
 		const before: World = { ...W1, "lib/x.ts": ["7", "7"] };
@@ -4961,16 +4997,18 @@ describe("a confirmed fix check ends a fallen sighting's debt", () => {
 		reports.set(canonicalJson([Revision.key(R1), F]), reviewed(made.first) as [SharedRecord, SharedRecord]);
 		const dismissed = dismissal(F, W1);
 		const again = finding("a.ts", { rule: "other" });
-		const reread = (held: readonly Pair[]) => {
+		const reread = (held: readonly Pair[], ...later: SharedRecord[]) => {
 			const reporting = older(
 				answered(run({ world: W2, sides: R2, sightings: [again] }), made.entry, made.report, W2),
 				() => ({ checked: [], held }),
 			);
-			const records = [...reviewed(made.first), ...reviewed(reporting), dismissed];
+			const records = [...reviewed(made.first), ...reviewed(reporting), ...later, dismissed];
 			return summary(answer(records, W2, { "a.ts": unmoved }), { F }).find((row) => row.startsWith("F: "));
 		};
 		expect(reread([])).toBe("F: fallen");
 		expect(reread([made.entry])).toBe("F: fallen,open");
+		// Nor does a silent rerun on the same code make it one.
+		expect(reread([made.entry], ...reviewed(run({ world: W2, sides: R2 })))).toBe("F: fallen,open");
 	});
 
 	it("leaves the debt when the verifier confirms or finds the earlier finding plausible", () => {

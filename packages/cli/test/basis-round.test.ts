@@ -46,6 +46,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeGitHub } from "../../github/test/fixtures/fake-github.ts";
 import { moveTo, pullRequestState } from "../../github/test/fixtures/scenario.ts";
 import type { AdjudicationTaskInput } from "../../pipeline/src/adjudication.ts";
+import { VerdictDocument } from "../../pipeline/src/adjudication.ts";
 import { ReviewIndex } from "../../pipeline/src/review-index.ts";
 import type { CountedSighting } from "../../pipeline/src/settled-round.ts";
 import { verifierMarker } from "../../pipeline/src/verification-instructions.ts";
@@ -55,8 +56,9 @@ import { ReviewSource } from "../src/commands.ts";
 import { main } from "../src/main.ts";
 import { OwedAnswer } from "../src/owed-answer.ts";
 import { RecordSource } from "../src/record-source.ts";
-import { openStorage, storagePath } from "../src/repository.ts";
+import { openStorage, pullRequestRefs, storagePath } from "../src/repository.ts";
 import { SharedDismissal } from "../src/shared-dismissal.ts";
+import { pullRequestChangeset } from "../src/target.ts";
 
 // Issue #861: a review that acts on a store's answer decides what `melian findings` later decides from that store.
 
@@ -121,9 +123,9 @@ async function withRemote<T>(use: (store: GitRecordStore) => Promise<T>): Promis
 	}
 }
 
-async function host(): Promise<Machine> {
+async function host(storage: Parameters<typeof openReviewHarness>[0] = createMemoryStorage()): Promise<Machine> {
 	const fake = createFakeModels({ provider: "fake", models: [{ id: "heavy" }, { id: "judge" }] });
-	const harness = await openReviewHarness(createMemoryStorage(), fake.review, { retry: false, checkout: repo });
+	const harness = await openReviewHarness(storage, fake.review, { retry: false, checkout: repo });
 	open.push(harness);
 	return { harness, fake };
 }
@@ -556,6 +558,71 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 		expect(await agreed(again)).toBe("success");
 	});
 
+	it("answers with the verdict a dismissal was made on, though another review replaces it at once", async () => {
+		await (await review({ reports: [report], owedFrom: null })).relay();
+		push({ "a.ts": thirty("a", { 5: "a five", 20: "a twenty" }) });
+		const round = await review({ reports: [report] });
+		const inner = round.machine.harness.harness;
+		const root = await inner.root(context);
+		const revision = Revision.key(round.changeset.revision);
+		// Each commit of the dismissal is followed by another review's, which leaves the revision no verdict.
+		const racing: typeof root = Object.create(root, {
+			commit: {
+				value: async (...args: Parameters<typeof root.commit>) => {
+					const result = await root.commit(...args);
+					await root.commit(async (tx) => {
+						delete (await tx.doc(VerdictDocument, root.id)).verdicts[revision];
+					}, context);
+					return result;
+				},
+			},
+		});
+		vi.spyOn(inner, "root").mockResolvedValue(racing);
+		const [id] = shown(round.verdict) as [string];
+
+		const { finding, verdict, decided } = await recordDismissal({
+			harness: inner,
+			revision: round.changeset.revision,
+			id,
+			dismissal: { by: "Ana", reason: "Handled.", at: new Date().toISOString(), kind: "false-positive" },
+			repoRoot: repo,
+		});
+
+		expect([finding.id, shown(verdict), decided]).toEqual([id, [id], false]);
+	});
+
+	it("says a dismissal decides nothing yet and what to do, and never to publish the verdict", async () => {
+		await (await review({ reports: [report], owedFrom: null })).relay();
+		const state = { ...env, MELIAN_STATE_DIR: join(outside, "state") };
+		push({ "a.ts": thirty("a", { 5: "a five", 20: "a twenty" }) });
+		// As a review of pull request #7 leaves the clone: its refs fetched, and its own storage.
+		gitIn(repo, "remote", "add", "origin", "https://github.com/melian-agent/example.git");
+		const refs = pullRequestRefs(7);
+		gitIn(repo, "update-ref", refs.base, "main");
+		gitIn(repo, "update-ref", refs.head, "feature");
+		const { id: changeset } = await pullRequestChangeset(repo, 7);
+		const machine = await host(await openStorage(await storagePath(repo, changeset, state, false)));
+		const { verdict } = await review({ on: machine, reports: [report] });
+		await machine.harness.close(context);
+		open.splice(open.indexOf(machine.harness), 1);
+		const io = {
+			cwd: repo,
+			env: state,
+			color: false,
+			stdout: vi.fn<(text: string) => void>(),
+			stderr: vi.fn<(text: string) => void>(),
+		} satisfies Io;
+		const [id] = shown(verdict) as [string];
+
+		expect(await main(["dismiss", "#7", id, "--kind", "false-positive", "--reason", "Constant."], io)).toBe(0);
+
+		const printed = io.stdout.mock.calls.map(([text]) => text).join("");
+		expect(printed).toContain("The verdict is not decided again: this review took it from the shared records.");
+		expect(printed).toContain("Dismiss the finding again with --records to share the dismissal and decide it.");
+		expect(printed).not.toContain("Verdict now:");
+		expect(printed).not.toContain("melian publish");
+	});
+
 	it("goes on blocking on a dismissal only this host holds, as every later reader does", async () => {
 		const { machine, round, found } = await reported([report]);
 		await dismiss(round, found[0]!, { local: true });
@@ -634,10 +701,7 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 		expect((await round.input()).settled!.counted).toEqual(counted);
 	});
 
-	it.each([
-		["Dismiss the finding again with --records to share the dismissal and decide it.", false],
-		["this review counted a record the store does not hold. Run the same melian review --owed-from again.", true],
-	])("says how to decide a verdict the dismissal left alone: %s", async (said, share) => {
+	it("says how to decide a verdict that a dismissal in a store missing a counted record left alone", async () => {
 		const first = await review({ reports: [report], owedFrom: null });
 		await first.relay();
 		push({ "b.ts": thirty("b", { 5: "b six" }) });
@@ -656,19 +720,14 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 		const stdout = vi.fn<(text: string) => void>();
 		const io: Io = { cwd: repo, env: state, color: false, stdout, stderr: vi.fn() };
 		const [id] = shown(round.verdict);
-		const words = [
-			"--kind",
-			"false-positive",
-			"--reason",
-			"Meant.",
-			...(share ? ["--records", `dir:${directory}`] : []),
-		];
+		const words = ["--kind", "false-positive", "--reason", "Meant.", "--records", `dir:${directory}`];
 
 		expect(await main(["dismiss", "main...feature", id!, ...words], io)).toBe(0);
 
 		const out = stdout.mock.calls.map(([text]) => text).join("");
-		expect(out).toContain(`The verdict is not decided again: `);
-		expect(out).toContain(said);
+		expect(out).toContain(
+			"The verdict is not decided again: this review counted a record the store does not hold. Run the same melian review --owed-from again.",
+		);
 		expect(out).not.toContain("Verdict now");
 	});
 
@@ -899,6 +958,15 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 			code: "notReviewed",
 			message: expect.stringContaining("its findings changed after it was decided"),
 		});
+	});
+
+	it("decides on the hunks of a file only an earlier round's report cites, which join two reports of one defect", async () => {
+		await (await review({ reports: [report], owedFrom: null })).relay();
+		push({ "b.ts": thirty("b", { 5: "b five", 20: "b twenty" }) });
+
+		const { files } = await (await review()).input();
+
+		expect(files!.map(({ path, hunks }) => [path, hunks.length])).toEqual([["a.ts", 1]]);
 	});
 
 	it("decides the same again on the host that decided it, asking no model and writing no other round", async () => {

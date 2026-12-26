@@ -183,6 +183,57 @@ describe("the lens reports again", slow, () => {
 	});
 });
 
+// Each case adds a silent run of the lens on the code the first run read, so only what that first run said can owe the file.
+describe("a silent rerun on the code the lens already read", slow, () => {
+	const milder = (o: Parameters<typeof finding>[0] = {}) => finding({ severity: "P3", why: "Milder", ...o });
+	const quick = () => milder({ level: "quick" });
+	const reported = async (f: Report, r: Run = {}) => round([await run([f], r)]);
+	const inBothOrders = async (first: () => Promise<SharedRecord[]>, applies: Applies = () => ["correctness"]) => {
+		const before = [...(await sighted(finding())), ...(await silent({ lens: "contracts" }))];
+		const made = (await dismiss(before, finding(), {}, { applies }))!;
+		elsewhere();
+		const all = [...before, ...(await first()), ...(await silent()), ...(await silent({ lens: "contracts" }))];
+		const statuses = [];
+		for (const records of [all, [...all].reverse()])
+			statuses.push((await decide(records, { applies, naming: [made] })).status);
+		return statuses;
+	};
+	const owed = ["not-reviewed", "not-reviewed"];
+	const holds = ["success", "success"];
+
+	it.each([
+		["reported it again more mildly", () => sighted(milder())],
+		["reported it at other lines, and was refuted", () => sighted(finding({ at: 20, why: "Wrong" }), {}, "refuted")],
+		["reported it and then reached its findings budget", () => sighted(milder(), { capped: 50 })],
+		["reported it at a level too low to cover the file", () => reported(quick(), { level: "quick" })],
+		["reported it from a run shown another file", () => sighted(milder(), { shown: ["b.ts"] })],
+	] as const)("clears nothing once a run %s", async (_, first) => {
+		expect(await inBothOrders(first)).toEqual(owed);
+	});
+
+	it("keeps the dismissal where another lens reported it", async () => {
+		expect(await inBothOrders(() => sighted(milder({ lens: "contracts" }), { lens: "contracts" }), both)).toEqual(
+			holds,
+		);
+	});
+
+	it("keeps it where the lens reported it on code a later edit replaced", async () => {
+		const first = async () => {
+			// Its report leaves no debt of its own once the code changes, as a deeper one would.
+			const read = await reported(quick(), { level: "quick" });
+			edit({ 20: "a twenty again" });
+			return read;
+		};
+		expect(await inBothOrders(first)).toEqual(holds);
+	});
+
+	it("keeps it where a quick run reported it and the deeper run it moved to did not", async () => {
+		const first = async () =>
+			round([await run([quick()], { level: "quick", escalates: { kept: [] } }), await run([])]);
+		expect(await inBothOrders(first)).toEqual(holds);
+	});
+});
+
 describe("what a person still has to dismiss again", slow, () => {
 	it("a report whose lens has left the policy, though another lens read the file", async () => {
 		const read = () => silent({ lens: "contracts" });
