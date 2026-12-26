@@ -29,7 +29,7 @@ A verifier errs now and then. Asked about the same code at every push, it will o
 
 - It names that answer's verification record, in `doubts`.
 - It cites every file that answer rested on, as the file is now.
-- A file the finding cites has changed since, or the refutation names, as its cause, a line at the head that is new since that answer. A change to another file that answer rested on says nothing by itself.
+- A file the finding cites has changed since, or the refutation names, as its cause, a line at the head that is new since that answer. A change to another file that answer rested on says nothing by itself, and neither does moving a file the finding cites, or a push that only moved it would do.
 
 Example: ten pushes each touch a comment in `b.ts`, and nine verifiers say the problem in `a.ts` is still there. The tenth says "gone" and names a line of `a.ts`. Nothing it names changed, so the finding still counts. An honest fix in a file the finding does not cite, such as a new guard in the caller, closes it, since the verifier names the guard's lines.
 
@@ -47,7 +47,7 @@ Git says which lines are new, by its own moved-line detection over the whole dif
 
 - **A finding a probe proved** stays open until a person dismisses it or the change is undone, since "805 drop fresh probes" stands. No dismissal reaches one whose code changed until [issue #889](https://github.com/melian-agent/melian/issues/889) lands. [Issue #922](https://github.com/melian-agent/melian/issues/922) follows it up.
 - **A report of planted text whose lines changed** waits for a person.
-- **Any finding whose code changed, while the changeset holds a lens record before payload version 4.** Such a record cannot say what its lens met, so it stops every fix check, by the maintainer's ruling "847 injection changeset" of 2026-12-19.
+- **Any finding whose code changed, while the changeset holds a lens record before payload version 4 or an unanswered report of planted text.** Such a record cannot say what its lens met, and planted text could have steered the verifier. Either stops every fix check, by the maintainer's ruling "847 injection changeset" of 2026-12-19.
 - **A finding its lens still reports in the code as it is.** Refuting that report keeps the earlier one's debt, by the maintainer's ruling "855 refuted resight keeps debt". No silent rerun of the same code ends it, at this push or a later one: a lens asked again until it says nothing would clear what it just reported. It ends once that code changes.
 
 ## A finding whose file left its lens's reach
@@ -62,4 +62,4 @@ A push can move a file to where the lens no longer looks, while the policy still
 
 ## What this gives up
 
-Two models can both be wrong, and for a changed trust finding nobody else reads it. A line copied from a file that still holds it reads as new, since git calls no copied line moved. So does one moved out of a file the base marks as binary. Each matters only once a verifier errs and names it. A fix whose every line was moved from elsewhere reads as nothing new, so the verifier must name a better line. A verifier is asked once more for each open finding at each new commit. A lens that reaches its budget every time never gives the second look, and its finding then waits for a dismissal.
+Two models can both be wrong, and for a changed trust finding nobody else reads it. A line copied from a file that still holds it reads as new, since git calls no copied line moved. So does one moved out of a file the base marks as binary. Each matters only once a verifier errs and names it. A fix whose every line was moved from elsewhere reads as nothing new, so the verifier must name a better line. Lines deleted at the very start or end of a file have no line on one side, so no range names them. A verifier is asked once more for each open finding at each new commit. A lens that reaches its budget every time never gives the second look, and its finding then waits for a dismissal.

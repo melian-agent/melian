@@ -40,3 +40,8 @@ It ran on `ba57075d2` with this branch's build: nothing blocking, seven to ackno
 A round on `ba57075d2...2fd8ef467` found nothing blocking and ten to acknowledge. Seven were one class, for the third time: which lines of a file are new since an earlier answer. So it was raised as a design question, as AGENTS.md's Converging section says. The coordinator proposed git's moved-line detection, and core's `NewLines` reads it. It replaces three tests of the builder's and leaves `LineMap` and `RegionMaps` as `main` has them.
 
 The bar on old records now also holds for a finding in a file no lens reads. `report_verdict` asks of each report what the coverage reader asks, so it takes no verdict that would close only some of them.
+
+## The rounds after that
+
+- A round on `2fd8ef467...0e7f01498`: nothing blocking, fifteen to acknowledge, most of them two faults in how `NewLines` read git's output. Both were fixed. The mutation proof then showed which of its guards, and of `changes-since.ts`'s, could never matter, and they went.
+- A full round on `6f6317d3b`, with `main` and pull request 937 in it: nothing blocking, five to acknowledge. A file that only moved no longer counts as changed code, or a push that moved it would let a "gone" through that names nothing. An unanswered report of planted text stops every fix check, as the maintainer's ruling "847 injection changeset" says; only the half about old records had been kept. The verifier is told when git cannot say what changed, where it had been told nothing did.
