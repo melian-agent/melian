@@ -199,6 +199,38 @@ function details({ properties: { explanation, failureScenario } }) {
 	].filter(([, text]) => typeof text === "string");
 }
 
+// The most owed files a comment names.
+const maxOwed = 20;
+
+// What melian/review now says and what it rests on, from the JSON `melian status review` printed: the lines a comment opens
+// with, none when it cannot be read. A reason can name a path in the head, so they sit inside the fence.
+function decidedLines(text) {
+	let status;
+	try {
+		status = JSON.parse(text);
+	} catch {
+		return [];
+	}
+	if (typeof field(status, "state") !== "string" || typeof status.description !== "string") return [];
+	const [changed, read] = ["changed", "read"].map((key) => amount(field(status.files, key)));
+	const files =
+		changed === undefined || read === undefined
+			? []
+			: [
+					`Read ${read} of ${plural(changed, "changed file")} at this version.${read < changed && status.state === "success" ? " Earlier reviews cover the rest." : ""}`,
+				];
+	const owed = Array.isArray(status.owed) ? status.owed.filter((each) => typeof each === "string") : [];
+	const left =
+		owed.length === 0
+			? []
+			: [
+					`Still to read: ${plural(owed.length, "file")}. Start the melian round workflow again as it is: it reads only these, for far less than a full review.`,
+					...owed.slice(0, maxOwed).map((each) => oneLine(`  ${each}`)),
+					...(owed.length > maxOwed ? [`  and ${owed.length - maxOwed} more`] : []),
+				];
+	return [oneLine(`Decided: ${status.state}. ${status.description}`), ...files, ...left, "", "This round alone:"];
+}
+
 // The base and head of the last round `melian findings --rounds --json` lists, or undefined when there is none to read.
 function lastRound(text) {
 	let rounds;
@@ -374,8 +406,22 @@ const staticText = "A static check's finding; a local run shows its text.";
 // either is undefined when its read failed. Finding text comes from models that read the head, so everything after
 // the link sits inside one code fence that no backtick run in it can close.
 export class RoundComment {
-	constructor({ verdict, exitCode, runUrl, runId, nonce, base, head, mergeBase, reviewed, current, unprobed }) {
+	constructor({
+		verdict,
+		exitCode,
+		runUrl,
+		runId,
+		nonce,
+		base,
+		head,
+		mergeBase,
+		reviewed,
+		current,
+		unprobed,
+		decided,
+	}) {
 		this.verdict = verdict;
+		this.decided = decided;
 		this.unprobed = unprobed ?? new Set();
 		this.runId = runId;
 		this.nonce = nonce;
@@ -388,7 +434,20 @@ export class RoundComment {
 		this.current = current;
 	}
 
-	static read({ verdict, rounds, exitCode, runUrl, runId, nonce, base, head, mergeBase, current, probeGaps }) {
+	static read({
+		verdict,
+		rounds,
+		exitCode,
+		runUrl,
+		runId,
+		nonce,
+		base,
+		head,
+		mergeBase,
+		current,
+		probeGaps,
+		decided,
+	}) {
 		let parsed;
 		try {
 			parsed = publicVerdict(readFileSync(verdict, "utf8"));
@@ -408,6 +467,7 @@ export class RoundComment {
 			reviewed,
 			current,
 			unprobed: probeGapChecks(readOr(probeGaps, "")),
+			decided: decidedLines(readOr(decided, "")),
 		});
 	}
 
@@ -439,15 +499,20 @@ export class RoundComment {
 			);
 		}
 		const verdict = this.verdict;
+		const decided = this.decided ?? [];
 		const problem =
 			verdictProblem(verdict) ??
 			(exitFor(verdict) === this.exitCode
 				? undefined
 				: `melian exited ${exit}, which does not match a verdict that reads ${statuses[verdict.status]}${verdict.blocking ? ", blocking" : ""}`);
 		if (problem !== undefined) {
-			return `${header}\n\n${fenced(["Verdict: not reviewed", ...spent, "", `${problem}; a local run of melian review says why.`])}`;
+			return `${header}\n\n${fenced([...decided, "Verdict: not reviewed", ...spent, "", `${problem}; a local run of melian review says why.`])}`;
 		}
-		const quoted = [`Verdict: ${statuses[verdict.status]}${verdict.blocking ? ", blocking" : ""}`, ...spent];
+		const quoted = [
+			...decided,
+			`Verdict: ${statuses[verdict.status]}${verdict.blocking ? ", blocking" : ""}`,
+			...spent,
+		];
 		const provisional = verdict.notRun.filter((check) => check.status === "provisional");
 		const notRun = verdict.notRun.filter((check) => check.status !== "provisional");
 		if (provisional.length > 0) quoted.push("", "Provisional:", ...provisional.map(checkLine), localRun);
@@ -492,63 +557,6 @@ export class RoundComment {
 			quoted[at] = `    ${label}: cut to fit the comment's limit; a local run shows it.`;
 		}
 		return `${header}\n\n${fenced(quoted, budget)}`;
-	}
-
-	// The melian/review status for the head the gate approved, in the shape `melian publish` sets so the merge group
-	// copies it: the pull request as its target, and the base the round reviewed from as the description's suffix.
-	// `skip` says why none may be set: the pull request moved, so the status would name a head no round reviewed; or
-	// the head's latest melian/review, `latest` by ID, is not `pending`, the status this round's pending job set, so a
-	// later round or host has decided it since. IDs, not clocks: two clocks and one-second times cannot order them.
-	// `trusted` is the base policy's `trust.writers`, as publication reads it. Acknowledge findings do not fail it, by
-	// the maintainer's ruling: the builder asks the maintainer first.
-	status(pull, { trusted, latest, pending }) {
-		if (this.current !== undefined && (this.current.base !== this.base || this.current.head !== this.head))
-			return {
-				skip: "the pull request moved during the round, so no melian/review status is set; start a new round",
-			};
-		const id = /^[0-9]+$/;
-		if (id.test(latest) && id.test(pending) && latest !== pending)
-			return {
-				skip: "a newer melian/review status stands on this head, so this round sets none; start a new round, since rerunning failed jobs keeps the old pending status",
-			};
-		const known = /^[0-9a-f]{40}$/.test(this.mergeBase);
-		const base = known ? `; base ${this.mergeBase}` : "";
-		const set = (state, text) => ({
-			state,
-			context: "melian/review",
-			description: `${text}${base}`,
-			target_url: pull,
-		});
-		// Without this round's pending status, an earlier success could still be latest, so the round sets error. With it,
-		// a read that failed posts nothing: pending already blocks, and a newer status another writer set must stand.
-		if (!id.test(pending)) return set("error", "Not reviewed: no pending status from this round");
-		const stands = (why) => ({ skip: `${why}, so this round's pending status stands; start a new round` });
-		if (this.current === undefined) return stands("the pull request could not be read again");
-		if (latest !== pending) return stands("the head's statuses could not be read");
-		if (trusted !== true)
-			return set("error", "Not reviewed here: writers are not trusted; a trusted host sets this status");
-		if (
-			!known ||
-			this.reviewed === undefined ||
-			this.reviewed.head !== this.head ||
-			this.reviewed.base !== this.mergeBase
-		)
-			return set("error", "Not reviewed: the round reviewed another revision");
-		const verdict = this.verdict;
-		if (verdictProblem(verdict) !== undefined || exitFor(verdict) !== this.exitCode)
-			return set("error", "Not reviewed: the round's verdict could not be read");
-		if (verdict.status === "not-reviewed") return set("error", "Not reviewed: a check did not run");
-		// A lens a budget stopped short counts, and the status says so, though it decides nothing.
-		const short = (Array.isArray(verdict.ran) ? verdict.ran : []).filter((check) => {
-			const { budgetEnded, capped } = stoppedShort(check);
-			return budgetEnded !== undefined || capped !== undefined;
-		}).length;
-		const stopped = short === 0 ? "" : `; ${short === 1 ? "1 lens" : `${short} lenses`} stopped short`;
-		const blocks = verdict.findings.block.length;
-		if (verdict.blocking) return set("failure", `Blocked by ${plural(blocks, "finding")}${stopped}`);
-		const acknowledge = verdict.findings.acknowledge.length;
-		const passed = acknowledge === 0 ? "Passed" : `Passed; ${plural(acknowledge, "finding")} to acknowledge`;
-		return set("success", `${passed}${stopped}`);
 	}
 }
 

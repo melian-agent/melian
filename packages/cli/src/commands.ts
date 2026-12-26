@@ -91,7 +91,11 @@ import {
 } from "./models.ts";
 import { OwedAnswer } from "./owed-answer.ts";
 import { RecordSource } from "./record-source.ts";
+
 import { CliError, git, openStorage, roundChangeset, stateDirectory, storagePath } from "./repository.ts";
+
+import { PullRequestStatus } from "./review-status.ts";
+
 import { SharedDismissal } from "./shared-dismissal.ts";
 import {
 	checkExpected,
@@ -1017,13 +1021,21 @@ export type DecidedRounds = {
 	readonly repoRoot: string;
 	// The GitHub repository a `git:` store is, or `null` where nothing names one.
 	readonly repository: string | null;
+	// The records of the target's changeset, every round's, as they were read.
+	readonly records: readonly RecordEnvelope[];
 	// In record ID order, at least one.
 	readonly rounds: readonly { readonly round: string; readonly read: RecordedRead }[];
 };
 
 // Decides every round `store` holds of the target's revision again, from the records it holds now, dismissals
 // included. It needs no review on this machine and asks no model, so a dismissal that lands changes the answer at once.
-export async function decideRecords(io: Io, argument: string, store: string): Promise<DecidedRounds> {
+// With `pooled` each round is decided on what every round recorded, not its own records alone.
+export async function decideRecords(
+	io: Io,
+	argument: string,
+	store: string,
+	{ pooled = false }: { readonly pooled?: boolean } = {},
+): Promise<DecidedRounds> {
 	const review = await StoredReview.open(io, argument);
 	const { changeset } = review;
 	const { repoRoot } = changeset;
@@ -1065,6 +1077,7 @@ export async function decideRecords(io: Io, argument: string, store: string): Pr
 			policy: source,
 			tier,
 			naming,
+			pooled,
 			...(state === undefined ? {} : { state }),
 		});
 		if (read.legacyDismissals > 0)
@@ -1077,7 +1090,7 @@ export async function decideRecords(io: Io, argument: string, store: string): Pr
 			);
 		decided.push({ round: id, read });
 	}
-	return { repoRoot, repository: read?.repository ?? null, rounds: decided };
+	return { repoRoot, repository: read?.repository ?? null, records, rounds: decided };
 }
 
 // Decides each round a record store holds at the target's revision from its records alone, under the policy source the
@@ -1292,6 +1305,17 @@ export async function dismiss(
 		io.stdout("The record store already holds this dismissal in the same words, so nothing was added to it.\n");
 	const removal = await shared?.removal(options.kind);
 	if (removal !== undefined) io.stdout(removal);
+	// The dismissal is shared by now, so a status that cannot be set takes nothing from it.
+	if (target.kind === "pullRequest" && options.records?.startsWith("git:")) {
+		const status = PullRequestStatus.of(io, target.number, options.records);
+		await status.post({ decided: true }).then(
+			({ state, description }) => io.stdout(`melian/review is now ${state}: ${visibleText(description)}.\n`),
+			(error: unknown) =>
+				io.stderr(
+					`melian: the dismissal is shared, and melian/review could not be decided and set: ${visibleText(error instanceof Error ? error.message : String(error))}; melian status review ${shellQuote(argument)} --post, with the same --records and a login that may set one, decides it again\n`,
+				),
+		);
+	}
 	if (recorded === undefined) {
 		io.stdout(
 			`This machine holds no verdict of ${short(changeset.revision.head)} with the finding that it can decide again, so it decided none. The next review that reads the store counts the dismissal.\n`,

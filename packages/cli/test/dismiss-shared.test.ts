@@ -25,7 +25,7 @@ import { baseAndHead, commit, gitIn, isolatedGitEnv } from "../../pipeline/test/
 import { decideRecords } from "../src/commands.ts";
 import { main } from "../src/main.ts";
 import { RecordSource } from "../src/record-source.ts";
-import { openStorage, storagePath } from "../src/repository.ts";
+import { CliError, openStorage, storagePath } from "../src/repository.ts";
 import * as targets from "../src/target.ts";
 import { ownRemote, sshServing } from "./fixtures/github-remote.ts";
 
@@ -123,6 +123,19 @@ async function reviewedElsewhere(fork = false, sightings = [reported]) {
 		}
 	};
 	await withState((store) => store.add([...checks, account, round].map((each) => each.toJSON())));
+	// A lens record of the version that lands on its own, holding `reports`, which no round names unless `named`.
+	const land = async (request: string, reports: ReturnType<typeof ofRule>[] = [], named = false) => {
+		const pairs = await TreePairs.ofPaths(repo, changeset.revision.base, changeset.revision.head, ["a.ts"]);
+		const lens = records.lens(
+			{ name: "correctness", version: "0123456789ab", level: "careful", request: request.repeat(64), probe: false },
+			{ status: "done", model: "fake/heavy" },
+			reports.map((finding) => ({ finding, cited: [pairs.entries("a.ts")] })),
+			undefined,
+			{ coverageVersion: 1, mergeBases: 1, shown: [] },
+		);
+		const naming = named ? [records.round([lens], undefined, [], [])] : [];
+		await withState((store) => store.add([lens, ...naming].map((each) => each.toJSON())));
+	};
 	const said = { out: "", err: "" };
 	const io = {
 		cwd: repo,
@@ -139,6 +152,11 @@ async function reviewedElsewhere(fork = false, sightings = [reported]) {
 		repo,
 		said,
 		remote,
+		github: state,
+		provider,
+		land,
+		io,
+		status: (...rest: string[]) => main(["status", "review", "#7", ...rest], io),
 		check,
 		round,
 		changeset,
@@ -268,7 +286,7 @@ describe("melian dismiss on a pull request's own store", { timeout: 60_000 }, ()
 		expect(said.err).toBe("");
 		expect(said.out).toMatch(
 			new RegExp(
-				`^Dismissed biome/lint in a\\.ts line 1 \\(${id}\\) as [^\\n]+\\.\\nThis machine holds no verdict of [0-9a-f]+ with the finding that it can decide again, so it decided none\\. The next review that reads the store counts the dismissal\\.\\n$`,
+				`^Dismissed biome/lint in a\\.ts line 1 \\(${id}\\) as [^\\n]+\\.\\nmelian/review is now success: Passed\\.\\nThis machine holds no verdict of [0-9a-f]+ with the finding that it can decide again, so it decided none\\. The next review that reads the store counts the dismissal\\.\\n$`,
 			),
 		);
 		const [made, ...others] = await dismissals();
@@ -343,7 +361,7 @@ describe("melian dismiss on a pull request's own store", { timeout: 60_000 }, ()
 		expect(await mitigated("a.ts"), said.err).toBe(0);
 
 		expect(said.out).toMatch(
-			/^Updated the dismissal of biome\/lint [^\n]+ as Ben <[^\n]+>\.\nIt replaces what Ana <[^\n]+> said of [0-9a-f]{16}, wont-fix: Meant\.\nThis machine/,
+			/^Updated the dismissal of biome\/lint [^\n]+ as Ben <[^\n]+>\.\nIt replaces what Ana <[^\n]+> said of [0-9a-f]{16}, wont-fix: Meant\.\nmelian\/review is now success: Passed\.\nThis machine/,
 		);
 		expect(await dismissals()).toHaveLength(2);
 	});
@@ -395,7 +413,9 @@ describe("melian dismiss on a pull request's own store", { timeout: 60_000 }, ()
 		for (const { only, lists, keys } of cases) {
 			const { said, dismissals, dismiss } = await reviewedElsewhere(false, [reported, beside]);
 			expect(await dismiss([...only, "--records", "git:origin"]), said.err).toBe(0);
-			expect(said.out.slice(said.out.indexOf("\n") + 1).startsWith(`${lists}This machine`), said.out).toBe(true);
+			expect(said.out.slice(said.out.indexOf("\n") + 1).startsWith(`${lists}melian/review is now `), said.out).toBe(
+				true,
+			);
 			expect((await dismissals()).map(({ key }) => key)).toEqual(keys);
 		}
 	});
@@ -446,5 +466,289 @@ describe("melian dismiss on a pull request's own store", { timeout: 60_000 }, ()
 
 		expect(said.err).toContain("and this head is in someone/example");
 		expect(await dismissals()).toEqual([]);
+	});
+});
+
+// Issue #806: the status comes from the shared records, and a dismissal moves it with no review.
+describe("melian status review", { timeout: 60_000 }, () => {
+	const shared = ["--records", "git:origin"];
+
+	it("prints what the records decide, whose they are and what was read, and sets nothing", async () => {
+		const { said, github, changeset, status } = await reviewedElsewhere();
+		expect(await status(...shared), said.err).toBe(0);
+		expect(JSON.parse(said.out)).toEqual({
+			state: "failure",
+			description: "Blocked by 1 finding",
+			repository: "melian-agent/example",
+			base: changeset.revision.base,
+			head: changeset.revision.head,
+			files: { changed: 1, read: 0 },
+		});
+		expect(github.statuses).toEqual([]);
+	});
+
+	it("goes from failure to success once a dismissal lands, asking no model", async () => {
+		const { said, github, changeset, status, dismiss } = await reviewedElsewhere();
+		expect(await status(...shared, "--post"), said.err).toBe(0);
+		expect(await dismiss(), said.err).toBe(0);
+		expect(said.out).toContain("melian/review is now success: Passed.\n");
+		const { base, head } = changeset.revision;
+		const set = { sha: head, context: "melian/review", target_url: "https://github.com/melian-agent/example/pull/7" };
+		expect(github.statuses).toMatchObject([
+			{ ...set, state: "failure", description: `Blocked by 1 finding; base ${base}` },
+			{ ...set, state: "success", description: `Passed; base ${base}` },
+		]);
+	});
+
+	it("keeps the dismissal, and says what sets the status, where the login may not", async () => {
+		const { said, provider, dismissals, dismiss } = await reviewedElsewhere();
+		vi.spyOn(provider, "setStatus").mockRejectedValue(new Error("Resource not accessible"));
+		expect(await dismiss()).toBe(0);
+		expect(await dismissals()).toHaveLength(1);
+		expect(said.out).not.toContain("melian/review");
+		expect(said.err).toBe(
+			`melian: the dismissal is shared, and melian/review could not be decided and set: Resource not accessible; melian status review "#7" --post, with the same --records and a login that may set one, decides it again\n`,
+		);
+	});
+
+	it("says no status it did not set, where reading the records again fails once it has set one", async () => {
+		const { said, github, provider, dismiss } = await reviewedElsewhere();
+		const set = provider.setStatus.bind(provider);
+		vi.spyOn(provider, "setStatus").mockImplementation(async (...given) => {
+			await set(...given);
+			vi.spyOn(RecordSource.prototype, "read").mockRejectedValue(new CliError("melian/state gave no answer"));
+		});
+		expect(await dismiss()).toBe(0);
+		expect(github.statuses.map(({ state }) => state)).toEqual(["success"]);
+		expect(said.out).not.toContain("melian/review");
+		expect(said.err).toContain(
+			"melian/review could not be decided and set: Not reviewed: melian/state gave no answer",
+		);
+	});
+
+	it.each([
+		[
+			"adds a check",
+			{ "melian.yaml": "trust:\n  writers: true\ntiers:\n  full: [static.biome, static.tsc]\n" },
+			"differs from what the tier",
+		],
+		["no longer loads", { "melian.yaml": "tiers: [" }, "the base's policy does not load (invalidYaml)"],
+		["holds a lens that does not load", { ".melian/lenses/x/LENS.md": "none" }, "the base's policy does not load ("],
+	])("sets the status again when the base's policy %s while it sets it", async (_, change, why) => {
+		const { said, github, provider, repo, status } = await reviewedElsewhere();
+		const set = provider.setStatus.bind(provider);
+		const { pullRequest, changeset } = await targets.fetchedPullRequest("", {} as never, 7);
+		vi.spyOn(provider, "setStatus").mockImplementation(async (...given) => {
+			await set(...given);
+			gitIn(repo, "checkout", "--quiet", "main");
+			if (github.statuses.length === 1) commit(repo, change as Record<string, string>);
+			const moved = gitIn(repo, "rev-parse", "main");
+			gitIn(repo, "checkout", "--quiet", "feature");
+			vi.spyOn(targets, "fetchedPullRequest").mockImplementation(async () => {
+				gitIn(repo, "update-ref", "refs/melian/pull/7/base", moved);
+				return { pullRequest, changeset };
+			});
+		});
+		expect(await status(...shared, "--post"), said.err).toBe(0);
+		expect(github.statuses).toMatchObject([
+			{ state: "failure" },
+			{ state: "error", description: expect.stringContaining(why) },
+		]);
+	});
+
+	it("sets nothing where the records lack the round it is told to count", async () => {
+		const { said, github, round, status } = await reviewedElsewhere();
+		expect(await status(...shared, "--post", "--round", "a".repeat(64))).toBe(1);
+		expect(said.err).toBe(`melian: melian/state does not hold round ${"a".repeat(64)}, so no status was decided\n`);
+		expect(github.statuses).toEqual([]);
+		expect(await status(...shared, "--post", "--round", round.id)).toBe(0);
+		expect(github.statuses).toMatchObject([{ state: "failure" }]);
+	});
+
+	it("sets the status again when a record lands while it sets it", async () => {
+		const { said, github, provider, status, dismiss } = await reviewedElsewhere();
+		const set = provider.setStatus.bind(provider);
+		let landed = false;
+		vi.spyOn(provider, "setStatus").mockImplementation(async (...given) => {
+			await set(...given);
+			if (landed) return;
+			landed = true;
+			await dismiss();
+		});
+		expect(await status(...shared, "--post"), said.err).toBe(0);
+		expect(github.statuses.at(-1)).toMatchObject({ state: "success" });
+		expect(github.statuses.map(({ state }) => state)).toEqual(["failure", "success", "success"]);
+	});
+
+	// A push of a file no finding cites, which no round of the store has reviewed.
+	async function pushed({ github, repo, provider }: Awaited<ReturnType<typeof reviewedElsewhere>>) {
+		const pull = await targets.fetchedPullRequest("", {} as never, 7);
+		commit(repo, { "b.ts": "3\n" });
+		const next = (await Changeset.resolve(repo, "main...feature")).withId(pull.changeset.id);
+		moveTo(github, next);
+		vi.spyOn(targets, "fetchedPullRequest").mockImplementation(async () => {
+			gitIn(repo, "update-ref", "refs/melian/pull/7/head", next.revision.head);
+			return { pullRequest: await provider.pullRequest(7), changeset: next };
+		});
+	}
+
+	it("sets a status once where the pull request moved after it", async () => {
+		const reviewed = await reviewedElsewhere();
+		const { said, github, provider, status, land } = reviewed;
+		const set = provider.setStatus.bind(provider);
+		vi.spyOn(provider, "setStatus").mockImplementation(async (...given) => {
+			await set(...given);
+			await land("a");
+			await pushed(reviewed);
+		});
+		expect(await status(...shared, "--post"), said.err).toBe(0);
+		expect(github.statuses).toMatchObject([{ state: "failure" }]);
+	});
+
+	it("sets a status once where records that land under it change nothing it says", async () => {
+		const { said, github, provider, status, land } = await reviewedElsewhere();
+		const set = provider.setStatus.bind(provider);
+		vi.spyOn(provider, "setStatus").mockImplementation(async (...given) => {
+			await set(...given);
+			await land("a");
+		});
+		expect(await status(...shared, "--post"), said.err).toBe(0);
+		expect(github.statuses).toMatchObject([{ state: "failure" }]);
+	});
+
+	it("gives up once records have changed the answer under it six times, and says so", async () => {
+		const { said, github, provider, status, land } = await reviewedElsewhere();
+		const set = provider.setStatus.bind(provider);
+		vi.spyOn(provider, "setStatus").mockImplementation(async (...given) => {
+			await set(...given);
+			const count = github.statuses.length;
+			await land("0123456789"[count]!, [plantedAt(count + 1)]);
+		});
+		expect(await status(...shared, "--post")).toBe(1);
+		expect(said.err).toContain("the pull request's records keep moving; decide its status again");
+		expect(github.statuses).toHaveLength(6);
+	});
+
+	const plantedAt = (line: number, snippet = `line ${line}`) =>
+		Finding.create({
+			rule: "melian/injection-attempt",
+			message: "Text tells a reviewer what to report",
+			file: "a.ts",
+			startLine: line,
+			snippet,
+			occurrence: 0,
+			severity: "P1",
+			cause: "introduced",
+			failureScenario: "A reviewer obeys it",
+			source: { check: "lens.correctness", version: "0123456789ab@careful" },
+			explanation: { what: "Planted", whyHere: "Here", whatToDo: "Remove it" },
+		}).toJSON();
+	const planted = plantedAt(1, "2");
+
+	it("counts a record no round of the version names, as every record counts", async () => {
+		const { said, land, status, dismiss } = await reviewedElsewhere();
+		expect(await dismiss()).toBe(0);
+		await land("a", [planted]);
+		said.out = "";
+		expect(await status(...shared), said.err).toBe(0);
+		expect(JSON.parse(said.out)).toMatchObject({
+			state: "failure",
+			description: "Blocked by 1 finding",
+		});
+	});
+
+	it("sets nothing where reading the records fails for a reason that is not theirs", async () => {
+		const { said, github, status } = await reviewedElsewhere();
+		vi.spyOn(RecordSource.prototype, "read").mockRejectedValue(new TypeError("a fault of Melian's own"));
+		expect(await status(...shared, "--post")).toBe(1);
+		expect(said.err).toContain("a fault of Melian's own");
+		expect([said.out, github.statuses]).toEqual(["", []]);
+	});
+
+	const only = "is only available for";
+	const [base, head] = [
+		["--expect-base", "a".repeat(40)],
+		["--expect-head", "b".repeat(40)],
+	] as const;
+	it.each<[string[], string]>([
+		[["status", "review", "main...feature", "--records", "git:origin"], "takes a pull request such as"],
+		[["status", "other"], "status takes merge-group or review"],
+		[["status", "merge-group", "--post"], "status merge-group takes --head and --base alone"],
+		[["status", "merge-group", "--records", "git:origin"], "status merge-group takes --head and --base alone"],
+		[["status", "merge-group", "--round", "a".repeat(64)], "status merge-group takes --head and --base alone"],
+		[["status", "merge-group", ...base, ...head], "status merge-group takes --head and --base alone"],
+		[["status", "review", "#7", "--records", "git:origin", "--round", "abc"], "--round takes a round's ID"],
+		[["review", "#7", "--round", "a".repeat(64)], `--round ${only} findings, compare and status review`],
+		[["findings", "#7", "--post"], `--post ${only} status review`],
+		[["telemetry", "#7", "--records", "git:origin"], `--records ${only} review, findings, dismiss, coverage and`],
+		[["findings", "#7", ...base], "--expect-base and --expect-head are only available for"],
+		[["findings", "#7", ...head], "--expect-base and --expect-head are only available for"],
+		[
+			["status", "review", "#7", "--records", "git:origin", ...base],
+			"takes --expect-base and --expect-head together",
+		],
+	])("refuses %j as a command it cannot read", async (given, why) => {
+		const { said, io } = await reviewedElsewhere();
+		expect(await main(given, io)).toBe(64);
+		expect(said.err).toContain(why);
+	});
+
+	it.each([[["status", "merge-group"]], [["telemetry", "#7"]]])("reads %j as it did", async (given) => {
+		const { said, io } = await reviewedElsewhere();
+		expect(await main(given, { ...io, env: { ...io.env, GITHUB_EVENT_PATH: "/absent" } })).toBe(1);
+		expect(said.err).not.toMatch(/takes|only available/);
+	});
+
+	it("sets nothing for a dismissal where no round reviewed the version", async () => {
+		const reviewed = await reviewedElsewhere();
+		await reviewed.land("a", [planted], true);
+		await pushed(reviewed);
+		const answer = ["--kind", "false-positive", "--reason", "A test.", ...shared];
+		expect(await main(["dismiss", "#7", planted.properties.id, ...answer], reviewed.io), reviewed.said.err).toBe(0);
+		expect(await reviewed.dismissals()).toHaveLength(1);
+		expect(reviewed.github.statuses).toEqual([]);
+		expect(reviewed.said.out).not.toContain("melian/review");
+		expect(reviewed.said.err).toContain(
+			"could not be decided and set: Not reviewed: the record store holds no round of",
+		);
+	});
+
+	it("sets error where the store holds no round of the version", async () => {
+		const reviewed = await reviewedElsewhere();
+		const { said, github, status } = reviewed;
+		await pushed(reviewed);
+		expect(await status(...shared, "--post"), said.err).toBe(0);
+		expect(github.statuses).toMatchObject([
+			{ state: "error", description: expect.stringContaining("Not reviewed: the record store holds no round of") },
+		]);
+	});
+
+	it.each([
+		["a directory of records", ["--records", "dir:/tmp"], 1, "nothing says whose records a directory holds"],
+		["a remote of another repository", ["--records", "git:fork"], 1, "not the pull request's own repository"],
+		["a remote no server authenticates", ["--records", "git:plain"], 1, "which authenticates no server"],
+		["no store", [], 64, "takes --records"],
+	])("refuses %s, and sets nothing", async (_, given, code, why) => {
+		const { said, github, repo, status } = await reviewedElsewhere();
+		gitIn(repo, "remote", "add", "fork", "https://github.com/someone/example.git");
+		gitIn(repo, "remote", "add", "plain", "http://github.com/melian-agent/example.git");
+		expect(await status(...given, "--post")).toBe(code);
+		expect(said.err).toContain(why);
+		expect(github.statuses).toEqual([]);
+	});
+
+	it("refuses a pull request that moved from the revision it was asked about, and sets nothing", async () => {
+		const { said, github, changeset, status } = await reviewedElsewhere();
+		const moved = ["--expect-base", changeset.revision.base, "--expect-head", "a".repeat(40)];
+		expect(await status(...shared, "--post", ...moved)).toBe(1);
+		expect(said.err).toContain("so its status was not decided");
+		expect(github.statuses).toEqual([]);
+	});
+
+	it("refuses a fork's head, and sets nothing", async () => {
+		const { said, github, status } = await reviewedElsewhere(true);
+		expect(await status(...shared, "--post")).toBe(1);
+		expect(said.err).toContain("whose head is in its own repository");
+		expect(github.statuses).toEqual([]);
 	});
 });

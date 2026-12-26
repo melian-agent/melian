@@ -304,7 +304,13 @@ function stateOf(
 function read(
 	written: readonly SharedRecord[],
 	state: StoredState | undefined,
-	fields: { policy?: RepositorySource; envelopes?: readonly SharedRecord[]; checkout?: false } = {},
+	fields: {
+		policy?: RepositorySource | undefined;
+		envelopes?: readonly SharedRecord[];
+		checkout?: false;
+		pooled?: true;
+		tier?: TierAccount;
+	} = {},
 ): Promise<RecordedRead> {
 	const round = roundOf(written);
 	return RecordedRound.of(
@@ -315,9 +321,12 @@ function read(
 		revision: changeset.revision,
 		config: defaultConfig,
 		...(fields.checkout === false ? {} : { repoRoot: repo }),
-		policy: fields.policy ?? worktree,
+		policy: "policy" in fields ? fields.policy : worktree,
 		// The checkout's tier names no lens, so a round read under it would differ from its account.
-		tier: TierAccount.of({ ...defaultConfig, tiers: { relay: [] } }, "relay", { loaded: [], selected: [] }),
+		tier:
+			fields.tier ??
+			TierAccount.of({ ...defaultConfig, tiers: { relay: [] } }, "relay", { loaded: [], selected: [] }),
+		...(fields.pooled === undefined ? {} : { pooled: fields.pooled }),
 		...(state === undefined ? {} : { state }),
 	});
 }
@@ -861,7 +870,10 @@ describe("a dismissal at a round's basis", () => {
 
 		const { verdict: _, ...rest } = await read(written, state, { envelopes: written.slice(1) });
 
-		expect(rest).toEqual({ at: tip, basis: null, dismissals: [], legacyDismissals: 0, unanswered: [] });
+		expect(rest).toEqual({
+			...{ at: tip, basis: null, dismissals: [], owed: [], legacyDismissals: 0, unanswered: [] },
+			impasse: "lostRecord",
+		});
 	});
 });
 
@@ -1222,5 +1234,75 @@ describe("what a read at a basis shares and refuses", () => {
 		const written = await skipping(basisOf());
 
 		await expect(read(written, failing(new Error("the disk went away")))).rejects.toThrow("the disk went away");
+	});
+});
+
+// Issue #806: a status decides each round on every record its changeset holds.
+describe("a round read with every record of its changeset", () => {
+	const guarded = Finding.create({
+		...{ rule: "static/wrong-type", message: "Wrong type", file: "src/a.ts", startLine: 1, occurrence: 0 },
+		...{ snippet: "export const a = 2;", severity: "P1", cause: "introduced" },
+		explanation: { what: "Wrong", whyHere: "Here", whatToDo: "Fix it" },
+		source: { check: "guardrails", version: "1.0.0" },
+	}).toJSON();
+	const policy = () => ({ kind: "revision", commit: basePolicy }) as const;
+	const relay = () =>
+		TierAccount.of({ ...defaultConfig, tiers: { relay: ["guardrails"] } }, "relay", { loaded: [], selected: [] });
+	// A full round of one static check, whose account names the check a producer or none.
+	const full = (producers: { check: string; version: string }[]) =>
+		skipping(null, {
+			filled: "ran",
+			checks: ["guardrails"],
+			counted: [
+				records().check("r", { name: "guardrails", status: "ran", version: "1.0.0", findings: 1, notes: [] }, [
+					guarded,
+				]),
+			],
+			producers,
+			resolves: producers.length === 0 ? [] : [guarded],
+		});
+	const named = [{ check: "guardrails", version: "1.0.0" }];
+
+	it("counts the static reports of a full round that its account names a producer for, and no other", async () => {
+		const blocks = async (producers: typeof named) => {
+			const { state } = stateOf([]);
+			const { verdict, owed } = await read(await full(producers), state, {
+				...{ policy: policy(), pooled: true, tier: relay() },
+			});
+			return [verdict.status, verdict.findings.block.map(({ id }) => id), owed];
+		};
+		expect(await blocks(named)).toEqual(["findings", [guarded.properties.id], []]);
+		expect(await blocks([])).toEqual(["passed", [], []]);
+	});
+
+	it("names each file still owed once, and none while no review counts", async () => {
+		const row = (key: string, lens: string, owed: boolean) =>
+			({ key, lens, version: "0123456789ab", owed, reasons: owed ? ["noRecord"] : [] }) as unknown as ReadRow;
+		const rows = [row("src/a.ts", "x", true), row("src/a.ts", "y", true), row("src/b.ts", "x", false)];
+		const owed = async (answered: Answered) =>
+			(await read(await full(named), stateOf([], answered).state, { policy: policy(), pooled: true, tier: relay() }))
+				.owed;
+		expect(await owed({ rows })).toEqual(["src/a.ts"]);
+		expect(await owed({ rows, mergeBases: "none" })).toEqual([]);
+	});
+
+	it.each<[string, () => RepositorySource | undefined, boolean]>([
+		["no melian/state", policy, false],
+		["no policy", () => undefined, true],
+		["a working tree's policy", () => worktree, true],
+	])("reads a full round not reviewed with %s, and owes nothing for it", async (_, source, held) => {
+		const { verdict, owed } = await read(await full(named), held ? stateOf([]).state : undefined, {
+			...{ policy: source(), pooled: true, tier: relay() },
+		});
+		expect(reasonOf(verdict)).toContain(
+			"is read with no store's history and committed policy to pool its records under",
+		);
+		expect(owed).toEqual([]);
+	});
+
+	it("reads neither the pool nor what is owed for a full round no caller asked to pool", async () => {
+		const { state, asked } = stateOf([], { mergeBases: "none" });
+		const { verdict, owed } = await read(await full(named), state, { policy: policy(), tier: relay() });
+		expect([verdict.status, owed, asked]).toEqual(["findings", [], []]);
 	});
 });

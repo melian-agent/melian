@@ -343,6 +343,52 @@ describe("RoundComment", () => {
 		);
 	});
 
+	it("opens with what the shared records decided and how much was read, inside the fence, and without them when unread", () => {
+		const opening = (status) => {
+			const path = join(directory(), "status.json");
+			writeFileSync(path, typeof status === "string" ? status : JSON.stringify(status));
+			return read({ decided: path }).body().split("\n").slice(3, 8);
+		};
+		const passed = { state: "success", description: "Passed", files: { changed: 31, read: 4 } };
+		const rest = ["", "This round alone:", "Verdict: not reviewed, blocking"];
+		expect(opening(passed)).toEqual([
+			"```text",
+			"Decided: success. Passed",
+			"Read 4 of 31 changed files at this version. Earlier reviews cover the rest.",
+			...rest.slice(0, 2),
+		]);
+		expect(opening({ ...passed, files: { changed: 1, read: 1 } })[2]).toBe(
+			"Read 1 of 1 changed file at this version.",
+		);
+		for (const state of ["error", "failure"])
+			expect(opening({ ...passed, state })[2]).toBe("Read 4 of 31 changed files at this version.");
+		// A verdict that cannot be read opens with what was decided all the same.
+		const path = join(directory(), "status.json");
+		writeFileSync(path, JSON.stringify(passed));
+		const torn = join(directory(), "verdict.json");
+		writeFileSync(torn, "not json");
+		expect(read({ verdict: torn, decided: path }).body()).toContain("Decided: success. Passed\n");
+		expect(opening({ state: "error", description: "Not reviewed: a\n```b" }).slice(1)).toEqual([
+			"Decided: error. Not reviewed: a \\u0060\\u0060\\u0060b",
+			...rest,
+		]);
+		const lines = (count) => {
+			const owed = Array.from({ length: count }, (_, index) => `f${index}`);
+			const path = join(directory(), "status.json");
+			writeFileSync(path, JSON.stringify({ ...passed, state: "error", owed }));
+			return read({ decided: path }).body().split("\n").slice(6);
+		};
+		expect(lines(1).slice(0, 3)).toEqual([
+			"Still to read: 1 file. Start the melian round workflow again as it is: it reads only these, for far less than a full review.",
+			"  f0",
+			"",
+		]);
+		expect(lines(20).slice(20, 22)).toEqual(["  f19", ""]);
+		expect(lines(21).slice(20, 23)).toEqual(["  f19", "  and 1 more", ""]);
+		for (const bad of ["", "null", { state: "success" }, { description: "Passed" }])
+			expect(opening(bad)[1]).toBe("Verdict: not reviewed, blocking");
+	});
+
 	it("escapes U+061C in a finding's text, as core's visibleText does", () => {
 		const text = `left${String.fromCharCode(0x061c)}right`;
 		const body = comment(verdict({ blocking: true, block: [finding({ resolution: "block", text })] }), "1");
@@ -663,6 +709,13 @@ describe("the command", () => {
 		});
 		expect([probed.status, probed.stdout]).toEqual([0, read({ rounds, probeGaps: gaps }).body()]);
 		expect(probed.stdout).not.toBe(ran.stdout);
+		const status = join(directory(), "status.json");
+		writeFileSync(status, JSON.stringify({ state: "success", description: "Passed" }));
+		const decided = spawnSync(process.execPath, [script, ...options, ...commits, ...current, "--decided", status], {
+			encoding: "utf8",
+		});
+		expect([decided.status, decided.stdout]).toEqual([0, read({ rounds, decided: status }).body()]);
+		expect(decided.stdout).toContain("Decided: success. Passed\n");
 		const unread = spawnSync(process.execPath, [script, ...options, ...commits], { encoding: "utf8" });
 		expect(unread.stdout).toBe(read({ rounds, current: undefined }).body());
 		const usage =

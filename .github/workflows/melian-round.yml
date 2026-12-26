@@ -1,10 +1,10 @@
 name: melian round
 
-# A builder starts a full Melian round on a writer's pull request and reads the findings back on it. Melian is built
-# from the default branch and reviews the pull request as data, so the head's code runs only where Melian runs it for
-# a writer's head, in its static checks; a fork's head never runs with secrets. The round's store is thrown
-# away: it never publishes or dismisses, since a fresh store mints a new marker secret and would orphan the pull
-# request's ledger.
+# A builder starts a Melian round on a writer's pull request and reads the findings back on it. The round reads what
+# earlier rounds left owing, and melian/review is decided from every record they share. Melian is built from the default
+# branch and reviews the pull request as data, so the head's code runs only where Melian runs it for a writer's head, in
+# its static checks; a fork's head never runs with secrets. The round's store is thrown away: it never publishes or
+# dismisses, since a fresh store mints a new marker secret and would orphan the pull request's ledger.
 
 on:
   workflow_dispatch:
@@ -13,6 +13,11 @@ on:
         description: Pull request number
         required: true
         type: number
+      review:
+        description: What to read. "status" reads nothing and decides melian/review again.
+        type: choice
+        options: [owed, full, status]
+        default: owed
 
 permissions:
   contents: read
@@ -153,16 +158,14 @@ jobs:
 
   # A status names a head, not a round, and GitHub keeps the latest. Setting pending before the round job starts means
   # a round that fails, or a report step that never runs, leaves pending on the head, never an earlier round's success.
-  # A host publication can still land between the report's read and its post; the maintainer accepted that window.
   pending:
     needs: gate
+    if: inputs.review != 'status'
     runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 5
     environment: melian-round
     permissions:
       contents: read
-    outputs:
-      status: ${{ steps.post.outputs.id }}
     steps:
       - name: Refuse a commit the default branch has moved past
         env:
@@ -182,7 +185,6 @@ jobs:
             exit 1
           fi
       - name: Set melian/review to pending on the head
-        id: post
         env:
           STATUS_TOKEN: ${{ secrets.MELIAN_STATUS_TOKEN }}
           REPOSITORY: ${{ github.repository }}
@@ -190,12 +192,9 @@ jobs:
           PULL_URL: ${{ github.server_url }}/${{ github.repository }}/pull/${{ inputs.pull_request }}
         run: |
           if [ -z "$STATUS_TOKEN" ]; then echo "::error::the melian-round Environment holds no MELIAN_STATUS_TOKEN"; exit 1; fi
-          id=$(jq -n --arg target "$PULL_URL" \
+          jq -n --arg target "$PULL_URL" \
             '{ state: "pending", context: "melian/review", description: "A Melian round is reviewing this head", target_url: $target }' \
-            | GH_TOKEN="$STATUS_TOKEN" gh api -X POST "repos/$REPOSITORY/statuses/$HEAD" --input - --jq .id)
-          if ! [[ "$id" =~ ^[0-9]+$ ]]; then echo "::error::GitHub returned no ID for the pending status"; exit 1; fi
-          echo "id=$id" >> "$GITHUB_OUTPUT"
-          echo "melian/review on $HEAD: pending, status $id"
+            | GH_TOKEN="$STATUS_TOKEN" gh api -X POST "repos/$REPOSITORY/statuses/$HEAD" --input - > /dev/null
 
   round:
     needs: [gate, pending]
@@ -327,6 +326,7 @@ jobs:
           NUMBER: ${{ inputs.pull_request }}
           BASE: ${{ needs.gate.outputs.base }}
           HEAD: ${{ needs.gate.outputs.head }}
+          OWED_FROM: ${{ inputs.review == 'owed' && '--owed-from=git:origin' || '' }}
         run: |
           out="$RUNNER_TEMP/public" raw="$RUNNER_TEMP/raw"
           mkdir -p "$out" "$raw" "$RUNNER_TEMP/state" "$RUNNER_TEMP/config/melian" "$RUNNER_TEMP/pi"
@@ -343,7 +343,7 @@ jobs:
           # A level that probes and cannot probe here fails rather than pass without probes; this log names each one's cause
           # from a closed set, since its reason can name a path in the head.
           node packages/cli/bin/melian.js review "#$NUMBER" --expect-base "$BASE" --expect-head "$HEAD" --json --no-walkthrough \
-            --require-probes --probe-gaps "$raw/probe-gaps.json" --records "dir:$RUNNER_TEMP/records" \
+            --require-probes --probe-gaps "$raw/probe-gaps.json" --records "dir:$RUNNER_TEMP/records" ${OWED_FROM:+"$OWED_FROM"} \
             > "$raw/verdict.json" 2> "$raw/round.err"
           echo $? > "$out/exit"
           node --conditions=@melian-agent/source scripts/round-probe-gaps.mjs "$raw/probe-gaps.json" "$out/probe-gaps.json"
@@ -402,6 +402,8 @@ jobs:
     permissions:
       contents: write
       pull-requests: read
+    outputs:
+      round: ${{ steps.relay.outputs.round }}
     steps:
       # A round outlasts several merges to main, so a first attempt carries on after the default branch moves, by the
       # report job's rule and its reasons: this job runs only when the round's records step ran, after the round job's
@@ -488,7 +490,9 @@ jobs:
           path: ${{ runner.temp }}/records
       # The relay checks the batch whole again and adds it in one write, or adds nothing. `gh auth setup-git` writes a
       # credential helper into the runner's global git configuration, which melian/state's push reads.
+      # The batch holds one round, whose file is named by its ID, and the report job decides nothing without it.
       - name: Relay the round's records to melian/state
+        id: relay
         working-directory: melian
         env:
           GH_TOKEN: ${{ github.token }}
@@ -500,9 +504,11 @@ jobs:
           export MELIAN_STATE_DIR="$RUNNER_TEMP/state" XDG_CONFIG_HOME="$RUNNER_TEMP/config"
           node packages/cli/bin/melian.js records relay "#$NUMBER" --from "dir:$RUNNER_TEMP/records" \
             --expect-base "$BASE" --expect-head "$HEAD"
+          echo "round=$(basename "$RUNNER_TEMP"/records/changesets/*/round/*/*.json .json)" >> "$GITHUB_OUTPUT"
 
+  # Waits for the records, since the status is decided from them.
   report:
-    needs: [gate, pending, round]
+    needs: [gate, pending, round, record]
     if: always() && needs.gate.result == 'success'
     runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 5
@@ -552,7 +558,7 @@ jobs:
             echo "::error::the default branch is at $current, not $SHA, and this run's round did not check $SHA; start a new round"
             exit 1
           fi
-      # The whole history, so the status step reads the pull request's base policy, which the default branch contains.
+      # The whole history, so the status step can place the pull request's base and the policies its rounds name.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
@@ -562,18 +568,58 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 26
-      # The status step's trust read loads core's configuration, whose packages a fresh runner does not have.
+      # The status step runs Melian, whose packages a fresh runner does not have.
       - run: npm ci --ignore-scripts
+      # The status says what every record the pull request's rounds share says together, never what this round concluded.
+      # Records that did not land leave this round's findings out of them, so the status is then error, with the cause. A
+      # rerun can come long after its run, when a later round or a dismissal has decided the status, so it writes none.
+      # Naming the round relayed refuses an answer of GitHub's that is older than it.
+      # Melian reads the records and sets the status itself, and refuses a pull request that moved since the gate.
+      - name: Decide melian/review from the shared records
+        id: decide
+        env:
+          GITHUB_TOKEN: ${{ secrets.MELIAN_STATUS_TOKEN }}
+          REPOSITORY: ${{ github.repository }}
+          NUMBER: ${{ inputs.pull_request }}
+          BASE: ${{ needs.gate.outputs.base }}
+          HEAD: ${{ needs.gate.outputs.head }}
+          REVIEW: ${{ inputs.review }}
+          RECORDED: ${{ needs.record.result }}
+          ROUND: ${{ needs.record.outputs.round }}
+          ATTEMPT: ${{ github.run_attempt }}
+          PULL_URL: ${{ github.server_url }}/${{ github.repository }}/pull/${{ inputs.pull_request }}
+        run: |
+          if [ -z "$GITHUB_TOKEN" ]; then echo "::error::the melian-round Environment holds no MELIAN_STATUS_TOKEN"; exit 1; fi
+          export MELIAN_STATE_DIR="$RUNNER_TEMP/state" XDG_CONFIG_HOME="$RUNNER_TEMP/config"
+          if [ "$REVIEW" = status ]; then
+            round=()
+          elif [ "$RECORDED" = success ]; then
+            if [ -z "$ROUND" ]; then echo "::error::the relay named no round"; exit 1; fi
+            round=(--round "$ROUND")
+          else
+            lost="the round's records did not reach melian/state ($RECORDED); start a new round"
+            if [ "$ATTEMPT" != 1 ]; then echo "::error::$lost"; exit 1; fi
+            why="Not reviewed: $lost"
+            jq -n --arg target "$PULL_URL" --arg why "$why" \
+              '{ state: "error", context: "melian/review", description: $why, target_url: $target }' > "$RUNNER_TEMP/status.json"
+            GH_TOKEN="$GITHUB_TOKEN" gh api -X POST "repos/$REPOSITORY/statuses/$HEAD" --input "$RUNNER_TEMP/status.json" > /dev/null
+            exit 0
+          fi
+          node packages/cli/bin/melian.js status review "#$NUMBER" --records git:origin --post \
+            --expect-base "$BASE" --expect-head "$HEAD" "${round[@]}" > "$RUNNER_TEMP/status.json"
+          # As JSON, so a path the description names can put no line of its own in the log.
+          jq -r '"melian/review: " + ({state, description} | tojson)' "$RUNNER_TEMP/status.json"
       # A round that finished uploaded its artefact, so a missing one fails this job rather than post a comment that
       # says the round ended before a verdict. An empty name would download every artefact of the run.
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        if: needs.round.outputs.artifact != ''
+        if: ${{ !cancelled() && needs.round.outputs.artifact != '' }}
         continue-on-error: ${{ needs.round.result != 'success' }}
         with:
           name: ${{ needs.round.outputs.artifact }}
           path: ${{ runner.temp }}/round
       - name: Comment on the pull request
         id: comment
+        if: ${{ !cancelled() && inputs.review != 'status' }}
         env:
           GH_TOKEN: ${{ github.token }}
           STATUS_TOKEN: ${{ secrets.MELIAN_STATUS_TOKEN }}
@@ -595,7 +641,7 @@ jobs:
           read -r current_base current_head <<< "$current" || true
           node scripts/round-comment.mjs --verdict "$out/verdict.json" --rounds "$out/rounds.json" \
             --exit "$(cat "$out/exit" 2>/dev/null || echo none)" --run-url "$RUN_URL" --run-id "$RUN_ID" --nonce "$nonce" --base "$BASE" --head "$HEAD" \
-            --merge-base "$(cat "$out/merge-base" 2>/dev/null || echo none)" --probe-gaps "$out/probe-gaps.json" \
+            --merge-base "$(cat "$out/merge-base" 2>/dev/null || echo none)" --probe-gaps "$out/probe-gaps.json" --decided "$RUNNER_TEMP/status.json" \
             ${current_head:+--current-base "$current_base" --current-head "$current_head"} > "$RUNNER_TEMP/comment.md"
           # A rerun of this job alone finds the comment this run already posted, by its marker and by melian-status-bot's
           # login and account ID, 353727783, since a login can pass to another account. It updates that comment, so a post
@@ -610,41 +656,6 @@ jobs:
           else
             GH_TOKEN="$token" gh api -X POST "repos/$REPOSITORY/issues/$NUMBER/comments" -F "body=@$RUNNER_TEMP/comment.md" > "$RUNNER_TEMP/posted.json"
           fi
-      # Read again just before setting it, as the comment does: a status names a head, and a pull request that moved
-      # during the round shows a head no round reviewed, so it gets none.
-      - name: Set melian/review on the reviewed head
-        env:
-          GH_TOKEN: ${{ github.token }}
-          STATUS_TOKEN: ${{ secrets.MELIAN_STATUS_TOKEN }}
-          REPOSITORY: ${{ github.repository }}
-          NUMBER: ${{ inputs.pull_request }}
-          BASE: ${{ needs.gate.outputs.base }}
-          HEAD: ${{ needs.gate.outputs.head }}
-          PENDING: ${{ needs.pending.outputs.status }}
-          PULL_URL: ${{ github.server_url }}/${{ github.repository }}/pull/${{ inputs.pull_request }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-          RUN_ID: ${{ github.run_id }}
-        run: |
-          token="$STATUS_TOKEN" && unset STATUS_TOKEN
-          out="$RUNNER_TEMP/round"
-          current=$(gh api "repos/$REPOSITORY/pulls/$NUMBER" --jq '.base.sha + " " + .head.sha') || current=""
-          read -r current_base current_head <<< "$current" || true
-          # A later round or host may have set the status since this round began; a rerun of this job alone must not
-          # put an older verdict back over it. An unreadable answer counts as newer.
-          # Actions runs this step without pipefail, so the read is captured on its own and its failure is seen.
-          created=$(gh api --paginate "repos/$REPOSITORY/commits/$HEAD/statuses?per_page=100" \
-            --jq '.[] | select(.context == "melian/review") | .id') || created="unreadable"
-          latest=$(printf '%s\n' "$created" | sed -n 1p)
-          trusted=$(node scripts/round-trust.mjs "$GITHUB_WORKSPACE" "$BASE")
-          status=$(node scripts/round-comment.mjs --verdict "$out/verdict.json" --rounds "$out/rounds.json" \
-            --exit "$(cat "$out/exit" 2>/dev/null || echo none)" --run-url "$RUN_URL" --run-id "$RUN_ID" --nonce none --base "$BASE" --head "$HEAD" \
-            --merge-base "$(cat "$out/merge-base" 2>/dev/null || echo none)" --status "$PULL_URL" \
-            --trusted "$trusted" --latest "$latest" --pending "$PENDING" \
-            ${current_head:+--current-base "$current_base" --current-head "$current_head"})
-          case "$status" in "skip: "*) echo "${status#skip: }"; exit 0 ;; esac
-          if [ -z "$token" ]; then echo "::error::the melian-round Environment holds no MELIAN_STATUS_TOKEN"; exit 1; fi
-          printf '%s' "$status" | GH_TOKEN="$token" gh api -X POST "repos/$REPOSITORY/statuses/$HEAD" --input - > /dev/null
-          echo "melian/review on $HEAD: $(printf '%s' "$status" | jq -r '.state + ", " + .description')"
       # A writer, or any workflow whose token can write pull requests, can edit the comment and keep its marker. So the run
       # records the body GitHub stored, as a status only this Environment's token can set as melian-status-bot, and GitHub
       # lets no one edit or delete a status. The check in AGENTS.md compares the live comment with it. The status goes on

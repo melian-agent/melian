@@ -64,17 +64,14 @@ describe("the melian round workflow", () => {
 		expect(printed).toEqual([]);
 		const drawn = workflow.jobs.round.steps.find((step) => step.id === "artifact");
 		expect(drawn.run).toContain('openssl rand -hex 16 > "$RUNNER_TEMP/public/nonce"');
-		// The pending job hands the report the ID of the status it set, as a job output a report-only rerun keeps.
-		expect(workflow.jobs.pending.outputs).toEqual({ status: actions("steps.post.outputs.id") });
-		expect(workflow.jobs.report.needs).toEqual(["gate", "pending", "round"]);
 		// The status step reads the pull request's base policy, so the report job's checkout holds the history.
 		const checkout = workflow.jobs.report.steps.find((step) => step.uses?.startsWith("actions/checkout@"));
 		expect(checkout.with).toEqual({ "fetch-depth": 0, "persist-credentials": false });
-		// The trust read loads core's configuration, whose packages a fresh runner does not have.
+		// The status step runs Melian, whose packages a fresh runner does not have.
 		const report = workflow.jobs.report.steps;
 		const install = report.findIndex((step) => step.run === "npm ci --ignore-scripts");
 		expect(install).toBeGreaterThan(report.findIndex((step) => step.uses?.startsWith("actions/setup-node@")));
-		expect(install).toBeLessThan(report.findIndex((step) => step.name === "Set melian/review on the reviewed head"));
+		expect(install).toBeLessThan(report.findIndex((step) => step.id === "decide"));
 	});
 
 	it("refuses, before any step holds a login, a commit the default branch has moved past", () => {
@@ -734,7 +731,8 @@ describe("the melian round workflow", () => {
 		const calls = run.split("node scripts/round-comment.mjs").slice(1);
 		expect(calls).toHaveLength(1);
 		expect(calls[0]).toContain('--probe-gaps "$out/probe-gaps.json"');
-		const status = workflow.jobs.report.steps.find((step) => step.name === "Set melian/review on the reviewed head");
+		expect(calls[0]).toContain('--decided "$RUNNER_TEMP/status.json"');
+		const status = workflow.jobs.report.steps.find((step) => step.id === "decide");
 		expect(status.run).not.toContain("probe-gaps");
 	});
 
@@ -755,307 +753,167 @@ describe("the melian round workflow", () => {
 
 	it("reads the status token only in the steps that set melian/review or post or record the round's comment, in jobs of the melian-round Environment", () => {
 		const holding = steps.filter((step) => JSON.stringify(step).includes("secrets.MELIAN_STATUS_TOKEN"));
-		expect(holding.map((step) => [step.job, step.name, step.env.STATUS_TOKEN])).toEqual([
+		expect(holding.map((step) => [step.job, step.name, step.env.STATUS_TOKEN ?? step.env.GITHUB_TOKEN])).toEqual([
 			["pending", "Set melian/review to pending on the head", actions("secrets.MELIAN_STATUS_TOKEN")],
+			["report", "Decide melian/review from the shared records", actions("secrets.MELIAN_STATUS_TOKEN")],
 			["report", "Comment on the pull request", actions("secrets.MELIAN_STATUS_TOKEN")],
-			["report", "Set melian/review on the reviewed head", actions("secrets.MELIAN_STATUS_TOKEN")],
 			["report", "Record the comment's body", actions("secrets.MELIAN_STATUS_TOKEN")],
 		]);
 		expect(workflow.jobs.report.steps.find((step) => step.name === "Comment on the pull request").env.GH_TOKEN).toBe(
 			actions("github.token"),
 		);
 		expect(workflow.jobs.report.environment).toBe("melian-round");
-		const { env } = workflow.jobs.report.steps.find((step) => step.name === "Set melian/review on the reviewed head");
+		const { env } = workflow.jobs.report.steps.find((step) => step.id === "decide");
 		expect(env).toEqual({
-			GH_TOKEN: actions("github.token"),
-			STATUS_TOKEN: actions("secrets.MELIAN_STATUS_TOKEN"),
+			GITHUB_TOKEN: actions("secrets.MELIAN_STATUS_TOKEN"),
 			REPOSITORY: actions("github.repository"),
 			NUMBER: actions("inputs.pull_request"),
 			BASE: actions("needs.gate.outputs.base"),
 			HEAD: actions("needs.gate.outputs.head"),
-			PENDING: actions("needs.pending.outputs.status"),
+			REVIEW: actions("inputs.review"),
+			RECORDED: actions("needs.record.result"),
+			ROUND: actions("needs.record.outputs.round"),
+			ATTEMPT: actions("github.run_attempt"),
 			PULL_URL: `${actions("github.server_url")}/${actions("github.repository")}/pull/${actions("inputs.pull_request")}`,
-			RUN_URL: `${actions("github.server_url")}/${actions("github.repository")}/actions/runs/${actions("github.run_id")}`,
-			RUN_ID: actions("github.run_id"),
 		});
 		// The job's own token only reads: melian-status-bot posts the comment, so nothing here posts as github-actions[bot].
 		expect(workflow.jobs.report.permissions).toEqual({ contents: "read", "pull-requests": "read" });
 	});
 
-	it("sets melian/review on the head the gate approved and the round reviewed, from the round's verdict", () => {
-		const { run } = workflow.jobs.report.steps.find((step) => step.name === "Set melian/review on the reviewed head");
+	it("decides melian/review from the shared records, and sets error where the round's did not land", () => {
+		const { report } = workflow.jobs;
+		expect(report.needs).toEqual(["gate", "pending", "round", "record"]);
+		const { run, env } = report.steps.find((step) => step.id === "decide");
+		expect(env).toMatchObject({
+			GITHUB_TOKEN: actions("secrets.MELIAN_STATUS_TOKEN"),
+			RECORDED: actions("needs.record.result"),
+			REVIEW: actions("inputs.review"),
+		});
 		const dir = mkdtempSync(join(tmpdir(), "round-workflow-"));
 		try {
-			// The base's policy lives in a repository of its own: one commit trusts writers by default, the next turns
-			// trust off, as a root melian.yaml may.
-			const policy = join(dir, "policy");
-			mkdirSync(policy);
-			const git = (...args) =>
-				spawnSync("git", args, {
-					cwd: policy,
-					encoding: "utf8",
-					env: {
-						...process.env,
-						GIT_AUTHOR_NAME: "t",
-						GIT_AUTHOR_EMAIL: "t@t",
-						GIT_COMMITTER_NAME: "t",
-						GIT_COMMITTER_EMAIL: "t@t",
-					},
-				}).stdout.trim();
-			git("init", "-q");
-			writeFileSync(join(policy, "README.md"), "policy\n");
-			git("add", "-A");
-			git("commit", "-qm", "trusted");
-			const base = git("rev-parse", "HEAD");
-			writeFileSync(join(policy, "melian.yaml"), "trust:\n  writers: false\n");
-			git("add", "-A");
-			git("commit", "-qm", "untrusted");
-			const untrusted = git("rev-parse", "HEAD");
-			const head = "1".repeat(40);
-			const mergeBase = "e".repeat(40);
-			// A fake gh answers only the fresh read of the pull request, the head's statuses through the step's own
-			// --jq, and the status post when it carries the status token, which it keeps.
+			// Melian is a stand-in that keeps what it was asked and prints a status; gh keeps what it was handed to post.
+			const bin = join(dir, "packages/cli/bin");
+			mkdirSync(bin, { recursive: true });
+			writeFileSync(
+				join(bin, "melian.js"),
+				`require("node:fs").writeFileSync(process.env.ASKED, JSON.stringify([process.argv.slice(2), process.env.GITHUB_TOKEN]));
+				if (process.env.FAILS) process.exit(1);
+				console.log(JSON.stringify({ state: "success", description: "Passed\\n::error::x" }));`,
+			);
 			writeFileSync(
 				join(dir, "gh"),
-				[
-					"#!/bin/sh",
-					'if [ "$*" = "api repos/o/r/pulls/7 --jq .base.sha + \\" \\" + .head.sha" ]; then [ -n "$NOW" ] && echo "$NOW"; exit; fi',
-					'if [ "$1 $2 $3" = "api --paginate repos/o/r/commits/$HEAD/statuses?per_page=100" ] && [ "$4" = --jq ] && [ "$#" = 5 ]; then [ "$STATUSES" = unreadable ] && exit 1; printf "%s" "$STATUSES" | jq -r "$5"; exit; fi',
-					'[ "$*" = "api -X POST repos/o/r/statuses/$HEAD --input -" ] && [ "$GH_TOKEN" = status-token ] && cat > "$POSTED" && exit 0',
-					"exit 1",
-					"",
-				].join("\n"),
+				'#!/bin/sh\n[ "$*" = "api -X POST repos/o/r/statuses/$HEAD --input $RUNNER_TEMP/status.json" ] && [ "$GH_TOKEN" = bot ] && echo yes > "$POSTED"\n',
 			);
 			chmodSync(join(dir, "gh"), 0o755);
-			const round = join(dir, "round");
-			mkdirSync(round);
-			const finding = (resolution) => ({
-				ruleId: "no-eval",
-				message: { text: "eval runs input" },
-				locations: [],
-				properties: { id: "0", severity: "P1", resolution, path: "a.ts", source: { check: "lens.security" } },
-			});
-			const posted = join(dir, "posted.json");
-			// This round's own pending status, as the pending job set it and handed its ID on.
-			const own = { id: 77, context: "melian/review", created_at: "2026-11-07T10:00:05Z", state: "pending" };
-			const step = ({
-				verdict = { status: "passed", blocking: false, findings: { block: [], acknowledge: [] }, notRun: [] },
-				exit = "0",
-				reviewed = { base: mergeBase, head },
-				merged = mergeBase,
-				at = base,
-				now = `${at} ${head}`,
-				token = "status-token",
-				statuses = [own],
-				pending = "77",
-			}) => {
-				rmSync(posted, { force: true });
-				writeFileSync(join(round, "verdict.json"), typeof verdict === "string" ? verdict : JSON.stringify(verdict));
-				writeFileSync(
-					join(round, "rounds.json"),
-					typeof reviewed === "string" ? reviewed : JSON.stringify([reviewed]),
-				);
-				writeFileSync(join(round, "exit"), `${exit}\n`);
-				writeFileSync(join(round, "merge-base"), `${merged}\n`);
+			const [base, head] = ["b".repeat(40), "a".repeat(40)];
+			const step = (given) => {
+				const [asked, posted, status] = ["asked", "posted", "status.json"].map((name) => join(dir, name));
+				for (const path of [asked, posted, status]) rmSync(path, { force: true });
 				const ran = spawnSync("bash", ["-e", "-c", run], {
-					cwd: fileURLToPath(new URL("..", import.meta.url)),
+					cwd: dir,
 					encoding: "utf8",
 					env: {
 						PATH: `${dir}:${process.env.PATH}`,
-						HOME: dir,
-						RUNNER_TEMP: dir,
-						GITHUB_WORKSPACE: policy,
-						GH_TOKEN: "workflow-token",
-						STATUS_TOKEN: token,
-						REPOSITORY: "o/r",
-						NUMBER: "7",
-						BASE: at,
-						HEAD: head,
-						PENDING: pending,
-						PULL_URL: "https://github.com/o/r/pull/7",
-						RUN_URL: "https://example.test/run",
-						RUN_ID: "9",
-						NOW: now,
-						STATUSES: typeof statuses === "string" ? statuses : JSON.stringify(statuses),
-						POSTED: posted,
+						...{
+							REPOSITORY: "o/r",
+							NUMBER: "7",
+							BASE: base,
+							HEAD: head,
+							REVIEW: "owed",
+							RECORDED: "success",
+							ATTEMPT: "1",
+						},
+						ROUND: "c".repeat(64),
+						...{ GITHUB_TOKEN: "bot", PULL_URL: "https://github.com/o/r/pull/7" },
+						...{ RUNNER_TEMP: dir, ASKED: asked, POSTED: posted, ...given },
 					},
 				});
-				let status;
-				try {
-					status = JSON.parse(readFileSync(posted, "utf8"));
-				} catch {
-					status = undefined;
-				}
-				return { code: ran.status, stdout: ran.stdout, status };
+				return {
+					code: ran.status,
+					said: ran.stdout,
+					asked: existsSync(asked) ? JSON.parse(readFileSync(asked, "utf8")) : undefined,
+					posted: existsSync(posted) ? JSON.parse(readFileSync(status, "utf8")) : undefined,
+				};
 			};
-			const set = (state, description) => ({
-				code: 0,
-				stdout: `melian/review on ${head}: ${state}, ${description}\n`,
-				status: { state, context: "melian/review", description, target_url: "https://github.com/o/r/pull/7" },
+			const command = ["status", "review", "#7", "--records", "git:origin", "--post"];
+			const asked = [...command, "--expect-base", base, "--expect-head", head];
+			// One line of the log, whatever the description holds, so it can give the runner no command.
+			const said = 'melian/review: {"state":"success","description":"Passed\\n::error::x"}\n';
+			for (const given of [{}, { REVIEW: "full" }, { ATTEMPT: "2" }])
+				expect(step(given)).toEqual({
+					code: 0,
+					said,
+					asked: [[...asked, "--round", "c".repeat(64)], "bot"],
+					posted: undefined,
+				});
+			expect(step({ REVIEW: "status", RECORDED: "skipped", ROUND: "" })).toEqual({
+				...{ code: 0, said, asked: [asked, "bot"], posted: undefined },
 			});
-			const suffix = `; base ${mergeBase}`;
-			expect(step({})).toEqual(set("success", `Passed${suffix}`));
-			const acknowledged = { status: "findings", blocking: false, notRun: [] };
-			expect(
-				step({
-					verdict: {
-						...acknowledged,
-						findings: { block: [], acknowledge: [finding("acknowledge"), finding("acknowledge")] },
-					},
-					exit: "3",
-				}),
-			).toEqual(set("success", `Passed; 2 findings to acknowledge${suffix}`));
-			expect(
-				step({
-					verdict: {
-						status: "findings",
-						blocking: true,
-						findings: { block: [finding("block")], acknowledge: [finding("acknowledge")] },
-						notRun: [],
-					},
-					exit: "1",
-				}),
-			).toEqual(set("failure", `Blocked by 1 finding${suffix}`));
-			// A lens a budget stopped short counts, and the status says how many did, from their budgets' numbers alone.
-			const tools = { budget: "tools", limit: 30, tokens: 9_000, tools: 30 };
-			const short = [
-				{ name: "lens.a", status: "ran", budgetEnded: tools },
-				{ name: "lens.b", status: "ran", capped: 50 },
-				{ name: "lens.c", status: "ran", budgetEnded: { ...tools, tools: "30" }, capped: -1 },
-				{ name: "lens.d", status: "ran" },
-			];
-			const passing = { status: "passed", blocking: false, findings: { block: [], acknowledge: [] }, notRun: [] };
-			expect(step({ verdict: { ...passing, ran: short.slice(0, 1) } })).toEqual(
-				set("success", `Passed; 1 lens stopped short${suffix}`),
-			);
-			expect(step({ verdict: { ...passing, ran: short } })).toEqual(
-				set("success", `Passed; 2 lenses stopped short${suffix}`),
-			);
-			expect(
-				step({
-					verdict: {
-						...acknowledged,
-						ran: short,
-						findings: { block: [], acknowledge: [finding("acknowledge")] },
-					},
-					exit: "3",
-				}),
-			).toEqual(set("success", `Passed; 1 finding to acknowledge; 2 lenses stopped short${suffix}`));
-			expect(
-				step({
-					verdict: {
-						status: "findings",
-						blocking: true,
-						ran: short.slice(1),
-						findings: { block: [finding("block")], acknowledge: [] },
-						notRun: [],
-					},
-					exit: "1",
-				}),
-			).toEqual(set("failure", `Blocked by 1 finding; 1 lens stopped short${suffix}`));
-			expect(
-				step({
-					verdict: {
-						status: "findings",
-						blocking: true,
-						ran: short,
-						findings: { block: [finding("block")], acknowledge: [] },
-						notRun: [],
-					},
-					exit: "1",
-				}),
-			).toEqual(set("failure", `Blocked by 1 finding; 2 lenses stopped short${suffix}`));
-			const skipped = [{ name: "lens.security", status: "failed" }];
-			expect(
-				step({
-					verdict: {
-						status: "not-reviewed",
-						blocking: false,
-						findings: { block: [], acknowledge: [] },
-						notRun: skipped,
-					},
-					exit: "2",
-				}),
-			).toEqual(set("error", `Not reviewed: a check did not run${suffix}`));
-			// A round that blocks and also missed a check is not reviewed, not blocked.
-			expect(
-				step({
-					verdict: {
-						status: "not-reviewed",
-						blocking: true,
-						findings: { block: [finding("block")], acknowledge: [] },
-						notRun: skipped,
-					},
-					exit: "2",
-				}),
-			).toEqual(set("error", `Not reviewed: a check did not run${suffix}`));
-			const unreadable = set("error", `Not reviewed: the round's verdict could not be read${suffix}`);
-			expect(step({ verdict: "not json" })).toEqual(unreadable);
-			expect(step({ exit: "3" })).toEqual(unreadable);
-			const another = set("error", `Not reviewed: the round reviewed another revision${suffix}`);
-			expect(step({ reviewed: { base: mergeBase, head: "2".repeat(40) } })).toEqual(another);
-			expect(step({ reviewed: { base: "f".repeat(40), head } })).toEqual(another);
-			expect(step({ reviewed: "not json" })).toEqual(another);
-			// A merge base that is not exactly one full SHA sets no suffix, so the merge group could not copy it.
-			for (const merged of ["none", `0${mergeBase}`, `${mergeBase}0`]) {
-				expect(step({ merged, reviewed: { base: merged, head } }), merged).toEqual(
-					set("error", "Not reviewed: the round reviewed another revision"),
-				);
-			}
-			// The base's policy decides whether a writer's status counts, as it does for melian publish.
-			const distrusted = set(
-				"error",
-				`Not reviewed here: writers are not trusted; a trusted host sets this status${suffix}`,
-			);
-			expect(step({ at: untrusted })).toEqual(distrusted);
-			expect(step({ at: "a".repeat(40) })).toEqual(distrusted);
-			// The round posts only while its own pending status is the head's latest melian/review, by ID, never by clock:
-			// a status of any time that another writer set since is newer than this round.
-			const newer = {
-				code: 0,
-				stdout:
-					"a newer melian/review status stands on this head, so this round sets none; start a new round, since rerunning failed jobs keeps the old pending status\n",
-				status: undefined,
-			};
-			const other = (id, context) => ({ id, context, created_at: "2026-11-07T09:00:00Z", state: "failure" });
-			expect(step({ statuses: [other(78, "melian/review"), own] })).toEqual(newer);
-			// GitHub lists a commit's statuses newest first, so the first melian/review is the latest.
-			expect(step({ statuses: [other(78, "melian/review"), other(76, "melian/review")] })).toEqual(newer);
-			expect(step({ statuses: [other(99, "ci"), own, other(76, "melian/review")] })).toEqual(
-				set("success", `Passed${suffix}`),
-			);
-			// With this round's pending status on the head, a read that fails posts nothing: pending already blocks, and a
-			// newer status another writer set must stand.
-			const stands = (why) => ({
-				code: 0,
-				stdout: `${why}, so this round's pending status stands; start a new round\n`,
-				status: undefined,
-			});
-			const unread = stands("the head's statuses could not be read");
-			expect(step({ statuses: "unreadable" })).toEqual(unread);
-			expect(step({ statuses: [] })).toEqual(unread);
-			expect(step({ statuses: [other(99, "ci")] })).toEqual(unread);
-			expect(step({ now: "" })).toEqual(stands("the pull request could not be read again"));
-			// Without a pending status the job handed on, an earlier success could still stand, so the round sets error.
-			const unknown = set("error", `Not reviewed: no pending status from this round${suffix}`);
-			for (const pending of ["", "x77", "77x"]) expect(step({ pending }), pending).toEqual(unknown);
-			expect(step({ pending: "", now: "" })).toEqual(unknown);
-			const none = {
-				code: 0,
-				stdout: "the pull request moved during the round, so no melian/review status is set; start a new round\n",
-				status: undefined,
-			};
-			expect(step({ now: `${base} ${"3".repeat(40)}` })).toEqual(none);
-			expect(step({ now: `${"c".repeat(40)} ${head}` })).toEqual(none);
-			expect(step({ token: "" })).toEqual({
+			// A rerun can come long after its run, so one whose records are lost never writes over what was decided since.
+			expect(step({ RECORDED: "failure", ATTEMPT: "2" })).toEqual({
 				code: 1,
-				stdout: "::error::the melian-round Environment holds no MELIAN_STATUS_TOKEN\n",
-				status: undefined,
+				said: "::error::the round's records did not reach melian/state (failure); start a new round\n",
+				...{ asked: undefined, posted: undefined },
 			});
+			// A relay that names no round is none this step can count.
+			expect(step({ ROUND: "" })).toMatchObject({ code: 1, asked: undefined, posted: undefined });
+			for (const RECORDED of ["failure", "skipped", "cancelled", ""])
+				expect(step({ RECORDED })).toMatchObject({
+					code: 0,
+					asked: undefined,
+					posted: {
+						state: "error",
+						context: "melian/review",
+						description: `Not reviewed: the round's records did not reach melian/state (${RECORDED}); start a new round`,
+						target_url: "https://github.com/o/r/pull/7",
+					},
+				});
+			expect(step({ FAILS: "1" })).toMatchObject({ code: 1, posted: undefined });
+			expect(step({ GITHUB_TOKEN: "" })).toMatchObject({ code: 1, asked: undefined, posted: undefined });
 		} finally {
 			rmSync(dir, { recursive: true, force: true });
 		}
-	}, 60_000);
+	});
+
+	it("reads what is owed unless a full review is asked for, and reads nothing to decide a status again", () => {
+		const { review } = parse(
+			readFileSync(fileURLToPath(new URL("../.github/workflows/melian-round.yml", import.meta.url)), "utf8"),
+		).on.workflow_dispatch.inputs;
+		expect(review).toMatchObject({ type: "choice", options: ["owed", "full", "status"], default: "owed" });
+		const { run, env } = workflow.jobs.round.steps.find((step) => step.name === "Run the round");
+		expect(env.OWED_FROM).toBe(actions("inputs.review == 'owed' && '--owed-from=git:origin' || ''"));
+		const [asks] = /\n(node [^\n]*melian\.js review(?:[^\n]*\\\n)*[^\n]*)/.exec(run)[1].split(" \\\n            >");
+		const reviewed = (OWED_FROM) =>
+			spawnSync(
+				"bash",
+				["-c", `node() { printf '%s\\n' "$@"; }; ${asks.split("\n").slice(0, 2).join("\n").replace(/\\$/, "")}`],
+				{
+					encoding: "utf8",
+					env: { PATH: process.env.PATH, OWED_FROM, NUMBER: "7", RUNNER_TEMP: "/t", raw: "/r" },
+				},
+			).stdout.split("\n");
+		const given = reviewed("--owed-from=git:origin");
+		expect(given.at(-2)).toBe("--owed-from=git:origin");
+		expect(reviewed("")).toEqual(given.toSpliced(-2, 1));
+		// `round` and `record` need `pending`, so neither runs when it is skipped.
+		expect(workflow.jobs.pending.if).toBe("inputs.review != 'status'");
+		expect([workflow.jobs.round.if, workflow.jobs.round.needs]).toEqual([undefined, ["gate", "pending"]]);
+		expect(workflow.jobs.record.if).toBe("needs.round.outputs.records != ''");
+		// The comment follows the status, and is posted though deciding it failed, or the round it paid for is lost.
+		const report = workflow.jobs.report.steps;
+		const at = (find) => report.findIndex(find);
+		const [decide, download, comment] = [
+			at(({ id }) => id === "decide"),
+			at(({ uses }) => uses?.startsWith("actions/download-artifact@")),
+			at(({ id }) => id === "comment"),
+		];
+		expect(decide).toBeLessThan(download);
+		expect(download).toBeLessThan(comment);
+		expect([report[download].if, report[comment].if]).toEqual([
+			actions("!cancelled() && needs.round.outputs.artifact != ''"),
+			actions("!cancelled() && inputs.review != 'status'"),
+		]);
+	});
 
 	it("sets melian/review to pending on the gate's head before the round job starts, in a job of the Environment", () => {
 		const { pending, round } = workflow.jobs;
@@ -1082,16 +940,14 @@ describe("the melian round workflow", () => {
 				join(dir, "gh"),
 				[
 					"#!/bin/sh",
-					'[ "$*" = "api -X POST repos/o/r/statuses/$HEAD --input - --jq .id" ] && [ "$GH_TOKEN" = status-token ] && cat > "$POSTED" && echo "$ID" && exit 0',
+					'[ "$*" = "api -X POST repos/o/r/statuses/$HEAD --input -" ] && [ "$GH_TOKEN" = status-token ] && cat > "$POSTED" && exit 0',
 					"exit 1",
 					"",
 				].join("\n"),
 			);
 			chmodSync(join(dir, "gh"), 0o755);
 			const posted = join(dir, "posted.json");
-			const output = join(dir, "output");
-			const step = (token, id = "4242") => {
-				rmSync(output, { force: true });
+			const step = (token) => {
 				rmSync(posted, { force: true });
 				const ran = spawnSync("bash", ["-e", "-c", run], {
 					encoding: "utf8",
@@ -1103,33 +959,18 @@ describe("the melian round workflow", () => {
 						HEAD: head,
 						PULL_URL: "https://github.com/o/r/pull/7",
 						POSTED: posted,
-						ID: id,
-						GITHUB_OUTPUT: output,
 					},
 				});
-				let status;
-				try {
-					status = JSON.parse(readFileSync(posted, "utf8"));
-				} catch {
-					status = undefined;
-				}
-				let handed;
-				try {
-					handed = readFileSync(output, "utf8");
-				} catch {
-					handed = undefined;
-				}
-				return { code: ran.status, stdout: ran.stdout, status, handed };
+				return {
+					code: ran.status,
+					stdout: ran.stdout,
+					status: existsSync(posted) ? JSON.parse(readFileSync(posted, "utf8")) : undefined,
+				};
 			};
-			expect(step("status-token", "")).toMatchObject({
-				code: 1,
-				stdout: "::error::GitHub returned no ID for the pending status\n",
-				handed: undefined,
-			});
+			expect(step("another-token")).toMatchObject({ code: 1, status: undefined });
 			expect(step("status-token")).toEqual({
 				code: 0,
-				handed: "id=4242\n",
-				stdout: `melian/review on ${head}: pending, status 4242\n`,
+				stdout: "",
 				status: {
 					state: "pending",
 					context: "melian/review",
@@ -1141,7 +982,6 @@ describe("the melian round workflow", () => {
 				code: 1,
 				stdout: "::error::the melian-round Environment holds no MELIAN_STATUS_TOKEN\n",
 				status: undefined,
-				handed: undefined,
 			});
 		} finally {
 			rmSync(dir, { recursive: true, force: true });
@@ -1389,14 +1229,13 @@ describe("the melian round workflow", () => {
 				`#!/bin/sh\n[ -n "$STATUS_TOKEN" ] && echo "$1" >> "$NODE_SAW"\nexec ${JSON.stringify(process.execPath)} "$@"\n`,
 			);
 			chmodSync(join(dir, "node"), 0o755);
-			// A fake gh answers the reads both steps make, and logs every write with the token it saw.
+			// A fake gh answers the reads the steps make, and logs every write with the token it saw.
 			writeFileSync(
 				join(dir, "gh"),
 				[
 					"#!/bin/sh",
 					'if [ "$*" = "api repos/o/r/pulls/7 --jq .base.sha + \\" \\" + .head.sha" ]; then echo "$NOW"; exit; fi',
 					'[ "$1 $2 $3" = "api --paginate repos/o/r/issues/7/comments?per_page=100" ] && exit 0',
-					'if [ "$1 $2 $3" = "api --paginate repos/o/r/commits/$HEAD/statuses?per_page=100" ]; then printf "%s" "$STATUSES" | jq -r "$5"; exit; fi',
 					'[ "$1 $2" = "api -X" ] && cat > /dev/null && echo "$3 $4 $GH_TOKEN" >> "$WRITES" && printf "%s" "$ANSWER" && exit 0',
 					"exit 1",
 					"",
@@ -1415,11 +1254,7 @@ describe("the melian round workflow", () => {
 			writeFileSync(join(round, "nonce"), `${nonce}\n`);
 			const saw = join(dir, "saw.log");
 			const writes = join(dir, "writes.log");
-			for (const name of [
-				"Comment on the pull request",
-				"Set melian/review on the reviewed head",
-				"Record the comment's body",
-			]) {
+			for (const name of ["Comment on the pull request", "Record the comment's body"]) {
 				const { run } = workflow.jobs.report.steps.find((step) => step.name === name);
 				const ran = spawnSync("bash", ["-e", "-c", run], {
 					cwd: fileURLToPath(new URL("..", import.meta.url)),
@@ -1436,9 +1271,6 @@ describe("the melian round workflow", () => {
 						RUN_URL: "https://example.test/run",
 						RUN_ID: "9",
 						NOW: `${base} ${head}`,
-						STATUSES: JSON.stringify([{ id: 77, context: "melian/review", state: "pending" }]),
-						PENDING: "77",
-						PULL_URL: "https://example.test/pull/7",
 						GH_TOKEN: "github-token",
 						STATUS_TOKEN: "status-token",
 						NODE_SAW: saw,
@@ -1455,7 +1287,7 @@ describe("the melian round workflow", () => {
 			}
 			expect(existsSync(saw) ? readFileSync(saw, "utf8") : "").toBe("");
 			expect(readFileSync(writes, "utf8")).toBe(
-				`POST repos/o/r/issues/7/comments status-token\nPOST repos/o/r/statuses/${head} status-token\nPOST repos/o/r/statuses/${"c".repeat(40)} status-token\n`,
+				`POST repos/o/r/issues/7/comments status-token\nPOST repos/o/r/statuses/${"c".repeat(40)} status-token\n`,
 			);
 		} finally {
 			rmSync(dir, { recursive: true, force: true });
@@ -1590,6 +1422,40 @@ describe("the melian round workflow", () => {
 			'records relay "#$NUMBER" --from "dir:$RUNNER_TEMP/records" \\\n  --expect-base "$BASE" --expect-head "$HEAD"\n',
 		);
 		expect(relay.run).not.toContain("--check");
+		expect([relay.id, record.outputs]).toEqual(["relay", { round: actions("steps.relay.outputs.round") }]);
+		const dir = mkdtempSync(join(tmpdir(), "round-workflow-"));
+		try {
+			const id = "d".repeat(64);
+			const batch = join(dir, "records/changesets/pull-0123456789abcdef");
+			for (const file of [
+				`round/${"e".repeat(64)}/${id}.json`,
+				`account/${"f".repeat(64)}/${"0".repeat(64)}.json`,
+			]) {
+				mkdirSync(join(batch, file, ".."), { recursive: true });
+				writeFileSync(join(batch, file), "{}");
+			}
+			// Stand-ins for gh and Melian, whose relay lands the batch or refuses it.
+			for (const [name, code] of [
+				["gh", "exit 0"],
+				["node", 'exit "$RELAY"'],
+			]) {
+				writeFileSync(join(dir, name), `#!/bin/sh\n${code}\n`);
+				chmodSync(join(dir, name), 0o755);
+			}
+			const named = (relayed) => {
+				const output = join(dir, "output");
+				writeFileSync(output, "");
+				const env = { PATH: `${dir}:${process.env.PATH}`, RUNNER_TEMP: dir, GITHUB_OUTPUT: output, RELAY: relayed };
+				const { status } = spawnSync("bash", ["-e", "-c", relay.run], { env });
+				return [status, readFileSync(output, "utf8")];
+			};
+			expect([named("0"), named("1")]).toEqual([
+				[0, `round=${id}\n`],
+				[1, ""],
+			]);
+		} finally {
+			rmSync(dir, { recursive: true, force: true });
+		}
 	});
 
 	it("checks the round's records with the relay before uploading them, and names the artefact only when it passes", () => {
