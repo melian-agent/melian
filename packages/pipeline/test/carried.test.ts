@@ -2,6 +2,7 @@ import {
 	canonicalHash,
 	canonicalJson,
 	Finding,
+	reviewPayloads,
 	type Severity,
 	SharedRecord,
 	type StoredFinding,
@@ -84,6 +85,7 @@ const input = (records: readonly SharedRecord[], held: readonly SharedRecord[] =
 		(record.payload as unknown as { sightings: { finding: StoredFinding }[] }).sightings.map(({ finding: each }) => ({
 			id: each.properties.id,
 			sightings: [{ record: record.id, finding: each, cited: [] }],
+			answers: [],
 		})),
 	),
 });
@@ -119,6 +121,7 @@ describe("the reports earlier rounds left for this review's verifier", () => {
 				severity: "P1",
 				sightings: [name(high, severe), name(between, middle), name(low, mild)],
 				texts: [claimOf(middle), claimOf(mild)],
+				answers: [],
 			};
 			const carried = CarriedFindings.from(input(order % 2 === 0 ? records : records.reverse()), changeset);
 			expect(carried.under(claimOf(severe), undefined)).toEqual(expected);
@@ -198,7 +201,13 @@ describe("the reports earlier rounds left for this review's verifier", () => {
 			CarriedFindings.from(
 				{
 					...reworded,
-					candidates: [{ id: other.properties.id, sightings: [{ record: record.id, finding: other, cited: [] }] }],
+					candidates: [
+						{
+							id: other.properties.id,
+							sightings: [{ record: record.id, finding: other, cited: [] }],
+							answers: [],
+						},
+					],
 				},
 				changeset,
 			),
@@ -383,6 +392,89 @@ describe("a verification record of earlier reports", () => {
 		(record.payload as unknown as { claims: { from: unknown; probed: string[] }[] }).claims;
 	const write = (given: Parameters<ReviewRecords["verification"]>[1]) =>
 		ReviewRecords.of(changeset, at).verification((++requests).toString(16).padStart(64, "0"), given);
+
+	it("gives a claim each answer it had once, with the lines of every report that answer was about", () => {
+		const [one, two] = [finding("a.ts", { why: "One" }), finding("a.ts", { why: "Two", cites: ["x.ts"] })];
+		const earlier = lens([one, two]);
+		const carried = { records: [earlier], sightings: [name(earlier, one), name(earlier, two)] };
+		const answer = write(facts([], one, { carried }));
+		const given = input([earlier]);
+		// Another run's record holds one of the reports word for word, and the answer was not about that one.
+		const twin = lens([one]);
+		const claims = CarriedFindings.from(
+			{
+				...given,
+				records: [earlier, twin, answer].map((record) => record.toJSON()),
+				candidates: [...given.candidates, ...input([twin]).candidates].map((each) => ({
+					...each,
+					answers: [answer.id],
+				})),
+			},
+			changeset,
+		);
+		const { answers } = claims.under(claimOf(one), undefined)!;
+		expect(answers).toMatchObject([{ record: answer.id, head: at.head }]);
+		const about = [one, two].map((each) => ({ head: at.head, regions: Finding.from(each).regions() }));
+		expect(answers![0]!.about).toHaveLength(2);
+		expect(answers![0]!.about).toEqual(expect.arrayContaining(about));
+		expect(claims.records.map(({ id }) => id)).toEqual([earlier.id, twin.id]);
+	});
+
+	it("gives a claim only the answers to its own reports, in one order, and says when a record names no commit", () => {
+		const [mine, other] = [finding("a.ts"), finding("b.ts")];
+		const earlier = lens([mine, other]);
+		const carried = { records: [earlier], sightings: [name(earlier, mine), name(earlier, other)] };
+		const [first] = facts([], mine).claims;
+		const [second] = facts([], other).claims;
+		const refuted = {
+			...first!,
+			verification: {
+				...first!.verification,
+				verdict: "refuted" as const,
+				evidence: [{ file: "a.ts", startLine: 1, role: "cause" as const, revision: "head" as const, snippet: "x" }],
+			},
+		};
+		const answers = [
+			write(facts([], mine, { carried, claims: [first!, second!] })),
+			write(facts([], mine, { carried })),
+			write(facts([], mine, { carried, claims: [refuted, second!] })),
+		];
+		const { revision: _, ...unnamed } = answers[1]!.toJSON();
+		const bare = SharedRecord.parse(unnamed, reviewPayloads);
+		const given = input([earlier]);
+		for (const records of [answers, answers.toReversed()]) {
+			const all = [...records, bare];
+			const claims = CarriedFindings.from(
+				{
+					...given,
+					records: [earlier, ...all].map((record) => record.toJSON()),
+					candidates: given.candidates.map((each) => ({ ...each, answers: all.map(({ id }) => id) })),
+				},
+				changeset,
+			);
+			const said = claims.under(claimOf(mine), undefined)!.answers;
+			const expected = [
+				[answers[0]!.id, at.head],
+				[answers[1]!.id, at.head],
+				[bare.id, undefined],
+			].sort(([a], [b]) => (a! < b! ? -1 : 1));
+			expect(said.map(({ record, head }) => [record, head])).toEqual(expected);
+			expect(said.find(({ record }) => record === bare.id)).not.toHaveProperty("head");
+		}
+	});
+
+	it("refuses a report said to be in a record that is no lens's", () => {
+		const earlier = lens([finding("a.ts")]);
+		const answer = write(facts([earlier], finding("a.ts")));
+		const given = input([earlier]);
+		const sightings = given.candidates[0]!.sightings.map((each) => ({ ...each, record: answer.id }));
+		expect(() =>
+			CarriedFindings.from(
+				{ ...given, records: [answer.toJSON()], candidates: [{ ...given.candidates[0]!, sightings }] },
+				changeset,
+			),
+		).toThrow("that no record given holds");
+	});
 
 	it("names the earlier reports shown beside this round's, and no other in their records", () => {
 		const [now, then, unseen] = [

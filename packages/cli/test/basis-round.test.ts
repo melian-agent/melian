@@ -387,6 +387,108 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 		expect(shown(round.verdict)).toEqual(shown(first.verdict));
 	});
 
+	// Issue #895: a fix is believed on the word of a verifier and a lens that read the file again, never on one alone.
+	describe("after a push that may have fixed a confirmed finding", () => {
+		const gone = (id: string, file: string, line = 5): VerifierScript => ({
+			[id]: { verdict: "refuted", evidence: [{ file, line, role: "cause" }] },
+		});
+		const refuted = ({ written, id }: Reviewed) => {
+			const round = written.map((each) => SharedRecord.parseEnvelope(each)).find((each) => each.id === id)!;
+			const named = new Set(round.manifest()!.read.map((each) => each.id));
+			return written
+				.filter((each) => each.kind === "verification" && named.has(SharedRecord.parseEnvelope(each).id))
+				.flatMap((each) => (each.payload as { claims: { verification: { verdict: string } }[] }).claims)
+				.some(({ verification }) => verification.verdict === "refuted");
+		};
+		const blocked = async () => {
+			const first = await review({ reports: [report], owedFrom: null });
+			expect(await agreed(first)).toBe("failure");
+			return shown(first.verdict)[0]!;
+		};
+		const fix = () => push({ "a.ts": thirty("a", { 5: "a five, checked" }) });
+
+		it("passes once the verifier says the problem is gone and the lens reads the file again and is silent", async () => {
+			const id = await blocked();
+			fix();
+			const round = await review({ verifier: gone(id, "a.ts") });
+			expect(round.asked).toBeGreaterThan(0);
+			expect(await agreed(round)).toBe("success");
+			expect(shown(round.verdict)).toEqual([]);
+			// Nothing is asked again at that revision.
+			const again = await review();
+			expect(again.asked).toBe(0);
+			expect(await agreed(again)).toBe("success");
+		});
+
+		it("does not pass on the lens's silence alone, while the verifier says the problem is still there", async () => {
+			const id = await blocked();
+			fix();
+			const round = await review();
+			expect(await agreed(round)).toBe("failure");
+			expect(shown(round.verdict)).toEqual([id]);
+		});
+
+		it("does not pass on the verifier's word alone, while the lens has not read the file again", async () => {
+			const id = await blocked();
+			fix();
+			const round = await review({ verifier: gone(id, "a.ts"), reads: ["b.ts"] });
+			expect(await agreed(round)).not.toBe("success");
+			expect(shown(round.verdict)).toEqual([id]);
+		});
+
+		// The first review of record's P1.
+		it("does not pass on a rerun in which the lens is silent, once it reported the finding again on the same code", async () => {
+			const id = await blocked();
+			push({ "a.ts": thirty("a", { 5: "a five", 20: "a twenty" }) });
+			const again = await review({ reports: [report], verifier: gone(id, "a.ts", 20) });
+			expect(await agreed(again)).not.toBe("success");
+			// The refutation itself counts, so what the lens reported on this code is all that holds the finding.
+			expect(refuted(again)).toBe(true);
+			for (const rerun of [await review({ verifier: gone(id, "a.ts", 20) }), await review()]) {
+				expect(await agreed(rerun)).not.toBe("success");
+				expect(shown(rerun.verdict)).toEqual([id]);
+			}
+		});
+
+		it("does not pass on a change to another line beside one the verifier names", async () => {
+			const id = await blocked();
+			push({ "b.ts": thirty("b", { 5: "b five", 20: "b twenty" }) });
+			const named = (line: number): VerifierScript => ({
+				[id]: { verdict: "refuted", evidence: [{ file: "b.ts", line, role: "cause" }] },
+			});
+			expect(await agreed(await review({ verifier: named(21) }))).not.toBe("success");
+		});
+
+		it("does not pass when no verifier answers, and still shows the finding", async () => {
+			const id = await blocked();
+			fix();
+			const round = await review({ verifier: false });
+			expect(round.verdict.status).toBe("not-reviewed");
+			expect(shown(round.verdict)).toEqual([id]);
+		});
+
+		it("passes on a fix in a file the finding does not cite, once the verifier names its lines", async () => {
+			const id = await blocked();
+			push({ "guard.ts": thirty("guard") });
+			const round = await review({ verifier: gone(id, "guard.ts") });
+			expect(await agreed(round)).toBe("success");
+			expect(ids(round.verdict.refuted ?? [])).toEqual([id]);
+		});
+
+		it("still fails after ten pushes that fix nothing, though the tenth verifier slips and names nothing changed", async () => {
+			const id = await blocked();
+			for (let count = 1; count < 10; count++) {
+				push({ "b.ts": thirty("b", { 5: `b five, push ${count}` }) });
+				const round = await review();
+				expect(await agreed(round)).toBe("failure");
+			}
+			push({ "b.ts": thirty("b", { 5: "b five, push 10" }) });
+			const round = await review({ verifier: gone(id, "a.ts") });
+			expect(await agreed(round)).not.toBe("success");
+			expect(shown(round.verdict)).toEqual([id]);
+		});
+	});
+
 	it("still waits for a person on a removed lens's injection report", async () => {
 		await (await review({ reports: [{ ...report, rule: "melian/injection-attempt" }], owedFrom: null })).relay();
 		rebased({ "melian.yaml": other });
@@ -417,6 +519,17 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 		expect(shown(first.verdict)).toHaveLength(1);
 		expect(shown(round.verdict)).toEqual(shown(first.verdict));
 		expect(round.verdict.findings.advisory).toEqual([]);
+		// The verifier alone is asked, since no lens will look there again, and its word that the problem is gone ends it.
+		expect(round.asked).toBeGreaterThan(0);
+		push({ "c.ts": thirty("c", { 5: "c five, checked" }) });
+		const [id] = shown(first.verdict) as [string];
+		const fixed = await review({
+			marker: "You are the tests reviewer",
+			verifier: { [id]: { verdict: "refuted", evidence: [{ file: "c.ts", line: 5, role: "cause" }] } },
+		});
+		await agreed(fixed);
+		expect(ids(fixed.verdict.refuted ?? [])).toEqual([id]);
+		expect(shown(fixed.verdict)).toEqual([]);
 	});
 
 	it("passes over a finding dismissed in the store, on a host that never saw it", async () => {
@@ -649,7 +762,8 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 		const [carried] = shown(first.verdict);
 		const [own] = shown(round.verdict).filter((id) => id !== carried);
 		const idsCounted = settled!.counted.map((each) => (each as unknown as CountedSighting).sighting.properties.id);
-		expect(idsCounted.sort()).toEqual([carried!, own!].sort());
+		// The carried one counts once under each verifier's answer, the earlier round's and this one's.
+		expect(idsCounted.sort()).toEqual([carried!, carried!, own!].sort());
 		expect({ ...settled, counted: [] }).toEqual({
 			counted: [],
 			earlier: [carried],

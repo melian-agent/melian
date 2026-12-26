@@ -1,5 +1,5 @@
 import { type ConfigFor, Finding, resolutionOrder, type StoredFinding } from "@melian-agent/core";
-import type { CoverageAnswer, SettledSighting } from "./coverage-reader.ts";
+import { type CoverageAnswer, type SettledSighting, waysOut } from "./coverage-reader.ts";
 import { mergeSightings, type SharedDismissal, severityRank, type VerificationClaim } from "./findings.ts";
 
 // A sighting a round at a basis counts, settled alone: a lens's as the coverage reader settled it, or one of the
@@ -72,7 +72,18 @@ export const fingerprinted = (counted: readonly CountedSighting[]): Finding[] =>
 // Why no round can be decided on `answer`, or `undefined`: no review of it counts, or a file is still owed.
 export function owing(answer: CoverageAnswer): string | undefined {
 	const owed = answer.rows.find((row) => row.owed);
-	return answer.stopped() ?? (owed && `still owes ${owed.key} to lens.${owed.lens} (${owed.reasons.join(", ")})`);
+	const stopped = answer.stopped();
+	if (stopped !== undefined) return stopped;
+	if (owed === undefined) return undefined;
+	const finding = owed.reasons.includes("changedFinding")
+		? answer.findings.find(
+				({ owes, open }) =>
+					owes.includes(owed.key) && open.some(({ record }) => owed.records.changedFinding!.includes(record)),
+			)
+		: undefined;
+	return `still owes ${owed.key} to lens.${owed.lens} (${owed.reasons.join(", ")})${
+		finding?.awaits == null ? "" : `. Finding ${finding.id} is open: ${waysOut[finding.awaits](finding.id)}`
+	}`;
 }
 
 // Why a round that counts `counted` decides nothing, or `undefined`: a sighting nothing settled, whichever round made it.
@@ -84,7 +95,7 @@ export function unsettledBy(counted: readonly CountedSighting[]): string | undef
 	const [first] = [...open].sort(([a], [b]) => (a < b ? -1 : 1));
 	if (first === undefined) return undefined;
 	const records = [...new Set(first[1].map(({ record }) => record))].sort().join(", ");
-	return `leaves finding ${first[0]} undecided while ${records} stays open`;
+	return `leaves finding ${first[0]} undecided while ${records} stays open: no answer settles it; melian coverage '<range or #N>' --records <store> says what it waits for`;
 }
 
 // The findings `counted` make, by the decision that the verdict of a round at a basis is the reader's answer. A

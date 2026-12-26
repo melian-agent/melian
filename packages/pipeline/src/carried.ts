@@ -1,5 +1,7 @@
 import {
+	type CitedRegion,
 	canonicalJson,
+	type FileEntries,
 	Finding,
 	FindingKey,
 	type FindingPair,
@@ -7,11 +9,13 @@ import {
 	type LensPayload,
 	type MemberClaim,
 	type RecordEnvelope,
+	Revision,
 	type Severity,
 	SharedRecord,
 	type StoredFinding,
 	stricter,
 	type Verification,
+	type VerificationPayloadV6,
 	VerificationRecord,
 } from "@melian-agent/core";
 import type { ReadCandidate } from "./coverage-reader.ts";
@@ -22,7 +26,7 @@ import { claimKey } from "./verification-waves.ts";
 export type CarriedInput = {
 	/** The findings the answer leaves for a verifier, each with the reports it must judge. */
 	readonly candidates: readonly ReadCandidate[];
-	/** The lens records those reports are in, as the store holds them. */
+	/** The lens records those reports are in, and the verification records that answered them, as the store holds them. */
 	readonly records: readonly RecordEnvelope[];
 	/** The IDs of the records the answer relied on, which the round's own record names. */
 	readonly relied: readonly string[];
@@ -42,17 +46,79 @@ export type CarriedClaim = {
 	sightings: FindingPair[];
 	// The earlier texts shown beside the claim's own, each once.
 	texts: ClaimText[];
+	// Each answer that did not refute one of the reports, by its verification record in ID order. A refutation names them all.
+	answers: EarlierAnswer[];
+	// What git says changed since the commits those reports and answers were made at; absent when none is another commit.
+	changes?: string;
+};
+
+// What a verifier said of a carried report before: that the problem was there, or could be. `head` is what it read, and
+// `cited` the files it rested on, as they were.
+export type EarlierAnswer = {
+	record: string;
+	// Absent from a record that names no revision, which nothing can then be compared with.
+	head?: string;
+	verdict: Verification["verdict"];
+	reason: string;
+	cited: FileEntries[];
+	// Each report it was about: the commit it was made at, absent as `head` is, and the lines it cites there.
+	about: { head?: string; regions: CitedRegion[] }[];
+	// Whether git alone shows it no longer holds: each of those reports lost a line it cites since, or the clone lacks
+	// `head` and each cites a file edited in place. Set once the present head is read.
+	lapsed?: boolean;
 };
 
 type Earlier = {
 	readonly name: FindingPair;
+	readonly head: string | undefined;
+	readonly cited: readonly FileEntries[];
+	readonly answers: readonly Omit<EarlierAnswer, "about">[];
 	readonly finding: Finding;
 	readonly text: ClaimText;
 	readonly finder: string | undefined;
 };
 
+// Every answer `reports` had, each once, in the order a claim names them, with the lines of each report it was about.
+const answersOf = (reports: readonly Earlier[]): EarlierAnswer[] => {
+	const answers = Map.groupBy(
+		reports.flatMap(({ answers, head, finding }) =>
+			answers.map((answer) => ({ answer, report: { ...(head && { head }), regions: finding.regions() } })),
+		),
+		({ answer }) => answer.record,
+	);
+	return [...answers.keys()].sort().map((record) => {
+		const about = answers.get(record)!;
+		return { ...structuredClone(about[0]!.answer), about: about.map(({ report }) => report) };
+	});
+};
+
+const headOf = ({ revision }: SharedRecord): { head?: string } => {
+	const sides = revision === undefined ? undefined : Revision.parseKey(revision);
+	return sides === undefined ? {} : { head: sides.head };
+};
+
+// What the verification `record` said of the report `name` without refuting it.
+function answersTo(name: FindingPair, record: SharedRecord): Earlier["answers"] {
+	const { claims } = record.payload as VerificationPayloadV6;
+	return claims.flatMap(({ from, verification, cited }) =>
+		verification.verdict !== "refuted" &&
+		from.some((pair) => pair.record === name.record && pair.finding === name.finding)
+			? [
+					{
+						record: record.id,
+						...headOf(record),
+						verdict: verification.verdict,
+						reason: verification.reason,
+						cited: [...cited],
+					},
+				]
+			: [],
+	);
+}
+
 // The reports of earlier rounds that this review's verifier must judge, since no judgement of them applies now.
 export class CarriedFindings {
+	// The lens records those reports are in.
 	readonly records: readonly SharedRecord[];
 	// By claim key, each claim's reports from the strictest down, then by record and hash, so no arrival order shows.
 	readonly #claims: ReadonlyMap<string, readonly Earlier[]>;
@@ -72,12 +138,11 @@ export class CarriedFindings {
 		const foreign = records.find((record) => record.changeset !== changeset);
 		if (foreign !== undefined) throw new TypeError(`the answer carries record ${foreign.id} of another changeset`);
 		const claims = new Map<string, Earlier[]>();
-		for (const { sightings } of input.candidates)
-			for (const { record: id, finding: stored } of sightings) {
+		for (const { sightings, answers } of input.candidates)
+			for (const { record: id, finding: stored, cited } of sightings) {
 				const report = FindingKey.of(id, stored);
-				const payload = records.find((record) => record.id === id && record.kind === "lens")?.payload as
-					| LensPayload
-					| undefined;
+				const record = records.find((record) => record.id === id && record.kind === "lens");
+				const payload = record?.payload as LensPayload | undefined;
 				if (
 					payload === undefined ||
 					!payload.sightings.some((sighting) => FindingKey.of(id, sighting.finding).equals(report))
@@ -94,6 +159,11 @@ export class CarriedFindings {
 					...(claims.get(key) ?? []),
 					{
 						name: report.pair(),
+						head: headOf(record!).head,
+						cited,
+						answers: records
+							.filter((each) => answers.includes(each.id))
+							.flatMap((each) => answersTo(report.pair(), each)),
 						finding,
 						text: structuredClone(text),
 						finder: finder ?? undefined,
@@ -106,7 +176,10 @@ export class CarriedFindings {
 				if (left !== right) return stricter(left, right) === left ? -1 : 1;
 				return `${a.name.record} ${a.name.finding}` < `${b.name.record} ${b.name.finding}` ? -1 : 1;
 			});
-		return new CarriedFindings(records, claims);
+		return new CarriedFindings(
+			records.filter(({ kind }) => kind === "lens"),
+			claims,
+		);
 	}
 
 	// The strictest report of each claim, which speaks for a claim this revision holds no report of.
@@ -141,7 +214,23 @@ export class CarriedFindings {
 			].reduce(stricter),
 			sightings: reports.map(({ name }) => ({ ...name })),
 			texts: [...texts.values()],
+			answers: answersOf(reports),
 		};
+	}
+
+	// The answers earlier rounds gave `claim`, or `undefined` for one no earlier round reported.
+	answers(claim: { readonly id: string; readonly source: FindingSource }): EarlierAnswer[] | undefined {
+		const reports = this.#claims.get(claimKey(claim));
+		return reports === undefined ? undefined : answersOf(reports);
+	}
+
+	// The files the reports of `claim` cite, and the commits they were made at.
+	made(claim: { readonly id: string; readonly source: FindingSource }): {
+		paths: string[];
+		heads: (string | undefined)[];
+	} {
+		const reports = this.#claims.get(claimKey(claim))!;
+		return { paths: reports.flatMap(({ finding }) => finding.cited()), heads: reports.map(({ head }) => head) };
 	}
 
 	#all(): Earlier[] {

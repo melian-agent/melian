@@ -454,6 +454,7 @@ export {
 
 export const packageName = "@melian-agent/core";
 
+export { ChangedLines, type ChangedLinesSides } from "./changed-lines.ts";
 export {
 	Adjudication as ComparisonAdjudication,
 	type ComparisonAdjudicationRecord,

@@ -97,6 +97,8 @@ export type VerificationFacts = {
 		source: FindingSource;
 		verification: Verification;
 		cited: readonly FileEntries[];
+		// The verification records of earlier rounds that did not refute the claim, which the verifier was shown.
+		doubts?: readonly string[];
 		// Whether the verifier judged the claim on earlier rounds' reports alone, so no text this round holds was shown.
 		earlier?: boolean;
 	}[];
@@ -281,7 +283,7 @@ export class ReviewRecords {
 			v: 6,
 			claims: [...facts.claims]
 				.sort((a, b) => compare(claimOrder(a), claimOrder(b)))
-				.map(({ id, source, verification, cited, earlier = false }) => {
+				.map(({ id, source, verification, cited, doubts = [], earlier = false }) => {
 					// A verifier is shown a claim's text under the claim's own source, never another level's sighting of the finding.
 					const own = texts.filter(
 						(text) =>
@@ -306,6 +308,7 @@ export class ReviewRecords {
 						probed: facts.probed?.has(probeClaimKey({ id, source }))
 							? [...new Set(own.filter(({ probe }) => probe).map(({ record }) => record))].sort(compare)
 							: [],
+						...(doubts.length === 0 ? {} : { doubts: [...doubts] }),
 					};
 				}),
 			dismissals: [...facts.dismissals].sort((a, b) => compare(a.finding, b.finding)),

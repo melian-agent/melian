@@ -166,16 +166,20 @@ describe("verificationRequest", () => {
 		const beside =
 			"Claim <label> finding <id>, reported at P1. An earlier round reported it too, at an earlier head. Judge it against the present head.";
 		const answers = "Your one verdict answers for them all, so refute the claim only when every text is wrong.";
-		expect(lines!.split("\n\n").slice(-9)).toEqual([
+		const naming =
+			"before that the problem was there. To refute the claim, give evidence locations at the head, with the role cause, on lines new since each such answer. None is needed for an answer whose every report cites a line deleted since, which moving a line does not do.";
+		expect(lines!.split("\n\n").slice(-10)).toEqual([
 			"Claim c1 finding <id>, reported at P1",
 			"Claim c2 finding <id>",
 			alone,
-			`${alone} The claim comes with 1 further text an earlier round gave it. ${answers}`,
-			`${alone} The claim comes with 2 further texts an earlier round gave it. ${answers}`,
+			`${alone} The claim comes with 1 further text an earlier round gave it. ${answers} A verifier said once ${naming}`,
+			`${alone} The claim comes with 2 further texts an earlier round gave it. ${answers} A verifier said 2 times ${naming}`,
 			// An earlier report whose text is this round's own needs no word of its own.
 			"Claim <label> finding <id>, reported at P1",
-			`${beside} The claim comes with 1 further text an earlier round gave it. ${answers}`,
-			`${beside} The claim comes with 2 further texts an earlier round gave it. ${answers}`,
+			`${beside} The claim comes with 1 further text an earlier round gave it. ${answers} A verifier said once ${naming}`,
+			`${beside} The claim comes with 2 further texts an earlier round gave it. ${answers} A verifier said 2 times ${naming}`,
+			// Unless a verifier once said its problem was there, which a refutation must answer.
+			`${beside} A verifier said once ${naming}`,
 			"Dismissed d1 finding <id>",
 		]);
 	});
@@ -206,6 +210,8 @@ describe("verificationRequest", () => {
 			"Claim c1\\n",
 			"Dismissed d1\\n",
 			"Claim c1, as an earlier round reported it\\n",
+			"Claim c1, what changed since it was reported or judged\\n",
+			"Claim c1, as a verifier answered it at <head>\\n",
 		])
 			expect(keyed).toContain(fragment);
 	});
@@ -220,11 +226,11 @@ describe("verificationRequest", () => {
 // its version and the key, once more, and issue #688 did again by letting the verifier state "none". Issue #674 moved the
 // key again, by offering the verifier's read tools a dependency argument. Issue #901 moved it by adding the words that
 // say a claim's report, or a further text of it, came from an earlier round. Issue #635 moved it by the bound on a
-// verdict's text, and left the version alone.
+// verdict's text, and left the version alone. Issue #895 moved both, by asking about a finding again after its code changed.
 describe("a verification no probe evidence reaches", () => {
 	it("keeps, less the build, the key and the verifier's version main gave it", () => {
 		const { dismissed: _dismissed, dismissals: _dismissals, ...undismissed } = candidate;
-		expect(verifierVersion).toBe("b6e9bef5c5d8c3b4");
+		expect(verifierVersion).toBe("b3fa6a7d097c02a3");
 		const { code, packages, identified, ...rest } = verificationRequest({ ...sample, candidates: [undismissed] })
 			.request as { [key: string]: RecordJson };
 		expect({ code, packages, identified }).toEqual({
@@ -233,7 +239,7 @@ describe("a verification no probe evidence reaches", () => {
 			identified: melianInstall().identified,
 		});
 		expect(KeyedRequest.of("verification", rest).key).toBe(
-			"22d8bac9db13b660bcfee5c43447832b0c7d028937c1fe9d954b3a7f310426a4",
+			"7ff6b423662c19bbc70aa9b1254385172c0205de5f498731b2950bacfee0cae7",
 		);
 	});
 });

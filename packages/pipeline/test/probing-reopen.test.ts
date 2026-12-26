@@ -25,7 +25,7 @@ const recorded = JSON.parse(
 
 it.each([
 	["melian.lenses", 5, 12],
-	["melian.verification", 3, 8],
+	["melian.verification", 3, 9],
 ] as const)(
 	"reopens main's %s task from version %s under version %s, with no probing invented, and ends it aborted since no build created it",
 	async (kind, from, to) => {

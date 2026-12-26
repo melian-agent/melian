@@ -8,6 +8,8 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/cause.ts": "1e75ff44ddce3c8f244dd812c23972a993c8b7be49f51241316af2a08e858dd8",
 
+	"packages/core/src/changed-lines.ts": "e720237a2f14fd02ee9b9088dd6068bb28d57284b836db7c3791a73dd7dc180e",
+
 	"packages/core/src/changeset.ts": "6b36a3fc0e52f452838c4a335cb6695c2c218d135c4d5d3a9345f433b39ac4b9",
 
 	"packages/core/src/checks.ts": "e7481774eeb3141a6b9e5f063cffba1e7e04b959a14818594b4ebccb80d45429",
@@ -58,7 +60,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/host.ts": "7eed1ca2eddcc8d68d60c069c2b22b55e76b7966664e6b2f41d2942fc5e793a4",
 
-	"packages/core/src/index.ts": "82cc62ed0de41273b5711091f2c2d7edfe93f7c609b14ed12285158a0ce0d239",
+	"packages/core/src/index.ts": "fbbefdc5b92e78986e1bfe2358ec69545495eaf83ae62258582fc1f7a5bbf7a2",
 
 	"packages/core/src/lease.ts": "1cb397fc53982d08fad19e8ec54a8032bb30e3c7d7720e9582b0458a2f1bfa4a",
 
@@ -92,7 +94,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/pull-request-rounds.ts": "7c9d6332e8acd3abe68c144e73b9ba8d9a47c68e15abb87a343f3f9b78309af9",
 
-	"packages/core/src/record-payloads.ts": "91f00c9f4bf3f88fd25893334b4cb1565a13ecdd184c21ef4aaf894ac196e7e7",
+	"packages/core/src/record-payloads.ts": "088662c17b0aba65450dddc7ee0036e4f54e2f6e2f7aa99817d3b9566367a53d",
 
 	"packages/core/src/record-store.ts": "cf22d37a4f0b82f5e63ee9b0661df3b5a32b0af9287de86dc1629ede2705fc13",
 
@@ -150,11 +152,13 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/callers.ts": "206f88d3a7e93898600a5410581110af923ed4133c8cd17c7c8a65d25bb26c21",
 
-	"packages/pipeline/src/carried.ts": "28289cc629703b86c9abebd063ac51d192f4f9f0a45cfde21d52ea8d4d8b9621",
+	"packages/pipeline/src/carried.ts": "84eeff9d396a08a158c46c3edb5ce4546f767053b795bc887945d7376badbafa",
 
 	"packages/pipeline/src/caveats.ts": "a3febc6a61106a2661287965bb5d01fc19219572a48f376810f248e152e1724c",
 
 	"packages/pipeline/src/change-lenses.ts": "7216ffb905af37437c9240695fcb75c56826670502a077e36782279326db92bc",
+
+	"packages/pipeline/src/changes-since.ts": "50f8031a0ca666c4f8386ce04a413ad8cca2b775d5f4b753251030fe4dbc975c",
 
 	"packages/pipeline/src/check-request.ts": "84f83b4cd46117352264b10e14cdf30cc020036977294d547a9743955c98b259",
 
@@ -176,7 +180,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/coverage-identity.ts": "13d999595ef1a1bf347835503f324d899ff1a12a882fe4598d341b697d20fa6c",
 
-	"packages/pipeline/src/coverage-reader.ts": "49657dc490bfe84dac6a0028645ef29b322294341a4d713a869f49bf3892e4b3",
+	"packages/pipeline/src/coverage-reader.ts": "df9c399ec970bd6542801171431f54c8411ca8430c48044fa18bda0845c0b067",
 
 	"packages/pipeline/src/credentials.ts": "6c2e84358b4f90ae4454bf819b79bf8bd4e018f894dadbc9efdb31415b0d0595",
 
@@ -216,7 +220,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/lens-reuse.ts": "4625c50dc5ba027de2ec36b8062cc190125913cd6464685d3888dd5e7b2ca926",
 
-	"packages/pipeline/src/lens-tools.ts": "7c03c313446dbeed41644ff7bcd9fc9ca8cb9ad296c007148727a20c62fe1810",
+	"packages/pipeline/src/lens-tools.ts": "a2f798aa9e2ff3cdd0272de0082eab4516af204a7686d6be26c1c32e775a74ba",
 
 	"packages/pipeline/src/link-dependencies.ts": "81e454dfff8c83528569ad7da7da8172c0f5c64db3ed8f45d77121c2fcff39b2",
 
@@ -264,15 +268,15 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/review-index.ts": "5d06460b965c86104b36e2f699fb92249bf29d02fc98c4af37fbf3b0ff35ba4f",
 
-	"packages/pipeline/src/review-records.ts": "2d8382721eb4d837424968476da7807b5f0a356fed059ff18fce256bcc8a9364",
+	"packages/pipeline/src/review-records.ts": "9eeec0d5c7d3593468841ee9f9e100b5ede01e663d3bb65ad591521198180141",
 
-	"packages/pipeline/src/review.ts": "2d22c69b42f9631c91dab4097429993de2c2b95688641176baaef167c8e6f62f",
+	"packages/pipeline/src/review.ts": "2872a37e68b1bde1859234fde556ee0a308a0b9701e0dcb09cdc1a8b845a60c1",
 
 	"packages/pipeline/src/rounds.ts": "1e301ae88ee1b6305aaffc4baf10d408a9e4bdb274222f5d1fed01abe73792ab",
 
 	"packages/pipeline/src/sandbox-workspace.ts": "c4b6be1cec66afb6b648a64cfcfbf93e96aa43223ca457e7b084fa9b3251fe21",
 
-	"packages/pipeline/src/settled-round.ts": "cc9e432df14ec48b4cf40a4f9240c1aa6e6024b778fa95a95902cd1c88fd5fc2",
+	"packages/pipeline/src/settled-round.ts": "703a3aaaff8170c2a357f74491d36c722fe8d53d110b1ead9e34bb1e29e37e4f",
 
 	"packages/pipeline/src/spans.ts": "cea8de44b60c2dbb45768ffe2db937a250605b33014d8b003a70c614aeac6f95",
 
@@ -297,11 +301,11 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 	"packages/pipeline/src/untrusted.ts": "cbd76a901cf86be5d8deeb39e20b3584593f92fa709f5b9e4a00e760a8c1aae1",
 
 	"packages/pipeline/src/verification-instructions.ts":
-		"f94b76f8f467e14acecd35ef94a1573584d8c91fbb345d3e53966a8840d851d1",
+		"21569511a3078ef4b01fc56b4d4835b3768cbf1f871fbe726ccc2582f3ad5970",
 
 	"packages/pipeline/src/verification-waves.ts": "142aefe6d45e35e8bf273c0ee7ea675128e7a8bb68fd452579c2b85baa80176f",
 
-	"packages/pipeline/src/verification.ts": "8ce28a73ae280d04d10aa473dac56d8a5b297d3a6496058b9743a190207410d1",
+	"packages/pipeline/src/verification.ts": "d989c2bb85364a96dd9add13edd7811149f370bd05e46f235b2117b0f27ee5c4",
 
 	"packages/pipeline/src/workspace-files.ts": "0923f8a45b0948d96fe9842a588efe73fc360d99ccbe5ae6f09e5d2e931f5f9e",
 
@@ -317,6 +321,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/core/src/analyser.ts",
 
 		"packages/core/src/cause.ts",
+
+		"packages/core/src/changed-lines.ts",
 
 		"packages/core/src/changeset.ts",
 
@@ -465,6 +471,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/pipeline/src/caveats.ts",
 
 		"packages/pipeline/src/change-lenses.ts",
+
+		"packages/pipeline/src/changes-since.ts",
 
 		"packages/pipeline/src/check-request.ts",
 
@@ -588,6 +596,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 
 		"packages/core/src/cause.ts",
 
+		"packages/core/src/changed-lines.ts",
+
 		"packages/core/src/changeset.ts",
 
 		"packages/core/src/checks.ts",
@@ -734,6 +744,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 
 		"packages/pipeline/src/change-lenses.ts",
 
+		"packages/pipeline/src/changes-since.ts",
+
 		"packages/pipeline/src/check-request.ts",
 
 		"packages/pipeline/src/checks.ts",
@@ -831,6 +843,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/core/src/analyser.ts",
 
 		"packages/core/src/cause.ts",
+
+		"packages/core/src/changed-lines.ts",
 
 		"packages/core/src/changeset.ts",
 
@@ -979,6 +993,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/pipeline/src/caveats.ts",
 
 		"packages/pipeline/src/change-lenses.ts",
+
+		"packages/pipeline/src/changes-since.ts",
 
 		"packages/pipeline/src/check-request.ts",
 
@@ -1124,6 +1140,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 
 		"packages/core/src/cause.ts",
 
+		"packages/core/src/changed-lines.ts",
+
 		"packages/core/src/changeset.ts",
 
 		"packages/core/src/checks.ts",
@@ -1271,6 +1289,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/pipeline/src/caveats.ts",
 
 		"packages/pipeline/src/change-lenses.ts",
+
+		"packages/pipeline/src/changes-since.ts",
 
 		"packages/pipeline/src/check-request.ts",
 
@@ -1396,6 +1416,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 
 		"packages/core/src/cause.ts",
 
+		"packages/core/src/changed-lines.ts",
+
 		"packages/core/src/changeset.ts",
 
 		"packages/core/src/checks.ts",
@@ -1543,6 +1565,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/pipeline/src/caveats.ts",
 
 		"packages/pipeline/src/change-lenses.ts",
+
+		"packages/pipeline/src/changes-since.ts",
 
 		"packages/pipeline/src/check-request.ts",
 
@@ -1688,6 +1712,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 
 		"packages/core/src/cause.ts",
 
+		"packages/core/src/changed-lines.ts",
+
 		"packages/core/src/changeset.ts",
 
 		"packages/core/src/checks.ts",
@@ -1836,6 +1862,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 
 		"packages/pipeline/src/change-lenses.ts",
 
+		"packages/pipeline/src/changes-since.ts",
+
 		"packages/pipeline/src/check-request.ts",
 
 		"packages/pipeline/src/checks.ts",
@@ -1957,6 +1985,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/core/src/analyser.ts",
 
 		"packages/core/src/cause.ts",
+
+		"packages/core/src/changed-lines.ts",
 
 		"packages/core/src/changeset.ts",
 
@@ -2103,6 +2133,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/pipeline/src/caveats.ts",
 
 		"packages/pipeline/src/change-lenses.ts",
+
+		"packages/pipeline/src/changes-since.ts",
 
 		"packages/pipeline/src/check-request.ts",
 

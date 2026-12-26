@@ -279,9 +279,9 @@ describe("melian coverage", { timeout: 60_000 }, () => {
 	});
 
 	it.each([
-		["asks the verifier about", "still applies there", '["**"]', true],
-		["leaves open, with no candidate,", "has left the policy there", '["*.ts"]', false],
-	])("e0417a07: %s a finding in a file outside the change whose lens %s", async (_, _policy, paths, candidate) => {
+		["still applies there", '["**"]'],
+		["no longer covers it", '["*.ts"]'],
+	])("e0417a07: asks the verifier about a finding in a file outside the change whose lens %s", async (_, paths) => {
 		gitIn(repo, "checkout", "--quiet", "main");
 		commit(repo, {
 			"melian.yaml": `${policy}trust:\n  writers: true\nlenses:\n  correctness: { paths: ${paths} }\n`,
@@ -326,9 +326,9 @@ describe("melian coverage", { timeout: 60_000 }, () => {
 		// What a round decides from, each report whole with its dismissals, is no part of what the command prints.
 		expect(answer).not.toHaveProperty("settled");
 		expect(answer.findings).toMatchObject([
-			{ id: finding.properties.id, standing: true, candidate, open: [{ record: run.id }] },
+			{ id: finding.properties.id, standing: true, candidate: true, open: [{ record: run.id }] },
 		]);
-		expect(answer.candidates).toHaveLength(candidate ? 1 : 0);
+		expect(answer.candidates).toHaveLength(1);
 	});
 
 	// A review of a range whose head is checked out holds bands to quick, and with the head elsewhere to careful, while
@@ -486,7 +486,7 @@ describe("melian coverage", { timeout: 60_000 }, () => {
 			coveredBy: [],
 		});
 		expect(JSON.parse(bytes)).toEqual({
-			v: 3,
+			v: 4,
 			changeset: changeset.id,
 			revision: Revision.key(changeset.revision),
 			base,

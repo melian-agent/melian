@@ -465,7 +465,7 @@ export const verificationPayloadSchema = Type.Object(
 // A verification record's payload at version 6: each claim also names, in `from`, the lens record and finding hash of
 // every text its verifier was shown, none for a finding no lens record holds, and in `probed`, the lens records whose
 // probe evidence its verifier was shown. A claim on a fix check names in `checks` the one lens record whose check made it;
-// it then judges one text, and its `doubts` name the verification records whose doubts about that text it answers.
+// it then judges one text. Its `doubts` name the verification records whose doubts about the texts in `from` it answers.
 export const verificationPayloadV6Schema = Type.Object(
 	{
 		...verificationPayloadSchema.properties,
@@ -1038,8 +1038,6 @@ export const reviewPayloads: PayloadChecks = {
 			if (from === undefined || probed === undefined) continue;
 			if (checks !== undefined && from.length !== 1)
 				return `names a check at /claims/${index}/checks beside no text, or more than one, at /claims/${index}/from`;
-			if (doubts !== undefined && checks === undefined)
-				return `names doubts at /claims/${index}/doubts, and no check`;
 			if (!ordered(doubts ?? [], byText))
 				return `lists the doubts at /claims/${index}/doubts out of order, or one twice`;
 			if (checks !== undefined) {

@@ -161,7 +161,8 @@ export const VerificationTask = defineTask<VerificationInput, Checkpoint, Verifi
 	// thinking level, so a build that knows version 6 alone, which would ask every model at the route's, refuses it.
 	// Version 8 lets a candidate carry earlier rounds' reports and names the answer that carried them, so a build that
 	// knows version 7 alone, which would show its verifier this round's texts and call every text judged, refuses it.
-	version: 8,
+	// Version 9 shows the verifier what changed since a carried report and each earlier answer to it.
+	version: 9,
 	migrate: (input, checkpoint) => ({
 		input: input as unknown as VerificationInput,
 		checkpoint: checkpoint as Checkpoint,
@@ -213,7 +214,18 @@ export const VerificationTask = defineTask<VerificationInput, Checkpoint, Verifi
 										: candidate.reportedAt[claimKey(claim)],
 							...(earlier === undefined
 								? {}
-								: { earlier: { alone: earlier.alone, texts: earlier.texts.length } }),
+								: {
+										earlier: {
+											alone: earlier.alone,
+											texts: earlier.texts.length,
+											answers: earlier.answers.length,
+										},
+										// One whose record names no commit is compared with the head itself, where nothing is new.
+										answers: earlier.answers.map(({ head = task.input.revision.head, lapsed }) => ({
+											head,
+											lapsed: lapsed === true,
+										})),
+									}),
 							...(candidate.fence === undefined ? {} : { fence: structuredClone(candidate.fence) }),
 							// Confirmed only when the probe failed again, so a claim stands on what its probe shows now.
 							...(probe === undefined
@@ -296,7 +308,7 @@ export const VerificationTask = defineTask<VerificationInput, Checkpoint, Verifi
 									candidate.state.claims.map(({ verification: _, ...claim }) => claim),
 									(candidate.dismissed ?? []).map(({ id: _, record: __, ...claim }) => claim),
 									task.input.revision.nonce,
-									candidate.state.claims.map((claim) => candidate.carried?.[claimKey(claim)]?.texts ?? []),
+									candidate.state.claims.map((claim) => candidate.carried?.[claimKey(claim)]),
 								)
 							: (await holdsWork(runtime, id, context))
 								? judgingHandover.continue
@@ -566,11 +578,11 @@ const judgingHandover = Object.freeze({
 });
 
 // Where a claim's reports came from, when an earlier round made any: one line of Melian's own, outside the boundary.
-type Origin = { readonly alone: boolean; readonly texts: number };
+type Origin = { readonly alone: boolean; readonly texts: number; readonly answers: number };
 
 function claimLine(label: string, id: string, severity: Severity | undefined, earlier?: Origin): string {
 	const line = `Claim ${label} finding ${id}${severity === undefined ? "" : `, reported at ${severity}`}`;
-	if (earlier === undefined || (!earlier.alone && earlier.texts === 0)) return line;
+	if (earlier === undefined || (!earlier.alone && earlier.texts === 0 && earlier.answers === 0)) return line;
 	const origin = earlier.alone
 		? "An earlier round reported it, at an earlier head."
 		: "An earlier round reported it too, at an earlier head.";
@@ -578,7 +590,11 @@ function claimLine(label: string, id: string, severity: Severity | undefined, ea
 		earlier.texts === 0
 			? ""
 			: ` The claim comes with ${earlier.texts} further text${earlier.texts === 1 ? "" : "s"} an earlier round gave it. Your one verdict answers for them all, so refute the claim only when every text is wrong.`;
-	return `${line}. ${origin} Judge it against the present head.${texts}`;
+	const answers =
+		earlier.answers === 0
+			? ""
+			: ` A verifier said ${earlier.answers === 1 ? "once" : `${earlier.answers} times`} before that the problem was there. To refute the claim, give evidence locations at the head, with the role cause, on lines new since each such answer. None is needed for an answer whose every report cites a line deleted since, which moving a line does not do.`;
+	return `${line}. ${origin} Judge it against the present head.${texts}${answers}`;
 }
 
 function dismissedLine(label: string, id: string): string {
@@ -653,20 +669,44 @@ function unshown(candidate: VerificationCandidate): string {
 	return `Melian did not ask the verifier: the probe evidence of the candidate's ${probing} probing claim${probing === 1 ? "" : "s"} passes the ${probeEvidenceBudget} bytes a verifier is shown even with every part cut, so judge fewer claims of one defect together or raise the budget`;
 }
 
-// `earlier` holds, for each claim, the texts earlier rounds gave it beyond the claim's own.
+// `earlier` holds, for each claim an earlier round reported, the texts it gave beyond the claim's own, what changed since,
+// and what a verifier answered.
+type Shown = {
+	readonly texts: readonly unknown[];
+	readonly changes?: string;
+	readonly answers: readonly { readonly head?: string; readonly verdict: string; readonly reason: string }[];
+};
+
+// What a claim's earlier rounds gave it, a block each: its further texts, what changed since, and each answer it had.
+function earlierBlocks(label: string, shown: Shown | undefined, nonce: string): string[] {
+	if (shown === undefined) return [];
+	const said = (what: string, kind: "findings" | "diff", text: string) =>
+		`Claim ${label}, ${what}\n${quoteUntrusted(kind, text, nonce)}`;
+	return [
+		...shown.texts.map((text) => said("as an earlier round reported it", "findings", JSON.stringify(text))),
+		...(shown.changes === undefined
+			? []
+			: [said("what changed since it was reported or judged", "diff", shown.changes)]),
+		...shown.answers.map(({ head, verdict, reason }) =>
+			said(
+				`as a verifier answered it at ${head ?? "a commit its record does not name"}`,
+				"findings",
+				JSON.stringify({ verdict, reason }),
+			),
+		),
+	];
+}
+
 function verifierInput(
 	claims: readonly unknown[],
 	dismissed: readonly unknown[],
 	nonce: string,
-	earlier: readonly (readonly unknown[])[] = [],
+	earlier: readonly (Shown | undefined)[],
 ): string {
 	return claims
 		.flatMap((claim, index) => [
 			`Claim c${index + 1}\n${quoteUntrusted("findings", JSON.stringify(claim), nonce)}`,
-			...(earlier[index] ?? []).map(
-				(text) =>
-					`Claim c${index + 1}, as an earlier round reported it\n${quoteUntrusted("findings", JSON.stringify(text), nonce)}`,
-			),
+			...earlierBlocks(`c${index + 1}`, earlier[index], nonce),
 		])
 		.concat(
 			dismissed.map(
@@ -720,13 +760,14 @@ function verifierText(): unknown {
 				{ label: "c1", id: "<id>", severity: "P1" },
 				{ label: "c2", id: "<id>", severity: undefined },
 				...[true, false].flatMap((alone) =>
-					[0, 1, 2].map((texts) => ({
+					[0, 1, 2].map((count) => ({
 						label: "<label>",
 						id: "<id>",
 						severity: "P1" as const,
-						earlier: { alone, texts },
+						earlier: { alone, texts: count, answers: count },
 					})),
 				),
+				{ label: "<label>", id: "<id>", severity: "P1", earlier: { alone: false, texts: 0, answers: 1 } },
 			],
 			[{ label: "d1", id: "<id>" }],
 			[
@@ -743,7 +784,13 @@ function verifierText(): unknown {
 		)!,
 		wording,
 		planRow: probingWording.planRow,
-		input: verifierInput(["<claim>"], ["<dismissed>"], nonce, [["<earlier>"]]),
+		input: verifierInput(["<claim>"], ["<dismissed>"], nonce, [
+			{
+				texts: ["<earlier>"],
+				changes: "<changes>",
+				answers: [{ head: "<head>", verdict: "<verdict>", reason: "<reason>" }],
+			},
+		]),
 		handover: judgingHandover,
 	};
 }

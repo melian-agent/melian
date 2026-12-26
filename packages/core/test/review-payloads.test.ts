@@ -1377,7 +1377,7 @@ describe("a version 6 claim that names the check that made it", () => {
 		expect(check("verification", payload(ordinary))).toBeUndefined();
 	});
 
-	it("names the doubts a claim answers by their verification records, in order, and only on a check", () => {
+	it("names the doubts a claim answers by their verification records, in order, on a check or beside none", () => {
 		const doubts = (named: RecordJson, checks = true) =>
 			check(
 				"verification",
@@ -1388,7 +1388,7 @@ describe("a version 6 claim that names the check that made it", () => {
 		const unordered = "lists the doubts at /claims/0/doubts out of order, or one twice";
 		expect(doubts([lensRecord("2"), lensRecord("1")])).toBe(unordered);
 		expect(doubts([lensRecord("1"), lensRecord("1")])).toBe(unordered);
-		expect(doubts([lensRecord("1")], false)).toBe("names doubts at /claims/0/doubts, and no check");
+		expect(doubts([lensRecord("1")], false)).toBeUndefined();
 		expect(doubts(["x"])).toMatch(/schema at \/claims\/0\/doubts\/0/);
 	});
 

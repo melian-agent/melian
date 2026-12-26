@@ -1,0 +1,162 @@
+import { ChangedLines, type CitedRegion, diffFlags, type FileEntries, git, visibleText } from "@melian-agent/core";
+import type { CarriedClaim } from "./carried.ts";
+import { TreePairs } from "./file-coverage.ts";
+
+// The most bytes of diffs and file names one claim's verifier is shown. It can read every file, so a cut loses nothing.
+export const changesSinceLimit = 24 * 1024;
+
+// How far a commit this clone lacks counts as being.
+const lacking = Number.MAX_SAFE_INTEGER;
+const unsaid = (head: string) => `Since ${head}: git cannot say what changed.`;
+const cutNote = "[cut here; read the files at the head for the rest]";
+
+type Compare = (from: string, to: string, deadlineMs?: number) => Promise<ChangedLines | undefined>;
+
+// Compares commits of `repoRoot`, each two once, reading attributes from the commit `attributesFrom`.
+export function comparing(repoRoot: string, attributesFrom: string): Compare {
+	const known = new Map<string, ReturnType<Compare>>();
+	return (from, to, deadlineMs) => {
+		const key = `${from} ${to}`;
+		const read =
+			known.get(key) ??
+			ChangedLines.between(repoRoot, {
+				from,
+				to,
+				attributesFrom,
+				...(deadlineMs === undefined ? {} : { deadlineMs }),
+			});
+		known.set(key, read);
+		return read;
+	};
+}
+
+// Whether a line one of `regions` cites, as the commit `reported` holds it, was still there at `answered` and is gone
+// `now`, not moved. Where git cannot say, none is.
+export async function lostSince(
+	compare: Compare,
+	{ reported, answered, now }: { readonly reported: string; readonly answered: string; readonly now: string },
+	regions: readonly CitedRegion[],
+): Promise<boolean> {
+	const [then, since] = [await compare(reported, answered), await compare(reported, now)];
+	if (then === undefined || since === undefined) return false;
+	return regions.some(
+		({ path, side, ...span }) =>
+			side === "head" && since.lost(path, span).some((line) => !then.lost(path, span).includes(line)),
+	);
+}
+
+// Whether this clone holds no such commit, as after a force push, so nothing can be compared with it.
+export async function lacksCommit(repoRoot: string, commit: string): Promise<boolean> {
+	return (await git(repoRoot, ["cat-file", "-e", `${commit}^{commit}`])).code !== 0;
+}
+
+// Whether the file `then` states is still at its path, with other content. Of a commit the clone lacks, this is all the
+// records can say, so it stands in for lines that changed.
+export const editedInPlace = (then: FileEntries, now: FileEntries | undefined): boolean =>
+	then.head !== null && now?.head != null && then.head.oid !== now.head.oid;
+
+// Tells a carried claim what became of its code: the changes since each earlier commit it was reported or judged at, and
+// whether git alone shows that each earlier answer no longer holds.
+export async function withChangesSince(
+	repoRoot: string,
+	at: { readonly base: string; readonly head: string },
+	claim: CarriedClaim,
+	cited: { readonly paths: readonly string[]; readonly heads: readonly (string | undefined)[] },
+): Promise<CarriedClaim> {
+	const rested = claim.answers.flatMap(({ cited }) => cited.map(({ path }) => path));
+	const entries = await TreePairs.ofPaths(repoRoot, at.base, at.head, [...new Set(rested)]);
+	const compare = comparing(repoRoot, at.base);
+	const answers = await Promise.all(
+		claim.answers.map(async (answer) => {
+			const { head, about } = answer;
+			const edited = answer.cited.filter((entry) => editedInPlace(entry, entries.entries(entry.path)));
+			// As the coverage reader asks of each report alone, or a verdict taken here would close only some of them.
+			const lapsed =
+				head === undefined || (await lacksCommit(repoRoot, head))
+					? about.map(({ regions }) => regions.some(({ path }) => edited.some((entry) => entry.path === path)))
+					: await Promise.all(
+							about.map(
+								async ({ head: reported, regions }) =>
+									reported !== undefined &&
+									(await lostSince(compare, { reported, answered: head, now: at.head }, regions)),
+							),
+						);
+			return { ...answer, lapsed: !lapsed.includes(false) };
+		}),
+	);
+	const heads = new Set([...cited.heads, ...answers.map(({ head }) => head)]);
+	heads.delete(at.head);
+	heads.delete(undefined);
+	const changes = await changesSince(repoRoot, at, [...heads].sort() as string[], cited.paths);
+	return { ...claim, answers, ...(changes === "" ? {} : { changes }) };
+}
+
+async function changesSince(
+	repoRoot: string,
+	at: { readonly base: string; readonly head: string },
+	heads: readonly string[],
+	paths: readonly string[],
+): Promise<string> {
+	const distances = await Promise.all(
+		heads.map(async (head) => {
+			const { code, stdout } = await git(repoRoot, [
+				"rev-list",
+				"--count",
+				"--end-of-options",
+				`${head}...${at.head}`,
+			]);
+			return { head, distance: code === 0 ? Number(stdout) : lacking };
+		}),
+	);
+	// The nearest commit first, so a cut drops the oldest changes, and one this clone lacks last.
+	distances.sort((a, b) => a.distance - b.distance);
+	const parts: string[] = [];
+	let left = changesSinceLimit;
+	for (const { head } of distances) {
+		const part = await since(repoRoot, at, head, paths, left);
+		const bytes = Buffer.from(part);
+		if (bytes.length > left) {
+			parts.push(`${new TextDecoder().decode(bytes.subarray(0, left), { stream: true })}\n${cutNote}`);
+			break;
+		}
+		parts.push(part);
+		left -= bytes.length;
+	}
+	return parts.join("\n\n");
+}
+
+async function since(
+	repoRoot: string,
+	at: { readonly base: string; readonly head: string },
+	head: string,
+	paths: readonly string[],
+	left: number,
+): Promise<string> {
+	// Cut at what is left: with the words around it, a diff that long is past it, so the caller cuts.
+	const diff = (format: readonly string[], only: readonly string[]) =>
+		git(
+			repoRoot,
+			[
+				"--literal-pathspecs",
+				`--attr-source=${at.base}`,
+				"diff",
+				...diffFlags,
+				...format,
+				"--end-of-options",
+				head,
+				at.head,
+				"--",
+				...only,
+			],
+			{ maxBytes: left },
+		);
+	const cited = await diff(["--unified=3"], paths);
+	const names = await diff(["--no-renames", "--name-only", "-z"], []);
+	// Git says nothing of a commit whose files the clone lacks, which is not that nothing changed.
+	if ([cited, names].some(({ code, truncated }) => code !== 0 && truncated !== true)) return unsaid(head);
+	const others = names.stdout.split("\0").filter((path) => path !== "" && !paths.includes(path));
+	return [
+		`Since ${head}, in the files the claim cites:\n${cited.stdout.trimEnd() || "no change"}`,
+		`Other files changed since ${head}:\n${others.map((path) => visibleText(JSON.stringify(path))).join("\n") || "none"}`,
+	].join("\n");
+}

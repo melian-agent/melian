@@ -41,6 +41,8 @@ const plan = (): CoveragePlan =>
 			{
 				id,
 				standing: true,
+				awaits: "verifier",
+				owes: [],
 				sightings: [],
 				verified: [],
 				refuted: [],
@@ -51,7 +53,11 @@ const plan = (): CoveragePlan =>
 			},
 		],
 		candidates: [
-			{ id, sightings: [{ record: record("2"), finding, cited: [{ path: "a.ts", base: null, head: null }] }] },
+			{
+				id,
+				sightings: [{ record: record("2"), finding, cited: [{ path: "a.ts", base: null, head: null }] }],
+				answers: [],
+			},
 		],
 		stoppedShort: 0,
 		legacyDismissals: 0,
@@ -128,7 +134,7 @@ describe("PlanBytes", () => {
 		).toBe("invalidPlan");
 	});
 
-	it.each([1, 2, 4])("refuses version %i, whatever its fields", (v) => {
+	it.each([1, 2, 3, 5])("refuses version %i, whatever its fields", (v) => {
 		expect(refusal(edited((value) => Object.assign(value, { v })))).toBe("invalidPlan");
 	});
 
@@ -189,9 +195,9 @@ describe("PlanBytes", () => {
 			}
 			return "accepted";
 		};
-		expect(message("[]")).toBe("the plan does not fit version 3 of its schema at /");
+		expect(message("[]")).toBe("the plan does not fit version 4 of its schema at /");
 		expect(message(edited((value) => Object.assign(value, { v: 1 })))).toBe(
-			"the plan does not fit version 3 of its schema at /v",
+			"the plan does not fit version 4 of its schema at /v",
 		);
 	});
 

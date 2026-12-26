@@ -80,9 +80,10 @@ import {
 } from "./adjudication.ts";
 import { type BuiltBy, builtBy, builtHere } from "./built-by.ts";
 import { CallerContext, type CoverageSource } from "./callers.ts";
-import { CarriedFindings, type CarriedInput, CarriedVerdicts } from "./carried.ts";
+import { type CarriedClaim, CarriedFindings, type CarriedInput, CarriedVerdicts } from "./carried.ts";
 import { blindCallers, callersWithLegacyCaveat, lightTriage, noTriage } from "./caveats.ts";
 import { ChangeLenses, type OwedRow, triageFloor } from "./change-lenses.ts";
+import { withChangesSince } from "./changes-since.ts";
 import { type CheckRun, type CheckRunRecord, checksExtensionFor, runChecks, type WriterTrust } from "./checks.ts";
 import { melianInstall } from "./code-version.ts";
 import { configsFor } from "./configurations.ts";
@@ -3655,13 +3656,24 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		const restating = new Map<string, Restating>();
 		for (const defect of new Merge(storedFindings, configFor, changeset.revision).defects()) {
 			const candidateState = VerificationState.from(defect.speaker).toJSON();
-			const carried = Object.fromEntries(
-				candidateState.claims.flatMap((claim) => {
-					const { verification: _, severity: __, ...text } = claim;
-					const reports = earlier.under(text, reportedNow(claim));
-					return reports === undefined ? [] : [[claimKey(claim), reports] as const];
-				}),
-			);
+			const carried: Record<string, CarriedClaim> = {};
+			for (const claim of candidateState.claims) {
+				const { verification: _, severity: __, ...text } = claim;
+				const reports = earlier.under(text, reportedNow(claim));
+				if (reports !== undefined)
+					carried[claimKey(claim)] = await withChangesSince(
+						repoRoot,
+						revision,
+						reports,
+						earlier.made(claim),
+					).catch((error: unknown) => {
+						throw new ReviewError(
+							"adjudicationFailed",
+							`git could not read what changed since an earlier round: ${error instanceof Error ? error.message : String(error)}`,
+							{ lenses: lenses.map((lens) => lens.name) },
+						);
+					});
+			}
 			const carries = Object.keys(carried).length > 0;
 			// The answer already left out what a shared dismissal closes, so this host's own dismissal hides no carried report.
 			if (defect.speaker.properties.status === "dismissed" && !carries) continue;
@@ -4738,6 +4750,16 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 			const files = asked.flatMap(({ id }) => [...(citing.get(id) ?? []), ...earlier.cited(id)]);
 			for (const { id } of asked) cite(id, files);
 		}
+		// A judgement of an earlier report also rests on the files it names, such as the one that holds the fix, and on every
+		// file an answer it outweighs rested on.
+		const answered = new Map(
+			claims.map((claim) => [claim, earlier.answers(claim)] as const).filter(([, answers]) => answers !== undefined),
+		);
+		for (const [{ id, verification }, answers] of answered)
+			cite(id, [
+				...(verification.evidence ?? []).map(({ file }) => file),
+				...answers!.flatMap(({ cited }) => cited.map(({ path }) => path)),
+			]);
 		// Without the entries no claim can state what it rests on, so a failed git writes no verification record.
 		const entries = await TreePairs.ofPaths(changeset.repoRoot, base, head, [
 			...new Set([...citing.values()].flatMap((paths) => [...paths])),
@@ -4750,6 +4772,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 							claims: claims.map((claim) => ({
 								...claim,
 								cited: [...citing.get(claim.id)!].sort().map((path) => entries.entries(path)),
+								doubts: (answered.get(claim) ?? []).map(({ record }) => record),
 							})),
 							dismissals: verified.dismissals,
 							outcomes: Object.entries(verified.result).map(([candidate, outcome]) => ({

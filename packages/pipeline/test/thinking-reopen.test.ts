@@ -28,7 +28,7 @@ const recorded = JSON.parse(readFileSync(new URL("recorded.json", fixture), "utf
 
 it.each([
 	["melian.lenses", 12],
-	["melian.verification", 8],
+	["melian.verification", 9],
 	["melian.summarize", 3],
 	["melian.adjudication", 10],
 	["melian.adjudication", 10, "thinking-policy-v11"],

@@ -525,7 +525,7 @@ describe("RecordedRound.read at a round's basis", () => {
 			const { verdict } = await read(round, stateOf(held).state);
 			expect([verdict.status, reasonOf(verdict)]).toEqual([
 				"not-reviewed",
-				`round ${roundOf(round)} at its basis ${basisCommit} leaves finding ${found.properties.id} undecided while ${stays.join(", ")} stays open`,
+				`round ${roundOf(round)} at its basis ${basisCommit} leaves finding ${found.properties.id} undecided while ${stays.join(", ")} stays open: no answer settles it; melian coverage '<range or #N>' --records <store> says what it waits for`,
 			]);
 			// What nothing judged is still shown, for a person to act on.
 			expect(verdict.findings.block.map(({ properties }) => properties.id)).toEqual([found.properties.id]);
@@ -998,7 +998,7 @@ describe("a dismissal past a round that names a basis", () => {
 			undecided
 				? [
 						"not-reviewed",
-						`round ${roundOf(written)} at its basis ${basisCommit} leaves finding ${found.properties.id} undecided while ${run.id} stays open`,
+						`round ${roundOf(written)} at its basis ${basisCommit} leaves finding ${found.properties.id} undecided while ${run.id} stays open: no answer settles it; melian coverage '<range or #N>' --records <store> says what it waits for`,
 						[],
 					]
 				: ["passed", undefined, [made.id]],
@@ -1021,7 +1021,7 @@ describe("a dismissal past a round that names a basis", () => {
 
 		expect([undecided.verdict.status, reasonOf(undecided.verdict)]).toEqual([
 			"not-reviewed",
-			`round ${roundOf(written)} at its basis ${basisCommit} leaves finding ${other.properties.id} undecided while ${run.id} stays open`,
+			`round ${roundOf(written)} at its basis ${basisCommit} leaves finding ${other.properties.id} undecided while ${run.id} stays open: no answer settles it; melian coverage '<range or #N>' --records <store> says what it waits for`,
 		]);
 	});
 
@@ -1271,14 +1271,15 @@ describe("a finding one lens sighted more than once", () => {
 			expect(shownAs(await carrying(held))).toEqual([["block", "P1", "confirmed"]]);
 	});
 
-	it("counts no confirmation of an earlier verifier beside a refutation of this one", async () => {
+	// Issue #895: a refutation names every answer that the problem was there, whichever verifier gave it.
+	it("counts no refutation that leaves an earlier verifier's confirmation unnamed, nor that confirmation", async () => {
 		const run = await seen([serious], "a");
 		const lapsed = await judgement([run], [{ found: serious, verdict: "confirmed" }], "b", "0123456789abcdef");
 		const refuted = await judgement([run], [{ found: serious, verdict: "refuted" }], "c");
 
 		const verdict = await carrying([run, lapsed, refuted]);
 
-		expect(shownAs(verdict)).toEqual([["refuted", "P1", "refuted"]]);
+		expect(shownAs(verdict)).toEqual([["block", "P1", undefined]]);
 	});
 
 	it("keeps a refuted report refuted whatever a dismissal of it on other lines closes", async () => {

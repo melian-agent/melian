@@ -671,12 +671,18 @@ describe("a round decided by the reader's answer: what already held", slow, () =
 			(await verdict([...S, d], await round([await run([]), await check("guardrails", [notice("two")])]))).status,
 		).toBe("failure");
 	});
-	it("H8 a finding whose lens left the policy waits for a dismissal, which ends it", async () => {
+	it("H8 a finding whose lens no longer covers its file counts as the verifier judged it, until a dismissal ends it", async () => {
 		const f = finding({ lens: "contracts" });
 		const r = await run([f], { lens: "contracts" });
-		const S = [...(await round([r, await verify([r], [{ of: f }])])), ...(await round([await run([])]))];
-		expect((await verdict(S, await round([]))).status).toBe("not-reviewed");
-		expect((await verdict([...S, await dismiss(f, S)], await round([]))).status).toBe("success");
+		const stored = async (...judged: Parameters<typeof verify>[1]) => [
+			...(await round([r, ...(judged.length === 0 ? [] : [await verify([r], judged)])])),
+			...(await round([await run([])])),
+		];
+		const confirmed = await stored({ of: f });
+		expect((await verdict(await stored(), await round([]))).status).toBe("not-reviewed");
+		expect((await verdict(confirmed, await round([]))).status).toBe("failure");
+		expect((await verdict(await stored({ of: f, verdict: "refuted" }), await round([]))).status).toBe("success");
+		expect((await verdict([...confirmed, await dismiss(f, confirmed)], await round([]))).status).toBe("success");
 	});
 	it("H9 a partial or capped read leaves its file owed", async () => {
 		expect((await verdict([], await round([await run([], { partial: true })]))).why.join()).toContain("partial");

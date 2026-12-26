@@ -125,13 +125,25 @@ it("fingerprints one report of each path, rule and producer, whatever closes it"
 it("says what an answer owes: why no review of it counts first, then its first owed file", () => {
 	const row = (key: string, owed: boolean) => ({ key, lens: "correctness", owed, reasons: ["noRecord", "partial"] });
 	const answer = (stopped: string | undefined, ...rows: object[]) =>
-		({ stopped: () => stopped, rows }) as unknown as CoverageAnswer;
+		({ stopped: () => stopped, rows, findings: [] }) as unknown as CoverageAnswer;
 
 	expect(owing(answer("shares no merge base", row("a.ts", true)))).toBe("shares no merge base");
 	expect(owing(answer(undefined, row("a.ts", false), row("b.ts", true), row("c.ts", true)))).toBe(
 		"still owes b.ts to lens.correctness (noRecord, partial)",
 	);
 	expect(owing(answer(undefined, row("a.ts", false)))).toBeUndefined();
+	const owed = { ...row("a.ts", true), reasons: ["changedFinding"], records: { changedFinding: ["2"] } };
+	// Both are in one record, and only the second is owed a read of a.ts.
+	const finding = (id: string, owes: string[], awaits: string) => ({ id, open: [{ record: "2" }], owes, awaits });
+	const elsewhere = { ...finding("f0", ["a.ts"], "read"), open: [{ record: "3" }] };
+	const findings = [elsewhere, finding("f1", ["b.ts"], "person"), finding("f2", ["a.ts"], "read")];
+	const unread = { ...owed, reasons: ["noRecord"], records: { noRecord: [] } };
+	expect(owing({ ...answer(undefined, unread), findings } as unknown as CoverageAnswer)).toBe(
+		"still owes a.ts to lens.correctness (noRecord)",
+	);
+	expect(owing({ ...answer(undefined, owed), findings } as unknown as CoverageAnswer)).toBe(
+		"still owes a.ts to lens.correctness (changedFinding). Finding f2 is open: a verifier said it is gone, and its lens has not read the file again since; melian review '<range or #N>' --owed-from <store> has it read",
+	);
 });
 
 it("names the first finding left open and each record that holds it open, in any order of the reports", () => {
@@ -145,7 +157,9 @@ it("names the first finding left open and each record that holds it open, in any
 	];
 
 	for (const each of [all, all.toReversed()])
-		expect(unsettledBy(each)).toBe(`leaves finding ${idOf(one!)} undecided while 1, 2 stays open`);
+		expect(unsettledBy(each)).toBe(
+			`leaves finding ${idOf(one!)} undecided while 1, 2 stays open: no answer settles it; melian coverage '<range or #N>' --records <store> says what it waits for`,
+		);
 	expect(unsettledBy([counted(one!, "verified"), counted(other!, "reported")])).toBeUndefined();
 });
 
