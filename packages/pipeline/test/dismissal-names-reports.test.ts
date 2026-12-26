@@ -792,7 +792,7 @@ describe("static checks and guardrails", slow, () => {
 			payload: { ...d.payload, sightings: [{ round, record, finding: canonicalHash(at(5)) }] },
 		};
 		expect(await status(now, { naming: [d], store: [...S, ...now] })).toBe("success");
-		expect(await status([...S, ...now], { naming: [stale] })).toBe("failure");
+		expect(await status(now, { naming: [stale], store: [...S, ...now] })).toBe("failure");
 	});
 	it("T3 a policy notice's dismissal ends at any edit to its file", async () => {
 		const notice = (blob: string) =>
