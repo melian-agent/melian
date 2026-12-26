@@ -495,6 +495,24 @@ describe("recording a dismissal", () => {
 		},
 	);
 
+	it("says the verdict was not decided again when a later write took away what it dismisses", async () => {
+		const harness = await reviewHarness(createMemoryStorage());
+		scriptFinding();
+		const id = (await reviewed(harness)).findings[0]!.properties.id;
+		const root = await harness.root(context);
+		const at = Revision.key(await revision());
+		await root.commit(async (tx) => {
+			(await tx.doc(FindingsDocument, root.id)).items[id]!.sightings[at] = {};
+		}, context);
+		// The verdict of before the write is the one read back.
+		vi.spyOn(harness, "resume").mockImplementation(() => {});
+		vi.spyOn(harness, "waitForTask").mockResolvedValue({
+			state: { status: "terminal", outcome: { status: "completed", result: "recorded" } },
+		} as never);
+
+		await expect(dismiss(harness, id)).rejects.toMatchObject({ code: "adjudicationFailed" });
+	});
+
 	it("says the verdict was not decided again when none can be read back", async () => {
 		const harness = await reviewHarness(createMemoryStorage());
 		scriptFinding();

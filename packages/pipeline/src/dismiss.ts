@@ -391,7 +391,9 @@ export async function recordDismissal(options: DismissalOptions): Promise<Record
 		finding === undefined ||
 		verdict === undefined ||
 		// The store can dismiss others with it, or in its place, that this machine never reported.
-		!dismissed.every((report) => verdict.defect(report)?.speaker.properties.status === "dismissed")
+		![...(shared === undefined ? [id] : []), ...dismissed].every(
+			(report) => verdict.defect(report)?.speaker.properties.status === "dismissed",
+		)
 	) {
 		const why = outcome.status === "failed" ? `: ${outcome.error.message}` : "";
 		throw new DismissError(

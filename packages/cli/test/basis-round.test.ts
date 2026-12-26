@@ -1142,6 +1142,9 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 		const again = await review({ on: machine, pull: true, reports: [report] });
 		await again.relay();
 		await publish(again);
+		// The same words again, kept here, change nothing that was published.
+		await dismiss(again, found!, { local: true });
+		await publish(again);
 
 		await dismiss(again, found!);
 
