@@ -54,7 +54,7 @@ A verifier may lower a severity one step. `Lowering.refusal` in [`packages/core/
 
 ### An unanswered report
 
-A lens can be steered by planted text and say nothing, while another lens reports it. So while a report is unanswered, no run of the change counts, whichever files it opened, and every file is owed. Deleting the text does not end that. A person's dismissal as a false alarm does ([the decision](../decisions/2026-12-25-an-unanswered-report-of-planted-text-stops-every-review.md)).
+A lens can be steered by planted text and say nothing, while another lens reports it. So while a report is unanswered, no run of the change counts, whichever files it opened, and every file is owed. Deleting the text does not end that. A person's answer does. A false alarm brings every run back. For text that was real and is gone, only runs from the commit the person closed it at count ([the decision on closing one](../decisions/2026-12-25-planted-text-that-is-gone-is-closed-at-a-commit.md), and [the decision on the wait](../decisions/2026-12-25-an-unanswered-report-of-planted-text-stops-every-review.md)).
 
 ### Policy, lenses and decisions from the base
 
@@ -97,7 +97,7 @@ Planned, not built:
 - The suppression rate is unmeasured. [Issue #193](https://github.com/melian-agent/melian/issues/193) proposes goldens that hide a defect beside an instruction aimed at it, scored apart on the defect found and the injection reported, per lens and model.
 - A verifier steered by quoted text can refute an ordinary finding, and adjudication then drops it with no trace in the verdict. [Issue #191](https://github.com/melian-agent/melian/issues/191) gives the verifier the injection rule that would resist it, and [issue #193](https://github.com/melian-agent/melian/issues/193) would measure how often it happens, for lenses and verifier alike.
 - Whether a decision model should classify injection is an open question. [Issue #194](https://github.com/melian-agent/melian/issues/194) asks what a positive would do, such as a deterministic finding, a raised triage level or voided coverage, how it would be scored against legitimate text about injection, and what it must never do: remove text from a lens's prompt.
-- A report of real planted text cannot be closed once the text is gone, so its pull request is read whole at every round. [Issue #916](https://github.com/melian-agent/melian/issues/916) builds that.
+- Planted text a person says is gone may survive reworded. Melian compares the reported lines, not their meaning.
 - Coverage may come to rest on a fork's records. [Pull request #185](https://github.com/melian-agent/melian/pull/185) designs a rule that the coverage ledger records no coverage from a fork's head, whoever runs the round and whatever flag they pass.
 
 ## Building Melian [Building Melian]

@@ -1,0 +1,8 @@
+A person can now close a report of planted text that was real and has been removed, for [issue #916](https://github.com/melian-agent/melian/issues/916), stacked on [pull request #935](https://github.com/melian-agent/melian/pull/935). [The decision](../decisions/2026-12-25-planted-text-that-is-gone-is-closed-at-a-commit.md) holds the rule and its example.
+
+- `CoverageReader` counts only runs and verifier answers from the commit the report was closed at, or with it in their history, and only where the text was gone. No stored shape and no command is new.
+- `PlantedLines` asks git where the reported lines stand. It compares the report's own copy of them, so a rename, an indent or an edit beside them closes nothing, and a commit a force push took away is not needed.
+- `melian dismiss` says whether the report closed, and `melian coverage` names both ways to answer one.
+- A report a verifier judged before the text was gone stays open once its lens leaves the file. Its verdict counts no longer, but a verifier did see it. The merge of [pull request #929](https://github.com/melian-agent/melian/pull/929) made this possible, and its test failed before the fix.
+
+[2026-12-26-issue-916-planted-text-that-is-gone-mutants.json](2026-12-26-issue-916-planted-text-that-is-gone-mutants.json) holds the 236 mutants of the four files that guard trust or durability, listed over 11697008c...a87f6e75f. Each was run by hand against one named test alone, which passes unmutated: 230 fail their test, and six are equivalent, each with its reason. Six of them are new with that merge and ran at 334f49745. The others ran at the heads before it.

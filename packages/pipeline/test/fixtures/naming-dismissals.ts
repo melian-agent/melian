@@ -295,6 +295,8 @@ export type Reading = {
 	naming?: readonly Naming[];
 	/** Every record the reader was given, when the answer is computed from fewer. */
 	store?: readonly SharedRecord[];
+	/** How long the read of the clone may take, and the clock that says so. */
+	lookup?: { deadlineMs: number; clock: () => number };
 };
 export const setOf = (records: readonly (SharedRecord | object)[]) =>
 	RecordSet.of(records as SharedRecord[], { counts: everyRecordCounts, payloads: reviewPayloads });
@@ -302,13 +304,17 @@ export const setOf = (records: readonly (SharedRecord | object)[]) =>
 // The coverage answer now, over `records` and the version 3 dismissals, and what a round at a basis decides on it.
 export async function decide(
 	records: readonly SharedRecord[],
-	{ applies = () => ["correctness"], floor = "careful", naming = [], store, clock }: Reading = {},
+	{ applies = () => ["correctness"], floor = "careful", naming = [], store, lookup, clock }: Reading = {},
 ) {
 	const cs = await change();
 	const made = naming.map(recordOf);
 	const set = setOf([...records, ...made]);
 	const held = store === undefined ? set : setOf([...store, ...records, ...made]);
-	const present = await PresentChange.read(cs, set, { store: held, ...(clock === undefined ? {} : { clock }) });
+	const present = await PresentChange.read(cs, set, {
+		store: held,
+		...lookup,
+		...(clock === undefined ? {} : { clock }),
+	});
 	const at = (path: string) => applies(path).map(lens);
 	const answer = CoverageReader.of(set, cs.id, held).read(present, {
 		lenses: at,

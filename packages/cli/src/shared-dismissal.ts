@@ -1,6 +1,7 @@
 import { type AlsoReportedAs, type DismissalPayloadV3, type Finding, visibleText } from "@melian-agent/core";
 import {
 	type AnsweringDismissal,
+	type CoverageAnswer,
 	type DismissalOptions,
 	DismissError,
 	type ReasonedDismissal,
@@ -25,6 +26,7 @@ export class SharedDismissal {
 	};
 	readonly #owed: OwedAnswer;
 	readonly #made: AnsweringDismissal;
+	#after: Promise<CoverageAnswer> | undefined;
 	// Adds the records the store lacks to it, and nothing when it lacks none.
 	readonly write: () => Promise<void>;
 
@@ -107,12 +109,29 @@ export class SharedDismissal {
 		return this.#made.records.length === 0;
 	}
 
+	// What a dismissal of planted text as anything but a false alarm did, for the person who made it: whether the text is
+	// gone, so that reviews count again from this head on. `undefined` for any other dismissal.
+	async removal(kind: ReasonedDismissal["kind"]): Promise<string | undefined> {
+		const { finding } = this.told;
+		if (kind === "false-positive" || !finding.injectionAttempt()) return undefined;
+		const { planted } = await this.#answer();
+		return planted.some((each) => each.finding === finding.id)
+			? "No review counts yet: the reported text still stands at this head, or git could not say. Push a commit that removes it, then run this again. If this change is what deletes the text, its diff goes on showing it to every reviewer: read the reviews yourself, then answer with --kind false-positive.\n"
+			: "Only reviews from this head on count now. Melian checked that the reported lines are gone, not that no other part of the change says the same.\n";
+	}
+
+	// The store's answer once it holds the dismissal, read once.
+	#answer(): Promise<CoverageAnswer> {
+		this.#after ??= this.#owed.once(this.#made.records.map((record) => record.toJSON()));
+		return this.#after;
+	}
+
 	// What this machine's own verdict is decided again from.
 	async here(): Promise<NonNullable<DismissalOptions["records"]>> {
 		return {
 			findings: this.#made.findings,
 			write: this.write,
-			answer: await this.#owed.once(this.#made.records.map((record) => record.toJSON())),
+			answer: await this.#answer(),
 			held: new Set(this.#owed.records.records().map(({ id }) => id)),
 		};
 	}

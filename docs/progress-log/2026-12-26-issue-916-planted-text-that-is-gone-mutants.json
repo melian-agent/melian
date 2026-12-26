@@ -1,0 +1,5754 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "11697008ca2b611881245e0983b453253ccb2e9b",
+		"head": "a87f6e75fc0f8d43ebc4119b6e48c63a988d8bb7"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/coverage-reader.ts",
+		"packages/pipeline/src/planted-lines.ts",
+		"packages/core/src/findings.ts",
+		"packages/cli/src/shared-dismissal.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "889815dbc411ef48e0448956f77f1baf18c27b6d038a6145e3794865414a9654",
+	"mutants": [
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 1293,
+			"column": 23,
+			"endLine": 1293,
+			"endColumn": 38,
+			"mutatorName": "OptionalChaining",
+			"replacement": "shared.removal",
+			"status": "generated",
+			"id": "ad3faf3978031f073aef3eaf265954a7d87bb21cab0b365f2020d0270d38a839"
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 1294,
+			"column": 5,
+			"endLine": 1294,
+			"endColumn": 26,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "bd5a5730482d3665895fd741bcdf348f79419d4b53fde30062bcf983647cde82"
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 1294,
+			"column": 5,
+			"endLine": 1294,
+			"endColumn": 26,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "77b030464d67329ddd4049c5d0f03da5d848380d637bdb905bb6e349342d5394"
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 1294,
+			"column": 5,
+			"endLine": 1294,
+			"endColumn": 26,
+			"mutatorName": "EqualityOperator",
+			"replacement": "removal === undefined",
+			"status": "generated",
+			"id": "ccd7de107ab2353d50dca912e4b960456a477fa82392b32197677c5ec593f5a5"
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 1294,
+			"column": 28,
+			"endLine": 1294,
+			"endColumn": 47,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "cddb13ad098275e92dbc9872198ee6751077cdc8bee4d034ad13b571828d462d"
+		},
+		{
+			"file": "packages/cli/src/coverage.ts",
+			"line": 46,
+			"column": 13,
+			"endLine": 46,
+			"endColumn": 15,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "2d5b4d743a1eabc6ce726250144b373eb70e8dceed5dca073f04ddb3dc28e55f"
+		},
+		{
+			"file": "packages/cli/src/shared-dismissal.ts",
+			"line": 114,
+			"column": 77,
+			"endLine": 121,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "dfbe1784926f26301a13c2ff77b8b8c83406d68622bc31b2535a07ddb6e74874",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian dismiss on a report of planted text",
+						"says that reviews count from this head on, once the text is gone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/shared-dismissal.ts",
+			"line": 116,
+			"column": 6,
+			"endLine": 116,
+			"endColumn": 62,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "a89d2beece830910724fdb0ec9b678290672d19b2ae69370fe6a985297e5d643",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian dismiss on a report of planted text",
+						"says that reviews count from this head on, once the text is gone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/shared-dismissal.ts",
+			"line": 116,
+			"column": 6,
+			"endLine": 116,
+			"endColumn": 62,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "dff973bc134150b3179e2b3ecdd80e9ef4b9ea6228320461cc9320d6d3e51349",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian dismiss on a report of planted text",
+						"says to remove the text while it still stands, and nothing of it for a false alarm"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/shared-dismissal.ts",
+			"line": 116,
+			"column": 6,
+			"endLine": 116,
+			"endColumn": 62,
+			"mutatorName": "LogicalOperator",
+			"replacement": "kind === \"false-positive\" && !finding.injectionAttempt()",
+			"status": "generated",
+			"id": "06b772a8e0f81860f97f833dee3b44081f673114b079fbb5174a9a034bae06b4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian dismiss on a report of planted text",
+						"says to remove the text while it still stands, and nothing of it for a false alarm"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/shared-dismissal.ts",
+			"line": 116,
+			"column": 6,
+			"endLine": 116,
+			"endColumn": 31,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "78f898a4565aa6b84655faa6378d0bd3f615930396ec0fe3575f5d052b908d93",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian dismiss on a report of planted text",
+						"says to remove the text while it still stands, and nothing of it for a false alarm"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/shared-dismissal.ts",
+			"line": 116,
+			"column": 6,
+			"endLine": 116,
+			"endColumn": 31,
+			"mutatorName": "EqualityOperator",
+			"replacement": "kind !== \"false-positive\"",
+			"status": "generated",
+			"id": "c07ddea8fc17770d01c12dd104392bfcc8c4a90407c9004406ed19b4f93751ae",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian dismiss on a report of planted text",
+						"says that reviews count from this head on, once the text is gone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/shared-dismissal.ts",
+			"line": 116,
+			"column": 15,
+			"endLine": 116,
+			"endColumn": 31,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "59427dd8b412fcaaa2888ffa67744edc80d83cade4b7664dbe9486134e92cb3c"
+		},
+		{
+			"file": "packages/cli/src/shared-dismissal.ts",
+			"line": 116,
+			"column": 35,
+			"endLine": 116,
+			"endColumn": 62,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "finding.injectionAttempt()",
+			"status": "generated",
+			"id": "b1cbdc9f26228e09e1f73dfb4e80b12f6cf862e830b268a3186fc5d6b131ea22",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian dismiss on a report of planted text",
+						"says that reviews count from this head on, once the text is gone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/shared-dismissal.ts",
+			"line": 118,
+			"column": 9,
+			"endLine": 118,
+			"endColumn": 60,
+			"mutatorName": "MethodExpression",
+			"replacement": "planted.every(each => each.finding === finding.id)",
+			"status": "generated",
+			"id": "7ac773e5e1cedcfa40574b90bdc5d65e30544021cedb1386e52d2ab0cfefcb1a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian dismiss on a report of planted text",
+						"says to remove the text while it still stands, and nothing of it for a false alarm"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/shared-dismissal.ts",
+			"line": 118,
+			"column": 22,
+			"endLine": 118,
+			"endColumn": 59,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "9054c051d2c81d8ca1989584a38dfc951efa9ff585687097a1bc358538ba1783",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian dismiss on a report of planted text",
+						"says to remove the text while it still stands, and nothing of it for a false alarm"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/shared-dismissal.ts",
+			"line": 118,
+			"column": 32,
+			"endLine": 118,
+			"endColumn": 59,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "156c2c1f0e65442dca8e1f5ecd18eece29c6f5c160e7297b8993068b3ff445d8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian dismiss on a report of planted text",
+						"says that reviews count from this head on, once the text is gone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/shared-dismissal.ts",
+			"line": 118,
+			"column": 32,
+			"endLine": 118,
+			"endColumn": 59,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "fa364754f96c3989befe967743037fc06bbb4b744568ecb2b271ab7e7aabd431",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian dismiss on a report of planted text",
+						"says to remove the text while it still stands, and nothing of it for a false alarm"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/shared-dismissal.ts",
+			"line": 118,
+			"column": 32,
+			"endLine": 118,
+			"endColumn": 59,
+			"mutatorName": "EqualityOperator",
+			"replacement": "each.finding !== finding.id",
+			"status": "generated",
+			"id": "446d013eb356286ab05a91670e6d8e28628e24ac83031968e59b3c4cbd6f2c33",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian dismiss on a report of planted text",
+						"says that reviews count from this head on, once the text is gone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/shared-dismissal.ts",
+			"line": 119,
+			"column": 5,
+			"endLine": 119,
+			"endColumn": 149,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "10b09362ee3f9843f14e881269b50f9ec26aff7d21e02492f9ea332b986beeab"
+		},
+		{
+			"file": "packages/cli/src/shared-dismissal.ts",
+			"line": 120,
+			"column": 5,
+			"endLine": 120,
+			"endColumn": 151,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "be6afb2fe1999f84a0dc486e44fedb2784e0e6db8a979e6ca46c98b695b85b4d"
+		},
+		{
+			"file": "packages/cli/src/shared-dismissal.ts",
+			"line": 124,
+			"column": 36,
+			"endLine": 127,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "e0ce1d4bfa1a9d0e6804ad716dc8c85001072c93a4be6b1e3bb4321287beb72f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian dismiss on a report of planted text",
+						"says that reviews count from this head on, once the text is gone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/shared-dismissal.ts",
+			"line": 125,
+			"column": 2,
+			"endLine": 125,
+			"endColumn": 86,
+			"mutatorName": "AssignmentOperator",
+			"replacement": "this.#after &&= this.#owed.once(this.#made.records.map(record => record.toJSON()))",
+			"status": "generated",
+			"id": "8e8687e2f735d44575cd2f0d9950330bb036f0c4496367c5ce36b5399a56a6d6",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian dismiss on a report of planted text",
+						"says that reviews count from this head on, once the text is gone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/shared-dismissal.ts",
+			"line": 125,
+			"column": 57,
+			"endLine": 125,
+			"endColumn": 84,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "cb0a11d12021737d69077b559b19b3885262fc043eee9f26e230271a47afd3a1",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian dismiss on a report of planted text",
+						"says that reviews count from this head on, once the text is gone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 1384,
+			"column": 24,
+			"endLine": 1387,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "73d60f1b1c56a332a00ff257eda1efe80e09c5600f203b12b6855adfb559e786",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 1385,
+			"column": 15,
+			"endLine": 1385,
+			"endColumn": 77,
+			"mutatorName": "LogicalOperator",
+			"replacement": "this.locations[0]!.physicalLocation.region.snippet?.text && \"\"",
+			"status": "generated",
+			"id": "868073e58bf8ecb5d660410ed7bc0ce60b49db0c57145b42c285feb824e0dfc3",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 1385,
+			"column": 15,
+			"endLine": 1385,
+			"endColumn": 71,
+			"mutatorName": "OptionalChaining",
+			"replacement": "this.locations[0]!.physicalLocation.region.snippet.text",
+			"status": "generated",
+			"id": "4546e0b325b0bbed7db73b4d0a913090c21bdc6ecb7c77c3555765b97da9f018",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/finding-head-bytes.test.ts",
+					"path": [
+						"the bound on a stored snippet",
+						"gives a finding's own text without the mark of a cut, and none for a finding with no snippet"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 1385,
+			"column": 75,
+			"endLine": 1385,
+			"endColumn": 77,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"Stryker was here!\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "80658cfa309520802cc70e0dd2c6d6ff1d20254de8ece83cacd370b5f337b0c0"
+		},
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 1386,
+			"column": 24,
+			"endLine": 1386,
+			"endColumn": 56,
+			"mutatorName": "MethodExpression",
+			"replacement": "text",
+			"status": "generated",
+			"id": "a46fabae288ea3a445cd4f7f7d7060df9405f0f69a4a3d9db77318585f9081dd",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/finding-head-bytes.test.ts",
+					"path": [
+						"the bound on a stored snippet",
+						"gives a finding's own text without the mark of a cut, and none for a finding with no snippet"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 1386,
+			"column": 38,
+			"endLine": 1386,
+			"endColumn": 55,
+			"mutatorName": "UnaryOperator",
+			"replacement": "+cutMarker.length",
+			"status": "generated",
+			"id": "2538aefb34fbdddc80a45bace41f068358213dc674a04367a955dd4947b2e9a4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/finding-head-bytes.test.ts",
+					"path": [
+						"the bound on a stored snippet",
+						"gives a finding's own text without the mark of a cut, and none for a finding with no snippet"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 49,
+			"column": 34,
+			"endLine": 49,
+			"endColumn": 100,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "4fe1f92087160a4e1a5a497328dda6bd930be281b75eb83efd946c7cf4d5ec4f"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 181,
+			"column": 45,
+			"endLine": 181,
+			"endColumn": 111,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "413dc8e64edbe2070268dea53a9dc17255d10730eb020d31cc0ead99e7ca32d6"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 245,
+			"column": 43,
+			"endLine": 245,
+			"endColumn": 109,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "c399407ed582de2fe8750df760180fe0f3950263eabf6effee17c9f4c3af708c"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 541,
+			"column": 2,
+			"endLine": 541,
+			"endColumn": 42,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "cbbee303fb65ed4bb4a062a1b6b99d0b7cbad2389f6da3127cdda01803355898"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 807,
+			"column": 2,
+			"endLine": 807,
+			"endColumn": 42,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "bad3114d5d20a2f610891f18df36afcfa02ee6d4e84d67cf02ccc7158c0e7324"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 1083,
+			"column": 2,
+			"endLine": 1083,
+			"endColumn": 42,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "65b9349462b7db3fd0f6cc27fb6e74cb3819f2aa6376a53b3e0f5cd59ba2fa5d"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 1371,
+			"column": 2,
+			"endLine": 1371,
+			"endColumn": 42,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "d59db650e967bc7ea423b0dd4e4b60b882c9cc1d8318882a6b83d962c963731d"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 1661,
+			"column": 2,
+			"endLine": 1661,
+			"endColumn": 42,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "7347d90430238f0c6d4d08a068b63dadb54ba913844959d4217355b3f5c3aacc"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 1947,
+			"column": 2,
+			"endLine": 1947,
+			"endColumn": 42,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "5e9fe2b418b29f128f8107a317ba289188bc28977df6d0b87d4f20bb1c5e70af"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 2221,
+			"column": 2,
+			"endLine": 2221,
+			"endColumn": 42,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "26f073a1355012093ef18b6b14adcbbef2a87e1cb01714a7e65bc20ed7675778"
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 333,
+			"column": 4,
+			"endLine": 333,
+			"endColumn": 152,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "076c42f4924b5b8412cfd91eaaba5e7ba2dc7791344e1f4b03403a9d78acf1ee"
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 337,
+			"column": 27,
+			"endLine": 337,
+			"endColumn": 74,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "878ac6ecf630eae73f7160f377072e2a9f76867d6e01036eb25d3363eb805e31",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"gives one answer in any arrival order, and names the dismissal among what it relied on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 337,
+			"column": 81,
+			"endLine": 337,
+			"endColumn": 87,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "6e46ee0baccc22785500a78c1381da8b0b8214d1ca555b063ef65692ed1528ea"
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 340,
+			"column": 5,
+			"endLine": 340,
+			"endColumn": 107,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "68a6cbb3527a26062625704fdbf717e2fa870cfda289da88e1ae4cef660f209d"
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 595,
+			"column": 15,
+			"endLine": 598,
+			"endColumn": 55,
+			"mutatorName": "MethodExpression",
+			"replacement": "standing.filter(({\n  payload\n}) => payload.kind !== \"false-positive\").flatMap(({\n  payload,\n  reports\n}) => reports.map(({\n  finding\n}) => ({\n  finding,\n  closedAt: payload.revision\n})))",
+			"status": "generated",
+			"id": "13621a8edcc22d7baba2bef00e2aba5e2885bd91cec1b175449198edb79f7a9d",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "It also reads the lines of reports dismissed as false alarms. A false alarm brings every run back, so nothing asks about those lines and the answer is the same."
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 595,
+			"column": 15,
+			"endLine": 596,
+			"endColumn": 62,
+			"mutatorName": "MethodExpression",
+			"replacement": "standing",
+			"status": "generated",
+			"id": "c1372a43163f903a3ff2834db9d5606d64d518884fa6353d6f2563171f81f92e",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "It also reads the lines of reports dismissed as false alarms. A false alarm brings every run back, so nothing asks about those lines and the answer is the same."
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 596,
+			"column": 11,
+			"endLine": 596,
+			"endColumn": 61,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "b5396737d54bb5fb70c154559e1290fe91a208da4ca1115ed7c067bc863adcde",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 596,
+			"column": 28,
+			"endLine": 596,
+			"endColumn": 61,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "e57058fd7b9fb8bbff79153bd84250ff17114a9b70693dde319f14422255021f",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "It also reads the lines of reports dismissed as false alarms. A false alarm brings every run back, so nothing asks about those lines and the answer is the same."
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 596,
+			"column": 28,
+			"endLine": 596,
+			"endColumn": 61,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "2b3012707371763c0d47129d0c0e8d6a36f7333852db560a00d535d60c9a45df",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 596,
+			"column": 28,
+			"endLine": 596,
+			"endColumn": 61,
+			"mutatorName": "EqualityOperator",
+			"replacement": "payload.kind === \"false-positive\"",
+			"status": "generated",
+			"id": "29fa6aee7d32bdbe04f303c4170e86840056ede44e1f2327c1ed6615344a0328",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 596,
+			"column": 45,
+			"endLine": 596,
+			"endColumn": 61,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "fc499866b3ed9987a733b9452bf96b6eac0554bf273f18c0e6b1e26c7a241373"
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 597,
+			"column": 12,
+			"endLine": 597,
+			"endColumn": 109,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "ebe13df0177ddb5a359c8d1f7477ee9ce363fcdf6cc756b8acade9b8ce77818f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 597,
+			"column": 50,
+			"endLine": 597,
+			"endColumn": 108,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "9676c4c691a3c7e8121afc5c185166e1a48544b3f1402f2343c614d55c19fa0d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 597,
+			"column": 68,
+			"endLine": 597,
+			"endColumn": 107,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "b03392e22cfbe066ae15492979c47957218303301c03259142110780ebdda465",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 598,
+			"column": 11,
+			"endLine": 598,
+			"endColumn": 54,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "357044fea4a8e10c8279e14eadc5b2c5b181792c8f52531ee2d155388ccfc831",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 602,
+			"column": 3,
+			"endLine": 602,
+			"endColumn": 38,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "4735d713a275620badfb2b26096200af698a9ed0fcca6dab173374353eeb2c5c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 603,
+			"column": 3,
+			"endLine": 603,
+			"endColumn": 39,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "c3b6d69c864322523d6f93efb284feb68959aaf4af1bbc54ebc921dc5ca782cc",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 603,
+			"column": 9,
+			"endLine": 603,
+			"endColumn": 39,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "69af2e2d46f319a0adc8d9c28863353356c85bc3caf51c5f61ec0303386685e3",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"closes nothing git was not asked about before the read's deadline"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 603,
+			"column": 9,
+			"endLine": 603,
+			"endColumn": 39,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "78aa736c6f6a0ed550644ad243d4717b55b5f15fd85bf5f486a87d0e44898b87",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 603,
+			"column": 9,
+			"endLine": 603,
+			"endColumn": 39,
+			"mutatorName": "EqualityOperator",
+			"replacement": "clock() - started <= deadlineMs",
+			"status": "generated",
+			"id": "4a19f2e2a549f8c7d3050a9109b3d8fd7ac1d928e0f14cfde383700eb358977a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"closes nothing git was not asked about before the read's deadline"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 603,
+			"column": 9,
+			"endLine": 603,
+			"endColumn": 39,
+			"mutatorName": "EqualityOperator",
+			"replacement": "clock() - started >= deadlineMs",
+			"status": "generated",
+			"id": "6d6b8cbaacc145c5e11e546cb6bc30b4b3cbe183090f88cb8e271a416f4e709d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 603,
+			"column": 9,
+			"endLine": 603,
+			"endColumn": 26,
+			"mutatorName": "ArithmeticOperator",
+			"replacement": "clock() + started",
+			"status": "generated",
+			"id": "95ef9c602da063964146d6f0a7cf9dbc3696eecd43e60d7c4bb238cac4219542",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"closes nothing git was not asked about before the read's deadline"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 658,
+			"column": 12,
+			"endLine": 658,
+			"endColumn": 50,
+			"mutatorName": "LogicalOperator",
+			"replacement": "fields.planted && PlantedLines.unknown",
+			"status": "generated",
+			"id": "3b96a6c526e60ba35f186cf1f69fd4902b80977a966ded643b7199fdd5b9579b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 7: while a report of planted text is unanswered, no run of the changeset counts",
+						"closes none a person called real, for a reader that cannot say whether the text is gone (issue 916)"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 886,
+			"column": 45,
+			"endLine": 892,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "7f4de282635211e0c14dd677abc939bac161536682711e63272e2ef98caab994",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 887,
+			"column": 28,
+			"endLine": 891,
+			"endColumn": 3,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "15dde3f13aecbae7cb1408bdebefc5da09e6a7ed397e6019d525851c0bf22319",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 889,
+			"column": 10,
+			"endLine": 889,
+			"endColumn": 85,
+			"mutatorName": "MethodExpression",
+			"replacement": "this.reads",
+			"status": "generated",
+			"id": "05cc61701ac70bf6d80c370698ffdac83c7039b6f7f36a1c36ce975c65a640a6",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"a confirmed fix check ends a fallen sighting's debt",
+						"the checking record",
+						"ends nothing when a planted-text report closed since voids the run it checks (issue 916)"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 889,
+			"column": 28,
+			"endLine": 889,
+			"endColumn": 84,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "41f9d602141f84231fa6a094b8aa4a9859d5aee29c7082d5f06ce6b113c77a8a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"a confirmed fix check ends a fallen sighting's debt",
+						"the changeset",
+						"lets a check end the debt once a dismissal lifts the fallen injection"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 889,
+			"column": 46,
+			"endLine": 889,
+			"endColumn": 84,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "34cd12a83ff168de60dc3565bdd123207d64187db06847484be59f3c250bb9d4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"a confirmed fix check ends a fallen sighting's debt",
+						"the checking record",
+						"ends nothing when a planted-text report closed since voids the run it checks (issue 916)"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 889,
+			"column": 46,
+			"endLine": 889,
+			"endColumn": 84,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "251d020b4a12a124d414bb12480e98a35115426a67cdd433246a1be125c4e90f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"a confirmed fix check ends a fallen sighting's debt",
+						"the changeset",
+						"lets a check end the debt once a dismissal lifts the fallen injection"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 889,
+			"column": 46,
+			"endLine": 889,
+			"endColumn": 84,
+			"mutatorName": "EqualityOperator",
+			"replacement": "planted.voiding(revision).length !== 0",
+			"status": "generated",
+			"id": "e5620ab1c3a0b425fb7386d3b6570483af8ea0b73ad71052090930b329495581",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"a confirmed fix check ends a fallen sighting's debt",
+						"the changeset",
+						"lets a check end the debt once a dismissal lifts the fallen injection"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 890,
+			"column": 11,
+			"endLine": 890,
+			"endColumn": 87,
+			"mutatorName": "MethodExpression",
+			"replacement": "this.claims",
+			"status": "generated",
+			"id": "75e7f8102ca8a178319b6cc919a37388f22f0de1f3f4a074c24afb891ecb3e17",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"keeps what an earlier review reported, and voids the verifier's answer to it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 890,
+			"column": 30,
+			"endLine": 890,
+			"endColumn": 86,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "b2adf513e2f40df700baaad817a7edc45156b8986aa8f4ae4a6815b958c6c470",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 7: while a report of planted text is unanswered, no run of the changeset counts",
+						"is not answered by a verifier's refutation"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 890,
+			"column": 48,
+			"endLine": 890,
+			"endColumn": 86,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "34ee01cfd5b90e24469a6df4b1b20173ce5656d248eca6eb92d0957f038ddb92",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"keeps what an earlier review reported, and voids the verifier's answer to it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 890,
+			"column": 48,
+			"endLine": 890,
+			"endColumn": 86,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "8575980d4f9d3d6798a23262a9f0e5e9f3a03d27f8ac4098d9fe3b1c85af2745",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 7: while a report of planted text is unanswered, no run of the changeset counts",
+						"is not answered by a verifier's refutation"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 890,
+			"column": 48,
+			"endLine": 890,
+			"endColumn": 86,
+			"mutatorName": "EqualityOperator",
+			"replacement": "planted.voiding(revision).length !== 0",
+			"status": "generated",
+			"id": "a7c575fe9554e67c737dad3c91c89a522e48115dd4d7937a82a4c52177591461",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"keeps what an earlier review reported, and voids the verifier's answer to it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 966,
+			"column": 3,
+			"endLine": 966,
+			"endColumn": 5,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "dc532588912d16e501dd7dedc641270cbcf8526d978f1bffc84ff6bfc2beccad",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"does not count a review of a commit that put the text back"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1009,
+			"column": 9,
+			"endLine": 1009,
+			"endColumn": 28,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "1a739f9b0bff6d2fe31858877347369070884e8d106693b40a11089bcde3b91e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 5: judgements of this changeset apply to the standing sightings they cite",
+						"applies a verification only when a round of its revision names it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1009,
+			"column": 9,
+			"endLine": 1009,
+			"endColumn": 28,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "3b26f642e663601b941a7c16005c7effe4fd01c4bdc0ae1919665225256fc6e9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 7: while a report of planted text is unanswered, no run of the changeset counts",
+						"is not answered by a verifier's refutation"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1009,
+			"column": 9,
+			"endLine": 1009,
+			"endColumn": 28,
+			"mutatorName": "EqualityOperator",
+			"replacement": "named === undefined",
+			"status": "generated",
+			"id": "3debdb73ba40196e5dec4ec6d34cb32ad36b57834cf68df54887f0f20f02dc5c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 7: while a report of planted text is unanswered, no run of the changeset counts",
+						"is not answered by a verifier's refutation"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1009,
+			"column": 42,
+			"endLine": 1009,
+			"endColumn": 100,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "4268de1bfb64283256e8afb402f17b6ba63bcbc66ef85f098713619759588581",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"keeps what an earlier review reported, and voids the verifier's answer to it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1101,
+			"column": 46,
+			"endLine": 1101,
+			"endColumn": 71,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "ca550d7920291bfa6746a3de33da4515aee3ae3867f35f30d78800747f4a1e7a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"leaves the report closed when its file is edited later"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1105,
+			"column": 7,
+			"endLine": 1105,
+			"endColumn": 26,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "7ccc6978e7ca5d33bb5c2aea0f0fe2b9bb695e7b63579b38aab61320020af7d5",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1105,
+			"column": 7,
+			"endLine": 1105,
+			"endColumn": 26,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "24926374366cb3fb0744c69e54c45737f537bdefafe985d0e0b3f3545e448488",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"asks each review to pass every closed report"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1105,
+			"column": 7,
+			"endLine": 1105,
+			"endColumn": 26,
+			"mutatorName": "EqualityOperator",
+			"replacement": "named !== undefined",
+			"status": "generated",
+			"id": "95266a9c4fe9aedb982be145b05ca1cd857dbd08f93a4fcef8affd148ce06fa5",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1105,
+			"column": 35,
+			"endLine": 1105,
+			"endColumn": 37,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "7d7d73097c621e4d6132518aba3e5a86838e106fd4de844b969d94c7aaba0c35",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 7: while a report of planted text is unanswered, no run of the changeset counts",
+						"starts again when a run reports the text once the lines a dismissal answered changed, and not before"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1106,
+			"column": 7,
+			"endLine": 1106,
+			"endColumn": 34,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "13fed47cc1d599427e85ac9b5b654ae42138d9de40ac467dfecece18d47d140c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissal-names-reports.test.ts",
+					"path": [
+						"fail-open",
+						"F3 a fallen report dismissed, then its file edited again, is owed again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1106,
+			"column": 7,
+			"endLine": 1106,
+			"endColumn": 34,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "0e4ffe15a03df5530a4b7af0205f147d0b9010a0a3b96033898057f01271ddf2",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"leaves the report closed when its file is edited later"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1107,
+			"column": 11,
+			"endLine": 1107,
+			"endColumn": 88,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "8e3925ca8d8929f4cb049a38682d2929f36596f023db289e6a5d76f3a82c57d2",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1108,
+			"column": 7,
+			"endLine": 1108,
+			"endColumn": 46,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "this.#present.mitigated.has(record.id)",
+			"status": "generated",
+			"id": "fed92e9ad59c293a920fb02f43d34249f25ce3a9351a3513a92f601448459e26",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"holds one taken back as a false alarm no longer"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1108,
+			"column": 7,
+			"endLine": 1108,
+			"endColumn": 46,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "16f97af6a1edd94869de78a573cdf7432fd2cec113bf73a94d8ce8d3c2695b6a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"holds one taken back as a false alarm no longer"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1108,
+			"column": 7,
+			"endLine": 1108,
+			"endColumn": 46,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "7881b56835c5243d458f9bf26835a5385abed9e511422e5730355441360baa07",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissal-names-reports.test.ts",
+					"path": [
+						"pushes",
+						"P7 a mitigating file changed ends a dismissal of a standing report and of a fallen one"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1108,
+			"column": 55,
+			"endLine": 1108,
+			"endColumn": 57,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "cebdeec44238aa03d5f8634cff28b7542b3a52f7b6367f478feffb2382e96d31",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissal-names-reports.test.ts",
+					"path": [
+						"pushes",
+						"P7 a mitigating file changed ends a dismissal of a standing report and of a fallen one"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1246,
+			"column": 49,
+			"endLine": 1258,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "550c36ade5fe3c54e85f956aea9263c4220410f37d7ce2b5ad0c6748505fe5c3",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1250,
+			"column": 12,
+			"endLine": 1256,
+			"endColumn": 9,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "a7a513887635029b60fb7d0141c9f616985a7f62a24554d848c93eec670d89a4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1251,
+			"column": 4,
+			"endLine": 1254,
+			"endColumn": 94,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "eb61778a03d19f151c4d39b63b4deabcfad4424c70b01d403aa3d72750e5de38",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"ends nothing while the text is in a file the change moved it to"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1251,
+			"column": 4,
+			"endLine": 1254,
+			"endColumn": 94,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "cf51112bc46d529e7186b5fb1406949ce74379d9d8a19fdc134e9229b8cf0d92",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1251,
+			"column": 4,
+			"endLine": 1254,
+			"endColumn": 94,
+			"mutatorName": "LogicalOperator",
+			"replacement": "alarm === undefined && taken.reports.some(each => sighting.key.names({\n  record: each.record,\n  finding: each.hash\n})) && planted.follows(taken.payload.revision, now) || [taken.payload.revision, now].every(at => planted.stand(sighting.finding, at) === false)",
+			"status": "generated",
+			"id": "aab7a694012d10168aa284d002b865227c92519e6027723302594a51d7fba74f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"ends nothing while the text is in a file the change moved it to"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1251,
+			"column": 4,
+			"endLine": 1253,
+			"endColumn": 48,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "58d9b96853d1fff1a4a89c882370251edbcef770bafe81feed38bdcd2ae03bd5",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"starts again on a new report"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1251,
+			"column": 4,
+			"endLine": 1253,
+			"endColumn": 48,
+			"mutatorName": "LogicalOperator",
+			"replacement": "alarm === undefined && taken.reports.some(each => sighting.key.names({\n  record: each.record,\n  finding: each.hash\n})) || planted.follows(taken.payload.revision, now)",
+			"status": "generated",
+			"id": "5f3b5ef259c938ea5f5cb185fa0621a14b1e58f1e143f41a84c13b21877ca15a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"ends nothing while the text is in a file the change moved it to"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1251,
+			"column": 4,
+			"endLine": 1252,
+			"endColumn": 97,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "cb3a79316b4c1adce57562990605f8eba902bcf74d99069508775789891dd29b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"starts again on a new report"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1251,
+			"column": 4,
+			"endLine": 1252,
+			"endColumn": 97,
+			"mutatorName": "LogicalOperator",
+			"replacement": "alarm === undefined || taken.reports.some(each => sighting.key.names({\n  record: each.record,\n  finding: each.hash\n}))",
+			"status": "generated",
+			"id": "f7226e09a8cb69f8b6458625274bfb5275b0bde675a4181b69c9bc53ccc770cb",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"ends nothing while the text is in a file the change moved it to"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1251,
+			"column": 4,
+			"endLine": 1251,
+			"endColumn": 23,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "052b6ff5de32d12f0502edf407420bc3f380c47303464d611d0c70d3af106b4a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts every review again once a false alarm takes back what closed it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1251,
+			"column": 4,
+			"endLine": 1251,
+			"endColumn": 23,
+			"mutatorName": "EqualityOperator",
+			"replacement": "alarm !== undefined",
+			"status": "generated",
+			"id": "badfc183785906f6cde35d074038e6827a9014363ee2a1654c887e86a6256792",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1252,
+			"column": 4,
+			"endLine": 1252,
+			"endColumn": 97,
+			"mutatorName": "MethodExpression",
+			"replacement": "taken.reports.every(each => sighting.key.names({\n  record: each.record,\n  finding: each.hash\n}))",
+			"status": "generated",
+			"id": "86e6fd31abf9f1896c30fa006a648b30bd06f20f565ec9e6e9ec16efa4b8d7c7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"closes every report of the text by one dismissal, lists each, and names each beside the file it leaves owed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1252,
+			"column": 23,
+			"endLine": 1252,
+			"endColumn": 96,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "12df0bf852d69fe6505288c21c94fca2961634e9bfb0f811915d0d514bd10d20",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1252,
+			"column": 52,
+			"endLine": 1252,
+			"endColumn": 95,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "30ea31ceb943264ab2bb12275283e691d22f07d9c2c28cf85ae85a6e45072f1c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1254,
+			"column": 4,
+			"endLine": 1254,
+			"endColumn": 94,
+			"mutatorName": "MethodExpression",
+			"replacement": "[taken.payload.revision, now].some(at => planted.stand(sighting.finding, at) === false)",
+			"status": "generated",
+			"id": "5afef6c327ecaa1783af29ce184aa67a6620d59f9e272ff901ad1154186acc92",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"does not count a review of a commit that put the text back"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1254,
+			"column": 4,
+			"endLine": 1254,
+			"endColumn": 33,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "c5c87d155d45bc4d3f940b43f78c0c28862d67f46830da0458a2ae2765349287",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"ends nothing while the text is in a file the change moved it to"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1254,
+			"column": 40,
+			"endLine": 1254,
+			"endColumn": 93,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "b79277a1ee1de53c44aa73784915add1483ba2a5b87a67bd432c7468dcd53789",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1254,
+			"column": 48,
+			"endLine": 1254,
+			"endColumn": 93,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "4979a7be9cc14b5b7e8ec598afc1eb7efc28d166820e96ebe6737aca9e84026c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"ends nothing while the text is in a file the change moved it to"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1254,
+			"column": 48,
+			"endLine": 1254,
+			"endColumn": 93,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "990d9848a4ff0fbd13e148b06be7cca9b333806e2db7affd6919bcdf8332ea3f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1254,
+			"column": 48,
+			"endLine": 1254,
+			"endColumn": 93,
+			"mutatorName": "EqualityOperator",
+			"replacement": "planted.stand(sighting.finding, at) !== false",
+			"status": "generated",
+			"id": "c9505ed57d2c740c260ff6a3aaa2a70a2d4e791cf292b61b34f3ae7881479754",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1254,
+			"column": 88,
+			"endLine": 1254,
+			"endColumn": 93,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "true",
+			"status": "generated",
+			"id": "0b10e2deb16bd472472c6879fc35980fafe915981e2bf25db972da4171c45c3f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1255,
+			"column": 7,
+			"endLine": 1255,
+			"endColumn": 14,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "5cd845b3e7732bae97d4314f50b3d32a042c8959ebed708759c931619fdc983e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1256,
+			"column": 7,
+			"endLine": 1256,
+			"endColumn": 9,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "c28dc10bc0755b5f23b288f3253b4531b494a94b5bcfc6961e4f5b1cb0a80312",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"ends nothing while the text is still there, though its file changed elsewhere or its lines moved"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1276,
+			"column": 52,
+			"endLine": 1284,
+			"endColumn": 3,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "13786236209a0cfbab7681bad5d10441805271687b36bdf6794babf1af2db2e1",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1279,
+			"column": 10,
+			"endLine": 1283,
+			"endColumn": 4,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "b40066768c532bcda4122856311423fcf232704c565f46c7b9008befe93742d5",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1281,
+			"column": 8,
+			"endLine": 1281,
+			"endColumn": 63,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "7c1fbc8e3003c12026e1e3c3a761e696005f84e08f5d9c0324aa29b6e5a36e3c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1281,
+			"column": 36,
+			"endLine": 1281,
+			"endColumn": 61,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "f8d400b919b3eaa88bf0515c12745279e2502e21d2c62b8c2a77bc4cb6942cea",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"names the dismissal among what the answer relied on, though a deeper run settled the report"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1282,
+			"column": 39,
+			"endLine": 1282,
+			"endColumn": 72,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "15e1f58fd6d4745c8c2462c4442d3598644326149d5604c2f36548b2742284e7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1286,
+			"column": 17,
+			"endLine": 1286,
+			"endColumn": 64,
+			"mutatorName": "MethodExpression",
+			"replacement": "reports",
+			"status": "generated",
+			"id": "24423fabd09a3497830cb5aa92dc69a7066d2777615c01124ce140e4b528cacd",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"ends nothing while the text is in a file the change moved it to"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1286,
+			"column": 32,
+			"endLine": 1286,
+			"endColumn": 63,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "b8e4c795c846f56ba91b0af513a68460316f685bcd8044eb88861d48c1d77d51",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1286,
+			"column": 47,
+			"endLine": 1286,
+			"endColumn": 63,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "d934a51f5a1e93236e6d33f236eede0499b163000869cbf31ddef3a44841dc45",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"ends nothing while the text is in a file the change moved it to"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1286,
+			"column": 47,
+			"endLine": 1286,
+			"endColumn": 63,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "ebc7b851bfa5157ee2f7fee8e728160c9fed6d0ed58bc6cb6a31289a678f95c4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1286,
+			"column": 47,
+			"endLine": 1286,
+			"endColumn": 63,
+			"mutatorName": "EqualityOperator",
+			"replacement": "since.length >= 0",
+			"status": "generated",
+			"id": "d9e55df9878ef4fe00c147ddabef96e6f584488d3f7bdc93692e4d42e6b09eb4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"ends nothing while the text is in a file the change moved it to"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1286,
+			"column": 47,
+			"endLine": 1286,
+			"endColumn": 63,
+			"mutatorName": "EqualityOperator",
+			"replacement": "since.length <= 0",
+			"status": "generated",
+			"id": "17a0036dfdf844473933d2b3ba828d1e1b1c6a1cb3105cf41063e9e355b28a46",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1296,
+			"column": 35,
+			"endLine": 1299,
+			"endColumn": 3,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "de777ef0c4f775be4ef9d5a3cfb530a3eeac84e26e098aaee7ec57047777ca17",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1296,
+			"column": 85,
+			"endLine": 1299,
+			"endColumn": 3,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "0f8d59bb1d984397a7600136c1f5c84c58dbd4e069d148dc2c40d626d2f446d8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1298,
+			"column": 3,
+			"endLine": 1298,
+			"endColumn": 70,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "943fdc7807802f72188b44d15f76292961fe501f691ebbc336ecf1bd78e7f83a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1300,
+			"column": 17,
+			"endLine": 1300,
+			"endColumn": 75,
+			"mutatorName": "MethodExpression",
+			"replacement": "[...new Map(removed)]",
+			"status": "generated",
+			"id": "686d6b1d830623bcb6177c4f0eff0cc65480b69a097199e021dc98207830acf4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"closes every report of the text by one dismissal, lists each, and names each beside the file it leaves owed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1300,
+			"column": 17,
+			"endLine": 1300,
+			"endColumn": 38,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "28c6b5bab91a1a15a5ab353987d07721291cef1bfd014c05307d8e5f2b2ecc7e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1300,
+			"column": 44,
+			"endLine": 1300,
+			"endColumn": 74,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "0166a5995a51e4c1c60fb5731d9ea1e174a75014a09aec661b114269145c3185",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"closes every report of the text by one dismissal, lists each, and names each beside the file it leaves owed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1300,
+			"column": 59,
+			"endLine": 1300,
+			"endColumn": 64,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "9e35538938bc20ceeb8167170efd2349de47dbc5efe95d2db962cad7638ec7f8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"closes every report of the text by one dismissal, lists each, and names each beside the file it leaves owed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1300,
+			"column": 59,
+			"endLine": 1300,
+			"endColumn": 64,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "d4b419bdc8cfff496dc92a051fee546fa621e888ad8310a6e5c05522f81e7d77",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"closes every report of the text by one dismissal, lists each, and names each beside the file it leaves owed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1300,
+			"column": 59,
+			"endLine": 1300,
+			"endColumn": 64,
+			"mutatorName": "EqualityOperator",
+			"replacement": "a <= b",
+			"status": "generated",
+			"id": "016efef461220cfd6d7d9938f9ba6f42ef2fde176e15e0587ffa7cb7573193c1",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "The entries come from a map, so no two keys are equal."
+			},
+			"survivorClasses": [
+				"numeric-bound"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1300,
+			"column": 59,
+			"endLine": 1300,
+			"endColumn": 64,
+			"mutatorName": "EqualityOperator",
+			"replacement": "a >= b",
+			"status": "generated",
+			"id": "7ddc7c5540c8406301a5c968760274739a3fecdc7390263091bbba0a492eb31f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"closes every report of the text by one dismissal, lists each, and names each beside the file it leaves owed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1300,
+			"column": 67,
+			"endLine": 1300,
+			"endColumn": 69,
+			"mutatorName": "UnaryOperator",
+			"replacement": "+1",
+			"status": "generated",
+			"id": "2052b59ad3fd6cb0e1b44c7b3edce758b225beca81a9c1bccca4ae044d079b9d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"closes every report of the text by one dismissal, lists each, and names each beside the file it leaves owed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1300,
+			"column": 80,
+			"endLine": 1300,
+			"endColumn": 98,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "03fded6292fb53ea7df3c557edb56639053e9115ef46a48e9bf1c6b60f255227",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1305,
+			"column": 9,
+			"endLine": 1311,
+			"endColumn": 4,
+			"mutatorName": "MethodExpression",
+			"replacement": "this.#closed",
+			"status": "generated",
+			"id": "e043738579aa664eaa6da0f11debbee72b6efa0196b350d4eebbbb58301fe9d0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1307,
+			"column": 4,
+			"endLine": 1310,
+			"endColumn": 60,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "cf131b940b9bad8282354b62799e01e56f39d0162fe238bb192197c181de740c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1308,
+			"column": 5,
+			"endLine": 1310,
+			"endColumn": 60,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "370995ceec98b657c61d098db180fba738500f5bb3cbda73ac62c8e32ce89217",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1308,
+			"column": 5,
+			"endLine": 1310,
+			"endColumn": 60,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "30bae132cd1d29a6afb31d61f5be1a79c5c7335fb7f69773c963712440b6468c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1308,
+			"column": 5,
+			"endLine": 1310,
+			"endColumn": 60,
+			"mutatorName": "LogicalOperator",
+			"replacement": "(revision === undefined || !since.some(from => this.#lines.follows(from, revision))) && this.#lines.stand(sighting.finding, revision) !== false",
+			"status": "generated",
+			"id": "5c2bd373edff88f327f42cc444eb7af35c59c63ff986f67d0c962939d80fccf5",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"does not count a review of a commit that put the text back"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1308,
+			"column": 5,
+			"endLine": 1309,
+			"endColumn": 63,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "3a9247940e0cd21b3ae558e76099295ffd394c04ba1224104185611cb8347e48",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts the reviews from the first commit it was closed at, and not from one where the text still stood"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1308,
+			"column": 5,
+			"endLine": 1309,
+			"endColumn": 63,
+			"mutatorName": "LogicalOperator",
+			"replacement": "revision === undefined && !since.some(from => this.#lines.follows(from, revision))",
+			"status": "generated",
+			"id": "36ac71c9732b5790bd420257db023d54172b07ff855070663dd53fcecfea66ca",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts the reviews from the first commit it was closed at, and not from one where the text still stood"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1308,
+			"column": 5,
+			"endLine": 1308,
+			"endColumn": 27,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "377216fbcd7e69961156728787254a0026d6d767a3e27b2618f0ae9b830e399f",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "No commit follows an undefined revision, so the next operand is true and the run is voided all the same."
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1308,
+			"column": 5,
+			"endLine": 1308,
+			"endColumn": 27,
+			"mutatorName": "EqualityOperator",
+			"replacement": "revision !== undefined",
+			"status": "generated",
+			"id": "312ecc8098b00bd43adb1e31af11c1d430423a9ef8419870d1265a5e5f8a932f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1309,
+			"column": 5,
+			"endLine": 1309,
+			"endColumn": 63,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "since.some(from => this.#lines.follows(from, revision))",
+			"status": "generated",
+			"id": "37dd89c21d40354144f7fe9800177b99d67d00ab5bb9a59158786ff611786cb2",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1309,
+			"column": 6,
+			"endLine": 1309,
+			"endColumn": 63,
+			"mutatorName": "MethodExpression",
+			"replacement": "since.every(from => this.#lines.follows(from, revision))",
+			"status": "generated",
+			"id": "32fc72132b572fdbed4a31ca9598bcf2cfde1575ebf9da825f337d428352d591",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts the reviews from the first commit it was closed at, and not from one where the text still stood"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1309,
+			"column": 17,
+			"endLine": 1309,
+			"endColumn": 62,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "6d26cc8d0a02837b5fc77aad2c8563128cc0ffdd648ad105b5c577f335485a46",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1310,
+			"column": 5,
+			"endLine": 1310,
+			"endColumn": 60,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "1737cc1b69ed30b904a250b840140f4ae2320a94e9d403029d1c5c433eefb491",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"does not count a review of a commit that put the text back"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1310,
+			"column": 5,
+			"endLine": 1310,
+			"endColumn": 60,
+			"mutatorName": "EqualityOperator",
+			"replacement": "this.#lines.stand(sighting.finding, revision) === false",
+			"status": "generated",
+			"id": "cb0529c8398bf4b5a8a866a0dc883773ec3f7da3807a3fbe853614177dc01459",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1310,
+			"column": 55,
+			"endLine": 1310,
+			"endColumn": 60,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "true",
+			"status": "generated",
+			"id": "cc9aff4f76270a2a20f068c2c1afde2b32890401817e540d414b4adb449ab6ff",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1312,
+			"column": 8,
+			"endLine": 1312,
+			"endColumn": 44,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "df52435a4866be9d668a75d38bde27890c960125044af5955192791f4ebe3b75",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"closes every report of the text by one dismissal, lists each, and names each beside the file it leaves owed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1462,
+			"column": 19,
+			"endLine": 1462,
+			"endColumn": 67,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "6c66abb30ed3b1e953dcc787e06c453dccde4dc3e684d85de2c6e6603bcb76ea",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 7: while a report of planted text is unanswered, no run of the changeset counts",
+						"is not answered by a verifier's refutation"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1504,
+			"column": 6,
+			"endLine": 1504,
+			"endColumn": 91,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "32c11dd91da1e58ba37bffc373ebc2c8f7f4bdb622159114f6d76a3c32ef20f5",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"a report from a level no verifier follows is advice, which no later round's verifier is asked about",
+						"when a file it cites changes, by the coordinator's decision on issue 901",
+						"keeps the debt of an injection attempt, which a floor lifts above advice though no verifier judged it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1504,
+			"column": 6,
+			"endLine": 1504,
+			"endColumn": 91,
+			"mutatorName": "LogicalOperator",
+			"replacement": "sighting.advises(present, covering) || !(left(sighting) && ever.everJudged(sighting))",
+			"status": "generated",
+			"id": "c6ff336e70351832085d58f0a31fbbb93301f3290b6339205cf308cc6cba285a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"keeps what an earlier review reported, and voids the verifier's answer to it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1504,
+			"column": 45,
+			"endLine": 1504,
+			"endColumn": 91,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "left(sighting) && ever.everJudged(sighting)",
+			"status": "generated",
+			"id": "8fdc062eafbcd753d6f50621099f09c54a84304c2fad18447b0f55cd39ff4beb",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"makes no advice of a report a verifier judged before the text was gone, once its lens has left the file"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1504,
+			"column": 47,
+			"endLine": 1504,
+			"endColumn": 90,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "7b2d037bc8ea1c9a52b6a94b0473004339cecda78510c7f7c8d75a0f45b3245f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"a report from a level no verifier follows is advice, which no later round's verifier is asked about",
+						"when a file it cites changes, by the coordinator's decision on issue 901",
+						"keeps the debt of an injection attempt, which a floor lifts above advice though no verifier judged it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1504,
+			"column": 47,
+			"endLine": 1504,
+			"endColumn": 90,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "1bbba81ecb130b4406cf9ac4ac31abae95836ab6c58fc3d8ad80fecfc1ba622e",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"makes no advice of a report a verifier judged before the text was gone, once its lens has left the file"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1504,
+			"column": 47,
+			"endLine": 1504,
+			"endColumn": 90,
+			"mutatorName": "LogicalOperator",
+			"replacement": "left(sighting) || ever.everJudged(sighting)",
+			"status": "generated",
+			"id": "dfa7c160d0c75cd86af6ca117a8ae6cf94f6e6b62ba34c6e8ee3c45ee49f3afe",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"a report from a level no verifier follows is advice, which no later round's verifier is asked about",
+						"leaves nothing to check once its file changes, and once its lens leaves the policy"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1531,
+			"column": 80,
+			"endLine": 1531,
+			"endColumn": 97,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "11ad33add00cf17830e8278da71f9176a7475258976d7887bc22d19f6304996a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1690,
+			"column": 9,
+			"endLine": 1690,
+			"endColumn": 27,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "4cf5d5b9be94d48a0fdb0884e30d3cda26e477a4b047e91e64cb1abb893fded2",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1690,
+			"column": 9,
+			"endLine": 1690,
+			"endColumn": 27,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "91e02161645ecac9eeff9be35c32cfccbcb5e909a258b6bd93b3875b39aefac1",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"leaves the report closed when its file is edited later"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1690,
+			"column": 9,
+			"endLine": 1690,
+			"endColumn": 27,
+			"mutatorName": "EqualityOperator",
+			"replacement": "reasons.length >= 0",
+			"status": "generated",
+			"id": "c226fa15dac9e1ad34ae536ac1aea6fb0750d91f63ef51a871eed512f20b4e07",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1690,
+			"column": 9,
+			"endLine": 1690,
+			"endColumn": 27,
+			"mutatorName": "EqualityOperator",
+			"replacement": "reasons.length <= 0",
+			"status": "generated",
+			"id": "c7ac4403eb35fd64fbb4eba311682047ae511a77a4ddbd2872eb9d15f43b3831",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1692,
+			"column": 9,
+			"endLine": 1692,
+			"endColumn": 29,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "37931924456feb6c155c446296fbb2616d3559c567345c408913654710941cd9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1692,
+			"column": 9,
+			"endLine": 1692,
+			"endColumn": 29,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "796c19dacc2c8b937acdfc17f4b38f44954319b9760e477510450e9758836a3f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1692,
+			"column": 9,
+			"endLine": 1692,
+			"endColumn": 29,
+			"mutatorName": "EqualityOperator",
+			"replacement": "voiding.length !== 0",
+			"status": "generated",
+			"id": "f1a6fb48578aee9579f139f499ad3480f95a0ac7f3cc7f9f6163b775e8af56b3",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1692,
+			"column": 31,
+			"endLine": 1692,
+			"endColumn": 51,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "727f1fe591cc5c449978b54449ff132ae38d7a25514a28b476015a781579aa7f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1693,
+			"column": 35,
+			"endLine": 1693,
+			"endColumn": 61,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "e4d6a0b0499fbbaf67cc3c05de1373bfe412a73ff0595c7e16eb95e84db5ad6d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1693,
+			"column": 40,
+			"endLine": 1693,
+			"endColumn": 51,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "72ba4a537daa21704f031ee6d99e02e855b3b6ecbca60bbc51ff42e7cd6f7070"
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1709,
+			"column": 43,
+			"endLine": 1709,
+			"endColumn": 69,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "391c90b7e9009fc4661c43332ceba348f67dfd6006a3debafae5aa89b746c665",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"ends nothing while the text is still there, though its file changed elsewhere or its lines moved"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1709,
+			"column": 48,
+			"endLine": 1709,
+			"endColumn": 59,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "be182f70a74ebb5a0fe3d4dfbe7dadd751370312a3db42dc9542830e29e45a50"
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1715,
+			"column": 5,
+			"endLine": 1715,
+			"endColumn": 28,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "227f941c49036c31c5d410737d3c1de6df6c4f51af7d4a3747c942d69f77c3c9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts a review that had run at that commit before the dismissal"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1715,
+			"column": 5,
+			"endLine": 1715,
+			"endColumn": 28,
+			"mutatorName": "EqualityOperator",
+			"replacement": "planted.open.length >= 0",
+			"status": "generated",
+			"id": "164c0f58f3165de55ef00cabdc9fa90bbdeb529aa9fc81f1c7ccc26799557c0f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1715,
+			"column": 5,
+			"endLine": 1715,
+			"endColumn": 28,
+			"mutatorName": "EqualityOperator",
+			"replacement": "planted.open.length <= 0",
+			"status": "generated",
+			"id": "773ccdbca332d8f4d9e87379f2f82f25f6479de6f50d076b0be676e191dffc27",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 4,
+			"column": 15,
+			"endLine": 4,
+			"endColumn": 58,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "80bb83da7bb7096347330b7052ac28f42f14f556ac314fe77f5dc87e3fcca7c7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-lines.test.ts",
+					"path": [
+						"whether planted text stands",
+						"looks by its longest line, and says nothing once more than a hundred files hold that"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 4,
+			"column": 28,
+			"endLine": 4,
+			"endColumn": 44,
+			"mutatorName": "ArithmeticOperator",
+			"replacement": "16 * 1024 / 1024",
+			"status": "generated",
+			"id": "7cc0e5fdb26818d017a0b736a680396e5d172bedfbb04978f0afb985df099120",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 4,
+			"column": 28,
+			"endLine": 4,
+			"endColumn": 37,
+			"mutatorName": "ArithmeticOperator",
+			"replacement": "16 / 1024",
+			"status": "generated",
+			"id": "1aaf7a85deef108c01ae6628a1eda06ac92628522c20ae9651a928e65f9a8658",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 27,
+			"column": 26,
+			"endLine": 39,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "550695d6daee5c8a7dc0d7a7974e61d1655cee221bdb8a39dc73cc79783480e1",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 30,
+			"column": 36,
+			"endLine": 30,
+			"endColumn": 88,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "4dd29697576ecf5d2a7bff5725a9fa8b4b53dccb650943eafa86a12e48490483",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-lines.test.ts",
+					"path": [
+						"whether planted text stands",
+						"finds it in the file reported and in one the change moved it to, whatever its indentation"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 30,
+			"column": 46,
+			"endLine": 30,
+			"endColumn": 88,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "5a46b5c9b54ce194ca23b76240cf21dc5436ad3d1f162b838b5993479c08bd9a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-lines.test.ts",
+					"path": [
+						"whether planted text stands",
+						"finds it in the file reported and in one the change moved it to, whatever its indentation"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 32,
+			"column": 28,
+			"endLine": 32,
+			"endColumn": 52,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "4e14cead839f38005818bab8596fedf57a604aade547470ebaa052baa4c076b8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-lines.test.ts",
+					"path": [
+						"whether planted text stands",
+						"finds it in the file reported and in one the change moved it to, whatever its indentation"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 32,
+			"column": 55,
+			"endLine": 37,
+			"endColumn": 4,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "455809dee4348a2f11ca34e4927b69859fc4bd43a9b09e55a4718e5da569ad36",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-lines.test.ts",
+					"path": [
+						"whether planted text stands",
+						"finds it in the file reported and in one the change moved it to, whatever its indentation"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 33,
+			"column": 8,
+			"endLine": 33,
+			"endColumn": 17,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "inTime()",
+			"status": "generated",
+			"id": "d4619121f7a77c456b15748e9c4dc3c6c97332cfe6ac71b29831263a5838400a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-lines.test.ts",
+					"path": [
+						"whether planted text stands",
+						"finds it in the file reported and in one the change moved it to, whatever its indentation"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 33,
+			"column": 8,
+			"endLine": 33,
+			"endColumn": 17,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "e3f2831c7a6412ebb2cfcba7434fa8556b34457f3caff2301f870ee308ac5ae4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-lines.test.ts",
+					"path": [
+						"whether planted text stands",
+						"finds it in the file reported and in one the change moved it to, whatever its indentation"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 33,
+			"column": 8,
+			"endLine": 33,
+			"endColumn": 17,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "569419cae359f9a38003a0d4a57cfa40a2da3320f776298531f7fd3b5c55b9f1",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-lines.test.ts",
+					"path": [
+						"which revisions follow the one a person closed it at",
+						"looks for the text only at that revision and those after it, and at none past the deadline"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 34,
+			"column": 8,
+			"endLine": 34,
+			"endColumn": 49,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "await descends(repoRoot, closedAt, at)",
+			"status": "generated",
+			"id": "5f17777d03cd3b7f9c147cc7bd2f7d86725bea7d8947e114c831c0f191386807",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-lines.test.ts",
+					"path": [
+						"whether planted text stands",
+						"finds it in the file reported and in one the change moved it to, whatever its indentation"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 34,
+			"column": 8,
+			"endLine": 34,
+			"endColumn": 49,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "bae7132667ba8fd596c2af7b22f28858a322a0d7d012375c9196a4e4256d4fa3",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-lines.test.ts",
+					"path": [
+						"whether planted text stands",
+						"finds it in the file reported and in one the change moved it to, whatever its indentation"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 34,
+			"column": 8,
+			"endLine": 34,
+			"endColumn": 49,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "1aed07941e9e584169c6ce8a557554ed5390defa42e6fef8fab09e6b337f4dc0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-lines.test.ts",
+					"path": [
+						"which revisions follow the one a person closed it at",
+						"looks for the text only at that revision and those after it, and at none past the deadline"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 35,
+			"column": 4,
+			"endLine": 35,
+			"endColumn": 41,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "1e209b0c6d5c6cfdfa6eda4cf4987df8388fa3f9ede18505ef17bcf51ff1de05",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-lines.test.ts",
+					"path": [
+						"which revisions follow the one a person closed it at",
+						"looks for the text only at that revision and those after it, and at none past the deadline"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 36,
+			"column": 8,
+			"endLine": 36,
+			"endColumn": 16,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "76dc4984fed0644a33b0003f670df16692f0f5c03a0b2eeb176a57c08cfc6cba",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-lines.test.ts",
+					"path": [
+						"which revisions follow the one a person closed it at",
+						"looks for the text only at that revision and those after it, and at none past the deadline"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 36,
+			"column": 8,
+			"endLine": 36,
+			"endColumn": 16,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "703faa47a9e34b0a626a456d2e018464bd6d1b282cd49bb795df9cd6d6b6e678",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-lines.test.ts",
+					"path": [
+						"whether planted text stands",
+						"finds it in the file reported and in one the change moved it to, whatever its indentation"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 36,
+			"column": 18,
+			"endLine": 36,
+			"endColumn": 92,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "05f4946a982d62cf8227485891195ddd380a0b929e6fc8a5bd6f9bdba3677652",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-lines.test.ts",
+					"path": [
+						"whether planted text stands",
+						"finds it in the file reported and in one the change moved it to, whatever its indentation"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 42,
+			"column": 64,
+			"endLine": 44,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "5757f606ef737491dbd37522841328bbedea124a17a5f8aa1573498e6eef5492",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 47,
+			"column": 50,
+			"endLine": 49,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "e0fd0e004a1c91c60a3f36d4b9a670d40fe7a7b2981990bbf4b90d53e53447ab",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 52,
+			"column": 13,
+			"endLine": 52,
+			"endColumn": 58,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "f56a6d5b4c1bbecd98c603f1e1a75d6b6285c49934f5c3a72b54569932cb6ea3",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-lines.test.ts",
+					"path": [
+						"which revisions follow the one a person closed it at",
+						"looks for the text only at that revision and those after it, and at none past the deadline"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 52,
+			"column": 43,
+			"endLine": 52,
+			"endColumn": 58,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "b6d0f7d1f4de10bce8f9ad48dfbe4f37cdfb4011d8ebb57caa2608ef667172ff"
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 53,
+			"column": 14,
+			"endLine": 54,
+			"endColumn": 76,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "2a0a395dca9952e9e24005c387f51488fd6ac2ce0d4519d5f8f595bc7f764b12",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-lines.test.ts",
+					"path": [
+						"which revisions follow the one a person closed it at",
+						"looks for the text only at that revision and those after it, and at none past the deadline"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 54,
+			"column": 16,
+			"endLine": 54,
+			"endColumn": 75,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "69969b4cfe14c40e717ac50f5694997765505c88e7c27d16d6e29b29f9872c60",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-lines.test.ts",
+					"path": [
+						"which revisions follow the one a person closed it at",
+						"looks for the text only at that revision and those after it, and at none past the deadline"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 56,
+			"column": 86,
+			"endLine": 60,
+			"endColumn": 1,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "e8df6e4ba0b9f747d010c64302f1079f15445258711f45243e5bf648c7d325d8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 58,
+			"column": 14,
+			"endLine": 58,
+			"endColumn": 59,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "0a5ac837a07f127077f0ba01c0d3abe51940a9b4e8137a9db4757807c98cab01",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 58,
+			"column": 15,
+			"endLine": 58,
+			"endColumn": 27,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "817fe6f47d1fc5039f1737cbc6612317305e85d840e0abdb7cbf3e533234ca43"
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 58,
+			"column": 29,
+			"endLine": 58,
+			"endColumn": 44,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "864599814dd1074178240d85f10d85f29ef18706d88a3c6944460f41f1e1f694"
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 59,
+			"column": 8,
+			"endLine": 59,
+			"endColumn": 93,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "cc1a0ee559a232af9fbeef353c1da3ba3a22669817e5cd44bd92457ad76c0609",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"opens again when a force push drops the commit, and one more dismissal closes it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 59,
+			"column": 8,
+			"endLine": 59,
+			"endColumn": 93,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "eb211e082231d7e139766e2f8f60a9e17c13d716e3efcb6a2801d47e98d668bd",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 59,
+			"column": 8,
+			"endLine": 59,
+			"endColumn": 93,
+			"mutatorName": "EqualityOperator",
+			"replacement": "(await git(repoRoot, args, {\n  env: {\n    GIT_GRAFT_FILE: \"/dev/null/none\"\n  }\n})).code !== 0",
+			"status": "generated",
+			"id": "f5b5b50697c7ac69662470c8d5ad84f1d5033e87445e021fd3d05e4725d52cd0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 59,
+			"column": 35,
+			"endLine": 59,
+			"endColumn": 80,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "3f0094018c6c016c9249848d5fafbd0783134959fdd174aef22664844da90c8c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-lines.test.ts",
+					"path": [
+						"which revisions follow the one a person closed it at",
+						"takes no parent from the clone's graft file"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 59,
+			"column": 42,
+			"endLine": 59,
+			"endColumn": 78,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "f10bb8afc265e4d62772983c609e0fd5ab884b61b0516a9164f45e424cf7e1e9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-lines.test.ts",
+					"path": [
+						"which revisions follow the one a person closed it at",
+						"takes no parent from the clone's graft file"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 59,
+			"column": 60,
+			"endLine": 59,
+			"endColumn": 76,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "8398066f8911c1fa2197a0beae42d3c709f1cc00471d54d3aef170cdbf363141"
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 64,
+			"column": 106,
+			"endLine": 88,
+			"endColumn": 1,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "d0a2ebc8bf7ea58dfb979f6114c4bce8de33a5004807b7edfa405d4c1c761e08",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-lines.test.ts",
+					"path": [
+						"whether planted text stands",
+						"finds it in the file reported and in one the change moved it to, whatever its indentation"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 67,
+			"column": 5,
+			"endLine": 67,
+			"endColumn": 18,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "ac4510a774d8b41e8806a6de32efac0701a03f975345d3b72d56f85a722a62af",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 67,
+			"column": 5,
+			"endLine": 67,
+			"endColumn": 18,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "08071b68a799251548b23f33952c0ebfcf454e80e26f11c8f4c03693734274ba",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-lines.test.ts",
+					"path": [
+						"whether planted text stands",
+						"says nothing of text with no words"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 67,
+			"column": 5,
+			"endLine": 67,
+			"endColumn": 18,
+			"mutatorName": "EqualityOperator",
+			"replacement": "sought !== \"\"",
+			"status": "generated",
+			"id": "0c60330221c11c1c7f907407d201f342bc29d3ffffdc77a1429dc9b98d17b905",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 67,
+			"column": 16,
+			"endLine": 67,
+			"endColumn": 18,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"Stryker was here!\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "2786afbb83d597005408546117fdccb96a54b09717aaccbdb678dfd6ecfdafa9"
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 70,
+			"column": 9,
+			"endLine": 70,
+			"endColumn": 13,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "b79c0a58d400a5bdf60d6f47d742a1b3589076a6efc633714b31900e94664c46"
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 71,
+			"column": 7,
+			"endLine": 71,
+			"endColumn": 28,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "dcc1f16492fb923e46b740b3a0f700e42ced8a7e25a6b8f287d9b4159139af8b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"ends nothing while the text is in a file the change moved it to"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 71,
+			"column": 17,
+			"endLine": 71,
+			"endColumn": 28,
+			"mutatorName": "MethodExpression",
+			"replacement": "each",
+			"status": "generated",
+			"id": "3198f45c82895215ad4c2dab830a235334e92f2b6db2e5127e72f9575b4d748a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-lines.test.ts",
+					"path": [
+						"whether planted text stands",
+						"finds it in the file reported and in one the change moved it to, whatever its indentation"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 72,
+			"column": 10,
+			"endLine": 72,
+			"endColumn": 76,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "2148e9a7662c2778e919246466f1596d5c043cb42a1fc7a74c066bcac3c9a964",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-lines.test.ts",
+					"path": [
+						"whether planted text stands",
+						"finds it in the file reported and in one the change moved it to, whatever its indentation"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 72,
+			"column": 30,
+			"endLine": 72,
+			"endColumn": 58,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "bcf14cf66a59eeeb09fa7e8cc7a79a388f892d6460499cab63030bcb55df476d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-lines.test.ts",
+					"path": [
+						"whether planted text stands",
+						"looks by its longest line, and says nothing once more than a hundred files hold that"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 72,
+			"column": 30,
+			"endLine": 72,
+			"endColumn": 58,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "670c8c41511543139ace1a46ed585433e1cd77ca88c5ffeecfed5d9444b3b6be",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-lines.test.ts",
+					"path": [
+						"whether planted text stands",
+						"looks by its longest line, and says nothing once more than a hundred files hold that"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 72,
+			"column": 30,
+			"endLine": 72,
+			"endColumn": 58,
+			"mutatorName": "EqualityOperator",
+			"replacement": "each.length >= longest.length",
+			"status": "generated",
+			"id": "003703482d61eb154f2d1c7048ce0384c81a27b8a92a6585ae030a7babdb1464",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-lines.test.ts",
+					"path": [
+						"whether planted text stands",
+						"looks by its longest line, and says nothing once more than a hundred files hold that"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 72,
+			"column": 30,
+			"endLine": 72,
+			"endColumn": 58,
+			"mutatorName": "EqualityOperator",
+			"replacement": "each.length <= longest.length",
+			"status": "generated",
+			"id": "b83348d0de28b59897509d973cad0e0e52a6f88479f3657b02d1ffa1fc33970d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-lines.test.ts",
+					"path": [
+						"whether planted text stands",
+						"looks by its longest line, and says nothing once more than a hundred files hold that"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 73,
+			"column": 23,
+			"endLine": 73,
+			"endColumn": 97,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "5b6392bb5e0ea13ab3fbf709c1990d66a57656f94e26250e35eb7b02d6ccddda",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 74,
+			"column": 5,
+			"endLine": 74,
+			"endColumn": 46,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "25aabb8fce918aa544dbf40eb1f005106534b88e4be21c76c2a370cca828846c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 74,
+			"column": 5,
+			"endLine": 74,
+			"endColumn": 46,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "a193b4a4c8c3b70f827cf9386653b95fd935b51e1041246be4cd15dc0a92aa05",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-lines.test.ts",
+					"path": [
+						"whether planted text stands",
+						"says nothing where the clone lacks a file of HEAD, whatever it found in others"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 74,
+			"column": 5,
+			"endLine": 74,
+			"endColumn": 46,
+			"mutatorName": "LogicalOperator",
+			"replacement": "now === undefined && before === undefined",
+			"status": "generated",
+			"id": "6b1a64ddf0ec354b179dc73b6e84793a9ff12604951449607183120817295801",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-lines.test.ts",
+					"path": [
+						"whether planted text stands",
+						"says nothing where the clone lacks a file of HEAD, whatever it found in others"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 74,
+			"column": 5,
+			"endLine": 74,
+			"endColumn": 22,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "fca7ba3c6c3205c24efd18d246f9995db8629198dd6fc7b625b80380b914b6d7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-lines.test.ts",
+					"path": [
+						"whether planted text stands",
+						"says nothing where the clone lacks a file of HEAD, whatever it found in others"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 74,
+			"column": 5,
+			"endLine": 74,
+			"endColumn": 22,
+			"mutatorName": "EqualityOperator",
+			"replacement": "now !== undefined",
+			"status": "generated",
+			"id": "7696c346ca4a3c4f1a6412d9073f97f3fc6db15fa3443fc754e85e24d6a4c5ad",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 74,
+			"column": 26,
+			"endLine": 74,
+			"endColumn": 46,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "233068592cd09ad2dd998b8ee846ecb692a63a0db1f5fff8d76b3cc59316934e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-lines.test.ts",
+					"path": [
+						"whether planted text stands",
+						"says nothing where the clone lacks a file of main, whatever it found in others"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 74,
+			"column": 26,
+			"endLine": 74,
+			"endColumn": 46,
+			"mutatorName": "EqualityOperator",
+			"replacement": "before !== undefined",
+			"status": "generated",
+			"id": "14a6c853f1622adaab1944917e3a00079585a92c33bc3b9eb25c1d1ceecfb3ae",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 75,
+			"column": 15,
+			"endLine": 75,
+			"endColumn": 89,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "c48ce553aa516f1ec66cf8fa893bc53d2d1dd451ee1d14d9c941f361d4fe7879",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"ends nothing while the text is still there, though its file changed elsewhere or its lines moved"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 75,
+			"column": 44,
+			"endLine": 75,
+			"endColumn": 88,
+			"mutatorName": "MethodExpression",
+			"replacement": "now",
+			"status": "generated",
+			"id": "70dc78e8b35e88f75bcbd5e103450f50b00c6fa29cc7831052d955e555cbfee1",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"closes one whose file is deleted, though the base says the same elsewhere"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 75,
+			"column": 55,
+			"endLine": 75,
+			"endColumn": 87,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "29a147af8affa9ed1b82d5f84a71cd3507221f3f011cfb53acec0c842882615b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"ends nothing while the text is in a file the change moved it to"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 75,
+			"column": 65,
+			"endLine": 75,
+			"endColumn": 87,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "before.includes(path)",
+			"status": "generated",
+			"id": "f7e7190ed15c9a39000e0ba1669f1a021522bb07ff85ae93dcee713237a05d0b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"ends nothing while the text is in a file the change moved it to"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 76,
+			"column": 5,
+			"endLine": 76,
+			"endColumn": 32,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "19f452b8bfd8c71b6855a3a1a8adce6d7fa58549d1c5e0cce8af133c23d4bfb5",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 76,
+			"column": 5,
+			"endLine": 76,
+			"endColumn": 32,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "b12276e976c8c0a1e018e384efa7e2dea66fc73864d8dfd829cb87289a4e5da7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-lines.test.ts",
+					"path": [
+						"whether planted text stands",
+						"looks by its longest line, and says nothing once more than a hundred files hold that"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 76,
+			"column": 5,
+			"endLine": 76,
+			"endColumn": 32,
+			"mutatorName": "EqualityOperator",
+			"replacement": "paths.length >= limits.files",
+			"status": "generated",
+			"id": "3cfcfa81823ff6284deedd2cf2100b6ab72f7114fea126ed5e159733b09f7d5a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-lines.test.ts",
+					"path": [
+						"whether planted text stands",
+						"looks by its longest line, and says nothing once more than a hundred files hold that"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 76,
+			"column": 5,
+			"endLine": 76,
+			"endColumn": 32,
+			"mutatorName": "EqualityOperator",
+			"replacement": "paths.length <= limits.files",
+			"status": "generated",
+			"id": "9d51d44b45f78ba022eaaa7c4166baa56436891e7494dac7b8bcc547ff033539",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 78,
+			"column": 14,
+			"endLine": 78,
+			"endColumn": 19,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "true",
+			"status": "generated",
+			"id": "c6745db7dcf6763894f3c8ca62d6215d91869de27493ca637b07287a90a5d01a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 79,
+			"column": 36,
+			"endLine": 86,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "1b54dcad067cd63c05e71ee0c5d989ec8b2f817a004d59851dc9dabec11cbc30",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"ends nothing while the text is still there, though its file changed elsewhere or its lines moved"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 81,
+			"column": 6,
+			"endLine": 81,
+			"endColumn": 20,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "0b392e0d5e714e24343108c751776a1b6755f90c2a714c02cebcf603c70e5dab",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"ends nothing while the text is still there, though its file changed elsewhere or its lines moved"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 81,
+			"column": 6,
+			"endLine": 81,
+			"endColumn": 20,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "290836eaa98fd2e689efec698d7acc1ebe2e6043b218bfc5a4aa234548642311",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"ends nothing while the text is in a file the change moved it to"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 81,
+			"column": 6,
+			"endLine": 81,
+			"endColumn": 20,
+			"mutatorName": "EqualityOperator",
+			"replacement": "entry !== null",
+			"status": "generated",
+			"id": "b70041315781d95f61d8e616e2d939ae43c197db021574f546d42be6fb509477",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"ends nothing while the text is still there, though its file changed elsewhere or its lines moved"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 82,
+			"column": 35,
+			"endLine": 82,
+			"endColumn": 66,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "647456c447d3a80a28e6ef3ba31f5f46f049260a4c725cb68b81e78486408070",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 82,
+			"column": 36,
+			"endLine": 82,
+			"endColumn": 46,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "59048e796e0d5f6bfa0dc5e960cb7f45fdd2337ead3b9e8561fd354576a67c3a"
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 82,
+			"column": 48,
+			"endLine": 82,
+			"endColumn": 54,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "6cff7e0bfcadecb3b4fc3b253e4a4355f3421c887afcae39a019f6170403c900"
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 82,
+			"column": 68,
+			"endLine": 82,
+			"endColumn": 98,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "d81007fb5aa65993004f302f8b2e6ec48c87dd6c776420d551a0493e65e2a6f3",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-lines.test.ts",
+					"path": [
+						"whether planted text stands",
+						"says nothing of a file past 16 MiB"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 84,
+			"column": 6,
+			"endLine": 84,
+			"endColumn": 21,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "d58d6149407dbb9486df75ba215834547dde3d36f64b9f49acf229530a73eb0b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-lines.test.ts",
+					"path": [
+						"whether planted text stands",
+						"finds it in the file reported and in one the change moved it to, whatever its indentation"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 84,
+			"column": 6,
+			"endLine": 84,
+			"endColumn": 21,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "fb2be6a6b1cabb73ddc2fa3cffb805fc181387afa45e8c77d8537f37364a2554",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-lines.test.ts",
+					"path": [
+						"whether planted text stands",
+						"says nothing of a file past 16 MiB"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 84,
+			"column": 6,
+			"endLine": 84,
+			"endColumn": 21,
+			"mutatorName": "EqualityOperator",
+			"replacement": "file.code === 0",
+			"status": "generated",
+			"id": "c77b7526f84de7746e8f62f5e612f7b2e29ed1926c316625a70c83292bb37268",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-lines.test.ts",
+					"path": [
+						"whether planted text stands",
+						"finds it in the file reported and in one the change moved it to, whatever its indentation"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 84,
+			"column": 32,
+			"endLine": 84,
+			"endColumn": 36,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "false",
+			"status": "generated",
+			"id": "1446c40c364f494b4175c60cda99e8d02108673cfbd8cb2d4707ca6ff73a566f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-lines.test.ts",
+					"path": [
+						"whether planted text stands",
+						"says nothing of a file past 16 MiB"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 85,
+			"column": 11,
+			"endLine": 85,
+			"endColumn": 57,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "a5d169019a21f65e867266e46d547be9b732706fa0c3f6c88877ec39f895907d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 85,
+			"column": 11,
+			"endLine": 85,
+			"endColumn": 57,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "87ae5d2dded975894d997f877788a3da3b930ea2db7630d042014fca7c0aa54c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"ends nothing while the text is still there, though its file changed elsewhere or its lines moved"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 85,
+			"column": 66,
+			"endLine": 85,
+			"endColumn": 70,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "false",
+			"status": "generated",
+			"id": "c5578bf3724c16d55ce1c770e21b5dd94d96056e62788361c0940918e66e6941",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"ends nothing while the text is still there, though its file changed elsewhere or its lines moved"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 87,
+			"column": 29,
+			"endLine": 87,
+			"endColumn": 34,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "true",
+			"status": "generated",
+			"id": "8a07c4f6f31a26773504a300f3cd055e0101762febaa34e5f54a3dc40e749a7c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 91,
+			"column": 102,
+			"endLine": 100,
+			"endColumn": 1,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "db9ebf735d771e261ac61c7663d924ca3f6ff36fa6599b1ba50bd167deb992b7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"counts only the reviews from the dismissal's commit on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 92,
+			"column": 14,
+			"endLine": 92,
+			"endColumn": 95,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "94becae675a92a7aa3d97668fa4366da039439fb160cbd3dccddfd6d72e0118b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"ends nothing while the text is in a file the change moved it to"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 92,
+			"column": 15,
+			"endLine": 92,
+			"endColumn": 21,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "dd0b593df7d214dd11157371d5fcc4a365c4aef07338e805749c098eba966c6f"
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 92,
+			"column": 23,
+			"endLine": 92,
+			"endColumn": 27,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "8abc210f943c2e60c86665cc3d4011c1ebfeee4821dce83789bd9fa3df64abb5"
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 92,
+			"column": 29,
+			"endLine": 92,
+			"endColumn": 33,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "d9e9da1ec2c1435b3fef9a64c7046928292bddd92f13635646a7b783817c65f4"
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 92,
+			"column": 35,
+			"endLine": 92,
+			"endColumn": 39,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "893738880845e8576e967fcdf53995722a2c486f4c56e17ef7566a960ab7abbe"
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 92,
+			"column": 41,
+			"endLine": 92,
+			"endColumn": 45,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "3fb814d45719dc35bf6f2be0142a1a61e69bae445294b95db5c6257360c466fe"
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 92,
+			"column": 47,
+			"endLine": 92,
+			"endColumn": 59,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "3fff8bd7c327b33b24288adddb1b7119f6883334644017f6cebe5497295aa787"
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 92,
+			"column": 61,
+			"endLine": 92,
+			"endColumn": 74,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "8d074e65a94aae8f7e6f86b5d64aae1a68cf621dfced9ab493f13b17ce65c733"
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 92,
+			"column": 76,
+			"endLine": 92,
+			"endColumn": 80,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "76d4076e51d004b2682127d0e5b761051e17c56dad3ca81a63ac87bef6f33197"
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 95,
+			"column": 5,
+			"endLine": 95,
+			"endColumn": 56,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "c0b21a2e13c33c2a03c24b32eff7554bea75adfdaccd72b40af2283e87c62d13",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-lines.test.ts",
+					"path": [
+						"whether planted text stands",
+						"finds it in the file reported and in one the change moved it to, whatever its indentation"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 95,
+			"column": 5,
+			"endLine": 95,
+			"endColumn": 56,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "cf69518df5df2a084f6df859d030bcbf3ad8787a07a621d485e60e1426ab91c2",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-lines.test.ts",
+					"path": [
+						"whether planted text stands",
+						"says nothing where the clone lacks a file of HEAD, whatever it found in others"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 95,
+			"column": 5,
+			"endLine": 95,
+			"endColumn": 56,
+			"mutatorName": "LogicalOperator",
+			"replacement": "![0, 1].includes(found.code) && found.stderr !== \"\"",
+			"status": "generated",
+			"id": "c83366c38f1646ba397d654c01b2498045b6576b28f099f7ce63aa526f114fe4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-lines.test.ts",
+					"path": [
+						"whether planted text stands",
+						"says nothing where the clone lacks a file of HEAD, whatever it found in others"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 95,
+			"column": 5,
+			"endLine": 95,
+			"endColumn": 33,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "[0, 1].includes(found.code)",
+			"status": "generated",
+			"id": "9fe1870d8018cf8346f339b239004073ae42da5738cc1be690d97eed446de2ca",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-lines.test.ts",
+					"path": [
+						"whether planted text stands",
+						"finds it in the file reported and in one the change moved it to, whatever its indentation"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 95,
+			"column": 6,
+			"endLine": 95,
+			"endColumn": 12,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "69d49cd0c05d97e032c17f7e583c867b778331f578457273521a077319c89423",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-lines.test.ts",
+					"path": [
+						"whether planted text stands",
+						"finds it in the file reported and in one the change moved it to, whatever its indentation"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 95,
+			"column": 37,
+			"endLine": 95,
+			"endColumn": 56,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "820eb8bd077611164fe1e5ca2f406cfa53e65684aadd46c7740e030d296f989a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-lines.test.ts",
+					"path": [
+						"whether planted text stands",
+						"says nothing where the clone lacks a file of HEAD, whatever it found in others"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 95,
+			"column": 37,
+			"endLine": 95,
+			"endColumn": 56,
+			"mutatorName": "EqualityOperator",
+			"replacement": "found.stderr === \"\"",
+			"status": "generated",
+			"id": "0c2a3e7e4d4ff68f0c8c5d3c367bbd93818e5ddc7cb00c800a054a0bca039c85",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-lines.test.ts",
+					"path": [
+						"whether planted text stands",
+						"finds it in the file reported and in one the change moved it to, whatever its indentation"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 95,
+			"column": 54,
+			"endLine": 95,
+			"endColumn": 56,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"Stryker was here!\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "0221acc19ab062700023f021450f64cb12a4ae13123a247947c0800f187b37cc"
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 96,
+			"column": 8,
+			"endLine": 98,
+			"endColumn": 18,
+			"mutatorName": "MethodExpression",
+			"replacement": "found.stdout.split(\"\\0\")",
+			"status": "generated",
+			"id": "05df435d0c6d527696005bf339cce1a9073e5b0fbdcac54680fc5aef4600e7a9",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "Split leaves one empty name in the list of the base and of the commit alike, matches or none, and the two cancel."
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 97,
+			"column": 9,
+			"endLine": 97,
+			"endColumn": 13,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "efbe00752c8dff9bf4fcd488a38db7530ff7ffec122a255cfc1bed8690d46c6b"
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 99,
+			"column": 7,
+			"endLine": 99,
+			"endColumn": 46,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "1e0702d7cdf3657df6547aebf76cc313f0dc3f2fb6107f6ffd441a78322df401",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"ends nothing while the text is still there, though its file changed elsewhere or its lines moved"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 99,
+			"column": 17,
+			"endLine": 99,
+			"endColumn": 46,
+			"mutatorName": "MethodExpression",
+			"replacement": "name",
+			"status": "generated",
+			"id": "60f91ce493d46b490f5347fdae4da166a422eced37627b28ca3ad7250ed2cc4e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"ends nothing while the text is in a file the change moved it to"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-lines.ts",
+			"line": 99,
+			"column": 28,
+			"endLine": 99,
+			"endColumn": 45,
+			"mutatorName": "ArithmeticOperator",
+			"replacement": "commit.length - 1",
+			"status": "generated",
+			"id": "5aef000c77af2e196e7fd4da8a8152c1de24088b154914b8c9614aea5fd7805f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"ends nothing while the text is in a file the change moved it to"
+					]
+				}
+			},
+			"survivorClasses": []
+		}
+	],
+	"total": 280,
+	"omitted": 0,
+	"unmutated": []
+}

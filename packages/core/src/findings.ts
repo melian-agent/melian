@@ -1380,6 +1380,12 @@ export class Finding {
 		return [{ path, side: "head", startLine, endLine }, ...located];
 	}
 
+	/** The text of the finding's own lines, as far as it stores them: a long one is cut, and one with none is empty. */
+	reportedText(): string {
+		const text = this.locations[0]!.physicalLocation.region.snippet?.text ?? "";
+		return wasCut(text) ? text.slice(0, -cutMarker.length) : text;
+	}
+
 	/** Every file the finding names, in order: its own, and each file its evidence or a merged claim's evidence cites. */
 	cited(): string[] {
 		const { path, evidence = [], otherClaims = [] } = this.properties;

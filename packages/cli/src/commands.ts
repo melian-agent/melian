@@ -1290,6 +1290,8 @@ export async function dismiss(
 	if (live.length > 0) io.stdout(`Still live, merged with it before:\n${listed(live)}`);
 	if (shared?.repeated)
 		io.stdout("The record store already holds this dismissal in the same words, so nothing was added to it.\n");
+	const removal = await shared?.removal(options.kind);
+	if (removal !== undefined) io.stdout(removal);
 	if (recorded === undefined) {
 		io.stdout(
 			`This machine holds no verdict of ${short(changeset.revision.head)} with the finding that it can decide again, so it decided none. The next review that reads the store counts the dismissal.\n`,

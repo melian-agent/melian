@@ -25,6 +25,14 @@ describe("the bound on a stored snippet", () => {
 		expect(wasCut(cut)).toBe(true);
 	});
 
+	it("gives a finding's own text without the mark of a cut, and none for a finding with no snippet", () => {
+		const text = (snippet: string | undefined) =>
+			Finding.create({ ...evalInput, snippet, discriminator: "one" }).reportedText();
+		expect(text("a()")).toBe("a()");
+		expect(text("a".repeat(maxSnippetBytes + 1))).toBe("a".repeat(maxSnippetBytes - marker.length));
+		expect(text(undefined)).toBe("");
+	});
+
 	it("never cuts a character in two", () => {
 		const cut = capSnippet(`${"a".repeat(maxSnippetBytes - marker.length - 1)}\u{1f600}${"a".repeat(marker.length)}`);
 		expect(cut).toBe(`${"a".repeat(maxSnippetBytes - marker.length - 1)}${marker}`);
