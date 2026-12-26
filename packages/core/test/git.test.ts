@@ -114,12 +114,18 @@ describe("withoutAttributes", () => {
 	});
 
 	// Git reads an unknown length's option, `undefined`, as the name of a ref, which a repository can hold.
-	it.each(["HEAD", "", "a".repeat(39), "a".repeat(41), "A".repeat(40), "g".repeat(64), `${"a".repeat(40)}\n`])(
-		"refuses %j, which is no full ID",
-		(id) => {
-			expect(() => withoutAttributes(id)).toThrow("is not a full commit ID");
-		},
-	);
+	it.each([
+		"HEAD",
+		"",
+		"a".repeat(39),
+		"a".repeat(41),
+		"A".repeat(40),
+		"g".repeat(64),
+		`-${"a".repeat(39)}`,
+		`${"a".repeat(39)}\n`,
+	])("refuses %j, which is no full ID", (id) => {
+		expect(() => withoutAttributes(id)).toThrow("is not a full commit ID");
+	});
 });
 
 describe("requireGitVersion", () => {
