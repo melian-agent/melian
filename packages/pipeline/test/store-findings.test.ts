@@ -68,8 +68,31 @@ describe("which findings one dismissal answers", slow, () => {
 	});
 	it("answers the one report alone with only", async () => {
 		const S = [...(await sighted([finding()])), ...(await sighted([second()], "contracts"))];
-		const { findings } = await dismissAll(S, idOf(finding()), { only: true }, both);
-		expect(findings).toEqual([idOf(finding())]);
+		const { findings, live } = await dismissAll(S, idOf(finding()), { only: true }, both);
+		expect([findings, live]).toEqual([[idOf(finding())], [idOf(second())]]);
+	});
+	it("answers what stands of a finding whose own report a verifier refuted, by the ID a reader shows it by", async () => {
+		const [f, g] = [finding(), second()];
+		const runs = [await run([f]), await run([g], { lens: "contracts" })];
+		const S = await round([
+			...runs,
+			await verify(runs, [
+				{ of: f, verdict: "refuted" },
+				{ of: g, verdict: "confirmed" },
+			]),
+		]);
+		const { findings, finding: named, live, records } = await dismissAll(S, idOf(f), {}, both);
+		expect([findings, named.id, live]).toEqual([[idOf(g)], idOf(g), []]);
+		expect((await decide([...S, ...records], both)).status).toBe("success");
+		await expect(dismissAll(S, idOf(f), { only: true }, both)).rejects.toMatchObject({ code: "refutedFinding" });
+	});
+	it("writes the finding named last, so the same command finishes a write that stopped", async () => {
+		const S = [...(await sighted([finding()])), ...(await sighted([second()], "contracts"))];
+		const { records } = await dismissAll(S, idOf(finding()), {}, both);
+		expect(records.map(({ key }) => key)).toEqual([idOf(second()), idOf(finding())]);
+		const again = await dismissAll([...S, records[0]!], idOf(finding()), {}, both);
+		expect(again.records.map(({ key }) => key)).toEqual([idOf(finding())]);
+		expect((await decide([...S, records[0]!, ...again.records], both)).status).toBe("success");
 	});
 	it("answers a merged report alone by its own ID", async () => {
 		const S = [...(await sighted([finding()])), ...(await sighted([second()], "contracts"))];
@@ -127,7 +150,7 @@ describe("which reports a record names", slow, () => {
 			code: "unknownFinding",
 		});
 	});
-	it("names a report of a lens record too old to state its entries, at its own revision alone", async () => {
+	it("refuses a report only a lens record too old to state its entries holds", async () => {
 		const f = finding();
 		const { payload, ...fields } = (await run([f])).toJSON();
 		const { sightings, checked: _, ...old } = payload as unknown as LensPayload & { checked?: unknown };
@@ -138,7 +161,7 @@ describe("which reports a record names", slow, () => {
 		const lens = SharedRecord.parse(version3 as unknown as RecordEnvelope, reviewPayloads);
 		const { check: name, version } = f.properties.source;
 		const S = await fullRound([lens], [{ check: name, version: version! }]);
-		expect(answers((await dismissAll(S, idOf(f))).records[0]!)).toEqual([lens.id]);
+		await expect(dismissAll(S, idOf(f))).rejects.toMatchObject({ code: "unknownFinding" });
 	});
 	it("names the reports of the finding alone, and replaces no dismissal of another", async () => {
 		const [f, other] = [finding(), finding({ file: "b.ts", snippet: "b five" })];
@@ -197,6 +220,18 @@ describe("saying it again", slow, () => {
 		const S = [...(await sighted([finding()])), ...(await sighted([finding({ why: "Again" })]))];
 		const [one, other] = [await dismissAll(S, idOf(finding())), await dismissAll(S.toReversed(), idOf(finding()))];
 		expect(one.records.map(({ id }) => id)).toEqual(other.records.map(({ id }) => id));
+	});
+	it("replaces another person's dismissal that stands beside the same words", async () => {
+		const S = await sighted([finding()]);
+		const [{ records: ana }, { records: ben }] = [
+			await dismissAll(S, idOf(finding()), { by: "Ana" }),
+			await dismissAll(S, idOf(finding()), { by: "Ben" }),
+		];
+		const { records } = await dismissAll([...S, ...ana, ...ben], idOf(finding()), { by: "Ana" });
+		expect(records.map((each) => each.supersedes)).toEqual([[ana[0]!.id, ben[0]!.id].sort()]);
+		expect((await dismissAll([...S, ...ana, ...ben, ...records], idOf(finding()), { by: "Ana" })).records).toEqual(
+			[],
+		);
 	});
 	it("orders the reports one round holds by their record, and those one record holds by their own hash", async () => {
 		const said = ["One", "Two", "Three", "Four"].map((why) => finding({ why }));

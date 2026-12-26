@@ -15,7 +15,7 @@ import {
 	SharedRecord,
 	TreeEntries,
 } from "@melian-agent/core";
-import { AnsweredReports, citesEntries, type NamingDismissal, reportsOf } from "./answered-reports.ts";
+import { AnsweredReports, type NamingDismissal, reportsOf } from "./answered-reports.ts";
 import { configsFor } from "./configurations.ts";
 import type { CoverageAnswer } from "./coverage-reader.ts";
 import { DismissError } from "./errors.ts";
@@ -32,9 +32,11 @@ type NamedReport = CountedSighting & { readonly id: string; readonly name: Name 
 export type AnsweringDismissal = {
 	/** The finding dismissed, or the one that speaks for it. */
 	readonly defect: Defect;
-	/** The findings answered, the one named first. */
+	/** The findings answered, the one named first unless a verifier refuted it and another report of it stands. */
 	readonly findings: readonly string[];
-	/** The finding named, as one of the reports answered holds it. */
+	/** The other findings of the defect a person can still answer. */
+	readonly live: readonly string[];
+	/** The first of `findings`, as one of the reports answered holds it. */
 	readonly finding: Finding;
 	/** The records the store lacks, none for a finding a dismissal there already answers in the same words. */
 	readonly records: readonly SharedRecord[];
@@ -50,20 +52,17 @@ export type AnsweringDismissal = {
 export class StoreFindings {
 	readonly #changeset: Changeset;
 	readonly #reports: readonly NamedReport[];
-	readonly #refuted: ReadonlySet<string>;
 	readonly #standing: readonly NamingDismissal[];
 	readonly #defects: readonly Defect[];
 
 	private constructor(
 		changeset: Changeset,
 		reports: readonly NamedReport[],
-		refuted: ReadonlySet<string>,
 		standing: readonly NamingDismissal[],
 		defects: readonly Defect[],
 	) {
 		this.#changeset = changeset;
 		this.#reports = reports;
-		this.#refuted = refuted;
 		this.#standing = standing;
 		this.#defects = defects;
 	}
@@ -78,14 +77,12 @@ export class StoreFindings {
 		const { changeset, records, answer, policy } = options;
 		const now = Revision.key(changeset.revision);
 		const all = records.records();
-		// A coverage answer speaks for each lens record that states its entries; any other counts at its own revision alone.
-		const apart = all.filter(
-			({ kind, payload, revision }) =>
-				revision === now && (kind === "check" || (kind === "lens" && !citesEntries(payload as { v?: unknown }))),
-		);
+		// A coverage answer speaks for each lens record that states its entries, and nothing for an older one, whose reports
+		// are not answered here. A check's counts at its own revision alone.
+		const checks = all.filter(({ kind, revision }) => revision === now && kind === "check");
 		const counted = [
 			...countedSightings(answer, []),
-			...apart.flatMap((record) =>
+			...checks.flatMap((record) =>
 				countedSightings({ settled: [], covering: answer.covering }, reportsOf(record)).map((each) => ({
 					...each,
 					record: record.id,
@@ -107,14 +104,12 @@ export class StoreFindings {
 			policy,
 			named.map(({ sighting }) => asNew(sighting)),
 		);
-		const reports = named.filter((each) => !refutedAway(each, config));
-		const waiting = new Set(reports.map(({ id }) => id));
 		return new StoreFindings(
 			changeset,
-			reports,
-			new Set(named.map(({ id }) => id).filter((id) => !waiting.has(id))),
+			named.filter((each) => !refutedAway(each, config)),
 			AnsweredReports.of(records, changeset.id).standing,
-			new Merge(settle(reports, config).findings, config).defects(),
+			// Merged with the refuted ones, as every reader does, so a finding keeps the ID a reader shows it by.
+			new Merge(settle(named, config).findings, config).defects(),
 		);
 	}
 
@@ -126,8 +121,6 @@ export class StoreFindings {
 	async dismiss(id: string, dismissal: ReasonedDismissal, only = false): Promise<AnsweringDismissal> {
 		const { revision } = this.#changeset;
 		const where = { revision: Revision.key(revision), finding: id };
-		if (this.#refuted.has(id))
-			throw new DismissError("refutedFinding", `a verifier refuted ${id}, so there is nothing to dismiss`, where);
 		const defect =
 			this.#defects.find((each) => each.speaker.id === id) ??
 			this.#defects.find((each) => each.members.some((member) => member.id === id));
@@ -137,8 +130,15 @@ export class StoreFindings {
 		const planted = new Set(
 			this.#reports.filter(({ sighting }) => asNew(sighting).injectionAttempt()).map((each) => each.id),
 		);
-		const findings = [...new Set(defect.dismiss(id, only || planted.has(id), planted))];
-		const records = findings.flatMap((finding) => {
+		const open = new Set(this.#reports.map((each) => each.id));
+		const findings = [...new Set(defect.dismiss(id, only || planted.has(id), planted))].filter((each) =>
+			open.has(each),
+		);
+		if (findings.length === 0)
+			throw new DismissError("refutedFinding", `a verifier refuted ${id}, so there is nothing to dismiss`, where);
+		// The one named comes last: a directory store writes one record at a time, and while that one is live the same
+		// command finds the rest of a write that stopped.
+		const records = findings.toReversed().flatMap((finding) => {
 			const record = this.#record(finding, {
 				by: dismissal.by,
 				reason: dismissal.reason,
@@ -152,7 +152,10 @@ export class StoreFindings {
 		return {
 			defect,
 			findings,
-			finding: asNew(this.#reports.find((each) => each.id === id)!.sighting),
+			live: [defect.speaker, ...defect.members].flatMap((each) =>
+				open.has(each.id) && !findings.includes(each.id) ? [each.id] : [],
+			),
+			finding: asNew(this.#reports.find((each) => each.id === findings[0])!.sighting),
 			records,
 			replaced: this.#standing.filter(({ record }) => superseded.has(record.id)),
 		};
@@ -177,7 +180,7 @@ export class StoreFindings {
 		const repeated = mine.some(
 			(each) =>
 				canonicalJson({ ...each.payload, at: said.at }) === canonicalJson(payload) &&
-				opposed.every(({ record }) => each.record.supersedes.includes(record.id)),
+				[...mine, ...opposed].every((other) => other === each || each.record.supersedes.includes(other.record.id)),
 		);
 		if (repeated) return undefined;
 		const supersedes = [...new Set([...mine, ...opposed].map(({ record }) => record.id))].sort();

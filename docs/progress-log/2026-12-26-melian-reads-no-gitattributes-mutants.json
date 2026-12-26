@@ -1,0 +1,1010 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "ca912873ee8f133e446da7f72862173ba1d349ff",
+		"head": "4d335b81db4e6a8b8ec07537e405104c0a921047"
+	},
+	"claimsIn": [
+		"packages/core/src/changeset.ts",
+		"packages/core/src/line-map.ts",
+		"packages/core/src/revision.ts",
+		"packages/pipeline/src/lens-tools.ts",
+		"packages/pipeline/src/coverage-reader.ts",
+		"packages/pipeline/src/dismissed-code.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "889815dbc411ef48e0448956f77f1baf18c27b6d038a6145e3794865414a9654",
+	"mutants": [
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 210,
+			"column": 5,
+			"endLine": 210,
+			"endColumn": 56,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "[from, to].every(side => commitShape.test(side))",
+			"status": "generated",
+			"id": "9fc370df290354967fe45070f952681e77ffd9bcfaf220f1b56a76ab18797306",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/no-attributes.test.ts",
+					"path": [
+						"a repository's .gitattributes, in a sha1 repository",
+						"hides nothing from a search, a line map or a rename"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 210,
+			"column": 5,
+			"endLine": 210,
+			"endColumn": 56,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "58d18be852a31b73c017968c3b4485b5b6275e30ed9789b3f8b633f6c77c38e5",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/no-attributes.test.ts",
+					"path": [
+						"a repository's .gitattributes, in a sha1 repository",
+						"hides nothing from a search, a line map or a rename"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 210,
+			"column": 5,
+			"endLine": 210,
+			"endColumn": 56,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "e64ac3a2acd795143221a2563e6c1bb6fb601e9ed32c609625619aacb876abf5",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/moved-paths.test.ts",
+					"path": [
+						"movedPaths",
+						"runs no git for a side that is not a commit ID"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 210,
+			"column": 6,
+			"endLine": 210,
+			"endColumn": 56,
+			"mutatorName": "MethodExpression",
+			"replacement": "[from, to].some(side => commitShape.test(side))",
+			"status": "generated",
+			"id": "d788e8f00574be918e3eefe8d5666235c64768ec86487e20fc0cd1e43194c898",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/moved-paths.test.ts",
+					"path": [
+						"movedPaths",
+						"runs no git for a side that is not a commit ID"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 210,
+			"column": 6,
+			"endLine": 210,
+			"endColumn": 16,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "33902c4e238e753f8a0406bea8c08233d1ebb4734ae28e38c0f7df9b31c2e540",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/moved-paths.test.ts",
+					"path": [
+						"movedPaths",
+						"runs no git for a side that is not a commit ID"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 210,
+			"column": 23,
+			"endLine": 210,
+			"endColumn": 55,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "433a646f89998c06bb01ecab533a52fe04aa04ab9ef6ee9cf67b24acd988b49f",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/no-attributes.test.ts",
+					"path": [
+						"a repository's .gitattributes, in a sha1 repository",
+						"hides nothing from a search, a line map or a rename"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/line-map.ts",
+			"line": 65,
+			"column": 6,
+			"endLine": 65,
+			"endColumn": 51,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "0d8e0972e6264da3881788bc0cbd61f8d712bf96f7bd5239dda12713969a9c2c",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/line-map-failures.test.ts",
+					"path": [
+						"LineMap.between, when git's call rejects",
+						"throws when git cannot be started"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/line-map.ts",
+			"line": 65,
+			"column": 6,
+			"endLine": 65,
+			"endColumn": 51,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "332be964a866080e7986c2276da6aa1f786e91368435ee638ff1edfe30d474ef",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/line-map-failures.test.ts",
+					"path": [
+						"LineMap.between, when git's call rejects",
+						"runs no git when `from` reads as an option"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/line-map.ts",
+			"line": 65,
+			"column": 6,
+			"endLine": 65,
+			"endColumn": 51,
+			"mutatorName": "MethodExpression",
+			"replacement": "[from, to].every(ref => ref.startsWith(\"-\"))",
+			"status": "generated",
+			"id": "1386f06a4c1903a6b78bc1c563044155a07c61fcc3e7329f5148c9ddf4092a19",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/line-map-failures.test.ts",
+					"path": [
+						"LineMap.between, when git's call rejects",
+						"runs no git when `from` reads as an option"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/line-map.ts",
+			"line": 65,
+			"column": 6,
+			"endLine": 65,
+			"endColumn": 16,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "0defe440a7deda937d80b7b4a89892fea40e656606f74462442d0bfe49682577",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/line-map-failures.test.ts",
+					"path": [
+						"LineMap.between, when git's call rejects",
+						"runs no git when `from` reads as an option"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/line-map.ts",
+			"line": 65,
+			"column": 22,
+			"endLine": 65,
+			"endColumn": 50,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "d4c33fc278e1e3f7e128c146b5b4dd156f4ae3d7109d206c38092933a8e5d6d2",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/line-map-failures.test.ts",
+					"path": [
+						"LineMap.between, when git's call rejects",
+						"runs no git when `from` reads as an option"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/line-map.ts",
+			"line": 65,
+			"column": 31,
+			"endLine": 65,
+			"endColumn": 50,
+			"mutatorName": "MethodExpression",
+			"replacement": "ref.endsWith(\"-\")",
+			"status": "generated",
+			"id": "30d2e5d6ea3e0c97a7cd0d0ff7613e68d31ad6d8f1c5508f924db5baf5ca68d9",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/line-map-failures.test.ts",
+					"path": [
+						"LineMap.between, when git's call rejects",
+						"runs no git when `from` reads as an option"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/line-map.ts",
+			"line": 65,
+			"column": 46,
+			"endLine": 65,
+			"endColumn": 49,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "4a4141190f4ed173d34b90898b98f117bf17dfb0f6ab280ceceab8062ee089d0"
+		},
+		{
+			"file": "packages/core/src/revision.ts",
+			"line": 239,
+			"column": 5,
+			"endLine": 239,
+			"endColumn": 100,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "7b44f5088c9e7588f4a2d5fd905901916cc8ee0884fcd6814bcec20aa3e69d94",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/revision.test.ts",
+					"path": [
+						"searchRevision",
+						"finds text in a file a commit marks -diff"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/revision.ts",
+			"line": 239,
+			"column": 5,
+			"endLine": 239,
+			"endColumn": 100,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "7e80cfeac51cf6664ba73c27d06b32948f5483c1d5a95d26d13fbf46700b9644",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/revision.test.ts",
+					"path": [
+						"searchRevision",
+						"marks a file-set search's binary file as unsearched, and an empty one as searched"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/revision.ts",
+			"line": 239,
+			"column": 5,
+			"endLine": 239,
+			"endColumn": 100,
+			"mutatorName": "LogicalOperator",
+			"replacement": "found.matches.length === 0 && sizes.get(path)! > 0 || !(await isText(repoRoot, revision, path))",
+			"status": "generated",
+			"id": "e33d54d8acfac2a14d7354a20e756007253e5cd23ffc3295cbe381d68e626373",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/revision.test.ts",
+					"path": [
+						"searchRevision",
+						"marks a file-set search's binary file as unsearched, and an empty one as searched"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/revision.ts",
+			"line": 239,
+			"column": 5,
+			"endLine": 239,
+			"endColumn": 55,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "b08a2cd8e23f149aef0c44cf2ed6f0e1c50f8a54a24afa2f6bd4e35b5a1e62fb",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/revision.test.ts",
+					"path": [
+						"searchRevision",
+						"marks a file-set search's binary file as unsearched, and an empty one as searched"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/revision.ts",
+			"line": 239,
+			"column": 5,
+			"endLine": 239,
+			"endColumn": 55,
+			"mutatorName": "LogicalOperator",
+			"replacement": "found.matches.length === 0 || sizes.get(path)! > 0",
+			"status": "generated",
+			"id": "3389fac5cd70f22ca748b552950c5b1de85933d728fc29a17fa4d03c2200cf92",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/revision.test.ts",
+					"path": [
+						"searchRevision",
+						"marks a file-set search's binary file as unsearched, and an empty one as searched"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/revision.ts",
+			"line": 239,
+			"column": 5,
+			"endLine": 239,
+			"endColumn": 31,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "5cbb005aa0765bbfb52fa2b48f14d1b4120e6a24a10b768a00f2645350593fa2",
+			"survivorClasses": [
+				"compound-condition"
+			],
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "A file with a match is text, since git grep -I matches no binary file, so isText answers true for it and it is never read as skipped."
+			}
+		},
+		{
+			"file": "packages/core/src/revision.ts",
+			"line": 239,
+			"column": 5,
+			"endLine": 239,
+			"endColumn": 31,
+			"mutatorName": "EqualityOperator",
+			"replacement": "found.matches.length !== 0",
+			"status": "generated",
+			"id": "6cf6fa496260506fdf96ec748c9514e175ed5ab339faf227ceb7ea2d0bf6de72",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/revision.test.ts",
+					"path": [
+						"searchRevision",
+						"marks a file-set search's binary file as unsearched, and an empty one as searched"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/revision.ts",
+			"line": 239,
+			"column": 35,
+			"endLine": 239,
+			"endColumn": 55,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "10ecc6253a4178aaaf972496d9745cbf3afd85f0339a535ba9dff8117e605ae6",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/revision.test.ts",
+					"path": [
+						"searchRevision",
+						"marks a file-set search's binary file as unsearched, and an empty one as searched"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/revision.ts",
+			"line": 239,
+			"column": 35,
+			"endLine": 239,
+			"endColumn": 55,
+			"mutatorName": "EqualityOperator",
+			"replacement": "sizes.get(path)! >= 0",
+			"status": "generated",
+			"id": "1d996a2a5d423d45b7fa48f5263e0c478d57138d016fe6a2b3d3179c72da813d",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/revision.test.ts",
+					"path": [
+						"searchRevision",
+						"marks a file-set search's binary file as unsearched, and an empty one as searched"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/revision.ts",
+			"line": 239,
+			"column": 35,
+			"endLine": 239,
+			"endColumn": 55,
+			"mutatorName": "EqualityOperator",
+			"replacement": "sizes.get(path)! <= 0",
+			"status": "generated",
+			"id": "d5a932e6a701275f3e073d00c6e7843b5df5a11f3f387d41d419abca4a8a7b3d",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/revision.test.ts",
+					"path": [
+						"searchRevision",
+						"marks a file-set search's binary file as unsearched, and an empty one as searched"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/revision.ts",
+			"line": 239,
+			"column": 59,
+			"endLine": 239,
+			"endColumn": 100,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "await isText(repoRoot, revision, path)",
+			"status": "generated",
+			"id": "113669ce7fe7729b9dff124950511d83521ba3b74f2c1c1f600a9bf185abf6c9",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/revision.test.ts",
+					"path": [
+						"searchRevision",
+						"marks a file-set search's binary file as unsearched, and an empty one as searched"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/revision.ts",
+			"line": 259,
+			"column": 14,
+			"endLine": 259,
+			"endColumn": 96,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "334545c6040df1a2228ef9f3bd95e17f7e2b4adeca26492b35cb528bf8c8bd13",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/revision.test.ts",
+					"path": [
+						"searchRevision",
+						"marks a file-set search's binary file as unsearched, and an empty one as searched"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/revision.ts",
+			"line": 259,
+			"column": 44,
+			"endLine": 259,
+			"endColumn": 65,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "74c356064ebcbafa842dbde9900ace90d5f56f5c5a818f5780c4f67aa5aaad9e"
+		},
+		{
+			"file": "packages/core/src/revision.ts",
+			"line": 259,
+			"column": 67,
+			"endLine": 259,
+			"endColumn": 73,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "4c89e477ea27a678185eed36dcb18d91bdf3d18c469966e237e006803c23f6f9"
+		},
+		{
+			"file": "packages/core/src/revision.ts",
+			"line": 259,
+			"column": 75,
+			"endLine": 259,
+			"endColumn": 79,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "af94116de64ce34dfcb9e24c14e09572ee30bca304011faf30a883302090d6d7"
+		},
+		{
+			"file": "packages/core/src/revision.ts",
+			"line": 259,
+			"column": 81,
+			"endLine": 259,
+			"endColumn": 85,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "cdb5a4772a7f8f3408145b366bc704e0a1ce45eb4f90c3e659084b709e187be2"
+		},
+		{
+			"file": "packages/core/src/revision.ts",
+			"line": 259,
+			"column": 87,
+			"endLine": 259,
+			"endColumn": 91,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "bea4236055bcd875715a1820729dcf3cf85537725bc062826b1b73760979cbbd"
+		},
+		{
+			"file": "packages/core/src/revision.ts",
+			"line": 259,
+			"column": 93,
+			"endLine": 259,
+			"endColumn": 95,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"Stryker was here!\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "71bb876a1ffc96a22c64922708b2686115bd97631fa3b732c4b5ab51cb16671e"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 11,
+			"column": 35,
+			"endLine": 11,
+			"endColumn": 101,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "ae4a554e1710bc637c9b0957d0d16d9ec282369bd0ad455a5aaae5ced8e30287"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 51,
+			"column": 29,
+			"endLine": 51,
+			"endColumn": 95,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "34aae7402d13768f4bbc49790aa6ab2a3ff39cf97e3a74c1cb5d4ec19764faa1"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 61,
+			"column": 31,
+			"endLine": 61,
+			"endColumn": 97,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "f4f67100c364b8700f78f0041e98fb47a858a231d6676e92cb40317527a1f58c"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 67,
+			"column": 34,
+			"endLine": 67,
+			"endColumn": 100,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "8a8c7f9c8021c0177eb8060775b17a9b053f30314769bff629ed57fa2252e3b3"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 105,
+			"column": 34,
+			"endLine": 105,
+			"endColumn": 100,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "c9a1563993d7f1b0114c61d1ef516b4a478e4cbd1607d4586236edc17a22ded4"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 177,
+			"column": 45,
+			"endLine": 177,
+			"endColumn": 111,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "facacf8dfc5eed28ba952465614873727fb2dbab9f87182673493e5f1dd41aa7"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 187,
+			"column": 44,
+			"endLine": 187,
+			"endColumn": 110,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "394a9096f43ecad19b602d50a5b0694aac9568a4291df1f64a29d9d17feffdf7"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 195,
+			"column": 42,
+			"endLine": 195,
+			"endColumn": 108,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "b8bfab76fcf39d56ba59a7ea409d2c8d10f790da51b3a34e9c8977fe8eaa8de6"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 217,
+			"column": 40,
+			"endLine": 217,
+			"endColumn": 106,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "4a9a23b3c95d95d8794c172b27002f1e4104d077ac0959a5d9be49348453afcf"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 259,
+			"column": 41,
+			"endLine": 259,
+			"endColumn": 107,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "fd9e77eedc5f86e5b48cf6647c31a0abb5a5c447099935e7634e9f367c691fa8"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 277,
+			"column": 36,
+			"endLine": 277,
+			"endColumn": 102,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "8d2295cc6aee292a0f33828c295347bf85a1d94036842e069b141373a6e8a75b"
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 340,
+			"column": 19,
+			"endLine": 340,
+			"endColumn": 27,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "494a7e27113ad10db289a18ee5a34bf2356682c87b57651dded575bf96a6b12b",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"follows each sighting through its own head's renames, one head's lookup at a time"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 340,
+			"column": 19,
+			"endLine": 340,
+			"endColumn": 27,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "9d25a2e9513b9a1423a372cfee9afb3c298fb407608475f9febc29ed84ed18bc",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"follows a rename alone"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 340,
+			"column": 19,
+			"endLine": 340,
+			"endColumn": 27,
+			"mutatorName": "EqualityOperator",
+			"replacement": "left >= 0",
+			"status": "generated",
+			"id": "2e2c2b7447d6823c7d52c26f88151d425679631593dacd59371eb50e694f47ac",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"follows each sighting through its own head's renames, one head's lookup at a time"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 340,
+			"column": 19,
+			"endLine": 340,
+			"endColumn": 27,
+			"mutatorName": "EqualityOperator",
+			"replacement": "left <= 0",
+			"status": "generated",
+			"id": "2b84807afe93f6f3ad66cecbb8724229e50a8c11701f1e34e236b14a78634e97",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"follows a rename alone"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/dismissed-code.ts",
+			"line": 79,
+			"column": 41,
+			"endLine": 79,
+			"endColumn": 59,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "09d14c4e8eb2b8de1d50d43fbffc1b82602ac9d8090fe86db8723246c8ea0dc5",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissed-code.test.ts",
+					"path": [
+						"DismissedCode",
+						"holds, and covers a sighting inside its moved regions, past an edit above them"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/enola-static.ts",
+			"line": 361,
+			"column": 4,
+			"endLine": 361,
+			"endColumn": 150,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "0b8951af844499e8bbafbeaafb9149bd459fbce52d2b47dfbc8e2886701d9f07"
+		},
+		{
+			"file": "packages/pipeline/src/enola-static.ts",
+			"line": 361,
+			"column": 86,
+			"endLine": 361,
+			"endColumn": 120,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "a92544c548608ca87950e745ffacd98858cdfd180615564087ebb42d859c3df4"
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 834,
+			"column": 8,
+			"endLine": 834,
+			"endColumn": 27,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "55e72ffba1e1d39ec06203f8b748aec6ea75bb620a828f0004c1a2ba3986bf89",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/graph-tools.test.ts",
+					"path": [
+						"graph tools",
+						"records coverage for delivered lines in truncated search results"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 834,
+			"column": 8,
+			"endLine": 834,
+			"endColumn": 27,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "abfd0f13606746ec23c9b215239d5e3554f6eb6570394f6be4411a6914994a4b",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/graph-tools.test.ts",
+					"path": [
+						"graph tools",
+						"records coverage for delivered lines in truncated search paths results"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 834,
+			"column": 8,
+			"endLine": 834,
+			"endColumn": 27,
+			"mutatorName": "EqualityOperator",
+			"replacement": "paths === undefined",
+			"status": "generated",
+			"id": "50f7f2a76529efe686ed918bc21a6aaa1ac3142941a382f38756b1d604cde5a5",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/graph-tools.test.ts",
+					"path": [
+						"graph tools",
+						"records coverage for delivered lines in truncated search results"
+					]
+				}
+			}
+		}
+	],
+	"total": 52,
+	"omitted": 0,
+	"unmutated": [
+		{
+			"file": "packages/core/src/git.ts",
+			"reason": "it sends process signals, and a mutant there could signal a process outside the run"
+		},
+		{
+			"file": "packages/pipeline/src/static.ts",
+			"reason": "it sends process signals, and a mutant there could signal a process outside the run"
+		},
+		{
+			"file": "biome/attributes-read.grit",
+			"reason": "no mutation adapter handles this language"
+		},
+		{
+			"file": "biome/policy-at-merge-base.grit",
+			"reason": "no mutation adapter handles this language"
+		}
+	]
+}

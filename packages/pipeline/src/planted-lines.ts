@@ -1,4 +1,4 @@
-import { type Finding, git, normaliseSnippet, Revision, TreeEntries } from "@melian-agent/core";
+import { type Finding, git, normaliseSnippet, Revision, TreeEntries, withoutAttributes } from "@melian-agent/core";
 
 // The most of one file, and the most files, read to say whether a report's lines stand. Past either, git has not said.
 const limits = { fileBytes: 16 * 1024 * 1024, files: 100 };
@@ -87,9 +87,21 @@ async function stands(repoRoot: string, finding: Finding, revision: string): Pro
 	return unread ? undefined : false;
 }
 
-// The files `commit` holds `line` in. Every file is read as text, since a head's .gitattributes could call one binary.
+// The files `commit` holds `line` in. Every file is read as text, one git would call binary included.
 async function holding(repoRoot: string, line: string, commit: string): Promise<string[] | undefined> {
-	const args = ["grep", "-l", "-z", "-a", "-F", "--no-color", "--full-name", "-e", line, commit];
+	const args = [
+		withoutAttributes(commit),
+		"grep",
+		"-l",
+		"-z",
+		"-a",
+		"-F",
+		"--no-color",
+		"--full-name",
+		"-e",
+		line,
+		commit,
+	];
 	const found = await git(repoRoot, args);
 	// Git goes on past a file it cannot read, and says so.
 	if (![0, 1].includes(found.code) || found.stderr !== "") return undefined;

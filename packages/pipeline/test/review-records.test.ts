@@ -10,6 +10,7 @@ import {
 	type StoredFinding,
 } from "@melian-agent/core";
 import { describe, expect, it } from "vitest";
+import type { NamingDismissal } from "../src/answered-reports.ts";
 import type { FindingsState } from "../src/findings.ts";
 import { probeClaimKey } from "../src/probing.ts";
 import { checkIdentity, ReviewRecords, withheld } from "../src/review-records.ts";
@@ -847,7 +848,14 @@ describe("the record that shares a dismissal", () => {
 		...fields,
 	});
 	const idOf = (each: RecordEnvelope) => SharedRecord.parseEnvelope(each).id;
-	const shared = (from: FindingsState, ...listing: RecordEnvelope[]) => records().sharedDismissal(from, id, listing);
+	const naming = (each: RecordEnvelope, reports: readonly object[] = [{}]) =>
+		({ record: SharedRecord.parseEnvelope(each), payload: each.payload, reports }) as unknown as NamingDismissal;
+	const shared = (from: FindingsState, ...listing: RecordEnvelope[]) =>
+		records().sharedDismissal(
+			from,
+			id,
+			listing.map((each) => naming(each)),
+		);
 
 	it("is the first, in ID order, of those that say the same but for the time", () => {
 		const copies = [1, 2, 3, 4].map((hour) => held({ at: `2026-12-25T0${hour}:00:00.000Z` }));
@@ -856,21 +864,19 @@ describe("the record that shares a dismissal", () => {
 		expect(shared(state(), ...copies.toReversed())).toBe(first);
 	});
 
-	it("is none that differs in any one thing it says, or is another kind, changeset, finding or version", () => {
+	it("is none that differs in any one thing it says, is of another finding, or answers no report the store holds", () => {
 		const others = [
 			held({ by: "Ben" }),
 			held({ reason: "Other." }),
 			held({ kind: "wont-fix" }),
 			held({ mitigatedBy: ["a.ts"] }),
 			held({ mitigatedBy: null }),
-			held({ v: 2 }),
 			held({ revision: "two" }),
-			held({}, { kind: "round" }),
-			held({}, { changeset: "f".repeat(64) }),
 			held({}, { key: "fedcba9876543210" }),
 		];
 		expect(others.map((each) => shared(state(), each))).toEqual(others.map(() => undefined));
 		expect(shared(state(), ...others, held())).toBe(idOf(held()));
+		expect(records().sharedDismissal(state(), id, [naming(held(), [])])).toBeUndefined();
 	});
 
 	it("is one that names no mitigating file for a dismissal that names none", () => {

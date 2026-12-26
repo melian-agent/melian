@@ -101,7 +101,7 @@ describe("whether planted text stands", () => {
 		const bin = join(repo, ".git/bin");
 		mkdirSync(bin);
 		const real = execFileSync("sh", ["-c", "command -v git"], { encoding: "utf8" }).trim();
-		writeFileSync(join(bin, "git"), `#!/bin/sh\n[ "$1" = grep ] && exit 3\nexec '${real}' "$@"\n`, { mode: 0o755 });
+		writeFileSync(join(bin, "git"), `#!/bin/sh\n[ "$2" = grep ] && exit 3\nexec '${real}' "$@"\n`, { mode: 0o755 });
 		vi.stubEnv("PATH", `${bin}:${process.env.PATH}`);
 		expect(await stands(text, at)).toBeUndefined();
 	});

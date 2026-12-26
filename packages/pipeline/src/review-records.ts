@@ -4,7 +4,6 @@ import {
 	type CheckPayload,
 	type CheckRecord,
 	canonicalJson,
-	type DismissalPayloadV3,
 	type EnolaSnapshot,
 	type FileEntries,
 	FindingKey,
@@ -17,7 +16,6 @@ import {
 	type LensPayload,
 	type NamedRecord,
 	objectIdPattern,
-	type RecordEnvelope,
 	type RecordJson,
 	Revision,
 	type RoundManifest,
@@ -41,6 +39,7 @@ import {
 	type WalkthroughPayload,
 	withheld,
 } from "@melian-agent/core";
+import type { NamingDismissal } from "./answered-reports.ts";
 import { blindCallers, lightTriage } from "./caveats.ts";
 import type { CheckRunRecord } from "./checks.ts";
 import type { FindingsState } from "./findings.ts";
@@ -451,12 +450,12 @@ export class ReviewRecords {
 	}
 
 	/**
-	 * The ID of the record in `held` that shares the dismissal of `id`, a finding `state` holds: the first, in ID order,
+	 * The ID of the record in `standing` that shares the dismissal of `id`, a finding `state` holds: the first, in ID order,
 	 * that says the same of it but for the time, at the revision it was made at: an earlier one in the same words can have
 	 * ended since, and `melian dismiss` then writes another.
 	 * `undefined` when none does, or when `state` holds no dismissal of it.
 	 */
-	sharedDismissal(state: FindingsState, id: string, held: readonly RecordEnvelope[]): string | undefined {
+	sharedDismissal(state: FindingsState, id: string, standing: readonly NamingDismissal[]): string | undefined {
 		const { status, dismissedBy, dismissedReason, dismissedKind, dismissedMitigatedBy, dismissedSighting } =
 			state.items[id]!.lifecycle;
 		if (status !== "dismissed") return undefined;
@@ -467,13 +466,14 @@ export class ReviewRecords {
 			dismissedMitigatedBy === undefined ? null : [...new Set(dismissedMitigatedBy)].sort(),
 			dismissedSighting?.revision ?? null,
 		]);
-		return held
-			.filter((each) => {
-				if (each.kind !== "dismissal" || each.changeset !== this.changeset || each.key !== id) return false;
-				const { v, by, reason, kind, mitigatedBy, revision } = each.payload as unknown as DismissalPayloadV3;
-				return v === 3 && canonicalJson([by, reason, kind, mitigatedBy, revision]) === said;
-			})
-			.map((each) => SharedRecord.parseEnvelope(each).id)
+		return standing
+			.filter(
+				({ record, payload: { by, reason, kind, mitigatedBy, revision }, reports }) =>
+					record.key === id &&
+					reports.length > 0 &&
+					canonicalJson([by, reason, kind, mitigatedBy, revision]) === said,
+			)
+			.map(({ record }) => record.id)
 			.sort()[0];
 	}
 

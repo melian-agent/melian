@@ -1,7 +1,6 @@
 import { type AlsoReportedAs, type DismissalPayloadV3, type Finding, visibleText } from "@melian-agent/core";
 import {
 	type AnsweringDismissal,
-	type CoverageAnswer,
 	type DismissalOptions,
 	DismissError,
 	type ReasonedDismissal,
@@ -26,7 +25,6 @@ export class SharedDismissal {
 	};
 	readonly #owed: OwedAnswer;
 	readonly #made: AnsweringDismissal;
-	#after: Promise<CoverageAnswer> | undefined;
 	// Adds the records the store lacks to it, and nothing when it lacks none.
 	readonly write: () => Promise<void>;
 
@@ -37,7 +35,7 @@ export class SharedDismissal {
 		this.told = {
 			finding: made.finding,
 			also: reports.filter(({ id }) => id !== own && made.findings.includes(id)),
-			live: reports.filter(({ id }) => !made.findings.includes(id)),
+			live: reports.filter(({ id }) => made.live.includes(id)),
 			replaced: made.replaced.map(({ record, payload: { by, kind, reason } }) => ({
 				finding: record.key,
 				by,
@@ -114,25 +112,14 @@ export class SharedDismissal {
 	async removal(kind: ReasonedDismissal["kind"]): Promise<string | undefined> {
 		const { finding } = this.told;
 		if (kind === "false-positive" || !finding.injectionAttempt()) return undefined;
-		const { planted } = await this.#answer();
+		const { planted } = await this.#owed.once(this.#made.records.map((record) => record.toJSON()));
 		return planted.some((each) => each.finding === finding.id)
 			? "No review counts yet: the reported text still stands at this head, or git could not say. Push a commit that removes it, then run this again. If this change is what deletes the text, its diff goes on showing it to every reviewer, and the pull request waits: no answer ends that yet, https://github.com/melian-agent/melian/issues/954\n"
 			: "Only reviews from this head on count now. Melian checked that the reported lines are gone, not that no other part of the change says the same.\n";
 	}
 
-	// The store's answer once it holds the dismissal, read once.
-	#answer(): Promise<CoverageAnswer> {
-		this.#after ??= this.#owed.once(this.#made.records.map((record) => record.toJSON()));
-		return this.#after;
-	}
-
-	// What this machine's own verdict is decided again from.
-	async here(): Promise<NonNullable<DismissalOptions["records"]>> {
-		return {
-			findings: this.#made.findings,
-			write: this.write,
-			answer: await this.#answer(),
-			held: new Set(this.#owed.records.records().map(({ id }) => id)),
-		};
+	// What this machine records of it beside its own review.
+	get here(): NonNullable<DismissalOptions["records"]> {
+		return { findings: this.#made.findings, write: this.write };
 	}
 }

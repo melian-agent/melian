@@ -15,6 +15,7 @@ import {
 	describeLineage,
 	EscalationRule,
 	type EscalationTrigger,
+	everyRecordCounts,
 	Finding,
 	type FindingPair,
 	type FindingSource,
@@ -40,6 +41,8 @@ import {
 	ModelRoutingError,
 	parseModelReference,
 	type RecordEnvelope,
+	RecordError,
+	RecordSet,
 	type RecordStore,
 	type RepositorySource,
 	type ReviewPlan,
@@ -78,6 +81,7 @@ import {
 	readVerdict,
 	VerdictDocument,
 } from "./adjudication.ts";
+import { AnsweredReports, type NamingDismissal } from "./answered-reports.ts";
 import { type BuiltBy, builtBy, builtHere } from "./built-by.ts";
 import { CallerContext, type CoverageSource } from "./callers.ts";
 import { CarriedFindings, type CarriedInput, CarriedVerdicts } from "./carried.ts";
@@ -179,6 +183,8 @@ import {
 	runProbeTool,
 	type StoredBudgetEnd,
 	skipAttack,
+	unreadDiffs,
+	unreadPrompt,
 } from "./lens-tools.ts";
 import { hasCredentials, modelsOf, type ReviewModels } from "./models.ts";
 import { MutationEnumerationError, TypeScriptMutationAdapter } from "./mutation-enumeration.ts";
@@ -283,6 +289,9 @@ interface LensRun {
 	// with `read_diff`. Set after `lensRequest` keys the run, since the prompt the key holds decides it; absent from a
 	// task an older Melian created.
 	readonly shown?: readonly string[];
+	// The path of each changed file the prompt gives the lens to read with `read_diff`, which a reminder names once it is
+	// left unread. Set as `shown` is; absent from a task an older Melian created, whose lenses get no reminder.
+	readonly given?: readonly string[];
 	// Why the first call could not read the head's functions for this run, when it could not; absent from a task an
 	// older Melian created, whose records carry no such note.
 	readonly unread?: string;
@@ -382,6 +391,9 @@ class LensTaskInput {
 	}
 }
 
+// A lens told of `files` it had not read whose model did not finish answering, by refusing the content when `refused`.
+type StoredUnheard = { files: number; refused?: true };
+
 // A run the escalation rule moved on names why, and the key of the run it moved to, absent when its ceiling capped it.
 type LensOutcome =
 	| {
@@ -400,6 +412,8 @@ type LensOutcome =
 			// The dependencies it asked to read and could not, for a reason of the host's, such as no network; a run with
 			// any is asked again rather than reused.
 			readonly unread?: readonly string[];
+			// Set when the lens was told what it had not read and its model did not finish answering.
+			readonly unheard?: StoredUnheard;
 			readonly escalation?: {
 				readonly trigger: EscalationTrigger;
 				readonly to?: string;
@@ -989,6 +1003,48 @@ const LensTask = defineTask<StoredLensTaskInput, LensCheckpoint, LensResult>({
 					})),
 				};
 			};
+			// Tells a lens that ended its turn, once, which files it was given and has not read. It had finished, so only the
+			// model that answered is asked, and when it does not finish, the lens stands as it was before it was told.
+			const readRest = async (
+				lens: LensRun,
+				id: ConversationId,
+				answered: Extract<Conversed, { status: "done" }>,
+			): Promise<{ answered: Extract<Conversed, { status: "done" }>; unheard?: StoredUnheard }> => {
+				const planner = lens.probe !== undefined;
+				const document = (await runtime.snapshot(LensDocument, id, context))!;
+				let { told } = document;
+				if (told === undefined) {
+					const plan = (await runtime.snapshot(ProbingDocument, id, context))?.plan;
+					// A planner with no plan fails its level whatever it reads; a lens at its findings budget could report nothing.
+					if (planner && plan === undefined) return { answered };
+					if ((await sighted(lens)).length >= lens.budget.findings) return { answered };
+					const files = await unreadDiffs(runtime, id, lens.given ?? [], context);
+					if (files.length === 0) return { answered };
+					const before = structuredClone({ files, diffRead: document.diffRead ?? [], plan: plan ?? [] });
+					told = before;
+					await runtime.commit(async (tx) => {
+						(await tx.doc(LensDocument, id)).told = before;
+						return undefined;
+					}, context);
+				}
+				const reminded = await converse(
+					lens.key,
+					lens.route.slice(0, answered.attempt + 1),
+					lens.thinking,
+					id,
+					unreadPrompt(told.files, planner, input.revision.nonce),
+					{ requestId: `lens:${lens.key}:unread`, from: answered.attempt, refused: answered.refused },
+				);
+				if (reminded.status === "done") return { answered: reminded };
+				const { files, diffRead, plan } = structuredClone(told);
+				await runtime.commit(async (tx) => {
+					(await tx.doc(LensDocument, id)).diffRead = diffRead;
+					if (planner) (await tx.doc(ProbingDocument, id)).plan = plan;
+					return undefined;
+				}, context);
+				const refused = isContentRefusal(reminded.reason);
+				return { answered, unheard: { files: files.length, ...(refused ? { refused } : {}) } };
+			};
 			// One run: its conversation, and for a level that probes, its planner's then its prober's.
 			const run = async (
 				lens: LensRun,
@@ -1013,6 +1069,8 @@ const LensTask = defineTask<StoredLensTaskInput, LensCheckpoint, LensResult>({
 					);
 					if (planned.status !== "done") return planned;
 				}
+				const { answered, unheard } = await readRest(lens, id, planned);
+				planned = answered;
 				const probed = lens.probe === undefined ? undefined : await probe(lens, id, carried);
 				if (probed !== undefined && "status" in probed)
 					return planned.refused === undefined
@@ -1071,6 +1129,7 @@ const LensTask = defineTask<StoredLensTaskInput, LensCheckpoint, LensResult>({
 					...(lowered.length === 0 ? {} : { lowered }),
 					...(probed === undefined ? {} : { probing: unprobed === 0 ? probed : { ...probed, unprobed } }),
 					...(unread.size === 0 ? {} : { unread: [...unread].sort() }),
+					...(unheard === undefined ? {} : { unheard }),
 				};
 			};
 			const sighted = async (lens: LensRun, sources = lensSources(lens.name, lens.version, lens.level)) => {
@@ -1493,12 +1552,18 @@ export class ChangePrompt {
 
 	/**
 	 * The bounded prompt, whether its size limit omitted any file's diff, and the head path of each file whose diff it
-	 * carried whole: none for a reader with tools, whose prompt quotes no diff.
+	 * carried whole: none for a reader with tools, whose prompt quotes no diff. `given` is the path of each file such a
+	 * reader is given to read with `read_diff`, none for a reader without tools.
 	 */
 	renderInput(
 		only?: readonly string[],
 		options: { readonly tools?: boolean; readonly functions?: EnclosingFunctions } = {},
-	): { readonly text: string; readonly cut: boolean; readonly shown: readonly string[] } {
+	): {
+		readonly text: string;
+		readonly cut: boolean;
+		readonly shown: readonly string[];
+		readonly given: readonly string[];
+	} {
 		const { nonce } = this;
 		const { base, head } = this.changeset.revision;
 		const files = this.changeset.revision.files.filter(
@@ -1541,7 +1606,12 @@ export class ChangePrompt {
 				"",
 				"This prompt quotes no diff. Read each file's diff with read_diff before judging it, naming several files a call: a file counts as read only once its whole diff has been returned, and a file whose diff you have not read counts as not reviewed by you. The diff has no context lines; read the head revision with read_file for the code around each hunk.",
 			].join("\n");
-			return { text: [text, ...functions()].join("\n\n"), cut: false, shown: [] };
+			return {
+				text: [text, ...functions()].join("\n\n"),
+				cut: false,
+				shown: [],
+				given: files.map(({ path }) => path),
+			};
 		}
 		const header = [
 			`Review the change from ${base.slice(0, 12)} to ${head.slice(0, 12)}.`,
@@ -1574,7 +1644,7 @@ export class ChangePrompt {
 		// The functions follow the diff, past its limit, so a cut diff never costs a function, and a function never a hunk.
 		if (cut && options.functions !== undefined) parts.push(cutDiffNote);
 		if (!cut) parts.push(...functions());
-		return { text: parts.join("\n\n"), cut, shown };
+		return { text: parts.join("\n\n"), cut, shown, given: [] };
 	}
 }
 
@@ -1721,6 +1791,7 @@ export function runStands(
 	// Only a done outcome's record reads ran.
 	const done = outcome as Extract<LensOutcome, { status: "done" }>;
 	if (done.unread !== undefined && done.unread.length > 0) return false;
+	if (done.unheard !== undefined) return false;
 	return !judgedModels(done, run.probe).some((model) => refused(run.key, model));
 }
 
@@ -2420,7 +2491,7 @@ async function runLenses(
 
 // Whether a finished lens task holds a run that may not stand, by `runStands`, so a repeat review replaces the task
 // rather than attach to it. Under `--rerun` every run is asked. Otherwise, with `probingOnly`, only a run that probes
-// or could not read a dependency: a repeat review attaches to a task whose other lenses failed and shows what it
+// or left something unread, a dependency or a file it was told of: a repeat review attaches to a task whose other lenses failed and shows what it
 // stored, as it always has, and only those runs are new to reuse.
 async function anyLensFailed(
 	tx: Tx,
@@ -2435,9 +2506,10 @@ async function anyLensFailed(
 	);
 }
 
-// A run that finished without a dependency it asked for, which a later review may read.
-function missedDependency(outcome: LensOutcome | undefined): boolean {
-	return outcome?.status === "done" && (outcome.unread?.length ?? 0) > 0;
+// A run that finished without a dependency it asked for, or without answering for the files it had not read: a later
+// review may fare better.
+function leftUnread(outcome: LensOutcome | undefined): boolean {
+	return outcome?.status === "done" && ((outcome.unread?.length ?? 0) > 0 || outcome.unheard !== undefined);
 }
 
 async function lensFailed(
@@ -2460,7 +2532,7 @@ async function lensFailed(
 	return runsOf((record.input as StoredLensTaskInput).lenses).some(
 		(run) =>
 			result[run.key] !== undefined &&
-			!(probingOnly && run.probe === undefined && !missedDependency(result[run.key])) &&
+			!(probingOnly && run.probe === undefined && !leftUnread(result[run.key])) &&
 			!runStands(run, result[run.key], refused, tried[run.key]),
 	);
 }
@@ -2682,6 +2754,11 @@ function lensRecord(
 		...(done?.oversized === undefined
 			? []
 			: [`refused ${done.oversized} report${done.oversized === 1 ? "" : "s"} whose text was too large to store`]),
+		...(done?.unheard === undefined
+			? []
+			: [
+					`it was told of ${plural(done.unheard.files, "file")} it had not read, and ${done.model} ${done.unheard.refused ? "refused the content" : "did not finish answering"}`,
+				]),
 	];
 	const notes = [...given, ...refusals, ...(probing === undefined ? [] : [probingNote(probing)]), ...reported];
 	const noted = notes.length === 0 ? {} : { reason: notes.join("; ") };
@@ -2755,6 +2832,17 @@ type RoundRecords = {
 	// Every record of the round, the round itself last.
 	under(resolutionPolicy: string | null, walkthrough?: SharedRecord): SharedRecord[];
 };
+
+// The dismissals of `changeset` that stand in `held`; none where the records fail their checks, since no reader counts any.
+function standingIn(held: readonly RecordEnvelope[], changeset: string): readonly NamingDismissal[] {
+	try {
+		return AnsweredReports.of(RecordSet.of(held, { counts: everyRecordCounts, payloads: reviewPayloads }), changeset)
+			.standing;
+	} catch (error) {
+		if (!(error instanceof RecordError)) throw error;
+		return [];
+	}
+}
 
 // The IDs of the held rounds a round of `reviewed` follows: those of `previous`, the revision this host reviewed
 // before, and every held round of another revision that no such round names, so a round keeps the store's chain,
@@ -3049,6 +3137,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 	// The one listing the review fills each dismissal's `supersedes` from, in verification and export alike; a store
 	// that cannot be listed fails the review, as a failed export does.
 	const held = request.records === undefined ? [] : await request.records.list(changeset.id);
+	const shared = standingIn(held, changeset.id);
 	// A host that keeps no spans gets a recorder nobody stores, on a clock that reads nothing.
 	const spans = options.spans ?? PrepareSpans.start("review", 0, () => 0);
 	spans.step("standards.trust");
@@ -3446,7 +3535,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 			// A lens with tools reads each diff with read_diff; one that lists none is shown the diff quoted.
 			const rendering = { tools: lens.tools.length > 0, ...(functions === undefined ? {} : { functions }) };
 			const keyed = lensRequest({
-				run: (boundary, callers): Omit<LensRun, "request" | "escalation" | "shown"> => ({
+				run: (boundary, callers): Omit<LensRun, "request" | "escalation" | "shown" | "given"> => ({
 					key: `${lens.name}@${lens.version}@${level}`,
 					band: `${band.floor}-${band.ceiling}`,
 					name: lens.name,
@@ -3495,10 +3584,12 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 									: { next: escalation.next.request! },
 						}),
 			});
+			const { shown, given } = new ChangePrompt(changeset, nonce).renderInput(files, rendering);
 			return {
 				...keyed.unkeyed.bestEffort,
 				request: keyed.key,
-				shown: new ChangePrompt(changeset, nonce).renderInput(files, rendering).shown,
+				shown,
+				given,
 				...(escalation === undefined ? {} : { escalation }),
 			};
 		};
@@ -3782,7 +3873,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 					: {
 							dismissed: restatement.dismissed.map((each) => ({
 								...each,
-								record: predecessors.recordOf(changeset.id, each.id, held),
+								record: predecessors.recordOf(changeset.id, each.id, shared),
 							})),
 							dismissals: Object.fromEntries(
 								restatement.restating.dismissed.map(({ id, dismissal }) => [id, dismissal]),
@@ -4117,7 +4208,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		// frozen sighting, which every reopen drops, dismisses nothing.
 		const unsharedDismissals = Object.entries(state?.items ?? {}).flatMap(
 			([id, { lifecycle }]): UnsharedDismissal[] =>
-				lifecycle.dismissedSighting === undefined || records.sharedDismissal(state!, id, held) !== undefined
+				lifecycle.dismissedSighting === undefined || records.sharedDismissal(state!, id, shared) !== undefined
 					? []
 					: [{ finding: id, code: "madeWithoutStore" }],
 		);
@@ -4813,14 +4904,6 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 						),
 					),
 				],
-				// The account and the round are left out: each is written again once the verdict's policy is known.
-				records: [
-					...new Set([
-						...answer.relied.filter((id) => !written.has(id)),
-						...counted.flatMap(({ record }) => (record === undefined ? [] : [record])),
-						...records.filter(({ kind }) => kind !== "account" && kind !== "round").map(({ id }) => id),
-					]),
-				].sort(),
 			},
 		};
 	};
