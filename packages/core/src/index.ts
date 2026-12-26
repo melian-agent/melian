@@ -328,6 +328,7 @@ export {
 	writtenRoute,
 } from "./models.ts";
 export { resolutionOverrides } from "./overrides.ts";
+export { Owner, type Processes } from "./owner.ts";
 export { analyserConfigNames, maxPathBytes, melianPaths, pathBytes, userFiles } from "./paths.ts";
 export {
 	type CatalogModel,
@@ -635,6 +636,7 @@ export {
 	noTriage,
 	objectIdPattern,
 	recordCodes,
+	recordsNamed,
 	reviewPayloads,
 	snapshotIdPattern,
 	type TelemetryPayload,

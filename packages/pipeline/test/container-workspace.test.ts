@@ -415,6 +415,10 @@ describe("start", () => {
 		expect(size).toBe(workspaceLimits.output.max + 1);
 	});
 
+	it("says its commands can outlive Melian, so no open removes a folder one may still write", async () => {
+		expect((await ContainerAdapter.find(new FakeTool().options())).outlives).toBe(true);
+	});
+
 	it("reads a machine that never printed the marker as never started, with the tool's own words", async () => {
 		const tool = new FakeTool();
 		const adapter = await ContainerAdapter.find(tool.options());
@@ -426,6 +430,8 @@ describe("start", () => {
 		expect(error).toMatchObject({
 			code: "unavailable",
 			message: "the command never started: Error: notFound: image",
+			plain: "the command never started",
+			imageText: "Error: notFound: image",
 		});
 		expect(chunks).toEqual([]);
 	});

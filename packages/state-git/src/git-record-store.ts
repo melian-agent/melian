@@ -6,6 +6,7 @@ import {
 	disposalMark,
 	disposedError,
 	type PayloadChecks,
+	type Processes,
 	ProcessTable,
 	type RecordCell,
 	type RecordEnvelope,
@@ -15,7 +16,6 @@ import {
 	SharedRecord,
 } from "@melian-agent/core";
 import { type Clock, Deadline, systemClock } from "./deadline.ts";
-import type { Processes } from "./owner.ts";
 import { RecordRepository, type Sweep, type TreeChange } from "./repository.ts";
 import { type Cell, cellBytes, cellPath, type Judged, StateTree } from "./state-tree.ts";
 

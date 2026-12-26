@@ -1,13 +1,13 @@
 import { createHash, randomUUID } from "node:crypto";
 import { statSync } from "node:fs";
 import { hostname } from "node:os";
-import type { ProcessControl, ProcessEntry } from "@melian-agent/core";
+import type { ProcessControl, ProcessEntry } from "./process-tree.ts";
 
 /** The process table a sweep reads, core's `ProcessTable` unless a test gives another. */
 export type Processes = Pick<ProcessControl, "list">;
 
-// The host's hash, a pid with no leading zero, and the UUID that keeps names apart.
-const pattern = /^([0-9a-f]{16})-([1-9][0-9]{0,9})-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+// The host's hash, a pid with no leading zero, and what keeps names apart: a UUID, or its first eight digits.
+const pattern = /^([0-9a-f]{16})-([1-9][0-9]{0,9})-[0-9a-f]{8}(?:-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})?$/;
 
 // A process table lists one pid namespace's processes, so the key names the host and, on Linux, that namespace: two
 // containers with one host name and their own namespaces must not read each other's live calls as gone. macOS has no
@@ -52,9 +52,11 @@ export class Owner {
 		return match === null ? undefined : new Owner(match[1] as string, Number(match[2]));
 	}
 
-	// A new name for something a call makes and removes before it returns.
-	name(): string {
-		return `${this.host}-${this.pid}-${randomUUID()}`;
+	// A new name for something a call makes and removes before it returns. A short one leaves more of a path free, and is
+	// for a place that refuses a name already taken.
+	name(length: "whole" | "short" = "whole"): string {
+		const unique = randomUUID();
+		return `${this.host}-${this.pid}-${length === "short" ? unique.slice(0, 8) : unique}`;
 	}
 
 	// Whether this host and pid namespace made it, so its process table is the one that can say whether the owner is gone.
@@ -62,10 +64,11 @@ export class Owner {
 		return this.host === thisHost();
 	}
 
-	// Gone only when the table lists no process with the pid. A start time would tell a reused pid apart, but `ps`
-	// prints it in the caller's time zone and locale, and on Linux moves it when the clock is stepped, so a live owner
-	// could read as gone. A reused pid keeps its leftover until that process ends, which costs disk and loses nothing.
+	// Gone only when the table lists no process with the pid, or lists it as a zombie, which has exited and waits for a
+	// parent that may never reap it. A start time would tell a reused pid apart, but `ps` prints it in the caller's time
+	// zone and locale, and on Linux moves it when the clock is stepped, so a live owner could read as gone. A reused pid
+	// keeps its leftover until that process ends, which costs disk and loses nothing.
 	isGone(table: readonly ProcessEntry[]): boolean {
-		return !table.some((entry) => entry.pid === this.pid);
+		return !table.some((entry) => entry.pid === this.pid && !entry.state?.startsWith("Z"));
 	}
 }

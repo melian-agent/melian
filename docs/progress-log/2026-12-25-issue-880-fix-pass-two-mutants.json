@@ -1,0 +1,138 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "b1b20d80229add66ee2b3a3a5614955881454133",
+		"head": "9031a8ec2d5b915e47b1eba134a48943cd975942"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/workspace-files.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "889815dbc411ef48e0448956f77f1baf18c27b6d038a6145e3794865414a9654",
+	"mutants": [
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 304,
+			"column": 45,
+			"endLine": 304,
+			"endColumn": 111,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "eb31d8912baac1f2cbdeebc2340b4ee008f10f9fe5cf5b03c2e396aab14baf5b"
+		},
+		{
+			"file": "packages/pipeline/src/workspace-files.ts",
+			"line": 369,
+			"column": 43,
+			"endLine": 369,
+			"endColumn": 47,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "3aa55d94ce92ad97ba1a594a95534c0cc4991304026a4372b7cc41deecc3b509"
+		},
+		{
+			"file": "packages/pipeline/src/workspace-files.ts",
+			"line": 371,
+			"column": 39,
+			"endLine": 371,
+			"endColumn": 80,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "024f8e6a2a8b5632527cabfaafb31bd8b4a68a90f8c40f6f66287687207ce07a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/workspace.test.ts",
+					"path": [
+						"open",
+						"a head's size, from git, before anything of it is written",
+						"opens at the workspace's size, and refuses one block past it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/workspace-files.ts",
+			"line": 371,
+			"column": 40,
+			"endLine": 371,
+			"endColumn": 44,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "98dddc43a246c3679b3786505358db9f3a64fc636176ee6ae7fc4c4431bff214"
+		},
+		{
+			"file": "packages/pipeline/src/workspace-files.ts",
+			"line": 371,
+			"column": 46,
+			"endLine": 371,
+			"endColumn": 50,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "97e51ea46c11b379b32a0693e20fcbf19f137fd1af7928ea029a3c0425193a61"
+		},
+		{
+			"file": "packages/pipeline/src/workspace-files.ts",
+			"line": 371,
+			"column": 52,
+			"endLine": 371,
+			"endColumn": 56,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "33f4be04305c8f3148d621dbf883fbf6d7e48b2de1f1459fcf6a89b14fe3faf9"
+		},
+		{
+			"file": "packages/pipeline/src/workspace-files.ts",
+			"line": 371,
+			"column": 58,
+			"endLine": 371,
+			"endColumn": 62,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "873ae4741e82342514ef8321012a62a0e49896e0c624e70f9945d6ab733cbaa1"
+		},
+		{
+			"file": "packages/pipeline/src/workspace-files.ts",
+			"line": 371,
+			"column": 64,
+			"endLine": 371,
+			"endColumn": 68,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "19b468fb66ab5fb1f1a6d7ae9596371b1e87106648916a5555a33c7279d09614"
+		}
+	],
+	"total": 8,
+	"omitted": 0,
+	"unmutated": []
+}

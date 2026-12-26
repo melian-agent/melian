@@ -40,6 +40,7 @@ describe("a workspace under an install Melian cannot identify", () => {
 	it("reuses no result already kept under its key", async () => {
 		const requests: AdapterRequest[] = [];
 		const adapter: WorkspaceAdapter = {
+			outlives: false,
 			kind: "fake 1",
 			reach: "internet",
 			unavailable: async () => undefined,
@@ -77,6 +78,7 @@ describe("a workspace under an install Melian cannot identify", () => {
 	it("prepares every time, and keeps nothing", async () => {
 		const requests: AdapterRequest[] = [];
 		const adapter: WorkspaceAdapter = {
+			outlives: false,
 			kind: "fake 1",
 			reach: "internet",
 			unavailable: async () => undefined,
