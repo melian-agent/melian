@@ -1,48 +1,29 @@
-import {
-	type CitedRegion,
-	type ConfigFor,
-	Finding,
-	type ProvingHunk,
-	resolutionOrder,
-	type StoredFinding,
-} from "@melian-agent/core";
+import { type CitedRegion, type ConfigFor, Finding, resolutionOrder, type StoredFinding } from "@melian-agent/core";
 import type { CoverageAnswer, SettledSighting } from "./coverage-reader.ts";
-import { DismissedCode } from "./dismissed-code.ts";
-import {
-	mergeSightings,
-	type SharedDismissal,
-	severityRank,
-	sharedDismissalHolds,
-	type VerificationClaim,
-} from "./findings.ts";
+import { mergeSightings, type SharedDismissal, severityRank, type VerificationClaim } from "./findings.ts";
 
-/**
- * A sighting a round at a basis counts, settled alone: a lens's as the coverage reader settled it, or one of the
- * round's other checks, which no verifier judges, as `reported` unless a dismissal covers it.
- */
+// A sighting a round at a basis counts, settled alone: a lens's as the coverage reader settled it, or one of the
+// round's other checks, which no verifier judges, as `reported` unless a dismissal covers it.
 export type CountedSighting = {
 	readonly sighting: StoredFinding;
 	readonly state: SettledSighting["state"] | "reported";
-	/** The lens record that holds it, absent for another check's. */
+	// The lens record that holds it, absent for another check's.
 	readonly record?: string;
-	/** The lines it cites as they are now, absent once one is touched. */
+	// The lines it cites as they are now, absent once one is touched.
 	readonly regions?: readonly CitedRegion[];
 	readonly claim?: VerificationClaim;
 	readonly dismissals: readonly CoveringDismissal[];
 };
 
-/** A dismissal that covers a sighting, and the record that shares it, which one a host has just made may lack. */
+// A dismissal that covers a sighting, and the record that shares it, which one a host has just made may lack.
 export type CoveringDismissal = SharedDismissal & { readonly record?: string };
 
-/** A dismissal made on this host once a round had counted its sightings, with the sighting it answered. */
-export type DismissalSince = SharedDismissal & { readonly finding: string; readonly sighting: StoredFinding };
-
-/** What a round's counted sightings come to under a policy. */
+// What a round's counted sightings come to under a policy.
 export type Settlement = {
 	readonly findings: Finding[];
-	/** The findings only advice speaks for, which no verifier owes a judgement, so each is capped at advisory. */
+	// The findings only advice speaks for, which no verifier owes a judgement, so each is capped at advisory.
 	readonly advice: ReadonlySet<string>;
-	/** The dismissal record each dismissed finding carries, in ID order. */
+	// The dismissal record each dismissed finding carries, in ID order.
 	readonly dismissals: readonly string[];
 };
 
@@ -55,7 +36,10 @@ export function countedSightings(
 	reported: readonly StoredFinding[],
 ): CountedSighting[] {
 	return [
-		...answer.settled.map(({ finding: _, ...each }) => each),
+		// A report two claims judge counts once under each, and the strictest speaks.
+		...answer.settled.flatMap(({ finding: _, claims, ...each }) =>
+			claims.length === 0 ? [each] : claims.map((claim) => ({ ...each, claim })),
+		),
 		...reported.map((sighting): CountedSighting => {
 			const finding = asNew(sighting);
 			const dismissals = answer.covering(finding);
@@ -65,32 +49,8 @@ export function countedSightings(
 	];
 }
 
-/** `counted` once each dismissal of `since` closes the reports of its finding that cite only the lines it answered. */
-export function dismissedSince(
-	counted: readonly CountedSighting[],
-	since: readonly DismissalSince[],
-	hunks: readonly ProvingHunk[],
-): CountedSighting[] {
-	return counted.map((each) => {
-		const { regions, sighting } = each;
-		const made = since.filter(
-			(dismissal) =>
-				dismissal.finding === sighting.properties.id &&
-				regions !== undefined &&
-				DismissedCode.atRevision(asNew(dismissal.sighting).regions()).covers(regions) &&
-				sharedDismissalHolds(dismissal, [sighting], hunks),
-		);
-		if (made.length === 0) return each;
-		// As the reader settles a dismissed sighting, whose verdict decides nothing.
-		const { claim: _, ...closed } = each;
-		return { ...closed, state: "dismissed", dismissals: [...each.dismissals, ...made] };
-	});
-}
-
-/**
- * `finding` with the lifecycle `answer` gives it: dismissed once a dismissal covers each of its own `sightings`, and
- * otherwise live, whatever the host's own store holds.
- */
+// `finding` with the lifecycle `answer` gives it: dismissed once a dismissal covers each of its own `sightings`, and
+// otherwise live, whatever the host's own store holds.
 export function closedAt(
 	answer: Pick<CoverageAnswer, "covering">,
 	finding: Finding,
@@ -104,7 +64,7 @@ export function closedAt(
 	return asNew({ ...finding.toJSON(), properties });
 }
 
-/** The reports a round's policy fingerprint covers: one of each path, rule and producer it counts, whatever closes it. */
+// The reports a round's policy fingerprint covers: one of each path, rule and producer it counts, whatever closes it.
 export const fingerprinted = (counted: readonly CountedSighting[]): Finding[] => [
 	...new Map(
 		counted.map((each) => {
@@ -114,14 +74,13 @@ export const fingerprinted = (counted: readonly CountedSighting[]): Finding[] =>
 	).values(),
 ];
 
-/** Why no round can be decided on `answer`, or `undefined`: a head with no merge base, or a file still owed. */
+// Why no round can be decided on `answer`, or `undefined`: no review of it counts, or a file is still owed.
 export function owing(answer: CoverageAnswer): string | undefined {
-	if (answer.mergeBases === "none") return "shares no merge base with its base";
 	const owed = answer.rows.find((row) => row.owed);
-	return owed && `still owes ${owed.key} to lens.${owed.lens} (${owed.reasons.join(", ")})`;
+	return answer.stopped() ?? (owed && `still owes ${owed.key} to lens.${owed.lens} (${owed.reasons.join(", ")})`);
 }
 
-/** Why a round that counts `counted` decides nothing, or `undefined`: a sighting nothing settled, whichever round made it. */
+// Why a round that counts `counted` decides nothing, or `undefined`: a sighting nothing settled, whichever round made it.
 export function unsettledBy(counted: readonly CountedSighting[]): string | undefined {
 	const open = Map.groupBy(
 		counted.filter(({ state }) => state === "open"),
@@ -133,12 +92,10 @@ export function unsettledBy(counted: readonly CountedSighting[]): string | undef
 	return `leaves finding ${first[0]} undecided while ${records} stays open`;
 }
 
-/**
- * The findings `counted` make, by the decision that the verdict of a round at a basis is the reader's answer. A
- * dismissed or refuted sighting does not speak while another of its finding is live, though a refuted one a trust floor
- * holds stays live. Each live one is capped before they are compared, so advice never speaks over a judged report it does
- * not outrank. A finding with none live reads dismissed when dismissals cover every sighting, and refuted otherwise.
- */
+// The findings `counted` make, by the decision that the verdict of a round at a basis is the reader's answer. A
+// dismissed or refuted sighting does not speak while another of its finding is live, though a refuted one a trust floor
+// holds stays live. Each live one is capped before they are compared, so advice never speaks over a judged report it does
+// not outrank. A finding with none live reads dismissed when dismissals cover every sighting, and refuted otherwise.
 export function settle(counted: readonly CountedSighting[], configFor: ConfigFor): Settlement {
 	const advice = new Set<string>();
 	const applied: string[] = [];
@@ -169,13 +126,13 @@ export function settle(counted: readonly CountedSighting[], configFor: ConfigFor
 
 const silent = resolutionOrder.indexOf("silent");
 
-/** The sighting as a finding with no lifecycle of its own, as its claim leaves it. */
+// The sighting as a finding with no lifecycle of its own, as its claim leaves it.
 export function judged({ sighting, claim }: Pick<CountedSighting, "sighting" | "claim">): Finding {
 	const finding = asNew(sighting);
 	return claim === undefined ? finding : finding.verifiedAs(claim.verification);
 }
 
-/** A sighting as a finding with no lifecycle of its own. */
+// A sighting as a finding with no lifecycle of its own.
 export const asNew = (sighting: StoredFinding) =>
 	Finding.from({ ...sighting, properties: { ...sighting.properties, status: "new" } });
 
@@ -227,7 +184,7 @@ const order = (a: CoveringDismissal, b: CoveringDismissal) =>
 export const latest = <T extends CoveringDismissal>(dismissals: readonly T[]): T =>
 	dismissals.reduce((kept, each) => (order(kept, each) < 0 ? each : kept));
 
-/** `finding` as `dismissal` closes it. */
+// `finding` as `dismissal` closes it.
 export function dismissedAs({ by, reason, at, kind, mitigatedBy }: CoveringDismissal, finding: Finding): Finding {
 	const { properties, ...rest } = finding.toJSON();
 	return Finding.from({

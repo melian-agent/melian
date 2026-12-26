@@ -27,7 +27,7 @@ import {
 	thirty,
 	verify,
 } from "./fixtures/naming-dismissals.ts";
-import { commit } from "./fixtures/repo.ts";
+import { commit, gitIn } from "./fixtures/repo.ts";
 
 let repo: string;
 beforeEach(async () => {
@@ -196,6 +196,19 @@ describe("saying it again", slow, () => {
 		const [one, other] = [await dismissAll(S, idOf(finding())), await dismissAll(S.toReversed(), idOf(finding()))];
 		expect(one.records.map(({ id }) => id)).toEqual(other.records.map(({ id }) => id));
 	});
+	it("orders the reports one round holds by their record, and those one record holds by their own hash", async () => {
+		const said = ["One", "Two", "Three", "Four"].map((why) => finding({ why }));
+		const runs = [await run(said), await run(said.toReversed()), await run([finding()])];
+		const S = await round([...runs, await verify(runs, [{ of: finding() }])]);
+		const { records } = await dismissAll(S, idOf(finding()));
+		const named = (records[0]!.payload as unknown as DismissalPayloadV3).sightings;
+		expect(named).toHaveLength(9);
+		expect(named).toEqual(
+			named.toSorted((a, b) =>
+				`${a.round} ${a.record} ${a.finding}` < `${b.round} ${b.record} ${b.finding}` ? -1 : 1,
+			),
+		);
+	});
 });
 
 describe("a false alarm someone called real", slow, () => {
@@ -261,6 +274,13 @@ describe("what it refuses", slow, () => {
 	it("refuses a finding every report of which a verifier refuted", async () => {
 		const S = await sighted([finding()], "correctness", "refuted");
 		await expect(dismissAll(S, idOf(finding()))).rejects.toMatchObject({ code: "refutedFinding" });
+	});
+	it("takes a finding the policy calls silent, which nobody refuted", async () => {
+		const S = await sighted([finding()]);
+		gitIn(repo, "checkout", "--quiet", "main");
+		commit(repo, { "melian.yaml": "tiers: {}\nresolution:\n  P1: silent\n" });
+		gitIn(repo, "checkout", "--quiet", "feature");
+		expect((await dismissAll(S, idOf(finding()))).records).toHaveLength(1);
 	});
 	it("takes a refuted report of planted text, which a trust floor keeps for a person", async () => {
 		const S = await sighted([planted()], "contracts", "refuted");

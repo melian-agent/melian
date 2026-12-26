@@ -1,6 +1,5 @@
 import {
 	type Changeset,
-	type ConfigFor,
 	canonicalHash,
 	canonicalJson,
 	type Defect,
@@ -113,7 +112,7 @@ export class StoreFindings {
 			reports,
 			new Set(named.map(({ id }) => id).filter((id) => !waiting.has(id))),
 			AnsweredReports.of(records, changeset.id).standing,
-			new Merge(speakers(reports, config), config).defects(),
+			new Merge(settle(reports, config).findings, config).defects(),
 		);
 	}
 
@@ -205,8 +204,3 @@ export class StoreFindings {
 const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 const byName = (a: Name, b: Name) =>
 	compare(a.round, b.round) || compare(a.record, b.record) || compare(a.finding, b.finding);
-
-// Each finding once, as a verdict over these reports would show it: dismissed when every report of it is, else live.
-function speakers(reports: readonly NamedReport[], config: ConfigFor): Finding[] {
-	return [...Map.groupBy(reports, ({ id }) => id).values()].flatMap((each) => settle(each, config).findings);
-}

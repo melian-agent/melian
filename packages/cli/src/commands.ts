@@ -1309,7 +1309,15 @@ export async function dismiss(
 		);
 		return 0;
 	}
-	const { verdict } = recorded;
+	const { verdict, decided } = recorded;
+	if (!decided) {
+		io.stdout(
+			shared === undefined
+				? "The verdict is not decided again: this review took it from the shared records. Dismiss the finding again with --records to share the dismissal and decide it.\n"
+				: "The verdict is not decided again: this review counted a record the store does not hold. Run the same melian review --owed-from again.\n",
+		);
+		return 0;
+	}
 	io.stdout(`Verdict now: ${verdictWords[verdict.status]}${verdict.blocking ? ", blocking" : ""}.\n`);
 	if (shared === undefined)
 		io.stdout(

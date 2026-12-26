@@ -14,6 +14,7 @@ import {
 	type ProvingHunk,
 	type RecordSet,
 	Revision,
+	recordsNamed,
 	type ScrutinyLevel,
 	type SharedRecord,
 	type StoredFinding,
@@ -46,6 +47,7 @@ export type ReadReason =
 	| "noRecord"
 	| "unfinished"
 	| "injection"
+	| "missingRecord"
 	| "partial"
 	| "fileChanged"
 	| "level"
@@ -102,8 +104,8 @@ export interface SettledSighting extends FindingPair {
 	readonly sighting: StoredFinding;
 	/** The lines it cites as they are now, absent once one is touched. */
 	readonly regions?: readonly CitedRegion[];
-	/** The claim that judges a verified or refuted one. */
-	readonly claim?: VerificationClaim;
+	/** The claims that judge a verified or refuted one: each that does not refute it, or with none each that does. */
+	readonly claims: readonly VerificationClaim[];
 	/** The dismissals that cover a dismissed one, in record ID order. */
 	readonly dismissals: readonly SharedDismissalRecord[];
 }
@@ -127,6 +129,12 @@ export interface ReadCheck {
 	readonly sighting: FindingPair;
 	readonly checking: string;
 	readonly verification: string;
+}
+
+/** A record the changeset does not hold, and the record that names it. */
+export interface MissingRecord {
+	readonly namedBy: string;
+	readonly record: string;
 }
 
 /** What a plan was computed from, beside the answer: see {@link CoverageAnswer.plan}. */
@@ -179,6 +187,11 @@ export class CoverageAnswer {
 	/** Each confirmed fix check that closes a standing sighting or ends a variant's debt. The text shows it, no plan does. */
 	readonly checks: readonly ReadCheck[];
 	/**
+	 * Each record another record of the changeset names and the store does not hold. It may be a finding or a doubt nobody
+	 * can now see, so while there is one, no run of the changeset counts and every file is owed.
+	 */
+	readonly missing: readonly MissingRecord[];
+	/**
 	 * Each report of planted text no person has answered. While there is one, no run of the changeset counts, so every
 	 * file is owed. The text shows them, no plan does: a plan's rows give the reason `injection` and the records.
 	 */
@@ -202,7 +215,7 @@ export class CoverageAnswer {
 	/** The dismissals that cover a report made at the present revision, such as a static check's, in record ID order. */
 	readonly covering: (finding: Finding) => readonly SharedDismissalRecord[];
 
-	constructor(fields: Omit<CoverageAnswer, "render" | "plan" | "covered">) {
+	constructor(fields: Omit<CoverageAnswer, "render" | "plan" | "covered" | "stopped">) {
 		this.revision = fields.revision;
 		this.mergeBases = fields.mergeBases;
 		this.rows = fields.rows;
@@ -213,6 +226,7 @@ export class CoverageAnswer {
 		this.unanswered = fields.unanswered;
 		this.takenBack = fields.takenBack;
 		this.checks = fields.checks;
+		this.missing = fields.missing;
 		this.planted = fields.planted;
 		this.removed = fields.removed;
 		this.relied = fields.relied;
@@ -253,11 +267,22 @@ export class CoverageAnswer {
 	}
 
 	/**
-	 * Which of `lenses` have no owed row, the meaning `covered` has everywhere. A head with no merge base has no rows, and
-	 * nothing covers it, so no lens is covered.
+	 * Why no review of the changeset counts, or `undefined`: a head with no merge base, a record the store lacks, or a
+	 * report of planted text nobody has answered. The rows alone do not say so where no lens owes a file a read.
 	 */
+	stopped(): string | undefined {
+		const [lost] = this.missing;
+		const [report] = this.planted;
+		if (this.mergeBases === "none") return "shares no merge base with its base";
+		if (lost !== undefined) return `lacks record ${lost.record}, which record ${lost.namedBy} names`;
+		return (
+			report && `holds an unanswered report of planted text, finding ${report.finding} in record ${report.record}`
+		);
+	}
+
+	/** Which of `lenses` have no owed row, the meaning `covered` has everywhere; none while no review counts. */
 	covered(lenses: readonly string[]): string[] {
-		if (this.mergeBases === "none") return [];
+		if (this.stopped() !== undefined) return [];
 		const owed = new Set(this.rows.filter((row) => row.owed).map((row) => row.lens));
 		return lenses.filter((lens) => !owed.has(lens));
 	}
@@ -294,6 +319,13 @@ export class CoverageAnswer {
 					`finding ${check.finding}: report ${check.sighting.finding} of ${check.sighting.record} checked fixed by ${check.checking}, confirmed by ${check.verification}`,
 				),
 			);
+		if (this.missing.length > 0) {
+			lines.push("No review counts while the store lacks a record another record names, so every row is owed.");
+			for (const { namedBy, record } of this.missing) lines.push(`missing record ${record}, named by ${namedBy}`);
+			lines.push(
+				"Restore each from a store that holds it. If one is gone for good, run a full review, without --owed-from, which does not read this answer.",
+			);
+		}
 		if (this.planted.length > 0) {
 			lines.push("No review counts until a person answers each report of planted text, so every row is owed.");
 			for (const { record, finding } of this.planted)
@@ -353,6 +385,7 @@ const unsettled = (sighting: Sighting, present: PresentChange): SettledSighting 
 	sighting: sighting.stored as StoredFinding,
 	// Nothing maps the lines of one that has fallen and no dismissal answers.
 	...regionsNow(sighting.stands(present) ? sighting.finding.regions() : undefined),
+	claims: [],
 	dismissals: [],
 });
 // A fallen sighting, closed by the dismissals that name it, or open when none does.
@@ -815,6 +848,8 @@ class CountedRecords {
 	readonly unanswerable: readonly PlantedReport[];
 	// Whether the changeset holds a lens record, named or not, of a payload version before 4, which stops every fix check.
 	readonly barsChecks: boolean;
+	// Each record a record of the changeset names that it does not hold, by the record that names it and then by its own ID.
+	readonly missing: readonly MissingRecord[];
 	readonly claims: readonly {
 		id: string;
 		revision: string | undefined;
@@ -835,6 +870,7 @@ class CountedRecords {
 		this.planted = fields.planted;
 		this.unanswerable = fields.unanswerable;
 		this.barsChecks = fields.barsChecks;
+		this.missing = fields.missing;
 		this.claims = fields.claims;
 		this.doubts = fields.doubts;
 		this.legacyDismissals = fields.legacyDismissals;
@@ -857,15 +893,22 @@ class CountedRecords {
 		// Only a round has a manifest, and the set is asked only of lens and verification records, whose IDs no other record shares.
 		// A round missing any record it names is not reviewed, so it names nothing. Each record a round of its own revision
 		// names is held with every record such rounds name beside it, since a claim's probes must be its own round's.
+		const held = new Set(own.map(({ id }) => id));
+		const missing: MissingRecord[] = [];
 		const beside = new Map<string, Set<string>>();
 		const rounds = new Map<string, Set<string>>();
-		for (const round of own) {
-			const read = records.missing(round).length > 0 ? [] : (round.manifest()?.read ?? []);
+		for (const record of own) {
+			const manifest = record.manifest();
+			const unread = records.missing(record).map(({ id }) => id);
+			const unheld = recordsNamed(record).filter((id) => !held.has(id));
+			for (const id of sorted([...unread, ...unheld])) missing.push({ namedBy: record.id, record: id });
+			if (manifest === undefined) continue;
+			const read = unread.length > 0 ? [] : manifest.read;
 			const accounts = read.filter(({ kind }) => kind === "account").map(({ id }) => id);
 			for (const { key, id } of read) {
-				const naming = canonicalJson([round.revision ?? null, key, id]);
+				const naming = canonicalJson([record.revision ?? null, key, id]);
 				beside.set(naming, new Set([...(beside.get(naming) ?? []), ...read.map((each) => each.id)]));
-				rounds.set(naming, new Set([...(rounds.get(naming) ?? []), round.id, ...accounts]));
+				rounds.set(naming, new Set([...(rounds.get(naming) ?? []), record.id, ...accounts]));
 			}
 		}
 		const vouchers = new Map<string, ReadonlySet<string>>();
@@ -924,6 +967,7 @@ class CountedRecords {
 			planted,
 			unanswerable,
 			barsChecks,
+			missing,
 			claims,
 			doubts,
 			legacyDismissals,
@@ -1107,15 +1151,17 @@ class Judgements {
 		const regions = sighting.regions(this.#present);
 		const dismissals = this.covering(sighting.finding, regions);
 		const claims = closing.map(({ claim }) => claim);
-		const claim = claims.find(({ verification }) => verification.verdict !== "refuted") ?? claims[0];
-		const judged = claim?.verification.verdict === "refuted" ? "refuted" : "verified";
-		const state = dismissals.length > 0 ? "dismissed" : claim !== undefined ? judged : advice ? "advice" : "open";
+		// Two verifiers can differ on one report, so each keeps its say, and the round takes the strictest.
+		const holding = claims.filter(({ verification }) => verification.verdict !== "refuted");
+		const judged = holding.length === 0 ? "refuted" : "verified";
+		const state = dismissals.length > 0 ? "dismissed" : claims.length > 0 ? judged : advice ? "advice" : "open";
+		const judging = state === "dismissed" ? [] : holding.length === 0 ? claims : holding;
 		return {
 			...sighting.key.pair(),
 			state,
 			sighting: sighting.stored as StoredFinding,
 			...regionsNow(regions),
-			...(claim === undefined || state === "dismissed" ? {} : { claim: claim as unknown as VerificationClaim }),
+			claims: judging as unknown as VerificationClaim[],
 			dismissals,
 		};
 	}
@@ -1152,7 +1198,7 @@ class Judgements {
 // refutation does either.
 class PlantedText {
 	readonly open: readonly PlantedReport[];
-	/** The sightings of `open`, but for the ones no dismissal can match. */
+	// The sightings of `open`, but for the ones no dismissal can match.
 	readonly sightings: readonly Sighting[];
 	readonly answers: readonly string[];
 	readonly removed: readonly RemovedReport[];
@@ -1418,6 +1464,9 @@ export class CoverageReader {
 		const ids = sorted(counted.sightings.map(({ finding }) => finding.id));
 		const candidates: ReadCandidate[] = [];
 		const settled: SettledSighting[] = [];
+		// Nothing else said of an unanswered report of planted text closes it, and one a deeper run settled is shown too, so
+		// there is always a finding to dismiss.
+		const unanswered = new Map(planted.sightings.map((each) => [each.key.text, each]));
 		const rested = [...rows.filter(({ owed }) => !owed).flatMap(({ coveredBy }) => coveredBy), ...planted.answers];
 		const findings = ids.map((id): ReadFinding => {
 			const standing = counted.sightings.filter((each) => each.finding.id === id && each.stands(present));
@@ -1461,12 +1510,16 @@ export class CoverageReader {
 					id,
 					sightings: asked.map(({ record, stored, cited }) => ({ record: record.id, finding: stored, cited })),
 				});
-			const alone = new Map(
+			const alone = new Map<string, SettledSighting>(
 				[...standing, ...fallen].map((sighting) => [
 					sighting.key.text,
 					fallen.includes(sighting)
-						? waived(sighting, waiving(sighting), present)
-						: judgements.settle(sighting, advises.has(sighting), claimed(sighting)),
+						? unanswered.has(sighting.key.text)
+							? unsettled(sighting, present)
+							: waived(sighting, waiving(sighting), present)
+						: unanswered.has(sighting.key.text)
+							? { ...unsettled(sighting, present), state: advises.has(sighting) ? "advice" : "open" }
+							: judgements.settle(sighting, advises.has(sighting), claimed(sighting)),
 				]),
 			);
 			settled.push(...alone.values());
@@ -1481,10 +1534,8 @@ export class CoverageReader {
 				candidate,
 			};
 		});
-		// Each unanswered report of planted text is shown, whatever a deeper run settled, so there is a finding to dismiss.
 		const names = new Set(settled.map((each) => FindingKey.from(each).text));
-		const attempts = new Map(planted.sightings.map((each) => [each.key.text, each]));
-		for (const [name, attempt] of attempts) if (!names.has(name)) settled.push(unsettled(attempt, present));
+		for (const [name, attempt] of unanswered) if (!names.has(name)) settled.push(unsettled(attempt, present));
 		const checked = [...confirmed.values()];
 		rested.push(...checked.flatMap(({ checking, verification }) => [checking, verification]));
 		return new CoverageAnswer({
@@ -1513,6 +1564,7 @@ export class CoverageReader {
 							],
 				),
 			),
+			missing: counted.missing,
 			checks: [...confirmed.keys()].sort().map((key) => confirmed.get(key)!),
 			planted: planted.open,
 			removed: planted.removed,
@@ -1583,11 +1635,13 @@ export class CoverageReader {
 						if (!closed(sighting, silent)) give("changedFinding", sighting.record.id);
 					}
 				for (const { record } of planted.open) give("injection", record);
+				for (const { namedBy } of counted.missing) give("missingRecord", namedBy);
 				if (present.mergeBases === "several") give("mergeBases");
 				const owed =
 					covering.length === 0 ||
 					given.has("changedFinding") ||
 					planted.open.length > 0 ||
+					counted.missing.length > 0 ||
 					present.mergeBases === "several";
 				if (!owed) stopped += covering.filter(stoppedShort).length;
 				const reasons = owed ? ([...given.keys()].sort() as ReadReason[]) : [];
