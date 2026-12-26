@@ -4,7 +4,8 @@ Amends: [the decision that a round acts on the answer it rebuilt](2026-12-19-a-r
 Amends: [the decision that a shared dismissal holds only at its own revision](2026-11-20-a-shared-dismissal-holds-only-at-its-own-revision.md), a round whose account names a basis
 Amends: [the decision on what the sighting rules settle and leave](2026-12-21-what-the-sighting-rules-settle-and-leave.md), a finding whose lens the policy no longer has for any file
 Amends: [the decision that an earlier round's report is judged with this round's own](2026-12-25-an-earlier-report-is-judged-with-this-rounds.md), the verdict that counted no carried finding
-Amends: [the decision that a quick run's report stays advice](2026-12-25-a-quick-report-stays-advice.md), which reports are advice
+Amends: [the decision that a quick run's report stays advice](2026-12-25-a-quick-report-stays-advice.md), which reports are advice once a lens no longer covers their file
+Amends: [the dismissal decision](2026-10-04-dismissal.md), when the verdict of a round whose account names a basis counts a dismissal
 Amends: [the decision on what a dismissal record holds](2026-11-16-a-dismissal-record-holds-what-melian-dismiss-stored.md), how `RecordedRound` reads a set holding a dismissal filed under another finding
 
 Status: for [issue #861](https://github.com/melian-agent/melian/issues/861) and [issue #862](https://github.com/melian-agent/melian/issues/862). The maintainer ruled on 2026-12-24, in the coordinator's session, "861 findings follow review": `melian findings` keeps a dismissal across a push by the same rule as the review, for a round that names a basis. The coordinator accepted the rest [on the issue](https://github.com/melian-agent/melian/issues/861#issuecomment-8058773264) on 2026-12-25; that is its choice of approach, not a ruling.
@@ -40,7 +41,7 @@ A review with `--owed-from` makes its records before its verdict. It reads them 
 
 When the team removes or renames a lens on the base, the findings it made before become advice. They stay visible and hold no pull request. The maintainer ruled so on 26 December 2026, his time, in the coordinator's session: ["Removed lens advises"](https://github.com/melian-agent/melian/issues/861#issuecomment-8072645023). An injection report is not covered: it still waits for a person.
 
-A lens is removed when the policy's tier no longer runs a lens of its name, or no folder of the policy's commit defines one. The answer comes from the policy alone, never from which files the lens covers. A push can move a file out of a lens's reach, and that must not turn a finding into advice. So a finding whose lens the policy still has, but no longer for that file, waits for a dismissal as before. This reading of "removed" is the builder's choice, which the coordinator agreed on 25 December 2026; it is not part of the ruling.
+A lens is removed when the policy's tier no longer runs a lens of its name, or no folder of the policy's commit defines one. The answer comes from the policy alone, never from which files the lens covers. A push can move a file out of a lens's reach, and that must not turn a finding into advice. So a finding whose lens the policy still has, but no longer for that file, waits for a dismissal as before. That holds whatever the lens's level asks elsewhere: another changed file, whose version of the lens has no verifier, once made such a finding advice. A report a verifier once judged stays open even after its lines change, so moving the file and then editing it drops nothing. So one that is truly fixed waits for a dismissal too, until [issue #895](https://github.com/melian-agent/melian/issues/895) can check it. [The coordinator chose this rule](https://github.com/melian-agent/melian/pull/937#issuecomment-8082999345) on 26 December 2026; it is not a ruling. A quick report nobody judged stays advice, by the ruling on quick runs. That leaves one gap: where the policy has a verifier for `quick`, a report its verifier never reached becomes advice if its file moves out of the lens's reach. This reading of "removed" is the builder's choice, which the coordinator agreed on 25 December 2026; it is not part of the ruling.
 
 Two results follow. A report a verifier once refuted shows as advice too, since no claim is read for a lens the policy lacks. And once its file changes, the advice goes, as any advice does.
 
@@ -48,7 +49,7 @@ Two results follow. A report a verifier once refuted shows as advice too, since 
 
 - **A finding only an earlier round reports cannot be dismissed on this host.** `melian dismiss` refuses, says why, and names [issue #889](https://github.com/melian-agent/melian/issues/889), which lets a dismissal name a report in the store.
 - **Stricter than a full review.** One open report in any covered file leaves the round not reviewed, though this round's own work was clean.
-- **A dismissal needs a second run.** The review that follows it asks no model again for work already done.
+- **A dismissal needs a second run.** That review asks no model again for a file whose records reached the store. A lens still owed a file runs again, since the dismissal changed the answer its run is keyed by.
 - **More work before the verdict.** The review reads the store's answer a second time, with its own records added.
 
 ## Tests

@@ -5,14 +5,17 @@ import { join } from "node:path";
 import {
 	ChangesetError,
 	canonicalHash,
+	everyRecordCounts,
 	Finding,
 	type LensPayload,
+	RecordSet,
 	Revision,
 	reviewPayloads,
 	SharedRecord,
 } from "@melian-agent/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AnsweredReports } from "../src/answered-reports.ts";
+import { PresentChange } from "../src/coverage-reader.ts";
 import { TreePairs } from "../src/file-coverage.ts";
 import { ReviewRecords } from "../src/review-records.ts";
 import {
@@ -840,6 +843,21 @@ describe("what a second attack found in the built reader", slow, () => {
 			...base,
 			...Object.fromEntries(Array.from({ length: 22 }, (_, i) => [i + 9, `wholly other text ${i * 7919}`])),
 		});
+	it("follows a rename once for every report dismissed between the same two heads, so a slow second look loses nothing", async () => {
+		const [one, two] = [finding(), finding({ rule: "null-dereference" })];
+		const S = [...(await sighted(one)), ...(await sighted(two))];
+		edit({ 20: "a twenty" });
+		const quiet = await round([await run([])]);
+		const made = [(await dismiss([...S, ...quiet], one))!, (await dismiss([...S, ...quiet], two))!].map(recordOf);
+		edit({ 20: "a twenty again" });
+		const looks = async (...naming: SharedRecord[]) => {
+			let count = 0;
+			const set = RecordSet.of([...S, ...quiet, ...naming], { counts: everyRecordCounts, payloads: reviewPayloads });
+			await PresentChange.read(await change(), set, { clock: () => count++ });
+			return count;
+		};
+		expect(await looks(...made)).toBe(await looks(made[0]!));
+	});
 	it("R5 rename, dismiss, then the renamed file rewritten so git no longer pairs them: owed again", async () => {
 		const S = await sighted();
 		await renamed("c.ts");
