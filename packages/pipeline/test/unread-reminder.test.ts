@@ -12,7 +12,7 @@ import { unreadPrompt, unreadWording } from "../src/lens-tools.ts";
 import { ChangePrompt, type ReviewHarness } from "../src/review.ts";
 import { fauxAssistantMessage, fauxToolCall, type ScriptedReply } from "../src/testing.ts";
 import { plannerMatch, proberMatch, probingReview } from "./fixtures/probing-scenario.ts";
-import { baseAndHead, isolatedGitEnv, lines } from "./fixtures/repo.ts";
+import { baseAndHead, gitIn, isolatedGitEnv, lines } from "./fixtures/repo.ts";
 import { done, failing, limited, reads, unreadReview } from "./fixtures/unread-scenario.ts";
 
 // Part one of issue #919: before a lens with budget left ends, Melian tells it once which files it has not read.
@@ -287,12 +287,15 @@ describe("a lens is told nothing", { timeout: 60_000 }, () => {
 			failureScenario: "Reading a gives 2 where callers expect 1.",
 			evidence: [{ file: "src/a.ts", line: 1, role: "cause" }],
 		});
-		const { requests } = await reviewed(
+		const { requests, verdict } = await reviewed(
 			{ first: [reads("src/a.ts"), fauxAssistantMessage(report, { stopReason: "toolUse" }), done(), done()] },
 			{ budget: { findings: 1 } },
 		);
 
 		expect(told(requests)).toBeUndefined();
+		expect(verdict.notRun[0]!.reason).toMatch(
+			/^it did not read the whole diff of 1 file, `src\/b\.ts`: raise the budget that ran out in the lens's file, then review again; its findings budget of 1 ran out/,
+		);
 	});
 
 	it("of a file whose diff no call can show whole, and is told of the rest", async () => {
@@ -337,6 +340,44 @@ describe("a review whose lens left a file unread", { timeout: 60_000 }, () => {
 		expect(ended(await reviewed({ first: [reads("src/a.ts"), done()] }))).toBe(
 			"no lens can read the whole diff of 1 file, `src/b.ts`, which has a line too long to show: reviewing again will not help, so leave it out of the lens's paths",
 		);
+	});
+
+	it("names apart the files it left unread and those no lens can read", async () => {
+		const long = lines(`// ${"x".repeat(48 * 1024)}`);
+		change(
+			{ "src/a.ts": lines("a"), "src/b.ts": lines("b"), "src/c.ts": lines("c") },
+			{ "src/a.ts": lines("a2"), "src/b.ts": long, "src/c.ts": lines("c2") },
+		);
+		expect(ended(await reviewed({ first: [reads("src/a.ts"), done(), done()] }))).toBe(
+			"it did not read the whole diff of 1 file, `src/c.ts`: review again to have it read them; no lens can read the whole diff of 1 file, `src/b.ts`, which has a line too long to show: reviewing again will not help, so leave it out of the lens's paths",
+		);
+	});
+
+	it("speaks of several files no lens can read as several", async () => {
+		const long = lines(`// ${"x".repeat(48 * 1024)}`);
+		change({ "src/a.ts": lines("a"), "src/b.ts": lines("b") }, { "src/a.ts": long, "src/b.ts": long });
+		expect(ended(await reviewed({ first: [done()] }))).toMatch(
+			/^no lens can read the whole diff of 2 files, .*, so leave them out of the lens's paths$/,
+		);
+	});
+
+	it("passes when its settings let the lens skip a file the change renamed", async () => {
+		const policy = "tiers: { full: [lens.correctness] }\nmodels: { heavy: { model: first/a } }\n";
+		const skipped = "lenses: { correctness: { level: { floor: skip } } }\n";
+		const moved = lines(...Array.from({ length: 20 }, (_, index) => `export const n${index} = ${index};`));
+		change(
+			{ "melian.yaml": policy, "lib/melian.yaml": skipped, "src/a.ts": lines("a"), "lib/old.ts": moved },
+			{ "src/a.ts": lines("a2") },
+		);
+		gitIn(repo, "mv", "lib/old.ts", "lib/new.ts");
+		gitIn(repo, "commit", "--quiet", "-m", "move the file");
+		const made = await reviewed({ first: [reads("src/a.ts"), done()] }, { policy: true });
+		expect(made.changeset.revision.files.map(({ path, oldPath }) => [path, oldPath])).toContainEqual([
+			"lib/new.ts",
+			"lib/old.ts",
+		]);
+		expect(told(made.requests)).toBeUndefined();
+		expect(made.verdict.status).toBe("passed");
 	});
 
 	it("counts a file the prompt of a lens with no tools had no room for", async () => {

@@ -164,14 +164,9 @@ export class ChangeLenses {
 			bands.set(lens, LevelBand.across(each));
 			// A file may be skipped only when every path the lens covers it by allows it, as its policy digest reads it.
 			const required = new Set(
-				covers
-					.filter((_, index) => (each[index] ?? each[0]!).floor !== "skip")
-					.map((path) => heads.get(path) ?? path),
+				covers.filter((_, index) => (each[index] ?? each[0]!).floor !== "skip").map((path) => heads.get(path)!),
 			);
-			skippable.set(
-				lens,
-				new Set(covers.map((path) => heads.get(path) ?? path).filter((path) => !required.has(path))),
-			);
+			skippable.set(lens, new Set(covers.map((path) => heads.get(path)!).filter((path) => !required.has(path))));
 		}
 		const covering = owed === undefined ? full : narrowed(full, owed, heads);
 		return new ChangeLenses(lenses, full, covering, bands, skippable, heads);

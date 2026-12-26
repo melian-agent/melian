@@ -343,8 +343,8 @@ describe("per-lens standards", () => {
 		expect(systemPromptOf(requests["You are the correctness reviewer"]![1]!)).toContain("REVISED_LENS_WORDING");
 	});
 
-	it.each(["revision", "flat"] as const)(
-		"refreshes identical standards handed over as sections, and not those read from another commit: %s",
+	it.each(["revision", "worktree", "flat"] as const)(
+		"refreshes identical standards from a working tree or handed over as sections, and not those read from another commit: %s",
 		async (kind) => {
 			rmSync(`${repo}/packages/core/src/AGENTS.md`);
 			gitIn(repo, "commit", "--quiet", "-am", "remove head carrier");
@@ -365,7 +365,9 @@ describe("per-lens standards", () => {
 			const changed =
 				kind === "revision"
 					? await Standards.load(repo, { kind: "revision", commit: options.changeset.revision.head }, paths)
-					: sections;
+					: kind === "worktree"
+						? await Standards.load(repo, { kind }, paths)
+						: sections;
 			expect(changed instanceof Standards ? changed.forFiles(["packages/core/src/a.ts"]).sections : changed).toEqual(
 				sections,
 			);
