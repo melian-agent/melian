@@ -253,9 +253,10 @@ describe("melian dismiss on a report of planted text", { timeout: 60_000 }, () =
 		expect(await dismiss("wont-fix"), said.err).toBe(0);
 		expect(said.out).toContain(stands);
 		expect(said.out).toContain(
-			"If this change is what deletes the text, its diff goes on showing it to every reviewer: read the reviews yourself, then answer with --kind false-positive.",
+			"If this change is what deletes the text, its diff goes on showing it to every reviewer, and the pull request waits: no answer ends that yet, https://github.com/melian-agent/melian/issues/954",
 		);
 		expect(said.out).not.toContain(counts);
+		expect(said.out).not.toContain("--kind false-positive");
 		said.out = "";
 		expect(await dismiss("false-positive"), said.err).toBe(0);
 		for (const line of [stands, counts]) expect(said.out).not.toContain(line);
