@@ -51,9 +51,15 @@ export async function lostSince(
 	);
 }
 
-// Whether this clone holds no such commit, as after a force push, so nothing can be compared with it.
-export async function lacksCommit(repoRoot: string, commit: string): Promise<boolean> {
-	return (await git(repoRoot, ["cat-file", "-e", `${commit}^{commit}`])).code !== 0;
+// Whether this clone holds no such commit, as after a force push, so nothing can be compared with it. One git had no time
+// to look for is not said to be lacking.
+export async function lacksCommit(repoRoot: string, commit: string, deadlineMs?: number): Promise<boolean> {
+	const found = await git(
+		repoRoot,
+		["cat-file", "-e", `${commit}^{commit}`],
+		deadlineMs === undefined ? {} : { deadlineMs },
+	);
+	return found.code !== 0 && found.timedOut !== true;
 }
 
 // Whether the file `then` states is still at its path, with other content. Of a commit the clone lacks, this is all the

@@ -64,7 +64,12 @@ export class ChangedLines {
 					from,
 					to,
 				],
-				{ maxBytes, ...(deadlineMs === undefined ? {} : { deadlineMs }) },
+				{
+					maxBytes,
+					// Git reads a count of context lines from here over the one on the command, and the parser reads none.
+					env: { GIT_DIFF_OPTS: "" },
+					...(deadlineMs === undefined ? {} : { deadlineMs }),
+				},
 			);
 		const [names, patch] = await Promise.all([
 			diff("--name-status", "-z"),

@@ -411,9 +411,9 @@ const regular = ({ base, head }: FileEntries) =>
 
 // The entries of `paths` at a revision, or `undefined` when git holds no such revision, as after a force push. A git that
 // cannot start answers nothing, so it fails the read.
-async function entriesAt(repoRoot: string, base: string, head: string, paths: readonly string[]) {
+async function entriesAt(repoRoot: string, base: string, head: string, paths: readonly string[], deadlineMs?: number) {
 	try {
-		return await TreePairs.ofPaths(repoRoot, base, head, paths);
+		return await TreePairs.ofPaths(repoRoot, base, head, paths, deadlineMs);
 	} catch (error) {
 		if (error instanceof ChangesetError && error.code !== "gitUnavailable") return undefined;
 		throw error;
@@ -584,9 +584,10 @@ export class PresentChange {
 		// heads a changeset on melian/state had on 2026-12-20 was 17, so 60 seconds for all of them is ample.
 		const { deadlineMs = 60_000, clock = () => performance.now() } = lookup;
 		const started = clock();
+		const left = () => deadlineMs - (clock() - started);
 		const follow = async (from: string, to: string) => {
-			const left = deadlineMs - (clock() - started);
-			return left > 0 ? await movedPaths(repoRoot, from, to, left) : undefined;
+			const remaining = left();
+			return remaining > 0 ? await movedPaths(repoRoot, from, to, remaining) : undefined;
 		};
 		const moved = new Map<string, ReadonlyMap<string, string> | undefined>();
 		for (const head of heads) moved.set(head, await follow(head, revision.head));
@@ -621,7 +622,8 @@ export class PresentChange {
 		const then = new Map<string, TreePairs | undefined>();
 		for (const made of new Set([...standing.map(({ payload }) => payload.revision), ...readAt])) {
 			const { base, head } = Revision.parseKey(made)!;
-			then.set(made, await entriesAt(repoRoot, base, head, [...paths]));
+			const remaining = left();
+			then.set(made, remaining > 0 ? await entriesAt(repoRoot, base, head, [...paths], remaining) : undefined);
 		}
 		const mitigated = new Set<string>();
 		for (const { record, payload } of standing)
@@ -630,14 +632,12 @@ export class PresentChange {
 		const maps = new RegionMaps(repoRoot, revision);
 		// No map starts once the renames and the maps before it have spent the deadline, and its lines then read as touched.
 		for (const [key, [at, regions]] of seen) {
-			const left = deadlineMs - (clock() - started);
-			code.set(key, left > 0 ? await DismissedCode.read(maps, at, regions) : DismissedCode.atRevision([]));
+			code.set(key, left() > 0 ? await DismissedCode.read(maps, at, regions) : DismissedCode.atRevision([]));
 		}
 		const since = new Map<string, ChangedLines | undefined>();
 		const lost = new Set<string>();
 		const lacking = new Set<string>();
 		// Past the deadline no line is known to be new or deleted, so a refutation that needs one counts for nothing.
-		const left = () => deadlineMs - (clock() - started);
 		const compared = comparing(repoRoot);
 		const compare = async (from: string, to: string) => {
 			const remaining = left();
@@ -645,7 +645,8 @@ export class PresentChange {
 		};
 		for (const [at, reports] of answeredAt) {
 			const { head } = Revision.parseKey(at)!;
-			if (left() > 0 && (await lacksCommit(repoRoot, head))) lacking.add(at);
+			const remaining = left();
+			if (remaining > 0 && (await lacksCommit(repoRoot, head, remaining))) lacking.add(at);
 			if (lacking.has(at)) continue;
 			since.set(at, await compare(head, revision.head));
 			for (const [made, regions] of reports) {

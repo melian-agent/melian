@@ -234,6 +234,14 @@ describe("ChangedLines", () => {
 		expect(await changed("gained", from, to, "a.ts", 1)).toEqual([[1]]);
 	});
 
+	it("reads the same lines whatever diff options the environment gives git", async () => {
+		const from = commit({ "a.ts": lines("1", "2", "3") });
+		const to = commit({ "a.ts": lines("1", "two", "3") });
+		vi.stubEnv("GIT_DIFF_OPTS", "--unified=3");
+		expect(await changed("gained", from, to, "a.ts", [1, 9])).toEqual([[2]]);
+		expect(await changed("lost", from, to, "a.ts", [1, 9])).toEqual([[2]]);
+	});
+
 	it("says nothing when git runs past its deadline", async () => {
 		const [from, to] = [commit({ "a.ts": "a\n" }), commit({ "a.ts": "b\n" })];
 		// A stand-in for git, first on PATH, that never answers in time and ends by itself.

@@ -1,4 +1,7 @@
-import { rmSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import {
 	ChangedLines,
 	Changeset,
@@ -837,8 +840,10 @@ describe("a finding whose problem may be gone", { timeout: 60_000 }, () => {
 		const compare = vi
 			.spyOn(ChangedLines, "between")
 			.mockImplementation((root, { deadlineMs: _, ...sides }) => between.call(ChangedLines, root, sides));
+		const trees = vi.spyOn(TreePairs, "ofPaths");
 		const asked = async (elapsed: number) => {
 			compare.mockClear();
+			trees.mockClear();
 			const times = [0];
 			const { findings } = await answerOf(stored, { clock: () => times.shift() ?? elapsed });
 			return findings.find((each) => each.id === id)!.candidate;
@@ -846,10 +851,13 @@ describe("a finding whose problem may be gone", { timeout: 60_000 }, () => {
 		try {
 			expect(await asked(59_999)).toBe(false);
 			expect(compare.mock.calls.map(([, { deadlineMs }]) => deadlineMs)).toContain(1);
+			// The trees earlier runs read are looked up within what is left too.
+			expect(trees.mock.calls.map(([, , , , left]) => left)).toContain(1);
 			expect(await asked(60_000)).toBe(true);
 			expect(compare).not.toHaveBeenCalled();
 		} finally {
 			compare.mockRestore();
+			trees.mockRestore();
 		}
 	});
 
@@ -915,7 +923,15 @@ describe("a finding whose problem may be gone", { timeout: 60_000 }, () => {
 			const { findings } = await answerOf(stored, { clock: () => times.shift() ?? elapsed });
 			return findings.find((each) => each.id === id)!.candidate;
 		};
-		expect([await asked(59_999), await asked(60_000)]).toEqual([false, true]);
+		expect([await asked(30_000), await asked(60_000)]).toEqual([false, true]);
+		// A stand-in for git, first on PATH, that is slow to look a commit up, as a partial clone's can be.
+		const real = execFileSync("sh", ["-c", "command -v git"], { encoding: "utf8" }).trim();
+		const bin = mkdtempSync(join(tmpdir(), "melian-git-"));
+		const slow = `#!/bin/sh\ncase " $* " in *" cat-file -e "*) sleep 3 ;; esac\nexec '${real}' "$@"\n`;
+		writeFileSync(join(bin, "git"), slow, { mode: 0o755 });
+		vi.stubEnv("PATH", `${bin}:${process.env.PATH}`);
+		expect(await asked(59_500)).toBe(true);
+		rmSync(bin, { recursive: true });
 	});
 
 	it("reads a revision git no longer holds as unknown, and fails when git itself cannot answer", async () => {
@@ -983,6 +999,31 @@ describe("a finding whose problem may be gone", { timeout: 60_000 }, () => {
 		expect(heard.join("\n").includes("git cannot say which lines are new since: answer")).toBe(!taken);
 		const { findings } = await answerOf(await store.list(first.changeset.id));
 		expect(findings.find((each) => each.id === id)!.candidate).toBe(!taken);
+	});
+
+	it("takes no answer that names a line new since one earlier answer and not since the other, whichever is first", async () => {
+		const { store, first, id, carried } = await confirmed({ "src/guard.ts": lines("export const guard = true;") });
+		const still: VerifierScript = {
+			[id]: { verdict: "confirmed", evidence: [{ file: "src/a.ts", line: 1, role: "cause" }] },
+		};
+		const second = await round(store, { carried, verifier: still });
+		push();
+		const both = await carry(second.stored);
+		const { answers } = both.candidates[0]!;
+		expect([...answers].sort()).toEqual([first.verification!.id, second.verification!.id].sort());
+		const refusing = async (records: readonly RecordEnvelope[]) => {
+			const heard: string[] = [];
+			const next = round(store, { carried: { ...both, records }, verifier: gone(id, "src/guard.ts"), heard });
+			await expect(next).rejects.toMatchObject({ code: "verifierFailed" });
+			expect(heard.join("\n")).toContain("name the new lines at the head that fix it");
+		};
+		await refusing(both.records);
+		commit(repo, { "src/guard.ts": lines("export const guard = 1;") });
+		const fixed = await round(store, {
+			carried: await carry(await store.list(first.changeset.id)),
+			verifier: gone(id, "src/guard.ts"),
+		});
+		expect(fixed.claims).toMatchObject([{ id, verification: { verdict: "refuted" } }]);
 	});
 
 	it("is shown what changed since the report when no verifier answered it then", async () => {

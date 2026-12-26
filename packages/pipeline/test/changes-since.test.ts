@@ -1,9 +1,10 @@
-import { readdirSync, rmSync } from "node:fs";
+import { mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ChangedLines, Changeset } from "@melian-agent/core";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CarriedClaim, EarlierAnswer } from "../src/carried.ts";
-import { changesSinceLimit, lostSince, withChangesSince } from "../src/changes-since.ts";
+import { changesSinceLimit, comparing, lacksCommit, lostSince, withChangesSince } from "../src/changes-since.ts";
 import { TreePairs } from "../src/file-coverage.ts";
 import { commit, createRepository, gitIn, lines, removeRepository } from "./fixtures/repo.ts";
 
@@ -259,6 +260,46 @@ describe("what a verifier is told changed since an earlier round", () => {
 		commit(repo, { "a.ts": lines("three") });
 		rmSync(join(repo, ".git", "objects", blob.slice(0, 2), blob.slice(2)));
 		expect((await since(claim(), [then])).changes).toBe(`Since ${then}: git cannot say what changed.`);
+	});
+
+	it("reads a cited path as itself, never as a pattern", async () => {
+		commit(repo, { "a[1].ts": lines("one"), "a1.ts": lines("one") });
+		const then = head();
+		commit(repo, { "a[1].ts": lines("two") });
+		const { changes } = await since(claim(), [then], ["a[1].ts"]);
+		expect(changes).toContain("-one\n+two");
+		commit(repo, { "a[1].ts": lines("one"), "a1.ts": lines("two") });
+		expect((await since(claim(), [then], ["a[1].ts"])).changes).toContain("the claim cites:\nno change");
+	});
+
+	it("compares two commits once, however often they are asked about at one time", async () => {
+		const [from, to] = [gitIn(repo, "rev-parse", "main"), head()];
+		const between = vi.spyOn(ChangedLines, "between");
+		try {
+			const compare = comparing(repo);
+			const [one, two] = await Promise.all([compare(from, to), compare(from, to)]);
+			expect(one).toBe(two);
+			expect(between).toHaveBeenCalledTimes(1);
+			await compare(to, from);
+			expect(between).toHaveBeenCalledTimes(2);
+		} finally {
+			between.mockRestore();
+		}
+	});
+
+	it("does not call a commit lacking when git ran out of time to look for it", async () => {
+		const bin = mkdtempSync(join(tmpdir(), "melian-git-"));
+		const at = head();
+		try {
+			expect(await lacksCommit(repo, "0123456789".repeat(4), 10_000)).toBe(true);
+			writeFileSync(join(bin, "git"), "#!/bin/sh\nexec sleep 20\n", { mode: 0o755 });
+			vi.stubEnv("PATH", `${bin}:${process.env.PATH}`);
+			expect(await lacksCommit(repo, "0123456789".repeat(4), 100)).toBe(false);
+			await expect(TreePairs.ofPaths(repo, at, at, ["a.ts"], 100)).rejects.toMatchObject({ code: "gitFailed" });
+		} finally {
+			vi.unstubAllEnvs();
+			rmSync(bin, { recursive: true });
+		}
 	});
 
 	it("reads no earlier commit as an option of git's", async () => {
