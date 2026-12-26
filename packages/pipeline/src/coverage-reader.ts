@@ -522,7 +522,7 @@ export class PresentChange {
 		const started = clock();
 		const follow = async (from: string, to: string) => {
 			const left = deadlineMs - (clock() - started);
-			return left > 0 ? await movedPaths(repoRoot, revision.base, from, to, left) : undefined;
+			return left > 0 ? await movedPaths(repoRoot, from, to, left) : undefined;
 		};
 		const moved = new Map<string, ReadonlyMap<string, string> | undefined>();
 		for (const head of heads) moved.set(head, await follow(head, revision.head));
