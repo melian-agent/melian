@@ -103,6 +103,11 @@ const emptyTrees: Readonly<Record<number, string>> = {
 	64: "6ef19b41225c5369f1c104d45d8d85efa9b057b53b14b4b9b939dd74decc5321",
 };
 
+/** Whether `text` is a full commit ID, in either of git's object formats, and so no name git would look up. */
+export function isCommitId(text: string): boolean {
+	return /^[0-9a-f]+$/.test(text) && emptyTrees[text.length] !== undefined;
+}
+
 /**
  * The option that has git read no `.gitattributes` a repository holds, for a command that names `commit`, a full ID.
  * Every command that shows a change, or checks one out for a tool, takes it: an attribute can call a text file binary,
@@ -110,9 +115,8 @@ const emptyTrees: Readonly<Record<number, string>> = {
  * whose length says which empty tree git knows.
  */
 export function withoutAttributes(commit: string): string {
-	const tree = /^[0-9a-f]+$/.test(commit) ? emptyTrees[commit.length] : undefined;
-	if (tree === undefined) throw new TypeError(`${JSON.stringify(commit)} is not a full commit ID`);
-	return `--attr-source=${tree}`;
+	if (!isCommitId(commit)) throw new TypeError(`${JSON.stringify(commit)} is not a full commit ID`);
+	return `--attr-source=${emptyTrees[commit.length]}`;
 }
 
 /** Runs Git in cwd with repository-local environment variables removed, and resolves with its exit code and output. */

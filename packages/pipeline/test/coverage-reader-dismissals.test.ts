@@ -295,14 +295,14 @@ describe("the reader and the host agree on the lines a dismissal cites (issue 85
 	});
 
 	it("on a file git cannot diff as text, unchanged and changed", async () => {
-		commit(repo, { ".gitattributes": "lib/x.ts -diff\n" });
+		commit(repo, { "lib/x.ts": thirty("x", { 1: "x\0one" }) });
 		gitIn(repo, "branch", "--force", "main", "feature");
 		commit(repo, { "a.ts": thirty("a", { 5: "a five again" }) });
 		const cites = finding([["lib/x.ts", 10, 14]]);
 		const made = await dismiss(cites);
 		commit(repo, { "other.ts": "o\n" });
 		expect(await holds(made, cites)).toBe(true);
-		commit(repo, { "lib/x.ts": thirty("x", { 30: "x thirty" }) });
+		commit(repo, { "lib/x.ts": thirty("x", { 1: "x\0one", 30: "x thirty" }) });
 		expect(await holds(made, cites)).toBe(false);
 	});
 

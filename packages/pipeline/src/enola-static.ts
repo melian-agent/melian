@@ -10,6 +10,7 @@ import {
 	type GraphFiles,
 	GraphSnapshot,
 	graphFiles,
+	isCommitId,
 	normaliseEnolaSarif,
 	TestCoverage,
 	type ToolLog,
@@ -353,8 +354,7 @@ export class EnolaRun {
 
 	async check(): Promise<StaticRun> {
 		const base = this.#run.input.base ?? this.#run.input.commit;
-		if (!/^[a-f0-9]{40,64}$/.test(base))
-			throw this.#run.fail("worktreeFailed", "Enola base must be a full commit hash");
+		if (!isCommitId(base)) throw this.#run.fail("worktreeFailed", "Enola base must be a full commit hash");
 		const baseRoot = posix.join(this.#scratch, "base", "tree");
 		const added = await this.#run.worktreeCommand(
 			this.#run.git(

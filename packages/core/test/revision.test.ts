@@ -197,6 +197,15 @@ describe("searchRevision", () => {
 		]);
 	});
 
+	it("refuses a revision that is not a full commit ID", async () => {
+		for (const revision of ["HEAD", head.slice(0, 12), `${head}0`])
+			for (const search of [
+				searchRevision(repo, revision, { pattern: "total" }),
+				searchRevisionFiles(repo, revision, { pattern: "total" }, ["src/total.ts"]),
+			])
+				await expect(search).rejects.toMatchObject({ name: "RevisionError", code: "invalidRevision" });
+	});
+
 	it("bounds the number of matches", async () => {
 		const found = await searchRevision(repo, head, { pattern: "t" }, 1);
 		expect(found.matches).toHaveLength(1);

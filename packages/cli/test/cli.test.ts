@@ -1932,6 +1932,29 @@ describe("melian dismiss", { timeout: 60_000 }, () => {
 });
 
 describe("melian doctor", { timeout: 60_000 }, () => {
+	it.each([
+		["2.40.1", "fail"],
+		["2.41.0", "ok"],
+	])("reads git %s as %s", async (version, state) => {
+		scratch = mkdtempSync(join(tmpdir(), "melian-doctor-"));
+		const real = execFileSync("sh", ["-c", "command -v git"], { encoding: "utf8" }).trim();
+		writeFileSync(
+			join(scratch, "git"),
+			`#!/bin/sh\nif [ "$1" = "--version" ]; then echo "git version ${version}"; exit 0; fi\nexec '${real}' "$@"\n`,
+			{ mode: 0o755 },
+		);
+
+		const { stdout } = melian(root, ["doctor"], {
+			PATH: `${scratch}:${process.env.PATH}`,
+			PI_CODING_AGENT_DIR: scratch,
+			MELIAN_STATE_DIR: join(scratch, "state"),
+		});
+
+		const line = stdout.split("\n").find((each) => / git {2}/.test(each));
+		expect(line).toMatch(new RegExp(`^${state} +git +${version.replaceAll(".", "\\.")}, --attr-source supported`));
+		expect(line?.endsWith("; Melian needs 2.41 or later")).toBe(state === "fail");
+	});
+
 	it("checks the tools and names where credentials come from, never their values", async () => {
 		const token = "test-token-never-printed";
 		const home = mkdtempSync(join(tmpdir(), "melian-doctor-"));

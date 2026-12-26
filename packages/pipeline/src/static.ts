@@ -6,6 +6,7 @@ import {
 	CheckError,
 	type EnolaSnapshot,
 	gitEnvironment,
+	isCommitId,
 	type MutationSettings,
 	type MutationSkipCause,
 	mutationSkips,
@@ -226,7 +227,7 @@ export class Run {
 
 	async inWorktree<T>(use: (root: string, scratch: string) => Promise<T>): Promise<T> {
 		const { env, commit } = this.input;
-		if (!/^[0-9a-f]{40,64}$/.test(commit)) throw this.fail("worktreeFailed", `${commit} is not a full commit hash`);
+		if (!isCommitId(commit)) throw this.fail("worktreeFailed", `${commit} is not a full commit hash`);
 		const created = await env.createTempDir("melian-static-", this.context);
 		if (!created.ok) throw this.fail("worktreeFailed", `no temporary directory: ${created.error.message}`);
 		const canonical = await env.canonicalPath(created.value, this.context);

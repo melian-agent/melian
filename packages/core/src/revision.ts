@@ -1,6 +1,6 @@
 import { posix } from "node:path";
 import { OutsideRepositoryError, RevisionError } from "./errors.ts";
-import { git, requireGitVersion, withoutAttributes } from "./git.ts";
+import { git, isCommitId, requireGitVersion, withoutAttributes } from "./git.ts";
 import { parseTree } from "./source.ts";
 
 /** What a path names at a revision. A submodule is a commit recorded in the tree, not a directory to read. */
@@ -69,6 +69,11 @@ function checkRevision(revision: string): void {
 	if (revision === "" || revision.startsWith("-") || /[\s:]/.test(revision)) {
 		throw new RevisionError("invalidRevision", `"${revision}" is not a revision`);
 	}
+}
+
+// A search turns attributes off for the commit it names, by the length of that commit's full ID.
+function checkCommit(revision: string): void {
+	if (!isCommitId(revision)) throw new RevisionError("invalidRevision", `"${revision}" is not a revision's full ID`);
 }
 
 function pathspec(path: string, directory = false): string[] {
@@ -215,7 +220,7 @@ export async function searchRevisionFiles(
 	paths: readonly string[],
 	maxMatches: number = revisionLimits.searchMatches,
 ): Promise<RevisionFileMatches[]> {
-	checkRevision(revision);
+	checkCommit(revision);
 	const targets = [...new Set(paths.map(repositoryPath))];
 	if (targets.length > revisionLimits.searchFiles)
 		throw new RevisionError("tooManyFiles", `at most ${revisionLimits.searchFiles} files, not ${targets.length}`);
@@ -313,7 +318,7 @@ export async function searchRevision(
 	search: RevisionSearch,
 	maxMatches: number = revisionLimits.searchMatches,
 ): Promise<{ matches: RevisionMatch[]; truncated: boolean }> {
-	checkRevision(revision);
+	checkCommit(revision);
 	await requireGitVersion(repoRoot);
 	const target = repositoryPath(search.path ?? "");
 	// git grep finds nothing under a missing path, which would read as "no matches".

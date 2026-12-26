@@ -12,7 +12,7 @@ A repository's `.gitattributes` changes what git shows of a file. `*.ts -diff` c
 ## Choice
 
 - Melian reads no `.gitattributes` a repository holds, from any commit. Every git command that shows a change, or checks one out for a tool, names git's empty tree as the source of attributes. `withoutAttributes` in `packages/core/src/git.ts` is the one place that says so, for both of git's object formats.
-- `withoutAttributes` throws for anything but a full commit ID, since git would read a wrong option as the name of a ref.
+- `isCommitId` says what a full commit ID is, and `withoutAttributes`, the searches and the checkouts refuse anything else, since git would read a wrong option as the name of a ref.
 - Melian needs git 2.41 or later. It said 2.40, but 2.40.1 rejects the option, so every diff failed there. A run of 2.41.0 and 2.42.0 showed that both pass the option on to a checkout.
 - git still calls a file binary by its content, so an image has no lines, as before.
 - `git status` keeps the attributes. It compares a person's own files with their commit, and judges nothing.
@@ -25,7 +25,7 @@ The other way was to read them from the base branch's tip. It would keep a team'
 
 A `-diff` or `binary` mark no longer keeps a file from review. For a generated folder `gen`:
 
-- **Lenses.** In the root `melian.yaml`, under each lens: `lenses: { correctness: { paths: ["**", "!gen/**"] } }`. `paths` replaces what the lens had, so a lens with narrower paths of its own keeps them and gains `"!gen/**"`. No one setting covers them all. When only `gen` changed, the review lists each lens as skipped, `no paths`. The setting is read from the base, so a change cannot set it for itself.
+- **Lenses.** In the root `melian.yaml`, under each lens: `lenses: { correctness: { paths: ["**", "!gen/**"] } }`. That suits a lens that reads every file. `paths` replaces the lens's own globs, so for a lens with narrower ones, write those and `"!gen/**"`, such as `["src/**", "!gen/**"]`. No one setting covers them all. When only `gen` changed, the review lists each lens as skipped, `no paths`. The setting is read from the base, so a change cannot set it for itself.
 - **Guardrails.** They read every changed file. A `forbidden-patterns` or `forbidden-paths` rule takes its own `paths`.
 - **Biome.** `files.includes` in `biome.json`, such as `["**", "!gen"]`.
 - **tsc.** `include` or `exclude` in `tsconfig.json`.

@@ -500,6 +500,7 @@ export {
 	gitFailure,
 	gitOutput,
 	gitOutputBytes,
+	isCommitId,
 	stderrLimit,
 	withoutAttributes,
 	withoutGitVariables,

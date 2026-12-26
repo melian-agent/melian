@@ -16,6 +16,7 @@ import {
 	gitFailure,
 	gitOutput,
 	gitOutputBytes,
+	isCommitId,
 	isNotARepository,
 	requireGitVersion,
 	withoutAttributes,
@@ -191,7 +192,6 @@ export async function diff(repoRoot: string, base: string, head: string): Promis
 	return joinDiff(parseRaw(raw), parseNumstatBinary(numstat), parsePatchHunks(patch));
 }
 
-const commitShape = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
 const moveStatus = /^(?:[ADMT]|[MR]\d{3})$/;
 
 /**
@@ -208,7 +208,7 @@ export async function movedPaths(
 	to: string,
 	deadlineMs = 30_000,
 ): Promise<Map<string, string> | undefined> {
-	if (![from, to].every((side) => commitShape.test(side))) return undefined;
+	if (![from, to].every(isCommitId)) return undefined;
 	const args = [
 		withoutAttributes(from),
 		"-c",

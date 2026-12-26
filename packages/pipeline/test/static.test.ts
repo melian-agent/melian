@@ -149,6 +149,15 @@ it("checks out each file as git stores it, whatever the commit's .gitattributes 
 	}
 });
 
+it("refuses a commit of a length no git ID has", async () => {
+	const run = new Run(input("biome", "a".repeat(50)), context);
+
+	await expect(run.inWorktree(async () => "read")).rejects.toMatchObject({
+		code: "worktreeFailed",
+		message: `${"a".repeat(50)} is not a full commit hash`,
+	});
+});
+
 it("checks out each file as git stores it, whatever the reviewer's core.autocrlf says", {
 	timeout: 60_000,
 }, async () => {
