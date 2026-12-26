@@ -7,7 +7,6 @@ export const changesSinceLimit = 24 * 1024;
 
 // How far a commit this clone lacks counts as being.
 const lacking = Number.MAX_SAFE_INTEGER;
-const unsaid = (head: string) => `Since ${head}: git cannot say what changed.`;
 const cutNote = "[cut here; read the files at the head for the rest]";
 
 type Compare = (from: string, to: string, deadlineMs?: number) => Promise<ChangedLines | undefined>;
@@ -150,11 +149,21 @@ async function since(
 			],
 			{ maxBytes: left },
 		);
-	const cited = await diff(["--unified=3"], paths);
-	const names = await diff(["--no-renames", "--name-only", "-z"], []);
+	// Every path first, since git pairs a renamed file only when it is shown both, and would call one a deletion.
+	const names = await diff(["--name-status", "-z"], []);
+	const fields = names.stdout.split("\0");
+	const moves: string[][] = [];
+	for (let at = 0; fields[at]; at += 1 + moves.at(-1)!.length)
+		moves.push(fields.slice(at + 1, at + (fields[at]!.startsWith("R") ? 3 : 2)));
+	const shown = moves.filter((each) => each.some((path) => paths.includes(path))).flat();
+	const cited = await diff(["--unified=3"], [...paths, ...shown]);
 	// Git says nothing of a commit whose files the clone lacks, which is not that nothing changed.
-	if ([cited, names].some(({ code, truncated }) => code !== 0 && truncated !== true)) return unsaid(head);
-	const others = names.stdout.split("\0").filter((path) => path !== "" && !paths.includes(path));
+	if ([cited, names].some(({ code, truncated }) => code !== 0 && truncated !== true))
+		return `Since ${head}: git cannot say what changed.`;
+	const others = moves
+		.flat()
+		.filter((path) => !shown.includes(path))
+		.sort();
 	return [
 		`Since ${head}, in the files the claim cites:\n${cited.stdout.trimEnd() || "no change"}`,
 		`Other files changed since ${head}:\n${others.map((path) => visibleText(JSON.stringify(path))).join("\n") || "none"}`,

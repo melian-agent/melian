@@ -5444,6 +5444,23 @@ describe("an open finding closes once a verifier says the problem is gone", () =
 				expect(shown([...records, ...reviewed(reread())])).toMatchObject({ owed: false, open: 0, ...closing });
 			});
 
+			// Nobody reads it again, so it stays undecided, and never reads as advice, which decides nothing.
+			it("stays open when it is a quick run's planted text and no lens covers its file now", () => {
+				const met = finding("a.ts", { rule: "melian/injection-attempt", lens: "trust-boundary", level: "quick" });
+				const first = run({ world: W1, level: "quick", lens: "trust-boundary", sightings: [met] });
+				reports.set(canonicalJson([Revision.key(R1), met]), reviewed(first) as [SharedRecord, SharedRecord]);
+				const answer = CoverageReader.of(
+					RecordSet.of([...reviewed(first), dismissal(met, W1)], {
+						counts: everyRecordCounts,
+						payloads: reviewPayloads,
+					}),
+					changeset,
+				).read(present({ ...atW2, lines }), { ...lenses(), unchanged: () => [correctness] });
+				expect(answer.planted).toEqual([]);
+				expect(answer.findings[0]!.open).toHaveLength(1);
+				expect(answer.settled.map(({ state }) => state)).toEqual(["open"]);
+			});
+
 			it("counts as the verifier says once its lens reported it again on that code", () => {
 				const { first, by } = dismissedFirst();
 				const milder = reread({ sightings: [finding("a.ts", { severity: "P3", why: "Again" })] });

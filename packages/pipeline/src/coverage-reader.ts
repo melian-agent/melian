@@ -1566,7 +1566,12 @@ export class CoverageReader {
 								...unsettled(sighting),
 								state: advises.has(sighting) && !fallen.includes(sighting) ? "advice" : "open",
 							}
-						: judgements.settle(sighting, advises.has(sighting), claimed(sighting), dismissing(sighting)),
+						: judgements.settle(
+								sighting,
+								advises.has(sighting) && !fallen.includes(sighting),
+								claimed(sighting),
+								dismissing(sighting),
+							),
 				]),
 			);
 			settled.push(...alone.values());

@@ -42,6 +42,21 @@ describe("what a verifier is told changed since an earlier round", () => {
 		expect(changes!.endsWith(`Other files changed since ${then}:\n"b.ts"\n"new file.ts"`)).toBe(true);
 	});
 
+	it("shows a cited file that moved as a move, with what changed in it, and never as deleted", async () => {
+		const body = Array.from({ length: 12 }, (_, index) => `line ${index}`);
+		commit(repo, { "a.ts": lines(...body) });
+		const then = head();
+		gitIn(repo, "mv", "a.ts", "moved.ts");
+		gitIn(repo, "mv", "b.ts", "elsewhere.ts");
+		commit(repo, { "moved.ts": lines(...body.slice(0, 11), "edited") });
+		const { changes } = await since(claim(), [then]);
+		expect(changes).toContain("rename from a.ts\nrename to moved.ts");
+		expect(changes).toContain("-line 11\n+edited");
+		expect(changes).not.toContain("deleted file");
+		expect(changes).not.toContain("-line 1\n");
+		expect(changes!.endsWith(`Other files changed since ${then}:\n"b.ts"\n"elsewhere.ts"`)).toBe(true);
+	});
+
 	it("says so when neither the cited files nor any other changed", async () => {
 		const then = head();
 		gitIn(repo, "commit", "--quiet", "--allow-empty", "-m", "empty");

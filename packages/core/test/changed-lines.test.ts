@@ -1,4 +1,4 @@
-import { rmSync, symlinkSync } from "node:fs";
+import { rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { ChangedLines } from "@melian-agent/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -236,7 +236,15 @@ describe("ChangedLines", () => {
 
 	it("says nothing when git runs past its deadline", async () => {
 		const [from, to] = [commit({ "a.ts": "a\n" }), commit({ "a.ts": "b\n" })];
-		expect(await ChangedLines.between(repo, { from, to, attributesFrom: from, deadlineMs: 1 })).toBeUndefined();
+		// A stand-in for git, first on PATH, that never answers in time and ends by itself.
+		const bin = temporaryDirectory();
+		try {
+			writeFileSync(join(bin, "git"), "#!/bin/sh\nexec sleep 20\n", { mode: 0o755 });
+			vi.stubEnv("PATH", `${bin}:${process.env.PATH}`);
+			expect(await ChangedLines.between(repo, { from, to, attributesFrom: from, deadlineMs: 100 })).toBeUndefined();
+		} finally {
+			removeDirectory(bin);
+		}
 	});
 
 	it("throws when git cannot start", async () => {
