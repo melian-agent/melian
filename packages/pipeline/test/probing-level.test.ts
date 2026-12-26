@@ -4495,7 +4495,7 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 			if (submission?.requestId?.startsWith("lens:") === true) ids.push(submission.requestId);
 		}
 		const key = ids[0]!.replace(/:0$/, "");
-		expect(ids).toEqual([`${key}:0`, `${key}:plan`, `${key}:plan:1`, `${key}/prober:0`]);
+		expect(ids).toEqual([`${key}:0`, `${key}:plan`, `${key}:plan:1`, `${key}:unread`, `${key}/prober:0`]);
 	});
 
 	it("still names a planner's refusal when its reminder goes to the model that answered", async () => {
