@@ -4,6 +4,8 @@ Amends: [the decision that a round acts on the answer it rebuilt](2026-12-19-a-r
 Amends: [the decision that a shared dismissal holds only at its own revision](2026-11-20-a-shared-dismissal-holds-only-at-its-own-revision.md), a round whose account names a basis
 Amends: [the decision on what the sighting rules settle and leave](2026-12-21-what-the-sighting-rules-settle-and-leave.md), a finding whose lens the policy no longer has for any file
 Amends: [the decision that an earlier round's report is judged with this round's own](2026-12-25-an-earlier-report-is-judged-with-this-rounds.md), the verdict that counted no carried finding
+Amends: [the decision that a quick run's report stays advice](2026-12-25-a-quick-report-stays-advice.md), which reports are advice
+Amends: [the decision on what a dismissal record holds](2026-11-16-a-dismissal-record-holds-what-melian-dismiss-stored.md), how `RecordedRound` reads a set holding a dismissal filed under another finding
 
 Status: for [issue #861](https://github.com/melian-agent/melian/issues/861) and [issue #862](https://github.com/melian-agent/melian/issues/862). The maintainer ruled on 2026-12-24, in the coordinator's session, "861 findings follow review": `melian findings` keeps a dismissal across a push by the same rule as the review, for a round that names a basis. The coordinator accepted the rest [on the issue](https://github.com/melian-agent/melian/issues/861#issuecomment-8058773264) on 2026-12-25; that is its choice of approach, not a ruling.
 
@@ -20,15 +22,15 @@ Example: round one reports a wrong result in `a.ts` and blocks. A push changes `
 A review with `--owed-from` makes its records before its verdict. It reads them beside the store it acted on, through the coverage reader that `melian findings` uses, and decides from that answer. The rule is written once, in `packages/pipeline/src/settled-round.ts`, for every round whose account names a basis. Any other round decides as before.
 
 1. **The coverage reader settles each report alone.** A lens's report that stands, this round's or an earlier one's, is dismissed, refuted, verified, advice or open. The verdict reads that state and works out none of its own. A static or guardrail finding is dismissed by the same rule of lines, or live.
-2. **The round is not reviewed** while a file is owed, while any report is open, whichever round made it, or when a check in the round's records did not run. The findings are still shown.
-3. **A closed report does not speak while another report of its finding is live.** Each live report is capped first, advice at advisory, and then the strictest speaks. A finding with no live report reads dismissed when dismissals close every report, and refuted otherwise.
+2. **The round is not reviewed** while a file is owed, while a report of planted text is unanswered, while any report is open, whichever round made it, or when a check in the round's records did not run. The findings are still shown.
+3. **A closed report does not speak while another report of its finding is live.** Each live report is capped first, advice at advisory, and then the strictest speaks. When two verifiers confirm one report at different severities, the stricter counts. A finding with no live report reads dismissed when dismissals close every report, and refuted otherwise.
 4. **Dismissals come from the store the review read,** never from the host's own store, nor from the store the review writes to. The verifier is asked about a finding that only this host holds dismissed. A later reading also counts the dismissals made since.
 5. **An unanswered report of planted text is shown,** even when a deeper run settled it or the text is gone, so there is a finding to dismiss. Only a dismissal as a false alarm answers it, by [the planted-text decision](2026-12-25-an-unanswered-report-of-planted-text-stops-every-review.md).
 6. **Which of several dismissals counts** follows [the decision on the lines a dismissal cites](2026-12-25-the-coverage-reader-ends-a-dismissal-by-the-lines-it-cites.md).
 
-A dismissal made on the host after the review decides it again by the same rule. One that leaves another round's report live is recorded, and `melian dismiss` says the finding stays live.
+**`melian dismiss` records the dismissal and does not decide such a round.** It says so. Share the dismissal, then run the same review again, and that review decides with it. `melian publish` refuses the verdict until then, because the findings have moved since. This is [the coordinator's choice of 26 December 2026](https://github.com/melian-agent/melian/pull/937#issuecomment-8080235199), and not a ruling. The first version decided the round again on the host. Three of the six first reviews broke it: a dismissal nobody had shared turned the host's verdict to a pass that no other reader gave, and a file owed because of a false alarm stayed owed. Every fix rebuilt more of the coverage reader's work on the host.
 
-A dismissal record filed under another finding than its own is skipped, and `melian findings` prints how many it skipped.
+**A dismissal record filed under another finding than its own is skipped,** and takes nothing away from the dismissal it names. `melian findings` prints how many it skipped. Before, one such record made the whole round read not reviewed. The coordinator accepted the change on 25 December 2026; that is not a ruling. Skipping never passes anything, since the finding stays live.
 
 ## Publishing
 
@@ -44,12 +46,13 @@ Two results follow. A report a verifier once refuted shows as advice too, since 
 
 ## What this gives up
 
-- **A finding only an earlier round reports cannot be dismissed on this host.** `melian dismiss` refuses, and names [issue #889](https://github.com/melian-agent/melian/issues/889), which lets a dismissal name a report in the store.
+- **A finding only an earlier round reports cannot be dismissed on this host.** `melian dismiss` refuses, says why, and names [issue #889](https://github.com/melian-agent/melian/issues/889), which lets a dismissal name a report in the store.
 - **Stricter than a full review.** One open report in any covered file leaves the round not reviewed, though this round's own work was clean.
+- **A dismissal needs a second run.** The review that follows it asks no model again for work already done.
 - **More work before the verdict.** The review reads the store's answer a second time, with its own records added.
 
 ## Tests
 
-- `packages/cli/test/basis-round.test.ts` runs a review against a real shared store, relays its records, and holds that `melian findings` decides the same: a carried finding, an open one refuted, confirmed or unjudged, dismissals in and out of the store, and a static check whose record withholds its result.
+- `packages/cli/test/basis-round.test.ts` runs a review against a real shared store and relays its records. It holds that `melian findings` then decides the same. The cases are a carried finding, an open one refuted, confirmed or unjudged, dismissals in and out of the store, and a static check whose record withholds its result.
 - `packages/pipeline/test/basis-verdict.test.ts` holds the cases a fresh agent wrote to break the rule.
 - `packages/pipeline/test/adjudication-static-reopen.test.ts` reopens a task that main's version 9 code stored.

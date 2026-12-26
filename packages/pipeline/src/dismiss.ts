@@ -181,16 +181,20 @@ async function restingOn(
 /**
  * Dismisses a finding of a stored review and decides the review's verdict again. The dismissal is lifecycle status on
  * the changeset's findings document, so it holds across reruns and new heads while it has a kind, its trigger is
- * unchanged, the code it cites is untouched and every later sighting cites lines inside it. Adjudication, which alone writes resolution, then reads it: the commit that records the dismissal also
- * creates an adjudication task over the review's own input, with the findings version the dismissal moved to, and
+ * unchanged, the code it cites is untouched and every later sighting cites lines inside it. Adjudication, which alone
+ * writes resolution, then reads it: the commit that records the dismissal also creates an adjudication task over the review's own input, with the findings version the dismissal moved to, and
  * names it in the review index, so a later review of the revision attaches to it rather than deciding a third time.
+ *
+ * A round with a basis was decided from the shared records, so its verdict is left as it was, with `decided` false: the
+ * review counts the dismissal once it is shared and runs again.
  *
  * A dismissal with a `kind` keeps the tree entries, at the revision's base and head, of the files the finding's sighting
  * cites and of each file in `mitigatedBy`, read from the checkout at `repoRoot` before the commit.
  *
  * Throws core's `FindingError` `invalidDismissal` for a dismissal it refuses, a file in `mitigatedBy` the head holds
  * none at included, and {@link DismissError}: `notReviewed` when no verdict is stored for the revision,
- * `unknownFinding` when the verdict holds no finding with the ID, `notNewest` when the revision is not the newest the
+ * `unknownFinding` when the verdict holds no finding with the ID, `notOwn` when a round with a basis shows it from the
+ * shared records alone, `notNewest` when the revision is not the newest the
  * changeset was reviewed at, or the store records no order for it, `reviewChanged` when a review changed the finding's
  * sightings while the dismissal read their files, `notInstalled` when the harness does not define the adjudication
  * task, and `adjudicationFailed` when the dismissal was recorded but the verdict could not be decided again.

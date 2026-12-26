@@ -10,4 +10,11 @@
 - **A confirmed fix check** closes a report, by [pull request #902](https://github.com/melian-agent/melian/pull/902). Its claim is filed under the report that answered the check, so the verdict read the closed report as never judged. Each claim is now read as its own report's. The test fails without that.
 - Of [issue #862](https://github.com/melian-agent/melian/issues/862)'s three parts, the maintainer's ruling of 2026-12-20, "805 drop fresh probes", removed the first. "Removed lens advises" replaced the second. The third, publishing an earlier round's finding once, needed a test and no code.
 - Two gaps stay. A finding only an earlier round reported cannot be dismissed on this host until [issue #889](https://github.com/melian-agent/melian/issues/889). A probing finding no verifier can judge reads not reviewed until [issue #865](https://github.com/melian-agent/melian/issues/865)'s check, a dismissal, or an edit ends it.
+- **The first reviews' fixes.** Six reviews ran on `8cd143e8f`.
+  - `melian dismiss` no longer decides such a round, by the coordinator's choice of 26 December 2026.
+  - Two verifiers who disagree on severity were settled by which record's hash sorted first. The stricter now counts.
+  - An unanswered report of planted text passed when no lens owed a file. It now stops the round there too, and shows as live whatever else was said of it.
+  - A misfiled dismissal took away the valid one it named. It no longer does.
+  - `melian findings` said a fixed finding was live again after a push. It no longer does.
+- **A test that failed on and off**, from [issue #870](https://github.com/melian-agent/melian/issues/870)'s work, dropped a commit while git's own maintenance could still pack it. With maintenance beside it the commit survived 7 of 60 runs, and none without. The fixture turns maintenance off.
 - `npm run check` passed on `41e64f003`, before the last merge of `main`: 16,581 tests passed and 127 were skipped. The mutation inventory joins this branch when its runs end.
