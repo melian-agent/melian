@@ -297,7 +297,8 @@ describe("what a verifier is told changed since an earlier round", () => {
 			writeFileSync(join(bin, "git"), `#!/bin/sh\nsleep 0.4\nexec '${real}' "$@"\n`, { mode: 0o755 });
 			vi.stubEnv("PATH", `${bin}:${process.env.PATH}`);
 			await expect(TreePairs.ofPaths(repo, at, at, paths, 1_000)).rejects.toMatchObject({ code: "gitFailed" });
-			expect((await TreePairs.ofPaths(repo, at, at, paths, 30_000)).entries("p0.ts").head).toBeNull();
+			for (const deadlineMs of [30_000, undefined])
+				expect((await TreePairs.ofPaths(repo, at, at, paths, deadlineMs)).entries("p0.ts").head).toBeNull();
 		} finally {
 			vi.unstubAllEnvs();
 			rmSync(bin, { recursive: true });
