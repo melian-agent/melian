@@ -1,7 +1,7 @@
 # Publishing only makes a shared status stricter
 
 Amends: [The status pools what every review recorded](2026-12-26-the-status-pools-what-every-review-recorded.md), that `melian publish` can put green over red
-Amends: [A policy that trusts writers](2026-10-06-writer-trust-status.md), what sets the status of a publication where the base writes `trust.writers: true` out
+Amends: [Repeating the first status after a crash](2026-10-06-first-status-replay.md), what sets the status of a publication where the base writes `trust.writers: true` out
 
 Status: active, for [issue #941](https://github.com/melian-agent/melian/issues/941). It serves promise 13 of [what Melian promises](../promises.md). [The plan](https://github.com/melian-agent/melian/issues/941#issuecomment-8087371583) is the builder's, which the coordinator agreed on 26 December 2026. It is not a ruling.
 
