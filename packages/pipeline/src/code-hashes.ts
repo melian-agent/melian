@@ -142,7 +142,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/decisions/src/recorded.ts": "825e8ee8644d8a7a2f5850ad335db0d181cb0dea136e417870753380f4b2446a",
 
-	"packages/pipeline/src/adjudication.ts": "4f7e711aa26ae48438176a7124d0f56a02d89b174ba98c9cb05d96d2b67a70db",
+	"packages/pipeline/src/adjudication.ts": "54f2bf06584f33eab585fd43501b50b59f95d55642b600a13082413e4e59e0a8",
 
 	"packages/pipeline/src/answered-reports.ts": "0aeffcb2b0618719b97d4efb4e97f8693d42e6bcf29f91ca10c98bb2cb1bd87c",
 
@@ -260,15 +260,15 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/reasoning.ts": "fa1d55fd64f338400837c4fe49c0bf10da91ddfd487cdd0b9b8bd5d1cd2234e9",
 
-	"packages/pipeline/src/restatement.ts": "e4e9abe679b301a21186a29f98e9dcff0641f5f3c494dd77f23761264deff7b0",
+	"packages/pipeline/src/restatement.ts": "12baa03565a7aa9bf03c4752fd1e7da391e528c9cb291ca0752dfaeb5033c39c",
 
 	"packages/pipeline/src/review-coverage.ts": "bba1d78e7058f20b8858623758a14807e5ec06aaeeffbca169129755786dfc4c",
 
 	"packages/pipeline/src/review-index.ts": "5d06460b965c86104b36e2f699fb92249bf29d02fc98c4af37fbf3b0ff35ba4f",
 
-	"packages/pipeline/src/review-records.ts": "fd084bc406a1794da7dd859d396374d45de2a8f496af310aadd8b38d26054bcd",
+	"packages/pipeline/src/review-records.ts": "48501f9901ea51139aa1b66e1704b3958ffdcde81616f3915fbc25c940c5284c",
 
-	"packages/pipeline/src/review.ts": "e8c9fcd9995e064cb6ac9f885519dc1ec5031bb52b41b4d756cb02145e190ab2",
+	"packages/pipeline/src/review.ts": "33f0afc48c30b050f1ec30b8c7daad82c209e871a377bf78ec4bde20bef4f5cd",
 
 	"packages/pipeline/src/round-account.ts": "dd67eb34be2b1090b8f1aff790af93c1ddcd8a738c638d26effccccc0681066e",
 

@@ -5,11 +5,11 @@ import {
 	LineMap,
 	type LineSpan,
 	type ProvingHunk,
-	type RecordEnvelope,
 	Revision,
 	snippetHash,
 	VerificationState,
 } from "@melian-agent/core";
+import type { NamingDismissal } from "./answered-reports.ts";
 import type { DismissedFindings } from "./dismissed-code.ts";
 import {
 	type DismissedRoot,
@@ -90,10 +90,10 @@ export class Predecessors {
 	}
 
 	/**
-	 * What tells root `id`'s dismissal in `changeset` from any other: the ID of the record in `held` that shares it, as
+	 * What tells root `id`'s dismissal in `changeset` from any other: the ID of the record in `standing` that shares it, as
 	 * `sharedDismissal` finds it, or, for one no record shares, a hash of the dismissal as this host holds it.
 	 */
-	recordOf(changeset: string, id: string, held: readonly RecordEnvelope[]): string {
+	recordOf(changeset: string, id: string, standing: readonly NamingDismissal[]): string {
 		// Where the finding was seen, what proves its cause since and what it was once dismissed for say nothing of this
 		// dismissal, and a run that only sees the finding again changes them.
 		const {
@@ -103,7 +103,9 @@ export class Predecessors {
 			history: ____,
 			...said
 		} = this.#state.items[id]!.lifecycle;
-		return ReviewRecords.of(changeset, this.#review).sharedDismissal(this.#state, id, held) ?? canonicalHash(said);
+		return (
+			ReviewRecords.of(changeset, this.#review).sharedDismissal(this.#state, id, standing) ?? canonicalHash(said)
+		);
 	}
 
 	static #members(defect: Defect): string[] {

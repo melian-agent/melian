@@ -580,6 +580,20 @@ describe("a review that names a record store after a dismissal", () => {
 		expect(later.unshared).toEqual([{ finding: id, code: "madeWithoutStore" }]);
 	});
 
+	it("names a dismissal as unshared once another has replaced its record in the store", async () => {
+		const store = new MemoryRecordStore({ payloads: reviewPayloads });
+		const { id, first } = await dismissedReview(store);
+		expect((await review(store)).unshared).toEqual([]);
+		const [shared] = dismissalsOf(await store.list(first.changeset.id));
+		const { payload, ...fields } = shared!;
+		const other = { ...(payload as object), by: "Another", reason: "It is meant." };
+		await store.add([
+			{ ...fields, supersedes: [SharedRecord.parseEnvelope(shared!).id], payload: other } as RecordEnvelope,
+		]);
+
+		expect((await review(store)).unshared).toEqual([{ finding: id, code: "madeWithoutStore" }]);
+	});
+
 	it("adds no dismissal of its own to the store's when a later round is exported", async () => {
 		const store = new MemoryRecordStore({ payloads: reviewPayloads });
 		await dismissedReview(store);

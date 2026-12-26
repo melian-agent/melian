@@ -443,6 +443,37 @@ describe("recording a dismissal", () => {
 		expect(stored.status).not.toBe("dismissed");
 	});
 
+	it("keeps what each finding a store merged here rests on, so the next review leaves it dismissed", async () => {
+		const harness = await reviewHarness(createMemoryStorage());
+		const both = () =>
+			scriptConversations(fake, [
+				{
+					match: correctness,
+					replies: [
+						report(nullDeref),
+						report({ ...nullDeref, rule: "wrong-result" }),
+						fauxAssistantMessage("Done."),
+					],
+				},
+				{ match: contracts, replies: [fauxAssistantMessage("Done.")] },
+			]);
+		both();
+		const [one, two] = (await reviewed(harness)).findings.map((each) => each.properties.id) as [string, string];
+		await recordDismissal({
+			harness,
+			revision: await revision(),
+			id: one,
+			dismissal,
+			repoRoot: repo,
+			records: { findings: [one, two], write: async () => {} },
+		});
+
+		push("boss", unsafe, { "src/other.ts": "export const other = 1;\n" });
+		both();
+		const again = await reviewed(harness);
+		expect(again.verdict.dismissed.map(({ id }) => id).sort()).toEqual([one, two].sort());
+	});
+
 	it("says the verdict was not decided again when the one it reads back still holds the finding live", async () => {
 		const harness = await reviewHarness(createMemoryStorage());
 		scriptFinding();

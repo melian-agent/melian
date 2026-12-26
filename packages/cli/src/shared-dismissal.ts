@@ -23,19 +23,18 @@ export class SharedDismissal {
 		// What each standing dismissal it replaces or takes back said, and whose it was.
 		readonly replaced: readonly (Pick<DismissalPayloadV3, "by" | "kind" | "reason"> & { readonly finding: string })[];
 	};
-	readonly #owed: OwedAnswer;
 	readonly #made: AnsweringDismissal;
 	// Adds the records the store lacks to it, and nothing when it lacks none.
 	readonly write: () => Promise<void>;
 
-	private constructor(by: string, owed: OwedAnswer, made: AnsweringDismissal, write: () => Promise<void>) {
+	private constructor(by: string, made: AnsweringDismissal, write: () => Promise<void>) {
 		const reports = [made.defect.speaker.report(), ...made.defect.members];
 		const [own] = made.findings;
 		this.by = by;
 		this.told = {
 			finding: made.finding,
 			also: reports.filter(({ id }) => id !== own && made.findings.includes(id)),
-			live: reports.filter(({ id }) => !made.findings.includes(id)),
+			live: reports.filter(({ id }) => made.live.includes(id)),
 			replaced: made.replaced.map(({ record, payload: { by, kind, reason } }) => ({
 				finding: record.key,
 				by,
@@ -43,7 +42,6 @@ export class SharedDismissal {
 				reason,
 			})),
 		};
-		this.#owed = owed;
 		this.#made = made;
 		this.write = write;
 	}
@@ -97,7 +95,7 @@ export class SharedDismissal {
 			only,
 		);
 		const envelopes = made.records.map((record) => record.toJSON());
-		return new SharedDismissal(dismissal.by, owed, made, async () => {
+		return new SharedDismissal(dismissal.by, made, async () => {
 			if (envelopes.length > 0) await store.add(envelopes, changeset.repoRoot, env);
 		});
 	}
@@ -107,13 +105,8 @@ export class SharedDismissal {
 		return this.#made.records.length === 0;
 	}
 
-	// What this machine's own verdict is decided again from.
-	async here(): Promise<NonNullable<DismissalOptions["records"]>> {
-		return {
-			findings: this.#made.findings,
-			write: this.write,
-			answer: await this.#owed.once(this.#made.records.map((record) => record.toJSON())),
-			held: new Set(this.#owed.records.records().map(({ id }) => id)),
-		};
+	// What this machine records of it beside its own review.
+	get here(): NonNullable<DismissalOptions["records"]> {
+		return { findings: this.#made.findings, write: this.write };
 	}
 }

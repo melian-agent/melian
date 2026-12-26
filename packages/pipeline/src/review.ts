@@ -15,6 +15,7 @@ import {
 	describeLineage,
 	EscalationRule,
 	type EscalationTrigger,
+	everyRecordCounts,
 	Finding,
 	type FindingPair,
 	type FindingSource,
@@ -40,6 +41,8 @@ import {
 	ModelRoutingError,
 	parseModelReference,
 	type RecordEnvelope,
+	RecordError,
+	RecordSet,
 	type RecordStore,
 	type RepositorySource,
 	type ReviewPlan,
@@ -78,6 +81,7 @@ import {
 	readVerdict,
 	VerdictDocument,
 } from "./adjudication.ts";
+import { AnsweredReports, type NamingDismissal } from "./answered-reports.ts";
 import { type BuiltBy, builtBy, builtHere } from "./built-by.ts";
 import { CallerContext, type CoverageSource } from "./callers.ts";
 import { CarriedFindings, type CarriedInput, CarriedVerdicts } from "./carried.ts";
@@ -2756,6 +2760,17 @@ type RoundRecords = {
 	under(resolutionPolicy: string | null, walkthrough?: SharedRecord): SharedRecord[];
 };
 
+// The dismissals of `changeset` that stand in `held`; none where the records fail their checks, since no reader counts any.
+function standingIn(held: readonly RecordEnvelope[], changeset: string): readonly NamingDismissal[] {
+	try {
+		return AnsweredReports.of(RecordSet.of(held, { counts: everyRecordCounts, payloads: reviewPayloads }), changeset)
+			.standing;
+	} catch (error) {
+		if (!(error instanceof RecordError)) throw error;
+		return [];
+	}
+}
+
 // The IDs of the held rounds a round of `reviewed` follows: those of `previous`, the revision this host reviewed
 // before, and every held round of another revision that no such round names, so a round keeps the store's chain,
 // another host's rounds since this host's own included.
@@ -3049,6 +3064,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 	// The one listing the review fills each dismissal's `supersedes` from, in verification and export alike; a store
 	// that cannot be listed fails the review, as a failed export does.
 	const held = request.records === undefined ? [] : await request.records.list(changeset.id);
+	const shared = standingIn(held, changeset.id);
 	// A host that keeps no spans gets a recorder nobody stores, on a clock that reads nothing.
 	const spans = options.spans ?? PrepareSpans.start("review", 0, () => 0);
 	spans.step("standards.trust");
@@ -3782,7 +3798,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 					: {
 							dismissed: restatement.dismissed.map((each) => ({
 								...each,
-								record: predecessors.recordOf(changeset.id, each.id, held),
+								record: predecessors.recordOf(changeset.id, each.id, shared),
 							})),
 							dismissals: Object.fromEntries(
 								restatement.restating.dismissed.map(({ id, dismissal }) => [id, dismissal]),
@@ -4117,7 +4133,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		// frozen sighting, which every reopen drops, dismisses nothing.
 		const unsharedDismissals = Object.entries(state?.items ?? {}).flatMap(
 			([id, { lifecycle }]): UnsharedDismissal[] =>
-				lifecycle.dismissedSighting === undefined || records.sharedDismissal(state!, id, held) !== undefined
+				lifecycle.dismissedSighting === undefined || records.sharedDismissal(state!, id, shared) !== undefined
 					? []
 					: [{ finding: id, code: "madeWithoutStore" }],
 		);
@@ -4813,14 +4829,6 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 						),
 					),
 				],
-				// The account and the round are left out: each is written again once the verdict's policy is known.
-				records: [
-					...new Set([
-						...answer.relied.filter((id) => !written.has(id)),
-						...counted.flatMap(({ record }) => (record === undefined ? [] : [record])),
-						...records.filter(({ kind }) => kind !== "account" && kind !== "round").map(({ id }) => id),
-					]),
-				].sort(),
 			},
 		};
 	};
