@@ -7,6 +7,7 @@ import {
 	Finding,
 	FindingKey,
 	type FindingPair,
+	injectionAttemptRuleId,
 	type Lens,
 	type LensPayload,
 	lensFindings,
@@ -1034,8 +1035,8 @@ class Judgements {
 			const by = reports.find(
 				(each) =>
 					this.#stood(each, revision) &&
-					// Planted text already waits for a false alarm, and no severity says how planted it is.
-					(finding.injectionAttempt() || !finding.worseThan(each.finding)) &&
+					// A report of planted text already waits for a false alarm, and no severity says how planted it is.
+					(finding.ruleId === injectionAttemptRuleId || !finding.worseThan(each.finding)) &&
 					this.#covers(
 						{ ...each, revision, trigger: acceptedTrigger(each.finding.properties) },
 						{ finding, cited },

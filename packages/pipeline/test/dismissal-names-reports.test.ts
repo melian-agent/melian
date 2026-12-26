@@ -7,6 +7,7 @@ import {
 	canonicalHash,
 	defaultConfig,
 	everyRecordCounts,
+	Finding,
 	type LensPayload,
 	RecordSet,
 	Revision,
@@ -1355,5 +1356,17 @@ describe("a report that asks for more than the ones a dismissal names", slow, ()
 		// A review cut off before its round leaves a report no dismissal can name.
 		const cutOff = await run([met("P0")]);
 		expect(await status([...S, cutOff], { naming: [d] })).toBe("success");
+	});
+
+	it("asks again where planted text is only a claim merged into it", async () => {
+		const own = Finding.from(worse());
+		const planted = Finding.from(finding({ rule: "melian/injection-attempt", cites: [["a.ts", 5, 5]] }));
+		const stored = own.toJSON();
+		const merged = Finding.from({
+			...stored,
+			properties: { ...stored.properties, ...own.mergeClaims([own, planted]) },
+		});
+		expect(merged.injectionAttempt()).toBe(true);
+		expect((await answered([minor()], merged.toJSON())).status).toBe("not-reviewed");
 	});
 });
