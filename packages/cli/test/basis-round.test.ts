@@ -727,7 +727,7 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 		open.splice(open.indexOf(machine.harness), 1);
 		return made;
 	}
-	async function dismissIn(records: readonly RecordEnvelope[], finding: string, ...more: string[]) {
+	async function dismissIn(records: readonly RecordEnvelope[], finding: string, reason = "Meant.") {
 		const directory = join(outside, "records");
 		const store = await DirectoryRecordStore.open(directory, reviewPayloads);
 		await store.add([...records]);
@@ -744,7 +744,7 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 				said.err += text;
 			},
 		};
-		const words = ["--kind", "false-positive", "--reason", "Meant.", "--records", `dir:${directory}`, ...more];
+		const words = ["--kind", "false-positive", "--reason", reason, "--records", `dir:${directory}`];
 		const code = await main(["dismiss", "main...feature", finding, ...words], io);
 		const held = await DirectoryRecordStore.open(directory, reviewPayloads);
 		const { id } = await Changeset.resolve(repo, "main...feature");
@@ -769,7 +769,7 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 		const [found] = shown(made.verdict);
 		await dismissIn(made.written, found!);
 
-		const { out } = await dismissIn([], found!, "--only", "--reason", "Another reason.");
+		const { out } = await dismissIn([], found!, "Another reason.");
 
 		expect(out).toMatch(/^Updated the dismissal of /);
 		expect(out).toContain(` said of ${found}, false-positive: Meant.\n`);
