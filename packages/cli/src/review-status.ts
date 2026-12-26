@@ -80,11 +80,11 @@ export class PullRequestStatus {
 	 */
 	over(
 		provider: ReviewProvider,
-		own: () => Promise<Verdict | undefined>,
+		own: () => Promise<Verdict>,
 		told: (status: DecidedStatus | ReviewStatus, alone: readonly Finding[]) => void,
 	): ReviewProvider {
 		const setStatus: ReviewProvider["setStatus"] = async (revision, given, ...rest) => {
-			const { open, alone } = await this.#unanswered((await own())?.findings.block ?? []);
+			const { open, alone } = await this.#unanswered((await own()).findings.block);
 			if (given.state !== "error" && open === 0) return told(await this.post(), []);
 			await provider.setStatus(revision, given, ...rest);
 			told(given, alone);
@@ -109,14 +109,10 @@ export class PullRequestStatus {
 	async #unanswered(
 		blocks: readonly Finding[],
 	): Promise<{ readonly open: number; readonly alone: readonly Finding[] }> {
-		if (blocks.length === 0) return { open: 0, alone: [] };
 		const { cwd, env } = this.#io;
 		const { changeset } = await fetchedPullRequest(cwd, await gitHubFor(cwd, env), this.#number);
 		const store = await RecordSource.authenticated(this.#store, "--records", changeset.repoRoot, cwd);
-		const { records } = await store.read(changeset, env).catch((error: unknown) => {
-			if (!(error instanceof CliError)) throw error;
-			return { records: [] };
-		});
+		const { records } = await store.read(changeset, env).catch(() => ({ records: [] }));
 		const closing = await ReviewSource.of(changeset, { kind: "revision", commit: changeset.revision.base }).naming(
 			records,
 		);

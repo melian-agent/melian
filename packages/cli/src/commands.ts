@@ -720,7 +720,7 @@ export async function publish(
 				posting,
 				async () => {
 					const root = (await harness.root(context)).id;
-					return readVerdict(harness, root, Revision.key(changeset.revision), context);
+					return (await readVerdict(harness, root, Revision.key(changeset.revision), context))!;
 				},
 				(status, alone) => {
 					decided = { status, alone };

@@ -763,6 +763,30 @@ describe("melian publish where reviews are shared", { timeout: 60_000 }, () => {
 		expect(reviewed.said.out).not.toContain("on this machine alone");
 	});
 
+	it("stays red on a finding whose dismissal is of other lines", async () => {
+		const reviewed = await reviewedElsewhere();
+		await reviewed.dismiss();
+		const [{ physicalLocation }] = reported.locations as [(typeof reported)["locations"][number]];
+		const region = { ...physicalLocation.region, startLine: 9, endLine: 9 };
+		const locations = [{ physicalLocation: { ...physicalLocation, region } }];
+		await reviewed.own([{ ...reported, locations } as typeof reported]);
+		reviewed.github.statuses.length = 0;
+		expect(await reviewed.publish(), reviewed.said.err).toBe(0);
+		expect(states(reviewed)).toEqual(["failure"]);
+	});
+
+	it("sets the status from this machine's review alone where the head's repository is gone", async () => {
+		const reviewed = await reviewedElsewhere();
+		const { pullRequest } = reviewed.provider;
+		vi.spyOn(reviewed.provider, "pullRequest").mockImplementation(async (number) => {
+			const { head, ...rest } = await pullRequest.call(reviewed.provider, number);
+			return { ...rest, head: { sha: head.sha, ref: head.ref } } as Awaited<ReturnType<typeof pullRequest>>;
+		});
+		await reviewed.own([]);
+		expect(await reviewed.publish(), reviewed.said.err).toBe(0);
+		expect(states(reviewed)).toEqual(["success"]);
+	});
+
 	it("is red on a finding of its own that blocks where the shared records cannot be read", async () => {
 		const reviewed = await reviewedElsewhere();
 		await reviewed.own([other]);
@@ -803,6 +827,7 @@ describe("melian publish where reviews are shared", { timeout: 60_000 }, () => {
 		await reviewed.own([]);
 		expect(await reviewed.publish(), reviewed.said.err).toBe(0);
 		expect(states(reviewed)).toEqual([state]);
+		expect(reviewed.said.out).toContain(`Status ${state}: `);
 		expect(reviewed.said.out).not.toContain("shares decides it together");
 	});
 
