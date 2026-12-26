@@ -23,13 +23,13 @@ A lens that leaves a file unread records `ended`, so the review reads not review
 
 The verdict, the shared records, a round read back from them and the rule for reuse all read a lens's check record. Putting the answer there means none of them needs a rule of its own.
 
-A shared record holds no text, so it holds the cause as the code `unread` in the check's `reason`, as `unjudged` is held. It names no file: a round read back says that one was left, not which. An older build does not know the code, so it refuses a round that holds one, which fails closed.
+A shared record holds no text, so it holds the cause as the code `unread` in the check's `reason`, as `unjudged` is held. It names no file: a round read back says that one was left, not which. A reader can still work it out. The record lists each file the run was shown and whether it saw it whole, and the policy says which files the lens covers; the coverage reader names the difference, which `melian coverage` prints. An older build does not know the code, so it refuses a round that holds one, which fails closed.
 
 ## What it gives up
 
 - **More reviews read not reviewed.** Before a lens was told what it had not read, 48 of 169 full reviews left a file unread. [The reminder](2026-12-26-a-lens-is-told-once-what-it-has-not-read.md) is meant to leave few. This rule waits for a count of ordinary reviews that shows it does.
 - **A generated file with one very long line needs a setting.** The team leaves it out of its lenses' paths, on the target branch, so a change cannot leave out its own file.
-- **A review an older build stored keeps its verdict.** Its lens records did not say which files the lens was given. An owed review still owes each file such a record does not show as read.
+- **A review an older build stored keeps its verdict.** Its lens records did not say which files the lens was given, so nothing can tell. A pull request's status does not rest on that verdict alone: [pull request #944](https://github.com/melian-agent/melian/pull/944) holds it file by file across all its reviews, and a file no record shows as read stays owed.
 
 ## Tests
 

@@ -131,6 +131,31 @@ describe("per-lens standards", () => {
 		for (const lens of Object.values(requests)) expect(lens).toHaveLength(asked);
 	});
 
+	it("sends a lens the same request whichever commit its standards came from, naming none", async () => {
+		const first = await setup();
+		await reviewChangeset(first.options);
+		await harness!.close();
+		gitIn(repo, "checkout", "--quiet", "main");
+		writeFiles(repo, { "notes.txt": "Something new\n" });
+		gitIn(repo, "add", "--all");
+		gitIn(repo, "commit", "--quiet", "-m", "move main on");
+		const moved = { kind: "revision", commit: gitIn(repo, "rev-parse", "main") } as const;
+		const second = await setup();
+		const standards = await Standards.load(repo, moved, second.options.changeset.revision.paths());
+		await reviewChangeset({ ...second.options, policy: moved, standards });
+
+		const sent = (requests: typeof first.requests) =>
+			Object.entries(requests).map(([lens, asked]) => [
+				lens,
+				JSON.stringify(asked[0]!.map((message) => ({ ...message, timestamp: 0 }))).replace(
+					/untrusted-[0-9a-f]{24}/g,
+					"untrusted-NONCE",
+				),
+			]);
+		expect(sent(second.requests)).toEqual(sent(first.requests));
+		expect(JSON.stringify(second.requests)).not.toContain(moved.commit.slice(0, 7));
+	});
+
 	it("asks the lenses again when the policy stops vouching for the same standards", async () => {
 		const { options, requests } = await setup();
 		await reviewChangeset(options);

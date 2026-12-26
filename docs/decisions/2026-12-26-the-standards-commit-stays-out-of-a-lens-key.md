@@ -12,4 +12,4 @@ The key leaves the commit out. It still holds the text of every standards sectio
 
 ## What it gives up
 
-Nothing a lens reads. A record of the review still names the commit its standards came from.
+Nothing a lens reads: a test compares the whole request a lens is sent with its standards read from two commits, and finds them equal. A record of the review still names the commit its standards came from.

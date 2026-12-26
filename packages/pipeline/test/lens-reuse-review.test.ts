@@ -392,12 +392,12 @@ describe("a repeat review copies each lens run whose request is unchanged", () =
 		expect(again.asked).toEqual([]);
 	});
 
-	it("asks every lens again when the same standards are read at another commit", async () => {
+	it("asks no lens again when the same standards are read at another commit", async () => {
 		const paths = ["src/a.ts"];
 		const at = (branch: string) => ({ kind: "revision" as const, commit: gitIn(repo, "rev-parse", branch) });
 		await review(lenses, await Standards.load(repo, at("main"), paths));
 		const again = await review(lenses, await Standards.load(repo, at("feature"), paths));
-		expect(again.asked).toEqual(["contracts", "correctness"]);
+		expect(again.asked).toEqual([]);
 	});
 
 	it("asks every lens again when the standards' source changes", async () => {
