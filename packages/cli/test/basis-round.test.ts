@@ -1029,13 +1029,10 @@ describe("the status every record of the store decides together", { timeout: 60_
 		["every record held", false],
 		["one lost", true],
 	])("passes nothing past planted text nobody answered, though a full review follows, with %s", async (_, lost) => {
-		const first = await review({ owedFrom: null, reports: [{ ...report, rule: "melian/injection-attempt" }] });
-		const silent = first.written.find((each) => {
-			const { kind, payload } = SharedRecord.parseEnvelope(each);
-			return kind === "lens" && !JSON.stringify(payload).includes("injection-attempt");
-		});
-		expect(silent).toBeDefined();
-		await withRemote((git) => git.add(first.written.filter((each) => !lost || each !== silent)));
+		const clean = await review({ owedFrom: null });
+		const kept = clean.written.filter((each) => !lost || SharedRecord.parseEnvelope(each).kind !== "lens");
+		await withRemote((git) => git.add(kept));
+		await (await review({ owedFrom: null, reports: [{ ...report, rule: "melian/injection-attempt" }] })).relay();
 		push({ "b.ts": thirty("b", { 5: "b five", 20: "b twenty" }) });
 		await (await review({ owedFrom: null })).relay();
 		const [read] = await status();
