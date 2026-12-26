@@ -1,8 +1,8 @@
 import { execFile, spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
-import { lchown, lstat, mkdir, mkdtemp, readdir, rm } from "node:fs/promises";
-import { platform as hostPlatform, tmpdir } from "node:os";
+import { existsSync, rmSync } from "node:fs";
+import { lchown, lstat, mkdir, readdir, rm } from "node:fs/promises";
+import { platform as hostPlatform } from "node:os";
 import { isAbsolute, join } from "node:path";
 import { ContainerCommand, type ContainerEnding, type ToolProcess, type ToolResult } from "./container-command.ts";
 import { type RunscCause, RunscRuntime } from "./docker-runsc.ts";
@@ -17,6 +17,7 @@ import {
 	type WorkspaceRecipe,
 } from "./workspace.ts";
 import { type ToolText, toolText } from "./workspace-files.ts";
+import { type LeftCommand, ownedFolder, ownedName, workspaceFolders } from "./workspace-sweep.ts";
 
 const gib = 1024 ** 3;
 
@@ -37,6 +38,7 @@ export const dockerSettings = {
 	// Each container's memory, and what the host keeps beside the containers.
 	slotBytes: 4 * gib,
 	reserveBytes: 4 * gib,
+	labels: { user: "melian.user", owner: "melian.owner" },
 	mount: "/work",
 	home: "/tmp",
 	// How long one call to the client, such as an inspect or a kill, may take.
@@ -214,6 +216,8 @@ export interface DockerAdapterOptions {
 	readonly spawn?: (tool: string, args: readonly string[]) => ToolProcess;
 	// Names each container; every name starts `melian-ws-`.
 	readonly name?: () => string;
+	// What each container's label names as its owner, in place of this process.
+	readonly owner?: string;
 	// The slots this adapter's containers take, in place of the process's own.
 	readonly slots?: ContainerSlots;
 	readonly grace?: number;
@@ -229,7 +233,7 @@ export interface DockerAdapterOptions {
 // The client runs with no variable of the reviewer's and an empty configuration directory of its own, so no host
 // variable, context, proxy setting or plugin chooses a daemon or reaches a container.
 async function called(tool: string, args: readonly string[], timeout: number): Promise<ToolResult> {
-	const config = await mkdtemp(join(tmpdir(), "melian-docker-"));
+	const config = ownedFolder(workspaceFolders.client);
 	try {
 		return await new Promise<ToolResult>((resolve) => {
 			execFile(
@@ -248,7 +252,7 @@ async function called(tool: string, args: readonly string[], timeout: number): P
 }
 
 function spawned(tool: string, args: readonly string[]): ToolProcess {
-	const config = mkdtempSync(join(tmpdir(), "melian-docker-"));
+	const config = ownedFolder(workspaceFolders.client);
 	const child = spawn(tool, ["--config", config, ...args], { env: {}, stdio: ["ignore", "pipe", "pipe"] });
 	const remove = () => rmSync(config, { recursive: true, force: true });
 	child.once("close", remove);
@@ -300,11 +304,11 @@ function seccompProfile(info: Record<string, unknown>): string | undefined {
 }
 
 // The uid and gid every command runs as: the reviewer's own, or `nobody`'s when Melian runs as root.
-function commandUser(options: DockerAdapterOptions): { user: string; root: boolean } {
+function commandUser(options: DockerAdapterOptions): { user: string; uid: number; root: boolean } {
 	const uid = options.uid ?? process.getuid?.() ?? 0;
 	const gid = options.gid ?? process.getgid?.() ?? 0;
 	const { nobody } = dockerSettings;
-	return uid === 0 ? { user: `${nobody}:${nobody}`, root: true } : { user: `${uid}:${gid}`, root: false };
+	return uid === 0 ? { user: `${nobody}:${nobody}`, uid, root: true } : { user: `${uid}:${gid}`, uid, root: false };
 }
 
 function refused(cause: DockerCause, detail?: ToolText): DockerRefusal {
@@ -330,9 +334,12 @@ export class DockerAdapter implements WorkspaceAdapter {
 	readonly kind: string;
 	// Prepare runs nothing under Docker until issue #800, so no prepare network reaches anything.
 	readonly reach: NetworkReach = "none";
+	readonly outlives = true;
 	readonly #tool: string | undefined;
 	readonly #refusal: DockerRefusal | undefined;
 	readonly #user: string;
+	readonly #uid: number;
+	readonly #owner: string | undefined;
 	readonly #walks: boolean;
 	readonly #walk: (path: string) => Promise<void>;
 	// Each copy's walk, shared by every command in it, so no command starts while a walk an ended one began still runs.
@@ -357,11 +364,13 @@ export class DockerAdapter implements WorkspaceAdapter {
 		this.kind = kind;
 		this.#tool = tool;
 		this.#refusal = refusal;
-		const { user, root } = commandUser(options);
+		const { user, uid, root } = commandUser(options);
 		this.#walks = root;
 		this.#walk =
 			options.walk ?? ((path) => giveAway(path, dockerSettings.nobody, dockerSettings.nobody, options.change));
 		this.#user = user;
+		this.#uid = uid;
+		this.#owner = options.owner;
 		this.#slots = slots;
 		this.#call = options.call ?? called;
 		this.#spawn = options.spawn ?? spawned;
@@ -501,6 +510,49 @@ export class DockerAdapter implements WorkspaceAdapter {
 		});
 	}
 
+	// Every container of this user's that names an owner, running or not, by Docker's own ID.
+	async left(): Promise<readonly LeftCommand[]> {
+		const tool = this.#tool;
+		if (tool === undefined) throw new Error("there is no Docker client to ask");
+		const { user, owner } = dockerSettings.labels;
+		const listed = await this.#call(
+			tool,
+			[
+				"ps",
+				"--all",
+				"--no-trunc",
+				"--filter",
+				`label=${user}=${this.#uid}`,
+				"--format",
+				`{{json .ID}} {{json (.Label "${owner}")}}`,
+			],
+			this.#callTimeout,
+		);
+		if (listed.code !== 0) throw new Error("Docker did not list its containers");
+		return listed.stdout
+			.split("\n")
+			.filter((line) => line !== "")
+			.map((line) => {
+				// Anyone who starts a container writes its labels, so Docker prints one as JSON, on this line alone.
+				const found = /^"([0-9a-f]{64})" ("(?:[^"\\]|\\.)*")$/.exec(line);
+				if (found === null) throw new Error("Docker listed a container Melian cannot read");
+				const id = found[1]!;
+				const end = async () => {
+					const removed = await this.#call(tool, ["rm", "-f", id], this.#callTimeout);
+					if (removed.code !== 0 && !removed.stderr.includes("No such container"))
+						throw new Error(`the container ${id} could not be removed`);
+				};
+				return { owner: JSON.parse(found[2]!) as string, end };
+			});
+	}
+
+	// Which user's Melian started a container, and which process, so a later run can tell one whose owner is gone. A name
+	// that says no owner is never judged gone.
+	#labels(): string[] {
+		const { user, owner } = dockerSettings.labels;
+		return ["--label", `${user}=${this.#uid}`, "--label", `${owner}=${this.#owner ?? ownedName() ?? "unknown"}`];
+	}
+
 	// The image's `Config`, or "missing" when the daemon holds no such image.
 	async #inspect(tool: string, image: string): Promise<unknown> {
 		const result = await this.#call(
@@ -535,6 +587,7 @@ export class DockerAdapter implements WorkspaceAdapter {
 			"never",
 			"--name",
 			name,
+			...this.#labels(),
 			"--network",
 			"none",
 			"--user",
@@ -620,7 +673,7 @@ export class DockerAdapter implements WorkspaceAdapter {
 		try {
 			// Only the inner directory goes to 65534. Its parent stays root's at 0700, as a workspace copy's does, so no host
 			// process running as nobody can reach what root later removes.
-			parent = await mkdtemp(join(tmpdir(), "melian-docker-check-"));
+			parent = ownedFolder(workspaceFolders.check);
 			const directory = join(parent, "work");
 			await mkdir(directory);
 			if (this.#walks) await this.#walk(directory);

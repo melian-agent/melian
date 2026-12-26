@@ -6,6 +6,7 @@ import {
 	linkSync,
 	mkdirSync,
 	mkdtempSync,
+	readdirSync,
 	readFileSync,
 	realpathSync,
 	rmSync,
@@ -16,6 +17,7 @@ import { createServer, type Server } from "node:net";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { type ProcessEntry, ProcessTable } from "@melian-agent/core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { rejection } from "../../core/test/fixtures/repo.ts";
 import { convenienceWrites, type ProbePolicy, RuntimeSandbox, readRules } from "../src/probe.ts";
@@ -426,6 +428,43 @@ describe.runIf(process.platform === "linux" && !runsAsRoot && (reason === undefi
 			} finally {
 				await workspace.close();
 				rmSync(shared, { recursive: true, force: true });
+			}
+		});
+
+		// The sweep removes a dead run's folder under this sandbox without asking what still runs, so nothing may.
+		it("ends its command when Melian is killed, and the next open removes what the kill left", async () => {
+			const fixture = fileURLToPath(new URL("fixtures/sandbox-workspace-crash.ts", import.meta.url));
+			const child = spawn(process.execPath, ["--conditions=@melian-agent/source", fixture], {
+				stdio: ["ignore", "pipe", "inherit"],
+			});
+			const processes = new ProcessTable();
+			const helpers: ProcessEntry[] = [];
+			try {
+				let path = "";
+				child.stdout.on("data", (chunk) => {
+					path += chunk;
+				});
+				await expect.poll(() => path, { timeout: 60_000 }).toMatch(/\n$/);
+				const started = join(path.trim(), "started");
+				const exited = new Promise((resolve) => child.once("exit", resolve));
+				helpers.push(...processes.list().filter(({ ppid }) => ppid === child.pid));
+				child.kill("SIGKILL");
+				await exited;
+				await new Promise((resolve) => setTimeout(resolve, 1_000));
+				const written = readFileSync(started, "utf8");
+				await new Promise((resolve) => setTimeout(resolve, 1_000));
+				expect(readFileSync(started, "utf8")).toBe(written);
+				const left = () =>
+					readdirSync(tmpdir()).filter((name) => name.startsWith("melian-") && name.includes(`-${child.pid}-`));
+				expect(left()).toHaveLength(2);
+
+				await (await opened()).close();
+
+				expect(left()).toEqual([]);
+			} finally {
+				child.kill("SIGKILL");
+				// sandbox-runtime's own proxy helper, which holds no command, outlives a kill of the Melian that started it.
+				for (const { pid, start } of helpers) if (processes.start(pid) === start) processes.kill(pid, "SIGTERM");
 			}
 		});
 
