@@ -151,9 +151,8 @@ function namesReports(envelope: RecordEnvelope): boolean {
 	try {
 		const { kind, payload } = SharedRecord.parse(envelope, reviewPayloads);
 		return kind === "dismissal" && (payload as DismissalPayloadV3).v === 3;
-	} catch (error) {
-		if (error instanceof RecordError) return false;
-		throw error;
+	} catch {
+		return false;
 	}
 }
 

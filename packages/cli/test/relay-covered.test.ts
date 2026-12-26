@@ -314,6 +314,20 @@ describe("melian records relay, with a lens skipped as covered", { timeout: 60_0
 		}
 	});
 
+	it("refuses a skip under a lens run of version 3 that landed after its basis", async () => {
+		const { earlier, land, skipping, relay, store, err } = await pullRequest();
+		try {
+			const basis = await land(earlier(["a.ts", "b.ts"], "e".repeat(64)));
+			const run = earlier(["a.ts"], "f".repeat(64))[0]!.toJSON();
+			const payload = { ...(run.payload as object), v: 3, delivery: null } as never;
+			await land([SharedRecord.parse({ ...run, payload }, reviewPayloads)]);
+			expect(await relay(skipping(basis))).toBe(1);
+			expect(err()).toContain("whose records of the changeset differ from the tip's");
+		} finally {
+			await store.close();
+		}
+	});
+
 	it("holds an earlier version's dismissal to be whole, so its version alone refuses it", () => {
 		expect(reviewPayloads.dismissal!(earlierDismissal as never)).toBeUndefined();
 	});
