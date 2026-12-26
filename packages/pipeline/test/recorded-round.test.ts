@@ -26,6 +26,7 @@ import {
 	SharedRecord,
 	Standards,
 	type StoredFinding,
+	TierAccount,
 	type Verdict,
 } from "@melian-agent/core";
 import { recordKey } from "@melian-agent/core/testing";
@@ -1218,6 +1219,29 @@ function redismissed(reviewed: Reviewed, payload: Partial<DismissalJson> = {}, c
 	}).toJSON();
 }
 
+// The payload of `reviewed`'s dismissal as one of another finding on the same lines would hold it.
+function ofAnother(reviewed: Reviewed): Partial<DismissalJson> {
+	const { sighting } = reviewed.stored.find(isDismissal)!.payload as unknown as {
+		sighting: { revision: string; finding: StoredFinding };
+	};
+	const { properties } = sighting.finding;
+	const finding = Finding.create({
+		rule: "another-rule",
+		message: "Another result",
+		file: properties.path,
+		startLine: Finding.from(sighting.finding).regions()[0]!.startLine,
+		snippet: "another",
+		occurrence: 0,
+		severity: "P1",
+		cause: properties.cause,
+		source: properties.source,
+		...(properties.trigger === undefined ? {} : { trigger: properties.trigger }),
+		...(properties.evidence === undefined ? {} : { evidence: properties.evidence }),
+		explanation: properties.explanation,
+	}).toJSON();
+	return { sighting: { ...sighting, finding } } as never;
+}
+
 const reasonOf = async (reviewed: Reviewed, records: readonly RecordEnvelope[]) =>
 	(await read(reviewed, records)).dismissed.map(({ properties }) => properties.dismissal?.reason);
 
@@ -1643,6 +1667,43 @@ describe("the dismissal records a reader applies", () => {
 			]);
 	});
 
+	it("closes no finding with a dismissal of another filed under its ID", async () => {
+		const { reviewed } = await dismissedAndReviewedAgain(blocks);
+		const misfiled = redismissed(reviewed, ofAnother(reviewed));
+
+		expect((await read(reviewed, withDismissals(reviewed, [misfiled]))).status).toBe("findings");
+	});
+
+	it("keeps a finding's dismissal that a misfiled one names as superseded", async () => {
+		const { reviewed } = await dismissedAndReviewedAgain(blocks);
+		const good = redismissed(reviewed);
+		const bad = redismissed(reviewed, ofAnother(reviewed), {
+			supersedes: [SharedRecord.parseEnvelope(good).id],
+		});
+
+		expect((await read(reviewed, withDismissals(reviewed, [good, bad]))).status).toBe("passed");
+	});
+
+	it("counts no misfiled dismissal of another changeset, though its record is the set's first", async () => {
+		const { reviewed } = await dismissedAndReviewedAgain(blocks);
+		const records = withDismissals(reviewed, []);
+		const idOf = (envelope: RecordEnvelope) => SharedRecord.parseEnvelope(envelope).id;
+		const least = records.map(idOf).sort()[0]!;
+		let n = 0;
+		const foreign = () =>
+			redismissed(reviewed, { reason: `reason ${n++}` }, { key: "f".repeat(16), changeset: "f".repeat(64) });
+		let first = foreign();
+		while (idOf(first) > least) first = foreign();
+
+		const { misfiled } = await RecordedRound.of([...records, first], roundOf(records), everyRecordCounts).read({
+			revision: reviewed.changeset.revision,
+			config: defaultConfig,
+			tier: TierAccount.of(defaultConfig, "full", { loaded: [], selected: [] }),
+		});
+
+		expect(misfiled).toBe(0);
+	});
+
 	// Slots and supersession go by a dismissal's key, and reopening reads its sighting, so the two must name one finding.
 	it.each([
 		["standing beside the finding's own dismissal", (good: RecordEnvelope, bad: RecordEnvelope) => [good, bad]],
@@ -1661,17 +1722,22 @@ describe("the dismissal records a reader applies", () => {
 				SharedRecord.parseEnvelope({ ...bad, changeset: "f".repeat(64) }).toJSON(),
 			],
 		],
-	])("reads as not reviewed when a dismissal record's key is not its sighting's finding, %s", async (_, set) => {
-		const { reviewed, id } = await dismissedAndReviewedAgain(blocks);
+	])("skips and counts a dismissal record whose key is not its sighting's finding, %s", async (label, set) => {
+		const { reviewed } = await dismissedAndReviewedAgain(blocks);
 		const good = redismissed(reviewed);
 		const bad = redismissed(reviewed, {}, { key: "f".repeat(16) });
 		const records = withDismissals(reviewed, set(good, bad));
-		const refused = `holds a dismissal record keyed ${"f".repeat(16)} whose sighting is of finding ${id}`;
 		const round = RecordedRound.of(records, roundOf(records), everyRecordCounts);
-		expect(round.refusal()).toBe(refused);
-		expect(await round.contents(reviewed.changeset.revision)).toEqual({ refused });
-		expect((await read(reviewed, records)).status).toBe("not-reviewed");
-		expect((await read(reviewed, withDismissals(reviewed, [good]))).status).toBe("passed");
+		expect(round.refusal()).toBeUndefined();
+		const { misfiled } = await round.read({
+			revision: reviewed.changeset.revision,
+			config: defaultConfig,
+			policy: { kind: "revision", commit: reviewed.changeset.revision.base },
+			tier: TierAccount.of(defaultConfig, "full", { loaded: [], selected: [] }),
+		});
+		expect(misfiled).toBe(label === "of another changeset" ? 0 : 1);
+		// Alone it dismisses nothing, and beside a dismissal of the finding it takes nothing away.
+		expect((await read(reviewed, records)).status).toBe(label === "alone" ? "findings" : "passed");
 	});
 
 	it("applies no dismissal another record of its finding supersedes, so superseding only ever blocks more", async () => {

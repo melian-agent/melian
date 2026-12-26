@@ -323,6 +323,8 @@ describe("melian coverage", { timeout: 60_000 }, () => {
 		expect(await main(["coverage", "main...feature", "--records", `dir:${store}`, "--json"], io)).toBe(0);
 
 		const answer = JSON.parse(printed());
+		// What a round decides from, each report whole with its dismissals, is no part of what the command prints.
+		expect(answer).not.toHaveProperty("settled");
 		expect(answer.findings).toMatchObject([
 			{ id: finding.properties.id, standing: true, candidate, open: [{ record: run.id }] },
 		]);

@@ -12,7 +12,7 @@ import {
 	RecordError,
 	Revision,
 	reviewPayloads,
-	type SharedRecord,
+	SharedRecord,
 	Standards,
 	type StoredFinding,
 	snippetHash,
@@ -563,6 +563,28 @@ describe("melian findings --records git:<remote>, for a round with a basis", { t
 		expect([decided.verdict.status, refusal(decided)]).toEqual(["passed", undefined]);
 	});
 
+	it("counts an earlier confirmed P1 of a lens the basis policy no longer has as advice", async () => {
+		const older = gitIn(repo, "rev-parse", `${changeset.revision.base}~2`);
+		const found = await sighting("b.ts");
+		const basis = await share(await earlier(["a.ts", "b.ts"], found));
+		const account = records().account({
+			basis: { policy: older, store: { git: basis } },
+			checks: [],
+			records: [],
+			filled: [],
+			allowSkip: [],
+			producers: [],
+			resolutionPolicy: (await configsFor(repo, { kind: "revision", commit: older }, [Finding.from(found)]))
+				.fingerprint,
+		});
+		const round = [account, records().round([account], undefined, [], [])];
+		await share(round);
+
+		const { verdict } = await findingsOf(roundId(round));
+
+		expect([verdict.status, verdict.blocking, verdict.notRun]).toEqual(["findings", false, []]);
+	});
+
 	it("reads a round whose basis policy does not load not reviewed, and still decides the others", async () => {
 		const broken = gitIn(repo, "rev-parse", `${changeset.revision.base}~1`);
 		const basis = await share(await earlier(["a.ts", "b.ts"]));
@@ -674,14 +696,57 @@ describe("melian findings --records git:<remote>, for a round with a basis", { t
 		expect([decided.verdict.status, refusal(decided), decided.read.at]).toEqual(["passed", undefined, tip]);
 	});
 
+	it("keeps a dismissal across a push that leaves the lines it answered untouched", async () => {
+		const found = await sighting("b.ts");
+		await share(await earlier(["a.ts", "b.ts"], found));
+		const made = await dismissal(found);
+		await share([made]);
+		writeFileSync(join(repo, "a.ts"), "a3\n");
+		gitIn(repo, "commit", "--quiet", "-m", "push", "--", "a.ts");
+		changeset = await Changeset.resolve(repo, "main...feature");
+		const pushed = await earlier(["a.ts", "b.ts"], await sighting("b.ts"));
+		const round = await skipping({ policy: changeset.revision.base, store: { git: await share(pushed) } }, [found]);
+		await share(round);
+
+		const decided = await findingsOf(roundId(round));
+
+		expect([decided.verdict.blocking, refusal(decided), decided.read.dismissals]).toEqual([
+			false,
+			undefined,
+			[made.id],
+		]);
+		expect(io.stderr.mock.calls).toEqual([]);
+	});
+
+	it("says how many dismissals filed under another finding each round was read without", async () => {
+		const round = await earlier(["a.ts", "b.ts"], await sighting("b.ts"));
+		await share(round);
+		const made = await dismissal(await sighting("b.ts"));
+		const misfiled = (key: string) => SharedRecord.parseEnvelope({ ...made.toJSON(), key });
+		const told = async () => {
+			io.stderr.mockClear();
+			await findingsOf(roundId(round));
+			return io.stderr.mock.calls.map(([text]) => text);
+		};
+
+		await share([misfiled("e".repeat(16))]);
+		expect(await told()).toEqual([
+			`melian: round ${roundId(round)} was read without 1 dismissal record filed under another finding than its own\n`,
+		]);
+		await share([misfiled("f".repeat(16))]);
+		expect(await told()).toEqual([
+			`melian: round ${roundId(round)} was read without 2 dismissal records filed under another finding than its own\n`,
+		]);
+	});
+
 	it("says no command shares a dismissal to a git: store when a push ended one", async () => {
 		const found = await sighting("b.ts");
 		const full = await earlier(["a.ts", "b.ts"], found);
 		await share(full);
 		await share([await dismissal(found)]);
 		const before = changeset.revision;
-		writeFileSync(join(repo, "a.ts"), "a3\n");
-		gitIn(repo, "commit", "--quiet", "-m", "push", "--", "a.ts");
+		writeFileSync(join(repo, "b.ts"), "b3\nb2\n");
+		gitIn(repo, "commit", "--quiet", "-m", "push", "--", "b.ts");
 		changeset = await Changeset.resolve(repo, "main...feature");
 		const pushed = await earlier(["a.ts", "b.ts"], await sighting("b.ts"));
 		const round = await skipping({ policy: changeset.revision.base, store: { git: await share(pushed) } }, [found]);
@@ -691,6 +756,7 @@ describe("melian findings --records git:<remote>, for a round with a basis", { t
 
 		const told = io.stderr.mock.calls.map(([text]) => text).join("");
 		expect(told).toContain(`it was dismissed at revision ${Revision.key(before)}`);
+		expect(told).toContain("A shared dismissal holds while the lines it answered stay untouched.");
 		expect(told).toContain("No command shares a dismissal to a git: store yet");
 		expect(told).not.toContain("--records");
 

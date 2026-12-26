@@ -1506,7 +1506,7 @@ describe("melian dismiss", { timeout: 60_000 }, () => {
 		const notices = read.stderr.split("\n").filter((line) => line.includes(`finding ${id} is live again`));
 		expect(notices).toHaveLength(1);
 		expect(notices[0]).toContain(`it was dismissed at revision ${dismissedAt}`);
-		expect(notices[0]).toContain("as after a push");
+		expect(notices[0]).toContain("as after a push. A shared dismissal holds only at the revision it was made at. ");
 		expect(notices[0]).toContain(
 			`To share it at this one, dismiss it again: melian dismiss trusting ${id} --kind "<kind>" --reason "<text>" --records dir:${store}`,
 		);

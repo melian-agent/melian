@@ -117,10 +117,10 @@ it("migrates main's version-6 adjudication input unchanged, and fails it under t
 	try {
 		second.resume();
 		await second.waitForTask(id, context);
-		expect(AdjudicationTask.definition.version).toBe(9);
+		expect(AdjudicationTask.definition.version).toBe(10);
 		// It names no code version, so it fails rather than decide under this build.
 		expect(await second.getTask(id, context)).toMatchObject({
-			version: 9,
+			version: 10,
 			input: recorded.task.input,
 			state: { status: "terminal", outcome: { status: "failed" } },
 		});

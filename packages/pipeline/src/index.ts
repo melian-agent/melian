@@ -1,5 +1,12 @@
 export { type ReviewOrigin, readProvenance, readVerdict, type VerdictProvenance } from "./adjudication.ts";
-export { ChangeLenses, type CoveringLens, lensesByPath, type OwedRow, triageFloor } from "./change-lenses.ts";
+export {
+	ChangeLenses,
+	type CoveringLens,
+	lensesByPath,
+	type OwedRow,
+	policyLensNames,
+	triageFloor,
+} from "./change-lenses.ts";
 export {
 	type CheckRun,
 	type CheckRunRecord,
@@ -55,6 +62,7 @@ export {
 	type RecordedDismissal,
 	recordDismissal,
 } from "./dismiss.ts";
+export type { SharedDismissalRecord } from "./dismissed-code.ts";
 export {
 	CredentialError,
 	type CredentialErrorCode,
@@ -136,13 +144,13 @@ export {
 	RecordedRound,
 	type RecordedRoundContents,
 	type RecordedRoundContext,
-	type SharedDismissalRecord,
 	type StoredState,
 } from "./recorded-round.ts";
 export {
 	ChangePrompt,
 	createReviewRegistry,
 	lensExtension,
+	type OwedReader,
 	openReviewHarness,
 	type ProbeGap,
 	type ProbeGapCause,

@@ -29,6 +29,8 @@ export async function coverage(
 			options.json,
 			new CoverageAnswer({
 				relied: [],
+				settled: [],
+				covering: () => [],
 				revision: argument,
 				mergeBases: "none",
 				rows: [],
@@ -117,10 +119,11 @@ function print(io: Io, json: boolean, answer: CoverageAnswer, read?: RecordsRead
 		read === undefined
 			? ""
 			: `Records read ${read.pullRequest === undefined ? "from" : `for pull request #${read.pullRequest} of`} ${visibleText(read.repository)}.\n`;
+	const { settled: _, ...printed } = answer;
 	// A path is the head's to choose, so it reaches the terminal only as escapes.
 	io.stdout(
 		json
-			? `${JSON.stringify({ ...answer, repository: read?.repository ?? null }, null, 2)
+			? `${JSON.stringify({ ...printed, repository: read?.repository ?? null }, null, 2)
 					.split("\n")
 					.map(visibleText)
 					.join("\n")}\n`

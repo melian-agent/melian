@@ -1,8 +1,8 @@
 import { mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Changeset, Lens, loadConfig, Standards } from "@melian-agent/core";
-import { ChangeLenses, FilePolicies, lensesByPath } from "@melian-agent/pipeline";
+import { Changeset, defaultConfig, Lens, loadConfig, Standards } from "@melian-agent/core";
+import { ChangeLenses, FilePolicies, lensesByPath, policyLensNames } from "@melian-agent/pipeline";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { gitIn, isolatedGitEnv, writeFiles } from "./fixtures/repo.ts";
 
@@ -64,6 +64,7 @@ async function policiesAt(
 	commit: string,
 	loaded: readonly Lens[],
 	unchanged?: ReadonlyMap<string, readonly Lens[]>,
+	names?: ReadonlySet<string>,
 ) {
 	const source = { kind: "revision", commit } as const;
 	const { config } = await loadConfig(repo, source, ".");
@@ -82,8 +83,34 @@ async function policiesAt(
 		floor: "quick",
 		config,
 		...(unchanged === undefined ? {} : { unchanged }),
+		...(names === undefined ? {} : { named: names }),
 	});
 }
+
+describe("a lens the policy no longer has", () => {
+	it("is one no folder of the policy commit defines, or its tier leaves out", async () => {
+		const { changeset, revisions } = await twoPolicies("", "", {
+			"lib/.melian/lenses/rails/LENS.md": "---\nname: rails\nextends: correctness\n---\n",
+			"lib/.agents/lenses/ties/LENS.md": "---\nname: ties\nextends: correctness\n---\n",
+		});
+		const policy = { kind: "revision", commit: revisions[0] } as const;
+		const names = await policyLensNames({
+			repoRoot: repo,
+			policy,
+			config: { ...defaultConfig, tiers: { full: ["lens.rails", "lens.gone", "lens.correctness", "static.biome"] } },
+			tier: "full",
+		});
+		expect([...names].sort()).toEqual(["correctness", "rails"]);
+		const loaded = await lenses(changeset);
+		const removed = async (known?: ReadonlySet<string>) => {
+			const policies = await policiesAt(changeset, revisions[0], loaded, undefined, known);
+			return ["rails", "ties", "gone", "correctness"].filter((name) => policies.removed(name));
+		};
+		expect(await removed(names)).toEqual(["ties", "gone"]);
+		// A caller that read no names calls no lens removed.
+		expect(await removed()).toEqual([]);
+	});
+});
 
 describe("the lenses of a file outside the change", () => {
 	// The policy commit gives lib/ a correctness of its own that reviews only lib/kept.ts, and tests/ no trust-boundary.

@@ -59,6 +59,8 @@ const plan = (): CoveragePlan =>
 		missing: [],
 		planted: [],
 		relied: [],
+		settled: [],
+		covering: () => [],
 	}).plan({
 		changeset: "range-0123456789abcdef",
 		base: sha("a"),

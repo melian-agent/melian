@@ -1115,6 +1115,27 @@ describe("verification as each lens ends", () => {
 		expect(await startVerification(harness, final, entry.lenses, false, context)).toBeUndefined();
 	});
 
+	it("replaces the entry a review with no lens to run read, and stands down once another review has added to it", async () => {
+		fastThenSlow([]);
+		await review();
+		const root = await harness.root(context);
+		const revision = Revision.key(changeset.revision);
+		const entry = (await harness.snapshot(ReviewIndex, root.id, context))!.reviews[revision]!;
+		const { reused: _, ...input } = (await harness.getTask(entry.verification!.task as TaskId, context))!
+			.input as unknown as VerificationInput;
+		const started = (read: typeof entry) =>
+			startVerification(harness, input, [], false, context, undefined, undefined, new Set(), undefined, read);
+		const { verification: __, ...before } = entry;
+
+		expect(await started(before)).toBeUndefined();
+		expect((await harness.snapshot(ReviewIndex, root.id, context))!.reviews[revision]).toEqual(entry);
+		expect(await started(entry)).toBeDefined();
+		await root.commit(async (tx) => {
+			delete (await tx.doc(ReviewIndex, root.id)).reviews[revision];
+		}, context);
+		expect(await started(entry)).toBeDefined();
+	});
+
 	it("records no verdict for a review whose reused wave another review's final verification retired", async () => {
 		const asked: string[][] = [];
 		fastThenSlow(asked);

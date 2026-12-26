@@ -141,24 +141,28 @@ export class FilePolicies {
 	readonly #digests: ReadonlyMap<string, FileDigest>;
 	readonly #verifier: ReadonlySet<string | undefined>;
 	readonly #unchanged: ReadonlyMap<string, readonly Lens[]>;
+	readonly #named: ReadonlySet<string> | undefined;
 
 	private constructor(
 		applying: ReadonlyMap<string, readonly Lens[]>,
 		digests: ReadonlyMap<string, FileDigest>,
 		verifier: ReadonlySet<string | undefined>,
 		unchanged: ReadonlyMap<string, readonly Lens[]>,
+		named: ReadonlySet<string> | undefined,
 	) {
 		this.#applying = applying;
 		this.#digests = digests;
 		this.#verifier = verifier;
 		this.#unchanged = unchanged;
+		this.#named = named;
 	}
 
 	/**
 	 * Reads each changed file's policy from `policy`, a revision. A file's lenses are those of `lenses` that cover its
 	 * path or its old path. Its band is taken across both paths, each end at `floor` where no file sets it, from the
 	 * `melian.yaml` nearest each. `config` is the configuration the review routes its lenses with.
-	 * `unchanged` gives the lenses that cover each file outside the change a reader asks about.
+	 * `unchanged` gives the lenses that cover each file outside the change a reader asks about, and `named` every lens the
+	 * policy has, as `policyLensNames` reads them.
 	 */
 	static async read(options: {
 		readonly changeset: Changeset;
@@ -168,6 +172,7 @@ export class FilePolicies {
 		readonly floor: TriageChoice;
 		readonly config: MelianConfig;
 		readonly unchanged?: ReadonlyMap<string, readonly Lens[]>;
+		readonly named?: ReadonlySet<string>;
 	}): Promise<FilePolicies> {
 		const { changeset, policy, lenses } = options;
 		const lookup = configLookup(changeset.repoRoot, policy);
@@ -202,7 +207,7 @@ export class FilePolicies {
 		const accepted = routes.flatMap(
 			(route) => route.accept ?? [route.model, ...(route.fallbacks ?? []).map(fallbackModel)],
 		);
-		return new FilePolicies(applying, digests, new Set(accepted), options.unchanged ?? new Map());
+		return new FilePolicies(applying, digests, new Set(accepted), options.unchanged ?? new Map(), options.named);
 	}
 
 	/**
@@ -211,6 +216,14 @@ export class FilePolicies {
 	 */
 	verifierAccepts(model: string): boolean {
 		return this.#verifier.has(model);
+	}
+
+	/**
+	 * Whether the policy no longer has a lens named `lens`, for any file. One it has for other files alone is not removed,
+	 * since a push can move code out of its reach. Where the policy's names were not read, none is.
+	 */
+	removed(lens: string): boolean {
+		return this.#named !== undefined && !this.#named.has(lens);
 	}
 
 	/** The lenses that cover the changed file keyed `key`, in selection order; none for a file outside the change. */

@@ -30,8 +30,8 @@ it.each([
 	["melian.lenses", 12],
 	["melian.verification", 8],
 	["melian.summarize", 3],
-	["melian.adjudication", 9],
-	["melian.adjudication", 9, "thinking-policy-v11"],
+	["melian.adjudication", 10],
+	["melian.adjudication", 10, "thinking-policy-v11"],
 ] as const)(
 	"reopens main's versioned %s input with no invented thinking",
 	async (kind, version, priorFixture?: "thinking-policy-v11") => {

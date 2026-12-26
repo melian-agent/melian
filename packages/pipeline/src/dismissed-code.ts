@@ -8,11 +8,12 @@ import {
 	LineMap,
 	type LineSpan,
 	Revision,
+	type SharedRecord,
 	type StoredFinding,
 	TreeEntries,
 } from "@melian-agent/core";
 import { TreePairs } from "./file-coverage.ts";
-import type { FindingsState } from "./findings.ts";
+import type { FindingsState, SharedDismissal } from "./findings.ts";
 
 // How one file's lines moved from a dismissed revision to the present one, as `LineMap` answers it.
 export type Moves = Pick<LineMap, "map" | "untouchedAt">;
@@ -140,6 +141,38 @@ export class DismissedCode {
 // with another's evidence, so every reader compares the two.
 export const sightedBy = ({ sighting }: Pick<DismissalPayload, "sighting">): string =>
 	(sighting.finding as unknown as StoredFinding).properties.id;
+
+/** A dismissal record of a round's changeset, as a reader hands it over. */
+export type SharedDismissalRecord = SharedDismissal & {
+	/** The dismissal record's ID. */
+	readonly record: string;
+	/** The ID of the finding it dismisses. */
+	readonly finding: string;
+	/** The revision the dismissed sighting was seen at. */
+	readonly revision: string;
+	/** The IDs of the dismissal records this one names as superseded. */
+	readonly supersedes: readonly string[];
+};
+
+// The dismissal a version 2 `payload` holds, or a version 1 one that names a kind, as `record` shares it.
+export function sharedDismissal(
+	{ id, key, supersedes }: Pick<SharedRecord, "id" | "key" | "supersedes">,
+	{ by, reason, at, kind, mitigatedBy, trigger, sighting }: DismissalPayload,
+): SharedDismissalRecord {
+	return {
+		record: id,
+		finding: key,
+		revision: sighting.revision,
+		supersedes,
+		by,
+		reason,
+		at,
+		kind,
+		// A version 2 payload writes `null` for no mitigating files, and version 1 has no field.
+		...(mitigatedBy ? { mitigatedBy } : {}),
+		trigger,
+	};
+}
 
 type Lifecycle = FindingsState["items"][string]["lifecycle"];
 
