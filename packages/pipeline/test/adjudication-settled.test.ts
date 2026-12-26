@@ -6,8 +6,15 @@ import {
 	openHarness,
 } from "@melian-agent/pipeline";
 import { createFakeModels } from "@melian-agent/pipeline/testing";
-import { describe, expect, it } from "vitest";
-import { AdjudicationTask, adjudicationInput, readVerdict, replacedReason } from "../src/adjudication.ts";
+import { describe, expect, it, vi } from "vitest";
+import {
+	AdjudicationTask,
+	adjudicationInput,
+	readVerdict,
+	replacedReason,
+	VerdictDocument,
+} from "../src/adjudication.ts";
+import { FindingsDocument } from "../src/findings.ts";
 import { ReviewIndex } from "../src/review-index.ts";
 import type { CountedSighting } from "../src/settled-round.ts";
 
@@ -47,7 +54,15 @@ async function decided(
 		checks,
 		earlier = [],
 		run = null,
-	}: Partial<{ owing: string; checks: CheckRecord[]; earlier: string[]; run: object | null }> = {},
+		stamped,
+	}: Partial<{
+		owing: string;
+		checks: CheckRecord[];
+		earlier: string[];
+		run: object | null;
+		// Given the findings version the decision is stored at, though the store's findings have moved past the input's.
+		stamped: (version: number) => void;
+	}> = {},
 ) {
 	const harness = await openHarness(createMemoryStorage(), {
 		models: createFakeModels().models,
@@ -92,9 +107,16 @@ async function decided(
 				lenses: [],
 				adjudication: { task: created, input: "{}" },
 			};
+			if (stamped !== undefined) (await tx.doc(FindingsDocument, root.id)).versions[revision] = 3;
 			return created;
 		}, context);
 		await harness.waitForTask(task, context);
+		stamped?.(
+			await root.commit(
+				async (tx) => (await tx.doc(VerdictDocument, root.id)).decisions![revision]!.findingsVersion,
+				context,
+			),
+		);
 		return (await readVerdict(harness, root.id, revision, context))!;
 	} finally {
 		await harness.close(context);
@@ -111,6 +133,13 @@ describe("the verdict of a round at a basis, from the sightings it counts", () =
 		expect([verdict.status, verdict.notRun]).toEqual(["findings", []]);
 		expect(idsOf(verdict.findings.advisory)).toEqual([id("lens.one")]);
 		expect(idsOf(verdict.findings.block)).toEqual([id("lens.other")]);
+	});
+
+	it("stores the findings version it was asked at, so a dismissal made meanwhile leaves it out of date", async () => {
+		const stamped = vi.fn();
+		await decided([counted("lens.one", "verified")], { stamped });
+
+		expect(stamped.mock.calls).toEqual([[0]]);
 	});
 
 	it("reads not reviewed with what the answer still owes, before any open report", async () => {

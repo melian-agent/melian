@@ -8,6 +8,7 @@ import {
 	ConfigError,
 	type ConfigFor,
 	type DismissalPayload,
+	everyRecordCounts,
 	type Finding,
 	type FindingSource,
 	Lens,
@@ -755,9 +756,12 @@ const misfiled = (record: SharedRecord) =>
 // one whose record names no frontier: no record written before the field held one, and no shared store holds such a
 // record yet.
 function dismissalsOf(set: RecordSet, round: SharedRecord): PendingDismissal[] {
-	return set
+	const filed = set
+		.records()
+		.filter((record) => record.kind === "dismissal" && record.changeset === round.changeset && !misfiled(record));
+	// A misfiled one is left out before supersession too, or it would take away the dismissal it names.
+	return RecordSet.of(filed, { counts: everyRecordCounts, payloads: reviewPayloads })
 		.unsuperseded()
-		.filter((record) => record.kind === "dismissal" && record.changeset === round.changeset && !misfiled(record))
 		.flatMap((record): PendingDismissal[] => {
 			const { by, reason, at, trigger, sighting, frontier, ...judged } = record.payload as DismissalPayload;
 			// A version 1 record names no kind, so nothing says what its dismissal rested on.
