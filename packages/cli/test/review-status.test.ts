@@ -10,7 +10,7 @@ import { pooled } from "../src/review-status.ts";
 let repo: string;
 let changeset: Changeset;
 beforeAll(async () => {
-	repo = baseAndHead({ "a.ts": "1\n", "b.ts": "1\n" }, { "a.ts": "2\n", "b.ts": "2\n" });
+	repo = baseAndHead({ "a.ts": "1\n", "b.ts": "1\n", "c.ts": "1\n" }, { "a.ts": "2\n", "b.ts": "2\n", "c.ts": "2\n" });
 	changeset = await Changeset.resolve(repo, "main...feature");
 });
 afterAll(() => removeRepository(repo));
@@ -37,7 +37,7 @@ const of = (rounds: readonly Given[], records: readonly RecordEnvelope[] = []) =
 	);
 	return { ...status, files };
 };
-const files = { changed: 2, read: 0 };
+const files = { changed: 3, read: 0 };
 const records = (reason: string) => ({ name: "records", status: "failed" as const, reason });
 const unread = { status: "not-reviewed", notRun: [{ name: "static.tsc", reason: "it printed a secret" }] } as const;
 const short = { budgetEnded: { budget: "tokens", limit: 1, tokens: 1, tools: 1 } } as Partial<CheckRecord>;
@@ -77,6 +77,12 @@ describe("the status several rounds give together", () => {
 			"error",
 			`Not reviewed: is not round ${"b".repeat(64)} of it`,
 		],
+		[
+			"a reason that names a round but does not open with one, whole",
+			[{ ...unread, notRun: [records(`lacks record 1, which round ${"a".repeat(64)} names`)] }],
+			"error",
+			`Not reviewed: lacks record 1, which round ${"a".repeat(64)} names`,
+		],
 	])("reads %s", (_, rounds, state, description) => {
 		expect(of(rounds)).toEqual({ state, description, files });
 	});
@@ -114,15 +120,15 @@ describe("the status several rounds give together", () => {
 		const other = (await Changeset.resolve(repo, "main...main")).revision;
 		const held = [
 			lens(["a.ts"], "a"),
-			lens(["a.ts"], "b"),
+			lens(["a.ts", "b.ts"], "b"),
 			lens(undefined, "c"),
-			lens(["b.ts"], "d", other),
+			lens(["c.ts"], "d", other),
 			ReviewRecords.of(changeset.id, changeset.revision).check(
 				"e".repeat(64),
 				{ name: "static.tsc", status: "ran", version: "1", findings: 0, notes: [] },
 				[],
 			),
 		].map((each) => each.toJSON());
-		expect(of([{}], held).files).toEqual({ changed: 2, read: 1 });
+		expect(of([{}], held).files).toEqual({ changed: 3, read: 2 });
 	});
 });

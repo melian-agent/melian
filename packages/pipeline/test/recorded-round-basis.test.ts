@@ -305,7 +305,7 @@ function read(
 	written: readonly SharedRecord[],
 	state: StoredState | undefined,
 	fields: {
-		policy?: RepositorySource;
+		policy?: RepositorySource | undefined;
 		envelopes?: readonly SharedRecord[];
 		checkout?: false;
 		pooled?: true;
@@ -321,7 +321,7 @@ function read(
 		revision: changeset.revision,
 		config: defaultConfig,
 		...(fields.checkout === false ? {} : { repoRoot: repo }),
-		policy: fields.policy ?? worktree,
+		policy: "policy" in fields ? fields.policy : worktree,
 		// The checkout's tier names no lens, so a round read under it would differ from its account.
 		tier:
 			fields.tier ??
@@ -1283,8 +1283,9 @@ describe("a round read with every record of its changeset", () => {
 		expect(await owed({ rows, mergeBases: "none" })).toEqual([]);
 	});
 
-	it.each<[string, () => RepositorySource, boolean]>([
+	it.each<[string, () => RepositorySource | undefined, boolean]>([
 		["no melian/state", policy, false],
+		["no policy", () => undefined, true],
 		["a working tree's policy", () => worktree, true],
 	])("reads a full round not reviewed with %s, and owes nothing for it", async (_, source, held) => {
 		const { verdict, owed } = await read(await full(named), held ? stateOf([]).state : undefined, {

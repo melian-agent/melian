@@ -64,10 +64,10 @@ export class PullRequestStatus {
 		}
 	}
 
-	// The status the records give now, which records they were, and what sets it.
+	// The status the records give now, how many there were, since records are only ever added, and what sets it.
 	async #read(): Promise<{
 		readonly status: DecidedStatus;
-		readonly held: string;
+		readonly held: number;
 		readonly set: () => Promise<void>;
 	}> {
 		const provider = await gitHubFor(this.#io.cwd, this.#io.env);
@@ -80,7 +80,7 @@ export class PullRequestStatus {
 		const repositories = { repository, head: head.repository };
 		await RecordSource.ofPullRequest(this.#store, repositories, "--records", changeset.repoRoot, this.#io.cwd);
 		const url = `https://github.com/${repository.owner}/${repository.name}/pull/${this.#number}`;
-		const given = (status: DecidedStatus, held: string) => ({
+		const given = (status: DecidedStatus, held: number) => ({
 			status,
 			held,
 			set: () => provider.setStatus(at.head, { state: status.state, description: status.description }, url, at.base),
@@ -90,11 +90,12 @@ export class PullRequestStatus {
 			decided = await decideRecords(this.#io, `#${this.#number}`, this.#store, { pooled: true });
 		} catch (error) {
 			if (!(error instanceof CliError)) throw error;
-			return given({ ...unread(error.message), repository: null, ...at }, "");
+			return given({ ...unread(error.message), repository: null, ...at }, 0);
 		}
-		// Two reads of one set of records list them in one order, that of their paths.
-		const held = decided.records.map((each) => SharedRecord.parseEnvelope(each).id).join(" ");
-		return given({ ...pooled(decided, changeset.revision), repository: decided.repository, ...at }, held);
+		return given(
+			{ ...pooled(decided, changeset.revision), repository: decided.repository, ...at },
+			decided.records.length,
+		);
 	}
 }
 
@@ -111,8 +112,9 @@ export function pooled(
 	const read = new Set(
 		records
 			.map((each) => SharedRecord.parseEnvelope(each))
-			.filter((record) => record.kind === "lens" && record.revision === Revision.key(revision))
-			.flatMap(({ payload }) => (payload as LensPayload).delivery?.shown.map(({ path }) => path) ?? []),
+			.filter((record) => record.revision === Revision.key(revision))
+			// Only a lens record states a delivery.
+			.flatMap(({ payload }) => (payload as Partial<LensPayload>).delivery?.shown.map(({ path }) => path) ?? []),
 	);
 	const files = { changed: revision.paths().length, read: read.size };
 	const verdicts = rounds.map((round) => round.read.verdict);

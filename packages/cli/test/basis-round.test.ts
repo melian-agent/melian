@@ -998,8 +998,19 @@ describe("the status every record of the store decides together", { timeout: 60_
 	it("holds a blocking finding of an earlier version against a full review that missed it", async () => {
 		await (await review({ owedFrom: null, reports: [report] })).relay();
 		push({ "b.ts": thirty("b", { 5: "b five", 20: "b twenty" }) });
-		await (await review({ owedFrom: null })).relay();
+		const next = await review({ owedFrom: null });
+		await next.relay();
 		expect(await states()).toEqual(["failure"]);
+		expect((await later(next.id)).status).toBe("passed");
+	});
+
+	it("holds a finding that lands after a review of what was owed against that review", async () => {
+		await (await review({ owedFrom: null })).relay();
+		push({ "b.ts": thirty("b", { 5: "b five", 20: "b twenty" }) });
+		await (await review()).relay();
+		expect(await states()).toEqual(["success"]);
+		await (await review({ owedFrom: null, reports: [report] })).relay();
+		expect(await states()).toEqual(["failure", "failure"]);
 	});
 
 	// The fresh reader's case B.
