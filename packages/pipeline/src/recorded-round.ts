@@ -80,6 +80,12 @@ export type RecordedRoundContext = {
 	 */
 	readonly state?: StoredState;
 	/**
+	 * Decide the round on every record its changeset holds at the tip, whichever round wrote it, so a finding, a judgement
+	 * or a read of any other round counts as its own would. It needs `state`. Without it a round is decided on its own
+	 * records and those at its basis.
+	 */
+	readonly pooled?: boolean;
+	/**
 	 * The dismissals in `store`, every record read, that close a report made at `revision` by naming one like it, as the
 	 * coverage reader decides it. Without it no such dismissal closes a report of a round whose account names no basis.
 	 */
@@ -155,6 +161,8 @@ type Pieces =
 			// The round itself when its account names a basis.
 			readonly basis: BasisRound | undefined;
 			readonly store: readonly RecordEnvelope[];
+			// The records the round names.
+			readonly named: readonly RecordEnvelope[];
 	  }
 	| { readonly refused: string };
 
@@ -180,8 +188,8 @@ type BasisRead =
 			readonly policy: RepositorySource;
 			readonly covered: readonly string[];
 			readonly counted: readonly CountedSighting[];
-			// What it counted when it ran, before any dismissal made since.
-			readonly decidedOn: readonly CountedSighting[];
+			// The findings it counted when it ran, before any record made since.
+			readonly decidedOn: readonly Finding[];
 			// The merge base or file its answer still owes, `undefined` when it owes none.
 			readonly owing: string | undefined;
 	  };
@@ -274,7 +282,7 @@ export class RecordedRound {
 		const named = basis?.account?.basis?.store;
 		const commit = named !== undefined && "git" in named ? named.git : null;
 		if (basis !== undefined) {
-			const read = await readAtBasis(basis, context.state);
+			const read = await readAtBasis(basis, context.state, context.pooled === true);
 			if ("refused" in read) return refuse(read.refused, commit);
 			try {
 				return await this.#atBasis(pieces, read, context, commit!);
@@ -298,6 +306,12 @@ export class RecordedRound {
 			return dismissedAs(by, finding);
 		});
 		const { repoRoot, policy } = context;
+		if (context.pooled === true) {
+			if (context.state === undefined || policy?.kind !== "revision")
+				return refuse("is read with no store's history and committed policy to pool its records under", null);
+			const read = await readPooled(pieces, context.state, policy, context.tier, findings);
+			return this.#atBasis(pieces, read, context, null);
+		}
 		const verifies = repoRoot === undefined || policy === undefined ? undefined : await verifyingAt(repoRoot, policy);
 		const verdict = await this.#decide(pieces, findings, context, {
 			covered: [],
@@ -325,7 +339,7 @@ export class RecordedRound {
 		pieces: Decided,
 		{ tier, policy, covered, counted, decidedOn, owing }: Exclude<BasisRead, { readonly refused: string }>,
 		context: RecordedRoundContext,
-		commit: string,
+		commit: string | null,
 	): Promise<RecordedRead> {
 		const { repoRoot } = context;
 		const undecided = owing ?? unsettledBy(counted);
@@ -341,14 +355,14 @@ export class RecordedRound {
 						refusal: {
 							name: "records",
 							status: "failed",
-							reason: `round ${this.id} at its basis ${commit} ${undecided}`,
+							reason: `round ${this.id}${commit === null ? "" : ` at its basis ${commit}`} ${undecided}`,
 						},
 					},
 			settled.findings,
 			{ ...context, tier, policy },
 			{
 				covered,
-				decidedOn: fingerprinted(decidedOn),
+				decidedOn,
 				verificationRan: false,
 				unverifiedLevel: (report) => settled.advice.has(report.id),
 			},
@@ -541,6 +555,7 @@ function piecesOf(set: RecordSet, id: string): Pieces {
 		asked,
 		basis: basisRound(set, round),
 		store: storeOf(set, round),
+		named: named.map(({ id }) => byId.get(id)!.toJSON()),
 	};
 }
 
@@ -550,6 +565,7 @@ const producerOf = (source: FindingSource) => `${source.check}@${source.version 
 async function readAtBasis(
 	{ account, named, counts, store }: BasisRound,
 	state: StoredState | undefined,
+	pooled: boolean,
 ): Promise<BasisRead> {
 	if (!account?.basis) return { refused: "names a basis in an account that is not its own" };
 	const { basis } = account;
@@ -571,7 +587,7 @@ async function readAtBasis(
 			refused: `names policy commit ${basis.policy} for its basis, which is no commit that the base ${state.base} was ever at in this clone's history`,
 		};
 	try {
-		return await readUnder(state, basis.policy, held, account, { named, counts, store });
+		return await readUnder(state, basis.policy, held, account, { named, counts, store, pooled });
 	} catch (error) {
 		const refused = unloadable(basis.policy, error);
 		if (refused === undefined) throw error;
@@ -593,7 +609,7 @@ async function readUnder(
 	policy: string,
 	held: readonly RecordEnvelope[],
 	account: AccountPayloadV4,
-	{ named, counts, store }: Pick<BasisRound, "named" | "counts" | "store">,
+	{ named, counts, store, pooled }: Pick<BasisRound, "named" | "counts" | "store"> & { readonly pooled: boolean },
 ): Promise<BasisRead> {
 	// The policy the basis names decides the round, and the one that applies as it is read does not, by the maintainer's
 	// ruling "805 basis policy decides".
@@ -610,24 +626,47 @@ async function readUnder(
 		};
 	const ran = new Map([...held, ...named].map((record) => [SharedRecord.parseEnvelope(record).id, record]));
 	const since = store.filter(
-		(record) => record.kind === "dismissal" && !ran.has(SharedRecord.parseEnvelope(record).id),
+		(record) => (pooled || record.kind === "dismissal") && !ran.has(SharedRecord.parseEnvelope(record).id),
 	);
 	const before = await state.answer(policy, [...ran.values()], store);
 	const answer = since.length === 0 ? before : await state.answer(policy, [...ran.values(), ...since], store);
-	const reported = named
-		.filter((record) => record.kind === "check")
-		.flatMap((record) => (record.payload as CheckPayload).sightings as unknown as StoredFinding[]);
-	const counting = reported.filter(counts);
+	const counting = reportedBy(named).filter(counts);
 	const counted = countedSightings(answer, counting);
 	return {
 		tier,
 		policy: { kind: "revision", commit: policy },
 		covered,
 		counted,
-		decidedOn: countedSightings(before, counting),
+		decidedOn: fingerprinted(countedSightings(before, counting)),
 		owing: owing(answer),
 	};
 }
+
+// What a round that names no basis reads when every record of its changeset counts, `decidedOn` being the findings it
+// counts alone. A lost record owes every file for good, so such a round, which read the whole change, still decides then:
+// on the findings the records left show, and never past a report of planted text nobody has answered.
+async function readPooled(
+	{ store, account, named }: Pick<Decided, "store" | "account"> & { readonly named: readonly RecordEnvelope[] },
+	state: StoredState,
+	policy: Extract<RepositorySource, { readonly kind: "revision" }>,
+	tier: TierAccount,
+	decidedOn: readonly Finding[],
+): Promise<Exclude<BasisRead, { readonly refused: string }>> {
+	const answer = await state.answer(policy.commit, store, store);
+	const counts = selected(producersOf(account));
+	const counted = countedSightings(
+		answer,
+		reportedBy(named).filter((sighting) => counts(producerOf(sighting.properties.source), sighting)),
+	);
+	const lost = answer.missing.length > 0 && answer.planted.length === 0;
+	return { tier, policy, covered: [], counted, decidedOn, owing: lost ? undefined : owing(answer) };
+}
+
+// The reports of the checks that are not lenses among a round's `named` records.
+const reportedBy = (named: readonly RecordEnvelope[]) =>
+	named
+		.filter((record) => record.kind === "check")
+		.flatMap((record) => (record.payload as CheckPayload).sightings as unknown as StoredFinding[]);
 
 const storeOf = (set: RecordSet, round: SharedRecord) =>
 	set
