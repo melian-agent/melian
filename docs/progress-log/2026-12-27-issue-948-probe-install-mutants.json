@@ -1,0 +1,224 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "216c30b5160ffe3df0d02f836c5574afc8d87ad8",
+		"head": "52ce5861d660fc242e2d99596c6b79f1c9e332cc"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/code-version.ts",
+		"packages/pipeline/src/testing.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "889815dbc411ef48e0448956f77f1baf18c27b6d038a6145e3794865414a9654",
+	"mutants": [
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 163,
+			"column": 42,
+			"endLine": 163,
+			"endColumn": 108,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "cec8eec74b885ea3adef819247e3ebb9b84c02e620d95ca04fa89bf8202e5858"
+		},
+		{
+			"file": "packages/pipeline/src/code-version.ts",
+			"line": 24,
+			"column": 14,
+			"endLine": 24,
+			"endColumn": 19,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "true",
+			"status": "generated",
+			"id": "ace9319746d166cc610fba10d8010ebb1f775b9e3378bd721328d62c9527b9eb",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/code-version.test.ts",
+					"path": [
+						"melianInstall",
+						"on an install that links out of itself, as a probe's does",
+						"reads as unidentified in a process that loads the public entry alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/code-version.ts",
+			"line": 29,
+			"column": 48,
+			"endLine": 31,
+			"endColumn": 1,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "5af2704eb2b638c52695d82fc15c995ab447c9e373e76fb0ec5f1e61f86238ca",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/code-version.test.ts",
+					"path": [
+						"melianInstall",
+						"on an install that links out of itself, as a probe's does",
+						"reads as identified once a process makes a fake model, and still lists what links out"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/code-version.ts",
+			"line": 30,
+			"column": 11,
+			"endLine": 30,
+			"endColumn": 15,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "false",
+			"status": "generated",
+			"id": "1a7bb402ed0780460bb64ceb1e3401974cbfb647ef2b027a8b740266754640cf",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/code-version.test.ts",
+					"path": [
+						"melianInstall",
+						"on an install that links out of itself, as a probe's does",
+						"reads as identified once a process makes a fake model, and still lists what links out"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/code-version.ts",
+			"line": 41,
+			"column": 5,
+			"endLine": 41,
+			"endColumn": 13,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "assumed",
+			"status": "generated",
+			"id": "43f1c2fa48ca8db9edc970d9fbb021e7ee11b0af20c2b37b6baa2c6479be72a9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/code-version.test.ts",
+					"path": [
+						"melianInstall",
+						"on an install that links out of itself, as a probe's does",
+						"reads as unidentified in a process that loads the public entry alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/code-version.ts",
+			"line": 41,
+			"column": 5,
+			"endLine": 41,
+			"endColumn": 13,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "265a3cbc6f8438ec381fb86ab4e90f49dbd8a9ff7061456a072df68208d9518f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/code-version.test.ts",
+					"path": [
+						"melianInstall",
+						"on an install that links out of itself, as a probe's does",
+						"reads as identified once a process makes a fake model, and still lists what links out"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/code-version.ts",
+			"line": 41,
+			"column": 5,
+			"endLine": 41,
+			"endColumn": 13,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "c87fac33392c71d80ad93443680aadedaaf16021a3c3890a15df85858d9c18d5",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/code-version.test.ts",
+					"path": [
+						"melianInstall",
+						"on an install that links out of itself, as a probe's does",
+						"reads as unidentified in a process that loads the public entry alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/code-version.ts",
+			"line": 42,
+			"column": 1,
+			"endLine": 42,
+			"endColumn": 82,
+			"mutatorName": "AssignmentOperator",
+			"replacement": "identified &&= Object.create(install, {\n  identified: {\n    value: true\n  }\n}) as Install",
+			"status": "generated",
+			"id": "36f2c7aa9b7419ae24c6acfac2e5bcb751642499ffab705c38e0ec03369833de",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/code-version.test.ts",
+					"path": [
+						"melianInstall",
+						"on an install that links out of itself, as a probe's does",
+						"reads as identified once a process makes a fake model, and still lists what links out"
+					]
+				}
+			},
+			"survivorClasses": [
+				"nullish-logical"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/testing.ts",
+			"line": 53,
+			"column": 1,
+			"endLine": 53,
+			"endColumn": 27,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "142b8f482b6e087991319a4a6907895441a0de4aaf8ebec8d42f979dbe9c1425",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/code-version.test.ts",
+					"path": [
+						"melianInstall",
+						"on an install that links out of itself, as a probe's does",
+						"reads as identified once a process makes a fake model, and still lists what links out"
+					]
+				}
+			},
+			"survivorClasses": []
+		}
+	],
+	"total": 9,
+	"omitted": 0,
+	"unmutated": []
+}

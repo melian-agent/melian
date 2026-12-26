@@ -19,6 +19,19 @@ function sources(): string[] {
 		.filter((path) => !path.startsWith("packages/evals/goldens/"));
 }
 
+describe("the assumed install", () => {
+	// A review that assumed it would reuse a stored run after a package it cannot see has changed.
+	it("is assumed by the testing entry alone", () => {
+		const own = ["src/code-version.ts", "test/code-version.test.ts", "test/harness-boundary.test.ts"].map(
+			(path) => `packages/pipeline/${path}`,
+		);
+		const named = sources().filter(
+			(path) => !own.includes(path) && readFileSync(join(root, path), "utf8").includes("assumeIdentifiedInstall"),
+		);
+		expect(named).toEqual(["packages/pipeline/src/testing.ts"]);
+	});
+});
+
 describe("harness boundary", () => {
 	it("only the wrapper and its testing entry import Pi Durable, pi-ai, or Chord", () => {
 		const importers = sources().filter((path) => {

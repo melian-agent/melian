@@ -16,6 +16,7 @@ import {
 } from "@earendil-works/pi-ai";
 import { createModels, type MutableModels } from "@earendil-works/pi-ai/models";
 import type { NamedCredential, Verification } from "@melian-agent/core";
+import { assumeIdentifiedInstall } from "./code-version.ts";
 import { MelianCredentialStore, PiCredentialStore } from "./credentials.ts";
 import type { CredentialStore, ModelRef } from "./harness.ts";
 import { modelsOf, type ReviewModels, wrapModels } from "./models.ts";
@@ -49,6 +50,7 @@ export function createFakeModels(
 	} = {},
 	review?: ReviewModels,
 ): FakeModels {
+	assumeIdentifiedInstall();
 	const provider = fauxProvider(options);
 	const store =
 		options.credentials === undefined

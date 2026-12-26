@@ -366,7 +366,7 @@ Head-only verdict keys retain their original key in `legacyKey`, with the commit
 
 ## Tests
 
-- Use the fake model from `createFakeModels()` in `src/testing.ts`. Never a real provider, key, or paid token.
+- Use the fake model from `createFakeModels()` in `src/testing.ts`. Never a real provider, key, or paid token. Making one has the process take Melian's install as identified, so a test of one review picking up another works in a probe, whose `node_modules` is links, by [the decision](../decisions/2026-12-27-a-fake-model-takes-melians-install-as-identified.md).
 - Script parallel conversations, such as lenses, with `scriptConversations()`, which answers each request from the script whose `match` appears in its system prompt. A plain response queue would hand the replies out in whatever order the harness calls the model.
 - Open review harnesses with `settings: { retry: { enabled: false } }` in tests, so a scripted error reply fails the lens at once instead of retrying with backoff.
 - Use memory storage unless the test is about surviving a reopen or a crash. Then use SQLite in a temporary directory and delete it afterwards.
