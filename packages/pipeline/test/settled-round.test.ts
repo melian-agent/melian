@@ -118,15 +118,16 @@ it("fingerprints one report of each path, rule and producer, whatever closes it"
 	]);
 });
 
-it("says what an answer owes: a merge base first, then its first owed file", () => {
+it("says what an answer owes: why no review of it counts first, then its first owed file", () => {
 	const row = (key: string, owed: boolean) => ({ key, lens: "correctness", owed, reasons: ["noRecord", "partial"] });
-	const answer = (mergeBases: string, ...rows: object[]) => ({ mergeBases, rows }) as unknown as CoverageAnswer;
+	const answer = (stopped: string | undefined, ...rows: object[]) =>
+		({ stopped: () => stopped, rows }) as unknown as CoverageAnswer;
 
-	expect(owing(answer("none", row("a.ts", true)))).toBe("shares no merge base with its base");
-	expect(owing(answer("one", row("a.ts", false), row("b.ts", true), row("c.ts", true)))).toBe(
+	expect(owing(answer("shares no merge base", row("a.ts", true)))).toBe("shares no merge base");
+	expect(owing(answer(undefined, row("a.ts", false), row("b.ts", true), row("c.ts", true)))).toBe(
 		"still owes b.ts to lens.correctness (noRecord, partial)",
 	);
-	expect(owing(answer("one", row("a.ts", false)))).toBeUndefined();
+	expect(owing(answer(undefined, row("a.ts", false)))).toBeUndefined();
 });
 
 it("names the first finding left open and each record that holds it open, in any order of the reports", () => {

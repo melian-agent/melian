@@ -39,6 +39,7 @@ export async function coverage(
 				stoppedShort: 0,
 				legacyDismissals: 0,
 				checks: [],
+				missing: [],
 				planted: [],
 			}),
 		);

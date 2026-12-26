@@ -86,11 +86,10 @@ export const fingerprinted = (counted: readonly CountedSighting[]): Finding[] =>
 	).values(),
 ];
 
-/** Why no round can be decided on `answer`, or `undefined`: a head with no merge base, or a file still owed. */
+/** Why no round can be decided on `answer`, or `undefined`: no review of it counts, or a file is still owed. */
 export function owing(answer: CoverageAnswer): string | undefined {
-	if (answer.mergeBases === "none") return "shares no merge base with its base";
 	const owed = answer.rows.find((row) => row.owed);
-	return owed && `still owes ${owed.key} to lens.${owed.lens} (${owed.reasons.join(", ")})`;
+	return answer.stopped() ?? (owed && `still owes ${owed.key} to lens.${owed.lens} (${owed.reasons.join(", ")})`);
 }
 
 /** Why a round that counts `counted` decides nothing, or `undefined`: a sighting nothing settled, whichever round made it. */
