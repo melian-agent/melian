@@ -46,3 +46,15 @@ Until the command lands, `melian dismiss --records dir:<path>` still writes vers
 ## With the fix-check reader
 
 `main` brought the reader's half of the fix check, from [pull request #902](https://github.com/melian-agent/melian/pull/902). A verifier's confirmation that a report is fixed closes that one report. The reader of a round at a basis, from [pull request #898](https://github.com/melian-agent/melian/pull/898), would have taken it for a confirmation of the defect. Here each report is settled by the claim that closes it, so a confirmed fix settles it as refuted and a doubted fix leaves it live. `basis-verdict.test.ts` holds both, through to the verdict. No review writes a fix check yet.
+
+## With a missing record
+
+`main` brought [the rule that a missing record stops every review](../decisions/2026-12-25-a-missing-record-stops-every-review.md). A dismissal names records too, and `recordsNamed` leaves those out. The reader looks them up itself, in every record it was given, and says which it lacks. So a dismissal whose report is gone answers nothing, and stops no review.
+
+## The proof
+
+[The inventory](2026-12-25-issue-889-dismissal-reader-mutants.json) lists 718 mutants of this change's own lines, over [issue #861](https://github.com/melian-agent/melian/issues/861)'s branch at 81b4cd979. 707 are killed, each by one named test run alone that passes unmutated. 11 are equivalent, each with its reason.
+
+Most kills were run at 9ed11c98e, 996c07a45 or 01d314529, and carried to 191cc1d88 by git's line map. The 9 on lines the last merge rewrote by hand were run again there, with the 15 that did not carry. The last two were run at the head this entry lands on.
+
+It found missing tests and a few lines nothing needed, and no wrong code. One claim of equivalence did not hold when its reason was read against the code: a second look-up of one rename could pass the deadline and lose the first answer. It has a test now.
