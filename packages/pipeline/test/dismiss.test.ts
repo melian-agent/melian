@@ -189,8 +189,14 @@ async function revision() {
 	return (await Changeset.resolve(repo, "main...feature")).revision;
 }
 
-async function dismiss(harness: Harness, id: string, with_: DismissalOptions["dismissal"] = dismissal) {
-	return recordDismissal({ harness, revision: await revision(), id, dismissal: with_, repoRoot: repo });
+async function dismiss(
+	harness: Harness,
+	id: string,
+	with_: DismissalOptions["dismissal"] = dismissal,
+	records?: DismissalOptions["records"],
+) {
+	const shared = records === undefined ? {} : { records };
+	return recordDismissal({ harness, revision: await revision(), id, dismissal: with_, repoRoot: repo, ...shared });
 }
 
 // Pushes a commit onto `feature` that rewrites src/user.ts.
@@ -458,14 +464,7 @@ describe("recording a dismissal", () => {
 			]);
 		both();
 		const [one, two] = (await reviewed(harness)).findings.map((each) => each.properties.id) as [string, string];
-		await recordDismissal({
-			harness,
-			revision: await revision(),
-			id: one,
-			dismissal,
-			repoRoot: repo,
-			records: { findings: [one, two], write: async () => {} },
-		});
+		await dismiss(harness, one, dismissal, { findings: [one, two], write: async () => {} });
 
 		push("boss", unsafe, { "src/other.ts": "export const other = 1;\n" });
 		both();
@@ -473,18 +472,28 @@ describe("recording a dismissal", () => {
 		expect(again.verdict.dismissed.map(({ id }) => id).sort()).toEqual([one, two].sort());
 	});
 
-	it("says the verdict was not decided again when the one it reads back still holds the finding live", async () => {
-		const harness = await reviewHarness(createMemoryStorage());
-		scriptFinding();
-		const id = (await reviewed(harness)).findings[0]!.properties.id;
-		// The adjudication never runs, and reads as recorded all the same.
-		vi.spyOn(harness, "resume").mockImplementation(() => {});
-		vi.spyOn(harness, "waitForTask").mockResolvedValue({
-			state: { status: "terminal", outcome: { status: "completed", result: "recorded" } },
-		} as never);
+	it.each([
+		["", undefined],
+		[", when the store answers it too", { write: async () => {} }],
+	])(
+		"says the verdict was not decided again when the one it reads back still holds the finding live%s",
+		async (_, store) => {
+			const harness = await reviewHarness(createMemoryStorage());
+			scriptFinding();
+			const id = (await reviewed(harness)).findings[0]!.properties.id;
+			// The adjudication never runs, and reads as recorded all the same.
+			vi.spyOn(harness, "resume").mockImplementation(() => {});
+			vi.spyOn(harness, "waitForTask").mockResolvedValue({
+				state: { status: "terminal", outcome: { status: "completed", result: "recorded" } },
+			} as never);
+			const records = store && { ...store, findings: [id] };
 
-		await expect(dismiss(harness, id)).rejects.toMatchObject({ name: "DismissError", code: "adjudicationFailed" });
-	});
+			await expect(dismiss(harness, id, dismissal, records)).rejects.toMatchObject({
+				name: "DismissError",
+				code: "adjudicationFailed",
+			});
+		},
+	);
 
 	it("says the verdict was not decided again when none can be read back", async () => {
 		const harness = await reviewHarness(createMemoryStorage());

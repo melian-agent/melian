@@ -216,6 +216,7 @@ export async function recordDismissal(options: DismissalOptions): Promise<Record
 		replaced,
 		also,
 		live,
+		dismissed,
 		task,
 		verdict: standing,
 	} = await root.commit(async (tx) => {
@@ -320,9 +321,9 @@ export async function recordDismissal(options: DismissalOptions): Promise<Record
 		// A round with a basis takes its verdict from the store it read, by the coverage reader's rule alone. Only that
 		// reader can say what a dismissal closes, so the verdict stands, out of date, until the review runs again.
 		if (settled) {
-			// A finding only the store holds changes nothing here, and its dismissal outdates the verdict all the same.
-			if (dismissed.length === 0) bump(findings, [revision]);
-			return { replaced, also, live, verdict: Verdict.from(JSON.parse(JSON.stringify(stored))) };
+			// What the store now says can differ though nothing changed here, as for a finding only it holds.
+			if (shared !== undefined) bump(findings, [revision]);
+			return { replaced, also, live, dismissed, verdict: Verdict.from(JSON.parse(JSON.stringify(stored))) };
 		}
 		// The review's own input with the findings version the dismissal moved to, so a later review that computes the same
 		// input attaches to this task. The review's checkout stays while it exists, since
@@ -351,12 +352,12 @@ export async function recordDismissal(options: DismissalOptions): Promise<Record
 			known.input === key &&
 			(await attachable(tx, known.task, [...undecided, "failed"]))
 		) {
-			return { replaced, also, live, task: known.task as TaskId<AdjudicationResult> };
+			return { replaced, also, live, dismissed, task: known.task as TaskId<AdjudicationResult> };
 		}
 		const task = await tx.createTask(AdjudicationTask, input, { ownership: { kind: "conversation" } });
 		await new RoundWriter(tx, root.id).keep(revision, task);
 		index.reviews = { ...index.reviews, [revision]: { ...entry, adjudication: { task, input: key } } };
-		return { replaced, also, live, task };
+		return { replaced, also, live, dismissed, task };
 	}, context);
 	const recorded = { also, live, ...(replaced === undefined ? {} : { replaced }) };
 	if (task === undefined)
@@ -389,8 +390,8 @@ export async function recordDismissal(options: DismissalOptions): Promise<Record
 		outcome.result !== "recorded" ||
 		finding === undefined ||
 		verdict === undefined ||
-		// What the store dismisses with it, or in its place, this machine may never have reported.
-		(shared === undefined && finding.properties.status !== "dismissed")
+		// The store can dismiss others with it, or in its place, that this machine never reported.
+		!dismissed.every((report) => verdict.defect(report)?.speaker.properties.status === "dismissed")
 	) {
 		const why = outcome.status === "failed" ? `: ${outcome.error.message}` : "";
 		throw new DismissError(
