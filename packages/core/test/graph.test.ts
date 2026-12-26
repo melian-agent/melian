@@ -27,6 +27,14 @@ it("validates stored snapshot syntax before comparing graph identities", () => {
 	};
 	const snapshot = GraphSnapshot.create(parts, files);
 	expect(GraphSnapshot.parse(JSON.stringify(snapshot.toJSON()), files, parts).files()).toEqual(files);
+	const others = [
+		{ tree: "0".repeat(40) },
+		{ version: "9.9.9" },
+		{ binary: "0".repeat(64) },
+		{ config: "0".repeat(64) },
+	];
+	const keys = [parts, ...others.map((other) => ({ ...parts, ...other }))].map((each) => GraphSnapshot.key(each));
+	expect(new Set(keys).size).toBe(5);
 	// A graph made while a checkout still read .gitattributes sits under the key of the parts alone.
 	const { tree, version, binary, config } = parts;
 	const before = createHash("sha256").update([tree, version, binary, config].join("\0")).digest("hex");
