@@ -18,6 +18,7 @@ import { createModels, type MutableModels } from "@earendil-works/pi-ai/models";
 import type { NamedCredential, Verification } from "@melian-agent/core";
 import { MelianCredentialStore, PiCredentialStore } from "./credentials.ts";
 import type { CredentialStore, ModelRef } from "./harness.ts";
+import { unreadWording } from "./lens-tools.ts";
 import { modelsOf, type ReviewModels, wrapModels } from "./models.ts";
 import type { ProbePolicy, ProbeSandbox } from "./probe.ts";
 import { verifierMarker } from "./verification-instructions.ts";
@@ -129,8 +130,19 @@ export type ScriptedReply =
 			thinking?: string,
 	  ) => AssistantMessage | Promise<AssistantMessage>);
 
-/** The replies for every conversation whose system prompt contains `match`, in order. */
-export type ConversationScript = { readonly match: string; readonly replies: readonly ScriptedReply[] };
+/**
+ * The replies for every conversation whose system prompt contains `match`, in order. A lens Melian tells of the files it
+ * has not read finds nothing more, and that request is left out of the requests recorded, unless `reminded` is set.
+ */
+export type ConversationScript = {
+	readonly match: string;
+	readonly replies: readonly ScriptedReply[];
+	readonly reminded?: true;
+};
+
+const remindedOfUnread = (messages: readonly Message[]) =>
+	text(messages.findLast(({ role }) => role === "user") ?? messages[0]!).includes(unreadWording.unread) &&
+	messages.at(-1)?.role === "user";
 
 function text(message: Message): string {
 	if (message.role === "system") {
@@ -175,6 +187,8 @@ export function scriptConversations(
 	): AssistantMessage | Promise<AssistantMessage> => {
 		const prompt = systemPromptOf(context.messages);
 		const script = scripts.find((each) => prompt.includes(each.match));
+		if (script?.reminded === undefined && remindedOfUnread(context.messages))
+			return fauxAssistantMessage("Nothing more.");
 		if (script === undefined && prompt.includes(verifierMarker)) {
 			requests[verifierMarker] ??= [];
 			requests[verifierMarker]!.push(structuredClone([...context.messages]));

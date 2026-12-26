@@ -179,6 +179,8 @@ import {
 	runProbeTool,
 	type StoredBudgetEnd,
 	skipAttack,
+	unreadDiffs,
+	unreadPrompt,
 } from "./lens-tools.ts";
 import { hasCredentials, modelsOf, type ReviewModels } from "./models.ts";
 import { MutationEnumerationError, TypeScriptMutationAdapter } from "./mutation-enumeration.ts";
@@ -283,6 +285,9 @@ interface LensRun {
 	// with `read_diff`. Set after `lensRequest` keys the run, since the prompt the key holds decides it; absent from a
 	// task an older Melian created.
 	readonly shown?: readonly string[];
+	// The path of each changed file the prompt gives the lens to read with `read_diff`, which a reminder names once it is
+	// left unread. Set as `shown` is; absent from a task an older Melian created, whose lenses get no reminder.
+	readonly given?: readonly string[];
 	// Why the first call could not read the head's functions for this run, when it could not; absent from a task an
 	// older Melian created, whose records carry no such note.
 	readonly unread?: string;
@@ -989,6 +994,32 @@ const LensTask = defineTask<StoredLensTaskInput, LensCheckpoint, LensResult>({
 					})),
 				};
 			};
+			// Tells a lens that ended its turn, once, which files it was given and has not read. It had finished, so a reminder
+			// that fails leaves its first answer standing. A planner with no plan fails its level whatever it reads.
+			const readRest = async (
+				lens: LensRun,
+				id: ConversationId,
+				answered: Extract<Conversed, { status: "done" }>,
+			): Promise<Extract<Conversed, { status: "done" }>> => {
+				const planner = lens.probe !== undefined;
+				const budget = typeof lens.budget === "number" ? lens.budget : lens.budget.findings;
+				const able =
+					(await sighted(lens)).length < budget &&
+					(!planner || (await runtime.snapshot(ProbingDocument, id, context))?.plan !== undefined);
+				const unread = able ? await unreadDiffs(runtime, id, lens.given ?? [], context) : [];
+				const reminded = await remind(
+					lens.key,
+					lens.route,
+					lens.thinking,
+					id,
+					unreadPrompt(unread, planner, input.revision.nonce),
+					`lens:${lens.key}:unread`,
+					"the reminder of unread files",
+					unread.length > 0,
+					answered,
+				);
+				return reminded.status === "done" ? reminded : answered;
+			};
 			// One run: its conversation, and for a level that probes, its planner's then its prober's.
 			const run = async (
 				lens: LensRun,
@@ -1013,6 +1044,7 @@ const LensTask = defineTask<StoredLensTaskInput, LensCheckpoint, LensResult>({
 					);
 					if (planned.status !== "done") return planned;
 				}
+				planned = await readRest(lens, id, planned);
 				const probed = lens.probe === undefined ? undefined : await probe(lens, id, carried);
 				if (probed !== undefined && "status" in probed)
 					return planned.refused === undefined
@@ -1393,10 +1425,12 @@ export class ReviewHarness {
 						: undefined;
 				// A probing run's prober counts too, from its own attempt. A reminder's counter, once it has one, is where its
 				// conversation is, since the conversation it follows has finished.
-				const from = (key: string, reminder: string) =>
-					started?.attempts[`lens:${key}:${reminder}`] ?? started?.attempts[key] ?? 0;
+				const from = (key: string, ...reminders: string[]) =>
+					reminders.map((each) => started?.attempts[`lens:${key}:${each}`]).find((each) => each !== undefined) ??
+					started?.attempts[key] ??
+					0;
 				const remaining = (run: LensRun) => [
-					...run.route.slice(from(run.key, "plan")),
+					...run.route.slice(from(run.key, "unread", "plan")),
 					...(run.probe?.route.slice(from(`${run.key}/prober`, "answer")) ?? []),
 				];
 				// A copied lens asks no model.
@@ -1493,12 +1527,18 @@ export class ChangePrompt {
 
 	/**
 	 * The bounded prompt, whether its size limit omitted any file's diff, and the head path of each file whose diff it
-	 * carried whole: none for a reader with tools, whose prompt quotes no diff.
+	 * carried whole: none for a reader with tools, whose prompt quotes no diff. `given` is the path of each file such a
+	 * reader is given to read with `read_diff`, none for a reader without tools.
 	 */
 	renderInput(
 		only?: readonly string[],
 		options: { readonly tools?: boolean; readonly functions?: EnclosingFunctions } = {},
-	): { readonly text: string; readonly cut: boolean; readonly shown: readonly string[] } {
+	): {
+		readonly text: string;
+		readonly cut: boolean;
+		readonly shown: readonly string[];
+		readonly given: readonly string[];
+	} {
 		const { nonce } = this;
 		const { base, head } = this.changeset.revision;
 		const files = this.changeset.revision.files.filter(
@@ -1541,7 +1581,12 @@ export class ChangePrompt {
 				"",
 				"This prompt quotes no diff. Read each file's diff with read_diff before judging it, naming several files a call: a file counts as read only once its whole diff has been returned, and a file whose diff you have not read counts as not reviewed by you. The diff has no context lines; read the head revision with read_file for the code around each hunk.",
 			].join("\n");
-			return { text: [text, ...functions()].join("\n\n"), cut: false, shown: [] };
+			return {
+				text: [text, ...functions()].join("\n\n"),
+				cut: false,
+				shown: [],
+				given: files.map(({ path }) => path),
+			};
 		}
 		const header = [
 			`Review the change from ${base.slice(0, 12)} to ${head.slice(0, 12)}.`,
@@ -1574,7 +1619,7 @@ export class ChangePrompt {
 		// The functions follow the diff, past its limit, so a cut diff never costs a function, and a function never a hunk.
 		if (cut && options.functions !== undefined) parts.push(cutDiffNote);
 		if (!cut) parts.push(...functions());
-		return { text: parts.join("\n\n"), cut, shown };
+		return { text: parts.join("\n\n"), cut, shown, given: [] };
 	}
 }
 
@@ -3447,7 +3492,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 			// A lens with tools reads each diff with read_diff; one that lists none is shown the diff quoted.
 			const rendering = { tools: lens.tools.length > 0, ...(functions === undefined ? {} : { functions }) };
 			const keyed = lensRequest({
-				run: (boundary, callers): Omit<LensRun, "request" | "escalation" | "shown"> => ({
+				run: (boundary, callers): Omit<LensRun, "request" | "escalation" | "shown" | "given"> => ({
 					key: `${lens.name}@${lens.version}@${level}`,
 					band: `${band.floor}-${band.ceiling}`,
 					name: lens.name,
@@ -3496,10 +3541,12 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 									: { next: escalation.next.request! },
 						}),
 			});
+			const { shown, given } = new ChangePrompt(changeset, nonce).renderInput(files, rendering);
 			return {
 				...keyed.unkeyed.bestEffort,
 				request: keyed.key,
-				shown: new ChangePrompt(changeset, nonce).renderInput(files, rendering).shown,
+				shown,
+				given,
 				...(escalation === undefined ? {} : { escalation }),
 			};
 		};

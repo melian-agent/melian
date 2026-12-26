@@ -15,8 +15,11 @@ import {
 export const plannerMatch = "Your role at this level: the attack planner";
 export const proberMatch = "You are the prober for the trust-boundary lens";
 
-/** The replies each provider gives each role. */
-export type ProbingReplies = Record<"first" | "second", { planner: ScriptedReply[]; prober: ScriptedReply[] }>;
+/** The replies each provider gives each role; `planner` answers what it is told of unread files only when `reminded`. */
+export type ProbingReplies = Record<
+	"first" | "second",
+	{ planner: ScriptedReply[]; prober: ScriptedReply[]; reminded?: true }
+>;
 
 export async function probingReview(
 	repo: string,
@@ -36,7 +39,7 @@ export async function probingReview(
 		] as const
 	).map(([fake, scripted]) =>
 		scriptConversations(fake, [
-			{ match: plannerMatch, replies: scripted.planner },
+			{ match: plannerMatch, replies: scripted.planner, ...(scripted.reminded ? { reminded: true } : {}) },
 			{ match: proberMatch, replies: scripted.prober },
 			...(plain === undefined ? [] : [{ match: plain.match, replies: [fauxAssistantMessage("Done.")] }]),
 		]),

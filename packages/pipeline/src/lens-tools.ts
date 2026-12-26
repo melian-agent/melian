@@ -1296,6 +1296,65 @@ function cutPath(path: string, bytes: number): string {
 }
 
 /**
+ * The files of `given` whose diff the lens in `conversation` has not read whole, for a reminder to name: none once a
+ * token, tool or findings budget leaves it no way to read one and report on it, and never a file `read_diff` cannot show
+ * whole, whose diff holds a row past the bound of one call.
+ */
+export async function unreadDiffs(
+	reader: DocumentReader,
+	conversation: ConversationId,
+	given: readonly string[],
+	context: Context,
+): Promise<string[]> {
+	const { lens, spend, diffRead } = (await reader.snapshot(LensDocument, conversation, context)) ?? {};
+	if (lens === undefined || spend?.ended !== undefined || spend?.capped !== undefined) return [];
+	if (lens.limits?.tools !== undefined && (spend?.calls.length ?? 0) >= lens.limits.tools) return [];
+	const read = new Set(
+		DiffReads.of(structuredClone(diffRead ?? []))
+			.whole()
+			.map(({ path }) => path),
+	);
+	return lens.revision.files
+		.filter(
+			(file) =>
+				given.includes(file.path) &&
+				!read.has(file.path) &&
+				diffRows(file).every((row) => Buffer.byteLength(row) <= maxShownBytes),
+		)
+		.map(({ path }) => path);
+}
+
+/** What tells a lens that ended its turn which files it has not read. A planner may still change the plan it recorded. */
+export function unreadPrompt(files: readonly string[], planner: boolean, nonce: string): string {
+	const listed: string[] = [];
+	let size = 0;
+	for (const path of files) {
+		const line = cutPath(visibleText(path), listedPathBytes);
+		size += Buffer.byteLength(line) + 1;
+		if (size > maxListingBytes) break;
+		listed.push(line);
+	}
+	const more = files.length - listed.length;
+	return [
+		unreadWording.unread,
+		quoteUntrusted("listing", listed.join("\n"), nonce),
+		...(more === 0
+			? []
+			: [`${more} more are not listed here: compare the change's file list with what you have read.`]),
+		unreadWording.read,
+		...(planner ? [unreadWording.plan] : []),
+		unreadWording.end,
+	].join("\n");
+}
+
+export const unreadWording = {
+	unread: "You ended your review, but you have not read the whole diff of these files you were given:",
+	read: "Read each with read_diff, naming several files a call. Report any defect you find there as you did before.",
+	plan: "If what you read changes your attack plan, record the whole plan again.",
+	end: "If you find nothing more, end your turn.",
+} as const;
+
+/**
  * Returns the diffs of the changed files a call names, in order, each whole, in parts past the bound every lens tool
  * shares, and records in its own commit the rows it delivered whole of each, which decide whether the lens read it.
  */
