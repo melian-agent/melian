@@ -1,0 +1,648 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "c1b5ff5d62c986a46c7698616e2cadd17982cb3a",
+		"head": "d3f21f6e787c6651c9d11c3c6ff17e9559667ac2"
+	},
+	"claimsIn": [
+		"packages/cli/src/relay.ts",
+		"packages/state-git/src/git-record-store.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "889815dbc411ef48e0448956f77f1baf18c27b6d038a6145e3794865414a9654",
+	"mutants": [
+		{
+			"file": "packages/cli/src/relay.ts",
+			"line": 72,
+			"column": 11,
+			"endLine": 72,
+			"endColumn": 106,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "c1252c006aa8aca9529965d873d9f4d7587e27c10b6fd0bf4145b2e1a7882246",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/relay-covered.test.ts",
+					"path": [
+						"melian records relay, with a lens skipped as covered",
+						"relays a skip the store's state at its basis backs, and relays it again once it has landed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/relay.ts",
+			"line": 72,
+			"column": 45,
+			"endLine": 72,
+			"endColumn": 104,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "47c8ad634e258a7e2a76e8c35cc420c33d85c7c84168bf379ef4d7a6ad5531a9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/relay-covered.test.ts",
+					"path": [
+						"melian records relay, with a lens skipped as covered",
+						"relays a skip the store's state at its basis backs, and relays it again once it has landed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/relay.ts",
+			"line": 124,
+			"column": 5,
+			"endLine": 124,
+			"endColumn": 78,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "stillStands((await store.read(changeset.id)).records, held, basis.batch)",
+			"status": "generated",
+			"id": "1d1bc1a96c47ece8185cc2cef7f58c96920834aa483d5f46e3cd6bdce4220a73",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/relay-covered.test.ts",
+					"path": [
+						"melian records relay, with a lens skipped as covered",
+						"relays a skip the store's state at its basis backs, and relays it again once it has landed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/relay.ts",
+			"line": 124,
+			"column": 5,
+			"endLine": 124,
+			"endColumn": 78,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "3a6ea919573b8b663bfb57ed45ae29f8e7ef3f28fffba81bf27d3ff223d38d43",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/relay-covered.test.ts",
+					"path": [
+						"melian records relay, with a lens skipped as covered",
+						"relays a skip the store's state at its basis backs, and relays it again once it has landed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/relay.ts",
+			"line": 124,
+			"column": 5,
+			"endLine": 124,
+			"endColumn": 78,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "07f918cd708dae7d49b47c0c6024d738e5294e5b44b10c7345b03aacc0064d5c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/relay-covered.test.ts",
+					"path": [
+						"melian records relay, with a lens skipped as covered",
+						"refuses a skip whose basis a record of the changeset landed after"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/relay.ts",
+			"line": 136,
+			"column": 113,
+			"endLine": 147,
+			"endColumn": 1,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "27fef2daf4a77ba26511704ad4831411bef9c41f75471acc1c6d40d93a0c9c9a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/relay-covered.test.ts",
+					"path": [
+						"melian records relay, with a lens skipped as covered",
+						"relays a skip the store's state at its basis backs, and relays it again once it has landed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/relay.ts",
+			"line": 138,
+			"column": 15,
+			"endLine": 141,
+			"endColumn": 3,
+			"mutatorName": "MethodExpression",
+			"replacement": "tip",
+			"status": "generated",
+			"id": "67f7e880c9b452b1ae353b74a452d5e6bc5083828c37c321e4ef1da88cb047f5",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/relay-covered.test.ts",
+					"path": [
+						"melian records relay, with a lens skipped as covered",
+						"relays a skip under dismissals that landed after its basis, one of them during its push"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/relay.ts",
+			"line": 138,
+			"column": 36,
+			"endLine": 141,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "567d6e7d60933225997ddcff9e81c2d1c51cdf5fc36a3c02dc07047722073395",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/relay-covered.test.ts",
+					"path": [
+						"melian records relay, with a lens skipped as covered",
+						"relays a skip the store's state at its basis backs, and relays it again once it has landed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/relay.ts",
+			"line": 140,
+			"column": 9,
+			"endLine": 140,
+			"endColumn": 47,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "0f80bcf0be84127bf29400562917235eb64c6fb3f46b857f5026f731abc356d8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/relay-covered.test.ts",
+					"path": [
+						"melian records relay, with a lens skipped as covered",
+						"relays a skip under dismissals that landed after its basis, one of them during its push"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/relay.ts",
+			"line": 140,
+			"column": 9,
+			"endLine": 140,
+			"endColumn": 47,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "1a8c2901678c8a5bc42a037cc4af1f8020343c947dba7a987e6fe236dfc24dc3",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/relay-covered.test.ts",
+					"path": [
+						"melian records relay, with a lens skipped as covered",
+						"relays a skip the store's state at its basis backs, and relays it again once it has landed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/relay.ts",
+			"line": 140,
+			"column": 9,
+			"endLine": 140,
+			"endColumn": 47,
+			"mutatorName": "LogicalOperator",
+			"replacement": "atBasis.has(id) && !namesReports(each)",
+			"status": "generated",
+			"id": "f09864e17977e01cc4d0e44e72cd9c31e873529217fec747d0956169e5babcc6",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/relay-covered.test.ts",
+					"path": [
+						"melian records relay, with a lens skipped as covered",
+						"refuses a skip whose basis a record of the changeset landed after"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/relay.ts",
+			"line": 140,
+			"column": 28,
+			"endLine": 140,
+			"endColumn": 47,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "namesReports(each)",
+			"status": "generated",
+			"id": "70b0a7580d4045cbea876bfc4b8f8f2fb8e8bd5eb748c6490b50b02937692090",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/relay-covered.test.ts",
+					"path": [
+						"melian records relay, with a lens skipped as covered",
+						"refuses a skip whose basis a record of the changeset landed after"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/relay.ts",
+			"line": 143,
+			"column": 12,
+			"endLine": 143,
+			"endColumn": 57,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "0499943b129f35d6983bd92cf7bf6b028f6922da658803973c6bd5592efd0261",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/relay-covered.test.ts",
+					"path": [
+						"melian records relay, with a lens skipped as covered",
+						"relays a skip the store's state at its basis backs, and relays it again once it has landed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/relay.ts",
+			"line": 150,
+			"column": 57,
+			"endLine": 157,
+			"endColumn": 1,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "d533f8d6871dc5a3aae8b9351fe6ca8ab8ea6b5856a0582e8676f778a6e44e4a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/relay-covered.test.ts",
+					"path": [
+						"melian records relay, with a lens skipped as covered",
+						"relays a skip under dismissals that landed after its basis, one of them during its push"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/relay.ts",
+			"line": 151,
+			"column": 5,
+			"endLine": 154,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "9a91d3210c05c05ee2659bc6ff0befd9d6e2e3fe8deb4ccb452956c83a34742d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/relay-covered.test.ts",
+					"path": [
+						"melian records relay, with a lens skipped as covered",
+						"relays a skip under dismissals that landed after its basis, one of them during its push"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/relay.ts",
+			"line": 153,
+			"column": 9,
+			"endLine": 153,
+			"endColumn": 72,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "3eed78d1b70354d33f333b11b87fa83e8c0e6045aab0749a6931e01f27a99937",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/relay-covered.test.ts",
+					"path": [
+						"melian records relay, with a lens skipped as covered",
+						"refuses a skip whose basis a record of the changeset landed after"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/relay.ts",
+			"line": 153,
+			"column": 9,
+			"endLine": 153,
+			"endColumn": 72,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "184d1a0ccd7caba646d18dd6fe366b26cf870d7ed65e50a93a4760812b1d9058",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/relay-covered.test.ts",
+					"path": [
+						"melian records relay, with a lens skipped as covered",
+						"relays a skip under dismissals that landed after its basis, one of them during its push"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/relay.ts",
+			"line": 153,
+			"column": 9,
+			"endLine": 153,
+			"endColumn": 72,
+			"mutatorName": "LogicalOperator",
+			"replacement": "kind === \"dismissal\" || (payload as DismissalPayloadV3).v === 3",
+			"status": "generated",
+			"id": "e603c192c532e98a523cdce83236d7010326af6ad7cce11191d26cc390f2a445",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/relay-covered.test.ts",
+					"path": [
+						"melian records relay, with a lens skipped as covered",
+						"refuses a skip under a dismissal of an earlier version that landed after its basis"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/relay.ts",
+			"line": 153,
+			"column": 9,
+			"endLine": 153,
+			"endColumn": 29,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "4ae511a955886d847331aea641f157fb3b32bfef596802772aaaa9de4974d86f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/relay-covered.test.ts",
+					"path": [
+						"melian records relay, with a lens skipped as covered",
+						"refuses a skip under a lens run of version 3 that landed after its basis"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/relay.ts",
+			"line": 153,
+			"column": 9,
+			"endLine": 153,
+			"endColumn": 29,
+			"mutatorName": "EqualityOperator",
+			"replacement": "kind !== \"dismissal\"",
+			"status": "generated",
+			"id": "5398a41db162b43b665a470a9b3527c0381d9587ec0490769949c8759d3b3c3c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/relay-covered.test.ts",
+					"path": [
+						"melian records relay, with a lens skipped as covered",
+						"relays a skip under dismissals that landed after its basis, one of them during its push"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/relay.ts",
+			"line": 153,
+			"column": 18,
+			"endLine": 153,
+			"endColumn": 29,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "3f79cdda7b7f71216154b5e20325259f288411d3c5934e4a41569c6f22771614"
+		},
+		{
+			"file": "packages/cli/src/relay.ts",
+			"line": 153,
+			"column": 33,
+			"endLine": 153,
+			"endColumn": 72,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "5a39abbdae4fd23098b1016e6fceb3c67d1f11bd82c415d1f2c7916dfa469221",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/relay-covered.test.ts",
+					"path": [
+						"melian records relay, with a lens skipped as covered",
+						"refuses a skip under a dismissal of an earlier version that landed after its basis"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/relay.ts",
+			"line": 153,
+			"column": 33,
+			"endLine": 153,
+			"endColumn": 72,
+			"mutatorName": "EqualityOperator",
+			"replacement": "(payload as DismissalPayloadV3).v !== 3",
+			"status": "generated",
+			"id": "904db88d29dcb270d73a08d50b2be2714c1e792f43b0e0fca7593c0ebe069612",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/relay-covered.test.ts",
+					"path": [
+						"melian records relay, with a lens skipped as covered",
+						"relays a skip under dismissals that landed after its basis, one of them during its push"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/relay.ts",
+			"line": 154,
+			"column": 9,
+			"endLine": 156,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "662cf8a7982b18e683629312d6de43860110543878889fc18ae53685c1eb71fa",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "An empty catch returns undefined, which its one caller reads as false."
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/relay.ts",
+			"line": 155,
+			"column": 9,
+			"endLine": 155,
+			"endColumn": 14,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "true",
+			"status": "generated",
+			"id": "f5faec079fbd02feb94cac7a9568b18839c612949e54243e3797e684caaab87a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/relay-covered.test.ts",
+					"path": [
+						"melian records relay, with a lens skipped as covered",
+						"refuses a skip under a dismissal with a field no dismissal has that landed after its basis"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/state-git/src/git-record-store.ts",
+			"line": 207,
+			"column": 8,
+			"endLine": 207,
+			"endColumn": 82,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "onto.holds(tree.records(onto.changeset).map(record => record.toJSON()))",
+			"status": "generated",
+			"id": "eb3f4ef19a25111b42f44d09f781c24e3e36e9bbdbecc38acabfa5f772e57588",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/state-git/test/onto.test.ts",
+					"path": [
+						"adding onto a tip the caller checks",
+						"lands when the check holds, asking it of the changeset's records at the tip alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/state-git/src/git-record-store.ts",
+			"line": 207,
+			"column": 8,
+			"endLine": 207,
+			"endColumn": 82,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "3552e4aad309cdfbb1ff41d20152d648da80265ec4b78f8c0b3d1e379b7f20b9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/state-git/test/onto.test.ts",
+					"path": [
+						"adding onto a tip the caller checks",
+						"lands when the check holds, asking it of the changeset's records at the tip alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/state-git/src/git-record-store.ts",
+			"line": 207,
+			"column": 8,
+			"endLine": 207,
+			"endColumn": 82,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "ffb341e6cbfa4bfe8a0843a6d45b2fcf8ce9379fcac4dedd4a65d99ec937d9c9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/state-git/test/onto.test.ts",
+					"path": [
+						"adding onto a tip the caller checks",
+						"lands when the check holds, asking it of the changeset's records at the tip alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/state-git/src/git-record-store.ts",
+			"line": 207,
+			"column": 53,
+			"endLine": 207,
+			"endColumn": 80,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "40ca4aa6cc1e95420e8722b2c726a1368e880905a6f5ef7933be54e420a3c595",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/state-git/test/onto.test.ts",
+					"path": [
+						"adding onto a tip the caller checks",
+						"lands when the check holds, asking it of the changeset's records at the tip alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		}
+	],
+	"total": 29,
+	"omitted": 0,
+	"unmutated": []
+}
