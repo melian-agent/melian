@@ -3,8 +3,10 @@ import {
 	type CitedRegion,
 	canonicalJson,
 	type DismissalPayload,
+	diffFlags,
 	type FileEntries,
 	Finding,
+	git,
 	LineMap,
 	type LineSpan,
 	Revision,
@@ -24,7 +26,7 @@ const still: Moves = { map: (span) => span, untouchedAt: () => true, changedAt: 
 // Lines no map can show untouched, nor changed.
 const touched: Moves = { map: () => undefined, untouchedAt: () => false, changedAt: () => false };
 
-// Every line of a file that was not there is new, though no map can say where one came from.
+// Every line of a file git calls added is new, though no map can say where one came from.
 const added: Moves = { ...touched, changedAt: () => true };
 
 // How far a dismissal reaches. A later sighting of its finding is covered only inside the lines it names, by the
@@ -43,6 +45,7 @@ export class RegionMaps {
 	readonly #repoRoot: string;
 	readonly #present: { readonly base: string; readonly head: string };
 	readonly #maps = new Map<string, Promise<Moves>>();
+	readonly #added = new Map<string, Promise<ReadonlySet<string>>>();
 
 	constructor(repoRoot: string, present: { readonly base: string; readonly head: string }) {
 		this.#repoRoot = repoRoot;
@@ -81,8 +84,22 @@ export class RegionMaps {
 		const regular = (each: typeof older) => each === null || each.mode === "100644" || each.mode === "100755";
 		if (!regular(older) || !regular(newer)) return touched;
 		if (canonicalJson(older) === canonicalJson(newer)) return still;
-		if (older === null) return added;
+		if (older === null) return (await this.#addedSince(from, to)).has(path) ? added : touched;
 		return LineMap.between(this.#repoRoot, { from, to, path, attributesFrom: this.#present.base });
+	}
+
+	// The files at `to` whose text is new since `from`: neither moved nor copied from a file there. None when git fails.
+	#addedSince(from: string, to: string): Promise<ReadonlySet<string>> {
+		const key = JSON.stringify([from, to]);
+		let read = this.#added.get(key);
+		if (read === undefined) {
+			const args = ["diff", ...diffFlags, "--find-copies-harder", "--diff-filter=A", "--name-only", "-z", from, to];
+			read = git(this.#repoRoot, [`--attr-source=${this.#present.base}`, ...args]).then(
+				({ code, stdout }) => new Set(code === 0 ? stdout.split("\0").filter((path) => path !== "") : []),
+			);
+			this.#added.set(key, read);
+		}
+		return read;
 	}
 }
 

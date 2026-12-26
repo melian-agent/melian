@@ -1,3 +1,4 @@
+import { join } from "node:path";
 import { Changeset } from "@melian-agent/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { CarriedClaim, EarlierAnswer } from "../src/carried.ts";
@@ -72,6 +73,29 @@ describe("what a verifier is told changed since an earlier round", () => {
 		expect(shown).not.toContain("\ufffd");
 	});
 
+	it("keeps to its limit over several commits, and cuts the oldest", async () => {
+		const far = head();
+		commit(repo, { "a.ts": `${"x".repeat(changesSinceLimit * 0.7)}\n` });
+		const near = head();
+		commit(repo, { "a.ts": lines("short") });
+		const { changes } = await since(claim(), [far, near]);
+		const [shown, note] = changes!.split("\n[cut here");
+		expect(note).toBeUndefined();
+		commit(repo, { "a.ts": `${"y".repeat(changesSinceLimit * 0.7)}\n` });
+		const both = (await since(claim(), [far, near])).changes!.split("\n[cut here");
+		expect(both).toHaveLength(2);
+		expect(both[0]!.startsWith(`Since ${near}`)).toBe(true);
+		expect(Buffer.byteLength(both[0]!)).toBeLessThanOrEqual(changesSinceLimit + 2);
+		expect(Buffer.byteLength(shown!)).toBeLessThanOrEqual(changesSinceLimit);
+	});
+
+	it("ends the review when git cannot start, rather than say nothing changed", async () => {
+		const { revision } = await Changeset.resolve(repo, "main...feature");
+		await expect(
+			withChangesSince(join(repo, "absent"), revision, claim(), { paths: ["a.ts"], heads: ["1".repeat(40)] }),
+		).rejects.toMatchObject({ code: "gitUnavailable" });
+	});
+
 	it("says which earlier answers rested on a file that has changed", async () => {
 		const at = async (paths: readonly string[]) => {
 			const { revision } = await Changeset.resolve(repo, "main...feature");
@@ -92,18 +116,18 @@ describe("what a verifier is told changed since an earlier round", () => {
 });
 
 describe("whether lines changed since an earlier answer", () => {
-	const changed = async (then: string, path: string, line: number) =>
+	const changed = async (then: string, path: string, line: number, endLine = line) =>
 		(
 			await new RegionMaps(repo, (await Changeset.resolve(repo, "main...feature")).revision).moves(
 				then,
 				"head",
 				path,
 			)
-		).changedAt({ startLine: line, endLine: line });
+		).changedAt({ startLine: line, endLine });
 
 	it("reads a changed line and a new file's lines as changed, and nothing else", async () => {
 		const then = head();
-		commit(repo, { "a.ts": lines("three", "x", "y", "z"), "new.ts": lines("one") });
+		commit(repo, { "a.ts": lines("three", "x", "y", "z"), "new.ts": lines("first", "second") });
 		const now = head();
 		expect(await changed(then, "new.ts", 1)).toBe(true);
 		expect(await changed(then, "a.ts", 1)).toBe(true);
@@ -112,5 +136,32 @@ describe("whether lines changed since an earlier answer", () => {
 		expect(await changed(now, "new.ts", 1)).toBe(false);
 		// Git does not hold that commit, so nothing is shown to have changed since.
 		expect(await changed("0123456789".repeat(4), "new.ts", 1)).toBe(false);
+	});
+
+	it("reads no line beside a change as changed, and a deletion as one only in a range that spans it", async () => {
+		commit(repo, { "a.ts": lines("1", "2", "3", "4", "5") });
+		const then = head();
+		commit(repo, { "a.ts": lines("1", "2", "three", "4", "5") });
+		expect(await Promise.all([1, 2, 3, 4].map((line) => changed(then, "a.ts", line)))).toEqual([
+			false,
+			false,
+			true,
+			false,
+		]);
+		commit(repo, { "a.ts": lines("1", "2", "4", "5") });
+		expect(await changed(then, "a.ts", 2)).toBe(false);
+		expect(await changed(then, "a.ts", 3)).toBe(false);
+		expect(await changed(then, "a.ts", 2, 3)).toBe(true);
+	});
+
+	it("reads no line of a file that was only moved or copied as changed", async () => {
+		const text = lines(...Array.from({ length: 20 }, (_, index) => `line ${index}`));
+		commit(repo, { "old.ts": text, "kept.ts": text.replaceAll("line", "kept") });
+		const then = head();
+		gitIn(repo, "mv", "old.ts", "moved.ts");
+		commit(repo, { "copy.ts": text.replaceAll("line", "kept"), "new.ts": lines("quite", "different") });
+		expect(await changed(then, "moved.ts", 1)).toBe(false);
+		expect(await changed(then, "copy.ts", 1)).toBe(false);
+		expect(await changed(then, "new.ts", 1)).toBe(true);
 	});
 });

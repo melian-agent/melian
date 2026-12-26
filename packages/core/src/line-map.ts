@@ -141,9 +141,16 @@ export class LineMap {
 		return this.#hunks.every((hunk) => !touches({ start: hunk.newStart, count: hunk.newLines }, current));
 	}
 
-	/** Whether a hunk's newer side touches `current`, a span at the newer commit. Unmapped, it is never true. */
-	changedAt(current: LineSpan): boolean {
-		return this.#hunks !== undefined && !this.untouchedAt(current);
+	/**
+	 * Whether git shows a change inside `current`, a span at the newer commit: a new line in it, or lines deleted between two
+	 * of its own. A change beside it is none, unlike for {@link LineMap.untouchedAt}. Unmapped, it is never true.
+	 */
+	changedAt({ startLine, endLine }: LineSpan): boolean {
+		return (this.#hunks ?? []).some(({ newStart, newLines }) =>
+			newLines === 0
+				? startLine <= newStart && newStart < endLine
+				: newStart <= endLine && newStart + newLines - 1 >= startLine,
+		);
 	}
 
 	/** Where `old`, a span at the older commit, sits at the newer one, or `undefined` when a hunk touches it or the map is unmapped. */
