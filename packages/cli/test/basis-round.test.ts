@@ -881,6 +881,39 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 		expect(decided(await later(round.id))).toEqual(decided(verdict));
 	});
 
+	it("refuses each of two refuted findings, and dismisses one beside a refuted one", async () => {
+		const [one, other] = shown(
+			(await review({ reports: [report, second], owedFrom: null, verifier: false })).verdict,
+		) as [string, string];
+		const evidence = [{ file: "a.ts", line: 5, role: "cause" as const }];
+		const refuted = { verdict: "refuted" as const, evidence };
+		const both = await review({
+			reports: [report, second],
+			owedFrom: null,
+			verifier: { [one]: refuted, [other]: refuted },
+		});
+		for (const id of [one, other])
+			await expect(dismiss(both, id, { local: true })).rejects.toMatchObject({ code: "refutedFinding" });
+
+		const beside = await review({ reports: [report, second], owedFrom: null, verifier: { [one]: refuted } });
+		expect((await dismiss(beside, other, { local: true })).finding.properties.status).toBe("dismissed");
+	});
+
+	it("dismisses a finding refuted here that the store's records still show live", async () => {
+		const elsewhere = await review({ reports: [report], owedFrom: null });
+		await elsewhere.relay();
+		const [live] = shown(elsewhere.verdict) as [string];
+		const evidence = [{ file: "a.ts", line: 5, role: "cause" as const }];
+		const round = await review({
+			reports: [report],
+			owedFrom: null,
+			verifier: { [live]: { verdict: "refuted", evidence } },
+		});
+		expect(ids(round.verdict.refuted!)).toEqual([live]);
+
+		expect((await dismiss(round, live)).finding.properties.status).toBe("dismissed");
+	});
+
 	it("answers planted text from before a push by one false alarm, though its run left an early copy", async () => {
 		const first = await review({ reports: [{ ...report, rule: "melian/injection-attempt" }], owedFrom: null });
 		await first.relay();
@@ -1054,6 +1087,18 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 		expect(
 			checks.filter(({ name }) => !["lens.correctness", "verifier"].includes(name)).map((each) => ({ ...each })),
 		).toEqual([{ name: "guardrails", status: "ran" }, failed]);
+	});
+
+	it("names among the records it counted one whose run covers no file any more", async () => {
+		const first = await review({ reports: [report], owedFrom: null });
+		await first.relay();
+		push({ "a.ts": thirty("a", { 5: "a five", 20: "a twenty" }), "b.ts": thirty("b", { 5: "b six" }) });
+
+		const { counted, records } = (await (await review()).input()).settled!;
+
+		const [fallen] = counted.map((each) => (each as unknown as CountedSighting).record);
+		expect(first.written.map((each) => SharedRecord.parseEnvelope(each).id)).toContain(fallen);
+		expect(records).toContain(fallen);
 	});
 
 	it("reads not reviewed while a file its lens never read is still owed, naming it", async () => {

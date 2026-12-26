@@ -879,6 +879,10 @@ describe("the record that shares a dismissal", () => {
 		expect(shared(own, plain)).toBe(idOf(plain));
 	});
 
+	it("is none for a dismissal an older Melian stored with no sighting of what it dismissed", () => {
+		expect(shared(state({ dismissedSighting: undefined }), held())).toBeUndefined();
+	});
+
 	it("is none once the finding is no longer dismissed here", () => {
 		expect(shared(state({ status: "open" }), held())).toBeUndefined();
 	});

@@ -174,7 +174,9 @@ async function restingOn(
 // What a round with a basis counts, settled again by the store's answer once it holds the dismissal, or `undefined` for a
 // store that cannot speak for it: none, or one that lacks a record the round counted.
 function resettled(before: StoredSettlement, shared: DismissalOptions["records"]): StoredSettlement | undefined {
-	if (shared === undefined || !(before.records?.every((id) => shared.held.has(id)) ?? false)) return undefined;
+	const { records } = before;
+	if (shared === undefined || records === undefined) return undefined;
+	if (!records.every((id) => shared.held.has(id))) return undefined;
 	const counted = before.counted as unknown as CountedSighting[];
 	const { answer } = shared;
 	const reported = counted.filter(({ record }) => record === undefined).map(({ sighting }) => sighting);

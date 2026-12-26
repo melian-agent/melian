@@ -708,7 +708,7 @@ export class PresentChange {
 	}
 }
 
-/** A lens record a round of its own revision names: its reads, and whether they may cover (rules 1 and 2). */
+// A lens record of the changeset, and what it read. Only one a round of its own revision names may cover (rules 1 and 2).
 class CountedRead {
 	readonly id: string;
 	readonly revision: string;
@@ -735,13 +735,11 @@ class CountedRead {
 		return outcome.status === "done" && outcome.capped === null && check?.status === "ran";
 	}
 
-	/**
-	 * Whether the run read other code than the present in a file `cited` names: git says so, or the record's own entries
-	 * where the clone lacks the commit. Where neither says, it does not.
-	 */
+	// Whether the run read other code than the present in a file `cited` names: git says so, or the entries its own reports
+	// cite where the clone lacks the commit. Where neither says, it does not.
 	readOther(cited: readonly FileEntries[], present: PresentChange): boolean {
 		const { sightings, v } = this.payload;
-		const stated = [...this.shown, ...(citesEntries({ v }) ? sightings.flatMap((each) => each.cited) : [])];
+		const stated = citesEntries({ v }) ? sightings.flatMap((each) => each.cited) : [];
 		return cited.some(({ path }) => {
 			const then = present.at(this.revision, path) ?? stated.find((each) => each.path === path);
 			return then !== undefined && !same(then, present.cited(path));
@@ -844,7 +842,8 @@ class CountedRecords {
 	// The finding each report in a lens record of the changeset is of, by the report's key.
 	readonly reported: ReadonlyMap<string, string>;
 	// Every report of planted text in a lens record of the changeset, whether or not a round names the record, an
-	// escalation settled the report or it answers a fix check: a run that met such text met it whatever followed.
+	// escalation settled the report or it answers a fix check: a run that met such text met it whatever followed. One in
+	// both copies of a run is listed once, from the final copy.
 	readonly planted: readonly Sighting[];
 	// The ones no dismissal can match: a record before version 4 states no entries, and one with no revision no head.
 	readonly unanswerable: readonly PlantedReport[];
@@ -892,13 +891,11 @@ class CountedRecords {
 		});
 	}
 
-	/**
-	 * Whether a lens has read `sighting`'s code again and said nothing. A report speaks against unless something shows it
-	 * was made on other code; a silence counts only when everything shows it was made on this code. So one of `covering`,
-	 * the lens's runs that cover the finding's file, read every cited file as it is now, and none of its runs, which
-	 * `speaks` tells, reported the finding: finished or not, named by a round or not. A run also reports it by restating a
-	 * report of it, or by calling one fixed where a verifier said it still stands.
-	 */
+	// Whether a lens has read `sighting`'s code again and said nothing. A report speaks against unless something shows it
+	// was made on other code; a silence counts only when everything shows it was made on this code. So one of `covering`,
+	// the lens's runs that cover the finding's file, read every cited file as it is now, and none of its runs, which
+	// `speaks` tells, reported the finding: finished or not, named by a round or not. A run also reports it by restating a
+	// report of it, or by calling one fixed where a verifier said it still stands.
 	silentOn(
 		sighting: Sighting,
 		present: PresentChange,

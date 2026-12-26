@@ -69,6 +69,8 @@ Three reviews read 59a63f1f5 together: the `melian round` workflow, a full round
 - **An early copy of a run could never be answered.** It counts as one report with the final copy.
 - **Messages sent a person to a command whose record closes nothing.** They say so until [issue #925](https://github.com/melian-agent/melian/issues/925) lands.
 
+Two range rounds of the fixes found two more holes, both where the clone had lost a report's commit and its record had to say what code it was made on. Each came from the files the run was shown, which pair a renamed file with its old path. The second time, that source went, rather than get a third patch: only the entries the run's own reports cite count now.
+
 ## The proof
 
 [The inventory](2026-12-25-issue-889-dismissal-reader-mutants.json) lists 726 mutants, over `main` at 216c30b51. 715 are killed, each by one named test run alone that passes unmutated. 11 are equivalent, each with its reason.

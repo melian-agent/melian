@@ -5077,6 +5077,23 @@ describe("a confirmed fix check ends a fallen sighting's debt", () => {
 			expect(beside(made, older3, ...reviewed(restating))).toBe("F: fallen,open");
 		});
 
+		it("but is one while a run restates, or a verifier doubts a fix of, another finding", () => {
+			const made = scenario();
+			const other = finding("a.ts", { rule: "other" });
+			const elsewhere = run({ world: W1, sightings: [other] });
+			const restating = older(answered(run({ world: W2, sides: R2 }), keyOf(elsewhere), made.report, W2), () => ({
+				checked: [],
+				held: [keyOf(elsewhere)],
+			}));
+			expect(beside(made, elsewhere, ...reviewed(restating))).toBe("F: fallen");
+			const wrong = scenario({
+				F: other,
+				report: finding("a.ts", { rule: "other", why: "Now" }),
+				verdict: "confirmed",
+			});
+			expect(beside(made, wrong.first, wrong.checking, wrong.verification)).toBe("F: fallen");
+		});
+
 		it("while an older Melian's run reported the finding on it", () => {
 			const made = scenario();
 			const report = (sides: Sides, world: World) =>
