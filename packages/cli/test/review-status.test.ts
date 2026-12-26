@@ -1,0 +1,128 @@
+import { Changeset, type CheckRecord, type RecordEnvelope, type Verdict } from "@melian-agent/core";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { ReviewRecords } from "../../pipeline/src/review-records.ts";
+import { baseAndHead, removeRepository } from "../../pipeline/test/fixtures/repo.ts";
+import type { DecidedRounds } from "../src/commands.ts";
+import { pooled } from "../src/review-status.ts";
+
+// Issue #806: what several rounds of one version, each decided on every record there is, come to together.
+
+let repo: string;
+let changeset: Changeset;
+beforeAll(async () => {
+	repo = baseAndHead({ "a.ts": "1\n", "b.ts": "1\n" }, { "a.ts": "2\n", "b.ts": "2\n" });
+	changeset = await Changeset.resolve(repo, "main...feature");
+});
+afterAll(() => removeRepository(repo));
+
+type Given = {
+	readonly status?: Verdict["status"];
+	readonly block?: number;
+	readonly acknowledge?: number;
+	readonly notRun?: readonly Partial<CheckRecord>[];
+	readonly ran?: readonly Partial<CheckRecord>[];
+	readonly owed?: readonly string[];
+};
+const round = ({ status = "findings", block = 0, acknowledge = 0, notRun = [], ran, owed = [] }: Given) => ({
+	round: "",
+	read: {
+		owed,
+		verdict: { status, findings: { block: Array(block), acknowledge: Array(acknowledge) }, notRun, ran },
+	},
+});
+const of = (rounds: readonly Given[], records: readonly RecordEnvelope[] = []) => {
+	const { files, ...status } = pooled(
+		{ rounds: rounds.map(round) as unknown as DecidedRounds["rounds"], records },
+		changeset.revision,
+	);
+	return { ...status, files };
+};
+const files = { changed: 2, read: 0 };
+const records = (reason: string) => ({ name: "records", status: "failed" as const, reason });
+const unread = { status: "not-reviewed", notRun: [{ name: "static.tsc", reason: "it printed a secret" }] } as const;
+const short = { budgetEnded: { budget: "tokens", limit: 1, tokens: 1, tools: 1 } } as Partial<CheckRecord>;
+
+describe("the status several rounds give together", () => {
+	it.each<[string, Given[], string, string]>([
+		["one that passed", [{}], "success", "Passed"],
+		["one that passed beside one that did not finish", [unread, {}], "success", "Passed"],
+		["one finding that blocks", [{ block: 1 }], "failure", "Blocked by 1 finding"],
+		["a block in one round alone", [{}, { block: 2 }, {}], "failure", "Blocked by 2 findings"],
+		["a block in a round that did not finish", [{ ...unread, block: 1 }], "failure", "Blocked by 1 finding"],
+		["one to acknowledge", [{ acknowledge: 1 }], "success", "Passed; 1 finding to acknowledge"],
+		["a lens that stopped short", [{ ran: [short, {}] }], "success", "Passed; 1 lens stopped short"],
+		["lenses that ran whole", [{ ran: [{}] }], "success", "Passed"],
+		[
+			"two lenses that stopped short, and two to acknowledge",
+			[{ acknowledge: 2, ran: [short, short] }],
+			"success",
+			"Passed; 2 findings to acknowledge; 2 lenses stopped short",
+		],
+		["a check that did not run, by name alone", [unread], "error", "Not reviewed: static.tsc did not run"],
+		[
+			"a reason of the records before a check's",
+			[unread, { ...unread, notRun: [records("lacks record 1")] }],
+			"error",
+			"Not reviewed: lacks record 1",
+		],
+		[
+			"a reason that opens with its round and basis, without them",
+			[{ ...unread, notRun: [records(`round ${"a".repeat(64)} at its basis ${"b".repeat(40)} still owes a.ts`)] }],
+			"error",
+			"Not reviewed: still owes a.ts",
+		],
+		[
+			"a reason that opens with its round alone, and names another later",
+			[{ ...unread, notRun: [records(`round ${"a".repeat(64)} is not round ${"b".repeat(64)} of it`)] }],
+			"error",
+			`Not reviewed: is not round ${"b".repeat(64)} of it`,
+		],
+	])("reads %s", (_, rounds, state, description) => {
+		expect(of(rounds)).toEqual({ state, description, files });
+	});
+
+	it("names the files still owed only where the status is an error", () => {
+		const owed = ["a.ts"];
+		expect(of([{ ...unread, owed }])).toMatchObject({ state: "error", owed });
+		expect(of([{ owed }])).not.toHaveProperty("owed");
+		expect(of([{ block: 1, owed }])).not.toHaveProperty("owed");
+	});
+
+	it("counts each file a lens of this version was shown once, and none of another version's or with no delivery", async () => {
+		const shown = (path: string) => ({
+			path,
+			base: null,
+			head: null,
+			rows: "0".repeat(64),
+			whole: true,
+			policy: null,
+		});
+		const lens = (paths: string[] | undefined, request: string, revision = changeset.revision) =>
+			ReviewRecords.of(changeset.id, revision).lens(
+				{
+					name: "correctness",
+					version: "0123456789ab",
+					level: "careful",
+					request: request.repeat(64),
+					probe: false,
+				},
+				{ status: "done", model: "fake/heavy" },
+				[],
+				undefined,
+				paths && { coverageVersion: 1, mergeBases: 1, shown: paths.map(shown) },
+			);
+		const other = (await Changeset.resolve(repo, "main...main")).revision;
+		const held = [
+			lens(["a.ts"], "a"),
+			lens(["a.ts"], "b"),
+			lens(undefined, "c"),
+			lens(["b.ts"], "d", other),
+			ReviewRecords.of(changeset.id, changeset.revision).check(
+				"e".repeat(64),
+				{ name: "static.tsc", status: "ran", version: "1", findings: 0, notes: [] },
+				[],
+			),
+		].map((each) => each.toJSON());
+		expect(of([{}], held).files).toEqual({ changed: 2, read: 1 });
+	});
+});

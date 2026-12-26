@@ -92,47 +92,55 @@ export class PullRequestStatus {
 			if (!(error instanceof CliError)) throw error;
 			return given({ ...unread(error.message), repository: null, ...at }, "");
 		}
-		const { rounds, records } = decided;
-		const read = new Set(
-			records
-				.map((each) => SharedRecord.parseEnvelope(each))
-				.filter(({ kind, revision }) => kind === "lens" && revision === Revision.key(changeset.revision))
-				.flatMap(({ payload }) => (payload as LensPayload).delivery?.shown.map(({ path }) => path) ?? []),
-		);
-		const ids = records.map((each) => SharedRecord.parseEnvelope(each).id).sort();
-		const files = { changed: changeset.revision.paths().length, read: read.size };
-		const status = weighed(rounds);
-		const owed = status.state === "error" ? (rounds[0]?.read.owed ?? []) : [];
-		return given(
-			{ ...status, ...(owed.length === 0 ? {} : { owed }), repository: decided.repository, ...at, files },
-			ids.join(" "),
-		);
+		// Two reads of one set of records list them in one order, that of their paths.
+		const held = decided.records.map((each) => SharedRecord.parseEnvelope(each).id).join(" ");
+		return given({ ...pooled(decided, changeset.revision), repository: decided.repository, ...at }, held);
 	}
 }
 
 const unread = (why: string): ReviewStatus => ({ state: "error", description: `Not reviewed: ${why}` });
 
-// The status the rounds of one version give. Each was decided on every record there is, so a blocking finding shows in
-// each and one that reviewed everything is enough. They differ only in the checks each ran that are not lenses.
-function weighed(rounds: DecidedRounds["rounds"]): ReviewStatus {
-	const verdicts = rounds.map(({ read }) => read.verdict);
+/**
+ * The status the rounds of `revision` give. Each was decided on every record there is, so one that reviewed everything is
+ * enough. They differ only in the checks each ran that are not lenses, so a blocking finding of any of them blocks.
+ */
+export function pooled(
+	{ rounds, records }: Pick<DecidedRounds, "rounds" | "records">,
+	revision: Revision,
+): ReviewStatus & Pick<DecidedStatus, "files" | "owed"> {
+	const read = new Set(
+		records
+			.map((each) => SharedRecord.parseEnvelope(each))
+			.filter((record) => record.kind === "lens" && record.revision === Revision.key(revision))
+			.flatMap(({ payload }) => (payload as LensPayload).delivery?.shown.map(({ path }) => path) ?? []),
+	);
+	const files = { changed: revision.paths().length, read: read.size };
+	const verdicts = rounds.map((round) => round.read.verdict);
 	const blocks = Math.max(...verdicts.map(({ findings }) => findings.block.length));
 	const reviewed = verdicts.find(({ status }) => status !== "not-reviewed");
-	// A lens a budget stopped short counts, and the status says so, though it decides nothing.
-	const short = (reviewed?.ran ?? []).filter((check) => describeStoppedShort(check).length > 0).length;
-	const stopped = short === 0 ? "" : `; ${short === 1 ? "1 lens" : `${short} lenses`} stopped short`;
-	if (blocks > 0) return { state: "failure", description: `Blocked by ${plural(blocks, "finding")}${stopped}` };
+	if (blocks > 0) return { state: "failure", description: `Blocked by ${plural(blocks, "finding")}`, files };
 	if (reviewed !== undefined) {
 		const acknowledge = reviewed.findings.acknowledge.length;
+		// A lens a budget stopped short counts, and the status says so, though it decides nothing.
+		const short = reviewed.ran?.filter((check) => describeStoppedShort(check).length > 0).length;
 		return {
 			state: "success",
-			description: `Passed${acknowledge === 0 ? "" : `; ${plural(acknowledge, "finding")} to acknowledge`}${stopped}`,
+			description: [
+				"Passed",
+				...(acknowledge > 0 ? [`${plural(acknowledge, "finding")} to acknowledge`] : []),
+				...(short ? [`${short === 1 ? "1 lens" : `${short} lenses`} stopped short`] : []),
+			].join("; "),
+			files,
 		};
 	}
 	// A status is public. Only the reason Melian wrote of the records themselves is quoted: a check's own can hold what a
-	// tool printed.
+	// tool printed. The round's ID and basis would fill the 140 characters GitHub shows.
 	const gaps = verdicts.flatMap(({ notRun }) => notRun);
-	const why = gaps.find(({ name }) => name === "records")?.reason;
-	// The round's ID and basis would fill the 140 characters GitHub shows.
-	return unread(why?.replace(/^round \S+ (?:at its basis \S+ )?/, "") ?? `${gaps[0]?.name ?? "a check"} did not run`);
+	const why = gaps.find(({ name }) => name === "records")?.reason ?? `${gaps[0]!.name} did not run`;
+	const { owed } = rounds[0]!.read;
+	return {
+		...unread(why.replace(/^round [0-9a-f]{64} (at its basis [0-9a-f]{40} )?/, "")),
+		files,
+		...(owed.length === 0 ? {} : { owed }),
+	};
 }

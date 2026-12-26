@@ -137,7 +137,7 @@ export type RecordedRead = {
 	readonly unanswered: readonly UnansweredDismissal[];
 	/** How many dismissal records of the changeset an earlier Melian wrote, which copied their finding and close nothing. */
 	readonly legacyDismissals: number;
-	/** The files a lens still owes a read where that alone keeps a review from counting, sorted; none for another cause. */
+	/** The files a lens still owes a read where that alone keeps a review from counting, in the answer's order; none for another cause. */
 	readonly owed: readonly string[];
 };
 
@@ -679,9 +679,7 @@ async function readPooled(
 
 // The files `answer` owes a read. While no review counts at all every row is owed, and reading them would not help.
 const owedFiles = (answer: CoverageAnswer) =>
-	answer.stopped() === undefined
-		? [...new Set(answer.rows.filter(({ owed }) => owed).map(({ key }) => key))].sort()
-		: [];
+	answer.stopped() === undefined ? [...new Set(answer.rows.filter(({ owed }) => owed).map(({ key }) => key))] : [];
 
 // The reports of the checks that are not lenses among a round's `named` records.
 const reportedBy = (named: readonly RecordEnvelope[]) =>

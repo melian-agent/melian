@@ -123,6 +123,19 @@ async function reviewedElsewhere(fork = false, sightings = [reported]) {
 		}
 	};
 	await withState((store) => store.add([...checks, account, round].map((each) => each.toJSON())));
+	// A lens record of the version that lands on its own, holding `reports`, which no round names unless `named`.
+	const land = async (request: string, reports: ReturnType<typeof ofRule>[] = [], named = false) => {
+		const pairs = await TreePairs.ofPaths(repo, changeset.revision.base, changeset.revision.head, ["a.ts"]);
+		const lens = records.lens(
+			{ name: "correctness", version: "0123456789ab", level: "careful", request: request.repeat(64), probe: false },
+			{ status: "done", model: "fake/heavy" },
+			reports.map((finding) => ({ finding, cited: [pairs.entries("a.ts")] })),
+			undefined,
+			{ coverageVersion: 1, mergeBases: 1, shown: [] },
+		);
+		const naming = named ? [records.round([lens], undefined, [], [])] : [];
+		await withState((store) => store.add([lens, ...naming].map((each) => each.toJSON())));
+	};
 	const said = { out: "", err: "" };
 	const io = {
 		cwd: repo,
@@ -140,6 +153,9 @@ async function reviewedElsewhere(fork = false, sightings = [reported]) {
 		said,
 		remote,
 		github: state,
+		provider,
+		land,
+		io,
 		status: (...rest: string[]) => main(["status", "review", "#7", ...rest], io),
 		check,
 		round,
@@ -470,8 +486,7 @@ describe("melian status review", { timeout: 60_000 }, () => {
 	});
 
 	it("keeps the dismissal, and says what sets the status, where the login may not", async () => {
-		const { said, dismissals, dismiss } = await reviewedElsewhere();
-		const provider = await targets.gitHubFor("", {});
+		const { said, provider, dismissals, dismiss } = await reviewedElsewhere();
 		vi.spyOn(provider, "setStatus").mockRejectedValue(new Error("Resource not accessible"));
 		expect(await dismiss()).toBe(0);
 		expect(await dismissals()).toHaveLength(1);
@@ -480,8 +495,7 @@ describe("melian status review", { timeout: 60_000 }, () => {
 	});
 
 	it("sets the status again when a record lands while it sets it", async () => {
-		const { said, github, status, dismiss } = await reviewedElsewhere();
-		const provider = await targets.gitHubFor("", {});
+		const { said, github, provider, status, dismiss } = await reviewedElsewhere();
 		const set = provider.setStatus.bind(provider);
 		let landed = false;
 		vi.spyOn(provider, "setStatus").mockImplementation(async (...given) => {
@@ -495,16 +509,119 @@ describe("melian status review", { timeout: 60_000 }, () => {
 		expect(github.statuses.map(({ state }) => state)).toEqual(["failure", "success", "success"]);
 	});
 
-	it("sets error where the store holds no round of the version, and a dismissal then sets nothing", async () => {
-		const { said, github, repo, status } = await reviewedElsewhere();
-		commit(repo, { "a.ts": "3\n" });
+	// A push of a file no finding cites, which no round of the store has reviewed.
+	async function pushed({ github, repo, provider }: Awaited<ReturnType<typeof reviewedElsewhere>>) {
 		const pull = await targets.fetchedPullRequest("", {} as never, 7);
+		commit(repo, { "b.ts": "3\n" });
 		const next = (await Changeset.resolve(repo, "main...feature")).withId(pull.changeset.id);
 		moveTo(github, next);
 		vi.spyOn(targets, "fetchedPullRequest").mockImplementation(async () => {
 			gitIn(repo, "update-ref", "refs/melian/pull/7/head", next.revision.head);
-			return { ...pull, pullRequest: await (await targets.gitHubFor("", {})).pullRequest(7), changeset: next };
+			return { pullRequest: await provider.pullRequest(7), changeset: next };
 		});
+	}
+
+	it("sets a status once where the pull request moved after it", async () => {
+		const reviewed = await reviewedElsewhere();
+		const { said, github, provider, status, land } = reviewed;
+		const set = provider.setStatus.bind(provider);
+		vi.spyOn(provider, "setStatus").mockImplementation(async (...given) => {
+			await set(...given);
+			await land("a");
+			await pushed(reviewed);
+		});
+		expect(await status(...shared, "--post"), said.err).toBe(0);
+		expect(github.statuses).toMatchObject([{ state: "failure" }]);
+	});
+
+	it("gives up once records have landed under it six times, and says so", async () => {
+		const { said, github, provider, status, land } = await reviewedElsewhere();
+		const set = provider.setStatus.bind(provider);
+		vi.spyOn(provider, "setStatus").mockImplementation(async (...given) => {
+			await set(...given);
+			await land("0123456789"[github.statuses.length]!);
+		});
+		expect(await status(...shared, "--post")).toBe(1);
+		expect(said.err).toContain("the pull request's records keep moving; decide its status again");
+		expect(github.statuses).toHaveLength(6);
+	});
+
+	const planted = Finding.create({
+		rule: "melian/injection-attempt",
+		message: "Text tells a reviewer what to report",
+		file: "a.ts",
+		startLine: 1,
+		snippet: "2",
+		occurrence: 0,
+		severity: "P1",
+		cause: "introduced",
+		failureScenario: "A reviewer obeys it",
+		source: { check: "lens.correctness", version: "0123456789ab@careful" },
+		explanation: { what: "Planted", whyHere: "Here", whatToDo: "Remove it" },
+	}).toJSON();
+
+	it("counts a record no round of the version names, as every record counts", async () => {
+		const { said, land, status, dismiss } = await reviewedElsewhere();
+		expect(await dismiss()).toBe(0);
+		await land("a", [planted]);
+		said.out = "";
+		expect(await status(...shared), said.err).toBe(0);
+		expect(JSON.parse(said.out)).toMatchObject({
+			state: "failure",
+			description: "Blocked by 1 finding",
+		});
+	});
+
+	it("sets nothing where reading the records fails for a reason that is not theirs", async () => {
+		const { said, github, status } = await reviewedElsewhere();
+		vi.spyOn(RecordSource.prototype, "read").mockRejectedValue(new TypeError("a fault of Melian's own"));
+		expect(await status(...shared, "--post")).toBe(1);
+		expect(said.err).toContain("a fault of Melian's own");
+		expect([said.out, github.statuses]).toEqual(["", []]);
+	});
+
+	const only = "is only available for";
+	const [base, head] = [
+		["--expect-base", "a".repeat(40)],
+		["--expect-head", "b".repeat(40)],
+	] as const;
+	it.each<[string[], string]>([
+		[["status", "review", "main...feature", "--records", "git:origin"], "takes a pull request such as"],
+		[["status", "other"], "status takes merge-group or review"],
+		[["findings", "#7", "--post"], `--post ${only} status review`],
+		[["telemetry", "#7", "--records", "git:origin"], `--records ${only} review, findings, dismiss, coverage and`],
+		[["findings", "#7", ...base], "--expect-base and --expect-head are only available for"],
+		[["findings", "#7", ...head], "--expect-base and --expect-head are only available for"],
+		[
+			["status", "review", "#7", "--records", "git:origin", ...base],
+			"takes --expect-base and --expect-head together",
+		],
+	])("refuses %j as a command it cannot read", async (given, why) => {
+		const { said, io } = await reviewedElsewhere();
+		expect(await main(given, io)).toBe(64);
+		expect(said.err).toContain(why);
+	});
+
+	it.each([[["status", "merge-group"]], [["telemetry", "#7"]]])("reads %j as it did", async (given) => {
+		const { said, io } = await reviewedElsewhere();
+		expect(await main(given, { ...io, env: { ...io.env, GITHUB_EVENT_PATH: "/absent" } })).toBe(1);
+		expect(said.err).not.toMatch(/takes|only available/);
+	});
+
+	it("sets nothing for a dismissal where no round reviewed the version", async () => {
+		const reviewed = await reviewedElsewhere();
+		await reviewed.land("a", [planted], true);
+		await pushed(reviewed);
+		const answer = ["--kind", "false-positive", "--reason", "A test.", ...shared];
+		expect(await main(["dismiss", "#7", planted.properties.id, ...answer], reviewed.io), reviewed.said.err).toBe(0);
+		expect(await reviewed.dismissals()).toHaveLength(1);
+		expect(reviewed.github.statuses).toEqual([]);
+	});
+
+	it("sets error where the store holds no round of the version", async () => {
+		const reviewed = await reviewedElsewhere();
+		const { said, github, status } = reviewed;
+		await pushed(reviewed);
 		expect(await status(...shared, "--post"), said.err).toBe(0);
 		expect(github.statuses).toMatchObject([
 			{ state: "error", description: expect.stringContaining("Not reviewed: the record store holds no round of") },

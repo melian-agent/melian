@@ -1022,7 +1022,7 @@ describe("the status every record of the store decides together", { timeout: 60_
 		await (await review({ owedFrom: null })).relay();
 		const [read] = await status();
 		expect(state(read!.verdict)).toBe("error");
-		expect(read!.verdict.notRun[0]?.reason).toContain("still owes a.ts");
+		expect(read!.verdict.notRun[0]?.reason).toMatch(/^round [0-9a-f]{64} still owes a\.ts to lens\.correctness \(/);
 		expect(read!.owed).toEqual(["a.ts"]);
 	});
 
