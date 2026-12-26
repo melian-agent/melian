@@ -1012,19 +1012,17 @@ export async function findings(
 	}
 }
 
-/** The rounds a store holds of one revision, each decided from the store's records alone. */
+// The rounds a store holds of one revision, each decided from the store's records alone.
 export type DecidedRounds = {
 	readonly repoRoot: string;
-	/** The GitHub repository a `git:` store is, or `null` where nothing names one. */
+	// The GitHub repository a `git:` store is, or `null` where nothing names one.
 	readonly repository: string | null;
-	/** In record ID order, at least one. */
+	// In record ID order, at least one.
 	readonly rounds: readonly { readonly round: string; readonly read: RecordedRead }[];
 };
 
-/**
- * Decides every round `store` holds of the target's revision again, from the records it holds now, dismissals
- * included. It needs no review on this machine and asks no model, so a dismissal that lands changes the answer at once.
- */
+// Decides every round `store` holds of the target's revision again, from the records it holds now, dismissals
+// included. It needs no review on this machine and asks no model, so a dismissal that lands changes the answer at once.
 export async function decideRecords(io: Io, argument: string, store: string): Promise<DecidedRounds> {
 	const review = await StoredReview.open(io, argument);
 	const { changeset } = review;
@@ -1251,7 +1249,7 @@ export async function dismiss(
 	const recorded = !reviewed
 		? undefined
 		: await dismissHere(io, stored, path, id, { ...dismissal, by }, options, shared).catch((error: unknown) => {
-				// The store alone answers for a finding this machine never reviewed.
+				// The store alone answers for a finding this machine never reviewed, or not since it reviewed a later head.
 				if (shared !== undefined && error instanceof DismissError && notHere.has(error.code)) return undefined;
 				if (!(error instanceof DismissError)) throw error;
 				if (error.code === "notReviewed") throw stored.missing();
@@ -1267,15 +1265,20 @@ export async function dismiss(
 		await shared!.write().catch((error: unknown) => {
 			throw storeFailed(options.records!, error);
 		});
-	const { finding, also, live } = recorded ?? shared!.told;
+	// The store's own merge decides what is dismissed with a finding, whatever this machine's verdict merged.
+	const { finding, also, live } = shared?.told ?? recorded!;
 	const { ruleId } = finding;
 	const { path: file, id: shown } = finding.properties;
 	const line = finding.locations[0]!.physicalLocation.region.startLine;
 	const what = `${visibleText(ruleId)} in ${visibleText(file)} line ${line} (${shown})`;
 	const replaced = recorded?.replaced;
-	io.stdout(`${replaced === undefined ? "Dismissed" : "Updated the dismissal of"} ${what} as ${visibleText(by)}.\n`);
-	if (replaced !== undefined)
+	const taken = shared?.told.replaced ?? [];
+	const updated = replaced !== undefined || taken.length > 0;
+	io.stdout(`${updated ? "Updated the dismissal of" : "Dismissed"} ${what} as ${visibleText(by)}.\n`);
+	if (replaced !== undefined && taken.length === 0)
 		io.stdout(`It was dismissed by ${visibleText(replaced.by)}: ${visibleText(replaced.reason)}\n`);
+	for (const { finding: of, by: whose, kind, reason: why } of taken)
+		io.stdout(`It replaces what ${visibleText(whose)} said of ${of}, ${kind}: ${visibleText(why)}\n`);
 	const listed = (reports: readonly AlsoReportedAs[]) =>
 		reports
 			.map((other) => `  ${visibleText(other.ruleId)} from ${visibleText(other.check)} (${other.id})\n`)
@@ -1289,7 +1292,7 @@ export async function dismiss(
 		io.stdout("The record store already holds this dismissal in the same words, so nothing was added to it.\n");
 	if (recorded === undefined) {
 		io.stdout(
-			`This machine holds no review of ${short(changeset.revision.head)} with the finding, so it decided no verdict. The next review that reads the store counts the dismissal.\n`,
+			`This machine's latest review is not of ${short(changeset.revision.head)} with the finding, so it decided no verdict. The next review that reads the store counts the dismissal.\n`,
 		);
 		return 0;
 	}
@@ -1321,7 +1324,7 @@ function storeFailed(store: string, cause: unknown): CliError {
 }
 
 // Why this machine's own storage has nothing to say of a finding the store reports.
-const notHere: ReadonlySet<DismissError["code"]> = new Set(["notReviewed", "unknownFinding"]);
+const notHere: ReadonlySet<DismissError["code"]> = new Set(["notReviewed", "unknownFinding", "notNewest"]);
 
 // Records the dismissal in the changeset's storage, shared by every worktree of the clone, and decides the verdict again.
 async function dismissHere(

@@ -142,7 +142,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/decisions/src/recorded.ts": "825e8ee8644d8a7a2f5850ad335db0d181cb0dea136e417870753380f4b2446a",
 
-	"packages/pipeline/src/adjudication.ts": "54f2bf06584f33eab585fd43501b50b59f95d55642b600a13082413e4e59e0a8",
+	"packages/pipeline/src/adjudication.ts": "4f7e711aa26ae48438176a7124d0f56a02d89b174ba98c9cb05d96d2b67a70db",
 
 	"packages/pipeline/src/answered-reports.ts": "6595398f4af7e74f639d67739ba4520e5691c105b3415d31545700c39b481b82",
 
@@ -260,15 +260,15 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/reasoning.ts": "fa1d55fd64f338400837c4fe49c0bf10da91ddfd487cdd0b9b8bd5d1cd2234e9",
 
-	"packages/pipeline/src/restatement.ts": "021219292cdd33fd9e573bfc9be7f36d0ee3aae35825381b5eb4afff0e5d1945",
+	"packages/pipeline/src/restatement.ts": "fc6dcc3d801c785cd02edfeb75caa210f4f8e7fff35ea3486e58072adc9762b5",
 
 	"packages/pipeline/src/review-coverage.ts": "bba1d78e7058f20b8858623758a14807e5ec06aaeeffbca169129755786dfc4c",
 
 	"packages/pipeline/src/review-index.ts": "5d06460b965c86104b36e2f699fb92249bf29d02fc98c4af37fbf3b0ff35ba4f",
 
-	"packages/pipeline/src/review-records.ts": "318802cbf9f175577a5b7ff573116195ffee35361943faac82fd3b563edd8ba5",
+	"packages/pipeline/src/review-records.ts": "fd084bc406a1794da7dd859d396374d45de2a8f496af310aadd8b38d26054bcd",
 
-	"packages/pipeline/src/review.ts": "3aaa31d2cfc782c296464db6c592d508f1b38b6d8b05c327ecf4d299bc2be245",
+	"packages/pipeline/src/review.ts": "e8c9fcd9995e064cb6ac9f885519dc1ec5031bb52b41b4d756cb02145e190ab2",
 
 	"packages/pipeline/src/round-account.ts": "dd67eb34be2b1090b8f1aff790af93c1ddcd8a738c638d26effccccc0681066e",
 
@@ -276,7 +276,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/sandbox-workspace.ts": "c4b6be1cec66afb6b648a64cfcfbf93e96aa43223ca457e7b084fa9b3251fe21",
 
-	"packages/pipeline/src/settled-round.ts": "1b3e2f7e9c03e83c285235ef3bcb2db5503c87a25697db05d876430bad0cd0e6",
+	"packages/pipeline/src/settled-round.ts": "23d4705d8192c7caa027ffa089df2178c0d49823dae0f6f6a8b787e2df8cad3b",
 
 	"packages/pipeline/src/spans.ts": "cea8de44b60c2dbb45768ffe2db937a250605b33014d8b003a70c614aeac6f95",
 

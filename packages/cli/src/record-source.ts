@@ -250,7 +250,7 @@ export class RecordSource {
 		});
 	}
 
-	/** Adds `records` in one write, which a `git:` store repeats on the new tip when another writer wins the push. */
+	// Adds `records` in one write, which a `git:` store repeats on the new tip when another writer wins the push.
 	async add(records: readonly RecordEnvelope[], repoRoot: string, env: NodeJS.ProcessEnv): Promise<void> {
 		const location = this.#location;
 		const store =

@@ -1,4 +1,4 @@
-import { type AlsoReportedAs, type Finding, visibleText } from "@melian-agent/core";
+import { type AlsoReportedAs, type DismissalPayloadV3, type Finding, visibleText } from "@melian-agent/core";
 import {
 	type AnsweringDismissal,
 	type DismissalOptions,
@@ -12,18 +12,20 @@ import { RecordSource } from "./record-source.ts";
 import { CliError } from "./repository.ts";
 import { parseTarget } from "./target.ts";
 
-/** A dismissal as a record store's own records make it: which reports it answers, and the records that say so. */
+// A dismissal as a record store's own records make it: which reports it answers, and the records that say so.
 export class SharedDismissal {
 	readonly by: string;
-	/** What the command prints of it, for a machine that holds no verdict of the finding. */
+	// What the command prints of it, for a machine that holds no verdict of the finding.
 	readonly told: {
 		readonly finding: Finding;
 		readonly also: readonly AlsoReportedAs[];
 		readonly live: readonly AlsoReportedAs[];
+		// What each standing dismissal it replaces or takes back said, and whose it was.
+		readonly replaced: readonly (Pick<DismissalPayloadV3, "by" | "kind" | "reason"> & { readonly finding: string })[];
 	};
 	readonly #owed: OwedAnswer;
 	readonly #made: AnsweringDismissal;
-	/** Adds the records the store lacks to it, and nothing when it lacks none. */
+	// Adds the records the store lacks to it, and nothing when it lacks none.
 	readonly write: () => Promise<void>;
 
 	private constructor(by: string, owed: OwedAnswer, made: AnsweringDismissal, write: () => Promise<void>) {
@@ -34,13 +36,19 @@ export class SharedDismissal {
 			finding: made.finding,
 			also: reports.filter(({ id }) => id !== own && made.findings.includes(id)),
 			live: reports.filter(({ id }) => !made.findings.includes(id)),
+			replaced: made.replaced.map(({ record, payload: { by, kind, reason } }) => ({
+				finding: record.key,
+				by,
+				kind,
+				reason,
+			})),
 		};
 		this.#owed = owed;
 		this.#made = made;
 		this.write = write;
 	}
 
-	/** The dismissal of finding `id` in the store `text` names, for the change `stored` names. It writes nothing yet. */
+	// The dismissal of finding `id` in the store `text` names, for the change `stored` names. It writes nothing yet.
 	static async of(
 		io: Io,
 		stored: StoredReview,
@@ -72,7 +80,7 @@ export class SharedDismissal {
 		});
 	}
 
-	/** The dismissal of finding `id` that `store`'s records give under `reviewed`'s policy. It writes nothing yet. */
+	// The dismissal of finding `id` that `store`'s records give under `reviewed`'s policy. It writes nothing yet.
 	static async in(
 		store: RecordSource,
 		{ changeset, source }: ReviewSource,
@@ -94,12 +102,12 @@ export class SharedDismissal {
 		});
 	}
 
-	/** Whether the store holds the dismissal already, in the same words. */
+	// Whether the store holds the dismissal already, in the same words.
 	get repeated(): boolean {
 		return this.#made.records.length === 0;
 	}
 
-	/** What this machine's own verdict is decided again from. */
+	// What this machine's own verdict is decided again from.
 	async here(): Promise<NonNullable<DismissalOptions["records"]>> {
 		return {
 			findings: this.#made.findings,
