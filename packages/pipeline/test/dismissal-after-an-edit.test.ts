@@ -245,17 +245,32 @@ describe("a silent rerun on the code the lens already read", slow, () => {
 		expect((await decide(all, { naming: [made] })).status).toBe("not-reviewed");
 	});
 
-	// The report's commit is amended away with an edit, so git holds nothing it was made at.
-	it.each([
-		["the files the run was shown", () => finding({ level: "quick", severity: "P3" }), ["a.ts", "b.ts"]],
-		["the files its report cites", () => finding({ level: "quick", severity: "P3" }), ["b.ts"]],
-	] as const)("keeps it after a force push where %s say it was made on other code", async (_, report, shown) => {
+	it("keeps it after a force push where the report's own entries say it was made on other code", async () => {
+		// The report's commit is amended away with an edit, so git holds nothing it was made at.
 		const push = () => {
 			writeFileSync(join(repo, "a.ts"), thirty("a", { 5: "a five", 20: "a twenty again" }));
 			gitIn(repo, "add", "--all");
 			forcePush();
 		};
-		expect(await inBothOrders(() => reported(report(), { level: "quick", shown }), { push })).toEqual(holds);
+		expect(await inBothOrders(() => reported(quick(), { level: "quick" }), { push })).toEqual(holds);
+	});
+
+	it("clears nothing after a force push that changes only what a cited file is paired with", async () => {
+		gitIn(repo, "mv", "lib/x.ts", "lib/z.ts");
+		commit(repo, { "lib/z.ts": thirty("x") });
+		const wide = () => finding({ cites: [["lib/z.ts", 10, 10]] });
+		const shown = { shown: ["a.ts", "b.ts", "lib/z.ts"] };
+		const before = await sighted(wide(), shown);
+		const made = (await dismiss(before, wide()))!;
+		commit(repo, { "lib/z.ts": thirty("x", { 20: "x twenty" }) });
+		// It was shown `lib/z.ts` beside its old path, and does not cite it.
+		const all = [...before, ...(await sighted(milder(), shown))];
+		writeFileSync(join(repo, "lib/x.ts"), thirty("x"));
+		gitIn(repo, "add", "--all");
+		forcePush();
+		all.push(...(await silent(shown)));
+		for (const records of [all, [...all].reverse()])
+			expect((await decide(records, { naming: [made] })).status).toBe("not-reviewed");
 	});
 
 	it("clears nothing after a force push once a run reported it again in a renamed file", async () => {

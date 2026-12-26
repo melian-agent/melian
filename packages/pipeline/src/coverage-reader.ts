@@ -701,17 +701,14 @@ class CountedRead {
 		return outcome.status === "done" && outcome.capped === null && check?.status === "ran";
 	}
 
-	// Whether the run read other code than the present in a file `cited` names: git says so, or the record's own entries
-	// where the clone lacks the commit. Where neither says, it does not.
+	// Whether the run read other code than the present in a file `cited` names: git says so, or the entries its own reports
+	// cite where the clone lacks the commit. Where neither says, it does not.
 	readOther(cited: readonly FileEntries[], present: PresentChange): boolean {
 		const { sightings, v } = this.payload;
-		const reported = citesEntries({ v }) ? sightings.flatMap((each) => each.cited) : [];
+		const stated = citesEntries({ v }) ? sightings.flatMap((each) => each.cited) : [];
 		return cited.some(({ path }) => {
-			const then = present.at(this.revision, path) ?? reported.find((each) => each.path === path);
-			if (then !== undefined) return !same(then, present.cited(path));
-			// A renamed file is shown beside its old path at the base, as the change pairs it, and cited beside its own.
-			const shown = this.shown.find((each) => each.path === path);
-			return shown !== undefined && !same(shown, present.changed(path));
+			const then = present.at(this.revision, path) ?? stated.find((each) => each.path === path);
+			return then !== undefined && !same(then, present.cited(path));
 		});
 	}
 
