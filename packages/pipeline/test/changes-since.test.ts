@@ -42,44 +42,19 @@ describe("what a verifier is told changed since an earlier round", () => {
 		expect(changes!.endsWith(`Other files changed since ${then}:\n"b.ts"\n"new file.ts"`)).toBe(true);
 	});
 
-	it("shows a cited file that moved as a move, with what changed in it, and never as deleted", async () => {
-		const body = Array.from({ length: 12 }, (_, index) => `line ${index}`);
-		commit(repo, { "a.ts": lines(...body) });
+	it("says a cited file it shows as deleted may only have moved, and says it of no other", async () => {
+		const note = "a file shown as deleted may only have moved";
 		const then = head();
-		gitIn(repo, "mv", "a.ts", "moved.ts");
-		gitIn(repo, "mv", "b.ts", "elsewhere.ts");
-		commit(repo, { "moved.ts": lines(...body.slice(0, 11), "edited") });
-		const { changes } = await since(claim(), [then]);
-		expect(changes).toContain("rename from a.ts\nrename to moved.ts");
-		expect(changes).toContain("-line 11\n+edited");
-		expect(changes).not.toContain("deleted file");
-		expect(changes).not.toContain("-line 1\n");
-		expect(changes!.endsWith(`Other files changed since ${then}:\n"b.ts"\n"elsewhere.ts"`)).toBe(true);
-	});
-
-	it("shows the move however many other files changed", async () => {
-		const body = Array.from({ length: 12 }, (_, index) => `line ${index}`);
-		commit(repo, { "a.ts": lines(...body) });
-		const then = head();
-		gitIn(repo, "mv", "a.ts", "z.ts");
-		const many = Array.from({ length: 500 }, (_, index) => [`c/${"x".repeat(60)}-${index}.ts`, "n\n"]);
-		commit(repo, { ...Object.fromEntries(many), "z.ts": lines(...body.slice(0, 11), "edited") });
-		const { changes } = await since(claim(), [then]);
-		expect(changes).toContain("rename from a.ts\nrename to z.ts");
-		expect(changes).not.toContain("deleted file");
-	});
-
-	it("says a deletion it shows may be a move when git cannot say what moved", async () => {
-		const then = head();
-		// A copy beside the deletion, which names no single place the file went.
-		const text = lines(...Array.from({ length: 12 }, (_, index) => `line ${index}`));
-		commit(repo, { "a.ts": text });
-		const held = head();
-		gitIn(repo, "rm", "--quiet", "a.ts");
-		commit(repo, { "one.ts": text, "two.ts": text });
-		const note = "git cannot say which files moved, so one shown as deleted may only have moved";
-		expect((await since(claim(), [held])).changes).toContain(note);
+		commit(repo, { "a.ts": lines("three") });
 		expect((await since(claim(), [then])).changes).not.toContain(note);
+		gitIn(repo, "rm", "--quiet", "b.ts");
+		commit(repo, {});
+		expect((await since(claim(), [then])).changes).not.toContain(note);
+		gitIn(repo, "mv", "a.ts", "moved.ts");
+		commit(repo, {});
+		const { changes } = await since(claim(), [then]);
+		expect(changes).toContain(`Since ${then}, in the files the claim cites (${note}: look for its code`);
+		expect(changes!.endsWith(`Other files changed since ${then}:\n"b.ts"\n"moved.ts"`)).toBe(true);
 	});
 
 	it("says so when neither the cited files nor any other changed", async () => {

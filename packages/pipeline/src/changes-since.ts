@@ -1,12 +1,4 @@
-import {
-	ChangedLines,
-	type CitedRegion,
-	diffFlags,
-	type FileEntries,
-	git,
-	movedPaths,
-	visibleText,
-} from "@melian-agent/core";
+import { ChangedLines, type CitedRegion, diffFlags, type FileEntries, git, visibleText } from "@melian-agent/core";
 import type { CarriedClaim } from "./carried.ts";
 import { TreePairs } from "./file-coverage.ts";
 
@@ -157,21 +149,19 @@ async function since(
 			],
 			{ maxBytes: left },
 		);
-	// Git pairs a renamed file only when it is shown both paths, and would call one alone a deletion.
-	const moved = await movedPaths(repoRoot, at.base, head, at.head);
-	const shown = [...paths, ...paths.flatMap((path) => moved?.get(path) ?? [])];
-	const cited = await diff(["--unified=3"], shown);
+	const cited = await diff(["--unified=3"], paths);
 	const names = await diff(["--no-renames", "--name-only", "-z"], []);
 	// Git says nothing of a commit whose files the clone lacks, which is not that nothing changed.
 	if ([cited, names].some(({ code, truncated }) => code !== 0 && truncated !== true))
 		return `Since ${head}: git cannot say what changed.`;
-	const others = names.stdout.split("\0").filter((path) => path !== "" && !shown.includes(path));
-	const unsure =
-		moved === undefined && cited.stdout.includes("\ndeleted file mode ")
-			? " (git cannot say which files moved, so one shown as deleted may only have moved)"
-			: "";
+	const others = names.stdout.split("\0").filter((path) => path !== "" && !paths.includes(path));
+	// Git sees the cited paths alone, so a file that only moved reads as deleted. Where it went is the verifier's to find:
+	// each way of asking git misses some moves.
+	const gone = cited.stdout.includes("\ndeleted file mode ")
+		? " (a file shown as deleted may only have moved: look for its code among the other files before you call it gone)"
+		: "";
 	return [
-		`Since ${head}, in the files the claim cites${unsure}:\n${cited.stdout.trimEnd() || "no change"}`,
+		`Since ${head}, in the files the claim cites${gone}:\n${cited.stdout.trimEnd() || "no change"}`,
 		`Other files changed since ${head}:\n${others.map((path) => visibleText(JSON.stringify(path))).join("\n") || "none"}`,
 	].join("\n");
 }
