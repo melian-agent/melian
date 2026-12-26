@@ -1,0 +1,2539 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "216c30b5160ffe3df0d02f836c5574afc8d87ad8",
+		"head": "0eccf51bc444ad23d8f97a216d298840003ae6d9"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/review.ts",
+		"packages/pipeline/src/lens-request.ts",
+		"packages/pipeline/src/lens-tools.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "889815dbc411ef48e0448956f77f1baf18c27b6d038a6145e3794865414a9654",
+	"mutants": [
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 215,
+			"column": 42,
+			"endLine": 215,
+			"endColumn": 108,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "c437175b4f671da7e155c83555839113725d69f13368453d2a90cdd960d915b7"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 219,
+			"column": 40,
+			"endLine": 219,
+			"endColumn": 106,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "dbe1ec5b78e2e7145f9be24f420a2d2a5f43d8b6f02b59c7f8d1a66aa5621efb"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 269,
+			"column": 36,
+			"endLine": 269,
+			"endColumn": 102,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "a031d84b7c184db3fa94304011b3142cddd9205daefc6730a9fbaad134b3da93"
+		},
+		{
+			"file": "packages/pipeline/src/lens-request.ts",
+			"line": 159,
+			"column": 7,
+			"endLine": 159,
+			"endColumn": 24,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "902f9f9effde4f9286c0240665478b68f6fb862395e92196392f4eaa1e15c487",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/lens-request.test.ts",
+					"path": [
+						"lensRequest",
+						"keys the system prompt's policy and every tool the run's conversations are offered, by its whole definition"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/lens-request.ts",
+			"line": 159,
+			"column": 7,
+			"endLine": 159,
+			"endColumn": 24,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "c1de6a6d8f07f14280a62d580e3fb48698dd846b33cf12af5e01f3ad14e0b8e8",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/lens-request.test.ts",
+					"path": [
+						"lensRequest",
+						"keys the system prompt's policy and every tool the run's conversations are offered, by its whole definition"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/lens-request.ts",
+			"line": 159,
+			"column": 7,
+			"endLine": 159,
+			"endColumn": 24,
+			"mutatorName": "EqualityOperator",
+			"replacement": "read.length !== 0",
+			"status": "generated",
+			"id": "93459bf7fe1fc9d716610e23650a34d5694b80ea4262a2655805b3cc194473f4",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/lens-request.test.ts",
+					"path": [
+						"lensRequest",
+						"keys the system prompt's policy and every tool the run's conversations are offered, by its whole definition"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/lens-request.ts",
+			"line": 159,
+			"column": 32,
+			"endLine": 159,
+			"endColumn": 57,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "aed9ff7636ee26fd9b5acf90666ac6d0eb46bab6feb74c96559499ae566ffd67",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/lens-request.test.ts",
+					"path": [
+						"lensRequest",
+						"keys the system prompt's policy and every tool the run's conversations are offered, by its whole definition"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1308,
+			"column": 21,
+			"endLine": 1324,
+			"endColumn": 1,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "bd574401e6edf4d62e48141a91eb90ecdf334e5ede654e56eb64650dd65a9483",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"a lens that ends its turn with a file unread",
+						"is told its name once, reads it, and its record says so"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1310,
+			"column": 5,
+			"endLine": 1310,
+			"endColumn": 98,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "2346934f7be4b10077bb622274bacf56dd329d8a4017005a311f0fcb2e055519",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"a lens that ends its turn with a file unread",
+						"is told its name once, reads it, and its record says so"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1310,
+			"column": 5,
+			"endLine": 1310,
+			"endColumn": 98,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "ccf16aea76d9f4d4c9f79b3dbe23cf81464f156b601cfcccb3dbb46626b37fe9",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"a lens is told nothing",
+						"when its last tool call is spent"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1310,
+			"column": 5,
+			"endLine": 1310,
+			"endColumn": 98,
+			"mutatorName": "LogicalOperator",
+			"replacement": "spend?.ended !== undefined && (spend?.calls.length ?? 0) >= (lens!.limits!.tools ?? Infinity)",
+			"status": "generated",
+			"id": "16ed4a5b395a6beba2c7a769e0179ca4d98fab325cad576c6b744ea4a5529b0f",
+			"survivorClasses": [
+				"nullish-logical"
+			],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"a lens is told nothing",
+						"when its last tool call is spent"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1310,
+			"column": 5,
+			"endLine": 1310,
+			"endColumn": 31,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "3343b647c3b5d7b925118c2fe42b73cd31e13249af3a6387450b6e4e9130be69",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"a lens is told nothing",
+						"when its tokens ran out"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1310,
+			"column": 5,
+			"endLine": 1310,
+			"endColumn": 31,
+			"mutatorName": "EqualityOperator",
+			"replacement": "spend?.ended === undefined",
+			"status": "generated",
+			"id": "68a168201f3f9d2831168c232b919f28a7796c5139c7db8a4aa6b3c8ac8cf614",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"a lens that ends its turn with a file unread",
+						"is told its name once, reads it, and its record says so"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1310,
+			"column": 5,
+			"endLine": 1310,
+			"endColumn": 17,
+			"mutatorName": "OptionalChaining",
+			"replacement": "spend.ended",
+			"status": "generated",
+			"id": "05a8262e8e92d02ba616d516fb0e31928eab26da648b823f7b575e8659691859",
+			"survivorClasses": [
+				"optional-chain"
+			],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"a lens that ends its turn with a file unread",
+						"ends as before when it still reads nothing, and is not told again"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1310,
+			"column": 35,
+			"endLine": 1310,
+			"endColumn": 98,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "61501ebdd973abde41bc375619f94a858b75e42eaca512dce56b3249e3ab004e",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"a lens is told nothing",
+						"when its last tool call is spent"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1310,
+			"column": 35,
+			"endLine": 1310,
+			"endColumn": 98,
+			"mutatorName": "EqualityOperator",
+			"replacement": "(spend?.calls.length ?? 0) > (lens!.limits!.tools ?? Infinity)",
+			"status": "generated",
+			"id": "7c010050527baa9b8b508744a49fb662bca43f175c034902c6618d1db10e0004",
+			"survivorClasses": [
+				"nullish-logical"
+			],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"a lens is told nothing",
+						"when its last tool call is spent"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1310,
+			"column": 35,
+			"endLine": 1310,
+			"endColumn": 98,
+			"mutatorName": "EqualityOperator",
+			"replacement": "(spend?.calls.length ?? 0) < (lens!.limits!.tools ?? Infinity)",
+			"status": "generated",
+			"id": "bda010b169e629645af5b88b27e81def65d9a478865d31ce5c47c012fe86dbb5",
+			"survivorClasses": [
+				"nullish-logical"
+			],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"a lens that ends its turn with a file unread",
+						"is told its name once, reads it, and its record says so"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1310,
+			"column": 36,
+			"endLine": 1310,
+			"endColumn": 60,
+			"mutatorName": "LogicalOperator",
+			"replacement": "spend?.calls.length && 0",
+			"status": "generated",
+			"id": "e76844c7bf9f1076d287c10b2ede6af1c816de135dd15b228a776b293b11dc0e",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"a lens is told nothing",
+						"when its last tool call is spent"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1310,
+			"column": 36,
+			"endLine": 1310,
+			"endColumn": 48,
+			"mutatorName": "OptionalChaining",
+			"replacement": "spend.calls",
+			"status": "generated",
+			"id": "c4bf96009e15c60fd66a8dc9332b70f3e9da35ec1da3af7e8790a4fcb5c68fb3",
+			"survivorClasses": [
+				"optional-chain"
+			],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"a lens that ends its turn with a file unread",
+						"ends as before when it still reads nothing, and is not told again"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1310,
+			"column": 66,
+			"endLine": 1310,
+			"endColumn": 97,
+			"mutatorName": "LogicalOperator",
+			"replacement": "lens!.limits!.tools && Infinity",
+			"status": "generated",
+			"id": "b46e89f11f411d03351c34491f350395db22904508506fa6440e09d6e4ec12eb",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"a lens is told nothing",
+						"when its last tool call is spent"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1310,
+			"column": 107,
+			"endLine": 1310,
+			"endColumn": 109,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "7c7229bc035c64b3b4d59c30406c8020d6f02737275179325a079707b9a655b3",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"a lens is told nothing",
+						"when its last tool call is spent"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1312,
+			"column": 31,
+			"endLine": 1312,
+			"endColumn": 45,
+			"mutatorName": "LogicalOperator",
+			"replacement": "diffRead && []",
+			"status": "generated",
+			"id": "3ec47a02f9bff996514509b0fc85a5cfc84e12beb4e8871b3ba471adc7acc345",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"a lens that ends its turn with a file unread",
+						"is told its name once, reads it, and its record says so"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1312,
+			"column": 43,
+			"endLine": 1312,
+			"endColumn": 45,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "030b565e6c0b672838074c846e71a6401de2ed9d458d9fa70ab145a13086cd16",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"a lens that ends its turn with a file unread",
+						"ends as before when it still reads nothing, and is not told again"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1314,
+			"column": 8,
+			"endLine": 1314,
+			"endColumn": 26,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "0e26d2883daa35bac55c1b8acc090e7025a6cd6a5596b8786cd8ffdf58e1d4eb",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"a lens that ends its turn with a file unread",
+						"is told its name once, reads it, and its record says so"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1316,
+			"column": 8,
+			"endLine": 1322,
+			"endColumn": 3,
+			"mutatorName": "MethodExpression",
+			"replacement": "lens!.revision.files",
+			"status": "generated",
+			"id": "8b1d98408a97c67a45c01b22502eb025102c2728672ce0a32b728362495ad45b",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"a lens that ends its turn with a file unread",
+						"is told its name once, reads it, and its record says so"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1318,
+			"column": 3,
+			"endLine": 1321,
+			"endColumn": 74,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "735c50aeacb8d395f15df32ff9262cac5225cdbab16f6802a8165c47937e8e72",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"a lens that ends its turn with a file unread",
+						"is told its name once, reads it, and its record says so"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1319,
+			"column": 4,
+			"endLine": 1321,
+			"endColumn": 74,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "f07bcea2773f5d699c3b8d27ddefdf41647857324d9a17891b1280695eee6bab",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"a lens that ends its turn with a file unread",
+						"is told its name once, reads it, and its record says so"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1319,
+			"column": 4,
+			"endLine": 1321,
+			"endColumn": 74,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "d603ba90a5586c345880329dcc02804815906c446d00cddd991877025f0087cb",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"a lens that ends its turn with a file unread",
+						"is told its name once, reads it, and its record says so"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1319,
+			"column": 4,
+			"endLine": 1321,
+			"endColumn": 74,
+			"mutatorName": "LogicalOperator",
+			"replacement": "given.includes(file.path) && !read.has(file.path) || diffRows(file).every(row => Buffer.byteLength(row) <= maxShownBytes)",
+			"status": "generated",
+			"id": "e0b092a39c95f4a1ffef2a467056a3bd40f58a099d858ad913d173d0ffa7290d",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"a lens that ends its turn with a file unread",
+						"is told its name once, reads it, and its record says so"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1319,
+			"column": 4,
+			"endLine": 1320,
+			"endColumn": 24,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "4900fc2a910d03284030ddbf6e5ef9c008d15d5d4e4980dfc9bfc55694f5ecb9",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"a lens that ends its turn with a file unread",
+						"is told its name once, reads it, and its record says so"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1319,
+			"column": 4,
+			"endLine": 1320,
+			"endColumn": 24,
+			"mutatorName": "LogicalOperator",
+			"replacement": "given.includes(file.path) || !read.has(file.path)",
+			"status": "generated",
+			"id": "f1c0f580816ee1866dd0c35c6dcfa7d9847cd48c543f8e356239578efcab0474",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"a lens that ends its turn with a file unread",
+						"is told its name once, reads it, and its record says so"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1320,
+			"column": 4,
+			"endLine": 1320,
+			"endColumn": 24,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "read.has(file.path)",
+			"status": "generated",
+			"id": "8113e231a2abc9fe04898f13cfbd816ab1d7796c24508488212eef6b6d8aa3b9",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"a lens that ends its turn with a file unread",
+						"is told its name once, reads it, and its record says so"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1321,
+			"column": 4,
+			"endLine": 1321,
+			"endColumn": 74,
+			"mutatorName": "MethodExpression",
+			"replacement": "diffRows(file).some(row => Buffer.byteLength(row) <= maxShownBytes)",
+			"status": "generated",
+			"id": "839dca22b7c0fbec3921ec4b615086b645331c89b0136c4e44ff865fe5313b1e",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"a lens is told nothing",
+						"of a file whose diff no call can show whole, and is told of the rest"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1321,
+			"column": 25,
+			"endLine": 1321,
+			"endColumn": 73,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "0bfc545470a1697e4b2129e5ca77a8f05b91d33b0c691d3144b409594e066ad8",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"a lens that ends its turn with a file unread",
+						"is told its name once, reads it, and its record says so"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1321,
+			"column": 34,
+			"endLine": 1321,
+			"endColumn": 73,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "2e117a0df020f6a8f1594e5be2f9b80aead94e8261ad6daffc9b7c987cae55f2",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"a lens is told nothing",
+						"of a file whose diff no call can show whole, and is told of the rest"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1321,
+			"column": 34,
+			"endLine": 1321,
+			"endColumn": 73,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "62451dec33f2ad93a3c5a226c2a1b1318f9c206492a6e80ec72918f2b50a8686",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"a lens that ends its turn with a file unread",
+						"is told its name once, reads it, and its record says so"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1321,
+			"column": 34,
+			"endLine": 1321,
+			"endColumn": 73,
+			"mutatorName": "EqualityOperator",
+			"replacement": "Buffer.byteLength(row) < maxShownBytes",
+			"status": "generated",
+			"id": "8bb2168407a2aa560101e85ca11e4754f5070c368450a50d619ab69c8c541651",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"a lens is told nothing",
+						"of a file whose diff no call can show whole, and is told of the rest"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1321,
+			"column": 34,
+			"endLine": 1321,
+			"endColumn": 73,
+			"mutatorName": "EqualityOperator",
+			"replacement": "Buffer.byteLength(row) > maxShownBytes",
+			"status": "generated",
+			"id": "fab30306f3335b0b9fc69b7d968debf823644d539564ba38f5e587b0229855be",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"a lens that ends its turn with a file unread",
+						"is told its name once, reads it, and its record says so"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1323,
+			"column": 7,
+			"endLine": 1323,
+			"endColumn": 25,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "08bec852eed488927a7188c358158bd358e30ac6217169245b862320a5433fad",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"a lens that ends its turn with a file unread",
+						"is told its name once, reads it, and its record says so"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1327,
+			"column": 96,
+			"endLine": 1347,
+			"endColumn": 1,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "8dc1fb2dc61dd5fdb9ebeafcdb8f06a75f0b31e6d4485972dacd3c4bc371c5cf",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"a lens that ends its turn with a file unread",
+						"is told its name once, reads it, and its record says so"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1328,
+			"column": 26,
+			"endLine": 1328,
+			"endColumn": 28,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "1f0e8e5a737987b37254172951f594a320431df319be8104021722bd12c305a8",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"what the reminder says",
+						"quotes each name as text from the change, on one line, and counts the names it leaves out"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1330,
+			"column": 27,
+			"endLine": 1335,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "d9ba6b109a6406007f02b7e3a581b4cd0c5b322446069aa7d559581d605e9fd1",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"a lens that ends its turn with a file unread",
+						"is told its name once, reads it, and its record says so"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1332,
+			"column": 2,
+			"endLine": 1332,
+			"endColumn": 37,
+			"mutatorName": "AssignmentOperator",
+			"replacement": "size -= Buffer.byteLength(line) + 1",
+			"status": "generated",
+			"id": "455e3006e08cb913351dfd5a10a044663451a04ad7d8f1f5cf6b03953c7d0f87",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"what the reminder says",
+						"quotes each name as text from the change, on one line, and counts the names it leaves out"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1332,
+			"column": 10,
+			"endLine": 1332,
+			"endColumn": 37,
+			"mutatorName": "ArithmeticOperator",
+			"replacement": "Buffer.byteLength(line) - 1",
+			"status": "generated",
+			"id": "618ff8bb319c5984b44e39ef7c8ed44d2624d60c88858648ca38406a7ddd07f2",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"what the reminder says",
+						"lists 16 KiB of names, a line of the last 1024 bytes"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1333,
+			"column": 6,
+			"endLine": 1333,
+			"endColumn": 28,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "0fa9e0d5c995896301d8685b8941a1f0945d34706ca0103e550ac4ee38080acc",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"a lens that ends its turn with a file unread",
+						"is told its name once, reads it, and its record says so"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1333,
+			"column": 6,
+			"endLine": 1333,
+			"endColumn": 28,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "6896fc2b7142298261781122f9e366cfb4a301f77f96a23788c6dd27225df130",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"what the reminder says",
+						"quotes each name as text from the change, on one line, and counts the names it leaves out"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1333,
+			"column": 6,
+			"endLine": 1333,
+			"endColumn": 28,
+			"mutatorName": "EqualityOperator",
+			"replacement": "size >= maxListingBytes",
+			"status": "generated",
+			"id": "820b307cde6dfebd032c85a6fb7fc08ed5c040520b02eb2a3749729d1ad02111",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"what the reminder says",
+						"lists 16 KiB of names, a line of the last 1023 bytes"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1333,
+			"column": 6,
+			"endLine": 1333,
+			"endColumn": 28,
+			"mutatorName": "EqualityOperator",
+			"replacement": "size <= maxListingBytes",
+			"status": "generated",
+			"id": "b18a8fce326b3b022d7c2b47dab6ee455936c7126941eda0f4deeb6b750a4f5f",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"a lens that ends its turn with a file unread",
+						"is told its name once, reads it, and its record says so"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1334,
+			"column": 2,
+			"endLine": 1334,
+			"endColumn": 20,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "f23c9a892ad591d75bb379b85bdc5f121d0f112557b333e48d26b492b11af40d",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"a lens that ends its turn with a file unread",
+						"is told its name once, reads it, and its record says so"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1336,
+			"column": 14,
+			"endLine": 1336,
+			"endColumn": 42,
+			"mutatorName": "ArithmeticOperator",
+			"replacement": "files.length + listed.length",
+			"status": "generated",
+			"id": "5bb440d19b78afdfefbe92a0dc0a35ffffce9e719a8391f7721fc5d7655e1ee3",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"what the reminder says",
+						"quotes each name as text from the change, on one line, and counts the names it leaves out"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1337,
+			"column": 8,
+			"endLine": 1346,
+			"endColumn": 2,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "29b193651f813fa12f26a1c5c0a8e117fdaa8b58d4f16a1eeb7e4d5046b0b594",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"a lens that ends its turn with a file unread",
+						"is told its name once, reads it, and its record says so"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1339,
+			"column": 17,
+			"endLine": 1339,
+			"endColumn": 26,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "376fa07b7487a7e41512240fb93be08d70974193a9fb44f1ec64ca3caca4bc12"
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1339,
+			"column": 40,
+			"endLine": 1339,
+			"endColumn": 44,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "4526b9e4763eb108bc1e04bfda320880f36413e53713016a65d48560e7547dad"
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1340,
+			"column": 6,
+			"endLine": 1340,
+			"endColumn": 16,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "b521528375f14b10973353566e0d18c9d20eaf36c5abc5c9f1c8cd20429ae9d6",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"what the reminder says",
+						"quotes each name as text from the change, on one line, and counts the names it leaves out"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1340,
+			"column": 6,
+			"endLine": 1340,
+			"endColumn": 16,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "05db41751fb4f285012ade39d838165e505037c20474cebf930c94f931d90e43",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"what the reminder says",
+						"quotes each name as text from the change, on one line, and counts the names it leaves out"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1340,
+			"column": 6,
+			"endLine": 1340,
+			"endColumn": 16,
+			"mutatorName": "EqualityOperator",
+			"replacement": "more !== 0",
+			"status": "generated",
+			"id": "269cb471a8460cc302445e4ce523c9ffa813bc39110fecd845a0c71c380db566",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"what the reminder says",
+						"quotes each name as text from the change, on one line, and counts the names it leaves out"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1341,
+			"column": 5,
+			"endLine": 1341,
+			"endColumn": 7,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "e585d99b2a4af596c14e7a6c6419b8fed8c84d0e106d50ec6d0b55b856b73a69",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"what the reminder says",
+						"says so in these lines and no other"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1342,
+			"column": 5,
+			"endLine": 1342,
+			"endColumn": 98,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "97373acfb9d95f99c977bbee2c5bcd6a7b0ead094af51b3e91da954016099ed7",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"what the reminder says",
+						"quotes each name as text from the change, on one line, and counts the names it leaves out"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1342,
+			"column": 6,
+			"endLine": 1342,
+			"endColumn": 97,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "92ca7b04ade565f7b9914df6c5e1204c439962c095390cc9f7139af858e12cc3"
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1344,
+			"column": 16,
+			"endLine": 1344,
+			"endColumn": 36,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "af91ad784cc173bced86971a7fb7a72239d5cb82d5b8d46633146485e4736589",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"a lens that plans experiments",
+						"is told before its experiments start, and they follow the plan it then records"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1344,
+			"column": 39,
+			"endLine": 1344,
+			"endColumn": 41,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "a24aa9b05c0e0528874c4df57ed00202df4c91fbe3eb32a7dff47c93ce6a3b4a",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"what the reminder says",
+						"says so in these lines and no other"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1346,
+			"column": 8,
+			"endLine": 1346,
+			"endColumn": 12,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "771cb17a9afe58590e980da2b671470d1227470ecad28d935c22e84d820ffbc2"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1003,
+			"column": 57,
+			"endLine": 1022,
+			"endColumn": 4,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "2b089521709c37dc5a21db8c5815e8e430a65fd58e54851898e1588457772e11",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"a lens that ends its turn with a file unread",
+						"is told its name once, reads it, and its record says so"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1004,
+			"column": 20,
+			"endLine": 1004,
+			"endColumn": 44,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "6ddba9846714f68239d4e4130b2ee19553a2fbb1161a07a5855c8f3c9676c759",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"a lens that ends its turn with a file unread",
+						"is told its name once, reads it, and its record says so"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1004,
+			"column": 20,
+			"endLine": 1004,
+			"endColumn": 44,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "d47f105a9c21f875165958f71c1559ce67ff463f3297a336cb82d0c93c8b86bb",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"a lens that plans experiments",
+						"is told before its experiments start, and they follow the plan it then records"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1004,
+			"column": 20,
+			"endLine": 1004,
+			"endColumn": 44,
+			"mutatorName": "EqualityOperator",
+			"replacement": "lens.probe === undefined",
+			"status": "generated",
+			"id": "3ae1a997b792047452f0aabd5f123e65c9123bbe6d06609eda43442baa9cf912",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"a lens that ends its turn with a file unread",
+						"is told its name once, reads it, and its record says so"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1007,
+			"column": 5,
+			"endLine": 1008,
+			"endColumn": 93,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "4a064d35fb7406974db82ea59c44d68fc02f61dc5735ca6776801cf2b09506e7",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"a lens is told nothing",
+						"when it has reported as many findings as its budget allows"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1007,
+			"column": 5,
+			"endLine": 1008,
+			"endColumn": 93,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "4b927d464fd564db804c4b6a2f68e80962041e1a8ba931a7b0ec9d25e2102124",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"a lens that ends its turn with a file unread",
+						"is told its name once, reads it, and its record says so"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1007,
+			"column": 5,
+			"endLine": 1008,
+			"endColumn": 93,
+			"mutatorName": "LogicalOperator",
+			"replacement": "(await sighted(lens)).length < lens.budget.findings || !planner || (await runtime.snapshot(ProbingDocument, id, context))?.plan !== undefined",
+			"status": "generated",
+			"id": "bb1bb4a13e7ed9d05015a9483e252f4fc46de6cffa24b9e8c5336a64385306e9",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"a lens is told nothing",
+						"when it has reported as many findings as its budget allows"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1007,
+			"column": 5,
+			"endLine": 1007,
+			"endColumn": 56,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "82abbc25b755b7a66a5efb83e79d92efebcfdf9b7377d840415bb1605ef25629",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"a lens is told nothing",
+						"when it has reported as many findings as its budget allows"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1007,
+			"column": 5,
+			"endLine": 1007,
+			"endColumn": 56,
+			"mutatorName": "EqualityOperator",
+			"replacement": "(await sighted(lens)).length <= lens.budget.findings",
+			"status": "generated",
+			"id": "6eca065f9d7ba3ca01b4b7e23046c70c11fb9769cc4ac429740b2a5afc49e9f9",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"a lens is told nothing",
+						"when it has reported as many findings as its budget allows"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1007,
+			"column": 5,
+			"endLine": 1007,
+			"endColumn": 56,
+			"mutatorName": "EqualityOperator",
+			"replacement": "(await sighted(lens)).length >= lens.budget.findings",
+			"status": "generated",
+			"id": "b96d86d1098546ee61dbbaf8dd2fb9b0889bad4d25091f6b528f9597e23ffa2e",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"a lens that ends its turn with a file unread",
+						"is told its name once, reads it, and its record says so"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1008,
+			"column": 6,
+			"endLine": 1008,
+			"endColumn": 92,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "281b797d7e3e6adc79e2182f3fe855e8770f4d3861e65127d742877875b277bd",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"a lens that plans experiments",
+						"is asked for a missing plan first, and told of no file while it has none"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1008,
+			"column": 6,
+			"endLine": 1008,
+			"endColumn": 92,
+			"mutatorName": "LogicalOperator",
+			"replacement": "!planner && (await runtime.snapshot(ProbingDocument, id, context))?.plan !== undefined",
+			"status": "generated",
+			"id": "10ca6d0eeaf28fc00f2761a1a133b4176297c1468a523544280fbd9bba5bf216",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"a lens that ends its turn with a file unread",
+						"is told its name once, reads it, and its record says so"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1008,
+			"column": 6,
+			"endLine": 1008,
+			"endColumn": 14,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "planner",
+			"status": "generated",
+			"id": "7a41af00f4d38693ba0af4928abf0ef29721f84bf825b14139ed27449996ff08",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"a lens that ends its turn with a file unread",
+						"is told its name once, reads it, and its record says so"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1008,
+			"column": 18,
+			"endLine": 1008,
+			"endColumn": 92,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "3ba9d08bab9c636ca45a8c6b6dbf952e4b355a47d201b53ea9b57101ea55a99b",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"a lens that plans experiments",
+						"is told before its experiments start, and they follow the plan it then records"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1008,
+			"column": 18,
+			"endLine": 1008,
+			"endColumn": 92,
+			"mutatorName": "EqualityOperator",
+			"replacement": "(await runtime.snapshot(ProbingDocument, id, context))?.plan === undefined",
+			"status": "generated",
+			"id": "392340ff7a0711f4fc423049aded2faa90aa21be8bda0262c4c9c7d8500336f0",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"a lens that plans experiments",
+						"is told before its experiments start, and they follow the plan it then records"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1008,
+			"column": 18,
+			"endLine": 1008,
+			"endColumn": 78,
+			"mutatorName": "OptionalChaining",
+			"replacement": "(await runtime.snapshot(ProbingDocument, id, context)).plan",
+			"status": "generated",
+			"id": "e62cbdf0650beabd61c21e042576a10e00f182a5fd6771bf33753f50b74aa609",
+			"survivorClasses": [
+				"optional-chain"
+			],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"a lens that plans experiments",
+						"is asked for a missing plan first, and told of no file while it has none"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1009,
+			"column": 57,
+			"endLine": 1009,
+			"endColumn": 73,
+			"mutatorName": "LogicalOperator",
+			"replacement": "lens.given && []",
+			"status": "generated",
+			"id": "60f26faa00220d86711f0ed08003ceba0bb6dcadf8202631ae39a527422fd97b",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"a lens that ends its turn with a file unread",
+						"is told its name once, reads it, and its record says so"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1009,
+			"column": 71,
+			"endLine": 1009,
+			"endColumn": 73,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "3891e36a636cdefc725ed49587a6ea3fdda1c5c6e3369d3486894c8e799e88b6",
+			"survivorClasses": [],
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "The text put in the empty list names no changed file, so no file is left to name."
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1009,
+			"column": 86,
+			"endLine": 1009,
+			"endColumn": 88,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "771dd7ca1d8db88628628c21f65ce482d3f291b789596e0c5ceed4171e0fd990",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"a lens is told nothing",
+						"when it has reported as many findings as its budget allows"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1016,
+			"column": 5,
+			"endLine": 1016,
+			"endColumn": 30,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "5acbbb5ab7d4adcc2fb6f14002e18e0b442bbc9a5a642dad0909dd0174a88de2"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1017,
+			"column": 5,
+			"endLine": 1017,
+			"endColumn": 35,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "c2baed7bfaa6f8b4fa6f4f2460caf1ac4b95fe3540ce3a572abab519ca6881a1"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1018,
+			"column": 5,
+			"endLine": 1018,
+			"endColumn": 22,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "0c61cd8409f0948744cc416eb4ef0ee9df6c2aee875857ce329eb6d6b90b1646",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"a lens is told nothing",
+						"once it has read every file"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1018,
+			"column": 5,
+			"endLine": 1018,
+			"endColumn": 22,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "98e995e108d59aa54890f806eefc759327987f0c4cf438ad91b805641ec0b308",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"a lens that ends its turn with a file unread",
+						"is told its name once, reads it, and its record says so"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1018,
+			"column": 5,
+			"endLine": 1018,
+			"endColumn": 22,
+			"mutatorName": "EqualityOperator",
+			"replacement": "unread.length >= 0",
+			"status": "generated",
+			"id": "34f92c6db4dfc67ab74df4b72b09bb1c9bd0192d47092010c04d0da743976f12",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"a lens is told nothing",
+						"once it has read every file"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1018,
+			"column": 5,
+			"endLine": 1018,
+			"endColumn": 22,
+			"mutatorName": "EqualityOperator",
+			"replacement": "unread.length <= 0",
+			"status": "generated",
+			"id": "a90cabc4aff023f974fac628e00c102050ab61f3756fb3e6f51b059992034392",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"a lens that ends its turn with a file unread",
+						"is told its name once, reads it, and its record says so"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1021,
+			"column": 11,
+			"endLine": 1021,
+			"endColumn": 37,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "023c5f62bd10f919fd5973adbaa868a4678174200bda2f66999ea67db801cb52",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"a lens that ends its turn with a file unread",
+						"keeps its first answer when the model fails on the reminder"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1021,
+			"column": 11,
+			"endLine": 1021,
+			"endColumn": 37,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "89983cb9bf2f3d1daf596e370471b369f0dbaee7b79191cab7ce665ec25fc1bf",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"a lens that ends its turn with a file unread",
+						"answers the reminder on the next model when its own is at its limit"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1021,
+			"column": 11,
+			"endLine": 1021,
+			"endColumn": 37,
+			"mutatorName": "EqualityOperator",
+			"replacement": "reminded.status !== \"done\"",
+			"status": "generated",
+			"id": "33a8649caca67ea3181672f05d2ba8b6302a210eeb56f5c1663643db0054deff",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"a lens that ends its turn with a file unread",
+						"keeps its first answer when the model fails on the reminder"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1021,
+			"column": 31,
+			"endLine": 1021,
+			"endColumn": 37,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "3efcd3178ae2ae9940e3c9ccf3d3d03ea2da32192aa4fb1dac2b91d8c0fec12d"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1431,
+			"column": 8,
+			"endLine": 1431,
+			"endColumn": 93,
+			"mutatorName": "MethodExpression",
+			"replacement": "run.route",
+			"status": "generated",
+			"id": "7b5b3096af6ec0de761aad917fafccda62c3692d0a81a6dc11b2ee59065e6c2a",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"across a crash inside the reminder",
+						"resumes it once, on the model it had moved to, and unlocks no other provider"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1431,
+			"column": 24,
+			"endLine": 1431,
+			"endColumn": 92,
+			"mutatorName": "LogicalOperator",
+			"replacement": "started?.attempts[`lens:${run.key}:unread`] && from(run.key, \"plan\")",
+			"status": "generated",
+			"id": "8b82a1c5d777482b96c4603fa2af3d9273defca4d6ad30de436ec2cb63ffb480",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"across a crash inside the reminder",
+						"resumes it once, on the model it had moved to, and unlocks no other provider"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1431,
+			"column": 24,
+			"endLine": 1431,
+			"endColumn": 41,
+			"mutatorName": "OptionalChaining",
+			"replacement": "started.attempts",
+			"status": "generated",
+			"id": "e5e3ee91cf3648bbcb40b644e27f4dc94e843589b3ae896d5df9ae6279fb46f6",
+			"survivorClasses": [
+				"optional-chain"
+			],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"across a crash inside the reminder",
+						"resumes it once, on the model it had moved to, and unlocks no other provider"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1431,
+			"column": 42,
+			"endLine": 1431,
+			"endColumn": 66,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "2317a0cc3efbdef0ead8e6dc4413c06139959c87a3ce9b20030d804a2fe171dc"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1431,
+			"column": 85,
+			"endLine": 1431,
+			"endColumn": 91,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "67ddd7caa860b4fc1c6bce23e1f071231376297de8b5790d040aa9b687030606"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1582,
+			"column": 10,
+			"endLine": 1587,
+			"endColumn": 4,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "fbc7ef36dccea95158822205755af2adc22b7ceced4211f9c272b96ad6072736",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"a lens that ends its turn with a file unread",
+						"is told its name once, reads it, and its record says so"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1583,
+			"column": 10,
+			"endLine": 1583,
+			"endColumn": 32,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "eb4e6a8496a8492a28faacbed1299bc40e6346e542fc56b1bc4bf1120bf1094d",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review.test.ts",
+					"path": [
+						"reviewChangeset",
+						"puts the injection policy first and every piece of head content inside a nonce boundary"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1583,
+			"column": 38,
+			"endLine": 1583,
+			"endColumn": 44,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "68952928556467329ec19bb432979aacff6a42b879c62f8ea5dec9df76885f96"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1584,
+			"column": 9,
+			"endLine": 1584,
+			"endColumn": 14,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "true",
+			"status": "generated",
+			"id": "505c1834bc540dd3bdb4fd8f4fac0f28998fc69f74e266b5c8c8b66c45c9cbae",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"gives a lens with tools its files to read, and one without tools their diffs"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1585,
+			"column": 11,
+			"endLine": 1585,
+			"endColumn": 13,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "18ae6f9920ac6c9efb9d4781b2602d3827c6ea37c2a01fb036efa8acc2d96fdd",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"a lens that ends its turn with a file unread",
+						"is told its name once, reads it, and its record says so"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1586,
+			"column": 21,
+			"endLine": 1586,
+			"endColumn": 39,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "22e1b79a011ef238da2ba9da1c4778eb36bc24a0c486413384f799880d264d26",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"a lens that ends its turn with a file unread",
+						"is told its name once, reads it, and its record says so"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1620,
+			"column": 9,
+			"endLine": 1620,
+			"endColumn": 60,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "de7b727d656b539699399537665c014da8f815c5b4fd4c1e51cb965638f16e2a",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"a lens is told nothing",
+						"when its prompt carried every diff"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1620,
+			"column": 28,
+			"endLine": 1620,
+			"endColumn": 34,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "7831a9e8072a5cb3a48794d008bf6c057be3fcfe93915307bc1aa77f1355c58e"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1620,
+			"column": 56,
+			"endLine": 1620,
+			"endColumn": 58,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "c3eea1669e5a437e1a8e4f75ef4ef2c20c2f081533208b1f504d561b71790688",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/unread-reminder.test.ts",
+					"path": [
+						"gives a lens with tools its files to read, and one without tools their diffs"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/testing.ts",
+			"line": 105,
+			"column": 68,
+			"endLine": 111,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "6689faa17e1bb5c9226286a5e1c48d607fe222eb501377cbb74b4a70778162a4"
+		},
+		{
+			"file": "packages/pipeline/src/testing.ts",
+			"line": 107,
+			"column": 6,
+			"endLine": 107,
+			"endColumn": 63,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "917e7092c0aac4356b1ea6fd69eb44086b15f1c95a06e553fb14c04fd26b9410"
+		},
+		{
+			"file": "packages/pipeline/src/testing.ts",
+			"line": 107,
+			"column": 6,
+			"endLine": 107,
+			"endColumn": 63,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "e4365f19dc00342a05b31926932b57d4e761c42f9895059c10af0bba76b45e7c"
+		},
+		{
+			"file": "packages/pipeline/src/testing.ts",
+			"line": 107,
+			"column": 6,
+			"endLine": 107,
+			"endColumn": 63,
+			"mutatorName": "LogicalOperator",
+			"replacement": "!remindedOfUnread(messages) && fake.hearsUnread(messages)",
+			"status": "generated",
+			"id": "dc87e9616f3f893bc683471af4b4b64c53ab74114b82a64d1187113e844be4cb"
+		},
+		{
+			"file": "packages/pipeline/src/testing.ts",
+			"line": 107,
+			"column": 6,
+			"endLine": 107,
+			"endColumn": 33,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "remindedOfUnread(messages)",
+			"status": "generated",
+			"id": "0184516944aa17df5e48af63c8f0a1b5368eca2409d73d84ba27d8bccecbc204"
+		},
+		{
+			"file": "packages/pipeline/src/testing.ts",
+			"line": 109,
+			"column": 21,
+			"endLine": 109,
+			"endColumn": 60,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "8d16b93cabd2dd0b23b281e2c07b466d5202a9a31baa0407ac4d8da4f2833a28"
+		},
+		{
+			"file": "packages/pipeline/src/testing.ts",
+			"line": 109,
+			"column": 43,
+			"endLine": 109,
+			"endColumn": 58,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "854e1e5311e1a5e4a81925159656dd8f66d72930a3906ff26573d3fc15ca67ba"
+		},
+		{
+			"file": "packages/pipeline/src/testing.ts",
+			"line": 112,
+			"column": 34,
+			"endLine": 117,
+			"endColumn": 2,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "2ea8576d0446868ad37801119da993612c6f312e149c07e537fafd633eeae2d7"
+		},
+		{
+			"file": "packages/pipeline/src/testing.ts",
+			"line": 115,
+			"column": 10,
+			"endLine": 115,
+			"endColumn": 85,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "acac47511fa798773224d8a4281dddb7e292c68b86427087059eba0710e2ebce"
+		},
+		{
+			"file": "packages/pipeline/src/testing.ts",
+			"line": 116,
+			"column": 16,
+			"endLine": 116,
+			"endColumn": 97,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "61acbd753e6c52a0f2713aaa331fa15a435a102e00b0fa0acdb2053d148cdbdf"
+		},
+		{
+			"file": "packages/pipeline/src/testing.ts",
+			"line": 120,
+			"column": 15,
+			"endLine": 120,
+			"endColumn": 26,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "cd496493a608a82932b544e6eba68cd8407738e13b709fc3a3cc4d894e29733c"
+		},
+		{
+			"file": "packages/pipeline/src/testing.ts",
+			"line": 120,
+			"column": 21,
+			"endLine": 120,
+			"endColumn": 26,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "true",
+			"status": "generated",
+			"id": "ca073f0651b85eb8fb6a708f2f1458950ff04d47be8306d9e85898dce628c824"
+		},
+		{
+			"file": "packages/pipeline/src/testing.ts",
+			"line": 165,
+			"column": 59,
+			"endLine": 168,
+			"endColumn": 1,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "d6854b294a32559a931f29b4fe27c364070ab852e3727e59d4b02fb75fc4500c"
+		},
+		{
+			"file": "packages/pipeline/src/testing.ts",
+			"line": 166,
+			"column": 26,
+			"endLine": 166,
+			"endColumn": 28,
+			"mutatorName": "UnaryOperator",
+			"replacement": "+1",
+			"status": "generated",
+			"id": "1223d401a3cb7313012720c9853e178c101ddce98aace5b1b4c7736ed5baee18"
+		},
+		{
+			"file": "packages/pipeline/src/testing.ts",
+			"line": 167,
+			"column": 8,
+			"endLine": 167,
+			"endColumn": 76,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "54edf2c570d406901e56511fce48dac621d28e1ec283b0590f8484f715a37837"
+		},
+		{
+			"file": "packages/pipeline/src/testing.ts",
+			"line": 167,
+			"column": 8,
+			"endLine": 167,
+			"endColumn": 76,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "67d2e756a7add90a2b7e0be00fdc1df4896e6fbd8559f442589a67a721f924c7"
+		},
+		{
+			"file": "packages/pipeline/src/testing.ts",
+			"line": 167,
+			"column": 8,
+			"endLine": 167,
+			"endColumn": 76,
+			"mutatorName": "LogicalOperator",
+			"replacement": "last?.role === \"user\" || text(last).startsWith(unreadWording.unread)",
+			"status": "generated",
+			"id": "a924f453008dd55aa676353eda2826c2cbd3d86fadbc0422a650b46c71d38371"
+		},
+		{
+			"file": "packages/pipeline/src/testing.ts",
+			"line": 167,
+			"column": 8,
+			"endLine": 167,
+			"endColumn": 29,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "042f985c150527c0fd4ad572be9a96c5074c0e4b4bf6fbfcd78a607ef557e7f7"
+		},
+		{
+			"file": "packages/pipeline/src/testing.ts",
+			"line": 167,
+			"column": 8,
+			"endLine": 167,
+			"endColumn": 29,
+			"mutatorName": "EqualityOperator",
+			"replacement": "last?.role !== \"user\"",
+			"status": "generated",
+			"id": "d4da688a9c9c1cdd597dfd669ed47066f0db03d7854f6df7147c235d6b3bb743"
+		},
+		{
+			"file": "packages/pipeline/src/testing.ts",
+			"line": 167,
+			"column": 8,
+			"endLine": 167,
+			"endColumn": 18,
+			"mutatorName": "OptionalChaining",
+			"replacement": "last.role",
+			"status": "generated",
+			"id": "0241e7698f76efe5542c9680c52843dd30f7538cd123d66076a1ae954380d041"
+		},
+		{
+			"file": "packages/pipeline/src/testing.ts",
+			"line": 167,
+			"column": 23,
+			"endLine": 167,
+			"endColumn": 29,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "247c328ba1b05b8d4c2247ccca3260228d725398ef3badc746b863ae2eda5ab9"
+		},
+		{
+			"file": "packages/pipeline/src/testing.ts",
+			"line": 167,
+			"column": 33,
+			"endLine": 167,
+			"endColumn": 76,
+			"mutatorName": "MethodExpression",
+			"replacement": "text(last).endsWith(unreadWording.unread)",
+			"status": "generated",
+			"id": "186e63593836192ba6419599ebff9203124e144d3bc3eee3f7640b0aabc37bfb"
+		},
+		{
+			"file": "packages/pipeline/src/testing.ts",
+			"line": 205,
+			"column": 20,
+			"endLine": 206,
+			"endColumn": 90,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "628d58eceabd4f09eb24274e674eb8db006498bfbb584cc7b9973f12efea9f94"
+		},
+		{
+			"file": "packages/pipeline/src/testing.ts",
+			"line": 206,
+			"column": 2,
+			"endLine": 206,
+			"endColumn": 90,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "e38b2897a60b5a69e6fa093fb5767e2eccdd4a93a06a39eedabd61f4f1492ed8"
+		},
+		{
+			"file": "packages/pipeline/src/testing.ts",
+			"line": 206,
+			"column": 2,
+			"endLine": 206,
+			"endColumn": 90,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "aeafb58e306401cfc212dd953732f70b4ada968113f5a532328e9f26b0969fdc"
+		},
+		{
+			"file": "packages/pipeline/src/testing.ts",
+			"line": 206,
+			"column": 2,
+			"endLine": 206,
+			"endColumn": 90,
+			"mutatorName": "EqualityOperator",
+			"replacement": "scripts.find(each => systemPromptOf(messages).includes(each.match))?.reminded !== true",
+			"status": "generated",
+			"id": "52867e2d90accdc5b711efd896fe385375a0465a7ff11da6ccea49d1c972feb9"
+		},
+		{
+			"file": "packages/pipeline/src/testing.ts",
+			"line": 206,
+			"column": 2,
+			"endLine": 206,
+			"endColumn": 81,
+			"mutatorName": "OptionalChaining",
+			"replacement": "scripts.find(each => systemPromptOf(messages).includes(each.match)).reminded",
+			"status": "generated",
+			"id": "80e98a29b6fcbe1f482e6ad052ff8662fc9e9297b898e8e4c9d2323442276f09"
+		},
+		{
+			"file": "packages/pipeline/src/testing.ts",
+			"line": 206,
+			"column": 15,
+			"endLine": 206,
+			"endColumn": 70,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "841356a11232343b4a0a534334b5993971f028e8673f6ec84b38c8b52637790a"
+		},
+		{
+			"file": "packages/pipeline/src/testing.ts",
+			"line": 206,
+			"column": 86,
+			"endLine": 206,
+			"endColumn": 90,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "false",
+			"status": "generated",
+			"id": "a7d11726c1404bc0b7a7c3c2e5ee3e8d2090918e4cf430eac9f975a5e19c4d9c"
+		}
+	],
+	"total": 134,
+	"omitted": 0,
+	"unmutated": []
+}
