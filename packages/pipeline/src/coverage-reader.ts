@@ -1557,17 +1557,13 @@ export class CoverageReader {
 			const alone = new Map<string, SettledSighting>(
 				[...standing, ...fallen].map((sighting) => [
 					sighting.key.text,
-					unanswered.has(sighting.key.text) || (owed(sighting) && dismissing(sighting).length === 0)
-						? {
-								...unsettled(sighting),
-								state: advises.has(sighting) && !fallen.includes(sighting) ? "advice" : "open",
-							}
-						: judgements.settle(
-								sighting,
-								advises.has(sighting) && !fallen.includes(sighting),
-								claimed(sighting),
-								dismissing(sighting),
-							),
+					// Nothing said of an unanswered report of planted text settles it.
+					judgements.settle(
+						sighting,
+						advises.has(sighting) && !fallen.includes(sighting),
+						unanswered.has(sighting.key.text) ? [] : claimed(sighting),
+						unanswered.has(sighting.key.text) ? [] : dismissing(sighting),
+					),
 				]),
 			);
 			settled.push(...alone.values());

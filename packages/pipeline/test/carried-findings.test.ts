@@ -853,6 +853,71 @@ describe("a finding whose problem may be gone", { timeout: 60_000 }, () => {
 		}
 	});
 
+	it("reads a claim whose report, or whose earlier answer, the store does not hold", async () => {
+		const { store, first, id, carried } = await confirmed({ "src/guard.ts": lines("export const guard = true;") });
+		await round(store, { carried, verifier: gone(id, "src/guard.ts") });
+		const stored = await store.list(first.changeset.id);
+		const without = (lost: string) => answerOf(stored.filter((each) => SharedRecord.parseEnvelope(each).id !== lost));
+		expect((await without(first.claims[0]!.from[0]!.record)).findings).toEqual([]);
+		const unanswered = await without(first.verification!.id);
+		expect(unanswered.rows.map(({ reasons }) => reasons.includes("missingRecord"))).not.toContain(false);
+	});
+
+	it("reads a claim that names a report its record does not hold", async () => {
+		const store = new MemoryRecordStore({ payloads: reviewPayloads });
+		const { stored, verification } = await round(store, { reports: [report] });
+		const claims = (verification!.payload as VerificationPayloadV6).claims.map((claim) => ({
+			...claim,
+			from: claim.from!.map((pair) => ({ ...pair, finding: "0".repeat(64) })),
+		}));
+		const payload = { ...(verification!.payload as object), claims };
+		const strange = SharedRecord.parse({ ...verification!.toJSON(), payload }, reviewPayloads);
+		const { findings } = await answerOf([...stored, strange as unknown as RecordEnvelope]);
+		expect(findings).toMatchObject([{ verified: [verification!.id] }]);
+	});
+
+	it("counts the deadline from when the read began, whatever the clock said then", async () => {
+		const { store, first, id, carried } = await confirmed({ "src/guard.ts": lines("export const guard = true;") });
+		await round(store, { carried, verifier: gone(id, "src/guard.ts") });
+		const { findings } = await answerOf(await store.list(first.changeset.id), { clock: () => 40_000 });
+		expect(findings.find((each) => each.id === id)!.candidate).toBe(false);
+	});
+
+	it("takes an answer that names a new line beside an old one", async () => {
+		const { store, first, id, carried } = await confirmed({ "src/guard.ts": lines("export const guard = true;") });
+		await round(store, {
+			carried,
+			verifier: {
+				[id]: {
+					verdict: "refuted",
+					evidence: [
+						{ file: "src/caller.ts", line: 1, role: "cause" },
+						{ file: "src/guard.ts", line: 1, role: "cause" },
+					],
+				},
+			},
+		});
+		const { findings } = await answerOf(await store.list(first.changeset.id));
+		expect(findings.find((each) => each.id === id)!.candidate).toBe(false);
+	});
+
+	it("looks for a commit the clone lacks only within the deadline", async () => {
+		gitIn(repo, "config", "maintenance.auto", "false");
+		const { store, id, first } = await confirmed({});
+		gitIn(repo, "reset", "--quiet", "--soft", "main");
+		commit(repo, { "src/a.ts": "export const a = 3;\n" });
+		gitIn(repo, "reflog", "expire", "--expire=now", "--all");
+		gitIn(repo, "gc", "--quiet", "--prune=now");
+		await round(store, { carried: await carry(first.stored), verifier: gone(id, "src/caller.ts") });
+		const stored = await store.list(first.changeset.id);
+		const asked = async (elapsed: number) => {
+			const times = [0];
+			const { findings } = await answerOf(stored, { clock: () => times.shift() ?? elapsed });
+			return findings.find((each) => each.id === id)!.candidate;
+		};
+		expect([await asked(59_999), await asked(60_000)]).toEqual([false, true]);
+	});
+
 	it("reads a revision git no longer holds as unknown, and fails when git itself cannot answer", async () => {
 		const { store, first } = await confirmed({ "src/a.ts": lines("export const a = 3;") });
 		const stored = await store.list(first.changeset.id);

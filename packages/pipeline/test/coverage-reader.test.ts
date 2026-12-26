@@ -5603,6 +5603,7 @@ describe("an open finding closes once a verifier says the problem is gone", () =
 			});
 			// It is settled as refuted, not dropped, so the policy's floor reads it.
 			expect(answer.settled).toMatchObject([{ state: "refuted" }]);
+			expect(answer.relied).toEqual(expect.arrayContaining([first.id, claim.id]));
 		});
 	});
 

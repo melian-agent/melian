@@ -136,7 +136,14 @@ it("says what an answer owes: why no review of it counts first, then its first o
 	// Both are in one record, and only the second is owed a read of a.ts.
 	const finding = (id: string, owes: string[], awaits: string) => ({ id, open: [{ record: "2" }], owes, awaits });
 	const elsewhere = { ...finding("f0", ["a.ts"], "read"), open: [{ record: "3" }] };
-	const findings = [elsewhere, finding("f1", ["b.ts"], "person"), finding("f2", ["a.ts"], "read")];
+	const findings = [
+		elsewhere,
+		finding("f1", ["b.ts"], "person"),
+		{
+			...finding("f2", ["a.ts"], "read"),
+			open: [{ record: "2" }, { record: "3" }],
+		},
+	];
 	const unread = { ...owed, reasons: ["noRecord"], records: { noRecord: [] } };
 	expect(owing({ ...answer(undefined, unread), findings } as unknown as CoverageAnswer)).toBe(
 		"still owes a.ts to lens.correctness (noRecord)",
