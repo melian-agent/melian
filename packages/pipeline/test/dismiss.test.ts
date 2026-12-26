@@ -456,6 +456,20 @@ describe("recording a dismissal", () => {
 		await expect(dismiss(harness, id)).rejects.toMatchObject({ name: "DismissError", code: "adjudicationFailed" });
 	});
 
+	it("says the verdict was not decided again when none can be read back", async () => {
+		const harness = await reviewHarness(createMemoryStorage());
+		scriptFinding();
+		const id = (await reviewed(harness)).findings[0]!.properties.id;
+		const waitForTask = harness.waitForTask.bind(harness);
+		vi.spyOn(harness, "waitForTask").mockImplementation((async (...args: Parameters<typeof waitForTask>) => {
+			const ended = await waitForTask(...args);
+			vi.spyOn(harness, "snapshot").mockResolvedValue(undefined);
+			return ended;
+		}) as typeof waitForTask);
+
+		await expect(dismiss(harness, id)).rejects.toMatchObject({ name: "DismissError", code: "adjudicationFailed" });
+	});
+
 	it("reviews nothing when git cannot read the code a dismissed finding cites", async () => {
 		const harness = await reviewHarness(createMemoryStorage());
 		scriptFinding();
