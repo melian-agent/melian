@@ -144,7 +144,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/adjudication.ts": "54f2bf06584f33eab585fd43501b50b59f95d55642b600a13082413e4e59e0a8",
 
-	"packages/pipeline/src/answered-reports.ts": "cfb9948bdf7abdb70b56a88543c31c667d413053fac4e15f3bf9830be820e275",
+	"packages/pipeline/src/answered-reports.ts": "4798dbc4468c5c629d74a82c80a1d9f0788aa4f92cd267f4509cf358db64f716",
 
 	"packages/pipeline/src/built-by.ts": "b95b74ad7b9ad4cd63628b825856e6e96956b36bf812a311119b9f7a448e4d7e",
 
@@ -188,7 +188,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/diff-reads.ts": "e600f367f049cc27587925cc5db4505ba0ae341b92ed18417a41eca2c2265b16",
 
-	"packages/pipeline/src/dismissed-code.ts": "df28e6caa4307a15b311732aaad77646ac363d973932278f0c750256929ad5eb",
+	"packages/pipeline/src/dismissed-code.ts": "fae88dfef95ad8d669cabad9f53d2e857b25824bc397f753f1c3cddc02e3a4a2",
 
 	"packages/pipeline/src/docker-runsc.ts": "d409807dedcf34e0a66e3ab574b338862c31bfbcbef59e1b29b042b922efd07e",
 
@@ -202,7 +202,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/file-coverage.ts": "1554f8df7529867da5452bf65769cab30bf53894420aff06d7d187c6b3307a78",
 
-	"packages/pipeline/src/findings.ts": "f8aa29b0090021fb06c0d4b49096cba846ab9ac398f0e788c097751ac777e366",
+	"packages/pipeline/src/findings.ts": "6174dbcc68d96fcd5a7a19d01e920ae1287357ae07809a3ad0380645bc15bb2d",
 
 	"packages/pipeline/src/graph-cache.ts": "e1e730c5a1f86852d9159f67664b36abc5fc69fad4c9bf56595e99289d194039",
 
@@ -276,7 +276,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/sandbox-workspace.ts": "c4b6be1cec66afb6b648a64cfcfbf93e96aa43223ca457e7b084fa9b3251fe21",
 
-	"packages/pipeline/src/settled-round.ts": "36987f99222f50a640591b644c6860916b5885946c8f1f08fba696d395f64fe5",
+	"packages/pipeline/src/settled-round.ts": "c0d63939b7f2affea80e40ed1144eb451895c76292f1888dbb0e73eaf5e5ff98",
 
 	"packages/pipeline/src/spans.ts": "cea8de44b60c2dbb45768ffe2db937a250605b33014d8b003a70c614aeac6f95",
 
