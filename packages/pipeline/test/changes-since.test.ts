@@ -96,7 +96,7 @@ describe("what a verifier is told changed since an earlier round", () => {
 		).rejects.toMatchObject({ code: "gitUnavailable" });
 	});
 
-	it("says which earlier answers rested on a file that has changed", async () => {
+	it("says which earlier answers read a file the claim cites as it no longer is", async () => {
 		const at = async (paths: readonly string[]) => {
 			const { revision } = await Changeset.resolve(repo, "main...feature");
 			const pairs = await TreePairs.ofPaths(repo, revision.base, revision.head, [...paths]);
@@ -110,7 +110,8 @@ describe("what a verifier is told changed since an earlier round", () => {
 			cited: await at(paths),
 		});
 		const answers = [await answer("1", ["b.ts"]), await answer("2", ["a.ts", "b.ts"])];
-		commit(repo, { "a.ts": lines("three") });
+		// The claim cites a.ts alone, so a change to b.ts says nothing of either answer.
+		commit(repo, { "a.ts": lines("three"), "b.ts": lines("two") });
 		expect((await since(claim(answers), [])).answers!.map(({ moved }) => moved)).toEqual([false, true]);
 	});
 });
@@ -159,9 +160,18 @@ describe("whether lines changed since an earlier answer", () => {
 		commit(repo, { "old.ts": text, "kept.ts": text.replaceAll("line", "kept") });
 		const then = head();
 		gitIn(repo, "mv", "old.ts", "moved.ts");
-		commit(repo, { "copy.ts": text.replaceAll("line", "kept"), "new.ts": lines("quite", "different") });
+		gitIn(repo, "mv", "kept.ts", "grown.ts");
+		const more = lines(...Array.from({ length: 60 }, (_, index) => `an added line ${index}`));
+		commit(repo, {
+			"grown.ts": `${text.replaceAll("line", "kept")}${more}`,
+			"copy.ts": text.replaceAll("line", "kept"),
+			"new.ts": lines("quite", "different"),
+		});
 		expect(await changed(then, "moved.ts", 1)).toBe(false);
 		expect(await changed(then, "copy.ts", 1)).toBe(false);
+		// Git calls it added, since most of it is new, and only those lines are.
+		expect(await changed(then, "grown.ts", 1, 20)).toBe(false);
+		expect(await changed(then, "grown.ts", 21)).toBe(true);
 		expect(await changed(then, "new.ts", 1)).toBe(true);
 	});
 });

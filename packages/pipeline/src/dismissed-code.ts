@@ -3,7 +3,6 @@ import {
 	type CitedRegion,
 	canonicalJson,
 	type DismissalPayload,
-	diffFlags,
 	type FileEntries,
 	Finding,
 	git,
@@ -26,9 +25,6 @@ const still: Moves = { map: (span) => span, untouchedAt: () => true, changedAt: 
 // Lines no map can show untouched, nor changed.
 const touched: Moves = { map: () => undefined, untouchedAt: () => false, changedAt: () => false };
 
-// Every line of a file git calls added is new, though no map can say where one came from.
-const added: Moves = { ...touched, changedAt: () => true };
-
 // How far a dismissal reaches. A later sighting of its finding is covered only inside the lines it names, by the
 // maintainer's ruling of 2026-12-21 on pull request #858. A restatement, which the verifier judged the same, is covered
 // wherever it overlaps them.
@@ -45,7 +41,6 @@ export class RegionMaps {
 	readonly #repoRoot: string;
 	readonly #present: { readonly base: string; readonly head: string };
 	readonly #maps = new Map<string, Promise<Moves>>();
-	readonly #added = new Map<string, Promise<ReadonlySet<string>>>();
 
 	constructor(repoRoot: string, present: { readonly base: string; readonly head: string }) {
 		this.#repoRoot = repoRoot;
@@ -84,22 +79,32 @@ export class RegionMaps {
 		const regular = (each: typeof older) => each === null || each.mode === "100644" || each.mode === "100755";
 		if (!regular(older) || !regular(newer)) return touched;
 		if (canonicalJson(older) === canonicalJson(newer)) return still;
-		if (older === null) return (await this.#addedSince(from, to)).has(path) ? added : touched;
+		if (older === null) return this.#newLines(from, to, path);
 		return LineMap.between(this.#repoRoot, { from, to, path, attributesFrom: this.#present.base });
 	}
 
-	// The files at `to` whose text is new since `from`: neither moved nor copied from a file there. None when git fails.
-	#addedSince(from: string, to: string): Promise<ReadonlySet<string>> {
-		const key = JSON.stringify([from, to]);
-		let read = this.#added.get(key);
-		if (read === undefined) {
-			const args = ["diff", ...diffFlags, "--find-copies-harder", "--diff-filter=A", "--name-only", "-z", from, to];
-			read = git(this.#repoRoot, [`--attr-source=${this.#present.base}`, ...args]).then(
-				({ code, stdout }) => new Set(code === 0 ? stdout.split("\0").filter((path) => path !== "") : []),
-			);
-			this.#added.set(key, read);
+	// Which lines of `path`, absent at `from`, are new since, as git's blame says: one moved or copied there from any file
+	// `from` holds is not. No map says where one was. None is new when git fails, or for a file it cannot read as text.
+	async #newLines(from: string, to: string, path: string): Promise<Moves> {
+		const { code, stdout } = await git(this.#repoRoot, [
+			...["-c", "blame.ignoreRevsFile=", "blame", "--no-textconv", "--porcelain", "-C", "-C", "-C"],
+			`${from}..${to}`,
+			"--",
+			path,
+		]);
+		if (code !== 0) return touched;
+		const lines: { readonly line: number; readonly commit: string }[] = [];
+		const boundary = new Set<string>();
+		for (const each of stdout.split("\n")) {
+			const [, commit, line] = /^([0-9a-f]{40,64}) \d+ (\d+)/.exec(each) ?? [];
+			if (commit !== undefined) lines.push({ commit, line: Number(line) });
+			else if (each === "boundary") boundary.add(lines.at(-1)!.commit);
 		}
-		return read;
+		return {
+			...touched,
+			changedAt: ({ startLine, endLine }) =>
+				lines.some(({ line, commit }) => !boundary.has(commit) && startLine <= line && line <= endLine),
+		};
 	}
 }
 
