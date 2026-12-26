@@ -232,7 +232,13 @@ export async function recordDismissal(options: DismissalOptions): Promise<Record
 			);
 		});
 	const unshared: UnsharedDismissal[] = [];
-	const { replaced, also, live, task } = await root.commit(async (tx) => {
+	const {
+		replaced,
+		also,
+		live,
+		task,
+		verdict: standing,
+	} = await root.commit(async (tx) => {
 		// Read in the commit, so a review that recorded another verdict a moment before decides what the ID names.
 		const stored = (await tx.doc(VerdictDocument, root.id)).verdicts[revision];
 		if (stored === undefined) throw new DismissError("notReviewed", `Melian has no review of ${revision}`, where);
@@ -333,7 +339,7 @@ export async function recordDismissal(options: DismissalOptions): Promise<Record
 			.map((other) => ({ ...other }));
 		// A round with a basis takes its verdict from the store it read, by the coverage reader's rule alone. Only that
 		// reader can say what a dismissal closes, so the verdict stands, out of date, until the review runs again.
-		if (settled) return { replaced, also, live };
+		if (settled) return { replaced, also, live, verdict: Verdict.from(JSON.parse(JSON.stringify(stored))) };
 		// The review's own input with the findings version the dismissal moved to, so a later review that computes the same
 		// input attaches to this task. The review's checkout stays while it exists, since
 		// another worktree may hold another melian.yaml.
@@ -369,10 +375,8 @@ export async function recordDismissal(options: DismissalOptions): Promise<Record
 		return { replaced, also, live, task };
 	}, context);
 	const recorded = { also, live, ...(replaced === undefined ? {} : { replaced }), unshared };
-	if (task === undefined) {
-		const verdict = (await readVerdict(harness, root.id, revision, context))!;
-		return { ...recorded, finding: verdict.defect(id)!.speaker, verdict, decided: false };
-	}
+	if (task === undefined)
+		return { ...recorded, finding: standing.defect(id)!.speaker, verdict: standing, decided: false };
 	harness.resume();
 	const blocked = (await harness.inspect(context)).tasks.some(
 		(each) => each.record.id === (task as TaskId) && each.state.kind === "blocked",

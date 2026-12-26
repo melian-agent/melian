@@ -762,15 +762,17 @@ class Sighting {
 
 	// Whether it is advice, by the maintainer's ruling "901 quick stays advice": no verifier follows the level its run was
 	// at. The setting the lens has now decides, over every changed file and the sighting's own, where `covering` gives the
-	// lenses of each; where the policy no longer has the lens or its level, every level but `quick` has a verifier. One
-	// judges what a run that moved on to a deeper run reported, and none what a run its ceiling stopped did.
+	// lenses of each; where the lens or its level no longer covers the sighting's own file, every level but `quick` has a
+	// verifier, or a push could make a finding advice by moving its file. One judges what a run that moved on to a deeper
+	// run reported, and none what a run its ceiling stopped did.
 	advises(present: PresentChange, covering: (path: string) => readonly Lens[]): boolean {
 		const { name, level, outcome } = this.record.payload;
 		if (outcome.status === "done" && outcome.escalation !== null && outcome.escalation.to !== null) return false;
-		const settings = [...present.keys, ...this.paths(present)]
-			.flatMap(covering)
-			.flatMap((lens) => (lens.name === name ? (lens.levels[level] ?? []) : []));
-		return settings.length === 0 ? level === "quick" : !settings.some(({ verify }) => verify);
+		const settings = (paths: readonly string[]) =>
+			paths.flatMap(covering).flatMap((lens) => (lens.name === name ? (lens.levels[level] ?? []) : []));
+		const own = settings(this.paths(present));
+		if (own.length === 0 && level !== "quick") return false;
+		return ![...own, ...settings(present.keys)].some(({ verify }) => verify);
 	}
 
 	/** Rule 4: each file it cites is at its entries now; the record's validation holds that it cites every file its finding does (1d). */
@@ -1368,6 +1370,9 @@ export class CoverageReader {
 			const fallen = judged.filter(
 				(each) => each.finding.id === id && !each.stands(present) && (owing.has(each) || left(each)),
 			);
+			// A judged report is no advice, unless the policy removed its lens: one whose lens only left its file stays open.
+			const advised = (sighting: Sighting) =>
+				advises.has(sighting) && (lenses.removed(sighting.record.payload.name) || closing(sighting).length === 0);
 			rested.push(
 				...standing.flatMap((sighting) => [
 					sighting.record.id,
@@ -1389,9 +1394,8 @@ export class CoverageReader {
 			// A verifier asked about a deeper report is shown the advice beside it, as the review's own verifier is.
 			const advice = standing.filter(
 				(sighting) =>
-					advises.has(sighting) &&
+					advised(sighting) &&
 					!(candidate && asked.includes(sighting)) &&
-					claimed(sighting).length === 0 &&
 					judgements.dismissed(sighting).length === 0,
 			);
 			const state = judgements.of(
@@ -1414,7 +1418,7 @@ export class CoverageReader {
 							: waived(sighting, waiving(sighting), present)
 						: unanswered.has(sighting.key.text)
 							? { ...unsettled(sighting, present), state: advises.has(sighting) ? "advice" : "open" }
-							: judgements.settle(sighting, advises.has(sighting), claimed(sighting)),
+							: judgements.settle(sighting, advised(sighting), claimed(sighting)),
 				]),
 			);
 			settled.push(...alone.values());
