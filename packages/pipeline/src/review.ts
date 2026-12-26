@@ -387,6 +387,9 @@ class LensTaskInput {
 	}
 }
 
+// A lens told of `files` it had not read whose model did not finish answering, by refusing the content when `refused`.
+type StoredUnheard = { files: number; refused?: true };
+
 // A run the escalation rule moved on names why, and the key of the run it moved to, absent when its ceiling capped it.
 type LensOutcome =
 	| {
@@ -405,6 +408,8 @@ type LensOutcome =
 			// The dependencies it asked to read and could not, for a reason of the host's, such as no network; a run with
 			// any is asked again rather than reused.
 			readonly unread?: readonly string[];
+			// Set when the lens was told what it had not read and its model did not finish answering.
+			readonly unheard?: StoredUnheard;
 			readonly escalation?: {
 				readonly trigger: EscalationTrigger;
 				readonly to?: string;
@@ -994,31 +999,47 @@ const LensTask = defineTask<StoredLensTaskInput, LensCheckpoint, LensResult>({
 					})),
 				};
 			};
-			// Tells a lens that ended its turn, once, which files it was given and has not read. It had finished, so a reminder
-			// that fails leaves its first answer standing. A planner with no plan fails its level whatever it reads.
+			// Tells a lens that ended its turn, once, which files it was given and has not read. It had finished, so only the
+			// model that answered is asked, and when it does not finish, the lens stands as it was before it was told.
 			const readRest = async (
 				lens: LensRun,
 				id: ConversationId,
 				answered: Extract<Conversed, { status: "done" }>,
-			): Promise<Extract<Conversed, { status: "done" }>> => {
+			): Promise<{ answered: Extract<Conversed, { status: "done" }>; unheard?: StoredUnheard }> => {
 				const planner = lens.probe !== undefined;
-				// A lens at its findings budget could report nothing it found.
-				const able =
-					(await sighted(lens)).length < lens.budget.findings &&
-					(!planner || (await runtime.snapshot(ProbingDocument, id, context))?.plan !== undefined);
-				const unread = able ? await unreadDiffs(runtime, id, lens.given ?? [], context) : [];
-				const reminded = await remind(
+				const document = (await runtime.snapshot(LensDocument, id, context))!;
+				let { told } = document;
+				if (told === undefined) {
+					const plan = (await runtime.snapshot(ProbingDocument, id, context))?.plan;
+					// A planner with no plan fails its level whatever it reads; a lens at its findings budget could report nothing.
+					if (planner && plan === undefined) return { answered };
+					if ((await sighted(lens)).length >= lens.budget.findings) return { answered };
+					const files = await unreadDiffs(runtime, id, lens.given ?? [], context);
+					if (files.length === 0) return { answered };
+					const before = structuredClone({ files, diffRead: document.diffRead ?? [], plan: plan ?? [] });
+					told = before;
+					await runtime.commit(async (tx) => {
+						(await tx.doc(LensDocument, id)).told = before;
+						return undefined;
+					}, context);
+				}
+				const reminded = await converse(
 					lens.key,
-					lens.route,
+					lens.route.slice(0, answered.attempt + 1),
 					lens.thinking,
 					id,
-					unreadPrompt(unread, planner, input.revision.nonce),
-					`lens:${lens.key}:unread`,
-					"the reminder of unread files",
-					unread.length > 0,
-					answered,
+					unreadPrompt(told.files, planner, input.revision.nonce),
+					{ requestId: `lens:${lens.key}:unread`, from: answered.attempt, refused: answered.refused },
 				);
-				return reminded.status === "done" ? reminded : answered;
+				if (reminded.status === "done") return { answered: reminded };
+				const { files, diffRead, plan } = structuredClone(told);
+				await runtime.commit(async (tx) => {
+					(await tx.doc(LensDocument, id)).diffRead = diffRead;
+					if (planner) (await tx.doc(ProbingDocument, id)).plan = plan;
+					return undefined;
+				}, context);
+				const refused = isContentRefusal(reminded.reason);
+				return { answered, unheard: { files: files.length, ...(refused ? { refused } : {}) } };
 			};
 			// One run: its conversation, and for a level that probes, its planner's then its prober's.
 			const run = async (
@@ -1044,7 +1065,8 @@ const LensTask = defineTask<StoredLensTaskInput, LensCheckpoint, LensResult>({
 					);
 					if (planned.status !== "done") return planned;
 				}
-				planned = await readRest(lens, id, planned);
+				const { answered, unheard } = await readRest(lens, id, planned);
+				planned = answered;
 				const probed = lens.probe === undefined ? undefined : await probe(lens, id, carried);
 				if (probed !== undefined && "status" in probed)
 					return planned.refused === undefined
@@ -1103,6 +1125,7 @@ const LensTask = defineTask<StoredLensTaskInput, LensCheckpoint, LensResult>({
 					...(lowered.length === 0 ? {} : { lowered }),
 					...(probed === undefined ? {} : { probing: unprobed === 0 ? probed : { ...probed, unprobed } }),
 					...(unread.size === 0 ? {} : { unread: [...unread].sort() }),
+					...(unheard === undefined ? {} : { unheard }),
 				};
 			};
 			const sighted = async (lens: LensRun, sources = lensSources(lens.name, lens.version, lens.level)) => {
@@ -1428,7 +1451,7 @@ export class ReviewHarness {
 				const from = (key: string, reminder: string) =>
 					started?.attempts[`lens:${key}:${reminder}`] ?? started?.attempts[key] ?? 0;
 				const remaining = (run: LensRun) => [
-					...run.route.slice(started?.attempts[`lens:${run.key}:unread`] ?? from(run.key, "plan")),
+					...run.route.slice(from(run.key, "plan")),
 					...(run.probe?.route.slice(from(`${run.key}/prober`, "answer")) ?? []),
 				];
 				// A copied lens asks no model.
@@ -2725,6 +2748,11 @@ function lensRecord(
 		...(done?.oversized === undefined
 			? []
 			: [`refused ${done.oversized} report${done.oversized === 1 ? "" : "s"} whose text was too large to store`]),
+		...(done?.unheard === undefined
+			? []
+			: [
+					`it was told of ${plural(done.unheard.files, "file")} it had not read, and ${done.model} ${done.unheard.refused ? "refused the content" : "did not finish answering"}`,
+				]),
 	];
 	const notes = [...given, ...refusals, ...(probing === undefined ? [] : [probingNote(probing)]), ...reported];
 	const noted = notes.length === 0 ? {} : { reason: notes.join("; ") };

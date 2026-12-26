@@ -29,9 +29,16 @@ beforeEach(() => {
 	);
 	open = [];
 });
+const scratches: string[] = [];
+const scratch = () => {
+	const dir = mkdtempSync(join(tmpdir(), "melian-unread-"));
+	scratches.push(dir);
+	return dir;
+};
 afterEach(async () => {
 	for (const each of open) await each.close(context);
 	vi.unstubAllEnvs();
+	for (const dir of scratches.splice(0)) rmSync(dir, { recursive: true, force: true });
 	rmSync(repo, { recursive: true, force: true });
 });
 
@@ -102,25 +109,61 @@ describe("a lens that ends its turn with a file unread", { timeout: 60_000 }, ()
 		expect(await readWhole(made)).toEqual([]);
 	});
 
+	const outcomeOf = async (made: Awaited<ReturnType<typeof reviewed>>) => {
+		const record = (await made.records.list(made.changeset.id)).find(({ kind }) => kind === "lens")!;
+		return (record.payload as LensPayload).outcome;
+	};
+	const unanswered = "it was told of 1 file it had not read, and first/a did not finish answering";
+
 	it.each([
-		["the model fails", [reads("src/a.ts"), done(), failing("the connection reset")], []],
-		["every model is at its limit", [reads("src/a.ts"), done(), limited()], [limited()]],
-	])("keeps its first answer when %s on the reminder", async (_, first, second) => {
-		const made = await reviewed({ first, second });
+		["the model fails", failing("the connection reset"), unanswered],
+		["its model is at its limit", limited(), unanswered],
+		[
+			"its model refuses the content",
+			failing("Provider stopped with: PROHIBITED_CONTENT"),
+			"it was told of 1 file it had not read, and first/a refused the content",
+		],
+	])("keeps its first answer when %s on the reminder, asks no other model, and says so", async (_, answer, reason) => {
+		const made = await reviewed({ first: [reads("src/a.ts"), done(), answer], second: [done()] });
 
 		expect(told(made.requests)).toContain("src/b.ts");
-		expect([made.verdict.status, made.verdict.notRun]).toEqual(["passed", []]);
+		expect(made.later).toEqual([]);
+		expect(made.verdict.status).toBe("passed");
+		expect(made.verdict.ran).toMatchObject([{ name: "lens.correctness", status: "ran", reason }]);
+		expect(await outcomeOf(made)).toMatchObject({ status: "done", model: "first/a" });
 	});
 
-	it("answers the reminder on the next model when its own is at its limit", async () => {
+	it("has read no file it opened for a reminder it did not finish answering", async () => {
+		const made = await reviewed({ first: [reads("src/a.ts"), done(), reads("src/b.ts"), limited()] });
+
+		expect(made.requests).toHaveLength(4);
+		expect(await readWhole(made)).toEqual(["src/a.ts"]);
+	});
+
+	it("is told on the model that answered, once another had failed", async () => {
 		const made = await reviewed({
-			first: [reads("src/a.ts"), done(), limited()],
-			second: [reads("src/b.ts"), done()],
+			first: [limited()],
+			second: [reads("src/a.ts"), done(), reads("src/b.ts"), done()],
 		});
 
+		expect(told(made.later)).toContain("src/b.ts");
 		expect(await readWhole(made)).toEqual(["src/a.ts", "src/b.ts"]);
-		const lens = (await made.records.list(made.changeset.id)).find(({ kind }) => kind === "lens")!;
-		expect((lens.payload as LensPayload).outcome).toMatchObject({ status: "done", model: "second/b" });
+		expect(await outcomeOf(made)).toMatchObject({ model: "second/b" });
+	});
+
+	it("is told of a file it read only part of", async () => {
+		rmSync(repo, { recursive: true, force: true });
+		repo = baseAndHead(
+			{ "src/a.ts": lines("a"), "src/b.ts": lines("b") },
+			{ "src/a.ts": lines("a2"), "src/b.ts": lines("b2") },
+		);
+		const part = fauxAssistantMessage(fauxToolCall("read_diff", { paths: ["src/b.ts"], startLine: 2 }), {
+			stopReason: "toolUse",
+		});
+		const made = await reviewed({ first: [reads("src/a.ts"), part, done(), done()] });
+
+		expect(told(made.requests)).toContain("src/b.ts");
+		expect(told(made.requests)).not.toContain("src/a.ts");
 	});
 
 	it("is told only of the files an owed review gave it", async () => {
@@ -156,6 +199,7 @@ describe("a lens is told nothing", { timeout: 60_000 }, () => {
 		["its last tool call is spent", { tools: 1 }, 2],
 		["its tool calls ran out", { tools: 1 }, 3],
 		["its tokens ran out", { tokens: 1 }, 2],
+		["its last answer spent its tokens", { tokens: 1 }, 1],
 	])("when %s", async (_, budget, count) => {
 		const { requests } = await reviewed(
 			{ first: [...Array.from({ length: count - 1 }, () => reads("src/a.ts")), done(), done()] },
@@ -211,7 +255,7 @@ describe("a lens that plans experiments", { timeout: 60_000 }, () => {
 	const skips = () =>
 		fauxAssistantMessage(fauxToolCall("skip_attack", { attack: 1, reason: "r" }), { stopReason: "toolUse" });
 	const probing = async (planner: ScriptedReply[], prober: ScriptedReply[]) => {
-		const dir = mkdtempSync(join(tmpdir(), "melian-unread-"));
+		const dir = scratch();
 		const { harness, review, requests } = await probingReview(repo, join(dir, "state.sqlite"), {
 			first: { planner, prober, reminded: true },
 			second: { planner: [], prober: [] },
@@ -236,6 +280,16 @@ describe("a lens that plans experiments", { timeout: 60_000 }, () => {
 		expect(made.verdict.status).toBe("passed");
 	});
 
+	it("keeps the plan it had when it records another and then fails", async () => {
+		const made = await probing(
+			[plans("the first plan"), done(), plans(), failing("the connection reset")],
+			[skips(), done()],
+		);
+
+		expect(JSON.stringify(made.prober[0])).toContain("the first plan");
+		expect(made.verdict.status).toBe("passed");
+	});
+
 	it("is asked for a missing plan first, and told of no file while it has none", async () => {
 		const made = await probing([done(), done()], []);
 
@@ -248,8 +302,8 @@ describe("a lens that plans experiments", { timeout: 60_000 }, () => {
 });
 
 describe("across a crash inside the reminder", { timeout: 60_000 }, () => {
-	it("resumes it once, on the model it had moved to, and unlocks no other provider", async () => {
-		const dir = mkdtempSync(join(tmpdir(), "melian-unread-"));
+	it("resumes it once, on its own model, after it read the last file", async () => {
+		const dir = scratch();
 		const [database, log] = [join(dir, "state.sqlite"), join(dir, "events.jsonl")];
 		const child = spawn(process.execPath, ["--conditions=@melian-agent/source", crashScript, repo, database, log], {
 			stdio: ["ignore", "ignore", "pipe"],
@@ -271,24 +325,14 @@ describe("across a crash inside the reminder", { timeout: 60_000 }, () => {
 		}
 		expect(await exited).toBe("SIGKILL");
 		const made = await unreadReview(repo, await openSqliteStorage(database), {
-			first: [],
-			second: [reads("src/b.ts"), done()],
+			first: [done()],
+			second: [],
 		});
 		open.push(made.harness);
 
-		expect(await made.harness.resumedProviders(context)).toEqual(["second"]);
-		// The same task, had the crash come before it created the lens's conversation.
-		const inspected = await made.harness.harness.inspect(context);
-		const early = structuredClone(inspected.tasks);
-		for (const { record } of early)
-			if (record.kind === "melian.lenses") Object.assign(record.state, { checkpoint: { phase: "spawn" } });
-		const inspect = vi.spyOn(made.harness.harness, "inspect").mockResolvedValue({ ...inspected, tasks: early });
-		expect(await made.harness.resumedProviders(context)).toEqual(["first", "second"]);
-		inspect.mockRestore();
 		expect((await made.review()).verdict.status).toBe("passed");
-		expect([made.requests.length, made.later.length]).toEqual([0, 2]);
+		expect([made.requests.length, made.later.length]).toEqual([1, 0]);
 		expect(await readWhole(made)).toEqual(["src/a.ts", "src/b.ts"]);
-		rmSync(dir, { recursive: true, force: true });
 	});
 });
 
@@ -343,6 +387,13 @@ describe("what the reminder says", () => {
 		expect(text.split("\n").filter((line) => /^\d+\/d/.test(line))).toHaveLength(listed);
 		expect(text.includes("not listed here")).toBe(more !== "");
 		expect(text).toContain(more);
+	});
+
+	it("cuts a name at 1 KiB", () => {
+		const listed = (bytes: number) => unreadPrompt(["n".repeat(bytes)], false, "f".repeat(24)).split("\n")[2]!;
+		expect(listed(1024)).toBe("n".repeat(1024));
+		expect(listed(1025)).toMatch(/^n+.*\[path cut\]/);
+		expect(Buffer.byteLength(listed(1025))).toBeLessThanOrEqual(1024);
 	});
 
 	it("tells a planner alone that it may record its plan again", () => {

@@ -100,6 +100,7 @@ import { enumerable, MutationEnumeration } from "./mutation-enumeration.ts";
 import { type ProbeSandbox, probeLimits, validFiles } from "./probe.ts";
 import type { ProbeToolSource } from "./probe-tools.ts";
 import {
+	type Attack,
 	type ProbeRecord,
 	ProbingDocument,
 	type ProbingEnvironment,
@@ -287,14 +288,23 @@ type LensSpend = {
 // Version 2 lets a prober's `probing` name the pinned tools its probes run; a version-1 document names none.
 // `diffRead` records what `read_diff` delivered of each file, inside each call's commit, so a replay records it too;
 // absent until the lens reads a diff, and from a lens an older Melian created.
-export const LensDocument = defineDoc<{ lens?: LensPolicy; spend?: LensSpend; diffRead?: StoredDiffRead[] }>({
+// `told` is set before a lens is told what it has not read: the files named, and what it had read and planned by then,
+// which stand again if it does not finish answering. Absent until then, and from a lens an older Melian created.
+type StoredLens = {
+	lens?: LensPolicy;
+	spend?: LensSpend;
+	diffRead?: StoredDiffRead[];
+	told?: { files: string[]; diffRead: StoredDiffRead[]; plan: Attack[] };
+};
+
+export const LensDocument = defineDoc<StoredLens>({
 	kind: "melian.lens",
 	version: 3,
 	scope: "conversation",
 	history: "latest",
 	fork: "current",
 	initial: () => ({}),
-	migrate: (value) => value as { lens?: LensPolicy; spend?: LensSpend; diffRead?: StoredDiffRead[] },
+	migrate: (value) => value as StoredLens,
 });
 
 // What one read_file call returns, at most. The file itself is read whole, so any line can be reached by startLine.
@@ -1295,11 +1305,8 @@ function cutPath(path: string, bytes: number): string {
 		: `${new TextDecoder().decode(Buffer.from(path).subarray(0, bytes - 16), { stream: true })} [path cut]`;
 }
 
-/**
- * The files of `given` whose diff the lens in `conversation` has not read whole, for a reminder to name: none once a
- * token or tool budget leaves it no way to read one, and never a file `read_diff` cannot show
- * whole, whose diff holds a row past the bound of one call.
- */
+// The files of `given` whose diff the lens in `conversation` has not read whole, for a reminder to name: none once a
+// token or tool budget leaves it no way to read one, and never a file whose diff holds a row past the bound of one call.
 export async function unreadDiffs(
 	reader: DocumentReader,
 	conversation: ConversationId,
@@ -1307,7 +1314,8 @@ export async function unreadDiffs(
 	context: Context,
 ): Promise<string[]> {
 	const { lens, spend, diffRead } = (await reader.snapshot(LensDocument, conversation, context))!;
-	if (spend?.ended !== undefined || (spend?.calls.length ?? 0) >= (lens!.limits!.tools ?? Infinity)) return [];
+	const used = tokensUsed(await reader.snapshot(UsageDoc, conversation, context));
+	if (spentBy(lens!, spend?.calls ?? [], { round: [], reads: true, used }) !== undefined) return [];
 	const read = new Set(
 		DiffReads.of(structuredClone(diffRead ?? []))
 			.whole()
@@ -1323,7 +1331,7 @@ export async function unreadDiffs(
 		.map(({ path }) => path);
 }
 
-/** What tells a lens that ended its turn which files it has not read. A planner may still change the plan it recorded. */
+// What tells a lens that ended its turn which files it has not read. A planner may still change the plan it recorded.
 export function unreadPrompt(files: readonly string[], planner: boolean, nonce: string): string {
 	const listed: string[] = [];
 	let size = 0;
@@ -1337,9 +1345,7 @@ export function unreadPrompt(files: readonly string[], planner: boolean, nonce: 
 	return [
 		unreadWording.unread,
 		quoteUntrusted("listing", listed.join("\n"), nonce),
-		...(more === 0
-			? []
-			: [`${more} more are not listed here: compare the change's file list with what you have read.`]),
+		...(more === 0 ? [] : [`${more} ${unreadWording.more}`]),
 		unreadWording.read,
 		...(planner ? [unreadWording.plan] : []),
 		unreadWording.end,
@@ -1348,6 +1354,7 @@ export function unreadPrompt(files: readonly string[], planner: boolean, nonce: 
 
 export const unreadWording = {
 	unread: "You ended your review, but you have not read the whole diff of these files you were given:",
+	more: "more are not listed here: compare the change's file list with what you have read.",
 	read: "Read each with read_diff, naming several files a call. Report any defect you find there as you did before.",
 	plan: "If what you read changes your attack plan, record the whole plan again.",
 	end: "If you find nothing more, end your turn.",
