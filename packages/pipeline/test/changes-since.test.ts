@@ -130,6 +130,26 @@ describe("what a verifier is told changed since an earlier round", () => {
 		expect((await since(given, [])).answers[0]!.moved).toBe(true);
 	});
 
+	it("reads a file that is where it was as changed by its content, though git cannot say what moved", async () => {
+		const at = async () => {
+			const { revision } = await Changeset.resolve(repo, "main...feature");
+			return (await TreePairs.ofPaths(repo, revision.base, revision.head, ["a.ts"])).entries("a.ts");
+		};
+		const said = { verdict: "confirmed" as const, reason: "There.", about: [["a.ts", "b.ts"]], cited: [await at()] };
+		// A force push took one commit from the clone, and the other's record names none.
+		const given = claim([
+			{ ...said, record: "1", head: "0123456789".repeat(4) },
+			{ ...said, record: "2" },
+		]);
+		const moved = async () => (await since(given, [])).answers.map((answer) => answer.moved);
+		expect(await moved()).toEqual([false, false]);
+		commit(repo, { "a.ts": lines("fixed") });
+		expect(await moved()).toEqual([true, true]);
+		gitIn(repo, "mv", "a.ts", "v.ts");
+		commit(repo, {});
+		expect(await moved()).toEqual([false, false]);
+	});
+
 	it("says git cannot say what changed when the clone holds the commit and not its files", async () => {
 		const then = head();
 		const blob = gitIn(repo, "rev-parse", "HEAD:a.ts").trim();

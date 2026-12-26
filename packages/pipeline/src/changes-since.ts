@@ -20,13 +20,20 @@ export async function withChangesSince(
 ): Promise<CarriedClaim> {
 	const rested = claim.answers.flatMap(({ cited }) => cited.map(({ path }) => path));
 	const entries = await TreePairs.ofPaths(repoRoot, at.base, at.head, [...new Set(rested)]);
+	const lookups = new Map<string, ReturnType<typeof movedPaths>>();
+	const movedSince = (head: string) => {
+		const known = lookups.get(head) ?? movedPaths(repoRoot, at.base, head, at.head);
+		lookups.set(head, known);
+		return known;
+	};
 	const answers = await Promise.all(
 		claim.answers.map(async (answer) => {
-			// Where git cannot say which files moved, none is known to have changed.
-			const to = answer.head === undefined ? undefined : await movedPaths(repoRoot, at.base, answer.head, at.head);
+			const to = answer.head === undefined ? undefined : await movedSince(answer.head);
+			// The coverage reader's rule: a file that only moved did not change. Where git cannot say, one still at its path
+			// did, and one that is gone may have moved.
 			const changed = answer.cited
 				.filter((entry) => canonicalJson(entry) !== canonicalJson(entries.entries(entry.path)))
-				.filter(({ path }) => to !== undefined && !to.has(path))
+				.filter(({ path }) => (to === undefined ? entries.entries(path).head !== null : !to.has(path)))
 				.map(({ path }) => path);
 			// As the coverage reader asks of each report alone, or a verdict taken here would close only some of them.
 			return { ...answer, moved: answer.about.every((paths) => paths.some((path) => changed.includes(path))) };

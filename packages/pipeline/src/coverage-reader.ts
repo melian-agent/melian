@@ -1032,14 +1032,19 @@ class Judgements {
 			(claim.doubts ?? []).includes(doubt.id) &&
 			doubt.claim.cited.every(({ path }) => claim.cited.some((each) => each.path === path)) &&
 			(doubt.claim.cited.some(
-				(entry) =>
-					sighting.cited.some(({ path }) => path === entry.path) &&
-					!same(entry, this.#present.cited(entry.path)) &&
-					doubt.revision !== undefined &&
-					this.#present.now(Revision.parseKey(doubt.revision)!.head, entry.path) === entry.path,
+				(entry) => sighting.cited.some(({ path }) => path === entry.path) && this.#changed(entry, doubt.revision),
 			) ||
 				(doubt.revision !== undefined && this.#present.newSince(doubt.revision, namedLines(claim))))
 		);
+	}
+
+	// Whether the file `entry` states, as `revision` held it, changed and did not only move. Where git cannot say, as after
+	// a force push took that revision from the clone, a file still at its path did, and one that is gone may have moved.
+	#changed(entry: FileEntries, revision: string | undefined): boolean {
+		const present = this.#present.cited(entry.path);
+		if (same(entry, present)) return false;
+		const now = revision === undefined ? undefined : this.#present.now(Revision.parseKey(revision)!.head, entry.path);
+		return now === undefined ? present?.head != null : now === entry.path;
 	}
 
 	// A claim judges a sighting its `from` names, by record and hash, under the sighting's own source, when it cites every

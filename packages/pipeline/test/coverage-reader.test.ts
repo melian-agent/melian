@@ -5025,7 +5025,8 @@ describe("an open finding closes once a verifier says the problem is gone", () =
 					RecordSet.of(records, { counts: everyRecordCounts, payloads: reviewPayloads }),
 					changeset,
 				).read(present(atW2), { ...lenses(), lenses: () => covers });
-				expect(answer.findings.find(({ id }) => id === F().properties.id)!.open).toEqual(named(first, F()));
+				const found = answer.findings.find(({ id }) => id === F().properties.id);
+				expect(found).toMatchObject({ awaits: "undo", open: named(first, F()) });
 			}
 		});
 
@@ -5402,25 +5403,38 @@ describe("an open finding closes once a verifier says the problem is gone", () =
 		["moved", { "a.ts": "v.ts" }, 0],
 		["may have moved, for all git says", null, 0],
 		["is gone", {}, 1],
-	] as const)("when a file it cites %s, unless it names a new line, %j refuted %i", (_, moved, refuted) => {
-		const first = report();
-		const there = answered(first, W1, R1, "confirmed");
-		const world: World = { "v.ts": ["1", "2"], "b.ts": ["3", "4"], "a.ts": ["1", null] as never };
-		const now: Now = { world, sides: R2, keys: ["b.ts"], moved: { [R1.head]: moved, [R2.head]: {} } };
-		const read = (named: string) =>
-			CoverageReader.of(
-				RecordSet.of(
-					[
-						...reviewed(first, there),
-						...reviewed(answered(first, world, R2, gone, { doubts: [there], cited: ["a.ts"], named })),
-					],
-					{ counts: everyRecordCounts, payloads: reviewPayloads },
-				),
-				changeset,
-			).read(present(now), { ...lenses(), lenses: () => [security], unchanged: () => [security] }).findings[0]!;
-		expect(read("a.ts").refuted).toHaveLength(refuted);
-		expect(read("b.ts").refuted).toHaveLength(1);
-	});
+		["changed where it is, though git says nothing of where it went", null, 1, "7" as string | null],
+		["moved, and another took its place", { "a.ts": "v.ts" }, 0, "7"],
+	] as const)(
+		"when a file it cites %s, unless it names a new line, %j refuted %i",
+		(_, moved, refuted, after: string | null = null) => {
+			const first = report();
+			const there = answered(first, W1, R1, "confirmed");
+			const world: World = { "v.ts": ["1", "2"], "b.ts": ["3", "4"], "a.ts": ["1", after] as never };
+			const now: Now = { world, sides: R2, keys: ["b.ts"], moved: { [R1.head]: moved, [R2.head]: {} } };
+			const read = (named: string, lines?: [number, number]) =>
+				CoverageReader.of(
+					RecordSet.of(
+						[
+							...reviewed(first, there),
+							...reviewed(
+								answered(first, world, R2, gone, {
+									doubts: [there],
+									cited: ["a.ts"],
+									named,
+									...(lines && { lines }),
+								}),
+							),
+						],
+						{ counts: everyRecordCounts, payloads: reviewPayloads },
+					),
+					changeset,
+				).read(present(now), { ...lenses(), lenses: () => [security], unchanged: () => [security] }).findings[0]!;
+			// It names line 2, which is new in no file here.
+			expect(read("a.ts", [2, 2]).refuted).toHaveLength(refuted);
+			expect(read("b.ts").refuted).toHaveLength(1);
+		},
+	);
 
 	it("gives one answer in every order the records arrive in, and the same once rebuilt", () => {
 		const first = report();
