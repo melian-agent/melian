@@ -6,7 +6,7 @@ Amends: [a shared dismissal holds only at its own revision](2026-11-20-a-shared-
 Amends: [delta review is computed from records](2026-12-11-delta-review-computed-from-records.md), which dismissals a reader applies, and which replaces another
 Amends: [a dismissal holds while the code it cites is untouched](2026-12-13-a-dismissal-holds-while-the-code-it-cites-is-untouched.md), where a version 3 record's regions, trigger and mitigating entries come from
 Amends: [the coverage reader ends a dismissal by the lines it cites](2026-12-25-the-coverage-reader-ends-a-dismissal-by-the-lines-it-cites.md), the same, and which dismissal replaces another
-Amends: [a review on the store's answer decides as a later reader does](2026-12-25-a-review-on-the-stores-answer-decides-as-a-later-reader-does.md), that a finding only another machine reported cannot be dismissed here
+Amends: [a review on the store's answer decides as a later reader does](2026-12-25-a-review-on-the-stores-answer-decides-as-a-later-reader-does.md), that a finding only another machine reported cannot be dismissed here, that `melian dismiss` never decides such a review again, and that a dismissal filed under another finding is counted: versions 1 and 2 close nothing, and version 3 copies no finding
 
 Status: accepted, for [issue #889](https://github.com/melian-agent/melian/issues/889). The maintainer ruled three times, each in the coordinator's session:
 
@@ -129,9 +129,11 @@ One case reaches past a push. While a dismissal of any other kind stands, a repo
 
 If this machine holds a review of the head whose verdict has the finding, the command also records the dismissal there and decides that verdict again, from the store's answer read again with the new record. Both happen or neither does, as today. That verdict may hold a finding only another round reported, which is now dismissed like any other. With no such review, the command says that the next round on this store reads the dismissal.
 
+A review made with `--owed-from` took its verdict from the store, so only the store's answer decides it again: the host works nothing out. Where the store lacks a record that review counted, the answer cannot speak for it. The command then records the dismissal, says the verdict was not decided, and `melian publish` refuses that verdict until the review runs again. A dismissal kept to this machine leaves it the same way.
+
 `decideRecords` in the cli package then decides every round of the revision from the store alone, with no review on the machine and no model. `melian findings --records` prints what it gives. [Issue #806](https://github.com/melian-agent/melian/issues/806) calls it to set the status when a dismissal lands.
 
-Without `--records` nothing changes: the dismissal stays on this machine.
+Without `--records` nothing else changes: the dismissal stays on this machine.
 
 ## Versions 1 and 2
 

@@ -41,6 +41,7 @@ export async function coverage(
 				unanswered: [],
 				takenBack: [],
 				checks: [],
+				missing: [],
 				planted: [],
 			}),
 		);

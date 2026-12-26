@@ -46,14 +46,7 @@ import {
 import type { StoredBudgetEnd } from "./lens-tools.ts";
 import { ReviewIndex } from "./review-index.ts";
 import { RoundWriter } from "./rounds.ts";
-import {
-	type CountedSighting,
-	type DismissalSince,
-	dismissedSince,
-	fingerprinted,
-	settle,
-	unsettledBy,
-} from "./settled-round.ts";
+import { type CountedSighting, fingerprinted, settle, unsettledBy } from "./settled-round.ts";
 import { StaticProof } from "./static-proof.ts";
 import { TaskTiming } from "./task-timing.ts";
 
@@ -287,14 +280,12 @@ export type AdjudicationTaskInput = {
 };
 
 // The sightings a round with a basis counts, each settled alone by the coverage reader over the store there and the
-// round's own records; why its files leave it undecided, when they do; the findings an earlier round reported; the
-// revision's hunks, for the cause of each dismissal; and every dismissal this host has made of them since.
+// round's own records; why its files leave it undecided, when they do; and the findings an earlier round reported. It is
+// a fact of one reading: a dismissal made since changes nothing here, and a review run again reads the store afresh.
 export type StoredSettlement = {
 	owing?: string;
 	counted: JsonObject[];
 	earlier: string[];
-	hunks: { file: string; hash: string }[];
-	since: JsonObject[];
 };
 
 // The reason a verdict gives a static check, or the guardrails, whose findings another run wrote after this review's run.
@@ -376,17 +367,15 @@ export const AdjudicationTask = defineTask<
 			const revision = Revision.key({ base, head });
 			// Read before the findings, so a write that lands between the two reads makes the verdict look older, never
 			// newer, than what it was decided from.
-			const seen = await findingsVersion(runtime, root, revision, context);
-			const findings = await readFindings(runtime, root, revision, context, { producers });
+			// A round with a basis was settled before this task began, so it answers for the findings as they were then.
 			const { settled } = task.input;
+			const seen =
+				settled === undefined
+					? await findingsVersion(runtime, root, revision, context)
+					: task.input.findingsVersion;
+			const findings = await readFindings(runtime, root, revision, context, { producers });
 			const carried = [...(await seenBefore(runtime, root, revision, context)), ...(settled?.earlier ?? [])];
-			const counted =
-				settled &&
-				dismissedSince(
-					settled.counted as unknown as CountedSighting[],
-					settled.since as unknown as DismissalSince[],
-					settled.hunks,
-				);
+			const counted = settled?.counted as unknown as CountedSighting[] | undefined;
 			const asked = new Set(task.input.asked);
 			// A static check counts only when the stamp on its sightings is this review's own run, by the maintainer's ruling
 			// of 2026-11-18 on issue #562, and so do the guardrails; one another run has since written reads as not run. Records handed in with no run

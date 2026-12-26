@@ -5,6 +5,7 @@ import {
 	Changeset,
 	ChangesetError,
 	type CheckRecord,
+	DirectoryRecordStore,
 	Lens,
 	loadConfig,
 	MemoryRecordStore,
@@ -21,6 +22,7 @@ import {
 	backgroundContext as context,
 	createMemoryStorage,
 	createReviewRegistry,
+	DismissHarness,
 	openHarness,
 	openReviewHarness,
 	publishExtension,
@@ -53,6 +55,7 @@ import { ReviewSource } from "../src/commands.ts";
 import { main } from "../src/main.ts";
 import { OwedAnswer } from "../src/owed-answer.ts";
 import { RecordSource } from "../src/record-source.ts";
+import { openStorage, storagePath } from "../src/repository.ts";
 import { SharedDismissal } from "../src/shared-dismissal.ts";
 
 // Issue #861: a review that acts on a store's answer decides what `melian findings` later decides from that store.
@@ -493,19 +496,87 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 		expect(state((await review({ holding })).verdict)).toBe("failure");
 	});
 
-	it("decides again with each dismissal made since, keeping the first, as a later reader does", async () => {
+	// A round that owes a.ts and b.ts reports `reports`, on a host that keeps its store.
+	async function reported(reports: readonly Report[]) {
 		await (await review({ owedFrom: null })).relay();
 		push({ "a.ts": thirty("a", { 5: "a six" }), "b.ts": thirty("b", { 5: "b six" }) });
-		const round = await review({ reports: [report, second] });
+		const machine = await host();
+		const round = await review({ reports, on: machine });
 		await round.relay();
-		const [one, two] = shown(round.verdict);
+		return { machine, round, found: shown(round.verdict) };
+	}
+	const planted: Report = { ...report, rule: "melian/injection-attempt" };
 
-		const { verdict: half } = await dismiss(round, one!);
-		expect([state(half), ids(half.dismissed)]).toEqual(["failure", [one]]);
-		expect(decided(await later(round.id))).toEqual(decided(half));
-		const { verdict: whole } = await dismiss(round, two!);
-		expect([state(whole), ids(whole.dismissed).sort()]).toEqual(["success", [one!, two!].sort()]);
-		expect(decided(await later(round.id))).toEqual(decided(whole));
+	it.each([
+		["a finding", [report], undefined],
+		["each of two findings", [report, second], undefined],
+		["a finding another file mitigates", [report], { mitigatedBy: ["c.ts"] }],
+		["a report of planted text, as a false alarm", [planted], undefined],
+	])("decides a dismissal of %s at once by the store's answer, as a later reader does", async (_, reports, how) => {
+		push({ "c.ts": thirty("c") });
+		const { machine, round, found } = await reported(reports);
+		expect(state(await round.stored())).not.toBe("success");
+
+		for (const id of found) {
+			const { decided: again, verdict } = await dismiss(round, id, how);
+			expect(again).toBe(true);
+			expect(await round.stored()).toEqual(verdict);
+			expect(decided(await later(round.id))).toEqual(decided(verdict));
+		}
+
+		expect(state(await round.stored())).toBe("success");
+		const again = await review({ on: machine });
+		expect(again.asked).toBe(0);
+		expect(await agreed(again)).toBe("success");
+		expect(ids(again.verdict.dismissed).sort()).toEqual([...found].sort());
+		expect(state((await review()).verdict)).toBe("success");
+	});
+
+	it("decides nothing by a dismissal kept to this machine", async () => {
+		const { round, found } = await reported([report]);
+		const before = await round.stored();
+
+		const { decided: again, verdict, finding } = await dismiss(round, found[0]!, { local: true });
+
+		expect([again, finding.id]).toEqual([false, found[0]]);
+		expect(verdict).toEqual(before);
+		expect(await round.stored()).toEqual(before);
+	});
+
+	it("decides again on a host that decided before, once another host's dismissal reaches the store", async () => {
+		const first = await review({ reports: [report], owedFrom: null });
+		await first.relay();
+		const machine = await host();
+		expect(state((await review({ on: machine })).verdict)).toBe("failure");
+		await dismiss(first, shown(first.verdict)[0]!);
+
+		const again = await review({ on: machine });
+
+		expect(again.asked).toBe(0);
+		expect(await agreed(again)).toBe("success");
+	});
+
+	it("goes on blocking on a dismissal only this host holds, as every later reader does", async () => {
+		const { machine, round, found } = await reported([report]);
+		await dismiss(round, found[0]!, { local: true });
+
+		const again = await review({ on: machine });
+
+		expect(await agreed(again)).toBe("failure");
+		expect(shown(again.verdict)).toEqual(found);
+	});
+
+	it.each([
+		["a false alarm taken back", planted, "error"],
+		["a finding answered again for a reason that ended", report, "failure"],
+	])("reads %s as a later reader does", async (_, made, expected) => {
+		push({ "c.ts": thirty("c") });
+		const { machine, round, found } = await reported([made]);
+		await dismiss(round, found[0]!);
+		await dismiss(round, found[0]!, { mitigatedBy: ["c.ts"] });
+		if (made === report) push({ "c.ts": thirty("c", { 9: "c nine" }) });
+
+		expect(await agreed(await review({ on: machine }))).toBe(expected);
 	});
 
 	it("refuses to dismiss a finding only another round's records report", async () => {
@@ -514,7 +585,7 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 		const round = await review();
 
 		await expect(dismiss(round, shown(first.verdict)[0]!, { local: true })).rejects.toMatchObject({
-			code: "unknownFinding",
+			code: "notOwn",
 			message: expect.stringContaining("name the store with --records to dismiss it there"),
 		});
 		expect(state(round.verdict)).toBe("failure");
@@ -541,9 +612,11 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 		await elsewhere.relay();
 		const [one] = shown(elsewhere.verdict);
 
-		const { verdict } = await dismiss(round, one!);
+		const before = await round.stored();
 
-		expect([state(verdict), ids(verdict.dismissed)]).toEqual(["failure", [one]]);
+		expect(await dismiss(round, one!)).toMatchObject({ decided: false, verdict: before });
+
+		expect(await round.stored()).toEqual(before);
 	});
 
 	it("keeps what the round counted when the store holds only some of the records it read", async () => {
@@ -555,13 +628,48 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 
 		const { counted } = (await round.input()).settled!;
 
-		await expect(dismiss(round, one!)).rejects.toMatchObject({
-			code: "adjudicationFailed",
-			message: expect.stringContaining(`the dismissal is recorded, and ${one} stays live`),
-		});
+		expect((await dismiss(round, one!)).decided).toBe(false);
 
 		expect(counted).toHaveLength(2);
 		expect((await round.input()).settled!.counted).toEqual(counted);
+	});
+
+	it.each([
+		["Dismiss the finding again with --records to share the dismissal and decide it.", false],
+		["this review counted a record the store does not hold. Run the same melian review --owed-from again.", true],
+	])("says how to decide a verdict the dismissal left alone: %s", async (said, share) => {
+		const first = await review({ reports: [report], owedFrom: null });
+		await first.relay();
+		push({ "b.ts": thirty("b", { 5: "b six" }) });
+		const round = await review({ reports: [report] });
+		const directory = join(outside, "records");
+		const store = await DirectoryRecordStore.open(directory, reviewPayloads);
+		await store.add([...first.written]);
+		await store.close();
+		const state = { ...env, MELIAN_STATE_DIR: join(outside, "state") };
+		await (await openStorage(await storagePath(repo, round.changeset.id, state, false))).close(context);
+		const { harness } = round.machine.harness;
+		vi.spyOn(DismissHarness, "open").mockImplementation(async (storage) => {
+			await storage.close(context);
+			return { harness, close: async () => {} } as unknown as DismissHarness;
+		});
+		const stdout = vi.fn<(text: string) => void>();
+		const io: Io = { cwd: repo, env: state, color: false, stdout, stderr: vi.fn() };
+		const [id] = shown(round.verdict);
+		const words = [
+			"--kind",
+			"false-positive",
+			"--reason",
+			"Meant.",
+			...(share ? ["--records", `dir:${directory}`] : []),
+		];
+
+		expect(await main(["dismiss", "main...feature", id!, ...words], io)).toBe(0);
+
+		const out = stdout.mock.calls.map(([text]) => text).join("");
+		expect(out).toContain(`The verdict is not decided again: `);
+		expect(out).toContain(said);
+		expect(out).not.toContain("Verdict now");
 	});
 
 	it("still says what the round owes once a finding of it is dismissed in the store", async () => {
@@ -611,7 +719,7 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 		const [id] = shown(round.verdict);
 
 		expect(id).toBe(shown(first.verdict)[0]);
-		await expect(dismiss(round, id!, { local: true })).rejects.toMatchObject({ code: "unknownFinding" });
+		await expect(dismiss(round, id!, { local: true })).rejects.toMatchObject({ code: "notOwn" });
 	});
 
 	it("keeps the mitigating files of a dismissal made since, as a later reader does", async () => {
@@ -632,6 +740,7 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 		await (await review({ owedFrom: null })).relay();
 		push({ "a.ts": thirty("a", { 5: "a six" }) });
 		const round = await review({ reports: [report] });
+		await round.relay();
 		const { harness } = round.machine.harness;
 		const waitForTask = harness.waitForTask.bind(harness);
 		vi.spyOn(harness, "waitForTask").mockImplementationOnce(async (...args) => {
@@ -642,27 +751,10 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 			} as never;
 		});
 
-		await expect(dismiss(round, shown(round.verdict)[0]!, { local: true })).rejects.toMatchObject({
+		await expect(dismiss(round, shown(round.verdict)[0]!)).rejects.toMatchObject({
 			code: "adjudicationFailed",
 			message: expect.stringContaining("the dismissal is recorded, but the verdict was not decided again"),
 		});
-	});
-
-	it("says a dismissal kept to this machine leaves another round's report on other lines live", async () => {
-		const wider = { ...report, evidence: [...report.evidence, { file: "b.ts", line: 5, role: "context" }] };
-		await (await review({ reports: [wider], owedFrom: null })).relay();
-		push({ "c.ts": thirty("c") });
-		const round = await review({
-			reports: [report],
-		});
-		await round.relay();
-		const [id] = shown(round.verdict);
-
-		await expect(dismiss(round, id!, { local: true })).rejects.toMatchObject({
-			code: "adjudicationFailed",
-			message: expect.stringContaining(`the dismissal is recorded, and ${id} stays live`),
-		});
-		expect(state(await round.stored())).toBe("failure");
 	});
 
 	it("answers every round's report of the finding at once when it writes to the store", async () => {
@@ -697,10 +789,6 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 		expect({ ...settled, counted: [] }).toEqual({
 			counted: [],
 			earlier: [carried],
-			hunks: round.changeset.revision.files.flatMap(({ path, hunks }) =>
-				hunks.map(() => ({ file: path, hash: expect.stringMatching(/^[0-9a-f]+$/) })),
-			),
-			since: [],
 		});
 		expect(
 			checks.filter(({ name }) => !["lens.correctness", "verifier"].includes(name)).map((each) => ({ ...each })),
@@ -805,6 +893,12 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 
 		expect(shown(again.verdict)).toEqual(shown(carrying.verdict));
 		expect(await publish(again)).toEqual(posted);
+
+		await dismiss(again, shown(again.verdict)[0]!, { local: true });
+		await expect(publish(again)).rejects.toMatchObject({
+			code: "notReviewed",
+			message: expect.stringContaining("its findings changed after it was decided"),
+		});
 	});
 
 	it("decides the same again on the host that decided it, asking no model and writing no other round", async () => {
