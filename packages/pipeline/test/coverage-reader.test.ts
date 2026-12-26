@@ -413,6 +413,7 @@ function dismissal(
 	world: World,
 	options: {
 		mitigating?: readonly string[];
+		by?: string;
 		reason?: string;
 		sides?: Sides;
 		supersedes?: readonly SharedRecord[];
@@ -441,7 +442,7 @@ function dismissal(
 			...(options.supersedes === undefined ? {} : { supersedes: options.supersedes.map(({ id }) => id).sort() }),
 			payload: {
 				v: 3,
-				by: "maintainer",
+				by: options.by ?? "maintainer",
 				reason: options.reason ?? "Handled.",
 				at: "2026-12-12T00:00:00.000Z",
 				kind: options.kind ?? (options.mitigating === undefined ? "false-positive" : "mitigated-elsewhere"),
@@ -1645,6 +1646,45 @@ describe("rule 5: judgements of this changeset apply to the standing sightings t
 		expect(summary(read(kept, now), { F: notice("") }).at(-1)).toBe("F: dismissed");
 	});
 
+	it("leaves a report open until its lens has read again each file its debt falls on", () => {
+		const F = finding("a.ts");
+		const fell = run({ world: W1, sightings: [F] });
+		reports.set(canonicalJson([Revision.key(R1), F]), reviewed(fell) as [SharedRecord, SharedRecord]);
+		const world: World = { "a.ts": ["1", null], "c.ts": [null, "2"] };
+		const now: Now = {
+			world,
+			sides: R2,
+			keys: ["a.ts", "c.ts"],
+			moved: { [R1.head]: { "a.ts": "c.ts" }, [R2.head]: {} },
+			lines: { "a.ts": unmoved },
+		};
+		const state = (shown: string[]) => {
+			const records = [...reviewed(fell), dismissal(F, W1), ...reviewed(run({ world, sides: R2, shown }))];
+			const { open, dismissed } = read(records, now).findings[0]!;
+			return [open.length, dismissed.length];
+		};
+		expect([state(["a.ts"]), state(["c.ts"]), state(["a.ts", "c.ts"])]).toEqual([
+			[1, 0],
+			[1, 0],
+			[0, 1],
+		]);
+	});
+
+	it("keeps a dismissal of a fallen report while the file its debt fell on then is as it was, whatever else moved", () => {
+		const F = finding("a.ts");
+		const fell = run({ world: W1, sightings: [F] });
+		reports.set(canonicalJson([Revision.key(R2), F]), reviewed(fell) as [SharedRecord, SharedRecord]);
+		const then: World = { ...W2, "b.ts": ["3", "4"] };
+		const now: World = { ...then, "b.ts": ["3", "5"] };
+		const made = dismissal(F, then, { sides: R2 });
+		worldAt.set(Revision.key(R2), then);
+		const records = [...reviewed(fell), made];
+		const state = (world: World) =>
+			read(records, { world, sides: R2, keys: ["a.ts", "b.ts"] }).findings[0]!.dismissed;
+		expect([state(then), state(now)]).toEqual([[made.id], [made.id]]);
+		expect(state({ ...now, "a.ts": ["1", "9"] })).toEqual([]);
+	});
+
 	it("meets a dismissal's proof against the change's hunks now", () => {
 		const world: World = { ...W1, "b.ts": ["3", "4"] };
 		const hunk = { file: "b.ts", hash: "e".repeat(64) };
@@ -2014,10 +2054,41 @@ describe("rule 7: while a report of planted text is unanswered, no run of the ch
 		const met = injection("a.ts");
 		const real = dismissal(met, W1, { kind: "wont-fix" });
 		const records = reviewed(run({ world: W1, sides: R2, lens: "trust-boundary", sightings: [met] }));
-		const row = (...made: SharedRecord[]) =>
-			summary(read([...records, real, ...made], { world: W1, sides: R2 }, ["trust-boundary"]))[0];
-		expect(row(dismissal(met, W1, { sides: R2 }))).toBe("a.ts trust-boundary: injection");
-		expect(row(dismissal(met, W1, { sides: R2, supersedes: [real] }))).toBe("a.ts trust-boundary: covered");
+		const now = (...made: SharedRecord[]) =>
+			read([...records, real, ...made], { world: W1, sides: R2 }, ["trust-boundary"]);
+		const beside = now(dismissal(met, W1, { sides: R2 }));
+		expect([summary(beside)[0], beside.takenBack]).toEqual(["a.ts trust-boundary: injection", []]);
+
+		const alarm = dismissal(met, W1, { sides: R2, by: "ana", supersedes: [real] });
+		const answer = now(alarm);
+		expect(summary(answer)[0]).toBe("a.ts trust-boundary: covered");
+		const finding = met.properties.id;
+		expect(answer.takenBack).toEqual([
+			{ finding, record: real.id, by: "maintainer", alarm: alarm.id, alarmBy: "ana" },
+		]);
+		expect(answer.render((text) => text)).toContain(
+			`dismissal ${real.id} of ${finding} by maintainer is taken back by the false alarm ${alarm.id} by ana\n`,
+		);
+	});
+
+	it("is answered though another finding's dismissal is of another kind", () => {
+		const met = injection("a.ts");
+		const F = finding("a.ts");
+		const records = [
+			...reviewed(run({ world: W1, lens: "trust-boundary", sightings: [met] })),
+			...reviewed(run({ world: W1, sightings: [F] })),
+			dismissal(met, W1),
+			dismissal(F, W1, { kind: "wont-fix" }),
+		];
+		expect(read(records, { world: W1 }, ["trust-boundary"]).planted).toEqual([]);
+	});
+
+	it("says nothing is taken back for a finding that reports no planted text", () => {
+		const F = finding("a.ts");
+		const real = dismissal(F, W1, { kind: "wont-fix" });
+		const alarm = dismissal(F, W1, { sides: R2, supersedes: [real] });
+		const records = [...reviewed(run({ world: W1, sides: R2, sightings: [F] })), real, alarm];
+		expect(read(records, { world: W1, sides: R2 }).takenBack).toEqual([]);
 	});
 
 	it("stays unanswered while a dismissal that says it was real stands beside the false alarm", () => {
@@ -2314,6 +2385,7 @@ describe("the answer whole", () => {
 				stoppedShort: 2,
 				legacyDismissals,
 				unanswered: [],
+				takenBack: [],
 				checks: [],
 				planted,
 			});
@@ -2375,6 +2447,7 @@ describe("covered: a lens name with no owed row", () => {
 			stoppedShort: 0,
 			legacyDismissals: 0,
 			unanswered: [],
+			takenBack: [],
 			checks: [],
 			planted: [],
 		});

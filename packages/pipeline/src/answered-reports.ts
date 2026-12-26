@@ -97,6 +97,27 @@ export class AnsweredReports {
 		const byId = new Map(store.records().map((record) => [record.id, record]));
 		return (key, name) => typeof lookUp(store, byId, { changeset, key }, name) !== "string";
 	}
+
+	/**
+	 * The standing dismissals of `finding` that call its report no false alarm, each with the false alarm that says it
+	 * replaces it, `undefined` for none. A person can correct the kind after a push, so where each was made does not matter.
+	 */
+	opposing(finding: string): { readonly taken: NamingDismissal; readonly alarm: NamingDismissal | undefined }[] {
+		const made = this.standing.filter(({ record }) => record.key === finding);
+		const alarms = made.filter(({ payload }) => payload.kind === "false-positive");
+		return made
+			.filter((each) => !alarms.includes(each))
+			.map((taken) => ({ taken, alarm: alarms.find(({ record }) => record.supersedes.includes(taken.record.id)) }));
+	}
+}
+
+/** A dismissal that called planted text real, and the false alarm that takes it back, each with who made it. */
+export interface TakenBack {
+	readonly finding: string;
+	readonly record: string;
+	readonly by: string;
+	readonly alarm: string;
+	readonly alarmBy: string;
 }
 
 /** Whether `record` is a dismissal that names the reports it answers. */

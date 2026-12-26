@@ -81,6 +81,20 @@ describe("an edit elsewhere in the finding's own file", slow, () => {
 		expect((await after({ beside: async () => early, push })).status).toBe("success");
 	});
 
+	it("waits for a read whose head the clone still holds", async () => {
+		const before = await sighted(finding());
+		const made = (await dismiss(before, finding()))!;
+		elsewhere();
+		const read = await silent();
+		expect((await decide([...before, ...read], { naming: [made] })).status).toBe("success");
+		// A force push: the same tree under a new commit, the read's own gone, as in a fresh clone on Actions.
+		gitIn(repo, "commit", "--quiet", "--amend", "--allow-empty", "-m", "amended");
+		gitIn(repo, "reflog", "expire", "--expire=now", "--expire-unreachable=now", "--all");
+		gitIn(repo, "gc", "--quiet", "--prune=now");
+		expect((await decide([...before, ...read], { naming: [made] })).status).toBe("not-reviewed");
+		expect((await decide([...before, ...read, ...(await silent())], { naming: [made] })).status).toBe("success");
+	});
+
 	it.each([
 		["a report from a probe", () => ({ r: { probe: true }, later: () => silent({ probe: true }) })],
 		["an injection attempt", () => ({ f: finding({ rule: "melian/injection-attempt" }), later: silent })],

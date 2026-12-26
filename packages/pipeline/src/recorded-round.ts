@@ -225,7 +225,7 @@ export class RecordedRound {
 		const legacyDismissals = set
 			.records()
 			.filter((record) => record.changeset === changeset && record.kind === "dismissal" && !names(record)).length;
-		const unanswered = changeset === undefined ? [] : AnsweredReports.of(set, changeset).unanswered;
+		const { unanswered } = AnsweredReports.of(set, changeset ?? "");
 		return new RecordedRound(id, piecesOf(set, id), { legacyDismissals, unanswered });
 	}
 
