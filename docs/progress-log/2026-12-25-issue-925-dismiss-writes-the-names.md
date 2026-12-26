@@ -4,3 +4,6 @@
 - `StoreFindings` gathers every report a person can still answer and writes one record for each finding dismissed. Planted text is dismissed by its own ID alone. A false alarm takes back a dismissal of another kind made before a push.
 - `decideRecords` decides every round of the revision from the store alone, with no review on the machine and no model. [Issue #806](https://github.com/melian-agent/melian/issues/806) can call it when a dismissal lands. `packages/cli/test/dismiss-shared.test.ts` shows it go from failure to success.
 - The writer of version 2 records is gone, and a review exports no dismissal. A review still warns of each one made with no store.
+- A review made with `--owed-from` takes its verdict from the shared records, so a dismissal decides it again only by the store's own answer, and only when the store holds every record the review counted. Otherwise the command records the dismissal, says what to run, and `melian publish` refuses the verdict until then.
+
+[2026-12-26-issue-925-dismiss-writes-mutants.json](2026-12-26-issue-925-dismiss-writes-mutants.json) holds the 501 mutants of the eleven files that guard trust or durability, listed over 191cc1d88...9719fba76. Each was run by hand against one named test alone, which passes unmutated: 493 fail their test, and eight are equivalent, each with its reason.
