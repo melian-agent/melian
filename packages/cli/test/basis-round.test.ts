@@ -547,17 +547,12 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 		expect(shown(first.verdict)).toHaveLength(1);
 		expect(shown(round.verdict)).toEqual(shown(first.verdict));
 		expect(round.verdict.findings.advisory).toEqual([]);
-		// The verifier alone is asked, since no lens will look there again, and its word that the problem is gone ends it.
-		expect(round.asked).toBeGreaterThan(0);
+		// No verifier is asked, though a fix may be in, since no lens would read the file again to notice its error.
 		push({ "c.ts": thirty("c", { 5: "c five, checked" }) });
-		const [id] = shown(first.verdict) as [string];
-		const fixed = await review({
-			marker: "You are the tests reviewer",
-			verifier: { [id]: { verdict: "refuted", evidence: [{ file: "c.ts", line: 5, role: "cause" }] } },
-		});
-		await agreed(fixed);
-		expect(ids(fixed.verdict.refuted ?? [])).toEqual([id]);
-		expect(shown(fixed.verdict)).toEqual([]);
+		const fixed = await review({ marker: "You are the tests reviewer" });
+		expect([round.asked, fixed.asked]).toEqual([0, 0]);
+		expect(await agreed(fixed)).not.toBe("success");
+		expect(shown(fixed.verdict)).toEqual(shown(first.verdict));
 	});
 
 	it("passes over a finding dismissed in the store, on a host that never saw it", async () => {

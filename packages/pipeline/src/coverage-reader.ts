@@ -1496,7 +1496,7 @@ export class CoverageReader {
 		const rested = [...rows.filter(({ owed }) => !owed).flatMap(({ coveredBy }) => coveredBy), ...planted.answers];
 		const findings = ids.map((id): ReadFinding => {
 			const standing = counted.sightings.filter((each) => each.finding.id === id && each.stands(present));
-			// A fallen report no row can owe is in a file no lens reads, so the verifier's word alone settles it.
+			// A fallen report no row can owe is in a file no lens reads, so nothing but undoing the change ends it unasked.
 			const fallen = judged.filter((each) => {
 				if (each.finding.id !== id || each.stands(present) || (!owing.has(each) && each.undone(present)))
 					return false;
@@ -1509,11 +1509,10 @@ export class CoverageReader {
 					: !resighted({ name: each.record.payload.name, version: each.record.payload.version }, each);
 			});
 			const owed = (sighting: Sighting) => owing.get(sighting)?.owed === true && !sighting.stands(present);
-			const removed = (sighting: Sighting) => lenses.removed(sighting.record.payload.name);
 			// While every fix check is stopped, no refutation closes a report whose code changed.
 			const barred = (sighting: Sighting) => barsChecks && !sighting.stands(present);
 			const claimed = (sighting: Sighting) =>
-				removed(sighting) || owed(sighting)
+				left(sighting) || owed(sighting)
 					? []
 					: judgements.closing(sighting).filter((each) => !barred(sighting) || !refutes(each));
 			rested.push(
@@ -1524,15 +1523,15 @@ export class CoverageReader {
 				...[...standing, ...fallen].flatMap((sighting) => dismissing(sighting).map(({ record }) => record)),
 			);
 			// A verifier may judge an open sighting, but no reader can show it a probing sighting's probes, which only its own
-			// round holds, nor a removed lens's evidence; either keeps the finding undecided. A lens that only no longer covers
-			// the finding's file will never look there again, so the verifier's word alone settles that one.
+			// round holds, nor the evidence of a lens that no longer covers the finding's file, removed or not. That lens will
+			// never look there again to notice a verifier's error, so a person answers, and either keeps the finding undecided.
 			// An answer that the problem is still there is asked for again at each new revision, since the fix can be in a file
 			// the finding does not cite. A report of planted text whose lines changed is a person's to answer.
 			const asked = [...standing, ...fallen].filter((sighting) => {
 				const claims = judgements.closing(sighting);
 				return (
 					!sighting.probing() &&
-					!removed(sighting) &&
+					!left(sighting) &&
 					(sighting.stands(present) || !sighting.citation.injection) &&
 					!claims.some((each) => refutes(each) || each.revision === present.revision) &&
 					dismissing(sighting).length === 0
