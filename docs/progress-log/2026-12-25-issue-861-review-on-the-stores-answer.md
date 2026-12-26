@@ -22,4 +22,6 @@
   - `melian dismiss` read the verdict again after its commit, and could crash if another review had just replaced it.
   - The review index repeats the adjudication's input, so an older build sharing the store could decide such a round again and lose what earlier rounds reported. The index is version 5, which that build refuses.
 - **A test that failed on and off**, from [issue #870](https://github.com/melian-agent/melian/issues/870)'s work, dropped a commit while git's own maintenance could still pack it. With maintenance beside it the commit survived 7 of 60 runs, and none without. The fixture turns maintenance off.
-- `npm run check` passed on `8637e5daf`, with every fix in it: 16,711 tests passed and 127 were skipped. The mutation inventory joins this branch when its runs end.
+- `npm run check` passed on `8637e5daf`, with every fix in it: 16,711 tests passed and 127 were skipped.
+- **The mutation proof.** [The inventory](2026-12-25-issue-861-review-on-the-stores-answer-mutants.json) holds 936 mutants in 15 files: 903 killed, each by one named test that passes unmutated, and 33 equivalent, each with a reason. Every mutant was run at `6c3b490df`. A result carries to the final code only where the mutant's lines and the lines beside them are unchanged, and the rest ran again. The version of `ReviewIndex` has no mutant; its reopen test fails with the old number.
+- The proof led to code going: a stored field with no reader, a filter, and two conditions that could decide nothing.
