@@ -15,6 +15,7 @@ import {
 	pullRequestChangesetId,
 	type RecordEnvelope,
 	type RecordJson,
+	RecordSet,
 	type RepositorySource,
 	ReviewPlan,
 	Revision,
@@ -50,6 +51,7 @@ import {
 	scriptVerifier,
 } from "@melian-agent/pipeline/testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { CoverageReader, PresentChange } from "../src/coverage-reader.ts";
 import { accountKey, ReviewRecords } from "../src/review-records.ts";
 import { verifierVersion } from "../src/verification-instructions.ts";
 import { copiedDismissal } from "./fixtures/dismissal-records.ts";
@@ -698,6 +700,56 @@ async function reportedAtQuick(extra: Scenario = {}) {
 	});
 	return review(exported(), { triage, escalateAt: "P1", contracts: [reports(changedReturn), quiet], ...extra });
 }
+
+describe("planted text a quick run met before it moved on to a deeper one", { timeout: 60_000 }, () => {
+	const planted = { ...changedReturn, rule: "melian/injection-attempt" };
+	const met = async (contracts: readonly ScriptedReply[]) => {
+		const triage = new RecordedDecider({
+			triage: {
+				version: "1",
+				answers: { contracts: { distribution: { quick: 1 } }, correctness: { distribution: { careful: 1 } } },
+			},
+		});
+		const { changeset, stored } = await review(exported(), { triage, contracts });
+		const set = RecordSet.of(stored, { counts: everyRecordCounts, payloads: reviewPayloads });
+		const records = set.records();
+		const named = records
+			.find(({ id }) => id === roundOf(stored))!
+			.manifest()!
+			.read.map(({ id }) => id);
+		const quick = records.filter(
+			({ kind, payload }) => kind === "lens" && (payload as LensPayload).level === "quick",
+		);
+		const answer = CoverageReader.of(set, changeset.id).read(await PresentChange.read(changeset, set), {
+			lenses: () => [],
+			unchanged: () => [],
+			digest: () => undefined,
+			removed: () => false,
+			verifierAccepts: () => true,
+		});
+		const level = (id: string) => (records.find((each) => each.id === id)!.payload as LensPayload).level;
+		return {
+			unnamed: quick.filter(({ id }) => !named.includes(id)).length,
+			open: answer.planted.map(({ record }) => [level(record), named.includes(record)]).sort(),
+		};
+	};
+
+	it("waits in the quick run's one record, which its round names, when the deeper run says nothing", async () => {
+		// Adjudication decides nothing of a quick run that moved on, so its early copy and its final one are one record.
+		const { unnamed, open } = await met([reports(planted), quiet, quiet, quiet]);
+		expect(unnamed).toBe(0);
+		expect(open).toEqual([["quick", true]]);
+	});
+
+	it("waits in the record its round names of each run when the deeper run reports it too", async () => {
+		const { unnamed, open } = await met([reports(planted), quiet, reports(planted), quiet, quiet]);
+		expect(unnamed).toBe(0);
+		expect(open).toEqual([
+			["careful", true],
+			["quick", true],
+		]);
+	});
+});
 
 // The round read back with its one lens sighting reported by the run's probing planner alone, as the writer of issue
 // #713's second pull request records it: the run probed, and its planner reported.

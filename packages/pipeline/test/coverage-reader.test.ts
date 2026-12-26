@@ -64,6 +64,7 @@ const base = "0".repeat(40);
 const at = (head: string): Sides => ({ base, head: head.repeat(40) });
 const R1 = at("b");
 const R2 = at("c");
+const R3 = at("d");
 const side = (digit: string | null) => (digit === null ? null : { mode: "100644", oid: digit.repeat(40) });
 const entries = (world: World, path: string): FileEntries => ({
 	path,
@@ -5021,6 +5022,69 @@ describe("a confirmed fix check ends a fallen sighting's debt", () => {
 		expect(reread([made.entry])).toBe("F: fallen,open");
 		// Nor does a silent rerun on the same code make it one.
 		expect(reread([made.entry], ...reviewed(run({ world: W2, sides: R2 })))).toBe("F: fallen,open");
+	});
+
+	describe("is no silence a dismissal can rest on", () => {
+		// What a dismissal of the fallen report reads as beside a silent run on the present code and `said`.
+		const beside = (made: ReturnType<typeof scenario>, ...said: SharedRecord[]) => {
+			reports.set(canonicalJson([Revision.key(R1), made.F]), reviewed(made.first) as [SharedRecord, SharedRecord]);
+			const dismissed = dismissal(made.F, W1);
+			const quiet = reviewed(run({ world: W2, sides: R2 }));
+			const records = [...reviewed(made.first), ...said, ...quiet, dismissed];
+			const row = (each: readonly SharedRecord[]) =>
+				summary(answer(each, W2, { "a.ts": unmoved }), { F: made.F }).find((one) => one.startsWith("F: "));
+			expect(row([...records].reverse())).toBe(row(records));
+			return row(records);
+		};
+		const checked = (verdict: "refuted" | "confirmed" | "plausible") => {
+			const made = scenario({ verdict });
+			return { made, check: [made.checking, made.verification, round(R2, [made.checking, made.verification])] };
+		};
+
+		it.each(["confirmed", "plausible"] as const)("while a verifier's %s says a fix check was wrong", (verdict) => {
+			const { made, check } = checked(verdict);
+			expect(beside(made, ...check)).toBe("F: fallen,open");
+			expect(beside(made, ...check.slice(0, 2))).toBe("F: fallen,open");
+		});
+
+		it("while a run restates another report of the finding", () => {
+			const made = scenario();
+			const milder = run({ world: W2, sides: R2, sightings: [finding("a.ts", { severity: "P3" })] });
+			// That report was made on code a later edit replaced, so only the restatement of it speaks of this code.
+			const W3: World = { "a.ts": ["1", "9"] };
+			const older3 = run({ world: W3, sides: R3, sightings: [finding("a.ts", { severity: "P3" })] });
+			const again = finding("a.ts", { rule: "other" });
+			const restating = older(
+				answered(run({ world: W2, sides: R2, sightings: [again] }), keyOf(older3), made.report, W2),
+				() => ({ checked: [], held: [keyOf(older3)] }),
+			);
+			expect(milder.id).not.toBe(older3.id);
+			expect(beside(made, older3)).toBe("F: fallen");
+			expect(beside(made, older3, ...reviewed(restating))).toBe("F: fallen,open");
+		});
+
+		it("while an older Melian's run reported the finding on it", () => {
+			const made = scenario();
+			const report = (sides: Sides, world: World) =>
+				lensV3(run({ world, sides, sightings: [finding("a.ts", { severity: "P3" })] }));
+			expect(beside(made, report(R2, W2))).toBe("F: fallen,open");
+			expect(beside(made, report(R3, { "a.ts": ["1", "9"] }))).toBe("F: fallen");
+		});
+
+		it("while a record that names no revision reports it, unless another lens made it", () => {
+			const made = scenario();
+			const undated = (lens: string) => {
+				const { revision: _, ...stored } = run({
+					world: W2,
+					sides: R2,
+					lens,
+					sightings: [finding("a.ts", { severity: "P3", ...(lens === "correctness" ? {} : { lens }) })],
+				}).toJSON() as unknown as Record<string, unknown>;
+				return SharedRecord.parse(stored as never, reviewPayloads);
+			};
+			expect(beside(made, undated("correctness"))).toBe("F: fallen,open");
+			expect(beside(made, undated("contracts"))).toBe("F: fallen");
+		});
 	});
 
 	it("leaves the debt when the verifier confirms or finds the earlier finding plausible", () => {

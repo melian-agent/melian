@@ -57,6 +57,18 @@ The review of record on [pull request #939](https://github.com/melian-agent/meli
 
 Five tests in `dismissal-after-an-edit.test.ts` read `success` where they should read `not-reviewed` before the fix, in both arrival orders, and pass after it. Three more hold what must still clear the debt.
 
+## The first reviews
+
+Three reviews read 59a63f1f5 together: the `melian round` workflow, a full round of this branch's own build, and [the review of record](https://github.com/melian-agent/melian/pull/929#issuecomment-8089172214), which would have blocked. Codex's review was missed: its login answered 401. Each fix below began with a test that failed at that head.
+
+- **The silent-rerun rule had four holes.** A force push hid a repeated report. A review cut off before its round did too. So did a run that restated the finding from another report. And a fix check a verifier had rejected counted as silence. The coordinator's one line replaced the list of cases: a report speaks against unless something shows it was made on other code, and a silence counts only when everything shows it was made on this code. Checking each branch against it found two more: an older Melian's record, and one that names no revision.
+
+- **Planted text was answered by the wrong dismissal.** Once a false alarm took back a dismissal that called the text real, that dismissal could itself answer the text. Only a false alarm that applies does now.
+- **A dismissal could name a report in a round the store holds in part.** The look-up now asks for every record the round and its records name.
+- **`melian coverage` threw** when a renamed file was back under a name nothing else mentions.
+- **An early copy of a run could never be answered.** It counts as one report with the final copy.
+- **Messages sent a person to a command whose record closes nothing.** They say so until [issue #925](https://github.com/melian-agent/melian/issues/925) lands.
+
 ## The proof
 
 [The inventory](2026-12-25-issue-889-dismissal-reader-mutants.json) lists 726 mutants, over `main` at 216c30b51. 715 are killed, each by one named test run alone that passes unmutated. 11 are equivalent, each with its reason.
