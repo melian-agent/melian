@@ -29,7 +29,7 @@ import {
 import { lesser, type ResolutionClaim, type ResolutionSource, ResolutionWalk } from "./resolution.ts";
 import {
 	injectionAttemptRuleId,
-	trustFloorChecks,
+	trustFloorProtects,
 	type Verification,
 	VerificationState,
 	verificationSchema,
@@ -1777,14 +1777,7 @@ export class Finding {
 	trustFloor(source: ResolutionSource, defect: Finding = this): ProtectedMinimum[] {
 		return VerificationState.from(this).claims.flatMap((claim) => {
 			const { source: producer, ruleId, verification } = claim;
-			if (
-				!(
-					trustFloorChecks.has(producer.check) ||
-					ruleId === "untested-behaviour" ||
-					ruleId === injectionAttemptRuleId
-				)
-			)
-				return [];
+			if (!trustFloorProtects(producer.check, ruleId)) return [];
 			if (verification === undefined || (verification.verdict !== "refuted" && verification.lowered === undefined))
 				return [];
 			const original = this.#claim(claim, defect).verifiedAs({

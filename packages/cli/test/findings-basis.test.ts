@@ -4,12 +4,14 @@ import { dirname, join } from "node:path";
 import {
 	type AccountPayloadV4,
 	Changeset,
-	DirectoryRecordStore,
+	canonicalHash,
+	canonicalJson,
 	Finding,
 	Lens,
 	loadConfig,
 	type RecordEnvelope,
 	RecordError,
+	type RecordJson,
 	Revision,
 	reviewPayloads,
 	SharedRecord,
@@ -208,39 +210,56 @@ async function skipping(basis: AccountPayloadV4["basis"], resolves: readonly Sto
 	return [account, records().round([account], undefined, [], [])];
 }
 
-// The maintainer's dismissal of `found`, made with the store's records as they stand.
+// The maintainer's dismissal of `found`, naming each report of it a round of melian/state holds.
 async function dismissal(found: StoredFinding, fields: { at?: string; by?: string } = {}): Promise<SharedRecord> {
-	const pairs = await TreePairs.ofChange(changeset);
-	const { trigger } = found.properties;
+	const store = (await held()).map((each) => SharedRecord.parseEnvelope(each));
+	const finding = canonicalHash(found);
+	const sightings = store.flatMap((round) =>
+		(round.manifest()?.read ?? []).flatMap(({ id }) => {
+			const run = store.find((each) => each.id === id && each.kind === "lens");
+			const reports = (run?.payload as { sightings: { finding: RecordJson }[] } | undefined)?.sightings ?? [];
+			return reports.some((each) => canonicalHash(each.finding) === finding)
+				? [{ round: round.id, record: id, finding }]
+				: [];
+		}),
+	);
+	return SharedRecord.parse(
+		{
+			v: 1,
+			changeset: changeset.id,
+			kind: "dismissal",
+			key: found.properties.id,
+			payload: {
+				v: 3,
+				by: fields.by ?? "maintainer",
+				reason: "Handled.",
+				at: fields.at ?? "2026-12-21T00:00:00.000Z",
+				kind: "false-positive",
+				mitigatedBy: null,
+				revision: Revision.key(changeset.revision),
+				sightings: sightings.sort((a, b) => (canonicalJson(a) < canonicalJson(b) ? -1 : 1)),
+			},
+		},
+		reviewPayloads,
+	);
+}
+
+// The dismissal of `found` as an earlier Melian shared one, a copy of what it dismissed.
+async function copied(found: StoredFinding, reason = "Handled."): Promise<SharedRecord> {
 	return records().made(
 		{
 			finding: found.properties.id,
-			by: fields.by ?? "maintainer",
-			reason: "Handled.",
-			at: fields.at ?? "2026-12-21T00:00:00.000Z",
+			by: "maintainer",
+			reason,
+			at: "2026-12-21T00:00:00.000Z",
 			severity: "P1",
 			sighting: { revision: Revision.key(changeset.revision), finding: found },
 			rounds: [],
-			trigger: { hash: trigger?.hash ?? snippetHash(trigger?.snippet ?? ""), proof: [] },
-			kind: "false-positive",
-			cited: Finding.from(found)
-				.cited()
-				.map((path) => pairs.entries(path)),
-			mitigating: [],
+			trigger: { hash: snippetHash(""), proof: [] },
 		},
 		await held(),
 	);
 }
-
-// `found` as another run reported it, with evidence in `file` too, so a dismissal of it has a slot of its own.
-const citing = (found: StoredFinding, file: string): StoredFinding =>
-	Finding.from({
-		...found,
-		properties: {
-			...found.properties,
-			evidence: [{ file, startLine: 1, role: "context", revision: "head", snippet: `${file[0]}2` }],
-		},
-	}).toJSON();
 
 type Decided = {
 	round: string;
@@ -463,9 +482,9 @@ describe("melian findings --records git:<remote>, for a round with a basis", { t
 		await share(await earlier(["a.ts", "b.ts"], [first, second]));
 		const early = "2026-12-20T00:00:00.000Z";
 		const late = "2026-12-21T00:00:00.000Z";
-		// The first finding carries its later dismissal. Its earlier one, in a slot of its own, was made when the second's was.
+		// The first finding carries its later dismissal, and its earlier one was made when the second's was.
 		const kept = [await dismissal(first, { at: late }), await dismissal(second, { at: early })];
-		const passed = await dismissal(citing(first, "b.ts"), { at: early });
+		const passed = await dismissal(first, { at: early });
 		const basis = await share([...kept, passed]);
 		const round = await skipping({ policy: changeset.revision.base, store: { git: basis } }, [first, second]);
 		const tip = await share(round);
@@ -718,57 +737,93 @@ describe("melian findings --records git:<remote>, for a round with a basis", { t
 		expect(io.stderr.mock.calls).toEqual([]);
 	});
 
-	it("says how many dismissals filed under another finding each round was read without", async () => {
-		const round = await earlier(["a.ts", "b.ts"], await sighting("b.ts"));
+	it("applies a dismissal to a full round, which names no basis, by the lines it answered", async () => {
+		const found = await sighting("b.ts");
+		const [run] = (await earlier(["a.ts", "b.ts"], found)) as [SharedRecord];
+		const account = records().account({
+			basis: null,
+			checks: ["lens.correctness"],
+			records: [run],
+			filled: [],
+			allowSkip: [],
+			producers: [{ check: "lens.correctness", version: found.properties.source.version! }],
+			resolutionPolicy: (await configsFor(repo, basePolicy(), [Finding.from(found)])).fingerprint,
+		});
+		const round = [run, account, records().round([run, account], undefined, [], [])];
 		await share(round);
-		const made = await dismissal(await sighting("b.ts"));
-		const misfiled = (key: string) => SharedRecord.parseEnvelope({ ...made.toJSON(), key });
+		const live = await findingsOf(roundId(round));
+		expect([live.read.basis, live.read.dismissals]).toEqual([null, []]);
+
+		const made = await dismissal(found);
+		await share([made]);
+		expect((await findingsOf(roundId(round))).read.dismissals).toEqual([made.id]);
+	});
+
+	it("looks up a report a dismissal names in every record of the store, though the round's basis lacks it", async () => {
+		const found = await sighting("b.ts");
+		const basis = await share(await earlier(["a.ts", "b.ts"], found));
+		const round = await skipping({ policy: changeset.revision.base, store: { git: basis } }, [found]);
+		await share(round);
+		// Another round of the same head lands after the basis, and a person dismisses its report.
+		const other = Finding.from({
+			...found,
+			properties: { ...found.properties, explanation: { what: "Wrong", whyHere: "There", whatToDo: "Fix it" } },
+		} as StoredFinding).toJSON();
+		await share(await earlier(["b.ts"], other));
+		const made = await dismissal(other);
+		await share([made]);
+
+		const decided = await findingsOf(roundId(round));
+
+		expect([decided.verdict.blocking, decided.read.dismissals]).toEqual([false, [made.id]]);
+	});
+
+	it("names a dismissal that answers no report the store holds, and why", async () => {
+		const found = await sighting("a.ts");
+		const basis = await share(await earlier(["a.ts", "b.ts"], found));
+		const round = await skipping({ policy: changeset.revision.base, store: { git: basis } }, [found]);
+		const lost = SharedRecord.parseEnvelope({
+			v: 1,
+			changeset: changeset.id,
+			kind: "dismissal",
+			key: found.properties.id,
+			payload: {
+				v: 3,
+				by: "maintainer",
+				reason: "Handled",
+				at: "2026-12-25T00:00:00.000Z",
+				kind: "false-positive",
+				mitigatedBy: null,
+				revision: Revision.key(changeset.revision),
+				sightings: [{ round: "0".repeat(64), record: "1".repeat(64), finding: "2".repeat(64) }],
+			},
+		});
+		await share([...round, lost]);
+		expect((await findingsOf(roundId(round))).verdict.status).toBe("findings");
+		expect(io.stderr.mock.calls.map(([text]) => text).join("")).toContain(
+			`melian: round ${roundId(round)} was read without the dismissal ${lost.id} of ${found.properties.id}, which applies to nothing: its round is not in the store\n`,
+		);
+	});
+
+	it("says how many dismissals an earlier Melian shared close nothing, and applies none", async () => {
+		const found = await sighting("b.ts");
+		const round = await earlier(["a.ts", "b.ts"], found);
+		await share(round);
 		const told = async () => {
 			io.stderr.mockClear();
-			await findingsOf(roundId(round));
+			const { read } = await findingsOf(roundId(round));
+			expect(read.dismissals).toEqual([]);
 			return io.stderr.mock.calls.map(([text]) => text);
 		};
 
-		await share([misfiled("e".repeat(16))]);
+		await share([await copied(found)]);
 		expect(await told()).toEqual([
-			`melian: round ${roundId(round)} was read without 1 dismissal record filed under another finding than its own\n`,
+			`melian: round ${roundId(round)} was read without 1 dismissal in the older form, which closes nothing\n`,
 		]);
-		await share([misfiled("f".repeat(16))]);
+		await share([await copied(found, "Again.")]);
 		expect(await told()).toEqual([
-			`melian: round ${roundId(round)} was read without 2 dismissal records filed under another finding than its own\n`,
+			`melian: round ${roundId(round)} was read without 2 dismissals in the older form, which close nothing\n`,
 		]);
-	});
-
-	it("says no command shares a dismissal to a git: store when a push ended one", async () => {
-		const found = await sighting("b.ts");
-		const full = await earlier(["a.ts", "b.ts"], found);
-		await share(full);
-		await share([await dismissal(found)]);
-		const before = changeset.revision;
-		writeFileSync(join(repo, "b.ts"), "b3\nb2\n");
-		gitIn(repo, "commit", "--quiet", "-m", "push", "--", "b.ts");
-		changeset = await Changeset.resolve(repo, "main...feature");
-		const pushed = await earlier(["a.ts", "b.ts"], await sighting("b.ts"));
-		const round = await skipping({ policy: changeset.revision.base, store: { git: await share(pushed) } }, [found]);
-		await share(round);
-
-		await findingsOf(roundId(round));
-
-		const told = io.stderr.mock.calls.map(([text]) => text).join("");
-		expect(told).toContain(`it was dismissed at revision ${Revision.key(before)}`);
-		expect(told).toContain("A shared dismissal holds while the lines it answered stay untouched.");
-		expect(told).toContain("No command shares a dismissal to a git: store yet");
-		expect(told).not.toContain("--records");
-
-		const directory = join(repo, "listed");
-		const listed = await DirectoryRecordStore.open(directory, reviewPayloads);
-		await listed.add(await held());
-		await listed.close();
-		io.stderr.mockClear();
-		expect(await main(["findings", "main...feature", "--records", `dir:${directory}`], io)).toBe(0);
-		expect(io.stderr.mock.calls.map(([text]) => text).join("")).toContain(
-			`dismiss it again: melian dismiss main...feature ${found.properties.id} --kind "<kind>" --reason "<text>" --records dir:${directory}\n`,
-		);
 	});
 
 	it("names only the store's error code when the local copy cannot be opened", async () => {
@@ -779,8 +834,8 @@ describe("melian findings --records git:<remote>, for a round with a basis", { t
 	it("names the dismissal its finding carries, not another made at the same time by someone else", async () => {
 		const found = await sighting("b.ts");
 		await share(await earlier(["a.ts", "b.ts"], found));
-		// Both hold, each in a slot of its own, and the finding carries the one listed last.
-		const made = [await dismissal(found), await dismissal(citing(found, "a.ts"), { by: "reviewer" })];
+		// Both hold, and the finding carries the one listed last.
+		const made = [await dismissal(found), await dismissal(found, { by: "reviewer" })];
 		const basis = await share(made);
 		const round = await skipping({ policy: changeset.revision.base, store: { git: basis } }, [found]);
 		await share(round);

@@ -2,7 +2,7 @@ import {
 	ChangesetError,
 	type CitedRegion,
 	canonicalJson,
-	type DismissalPayload,
+	type DismissalPayloadV3,
 	type FileEntries,
 	Finding,
 	LineMap,
@@ -34,8 +34,7 @@ const reaches = {
 export type Reach = keyof typeof reaches;
 
 // The line maps of a review from earlier revisions to its own, `present`, each read once and shared by every dismissal
-// the review tests. A head-side region maps between heads and a base-side one between bases, each diff under the
-// attributes of the present base, as restatement reads them.
+// the review tests. A head-side region maps between heads and a base-side one between bases.
 export class RegionMaps {
 	readonly #repoRoot: string;
 	readonly #present: { readonly base: string; readonly head: string };
@@ -78,7 +77,7 @@ export class RegionMaps {
 		const regular = (each: typeof older) => each === null || each.mode === "100644" || each.mode === "100755";
 		if (!regular(older) || !regular(newer)) return touched;
 		if (canonicalJson(older) === canonicalJson(newer)) return still;
-		return LineMap.between(this.#repoRoot, { from, to, path, attributesFrom: this.#present.base });
+		return LineMap.between(this.#repoRoot, { from, to, path });
 	}
 }
 
@@ -137,42 +136,35 @@ export class DismissedCode {
 	}
 }
 
-// The ID of the finding a dismissal record's own sighting is of. A record filed under another could dismiss one finding
-// with another's evidence, so every reader compares the two.
-export const sightedBy = ({ sighting }: Pick<DismissalPayload, "sighting">): string =>
-	(sighting.finding as unknown as StoredFinding).properties.id;
-
 /** A dismissal record of a round's changeset, as a reader hands it over. */
 export type SharedDismissalRecord = SharedDismissal & {
 	/** The dismissal record's ID. */
 	readonly record: string;
 	/** The ID of the finding it dismisses. */
 	readonly finding: string;
-	/** The revision the dismissed sighting was seen at. */
+	/** The revision it was made at. */
 	readonly revision: string;
 	/** The IDs of the dismissal records this one names as superseded. */
 	readonly supersedes: readonly string[];
 };
 
-// The dismissal a version 2 `payload` holds, or a version 1 one that names a kind, as `record` shares it.
-export function sharedDismissal(
+// The dismissal a version 3 `payload` holds, which answers a report that accepts `trigger`, as `record` shares it.
+export const namingDismissal = (
 	{ id, key, supersedes }: Pick<SharedRecord, "id" | "key" | "supersedes">,
-	{ by, reason, at, kind, mitigatedBy, trigger, sighting }: DismissalPayload,
-): SharedDismissalRecord {
-	return {
-		record: id,
-		finding: key,
-		revision: sighting.revision,
-		supersedes,
-		by,
-		reason,
-		at,
-		kind,
-		// A version 2 payload writes `null` for no mitigating files, and version 1 has no field.
-		...(mitigatedBy ? { mitigatedBy } : {}),
-		trigger,
-	};
-}
+	{ by, reason, at, kind, mitigatedBy, revision }: DismissalPayloadV3,
+	trigger: SharedDismissal["trigger"],
+): SharedDismissalRecord => ({
+	record: id,
+	finding: key,
+	revision,
+	supersedes,
+	by,
+	reason,
+	at,
+	kind,
+	...(mitigatedBy === null ? {} : { mitigatedBy }),
+	trigger,
+});
 
 type Lifecycle = FindingsState["items"][string]["lifecycle"];
 

@@ -139,7 +139,7 @@ export {
 	type SupersededPublication,
 } from "./publish.ts";
 export {
-	type EndedDismissal,
+	type Closing,
 	type RecordedRead,
 	RecordedRound,
 	type RecordedRoundContents,

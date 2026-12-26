@@ -31,6 +31,21 @@
 		{
 			"path": "./biome/object-by-path.grit",
 			"includes": ["**/packages/*/src/**", "!**/packages/core/src/guardrails.ts"]
+		},
+		{
+			"path": "./biome/attributes-read.grit",
+			"includes": ["**/packages/*/src/**"]
+		},
+		{
+			"path": "./biome/policy-at-merge-base.grit",
+			"includes": [
+				"**/packages/*/src/**",
+				"!**/packages/evals/src/**",
+				"!**/packages/core/src/static.ts",
+				"!**/packages/pipeline/src/supersession.ts",
+				"!**/packages/pipeline/src/lens-tools.ts",
+				"!**/packages/pipeline/src/mutation-enumeration.ts"
+			]
 		}
 	],
 	"formatter": {
