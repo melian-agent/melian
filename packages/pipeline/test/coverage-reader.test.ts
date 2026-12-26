@@ -40,6 +40,7 @@ import {
 import { DismissedCode, type Moves } from "../src/dismissed-code.ts";
 import { TreePairs } from "../src/file-coverage.ts";
 import { diffRowsDigest, reviewFiles } from "../src/lens-tools.ts";
+import { PlantedLines } from "../src/planted-lines.ts";
 import { PolicyDigest } from "../src/policy-digest.ts";
 import { probeClaimKey } from "../src/probing.ts";
 import type { LensRunOutcome } from "../src/review-records.ts";
@@ -509,6 +510,7 @@ type Now = {
 	// How the lines of a file whose entry changed moved since a record cited it; by default all of them were touched.
 	readonly lines?: Readonly<Record<string, Moves>>;
 	readonly hunks?: readonly { readonly file: string; readonly hash: string }[];
+	readonly planted?: PlantedLines;
 };
 const unmoved: Moves = { map: (span) => span, untouchedAt: () => true };
 const rewritten: Moves = { map: () => undefined, untouchedAt: () => false };
@@ -537,6 +539,7 @@ const present = (now: Now) => {
 			return then === undefined ? undefined : entries(then, path);
 		},
 		wasAt: (_, __, path) => path,
+		...(now.planted === undefined ? {} : { planted: now.planted }),
 		mitigated: new Set(
 			[...dismissals].flatMap(([id, { world, mitigating }]) =>
 				mitigating.every((path) => canonicalJson(entries(world, path)) === canonicalJson(entries(now.world, path)))
@@ -1973,6 +1976,14 @@ describe("rule 6: a lens none of whose sightings of a finding stands owes the fi
 });
 
 describe("rule 7: while a report of planted text is unanswered, no run of the changeset counts", () => {
+	it("closes none a person called real, for a reader that cannot say whether the text is gone (issue 916)", () => {
+		const I = injection("a.ts");
+		const flagged = run({ world: W1, lens: "trust-boundary", sightings: [I] });
+		reports.set(canonicalJson([Revision.key(R1), I]), reviewed(flagged) as [SharedRecord, SharedRecord]);
+		const answer = read([...reviewed(flagged), dismissal(I, W1, { kind: "wont-fix" })], { world: W1 });
+		expect([answer.planted.length, answer.removed]).toEqual([1, []]);
+	});
+
 	it("voids every read of a run that met an injection through read_file (X1)", () => {
 		const world: World = { ...W1, "b.ts": ["3", "4"] };
 		const records = reviewed(run({ world, lens: "trust-boundary", shown: ["b.ts"], sightings: [injection("a.ts")] }));
@@ -5489,6 +5500,25 @@ describe("a confirmed fix check ends a fallen sighting's debt", () => {
 			);
 			const records = [...reviewed(made.first), made.checking, claim, round(R2, [made.checking, claim])];
 			expect(summary(answer(records, made.now), { F: made.F })).toEqual(keeps);
+		});
+
+		it("ends nothing when a planted-text report closed since voids the run it checks (issue 916)", () => {
+			const I = injection("a.ts");
+			const flagged = run({ world: W1, lens: "trust-boundary", sightings: [I] });
+			reports.set(canonicalJson([Revision.key(R2), I]), reviewed(flagged) as [SharedRecord, SharedRecord]);
+			const real = dismissal(I, W2, { sides: R2, kind: "wont-fix" });
+			// The text is gone at the present head and at R3, a head that never had the dismissal's commit in its history.
+			const gone = new PlantedLines();
+			vi.spyOn(gone, "stand").mockReturnValue(false);
+			vi.spyOn(gone, "follows").mockImplementation((from, to) => from === to);
+			const rowFor = (sides: Sides) => {
+				const { F, records, checking } = scenario({ checking: { sides } });
+				const all = [...records, round(sides, [checking]), ...reviewed(flagged), real];
+				const answer = read(all, { world: W2, sides: R2, planted: gone });
+				expect([answer.planted, answer.removed.length]).toEqual([[], 1]);
+				return summary(answer, { F }).find((row) => row.startsWith("F: "));
+			};
+			expect([rowFor(R2), rowFor(at("d"))]).toEqual(["F: fallen", "F: fallen,open"]);
 		});
 
 		it("ends nothing when the record it checks is version 4, or another lens's", () => {

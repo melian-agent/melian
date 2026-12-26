@@ -117,6 +117,22 @@ describe("planted text a person called real once it was gone", { timeout: 60_000
 		expect((await decide(early, { naming: [naming!] })).answer.planted).toEqual([]);
 	});
 
+	it("closes nothing git was not asked about before the read's deadline", async () => {
+		const early = await met();
+		edit({ 5: "a five" });
+		const naming = await dismiss(early, planted(), real);
+		const closed = async (spent: number) => {
+			let calls = 0;
+			const clock = () => (calls++ === 0 ? 1_000 : 1_000 + spent);
+			const { answer } = await decide(early, { naming: [naming!], lookup: { deadlineMs: 100, clock } });
+			return [answer.planted.length, answer.removed.length];
+		};
+		expect([await closed(99), await closed(100)]).toEqual([
+			[0, 1],
+			[1, 0],
+		]);
+	});
+
 	it("starts again on a new report", async () => {
 		const early = await met();
 		edit({ 5: "a five" });
