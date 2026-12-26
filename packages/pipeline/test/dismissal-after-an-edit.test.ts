@@ -1,6 +1,9 @@
 // The maintainer's ruling of 2026-12-26, "889 reread keeps it", on real repositories: a dismissal made while a report stood
 // closes it once an edit elsewhere made it fall, from when the same lens has read the finding's file with every edit in
 // place. The cases are those that compared the rules he chose between.
+
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { reviewPayloads, SharedRecord } from "@melian-agent/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { close, decide, dismiss, finding, open, round, run, thirty, verify } from "./fixtures/naming-dismissals.ts";
@@ -242,12 +245,49 @@ describe("a silent rerun on the code the lens already read", slow, () => {
 		expect((await decide(all, { naming: [made] })).status).toBe("not-reviewed");
 	});
 
-	it("keeps it after a force push where the report's own record says it was made on other code", async () => {
+	it("keeps it after a force push where the report's own entries say it was made on other code", async () => {
+		// The report's commit is amended away with an edit, so git holds nothing it was made at.
 		const push = () => {
-			edit({ 20: "a twenty again" });
+			writeFileSync(join(repo, "a.ts"), thirty("a", { 5: "a five", 20: "a twenty again" }));
+			gitIn(repo, "add", "--all");
 			forcePush();
 		};
 		expect(await inBothOrders(() => reported(quick(), { level: "quick" }), { push })).toEqual(holds);
+	});
+
+	it("clears nothing after a force push that changes only what a cited file is paired with", async () => {
+		gitIn(repo, "mv", "lib/x.ts", "lib/z.ts");
+		commit(repo, { "lib/z.ts": thirty("x") });
+		const wide = () => finding({ cites: [["lib/z.ts", 10, 10]] });
+		const shown = { shown: ["a.ts", "b.ts", "lib/z.ts"] };
+		const before = await sighted(wide(), shown);
+		const made = (await dismiss(before, wide()))!;
+		commit(repo, { "lib/z.ts": thirty("x", { 20: "x twenty" }) });
+		// It was shown `lib/z.ts` beside its old path, and does not cite it.
+		const all = [...before, ...(await sighted(milder(), shown))];
+		writeFileSync(join(repo, "lib/x.ts"), thirty("x"));
+		gitIn(repo, "add", "--all");
+		forcePush();
+		all.push(...(await silent(shown)));
+		for (const records of [all, [...all].reverse()])
+			expect((await decide(records, { naming: [made] })).status).toBe("not-reviewed");
+	});
+
+	it("clears nothing after a force push once a run reported it again in a renamed file", async () => {
+		gitIn(repo, "mv", "a.ts", "c.ts");
+		commit(repo, { "c.ts": thirty("a", { 5: "a five" }) });
+		const met = (more: object = {}) =>
+			finding({ file: "c.ts", snippet: "a five", cites: [["lib/x.ts", 10, 10]], ...more });
+		const shown = { shown: ["b.ts", "c.ts", "lib/x.ts"] };
+		const before = await sighted(met(), { shown: ["b.ts", "c.ts"] });
+		const made = (await dismiss(before, met()))!;
+		commit(repo, { "lib/x.ts": thirty("x", { 20: "x twenty" }) });
+		const said = await sighted(finding({ file: "c.ts", snippet: "a five", severity: "P3", why: "Milder" }), shown);
+		const all = [...before, ...said];
+		forcePush();
+		all.push(...(await silent(shown)));
+		for (const records of [all, [...all].reverse()])
+			expect((await decide(records, { naming: [made] })).status).toBe("not-reviewed");
 	});
 
 	it("clears nothing once a run reported it in a review cut off before its round", async () => {

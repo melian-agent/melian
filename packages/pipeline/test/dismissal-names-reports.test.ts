@@ -906,6 +906,15 @@ describe("planted text a person first called real", slow, () => {
 		expect(await open([...S, ...again, ...last], [first, alarm])).toEqual(["not-reviewed", 1, 1]);
 	});
 
+	it("is not taken back by another person who called it real", async () => {
+		const S = await sighted(met());
+		const first = await real(S);
+		edit({ 20: "a twenty" });
+		const again = await round([await run([])]);
+		const second = { ...(await real([...S, ...again])), supersedes: [idOf(first)] };
+		expect(await open([...S, ...again], [first, second])).toEqual(["not-reviewed", 1, 0]);
+	});
+
 	it("is not taken back by a false alarm that answers no report the store holds", async () => {
 		const S = await sighted(met());
 		const first = await real(S);
@@ -917,6 +926,9 @@ describe("planted text a person first called real", slow, () => {
 			payload: { ...alarm.payload, sightings: [{ ...name!, round: "0".repeat(64) }] },
 		};
 		expect(await open(S, [first, lost])).toEqual(["not-reviewed", 1, 0]);
+		// It opposes no false alarm that does apply, either.
+		const applies: Naming = { ...alarm, payload: { ...alarm.payload, by: "Ben" } };
+		expect(await open(S, [lost, applies])).toEqual(["success", 0, 0]);
 		// Another false alarm that does apply opposes the first and takes nothing back.
 		expect(await open(S, [first, lost, { ...alarm, payload: { ...alarm.payload, by: "Ben" } }])).toEqual([
 			"not-reviewed",
@@ -1024,6 +1036,7 @@ describe("a round a dismissal names that the store holds in part", slow, () => {
 	it.each([
 		["the round", 0],
 		["the lens record", 1],
+		["the round, by the key it gives,", 2],
 	] as const)("answers nothing while a record %s names is missing", async (_, which) => {
 		const gone = "0".repeat(64);
 		const f = finding();
@@ -1049,8 +1062,16 @@ describe("a round a dismissal names that the store holds in part", slow, () => {
 		);
 		const cs = await change();
 		const records = ReviewRecords.of(cs.id, cs.revision);
-		const holding = which === 0 ? made : handed;
-		const partial = records.round([holding], undefined, [], which === 0 ? [gone] : []);
+		const holding = which === 1 ? handed : made;
+		const whole = records.round([holding], undefined, [], which === 0 ? [gone] : []);
+		const { read, ...manifest } = whole.manifest()!;
+		const partial =
+			which !== 2
+				? whole
+				: SharedRecord.parse(
+						{ ...whole.toJSON(), payload: { ...manifest, read: [{ ...read[0]!, key: gone }] } } as never,
+						reviewPayloads,
+					);
 		const S = await sighted(f);
 		const d = (await dismiss(S, f))!;
 		const via: Naming = {
