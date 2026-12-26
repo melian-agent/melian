@@ -291,14 +291,18 @@ export class RecordedRound {
 		const named = basis?.account?.basis?.store;
 		const commit = named !== undefined && "git" in named ? named.git : null;
 		if (basis !== undefined) {
-			const read = await readAtBasis(basis, context.state, context.pooled === true);
+			// A status follows the policy of the branch the change merges into as it is now, and one round its basis's own.
+			const now = context.policy?.kind === "revision" ? context.policy.commit : undefined;
+			if (context.pooled === true && now === undefined)
+				return refuse("is read with no committed policy to pool its records under", commit);
+			const read = await readAtBasis(basis, context.state, context.pooled === true ? now : undefined);
 			if ("refused" in read) return refuse(read.refused, commit);
 			try {
 				return await this.#atBasis(pieces, read, context, commit!);
 			} catch (error) {
 				// Deciding a round loads more of its basis's policy than reading its coverage does: the melian.yaml nearest
 				// each finding.
-				const reason = unloadable(basis.account!.basis!.policy, error);
+				const reason = unloadable(context.pooled === true ? now! : basis.account!.basis!.policy, error);
 				if (reason === undefined) throw error;
 				return refuse(reason, commit);
 			}
@@ -589,7 +593,8 @@ const producerOf = (source: FindingSource) => `${source.check}@${source.version 
 async function readAtBasis(
 	{ account, named, counts, store }: BasisRound,
 	state: StoredState | undefined,
-	pooled: boolean,
+	// The policy commit to decide on every record under; without it the round is decided on its own and by its basis's.
+	pooled: string | undefined,
 ): Promise<BasisRead> {
 	if (!account?.basis) return { refused: "names a basis in an account that is not its own" };
 	const { basis } = account;
@@ -611,9 +616,12 @@ async function readAtBasis(
 			refused: `names policy commit ${basis.policy} for its basis, which is no commit that the base ${state.base} was ever at in this clone's history`,
 		};
 	try {
-		return await readUnder(state, basis.policy, held, account, { named, counts, store, pooled });
+		return await readUnder(state, pooled ?? basis.policy, held, account, {
+			...{ named, counts, store },
+			pooled: pooled !== undefined,
+		});
 	} catch (error) {
-		const refused = unloadable(basis.policy, error);
+		const refused = unloadable(pooled ?? basis.policy, error);
 		if (refused === undefined) throw error;
 		return { refused };
 	}
@@ -635,11 +643,11 @@ async function readUnder(
 	account: AccountPayloadV4,
 	{ named, counts, store, pooled }: Pick<BasisRound, "named" | "counts" | "store"> & { readonly pooled: boolean },
 ): Promise<BasisRead> {
-	// The policy the basis names decides the round, and the one that applies as it is read does not, by the maintainer's
-	// ruling "805 basis policy decides".
+	// Read alone, a round is decided by the policy its basis names, and not by the one that applies as it is read, by the
+	// maintainer's ruling "805 basis policy decides".
 	const tier = await state.tier(policy);
 	const lenses = tier.checks.filter((name) => name.startsWith("lens.")).map((name) => name.slice("lens.".length));
-	const covered = (await state.answer(policy, held, store)).covered(lenses);
+	const atBasis = (await state.answer(policy, held, store)).covered(lenses);
 	const skipped = new Set(
 		account.filled.filter((each) => "cause" in each && each.cause === "covered").map(({ name }) => name),
 	);
@@ -659,7 +667,8 @@ async function readUnder(
 	return {
 		tier,
 		policy: { kind: "revision", commit: policy },
-		covered,
+		// Pooled, a lens the round skipped owes nothing once any review has read what it owes under this policy.
+		covered: pooled ? answer.covered(lenses) : atBasis,
 		counted,
 		decidedOn: fingerprinted(countedSightings(before, counting)),
 		owing: owing(answer),

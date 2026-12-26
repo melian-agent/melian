@@ -27,6 +27,8 @@ A blocking finding makes it `failure`. Anything else missing makes it `error`, a
 
 The coverage reader answers 1 to 4 for any set of records. `RecordedRound.read` takes `pooled`, which hands it every record of the changeset rather than the round's own and those at its basis. A round with no basis is read the same way. So the rule is not written a second time.
 
+**The policy is `main`'s as it is now,** or whichever branch the change merges into. A review that read only what was owed names the policy commit it ran under, and `melian findings` reads it back under that one, by the maintainer's ruling "805 basis policy decides". The status does not. Example: a review passes, and `main` then adds a lens. Someone dismisses a finding, so the status is decided again. Under the review's own policy it would be green, with nothing read by the new lens. So it is `error`, and names the files that lens owes.
+
 So the order in which records land decides nothing. A review that crashed shared nothing and changes nothing. A later review cannot hide a finding by missing it.
 
 **Two things no further review can clear.** The status stays `error` and names the way out:
@@ -60,5 +62,6 @@ The report job handed `MELIAN_STATUS_TOKEN` to `gh` alone. It now also hands it 
 - **`melian publish` still sets the status from one machine's own review,** and can put green over red. [Issue #941](https://github.com/melian-agent/melian/issues/941) owns that.
 - **A dismissal that lands while a review runs** makes the relay refuse that review's records. [Issue #942](https://github.com/melian-agent/melian/issues/942) owns that.
 - **A job killed between setting a status and reading again** can leave an old one. `status` puts it right.
+- **Some changes to `main`'s policy cost one more review,** though nothing about the change is worse. After any edit of the resolution table, a review that ran under the old one decides nothing. The next one reads no file. `main`'s `melian.yaml` or lenses changed in 6 of 86 merges in the month before this decision.
 - **A lost record costs a new pull request.** The lost record decision promised that a full review of the same one was enough.
 - **A guardrail or static check counts under the rules it ran under.** Example: a review passes, and `main` then adds a guardrail rule the change breaks. The old pass stands, since a review does not record the guardrail rules it read. That was so before this decision too. A new review finds it. The other way round, a finding of a rule `main` has since dropped blocks until a push or a dismissal.

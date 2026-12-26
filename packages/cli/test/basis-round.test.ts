@@ -1326,13 +1326,46 @@ describe("the status every record of the store decides together", { timeout: 60_
 		expect((await status()).map(({ verdict }) => verdict.findings.block.length)).toEqual([1, 1]);
 	});
 
+	const on = (branch: string, act: () => void) => {
+		gitIn(repo, "checkout", "--quiet", branch);
+		act();
+		gitIn(repo, "checkout", "--quiet", "--detach", "main");
+	};
+	const merge = (from: string) => () => gitIn(repo, "merge", "--quiet", "--no-edit", from);
+	// Main moves with no new review, as it does between a review and a dismissal of a finding.
+	const rule = (text: string) => on("main", () => commit(repo, { "melian.yaml": `${policy}${text}` }));
+
+	it("decides a review of what was owed by main's policy as it is now, and one round by its own", async () => {
+		await (await review({ owedFrom: null })).relay();
+		push({ "b.ts": thirty("b", { 5: "b five", 20: "b twenty" }) });
+		const owed = await review();
+		await owed.relay();
+		expect(await states()).toEqual(["success"]);
+		rule("# A comment is no change of policy.\n");
+		expect(await states()).toEqual(["success"]);
+		rule("lenses:\n  correctness:\n    level: { floor: deep }\n");
+		const [read] = await status();
+		expect([state(read!.verdict), read!.owed]).toEqual(["error", ["a.ts", "b.ts"]]);
+		expect((await later(owed.id)).status).toBe("passed");
+	});
+
+	it("lets no review of what was owed decide under a resolution main has changed, until one is made under it", async () => {
+		const decided = async () =>
+			(await status()).map(({ verdict }) => [verdict.status, verdict.findings.block.length]);
+		rule("resolution:\n  P2: acknowledge\n");
+		on("feature", merge("main"));
+		await (await review({ owedFrom: null })).relay();
+		push({ "b.ts": thirty("b", { 5: "b five", 20: "b twenty" }) });
+		await (await review({ reports: [{ ...second, severity: "P2" }] })).relay();
+		expect(await decided()).toEqual([["findings", 0]]);
+		rule("resolution:\n  P2: block\n");
+		expect(await decided()).toEqual([["not-reviewed", 0]]);
+		on("feature", merge("main"));
+		await (await review()).relay();
+		expect(await decided()).toEqual([["findings", 1]]);
+	});
+
 	it("lets no review decide while the change has several merge bases, and one decide once main is merged in", async () => {
-		const on = (branch: string, act: () => void) => {
-			gitIn(repo, "checkout", "--quiet", branch);
-			act();
-			gitIn(repo, "checkout", "--quiet", "--detach", "main");
-		};
-		const merge = (from: string) => () => gitIn(repo, "merge", "--quiet", "--no-edit", from);
 		on("main", () => commit(repo, { "z.ts": "z\n" }));
 		const ahead = gitIn(repo, "rev-parse", "main");
 		on("main", merge("feature"));
