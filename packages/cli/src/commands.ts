@@ -9,6 +9,7 @@ import {
 	type DismissalKind,
 	describeInheritance,
 	everyRecordCounts,
+	type Finding,
 	FindingsLog,
 	Lens,
 	loadConfig,
@@ -22,6 +23,7 @@ import {
 	type RepositorySource,
 	ReviewPlan,
 	type ReviewProvider,
+	type ReviewStatus,
 	Revision,
 	reviewPayloads,
 	git as runGit,
@@ -698,7 +700,27 @@ export async function publish(
 	const base = await currentBase(io.cwd, pullRequest);
 	const { config } = await loadConfig(changeset.repoRoot, { kind: "revision", commit: pullRequest.base.sha }, ".");
 	// `publish.emoji` is the base's to say, and the base is known only once the pull request is read.
-	const provider = config.publish.emoji === "on" ? reader : await gitHubFor(io.cwd, io.env, { emoji: false });
+	const posting = config.publish.emoji === "on" ? reader : await gitHubFor(io.cwd, io.env, { emoji: false });
+	const { repository, head } = pullRequest;
+	// Shared reviews count only where the base writes that they do, and never for a fork's head. There this machine's own
+	// review is all there is, and sets the status alone.
+	const shared =
+		(await writesWriterTrust(changeset.repoRoot, pullRequest.base.sha)) &&
+		`${head.repository?.owner}/${head.repository?.name}`.toLowerCase() ===
+			`${repository.owner}/${repository.name}`.toLowerCase();
+	let decided: { readonly status: ReviewStatus; readonly alone: readonly Finding[] } | undefined;
+	const provider = !shared
+		? posting
+		: new PullRequestStatus(io, target.number, "git:origin").over(
+				posting,
+				async () => {
+					const root = (await harness.root(context)).id;
+					return (await readVerdict(harness, root, Revision.key(changeset.revision), context))!;
+				},
+				(status, alone) => {
+					decided = { status, alone };
+				},
+			);
 	const path = await storagePath(changeset.repoRoot, changeset.id, io.env, false);
 	const storage = await openStorage(path);
 	// Only the publish task: a review a crash interrupted must not resume here and spend tokens on real models.
@@ -728,7 +750,19 @@ export async function publish(
 		io.stdout(
 			`Published review ${published.review} of ${short(pullRequest.head.sha)} to ${pullRequest.url}: ${parts.join(", ")}.\n`,
 		);
-		io.stdout(`Status ${published.status.state}: ${published.status.description}\n`);
+		if (decided === undefined) io.stdout(`Status ${published.status.state}: ${published.status.description}\n`);
+		else {
+			const { status, alone } = decided;
+			const from =
+				"repository" in status
+					? "as every review this repository shares decides it together"
+					: "by this machine's own review, which is stricter than the shared ones or did not finish";
+			io.stdout(`Status ${status.state}: ${visibleText(status.description)}, ${from}.\n`);
+			for (const { id } of alone)
+				io.stdout(
+					`${id} blocks on this machine alone: the next shared review or dismissal decides without it. A review on GitHub, or one shared with melian review --records and melian records relay, may find it too.\n`,
+				);
+		}
 		io.stdout(new PublicationAttestations(published.attestations).render());
 		for (const { reason } of published.superseded) {
 			io.stdout(`An interrupted publication for an earlier target was dropped without posting: ${reason}\n`);

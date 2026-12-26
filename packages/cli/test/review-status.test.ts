@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { ReviewRecords } from "../../pipeline/src/review-records.ts";
 import { baseAndHead, removeRepository } from "../../pipeline/test/fixtures/repo.ts";
 import type { DecidedRounds } from "../src/commands.ts";
-import { pooled } from "../src/review-status.ts";
+import { PullRequestStatus, pooled } from "../src/review-status.ts";
 
 // Issue #806: what several rounds of one version, each decided on every record there is, come to together.
 
@@ -131,4 +131,14 @@ describe("the status several rounds give together", () => {
 		].map((each) => each.toJSON());
 		expect(of([{}], held).files).toEqual({ changed: 3, read: 2 });
 	});
+});
+
+it("hands on what a provider holds that is no method", () => {
+	const provider = { name: "github", login: () => "ana" } as never;
+	const over = new PullRequestStatus({} as never, 7, "git:origin").over(
+		provider,
+		() => Promise.reject(),
+		() => {},
+	);
+	expect([Reflect.get(over, "name"), Reflect.get(over, "absent")]).toEqual(["github", undefined]);
 });

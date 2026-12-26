@@ -1196,8 +1196,8 @@ describe("publication planning recovery", () => {
 			expect(status()).toEqual(counted("success", `0 findings, 1 dismissed, 1 inherited from ${rootB}`));
 			const ledger = state.ledgers[0]!.body.split("\n");
 			expect(ledger).not.toEqual(ledgerA.split("\n"));
-			expect(ledger.filter((line) => line.startsWith("melian/review:"))).toEqual([
-				`melian/review: success (0 findings, 1 dismissed, 1 inherited from ${rootB}).`,
+			expect(ledger.filter((line) => line.startsWith("This review alone:"))).toEqual([
+				`This review alone: success (0 findings, 1 dismissed, 1 inherited from ${rootB}).`,
 			]);
 			expect(ledger.filter((line) => line.includes("Dismissed, inherited from"))).toEqual([
 				`- ${finding.id}: Dismissed, inherited from \`${rootA}\`: Same defect.`,

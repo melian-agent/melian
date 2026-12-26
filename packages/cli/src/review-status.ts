@@ -1,5 +1,14 @@
-import { describeStoppedShort, type LensPayload, type ReviewStatus, Revision, SharedRecord } from "@melian-agent/core";
-import { type DecidedRounds, decideRecords, type Io } from "./commands.ts";
+import {
+	describeStoppedShort,
+	type Finding,
+	type LensPayload,
+	type ReviewProvider,
+	type ReviewStatus,
+	Revision,
+	SharedRecord,
+	type Verdict,
+} from "@melian-agent/core";
+import { type DecidedRounds, decideRecords, type Io, ReviewSource } from "./commands.ts";
 import { RecordSource } from "./record-source.ts";
 import { CliError } from "./repository.ts";
 import { checkApproved, fetchedPullRequest, gitHubFor } from "./target.ts";
@@ -62,6 +71,58 @@ export class PullRequestStatus {
 			if (turn === settling) throw new CliError("the pull request's records keep moving; decide its status again");
 			({ status, held, set } = after);
 		}
+	}
+
+	/**
+	 * `provider` for publishing this machine's own review of the pull request, `own`. Every review the repository shares
+	 * decides the status, and this one can only make it stricter: where it did not finish, or blocks on a finding no shared
+	 * dismissal closes. `told` is handed each status set, and each finding that blocks and that no shared record holds.
+	 */
+	over(
+		provider: ReviewProvider,
+		own: () => Promise<Verdict>,
+		told: (status: DecidedStatus | ReviewStatus, alone: readonly Finding[]) => void,
+	): ReviewProvider {
+		const setStatus: ReviewProvider["setStatus"] = async (revision, given, ...rest) => {
+			const { open, alone } = await this.#unanswered((await own()).findings.block);
+			if (given.state !== "error" && open === 0) return told(await this.post(), []);
+			await provider.setStatus(revision, given, ...rest);
+			told(given, alone);
+		};
+		// The status that stands may have been decided before a record landed, so none is taken as set already.
+		const instead: Partial<ReviewProvider> = { setStatus, getStatus: async () => undefined };
+		// Each other method is called on the provider itself, whose private fields no other object holds.
+		return new Proxy(provider, {
+			get: (target, name) => {
+				const value: unknown = Reflect.get(
+					name in instead ? instead : target,
+					name,
+					name in instead ? instead : target,
+				);
+				return typeof value === "function" ? value.bind(target) : value;
+			},
+		});
+	}
+
+	// How many of `blocks` no dismissal the repository shares closes, each report merged into one included, and which of
+	// those no shared record holds. Records that cannot be read close none.
+	async #unanswered(
+		blocks: readonly Finding[],
+	): Promise<{ readonly open: number; readonly alone: readonly Finding[] }> {
+		const { cwd, env } = this.#io;
+		const { changeset } = await fetchedPullRequest(cwd, await gitHubFor(cwd, env), this.#number);
+		const store = await RecordSource.authenticated(this.#store, "--records", changeset.repoRoot, cwd);
+		const { records } = await store.read(changeset, env).catch(() => ({ records: [] }));
+		const closing = await ReviewSource.of(changeset, { kind: "revision", commit: changeset.revision.base }).naming(
+			records,
+		);
+		const parsed = records.map((each) => SharedRecord.parseEnvelope(each));
+		const dismissed = new Set(parsed.filter(({ kind }) => kind === "dismissal").map(({ key }) => key));
+		const open = blocks.filter(
+			(finding) => closing(finding).length === 0 || !finding.reportIds().every((id) => dismissed.has(id)),
+		);
+		const held = JSON.stringify(records);
+		return { open: open.length, alone: open.filter(({ id }) => !held.includes(id)) };
 	}
 
 	// The status the records give now, how many there were, since records are only ever added, and what sets it.
