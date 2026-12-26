@@ -135,6 +135,7 @@ it("gives the decision index warning before each unshared dismissal", async () =
 it("names each dismissal melian dismiss --records left unshared", async () => {
 	expect(await main(["review", "main...HEAD"], io)).toBe(0);
 	io.stderr.mockClear();
+	io.stdout.mockClear();
 	const store = `dir:${join(repo, "records")}`;
 	const id = "0123456789abcdef";
 
@@ -147,6 +148,7 @@ it("names each dismissal melian dismiss --records left unshared", async () => {
 
 	expect(dismissed.records).toBe(true);
 	expect(io.stderr.mock.calls).toEqual([[`melian: ${warning}\n`]]);
+	expect(io.stdout.mock.calls.join("")).not.toContain("The dismissal is shared");
 });
 
 it("names the record store melian dismiss --records refused on, and records nothing", async () => {
