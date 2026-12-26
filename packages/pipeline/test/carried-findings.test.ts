@@ -1,5 +1,6 @@
 import { rmSync } from "node:fs";
 import {
+	ChangedLines,
 	Changeset,
 	ChangesetError,
 	type CheckRecord,
@@ -818,12 +819,25 @@ describe("a finding whose problem may be gone", { timeout: 60_000 }, () => {
 		const { store, first, id, carried } = await confirmed(files);
 		await round(store, { carried, verifier: gone(id, file) });
 		const stored = await store.list(first.changeset.id);
+		// Git gets what is left of the deadline, which here it may outrun.
+		const { between } = ChangedLines;
+		const compare = vi
+			.spyOn(ChangedLines, "between")
+			.mockImplementation((root, { deadlineMs: _, ...sides }) => between.call(ChangedLines, root, sides));
 		const asked = async (elapsed: number) => {
+			compare.mockClear();
 			const times = [0];
 			const { findings } = await answerOf(stored, { clock: () => times.shift() ?? elapsed });
 			return findings.find((each) => each.id === id)!.candidate;
 		};
-		expect([await asked(59_999), await asked(60_000)]).toEqual([false, true]);
+		try {
+			expect(await asked(59_999)).toBe(false);
+			expect(compare.mock.calls.map(([, { deadlineMs }]) => deadlineMs)).toContain(1);
+			expect(await asked(60_000)).toBe(true);
+			expect(compare).not.toHaveBeenCalled();
+		} finally {
+			compare.mockRestore();
+		}
 	});
 
 	// A force push can take the commit of the earlier answer from the clone, so nothing can be compared with it.

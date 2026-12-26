@@ -17,7 +17,7 @@ type Span = number | [number, number];
 
 // The lines of each of `spans` in `path` that git says came or went, a number standing for a line alone.
 async function changed(side: "gained" | "lost", from: string, to: string, path: string, ...spans: Span[]) {
-	const read = (await ChangedLines.between(repo, { from, to }))!;
+	const read = (await ChangedLines.between(repo, { from, to, attributesFrom: from }))!;
 	return spans.map((span) => {
 		const [startLine, endLine] = typeof span === "number" ? [span, span] : span;
 		return read[side](path, { startLine, endLine });
@@ -143,14 +143,14 @@ describe("ChangedLines", () => {
 				{ from: absent, to: held },
 				{ from: held, to: absent },
 			])
-				expect(await ChangedLines.between(repo, sides)).toBeUndefined();
+				expect(await ChangedLines.between(repo, { ...sides, attributesFrom: held })).toBeUndefined();
 	});
 
 	it("says nothing of a change past its size, and reads one at it", async () => {
 		const from = commit({ "a.ts": "a\n" });
 		const to = commit({ "a.ts": lines("a", "b") });
 		const reads = async (maxBytes: number) =>
-			(await ChangedLines.between(repo, { from, to, maxBytes })) !== undefined;
+			(await ChangedLines.between(repo, { from, to, attributesFrom: from, maxBytes })) !== undefined;
 		let [size, short] = [4096, 0];
 		while (size - short > 1) {
 			const middle = Math.floor((size + short) / 2);
@@ -159,7 +159,10 @@ describe("ChangedLines", () => {
 		}
 		expect([await reads(size - 1), await reads(size)]).toEqual([false, true]);
 		expect(
-			(await ChangedLines.between(repo, { from, to, maxBytes: size }))!.gained("a.ts", { startLine: 1, endLine: 9 }),
+			(await ChangedLines.between(repo, { from, to, attributesFrom: from, maxBytes: size }))!.gained("a.ts", {
+				startLine: 1,
+				endLine: 9,
+			}),
 		).toEqual([2]);
 	});
 
@@ -223,8 +226,21 @@ describe("ChangedLines", () => {
 		expect(await changed("gained", from, to, "a.ts", [1, 3])).toEqual([[]]);
 	});
 
+	it("reads attributes from the commit it is told, since git refuses a pair of them the checkout may hold", async () => {
+		const from = commit({ "a.ts": "a\n" });
+		const to = commit({ ".gitattributes": "* whitespace=indent-with-non-tab,tab-in-indent\n", "a.ts": "b\n" });
+		const read = (attributesFrom: string) => ChangedLines.between(repo, { from, to, attributesFrom });
+		expect((await read(from))?.gained("a.ts", { startLine: 1, endLine: 1 })).toEqual([1]);
+		expect(await read(to)).toBeUndefined();
+	});
+
+	it("says nothing when git runs past its deadline", async () => {
+		const [from, to] = [commit({ "a.ts": "a\n" }), commit({ "a.ts": "b\n" })];
+		expect(await ChangedLines.between(repo, { from, to, attributesFrom: from, deadlineMs: 1 })).toBeUndefined();
+	});
+
 	it("throws when git cannot start", async () => {
-		const sides = { from: "1".repeat(40), to: "2".repeat(40) };
+		const sides = { from: "1".repeat(40), to: "2".repeat(40), attributesFrom: "1".repeat(40) };
 		await expect(ChangedLines.between(`${repo}/absent`, sides)).rejects.toMatchObject({ code: "gitUnavailable" });
 	});
 });

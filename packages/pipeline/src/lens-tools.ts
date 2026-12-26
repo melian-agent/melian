@@ -1682,13 +1682,14 @@ export const reportFinding = Object.assign(reportFindingTool, { textBytes: maxFi
 async function refuseUnchanged(
 	answers: readonly { readonly head: string; readonly lapsed: boolean }[],
 	evidence: NonNullable<Verification["evidence"]>,
-	review: Pick<ReviewState, "repoRoot" | "head">,
+	review: Pick<ReviewState, "repoRoot" | "base" | "head">,
 ): Promise<void> {
 	for (const { head, lapsed } of answers) {
 		if (lapsed) continue;
 		const lines = await ChangedLines.between(review.repoRoot, {
 			from: head,
 			to: review.head,
+			attributesFrom: review.base,
 		});
 		if (lines === undefined)
 			throw new Error(

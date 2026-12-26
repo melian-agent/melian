@@ -4326,6 +4326,11 @@ describe("one rule for every sighting: each open sighting is closed on its own",
 			expect(settledBy(judged([first], F(), W, "confirmed"))).toEqual({ ...decided, verified: 1 });
 		});
 
+		it("is not undone by reverting the file it cites, since its own held no change", () => {
+			const first = run({ world: edited, sightings: [F()] });
+			expect(state(answer(reviewed(first), W, ["u.ts"]))).toMatchObject({ candidate: true, open: [first.id] });
+		});
+
 		it("is closed by a dismissal once its lens has left the policy there", () => {
 			const first = sighted();
 			expect(state(answer([...reviewed(first), dismissal(F(), W)], W, []))).toEqual({
@@ -4860,6 +4865,15 @@ describe("an open finding closes once a verifier says the problem is gone", () =
 			expect(answer.render((text) => text)).toContain(`${look.id} read its file again and did not report it`);
 		});
 
+		it("owes nothing more once a verifier says it stands, though another report of its run still does", () => {
+			const G = finding("a.ts", { rule: "other" });
+			const first = run({ world: W1, sightings: [F(), G] });
+			const there = answered(first, W2, R2, "confirmed", { report: F() });
+			const { findings } = read([...reviewed(first), ...reviewed(there)], atW2);
+			const owes = (each: StoredFinding) => findings.find(({ id }) => id === each.properties.id)!.owes;
+			expect([owes(F()), owes(G)]).toEqual([[], ["a.ts"]]);
+		});
+
 		it("on neither look alone", () => {
 			const first = report();
 			const silent = lines([...reviewed(first), ...reviewed(reread())]);
@@ -5026,11 +5040,11 @@ describe("an open finding closes once a verifier says the problem is gone", () =
 				reread(),
 			];
 			const claim = answered(first, W2, R2, gone);
-			// A round names both runs, or it was cut off before it could.
-			for (const runs of [reviewed(light, deep, claim), [light, deep, ...reviewed(reread(), claim)]]) {
-				const answer = read([...reviewed(first), ...runs], atW2);
-				expect(answer.findings.find(({ id }) => id === F().properties.id)!.open).toEqual([]);
-			}
+			const open = (...runs: SharedRecord[]) =>
+				read([...reviewed(first), ...runs], atW2).findings.find(({ id }) => id === F().properties.id)!.open;
+			expect(open(...reviewed(light, deep, claim))).toEqual([]);
+			// Only a round says which careful run was the quick one's, and another review's may be there too.
+			expect(open(light, deep, ...reviewed(reread(), claim))).toEqual(named(first, F()));
 		});
 
 		// A second read cut short leaves the finding open, and a push elsewhere must not leave it open for good.
@@ -5110,7 +5124,7 @@ describe("an open finding closes once a verifier says the problem is gone", () =
 					changeset,
 				).read(present(atW2), { ...lenses(), lenses: () => covers });
 				const found = answer.findings.find(({ id }) => id === F().properties.id);
-				expect(found).toMatchObject({ awaits: "undo", open: named(first, F()) });
+				expect(found).toMatchObject({ awaits: "planted", open: named(first, F()) });
 			}
 		});
 
@@ -5262,7 +5276,7 @@ describe("an open finding closes once a verifier says the problem is gone", () =
 
 		it("needs every file that answer rests on, as it is now, and names the change in one the finding does not cite", () => {
 			const first = report();
-			const [then, now]: World[] = [["7"], ["8"]].map(([head]) => ({ ...W1, "e.ts": ["7", head!] }));
+			const [then, now]: World[] = ["7", "8"].map((head) => ({ ...W1, "b.ts": ["3", head], "e.ts": ["7", head] }));
 			const there = answered(first, then!, R1, "confirmed", { cited: ["a.ts", "e.ts"] });
 			const closes = (cited: readonly string[], named: string) =>
 				read(
@@ -5275,6 +5289,27 @@ describe("an open finding closes once a verifier says the problem is gone", () =
 			expect([closes(["a.ts"], "a.ts"), closes(["a.ts", "e.ts"], "e.ts")]).toEqual([0, 1]);
 			// The finding does not cite e.ts, so its change alone answers nothing: the refutation must name what changed there.
 			expect(closes(["a.ts", "e.ts"], "a.ts")).toBe(0);
+			// b.ts holds a new line, so only the file left out decides.
+			expect([closes(["a.ts"], "b.ts"), closes(["a.ts", "e.ts"], "b.ts")]).toEqual([0, 1]);
+		});
+
+		it("must answer each earlier answer, not the first or the last alone", () => {
+			const first = report();
+			const [early, late]: World[] = ["4", "5"].map((head) => ({ ...W1, "b.ts": ["3", head] }));
+			const third = at("d");
+			const one = answered(first, W1, R1, "confirmed");
+			const two = answered(first, early!, R2, "confirmed");
+			const closes = (world: World, doubts: readonly SharedRecord[]) =>
+				read(
+					[
+						...[...reviewed(first, one), ...reviewed(two)],
+						...reviewed(answered(first, world, third, gone, { doubts, named: "b.ts" })),
+					],
+					{ world, sides: third, keys: ["a.ts", "b.ts"] },
+				).findings[0]!.refuted.length;
+			// Its line is new since the first answer and was there for the second.
+			expect(closes(early!, [one, two])).toBe(0);
+			expect([closes(late!, [one, two]), closes(late!, [one]), closes(late!, [two])]).toEqual([1, 0, 0]);
 		});
 	});
 
@@ -5519,6 +5554,30 @@ describe("an open finding closes once a verifier says the problem is gone", () =
 			const other: World = { "a.ts": ["1", "5"] };
 			expect(settled({}, "7", other, W1)).toBe(0);
 			expect(settled({}, "7", other, other)).toBe(1);
+		});
+
+		it("reads only the files the finding cites as edited in place, and an answer that names no commit the same way", () => {
+			const first = report();
+			const world = (a: string, e: string): World => ({ "a.ts": ["1", a], "b.ts": ["3", "4"], "e.ts": ["7", e] });
+			const closes = (now: World, named: boolean) => {
+				const answer = answered(first, world("2", "7"), R1, "confirmed", { cited: ["a.ts", "e.ts"] });
+				const { revision: _, ...bare } = answer.toJSON();
+				const doubt = named ? answer : SharedRecord.parse(bare, reviewPayloads);
+				const claim = answered(first, now, R2, gone, {
+					...{ doubts: [doubt], cited: ["a.ts", "e.ts"], lines: [2, 2] },
+				});
+				const records = [...reviewed(first), doubt, ...reviewed(claim)];
+				return CoverageReader.of(
+					RecordSet.of(records, { counts: everyRecordCounts, payloads: reviewPayloads }),
+					changeset,
+				).read(present({ world: now, sides: R2, keys: ["b.ts"], blind: true, lacks: named ? lacks : [] }), {
+					...lenses(),
+					lenses: () => [security],
+					unchanged: () => [security],
+				}).findings[0]!.refuted.length;
+			};
+			for (const named of [true, false])
+				expect([closes(world("2", "8"), named), closes(world("9", "7"), named)]).toEqual([0, 1]);
 		});
 	});
 

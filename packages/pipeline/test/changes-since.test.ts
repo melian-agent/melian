@@ -172,6 +172,30 @@ describe("what a verifier is told changed since an earlier round", () => {
 		]);
 	});
 
+	it("reads no file as changed in place for its base's change alone, or one the report does not cite", async () => {
+		const { head: _, ...given } = await answered(undefined, [line("a.ts", 1)]);
+		const based = given.cited.map((entry) => ({ ...entry, base: entry.head }));
+		expect(await lapsed({ ...given, cited: based })).toEqual([false]);
+		commit(repo, { "b.ts": lines("other") });
+		expect(await lapsed(given)).toEqual([false]);
+		commit(repo, { "a.ts": lines("other") });
+		expect(await lapsed(given)).toEqual([true]);
+	});
+
+	it("shows no hidden character in the name of another file that changed", async () => {
+		// Melian reviews no change that holds such a name, but an earlier commit can hold one that is gone since.
+		const start = head();
+		const [override, separator] = [0x202e, 0x2028].map((code) => String.fromCharCode(code));
+		commit(repo, { [`evil${override}gpj.ts`]: "e\n", [`sep${separator}arator.ts`]: "s\n" });
+		const then = head();
+		gitIn(repo, "reset", "--quiet", "--hard", start);
+		const { changes } = await since(claim(), [then]);
+		expect(changes).toContain("evil");
+		expect(changes).toContain("sep");
+		expect(changes).not.toContain(override);
+		expect(changes).not.toContain(separator);
+	});
+
 	it("reads a file edited in place as changed where the clone lacks the answer's commit, or its record names none", async () => {
 		const given = await answered(undefined, [line("b.ts", 1), line("a.ts", 1)]);
 		const { head: _, ...none } = given;

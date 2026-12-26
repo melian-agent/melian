@@ -1,4 +1,12 @@
-import { ChangedLines, type CitedRegion, canonicalJson, diffFlags, type FileEntries, git } from "@melian-agent/core";
+import {
+	ChangedLines,
+	type CitedRegion,
+	canonicalJson,
+	diffFlags,
+	type FileEntries,
+	git,
+	visibleText,
+} from "@melian-agent/core";
 import type { CarriedClaim } from "./carried.ts";
 import { TreePairs } from "./file-coverage.ts";
 
@@ -10,14 +18,21 @@ const lacking = Number.MAX_SAFE_INTEGER;
 const unsaid = (head: string) => `Since ${head}: git cannot say what changed.`;
 const cutNote = "[cut here; read the files at the head for the rest]";
 
-type Compare = (from: string, to: string) => Promise<ChangedLines | undefined>;
+type Compare = (from: string, to: string, deadlineMs?: number) => Promise<ChangedLines | undefined>;
 
-// Compares commits of `repoRoot`, each two once.
-export function comparing(repoRoot: string): Compare {
+// Compares commits of `repoRoot`, each two once, reading attributes from the commit `attributesFrom`.
+export function comparing(repoRoot: string, attributesFrom: string): Compare {
 	const known = new Map<string, ReturnType<Compare>>();
-	return (from, to) => {
+	return (from, to, deadlineMs) => {
 		const key = `${from} ${to}`;
-		const read = known.get(key) ?? ChangedLines.between(repoRoot, { from, to });
+		const read =
+			known.get(key) ??
+			ChangedLines.between(repoRoot, {
+				from,
+				to,
+				attributesFrom,
+				...(deadlineMs === undefined ? {} : { deadlineMs }),
+			});
 		known.set(key, read);
 		return read;
 	};
@@ -46,7 +61,7 @@ export async function lacksCommit(repoRoot: string, commit: string): Promise<boo
 // Whether the file `then` states is still at its path, with other content. Of a commit the clone lacks, this is all the
 // records can say, so it stands in for lines that changed.
 export const editedInPlace = (then: FileEntries, now: FileEntries | undefined): boolean =>
-	now !== undefined && now.head !== null && canonicalJson(then) !== canonicalJson(now);
+	now !== undefined && now.head !== null && canonicalJson(then.head) !== canonicalJson(now.head);
 
 // Tells a carried claim what became of its code: the changes since each earlier commit it was reported or judged at, and
 // whether git alone shows that each earlier answer no longer holds.
@@ -58,7 +73,7 @@ export async function withChangesSince(
 ): Promise<CarriedClaim> {
 	const rested = claim.answers.flatMap(({ cited }) => cited.map(({ path }) => path));
 	const entries = await TreePairs.ofPaths(repoRoot, at.base, at.head, [...new Set(rested)]);
-	const compare = comparing(repoRoot);
+	const compare = comparing(repoRoot, at.base);
 	const answers = await Promise.all(
 		claim.answers.map(async (answer) => {
 			const { head, about } = answer;
@@ -144,6 +159,6 @@ async function since(
 	const others = names.stdout.split("\0").filter((path) => path !== "" && !paths.includes(path));
 	return [
 		`Since ${head}, in the files the claim cites:\n${cited.stdout.trimEnd() || "no change"}`,
-		`Other files changed since ${head}:\n${others.map((path) => JSON.stringify(path)).join("\n") || "none"}`,
+		`Other files changed since ${head}:\n${others.map((path) => visibleText(JSON.stringify(path))).join("\n") || "none"}`,
 	].join("\n");
 }

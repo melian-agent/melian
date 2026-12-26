@@ -389,9 +389,17 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 
 	// Issue #895: a fix is believed on the word of a verifier and a lens that read the file again, never on one alone.
 	describe("after a push that may have fixed a confirmed finding", () => {
-		const gone = (id: string, file: string): VerifierScript => ({
-			[id]: { verdict: "refuted", evidence: [{ file, line: 5, role: "cause" }] },
+		const gone = (id: string, file: string, line = 5): VerifierScript => ({
+			[id]: { verdict: "refuted", evidence: [{ file, line, role: "cause" }] },
 		});
+		const refuted = ({ written, id }: Reviewed) => {
+			const round = written.map((each) => SharedRecord.parseEnvelope(each)).find((each) => each.id === id)!;
+			const named = new Set(round.manifest()!.read.map((each) => each.id));
+			return written
+				.filter((each) => each.kind === "verification" && named.has(SharedRecord.parseEnvelope(each).id))
+				.flatMap((each) => (each.payload as { claims: { verification: { verdict: string } }[] }).claims)
+				.some(({ verification }) => verification.verdict === "refuted");
+		};
 		const blocked = async () => {
 			const first = await review({ reports: [report], owedFrom: null });
 			expect(await agreed(first)).toBe("failure");
@@ -432,9 +440,11 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 		it("does not pass on a rerun in which the lens is silent, once it reported the finding again on the same code", async () => {
 			const id = await blocked();
 			push({ "a.ts": thirty("a", { 5: "a five", 20: "a twenty" }) });
-			const again = await review({ reports: [report], verifier: gone(id, "a.ts") });
+			const again = await review({ reports: [report], verifier: gone(id, "a.ts", 20) });
 			expect(await agreed(again)).not.toBe("success");
-			for (const rerun of [await review({ verifier: gone(id, "a.ts") }), await review()]) {
+			// The refutation itself counts, so what the lens reported on this code is all that holds the finding.
+			expect(refuted(again)).toBe(true);
+			for (const rerun of [await review({ verifier: gone(id, "a.ts", 20) }), await review()]) {
 				expect(await agreed(rerun)).not.toBe("success");
 				expect(shown(rerun.verdict)).toEqual([id]);
 			}

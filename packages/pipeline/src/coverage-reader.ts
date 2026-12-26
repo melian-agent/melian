@@ -94,7 +94,7 @@ export interface ReadFinding {
  * verifier said the problem is gone; its code to change, while its lens reports what a verifier refuted; a person's
  * dismissal; or, where no dismissal reaches it yet, its change to be undone.
  */
-export type Awaited = "verifier" | "read" | "change" | "person" | "undo";
+export type Awaited = "verifier" | "read" | "planted" | "change" | "person" | "undo";
 
 // What an open finding waits for, and the command that ends it.
 export const waysOut: Readonly<Record<Awaited, (finding: string) => string>> = {
@@ -102,6 +102,8 @@ export const waysOut: Readonly<Record<Awaited, (finding: string) => string>> = {
 		"no verifier has answered it at this revision; melian review '<range or #N>' --owed-from <store> asks one",
 	read: () =>
 		"a verifier said it is gone, and its lens has not read the file again since; melian review '<range or #N>' --owed-from <store> has it read",
+	planted: () =>
+		"a verifier said it is gone, which counts for nothing while a report of planted text is unanswered; answering that report frees it",
 	change: () =>
 		"a verifier refuted it, and its lens still reports it in the code as it is; it ends once that code changes, by a fix or by undoing the change",
 	person: (finding) =>
@@ -523,16 +525,17 @@ export class PresentChange {
 				}
 			}
 		}
-		const [bases, changed, cited, ...read] = await Promise.all([
+		const [bases, changed, cited] = await Promise.all([
 			changeset.mergeBases(),
 			TreePairs.ofChange(changeset),
 			TreePairs.ofPaths(repoRoot, revision.base, revision.head, [...paths]),
-			...[...readAt].map(async (made) => {
-				const { base, head } = Revision.parseKey(made)!;
-				return [made, await entriesAt(repoRoot, base, head, [...paths])] as const;
-			}),
 		]);
-		const then = new Map(read);
+		// In turn, as the lookups below are, so a changeset of many rounds starts no flood of git processes.
+		const then = new Map<string, TreePairs | undefined>();
+		for (const made of readAt) {
+			const { base, head } = Revision.parseKey(made)!;
+			then.set(made, await entriesAt(repoRoot, base, head, [...paths]));
+		}
 		// One diff per distinct head, in turn, so a changeset of many rounds starts no flood of git processes. The most
 		// heads a changeset on melian/state had on 2026-12-20 was 17, so 60 seconds for all of them is ample.
 		const { deadlineMs = 60_000, clock = () => performance.now() } = lookup;
@@ -553,12 +556,15 @@ export class PresentChange {
 		const lost = new Set<string>();
 		const lacking = new Set<string>();
 		// Past the deadline no line is known to be new or deleted, so a refutation that needs one counts for nothing.
-		const within = () => deadlineMs - (clock() - started) > 0;
-		const compared = comparing(repoRoot);
-		const compare = async (from: string, to: string) => (within() ? await compared(from, to) : undefined);
+		const left = () => deadlineMs - (clock() - started);
+		const compared = comparing(repoRoot, revision.base);
+		const compare = async (from: string, to: string) => {
+			const remaining = left();
+			return remaining > 0 ? await compared(from, to, remaining) : undefined;
+		};
 		for (const [at, reports] of answeredAt) {
 			const { head } = Revision.parseKey(at)!;
-			if (within() && (await lacksCommit(repoRoot, head))) lacking.add(at);
+			if (left() > 0 && (await lacksCommit(repoRoot, head))) lacking.add(at);
 			if (lacking.has(at)) continue;
 			const lines = await compare(head, revision.head);
 			if (lines !== undefined) since.set(at, lines);
@@ -936,9 +942,7 @@ class CountedRecords {
 				// An escalated run restated, refuted or left standing each finding its quick run carried, and only those it left
 				// count, as the host's verdict counts them. Without the escalated run's record nothing shows that, so all count.
 				const escalation = lens.outcome.status === "done" ? lens.outcome.escalation : null;
-				// Of a review cut off before its round was written, any run at the same revision may be that one.
-				const beside = named ?? own.filter(({ revision }) => revision === record.revision).map(({ id }) => id);
-				const settled = escalation !== null && [...beside].some((id) => runs.get(id) === escalation.to);
+				const settled = escalation !== null && [...(named ?? [])].some((id) => runs.get(id) === escalation.to);
 				const kept = each.filter(({ finding }) => !settled || escalation.kept.includes(finding.id));
 				reported.push(...kept);
 				if (named === undefined) continue;
@@ -1383,6 +1387,9 @@ export class CoverageReader {
 			const gone = open.filter((each) => owed(each) && judgements.closing(each).some(refutes));
 			const awaited = (): Awaited => {
 				if (candidate) return "verifier";
+				// Barred by planted text alone, one its lens no longer reads included, which owes no read.
+				const held = open.some((each) => barred(each) && judgements.closing(each).some(refutes));
+				if (held && !counted.barsChecks) return "planted";
 				if (gone.length > 0 && !barsChecks) {
 					const again =
 						({ record: { payload } }: Sighting) =>
@@ -1397,7 +1404,10 @@ export class CoverageReader {
 				standing: standing.length > 0,
 				awaits: open.length === 0 ? null : awaited(),
 				owes: rows.flatMap(({ key, records }) =>
-					fallen.some((each) => records.changedFinding?.includes(each.record.id) && each.fallenAt(present, key))
+					fallen.some(
+						(each) =>
+							owed(each) && records.changedFinding?.includes(each.record.id) && each.fallenAt(present, key),
+					)
 						? [key]
 						: [],
 				),

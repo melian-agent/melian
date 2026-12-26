@@ -8,6 +8,10 @@ export interface ChangedLinesSides {
 	readonly from: string;
 	/** The newer commit. */
 	readonly to: string;
+	/** The commit whose `.gitattributes` git reads, as every Melian diff reads its base's: git refuses some it could hold. */
+	readonly attributesFrom: string;
+	/** How long each git command may run, past which nothing is known. */
+	readonly deadlineMs?: number;
 	/** The most bytes of diff to read, past which nothing is known. */
 	readonly maxBytes?: number;
 }
@@ -39,18 +43,19 @@ export class ChangedLines {
 
 	/**
 	 * Compares the two commits in `repoRoot`, or gives `undefined` when git cannot, as when the clone lacks one, or when their diff
-	 * is past `maxBytes`. Throws
+	 * is past `maxBytes` or git runs past `deadlineMs`. Throws
 	 * `ChangesetError` `gitUnavailable` when git cannot be started.
 	 */
 	static async between(
 		repoRoot: string,
-		{ from, to, maxBytes = 64 * 1024 * 1024 }: ChangedLinesSides,
+		{ from, to, attributesFrom, deadlineMs, maxBytes = 64 * 1024 * 1024 }: ChangedLinesSides,
 	): Promise<ChangedLines | undefined> {
 		const diff = (...format: string[]) =>
 			git(
 				repoRoot,
 				[
 					...Object.entries(colors).flatMap(([kind, color]) => ["-c", `color.diff.${kind}=${color}`]),
+					`--attr-source=${attributesFrom}`,
 					"diff",
 					...diffFlags,
 					// After the pinned --find-renames, so a renamed file's lines are read as moved, not as unchanged.
@@ -60,7 +65,7 @@ export class ChangedLines {
 					from,
 					to,
 				],
-				{ maxBytes },
+				{ maxBytes, ...(deadlineMs === undefined ? {} : { deadlineMs }) },
 			);
 		const [names, patch] = await Promise.all([
 			diff("--name-status", "-z"),
@@ -73,7 +78,7 @@ export class ChangedLines {
 				"--color-moved-ws=ignore-all-space",
 			),
 		]);
-		if ([names, patch].some(({ code, truncated }) => code !== 0 || truncated)) return undefined;
+		if ([names, patch].some(({ code, truncated, timedOut }) => code !== 0 || truncated || timedOut)) return undefined;
 		const fields = names.stdout.split("\0");
 		// Git prints a changed type, such as a file made a link, as a deletion and an addition, in two parts.
 		const paths = fields.flatMap((path, index) =>
