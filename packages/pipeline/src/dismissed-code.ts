@@ -5,7 +5,6 @@ import {
 	type DismissalPayload,
 	type FileEntries,
 	Finding,
-	git,
 	LineMap,
 	type LineSpan,
 	Revision,
@@ -17,13 +16,13 @@ import { TreePairs } from "./file-coverage.ts";
 import type { FindingsState, SharedDismissal } from "./findings.ts";
 
 // How one file's lines moved from a dismissed revision to the present one, as `LineMap` answers it.
-export type Moves = Pick<LineMap, "map" | "untouchedAt" | "changedAt">;
+export type Moves = Pick<LineMap, "map" | "untouchedAt">;
 
 // At the revision a dismissal was made at, nothing moved.
-const still: Moves = { map: (span) => span, untouchedAt: () => true, changedAt: () => false };
+const still: Moves = { map: (span) => span, untouchedAt: () => true };
 
-// Lines no map can show untouched, nor changed.
-const touched: Moves = { map: () => undefined, untouchedAt: () => false, changedAt: () => false };
+// Lines no map can show untouched.
+const touched: Moves = { map: () => undefined, untouchedAt: () => false };
 
 // How far a dismissal reaches. A later sighting of its finding is covered only inside the lines it names, by the
 // maintainer's ruling of 2026-12-21 on pull request #858. A restatement, which the verifier judged the same, is covered
@@ -79,32 +78,7 @@ export class RegionMaps {
 		const regular = (each: typeof older) => each === null || each.mode === "100644" || each.mode === "100755";
 		if (!regular(older) || !regular(newer)) return touched;
 		if (canonicalJson(older) === canonicalJson(newer)) return still;
-		if (older === null) return this.#newLines(from, to, path);
 		return LineMap.between(this.#repoRoot, { from, to, path, attributesFrom: this.#present.base });
-	}
-
-	// Which lines of `path`, absent at `from`, are new since, as git's blame says: one moved or copied there from any file
-	// `from` holds is not. No map says where one was. None is new when git fails, or for a file it cannot read as text.
-	async #newLines(from: string, to: string, path: string): Promise<Moves> {
-		const { code, stdout } = await git(this.#repoRoot, [
-			...["-c", "blame.ignoreRevsFile=", "blame", "--no-textconv", "--porcelain", "-C", "-C", "-C"],
-			`${from}..${to}`,
-			"--",
-			path,
-		]);
-		if (code !== 0) return touched;
-		const lines: { readonly line: number; readonly commit: string }[] = [];
-		const boundary = new Set<string>();
-		for (const each of stdout.split("\n")) {
-			const [, commit, line] = /^([0-9a-f]{40,64}) \d+ (\d+)/.exec(each) ?? [];
-			if (commit !== undefined) lines.push({ commit, line: Number(line) });
-			else if (each === "boundary") boundary.add(lines.at(-1)!.commit);
-		}
-		return {
-			...touched,
-			changedAt: ({ startLine, endLine }) =>
-				lines.some(({ line, commit }) => !boundary.has(commit) && startLine <= line && line <= endLine),
-		};
 	}
 }
 
@@ -148,11 +122,6 @@ export class DismissedCode {
 		return this.untouched()
 			? this.#regions.map(({ region, moves }) => ({ ...region, ...moves.map(region) }))
 			: undefined;
-	}
-
-	// Whether git shows that a line one of the regions holds at the present is new since. Lines it cannot map show nothing.
-	changed(): boolean {
-		return this.#regions.some(({ region, moves }) => moves.changedAt(region));
 	}
 
 	// Whether each of `cited`, a sighting's regions at the present revision, rests on untouched code this dismissal names.

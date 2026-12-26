@@ -562,6 +562,7 @@ export {
 	type MutationTestIdentity,
 	survivorClasses,
 } from "./mutation-inventory.ts";
+export { NewLines, type NewLinesSides } from "./new-lines.ts";
 export {
 	type ProcessControl,
 	type ProcessEntry,

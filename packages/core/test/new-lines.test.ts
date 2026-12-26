@@ -1,0 +1,142 @@
+import { NewLines } from "@melian-agent/core";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { gitIn, isolatedGitEnv, lines, removeDirectory, temporaryDirectory, writeFiles } from "./fixtures/repo.ts";
+
+let repo: string;
+
+function commit(files: Record<string, string | Buffer>): string {
+	writeFiles(repo, files);
+	gitIn(repo, "add", "-A");
+	gitIn(repo, "commit", "--quiet", "--allow-empty", "-m", "change");
+	return gitIn(repo, "rev-parse", "HEAD").trim();
+}
+
+// Whether each of `spans` in `path` holds a new line, a number standing for a line alone.
+async function newIn(from: string, to: string, path: string, ...spans: (number | [number, number])[]) {
+	const read = await NewLines.between(repo, { from, to, attributesFrom: from });
+	return spans.map((span) => {
+		const [startLine, endLine] = typeof span === "number" ? [span, span] : span;
+		return read.in(path, { startLine, endLine });
+	});
+}
+
+beforeEach(() => {
+	for (const [key, value] of Object.entries(isolatedGitEnv)) vi.stubEnv(key, value);
+	repo = temporaryDirectory();
+	gitIn(repo, "init", "--quiet", "--initial-branch=main");
+});
+
+afterEach(() => {
+	vi.unstubAllEnvs();
+	removeDirectory(repo);
+});
+
+const twenty = (word: string) => lines(...Array.from({ length: 20 }, (_, index) => `${word} ${index}`));
+
+describe("NewLines", () => {
+	it("calls new a changed line and each line of a new file, and none beside one or in a file that is as it was", async () => {
+		const from = commit({ "a.ts": lines("1", "2", "3", "4", "5"), "b.ts": lines("b") });
+		const to = commit({ "a.ts": lines("1", "2", "three", "4", "5"), "new.ts": lines("first", "second") });
+		expect(await newIn(from, to, "a.ts", 1, 2, 3, 4, [1, 2], [4, 5], [2, 3], [3, 4])).toEqual([
+			...[false, false, true, false],
+			...[false, false, true, true],
+		]);
+		expect(await newIn(from, to, "new.ts", 1, 2, 3)).toEqual([true, true, false]);
+		expect(await newIn(from, to, "b.ts", 1)).toEqual([false]);
+		expect(await newIn(from, to, "absent.ts", 1)).toEqual([false]);
+		expect(await newIn(to, to, "new.ts", 1)).toEqual([false]);
+	});
+
+	it("reads each change of a file with several, at its own lines", async () => {
+		const from = commit({ "a.ts": twenty("a") });
+		const at = (edits: Record<number, string>) =>
+			lines(...Array.from({ length: 20 }, (_, index) => edits[index + 1] ?? `a ${index}`));
+		const to = commit({ "a.ts": at({ 2: "two\nand more", 9: "nine", 10: "ten" }) });
+		expect(await newIn(from, to, "a.ts", 1, 2, 3, 4, 9, 10, 11, 12)).toEqual([
+			...[false, true, true, false],
+			...[false, true, true, false],
+		]);
+	});
+
+	it("counts a deletion only in a span on both sides of it, and not one of lines moved elsewhere", async () => {
+		const from = commit({ "a.ts": lines("1", "2", "gone", "4", "5"), "b.ts": lines("x", "leaves", "y") });
+		const to = commit({ "a.ts": lines("1", "2", "4", "5", "leaves"), "b.ts": lines("x", "y") });
+		expect(await newIn(from, to, "a.ts", 2, 3, [2, 3], [1, 2], [3, 4])).toEqual([false, false, true, false, false]);
+		expect(await newIn(from, to, "b.ts", [1, 2])).toEqual([false]);
+	});
+
+	it("calls no moved line new: in a renamed file, one that also grew, or a file that was there, re-indented", async () => {
+		const from = commit({
+			"old.ts": twenty("old"),
+			"kept.ts": twenty("kept"),
+			"a.ts": lines("a", "check(x);"),
+			"b.ts": "b\n",
+		});
+		gitIn(repo, "mv", "old.ts", "moved.ts");
+		gitIn(repo, "mv", "kept.ts", "grown.ts");
+		const more = lines(...Array.from({ length: 60 }, (_, index) => `more ${index}`));
+		const to = commit({ "grown.ts": twenty("kept") + more, "a.ts": "a\n", "b.ts": lines("b", "\t\tcheck(x);") });
+		expect(await newIn(from, to, "moved.ts", [1, 20])).toEqual([false]);
+		expect(await newIn(from, to, "grown.ts", [1, 20], 21)).toEqual([false, true]);
+		expect(await newIn(from, to, "b.ts", 2)).toEqual([false]);
+	});
+
+	it("compares the two trees, though the history between them was rewritten", async () => {
+		const start = commit({ "a.ts": "a\n" });
+		const from = commit({ "z.ts": lines("secret();", "}") });
+		gitIn(repo, "reset", "--quiet", "--hard", start);
+		const to = commit({ "y.ts": lines("secret();", "}", "checked();") });
+		expect(await newIn(from, to, "y.ts", 1, 2, 3)).toEqual([false, false, true]);
+	});
+
+	it("calls a line copied from a file that still holds it new, since git calls none moved", async () => {
+		const from = commit({ "kept.ts": twenty("kept") });
+		expect(await newIn(from, commit({ "copy.ts": twenty("kept") }), "copy.ts", 1)).toEqual([true]);
+	});
+
+	it("calls nothing new in a binary file, a file an attribute hides, or against a commit the clone lacks", async () => {
+		const from = commit({ ".gitattributes": "hidden.ts -diff\n", "hidden.ts": "a\n" });
+		const to = commit({ "hidden.ts": "b\n", "blob.bin": Buffer.from("a\0b\nc\n"), "seen.ts": "c\n" });
+		expect(await newIn(from, to, "hidden.ts", 1)).toEqual([false]);
+		expect(await newIn(from, to, "blob.bin", 1, 2)).toEqual([false, false]);
+		expect(await newIn(from, to, "seen.ts", 1)).toEqual([true]);
+		expect(await newIn("0123456789".repeat(4), to, "seen.ts", 1)).toEqual([false]);
+		expect(await newIn("--output=x", to, "seen.ts", 1)).toEqual([false]);
+	});
+
+	it("reads no text of a line as git's own, and a path git would quote", async () => {
+		const path = 'odd "né\tme.ts';
+		const from = commit({ "a.ts": "a\n", [path]: "a\n", "z.ts": "z\n" });
+		const spoof = ["@@ -1 +90 @@", "diff --git a/x b/x", "\u001b[36m+moved?", "\\ No newline at end of file"];
+		const to = commit({ "a.ts": lines("a", ...spoof), [path]: "a\nnew", "z.ts": lines("z", "last") });
+		expect(await newIn(from, to, "a.ts", 1, 2, 3, 4, 5, 90)).toEqual([false, true, true, true, true, false]);
+		expect(await newIn(from, to, path, 1, 2)).toEqual([false, true]);
+		expect(await newIn(from, to, "z.ts", 1, 2)).toEqual([false, true]);
+	});
+
+	it("answers the same whatever colors and diff settings the clone has", async () => {
+		const from = commit({ "old.ts": twenty("old"), "a.ts": lines("1", "gone", "2") });
+		gitIn(repo, "mv", "old.ts", "moved.ts");
+		const to = commit({ "a.ts": lines("1", "2", "new  ") });
+		for (const [key, value] of [
+			["color.diff.new", "cyan"],
+			["color.diff.newMoved", "green"],
+			["color.diff.old", "magenta"],
+			["color.diff.oldMoved", "red"],
+			["color.diff.meta", ""],
+			["color.diff.frag", "bold yellow"],
+			["diff.colorMoved", "no"],
+			["diff.wsErrorHighlight", "all"],
+			["diff.noprefix", "true"],
+			["diff.renames", "copies"],
+		] as const)
+			gitIn(repo, "config", key, value);
+		expect(await newIn(from, to, "moved.ts", [1, 20])).toEqual([false]);
+		expect(await newIn(from, to, "a.ts", [1, 2], 3)).toEqual([true, true]);
+	});
+
+	it("throws when git cannot start", async () => {
+		const sides = { from: "1".repeat(40), to: "2".repeat(40), attributesFrom: "1".repeat(40) };
+		await expect(NewLines.between(`${repo}/absent`, sides)).rejects.toMatchObject({ code: "gitUnavailable" });
+	});
+});
