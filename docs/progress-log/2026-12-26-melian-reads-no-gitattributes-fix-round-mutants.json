@@ -1,0 +1,492 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "2c7d10de29270e1506dc81c03957d5415b165943",
+		"head": "f8e18ef89902c0bb3214cf45d9bd128628704362"
+	},
+	"claimsIn": [
+		"packages/core/src/changeset.ts",
+		"packages/core/src/revision.ts",
+		"packages/pipeline/src/enola-static.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "889815dbc411ef48e0448956f77f1baf18c27b6d038a6145e3794865414a9654",
+	"mutants": [
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 211,
+			"column": 5,
+			"endLine": 211,
+			"endColumn": 34,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "[from, to].every(isCommitId)",
+			"status": "generated",
+			"id": "ea991c287e731efba7540b28e05157ec584297a54184a36c17062af20c0ae752",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/moved-paths.test.ts",
+					"path": [
+						"movedPaths",
+						"maps each renamed path to its path now, and nothing else"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 211,
+			"column": 5,
+			"endLine": 211,
+			"endColumn": 34,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "b360dfd79698d1b0d738df7f9bd4f805c4766a8e2bf2da235e7e843a5008d301",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/moved-paths.test.ts",
+					"path": [
+						"movedPaths",
+						"maps each renamed path to its path now, and nothing else"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 211,
+			"column": 5,
+			"endLine": 211,
+			"endColumn": 34,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "ad7551b3138c0418a324ce5fa26f7eafc383dc829fa4ae3192fd98c9045059d8",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/moved-paths.test.ts",
+					"path": [
+						"movedPaths",
+						"runs no git for a side that is not a commit ID"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 211,
+			"column": 6,
+			"endLine": 211,
+			"endColumn": 34,
+			"mutatorName": "MethodExpression",
+			"replacement": "[from, to].some(isCommitId)",
+			"status": "generated",
+			"id": "b67cab3a6b06019c617ccd0be9bbc45d60f1e9a605346c12d81c2feebf076849",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/moved-paths.test.ts",
+					"path": [
+						"movedPaths",
+						"runs no git for a side that is not a commit ID"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/changeset.ts",
+			"line": 211,
+			"column": 6,
+			"endLine": 211,
+			"endColumn": 16,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "f39f3d981fdcbd5233428ebd069997a5f06e387986605bb08f453260ddc781bb",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/moved-paths.test.ts",
+					"path": [
+						"movedPaths",
+						"runs no git for a side that is not a commit ID"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/revision.ts",
+			"line": 75,
+			"column": 45,
+			"endLine": 77,
+			"endColumn": 1,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "8b87d9d41aa568113088ad3d9839266bcd222f073460faba803c9f58656df4c5",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/revision.test.ts",
+					"path": [
+						"searchRevision",
+						"refuses a revision that is not a full commit ID"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/revision.ts",
+			"line": 76,
+			"column": 5,
+			"endLine": 76,
+			"endColumn": 26,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "isCommitId(revision)",
+			"status": "generated",
+			"id": "faa5b7e5be5c93a171e4091033aa903100a66a440860ea9e740b1ac6cdcb20a1",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/revision.test.ts",
+					"path": [
+						"searchRevision",
+						"finds fixed strings at the revision with line numbers"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/revision.ts",
+			"line": 76,
+			"column": 5,
+			"endLine": 76,
+			"endColumn": 26,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "37aa2c79c92977ab4eafcd2255832416d33bbf9215dd43189ebc5a37f0461066",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/revision.test.ts",
+					"path": [
+						"searchRevision",
+						"finds fixed strings at the revision with line numbers"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/revision.ts",
+			"line": 76,
+			"column": 5,
+			"endLine": 76,
+			"endColumn": 26,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "f973cacd72182665f29d7192b4502f8fda3303b3a1993d4019ea152cb3a4e1e1",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/revision.test.ts",
+					"path": [
+						"searchRevision",
+						"refuses a revision that is not a full commit ID"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/revision.ts",
+			"line": 76,
+			"column": 28,
+			"endLine": 76,
+			"endColumn": 116,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "c76a7e953293cdb9c4cd49076fa22c0072996b5fbc68d679762ca6f878b8cbcb",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/revision.test.ts",
+					"path": [
+						"searchRevision",
+						"refuses a revision that is not a full commit ID"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/revision.ts",
+			"line": 76,
+			"column": 52,
+			"endLine": 76,
+			"endColumn": 69,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "fdc94d21968da1e6c9940a8378f508ecc75d0b4086b28c43950382353bd40988"
+		},
+		{
+			"file": "packages/core/src/revision.ts",
+			"line": 76,
+			"column": 71,
+			"endLine": 76,
+			"endColumn": 114,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "1d70b42ce2125ae48d0947e6ec1590a87a9ecee9c1d205ce29a5aed9fa1b2a3a"
+		},
+		{
+			"file": "packages/core/src/revision.ts",
+			"line": 223,
+			"column": 1,
+			"endLine": 223,
+			"endColumn": 23,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "42d6a4ebf5e34a21d079221c21cd642621dbca660c398e5e5e8d23fb3d275c24",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/revision.test.ts",
+					"path": [
+						"searchRevision",
+						"refuses a revision that is not a full commit ID"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/revision.ts",
+			"line": 321,
+			"column": 1,
+			"endLine": 321,
+			"endColumn": 23,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "17bbd27083ae70e81bfb94d6ceb489830e9b131838820f5080368b9e7d2090bc",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/revision.test.ts",
+					"path": [
+						"searchRevision",
+						"refuses a revision that is not a full commit ID"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 11,
+			"column": 35,
+			"endLine": 11,
+			"endColumn": 101,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "ae4a554e1710bc637c9b0957d0d16d9ec282369bd0ad455a5aaae5ced8e30287"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 51,
+			"column": 29,
+			"endLine": 51,
+			"endColumn": 95,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "34aae7402d13768f4bbc49790aa6ab2a3ff39cf97e3a74c1cb5d4ec19764faa1"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 61,
+			"column": 31,
+			"endLine": 61,
+			"endColumn": 97,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "f4f67100c364b8700f78f0041e98fb47a858a231d6676e92cb40317527a1f58c"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 107,
+			"column": 34,
+			"endLine": 107,
+			"endColumn": 100,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "41495b6446ab5f444095b3ae6e68d1a48f4f7b7e2f1908b5aa52a6c1cb8d2205"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 197,
+			"column": 42,
+			"endLine": 197,
+			"endColumn": 108,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "b3f3045521ab6b3dd9eb0b09e26bbfc8485cd7ffe5054c459d840c038982549a"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 279,
+			"column": 36,
+			"endLine": 279,
+			"endColumn": 102,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "90b5f5c96ea3e5089ffad78c0220b3e05c5f2e8db4285825f5efa3ae68349008"
+		},
+		{
+			"file": "packages/pipeline/src/enola-static.ts",
+			"line": 357,
+			"column": 6,
+			"endLine": 357,
+			"endColumn": 23,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "isCommitId(base)",
+			"status": "generated",
+			"id": "1ff5eb79d2afaf7497736f236151b619ddc4c70e8d35a4a67f2cf0c006c0e8ab",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/enola-run.test.ts",
+					"path": [
+						"fails closed when policy setup fails"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/enola-static.ts",
+			"line": 357,
+			"column": 6,
+			"endLine": 357,
+			"endColumn": 23,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "173db2e3081f63dd103e081ec34785acf6b668eff0f60d0f69d975257b83c683",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/enola-run.test.ts",
+					"path": [
+						"fails closed when policy setup fails"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/enola-static.ts",
+			"line": 357,
+			"column": 6,
+			"endLine": 357,
+			"endColumn": 23,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "108a654f02d5b9511c68d121f8b6cc0b99c021d7b1346a8d439126b887afdc8e",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/enola-run.test.ts",
+					"path": [
+						"rejects a short base hash before creating a worktree"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/enola-static.ts",
+			"line": 357,
+			"column": 46,
+			"endLine": 357,
+			"endColumn": 62,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "12701ae80cc99670df41abcdd117a9c8f85d0b44664c547e9735f839aaf6c308"
+		},
+		{
+			"file": "packages/pipeline/src/enola-static.ts",
+			"line": 357,
+			"column": 64,
+			"endLine": 357,
+			"endColumn": 103,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "db30d1d51aacaff470cad5c07a89774214b8bf70542f6783f3867d8d5817fc10"
+		}
+	],
+	"total": 25,
+	"omitted": 0,
+	"unmutated": [
+		{
+			"file": "packages/core/src/git.ts",
+			"reason": "it sends process signals, and a mutant there could signal a process outside the run"
+		},
+		{
+			"file": "packages/pipeline/src/static.ts",
+			"reason": "it sends process signals, and a mutant there could signal a process outside the run"
+		}
+	]
+}

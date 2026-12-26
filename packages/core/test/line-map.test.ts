@@ -15,8 +15,8 @@ function commit(files: Record<string, string | Buffer>, message: string): string
 	return gitIn(repo, "rev-parse", "HEAD").trim();
 }
 
-async function mapOf(from: string, to: string, path = "a.ts", attributesFrom = from): Promise<LineMap> {
-	return LineMap.between(repo, { from, to, path, attributesFrom });
+async function mapOf(from: string, to: string, path = "a.ts"): Promise<LineMap> {
+	return LineMap.between(repo, { from, to, path });
 }
 
 beforeEach(() => {
@@ -78,7 +78,7 @@ describe("LineMap", () => {
 		expect(same.map({ startLine: 4, endLine: 6 })).toEqual({ startLine: 4, endLine: 6 });
 		expect(same.untouched({ startLine: 4, endLine: 6 }, { startLine: 5, endLine: 5 })).toBe(true);
 		const gone = "0123456789abcdef0123456789abcdef01234567";
-		const missing = await mapOf(gone, gone, "a.ts", head);
+		const missing = await mapOf(gone, gone);
 		expect(missing.mapped).toBe(false);
 		expect(missing.map({ startLine: 4, endLine: 6 })).toBeUndefined();
 	});
@@ -154,17 +154,11 @@ describe("LineMap", () => {
 		expect((await mapOf(before, after)).mapped).toBe(false);
 	});
 
-	it("leaves an unchanged -diff file unmapped when another path changes", async () => {
+	it("maps a file marked -diff as it maps any other", async () => {
 		const before = commit({ "a.ts": lines(...ten), ".gitattributes": "a.ts -diff\n" }, "base");
 		const after = commit({ "b.ts": "other\n" }, "elsewhere");
-		const map = await mapOf(before, after);
-		expect(map.mapped).toBe(false);
-		expect(map.map({ startLine: 5, endLine: 5 })).toBeUndefined();
-	});
-
-	it("leaves a -diff file unmapped from a commit to itself", async () => {
-		const head = commit({ "a.ts": lines(...ten), ".gitattributes": "a.ts -diff\n" }, "base");
-		expect((await mapOf(head, head)).mapped).toBe(false);
+		expect((await mapOf(before, after)).map({ startLine: 5, endLine: 5 })).toEqual({ startLine: 5, endLine: 5 });
+		expect((await mapOf(before, before)).mapped).toBe(true);
 	});
 
 	it("leaves an unchanged binary file unmapped when another path changes", async () => {
@@ -178,13 +172,10 @@ describe("LineMap", () => {
 		expect((await mapOf(head, head)).mapped).toBe(false);
 	});
 
-	it("reads attributes from the commit it is given, never the head's", async () => {
+	it("reads no attributes the newer commit adds", async () => {
 		const before = commit({ "a.ts": lines(...ten) }, "base");
 		const after = commit({ "a.ts": lines("new 0", ...ten), ".gitattributes": "*.ts -diff\n" }, "head hides itself");
-		const map = await mapOf(before, after, "a.ts", after);
-		expect(map.mapped).toBe(false);
-		const fromBase = await mapOf(before, after, "a.ts", before);
-		expect(fromBase.map({ startLine: 5, endLine: 5 })).toEqual({ startLine: 6, endLine: 6 });
+		expect((await mapOf(before, after)).map({ startLine: 5, endLine: 5 })).toEqual({ startLine: 6, endLine: 6 });
 	});
 
 	it("leaves a missing object unmapped rather than reading it as no hunks", async () => {
@@ -217,7 +208,10 @@ describe("LineMap", () => {
 	it("leaves the map unmapped when the diff itself fails, though both commits hold the file", async () => {
 		const before = commit({ "a.ts": lines(...ten) }, "base");
 		const after = commit({ "a.ts": lines("new 0", ...ten) }, "insert above");
-		const map = await mapOf(before, after, "a.ts", "0123456789abcdef0123456789abcdef01234567");
+		// The newer blob is gone, so the older file still reads as text and only the diff of the two fails.
+		const blob = gitIn(repo, "rev-parse", `${after}:a.ts`).trim();
+		rmSync(join(repo, ".git", "objects", blob.slice(0, 2), blob.slice(2)));
+		const map = await mapOf(before, after);
 		expect(map.mapped).toBe(false);
 		expect(map.map({ startLine: 5, endLine: 5 })).toBeUndefined();
 	});
@@ -227,13 +221,13 @@ describe("LineMap", () => {
 		const after = commit({ "a.ts": lines("new 0", ...ten) }, "insert above");
 		// Git starts in the repository's folder, so one that is gone fails to start, as a process limit can make it.
 		await expect(
-			LineMap.between(join(repo, "gone"), { from: before, to: after, path: "a.ts", attributesFrom: before }),
+			LineMap.between(join(repo, "gone"), { from: before, to: after, path: "a.ts" }),
 		).rejects.toMatchObject({ name: "ChangesetError", code: "gitUnavailable" });
 	});
 
 	it("refuses a ref that would read as an option", async () => {
 		const before = commit({ "a.ts": lines(...ten) }, "base");
-		expect((await mapOf(before, before, "a.ts", "--output=x")).mapped).toBe(false);
+		expect((await mapOf(before, "--output=x")).mapped).toBe(false);
 		expect((await mapOf("--help", before)).mapped).toBe(false);
 	});
 
