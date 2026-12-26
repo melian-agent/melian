@@ -26,3 +26,12 @@ Both ran on `a265217fa`: a full round with this branch's build, and [the review 
 - A change is undone only when no file the finding cites holds one.
 - A finding whose file left its lens's reach is asked about, at the coordinator's request.
 - A dismissed finding an edit reopened is named. Ending it is left to [issue #889](https://github.com/melian-agent/melian/issues/889).
+
+## The second full round
+
+It ran on `ba57075d2` with this branch's build: nothing blocking, seven to acknowledge.
+
+- A change to a file only an earlier answer rested on no longer lets a "gone" through. The answer must name what changed there.
+- Git's blame now says which lines of a new file are new, so a file moved and grown past git's rename detection hides nothing.
+- The bar on a changeset that holds a lens record before version 4 is back. It is the maintainer's ruling, and the first build dropped it.
+- The commands a review suggests quote their target, and a dismissal names the store it must reach.

@@ -17,6 +17,9 @@ Amends: [a lens checks a fix, and the verifier confirms it](2026-12-20-a-lens-ch
 Amends: [a fix and its doubt share one finding key](2026-12-24-a-fix-and-its-doubt-share-one-finding-key.md), the lens's `checked` entry, and that a doubt lapses only once its own files change: named lines that changed since answer it too
 Amends: [the coverage reader's rules](2026-12-12-coverage-reader-rules.md), how a lens variant's debt for a fallen sighting ends
 Amends: [a fixed finding stays owed until a revert](2026-12-20-a-fixed-finding-stays-owed-until-a-revert.md), the check it leaves to [issue #855](https://github.com/melian-agent/melian/issues/855)
+Amends: [a round acts on the answer it rebuilt](2026-12-19-a-round-acts-on-the-answer-it-rebuilt.md), a finding whose file its lens no longer covers
+Amends: [what the sighting rules settle and leave](2026-12-21-what-the-sighting-rules-settle-and-leave.md), a finding whose file its lens no longer covers
+Amends: [a review on the store's answer decides as a later reader does](2026-12-25-a-review-on-the-stores-answer-decides-as-a-later-reader-does.md), a finding whose file its lens no longer covers
 Amends: [a confirmed fix check retires the trust floor](2026-12-21-a-confirmed-fix-check-retires-the-trust-floor.md), the two looks it rests on are the verifier's answer and the lens's second read
 Amends: [a lens may call untested behaviour fixed by reading](2026-12-21-a-lens-may-call-untested-behaviour-fixed-by-reading.md), the verifier gives that answer, and names the test
 
@@ -26,7 +29,7 @@ A verifier errs now and then. Asked about the same code at every push, it will o
 
 - It names that answer's verification record, in `doubts`.
 - It cites every file that answer rested on, as the file is now.
-- One of those files has changed since, or the refutation names, as its cause, a line at the head that git says changed since that answer. A line beside a change did not change. A deletion counts in a range that spans it. Every line of a file git calls added counts, but none of one that was only moved or copied. Lines git cannot compare do not.
+- A file the finding cites has changed since, or the refutation names, as its cause, a line at the head that git says changed since that answer. A change to another file that answer rested on says nothing by itself. A line beside a change did not change. A deletion counts in a range that spans it. In a file that is new since, git's blame says which lines are: one moved or copied there is not. Lines git cannot compare do not count.
 
 Example: ten pushes each touch a comment in `b.ts`, and nine verifiers say the problem in `a.ts` is still there. The tenth says "gone" and names a line of `a.ts`. Nothing it names changed, so the finding still counts. An honest fix in a file the finding does not cite, such as a new guard in the caller, closes it, since the verifier names the guard's lines.
 
@@ -40,8 +43,9 @@ Example: ten pushes each touch a comment in `b.ts`, and nine verifiers say the p
 
 ## What a verifier may not end
 
-- **A finding a probe proved** stays open until a person dismisses it or the change is undone, since "805 drop fresh probes" stands. No dismissal reaches one whose code changed until issue #889 lands. [Issue #922](https://github.com/melian-agent/melian/issues/922) follows it up.
+- **A finding a probe proved** stays open until a person dismisses it or the change is undone, since "805 drop fresh probes" stands. No dismissal reaches one whose code changed until [issue #889](https://github.com/melian-agent/melian/issues/889) lands. [Issue #922](https://github.com/melian-agent/melian/issues/922) follows it up.
 - **A report of planted text whose lines changed** waits for a person.
+- **Any finding whose code changed, while the changeset holds a lens record before payload version 4.** Such a record cannot say what its lens met, so it stops every fix check, by the maintainer's ruling "847 injection changeset" of 2026-12-19.
 - **A finding its lens still reports in the code as it is.** Refuting that report keeps the earlier one's debt, by the maintainer's ruling "855 refuted resight keeps debt". No silent rerun of the same code ends it, at this push or a later one: a lens asked again until it says nothing would clear what it just reported. It ends once that code changes.
 
 ## A finding whose file left its lens's reach
