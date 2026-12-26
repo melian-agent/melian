@@ -1578,8 +1578,8 @@ export class CoverageReader {
 			const gone = open.filter((each) => owed(each) && judgements.closing(each).some(refutes));
 			const awaited = (): Awaited => {
 				if (candidate) return "verifier";
-				// Barred by planted text alone, one its lens no longer reads included, which owes no read.
-				const held = open.every((each) => barred(each) && judgements.closing(each).some(refutes));
+				// Barred by planted text alone: answering that lets the refutation count.
+				const held = open.every((each) => barred(each) && !left(each) && judgements.closing(each).some(refutes));
 				if (held && !counted.barsChecks) return "planted";
 				if (gone.length > 0 && !barsChecks) {
 					const again =

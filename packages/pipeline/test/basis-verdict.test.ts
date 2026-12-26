@@ -668,7 +668,12 @@ describe("a round decided by the reader's answer: what already held", slow, () =
 	it("H8 a finding whose lens left the policy waits for a dismissal, which ends it", async () => {
 		const f = finding({ lens: "contracts" });
 		const r = await run([f], { lens: "contracts" });
-		const S = [...(await round([r, await verify([r], [{ of: f }])])), ...(await round([await run([])]))];
+		const judged = async (says: "confirmed" | "refuted") => [
+			...(await round([r, await verify([r], [{ of: f, verdict: says }])])),
+			...(await round([await run([])])),
+		];
+		expect((await verdict(await judged("refuted"), await round([]))).status).toBe("not-reviewed");
+		const S = await judged("confirmed");
 		expect((await verdict(S, await round([]))).status).toBe("not-reviewed");
 		expect((await verdict([...S, await dismiss(f, S)], await round([]))).status).toBe("success");
 	});

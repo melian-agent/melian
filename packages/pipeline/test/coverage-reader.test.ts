@@ -4453,7 +4453,6 @@ describe("one rule for every sighting: each open sighting is closed on its own",
 			expect(state(answer(reviewed(first), W, ["u.ts"]))).toMatchObject({ candidate: true, open: [first.id] });
 		});
 
-		// No lens will look there again, so the verifier alone is asked, by the coordinator's choice on issue #895.
 		// By the coordinator's choice of 2026-12-26 on pull request #939: nobody reads the file again to notice an error.
 		it("waits for a person, whatever a verifier says of it, once its lens no longer covers its file", () => {
 			const first = sighted();
@@ -5377,7 +5376,10 @@ describe("an open finding closes once a verifier says the problem is gone", () =
 					changeset,
 				).read(present(atW2), { ...lenses(), lenses: () => covers });
 				const found = answer.findings.find(({ id }) => id === F().properties.id);
-				expect(found).toMatchObject({ awaits: "planted", open: named(first, F()) });
+				// Answering the text frees it only where its lens still reads the file.
+				const reads = covers.includes(correctness);
+				expect(found).toMatchObject({ awaits: reads ? "planted" : "undo", open: named(first, F()) });
+				if (!reads) continue;
 				expect(answer.render((text) => text)).toContain(
 					"counts for nothing while a report of planted text is unanswered; answering that report frees it",
 				);
