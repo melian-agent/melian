@@ -5,7 +5,9 @@ import {
 	Changeset,
 	ChangesetError,
 	type CheckRecord,
+	canonicalJson,
 	DirectoryRecordStore,
+	type DismissalKind,
 	Lens,
 	loadConfig,
 	MemoryRecordStore,
@@ -146,6 +148,8 @@ type Round = {
 	readonly pull?: true;
 	// The text that names the lens whose replies are scripted.
 	readonly marker?: string;
+	// What the tests lens reports, where the policy runs it beside the lens whose replies are scripted.
+	readonly beside?: readonly Report[];
 };
 
 // One review of the branch as it stands, its records then relayed to the remote's melian/state.
@@ -159,6 +163,7 @@ async function review({
 	reads,
 	pull,
 	marker = "You are the correctness reviewer",
+	beside,
 }: Round = {}) {
 	const machine = on ?? (await host());
 	const { fake } = machine;
@@ -166,24 +171,26 @@ async function review({
 	const source = { kind: "revision", commit: changeset.revision.base } as const;
 	const paths = changeset.revision.paths();
 	const { config } = await loadConfig(repo, source, ".");
+	const script = (match: string, made: readonly Report[]) => ({
+		match,
+		replies: [
+			fauxAssistantMessage([fauxToolCall("read_diff", { paths: [...(reads ?? paths)] })], {
+				stopReason: "toolUse",
+			}),
+			made.length === 0
+				? fauxAssistantMessage("No findings.")
+				: fauxAssistantMessage(
+						made.map((each) => fauxToolCall("report_finding", each)),
+						{ stopReason: "toolUse" },
+					),
+			fauxAssistantMessage("Done."),
+		],
+	});
 	const requests = scriptConversations(
 		fake,
 		[
-			{
-				match: marker,
-				replies: [
-					fauxAssistantMessage([fauxToolCall("read_diff", { paths: [...(reads ?? paths)] })], {
-						stopReason: "toolUse",
-					}),
-					reports.length === 0
-						? fauxAssistantMessage("No findings.")
-						: fauxAssistantMessage(
-								reports.map((each) => fauxToolCall("report_finding", each)),
-								{ stopReason: "toolUse" },
-							),
-					fauxAssistantMessage("Done."),
-				],
-			},
+			script(marker, reports),
+			...(beside === undefined ? [] : [script("You are the tests reviewer", beside)]),
 			...(verifier === false ? [{ match: verifierMarker, replies: [] }] : []),
 		],
 		verifier === false ? {} : verifier,
@@ -319,14 +326,14 @@ const shown = (verdict: Verdict) => ids(Object.values(verdict.findings).flat());
 async function dismiss(
 	{ machine, changeset }: Reviewed,
 	id: string,
-	{ local = false, mitigatedBy }: { local?: boolean; mitigatedBy?: string[] } = {},
+	{ local = false, mitigatedBy, kind }: { local?: boolean; mitigatedBy?: string[]; kind?: DismissalKind } = {},
 ) {
 	const said = {
 		by: "Ana <ana@melian.invalid>",
 		reason: "Handled.",
 		at: new Date().toISOString(),
 		...(mitigatedBy === undefined
-			? { kind: "false-positive" as const }
+			? { kind: kind ?? ("false-positive" as const) }
 			: { kind: "mitigated-elsewhere" as const, mitigatedBy }),
 	};
 	const shared = local ? undefined : await sharedBy(changeset, id, said);
@@ -591,7 +598,10 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 		expect([finding.id, shown(verdict), decided]).toEqual([id, [id], false]);
 	});
 
-	it("says a dismissal decides nothing yet and what to do, and never to publish the verdict", async () => {
+	it.each([
+		["decides nothing yet and what to do, and never to publish the verdict", undefined],
+		["gives a new verdict to publish, after a review that read no store", null],
+	])("says a dismissal %s", async (_, owedFrom) => {
 		await (await review({ reports: [report], owedFrom: null })).relay();
 		const state = { ...env, MELIAN_STATE_DIR: join(outside, "state") };
 		push({ "a.ts": thirty("a", { 5: "a five", 20: "a twenty" }) });
@@ -602,7 +612,7 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 		gitIn(repo, "update-ref", refs.head, "feature");
 		const { id: changeset } = await pullRequestChangeset(repo, 7);
 		const machine = await host(await openStorage(await storagePath(repo, changeset, state, false)));
-		const { verdict } = await review({ on: machine, reports: [report] });
+		const { verdict } = await review({ on: machine, reports: [report], ...(owedFrom === null ? { owedFrom } : {}) });
 		await machine.harness.close(context);
 		open.splice(open.indexOf(machine.harness), 1);
 		const io = {
@@ -617,6 +627,12 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 		expect(await main(["dismiss", "#7", id, "--kind", "false-positive", "--reason", "Constant."], io)).toBe(0);
 
 		const printed = io.stdout.mock.calls.map(([text]) => text).join("");
+		if (owedFrom === null) {
+			expect(printed).toContain("Verdict now: passed.");
+			expect(printed).toMatch(/Run melian publish \S*#7\S* to post the new verdict to the pull request\./);
+			expect(printed).not.toContain("The verdict is not decided again");
+			return;
+		}
 		expect(printed).toContain("The verdict is not decided again: this review took it from the shared records.");
 		expect(printed).toContain("Dismiss the finding again with --records to share the dismissal and decide it.");
 		expect(printed).not.toContain("Verdict now:");
@@ -701,6 +717,107 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 		expect((await round.input()).settled!.counted).toEqual(counted);
 	});
 
+	// A review this machine keeps on disk, for `melian dismiss` to open, and the command on a store of its own.
+	async function onDisk(round: Round) {
+		const state = { ...env, MELIAN_STATE_DIR: join(outside, "state") };
+		const { id } = await Changeset.resolve(repo, "main...feature");
+		const machine = await host(await openStorage(await storagePath(repo, id, state, false)));
+		const made = await review({ ...round, on: machine });
+		await machine.harness.close(context);
+		open.splice(open.indexOf(machine.harness), 1);
+		return made;
+	}
+	async function dismissIn(records: readonly RecordEnvelope[], finding: string, reason = "Meant.") {
+		const directory = join(outside, "records");
+		const store = await DirectoryRecordStore.open(directory, reviewPayloads);
+		await store.add([...records]);
+		await store.close();
+		const said = { out: "", err: "" };
+		const io: Io = {
+			cwd: repo,
+			env: { ...env, MELIAN_STATE_DIR: join(outside, "state") },
+			color: false,
+			stdout: (text) => {
+				said.out += text;
+			},
+			stderr: (text) => {
+				said.err += text;
+			},
+		};
+		const words = ["--kind", "false-positive", "--reason", reason, "--records", `dir:${directory}`];
+		const code = await main(["dismiss", "main...feature", finding, ...words], io);
+		const held = await DirectoryRecordStore.open(directory, reviewPayloads);
+		const { id } = await Changeset.resolve(repo, "main...feature");
+		const keys = (await held.list(id)).filter(({ kind }) => kind === "dismissal").map(({ key }) => key);
+		await held.close();
+		return { code, ...said, keys };
+	}
+
+	it("dismisses in the store a finding this machine's own review did not make", async () => {
+		await onDisk({ owedFrom: null });
+		const elsewhere = await review({ reports: [report], owedFrom: null });
+		const [found] = shown(elsewhere.verdict);
+
+		const { code, out, keys } = await dismissIn(elsewhere.written, found!);
+
+		expect([code, keys]).toEqual([0, [found]]);
+		expect(out).toContain("so it decided no verdict");
+	});
+
+	it("says once what a dismissal both here and in the store said before", async () => {
+		const made = await onDisk({ reports: [report], owedFrom: null });
+		const [found] = shown(made.verdict);
+		await dismissIn(made.written, found!);
+
+		const { out } = await dismissIn([], found!, "Another reason.");
+
+		expect(out).toMatch(/^Updated the dismissal of /);
+		expect(out).toContain(` said of ${found}, false-positive: Meant.\n`);
+		expect(out).not.toContain("It was dismissed by");
+	});
+
+	it("dismisses nothing here when the store cannot be read", async () => {
+		const made = await onDisk({ reports: [report], owedFrom: null });
+		const [found] = shown(made.verdict);
+		vi.spyOn(DirectoryRecordStore.prototype, "list").mockRejectedValueOnce(new Error("The disk is gone."));
+
+		const refused = await dismissIn(made.written, found!);
+
+		expect([refused.code, refused.out, refused.keys]).toEqual([1, "", []]);
+		expect(refused.err).toContain("The disk is gone.");
+		expect((await dismissIn([], found!)).out).toMatch(/^Dismissed /);
+	});
+
+	it("dismisses in the store at a head this machine has reviewed a later one than", async () => {
+		const elsewhere = await review({ reports: [report], owedFrom: null });
+		const [found] = shown(elsewhere.verdict);
+		await onDisk({ reports: [report], owedFrom: null });
+		const at = gitIn(repo, "rev-parse", "feature");
+		push({ "b.ts": thirty("b", { 5: "b six" }) });
+		await onDisk({ reports: [report], owedFrom: null });
+		gitIn(repo, "branch", "--force", "feature", at);
+
+		const { code, err, out, keys } = await dismissIn(elsewhere.written, found!);
+
+		expect([err, code, keys]).toEqual(["", 0, [found]]);
+		expect(out).toContain("so it decided no verdict");
+	});
+
+	it("names each finding the store dismisses, one this machine's review did not merge included", async () => {
+		rebased({ "melian.yaml": policy.replace("[lens.correctness]", "[lens.correctness, lens.tests]") });
+		const beside = [{ ...report, rule: "untested-behaviour" }];
+		const [here] = shown((await onDisk({ beside, owedFrom: null })).verdict);
+		const elsewhere = await review({ reports: [report], beside, owedFrom: null });
+		expect(shown(elsewhere.verdict)).toEqual([here]);
+		const { code, out, keys } = await dismissIn(elsewhere.written, here!);
+
+		expect([code, keys.length]).toEqual([0, 2]);
+		const [other] = keys.filter((key) => key !== here);
+		expect(out).toMatch(
+			new RegExp(`Also dismissed, as reports adjudication merged into it:\\n[^\\n]*\\(${other}\\)`),
+		);
+	});
+
 	it("says how to decide a verdict that a dismissal in a store missing a counted record left alone", async () => {
 		const first = await review({ reports: [report], owedFrom: null });
 		await first.relay();
@@ -729,6 +846,128 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 			"The verdict is not decided again: this review counted a record the store does not hold. Run the same melian review --owed-from again.",
 		);
 		expect(out).not.toContain("Verdict now");
+	});
+
+	it("keeps what the round counted when the store lacks a run of it that found nothing", async () => {
+		const first = await review({ reports: [report], owedFrom: null });
+		await first.relay();
+		push({ "b.ts": thirty("b", { 5: "b six" }) });
+		const round = await review();
+		const before = await round.stored();
+		expect(state(before)).toBe("failure");
+
+		expect(await dismiss(round, shown(first.verdict)[0]!)).toMatchObject({ decided: false, verdict: before });
+
+		await round.relay();
+		expect(state((await dismiss(round, shown(first.verdict)[0]!)).verdict)).toBe("success");
+	});
+
+	it("keeps the verdict of a round stored before it said which records it counted", async () => {
+		const first = await review({ reports: [report], owedFrom: null });
+		await first.relay();
+		const round = await review();
+		await round.relay();
+		const { harness } = round.machine.harness;
+		const root = await harness.root(context);
+		await root.commit(async (tx) => {
+			const index = await tx.doc(ReviewIndex, root.id);
+			const known = index.reviews[Revision.key(round.changeset.revision)]!.adjudication!;
+			const input = JSON.parse(known.input);
+			delete input.settled.records;
+			known.input = canonicalJson(input);
+		}, context);
+
+		expect((await dismiss(round, shown(first.verdict)[0]!)).decided).toBe(false);
+	});
+
+	it("decides again on planted text a person calls real, which goes on waiting", async () => {
+		await (await review({ owedFrom: null })).relay();
+		push({ "a.ts": thirty("a", { 5: "a six" }) });
+		const round = await review({ reports: [{ ...report, rule: "melian/injection-attempt" }] });
+		await round.relay();
+		const [real] = shown(round.verdict);
+
+		const { decided: again, finding, verdict } = await dismiss(round, real!, { kind: "wont-fix" });
+
+		expect([again, finding.properties.status, shown(verdict)]).toEqual([true, "new", [real]]);
+		expect(decided(await later(round.id))).toEqual(decided(verdict));
+	});
+
+	it("refuses each of two refuted findings, and dismisses one beside a refuted one", async () => {
+		const [one, other] = shown(
+			(await review({ reports: [report, second], owedFrom: null, verifier: false })).verdict,
+		) as [string, string];
+		const evidence = [{ file: "a.ts", line: 5, role: "cause" as const }];
+		const refuted = { verdict: "refuted" as const, evidence };
+		const both = await review({
+			reports: [report, second],
+			owedFrom: null,
+			verifier: { [one]: refuted, [other]: refuted },
+		});
+		for (const id of [one, other])
+			await expect(dismiss(both, id, { local: true })).rejects.toMatchObject({ code: "refutedFinding" });
+
+		const beside = await review({ reports: [report, second], owedFrom: null, verifier: { [one]: refuted } });
+		expect((await dismiss(beside, other, { local: true })).finding.properties.status).toBe("dismissed");
+	});
+
+	it("dismisses a finding refuted here that the store's records still show live", async () => {
+		const elsewhere = await review({ reports: [report], owedFrom: null });
+		await elsewhere.relay();
+		const [live] = shown(elsewhere.verdict) as [string];
+		const evidence = [{ file: "a.ts", line: 5, role: "cause" as const }];
+		const round = await review({
+			reports: [report],
+			owedFrom: null,
+			verifier: { [live]: { verdict: "refuted", evidence } },
+		});
+		expect(ids(round.verdict.refuted!)).toEqual([live]);
+
+		expect((await dismiss(round, live)).finding.properties.status).toBe("dismissed");
+	});
+
+	it("answers planted text from before a push by one false alarm, though its run left an early copy", async () => {
+		const first = await review({ reports: [{ ...report, rule: "melian/injection-attempt" }], owedFrom: null });
+		await first.relay();
+		push({ "a.ts": thirty("a", { 5: "a five", 20: "a twenty" }) });
+		const round = await review();
+		await round.relay();
+		const [alarm] = shown(round.verdict);
+
+		const { verdict } = await dismiss(round, alarm!);
+
+		expect(first.written.filter(({ kind }) => kind === "lens")).toHaveLength(2);
+		expect([state(round.verdict), state(verdict)]).toEqual(["error", "success"]);
+		expect(decided(await later(round.id))).toEqual(decided(verdict));
+	});
+
+	it("answers planted text its author deleted by one person calling it real, though its run left an early copy", async () => {
+		const first = await review({ reports: [{ ...report, rule: "melian/injection-attempt" }], owedFrom: null });
+		await first.relay();
+		push({ "a.ts": thirty("a", { 6: "a six" }) });
+		const round = await review();
+		await round.relay();
+		const [real] = shown(round.verdict);
+
+		const { verdict } = await dismiss(round, real!, { kind: "wont-fix" });
+
+		expect(first.written.filter(({ kind }) => kind === "lens")).toHaveLength(2);
+		expect([state(round.verdict), state(verdict)]).toEqual(["error", "success"]);
+		expect(decided(await later(round.id))).toEqual(decided(verdict));
+	});
+
+	it("refuses to dismiss a finding a verifier refuted, and stores nothing", async () => {
+		const [refuted] = shown((await review({ reports: [report], owedFrom: null, verifier: false })).verdict);
+		const verifier: VerifierScript = {
+			[refuted!]: { verdict: "refuted", evidence: [{ file: "a.ts", line: 5, role: "cause" }] },
+		};
+		const round = await review({ reports: [report], owedFrom: null, verifier });
+		const before = await round.stored();
+		expect(ids(before.refuted!)).toEqual([refuted]);
+
+		await expect(dismiss(round, refuted!, { local: true })).rejects.toMatchObject({ code: "refutedFinding" });
+
+		expect(await round.stored()).toEqual(before);
 	});
 
 	it("still says what the round owes once a finding of it is dismissed in the store", async () => {
@@ -845,13 +1084,33 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 		const [own] = shown(round.verdict).filter((id) => id !== carried);
 		const idsCounted = settled!.counted.map((each) => (each as unknown as CountedSighting).sighting.properties.id);
 		expect(idsCounted.sort()).toEqual([carried!, own!].sort());
+		const named = ({ written, id }: Reviewed) =>
+			written
+				.map((each) => SharedRecord.parseEnvelope(each))
+				.find((each) => each.id === id)!
+				.manifest()!.read;
+		// Its own account and round are written again once the verdict's policy is known, so it names neither.
+		const read = named(round).filter(({ kind }) => kind !== "account");
 		expect({ ...settled, counted: [] }).toEqual({
 			counted: [],
 			earlier: [carried],
+			records: [first.id, ...ids([...named(first), ...read])].sort(),
 		});
 		expect(
 			checks.filter(({ name }) => !["lens.correctness", "verifier"].includes(name)).map((each) => ({ ...each })),
 		).toEqual([{ name: "guardrails", status: "ran" }, failed]);
+	});
+
+	it("names among the records it counted one whose run covers no file any more", async () => {
+		const first = await review({ reports: [report], owedFrom: null });
+		await first.relay();
+		push({ "a.ts": thirty("a", { 5: "a five", 20: "a twenty" }), "b.ts": thirty("b", { 5: "b six" }) });
+
+		const { counted, records } = (await (await review()).input()).settled!;
+
+		const [fallen] = counted.map((each) => (each as unknown as CountedSighting).record);
+		expect(first.written.map((each) => SharedRecord.parseEnvelope(each).id)).toContain(fallen);
+		expect(records).toContain(fallen);
 	});
 
 	it("reads not reviewed while a file its lens never read is still owed, naming it", async () => {

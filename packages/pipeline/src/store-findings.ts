@@ -38,6 +38,8 @@ export type AnsweringDismissal = {
 	readonly finding: Finding;
 	/** The records the store lacks, none for a finding a dismissal there already answers in the same words. */
 	readonly records: readonly SharedRecord[];
+	/** The standing dismissals those records replace or take back, whoever made them. */
+	readonly replaced: readonly NamingDismissal[];
 };
 
 /**
@@ -136,20 +138,23 @@ export class StoreFindings {
 			this.#reports.filter(({ sighting }) => asNew(sighting).injectionAttempt()).map((each) => each.id),
 		);
 		const findings = [...new Set(defect.dismiss(id, only || planted.has(id), planted))];
+		const records = findings.flatMap((finding) => {
+			const record = this.#record(finding, {
+				by: dismissal.by,
+				reason: dismissal.reason,
+				at: dismissal.at,
+				kind: dismissal.kind,
+				mitigatedBy,
+			});
+			return record === undefined ? [] : [record];
+		});
+		const superseded = new Set(records.flatMap(({ supersedes }) => supersedes));
 		return {
 			defect,
 			findings,
 			finding: asNew(this.#reports.find((each) => each.id === id)!.sighting),
-			records: findings.flatMap((finding) => {
-				const record = this.#record(finding, {
-					by: dismissal.by,
-					reason: dismissal.reason,
-					at: dismissal.at,
-					kind: dismissal.kind,
-					mitigatedBy,
-				});
-				return record === undefined ? [] : [record];
-			}),
+			records,
+			replaced: this.#standing.filter(({ record }) => superseded.has(record.id)),
 		};
 	}
 

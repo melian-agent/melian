@@ -65,6 +65,7 @@ const base = "0".repeat(40);
 const at = (head: string): Sides => ({ base, head: head.repeat(40) });
 const R1 = at("b");
 const R2 = at("c");
+const R3 = at("d");
 const side = (digit: string | null) => (digit === null ? null : { mode: "100644", oid: digit.repeat(40) });
 const entries = (world: World, path: string): FileEntries => ({
 	path,
@@ -964,6 +965,24 @@ describe("a report from a level no verifier follows is advice, which no later ro
 					expect(settledAs(records, world).settled.map(({ state }) => state)).toEqual(["open"]);
 			},
 		);
+
+		it("keeps each quick report one claim named open", () => {
+			const both = [looked(), looked()];
+			const edited = settledAs(reviewed(...both, judged(both, quick(), W1, "confirmed")));
+			expect(edited.settled.map(({ state }) => state)).toEqual(["open", "open"]);
+		});
+
+		it("leaves a quick report as advice beside a claim on another report", () => {
+			const first = looked();
+			const careful = finding("a.ts", { why: "Another text" });
+			const deeper = run({ world: W1, sightings: [careful] });
+			const other = judged([deeper], careful, W1, "confirmed");
+			const states = settledAs(reviewed(first, deeper, other)).settled.map(({ sighting, state }) => [
+				sighting.properties.source.version?.split("@")[1],
+				state,
+			]);
+			expect(states).toContainEqual(["quick", "advice"]);
+		});
 
 		it("leaves a quick report nobody judged as advice, which goes once its lines change", () => {
 			const records = reviewed(looked());
@@ -4512,6 +4531,14 @@ describe("one rule for every sighting: each open sighting is closed on its own",
 			const first = run({ world: W1, sightings: [P0()] });
 			expect(states(answer([...reviewed(first), dismissal(P0(), W1)]))).toEqual(["dismissed"]);
 		});
+
+		it("names no claim for a report a dismissal closed, whatever a verifier said of it", () => {
+			const first = run({ world: W1, sightings: [P0()] });
+			const records = reviewed(first, judged([first], P0(), W1, "refuted"));
+			expect(read([...records, dismissal(P0(), W1)], { world: W1 }).settled).toMatchObject([
+				{ state: "dismissed", claims: [] },
+			]);
+		});
 	});
 
 	it("reads a finding verified when a dismissal closes one sighting and a confirmation the other, and open with one alone", () => {
@@ -4569,7 +4596,7 @@ describe("one rule for every sighting: each open sighting is closed on its own",
 		expect(settled(older, again)).toEqual([[again.id], [again.id]]);
 	});
 
-	it("settles a fallen sighting as open, with no lines, dismissal or claim", () => {
+	it("settles a fallen sighting as open, with no dismissal or claim", () => {
 		const F = finding("a.ts", { evidence: ["x.ts"] });
 		const fell = run({ world: { ...W1, "x.ts": ["5", "5"] }, sightings: [F] });
 		const { settled } = read(reviewed(fell), { world: { ...W1, "x.ts": ["5", "6"] } }, ["trust-boundary"]);
@@ -5009,6 +5036,86 @@ describe("a confirmed fix check ends a fallen sighting's debt", () => {
 		expect(reread([made.entry])).toBe("F: fallen,open");
 		// Nor does a silent rerun on the same code make it one.
 		expect(reread([made.entry], ...reviewed(run({ world: W2, sides: R2 })))).toBe("F: fallen,open");
+	});
+
+	describe("is no silence a dismissal can rest on", () => {
+		// What a dismissal of the fallen report reads as beside a silent run on the present code and `said`.
+		const beside = (made: ReturnType<typeof scenario>, ...said: SharedRecord[]) => {
+			reports.set(canonicalJson([Revision.key(R1), made.F]), reviewed(made.first) as [SharedRecord, SharedRecord]);
+			const dismissed = dismissal(made.F, W1);
+			const quiet = reviewed(run({ world: W2, sides: R2 }));
+			const records = [...reviewed(made.first), ...said, ...quiet, dismissed];
+			const row = (each: readonly SharedRecord[]) =>
+				summary(answer(each, W2, { "a.ts": unmoved }), { F: made.F }).find((one) => one.startsWith("F: "));
+			expect(row([...records].reverse())).toBe(row(records));
+			return row(records);
+		};
+		const checked = (verdict: "refuted" | "confirmed" | "plausible") => {
+			const made = scenario({ verdict });
+			return { made, check: [made.checking, made.verification, round(R2, [made.checking, made.verification])] };
+		};
+
+		it.each(["confirmed", "plausible"] as const)("while a verifier's %s says a fix check was wrong", (verdict) => {
+			const { made, check } = checked(verdict);
+			expect(beside(made, ...check)).toBe("F: fallen,open");
+			expect(beside(made, ...check.slice(0, 2))).toBe("F: fallen,open");
+		});
+
+		it("while a run restates another report of the finding", () => {
+			const made = scenario();
+			const milder = run({ world: W2, sides: R2, sightings: [finding("a.ts", { severity: "P3" })] });
+			// That report was made on code a later edit replaced, so only the restatement of it speaks of this code.
+			const W3: World = { "a.ts": ["1", "9"] };
+			const older3 = run({ world: W3, sides: R3, sightings: [finding("a.ts", { severity: "P3" })] });
+			const again = finding("a.ts", { rule: "other" });
+			const restating = older(
+				answered(run({ world: W2, sides: R2, sightings: [again] }), keyOf(older3), made.report, W2),
+				() => ({ checked: [], held: [keyOf(older3)] }),
+			);
+			expect(milder.id).not.toBe(older3.id);
+			expect(beside(made, older3)).toBe("F: fallen");
+			expect(beside(made, older3, ...reviewed(restating))).toBe("F: fallen,open");
+		});
+
+		it("but is one while a run restates, or a verifier doubts a fix of, another finding", () => {
+			const made = scenario();
+			const other = finding("a.ts", { rule: "other" });
+			const elsewhere = run({ world: W1, sightings: [other] });
+			const restating = older(answered(run({ world: W2, sides: R2 }), keyOf(elsewhere), made.report, W2), () => ({
+				checked: [],
+				held: [keyOf(elsewhere)],
+			}));
+			expect(beside(made, elsewhere, ...reviewed(restating))).toBe("F: fallen");
+			const wrong = scenario({
+				F: other,
+				report: finding("a.ts", { rule: "other", why: "Now" }),
+				verdict: "confirmed",
+			});
+			expect(beside(made, wrong.first, wrong.checking, wrong.verification)).toBe("F: fallen");
+		});
+
+		it("while an older Melian's run reported the finding on it", () => {
+			const made = scenario();
+			const report = (sides: Sides, world: World) =>
+				lensV3(run({ world, sides, sightings: [finding("a.ts", { severity: "P3" })] }));
+			expect(beside(made, report(R2, W2))).toBe("F: fallen,open");
+			expect(beside(made, report(R3, { "a.ts": ["1", "9"] }))).toBe("F: fallen");
+		});
+
+		it("while a record that names no revision reports it, unless another lens made it", () => {
+			const made = scenario();
+			const undated = (lens: string) => {
+				const { revision: _, ...stored } = run({
+					world: W2,
+					sides: R2,
+					lens,
+					sightings: [finding("a.ts", { severity: "P3", ...(lens === "correctness" ? {} : { lens }) })],
+				}).toJSON() as unknown as Record<string, unknown>;
+				return SharedRecord.parse(stored as never, reviewPayloads);
+			};
+			expect(beside(made, undated("correctness"))).toBe("F: fallen,open");
+			expect(beside(made, undated("contracts"))).toBe("F: fallen");
+		});
 	});
 
 	it("leaves the debt when the verifier confirms or finds the earlier finding plausible", () => {
@@ -6041,6 +6148,26 @@ describe("a confirmed fix check ends a fallen sighting's debt", () => {
 				settled.map(({ state, claims }) => [state, claims.map(({ verification }) => verification.verdict)]),
 			).toEqual([["refuted", ["refuted"]]]);
 		});
+		// The check's claim names the report it checked. A refuted one says it is fixed, and any other that it still stands.
+		it.each([
+			["refuted", []],
+			["confirmed", ["open"]],
+			["plausible", ["open"]],
+		] as const)(
+			"leaves a quick report whose file left the lens's reach %s by its one check alone %j",
+			(verdict, states) => {
+				const F = finding("a.ts", { level: "quick" });
+				const { records } = scenario({ F, first: { level: "quick" }, verdict });
+				const after = CoverageReader.of(
+					RecordSet.of(records, { counts: everyRecordCounts, payloads: reviewPayloads }),
+					changeset,
+				).read(present({ world: { ...W2, "lib/x.ts": ["7", "8"] }, sides: R2, keys: ["a.ts", "lib/x.ts"] }), {
+					...lenses(),
+					lenses: (path) => (path === "lib/x.ts" ? lenses().lenses() : []),
+				});
+				expect(after.settled.map(({ state }) => state)).toEqual(states);
+			},
+		);
 
 		it("closes a standing report no verifier follows, which is then no advice", () => {
 			const F = finding("a.ts", { level: "quick" });

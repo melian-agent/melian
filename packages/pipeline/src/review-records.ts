@@ -452,23 +452,26 @@ export class ReviewRecords {
 
 	/**
 	 * The ID of the record in `held` that shares the dismissal of `id`, a finding `state` holds: the first, in ID order,
-	 * that says the same of it but for the time, since `melian dismiss` writes nothing for words the store already holds.
+	 * that says the same of it but for the time, at the revision it was made at: an earlier one in the same words can have
+	 * ended since, and `melian dismiss` then writes another.
 	 * `undefined` when none does, or when `state` holds no dismissal of it.
 	 */
 	sharedDismissal(state: FindingsState, id: string, held: readonly RecordEnvelope[]): string | undefined {
-		const { status, dismissedBy, dismissedReason, dismissedKind, dismissedMitigatedBy } = state.items[id]!.lifecycle;
+		const { status, dismissedBy, dismissedReason, dismissedKind, dismissedMitigatedBy, dismissedSighting } =
+			state.items[id]!.lifecycle;
 		if (status !== "dismissed") return undefined;
 		const said = canonicalJson([
 			dismissedBy ?? null,
 			dismissedReason ?? null,
 			dismissedKind ?? null,
 			dismissedMitigatedBy === undefined ? null : [...new Set(dismissedMitigatedBy)].sort(),
+			dismissedSighting?.revision ?? null,
 		]);
 		return held
 			.filter((each) => {
 				if (each.kind !== "dismissal" || each.changeset !== this.changeset || each.key !== id) return false;
-				const { v, by, reason, kind, mitigatedBy } = each.payload as unknown as DismissalPayloadV3;
-				return v === 3 && canonicalJson([by, reason, kind, mitigatedBy]) === said;
+				const { v, by, reason, kind, mitigatedBy, revision } = each.payload as unknown as DismissalPayloadV3;
+				return v === 3 && canonicalJson([by, reason, kind, mitigatedBy, revision]) === said;
 			})
 			.map((each) => SharedRecord.parseEnvelope(each).id)
 			.sort()[0];
