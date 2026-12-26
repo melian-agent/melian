@@ -526,15 +526,22 @@ describe("melian status review", { timeout: 60_000 }, () => {
 		);
 	});
 
-	it("sets the status again when the base's policy changes while it sets it", async () => {
+	it.each([
+		[
+			"adds a check",
+			{ "melian.yaml": "trust:\n  writers: true\ntiers:\n  full: [static.biome, static.tsc]\n" },
+			"differs from what the tier",
+		],
+		["no longer loads", { "melian.yaml": "tiers: [" }, "the base's policy does not load (invalidYaml)"],
+		["holds a lens that does not load", { ".melian/lenses/x/LENS.md": "none" }, "the base's policy does not load ("],
+	])("sets the status again when the base's policy %s while it sets it", async (_, change, why) => {
 		const { said, github, provider, repo, status } = await reviewedElsewhere();
 		const set = provider.setStatus.bind(provider);
 		const { pullRequest, changeset } = await targets.fetchedPullRequest("", {} as never, 7);
 		vi.spyOn(provider, "setStatus").mockImplementation(async (...given) => {
 			await set(...given);
 			gitIn(repo, "checkout", "--quiet", "main");
-			if (github.statuses.length === 1)
-				commit(repo, { "melian.yaml": "trust:\n  writers: true\ntiers:\n  full: [static.biome, static.tsc]\n" });
+			if (github.statuses.length === 1) commit(repo, change as Record<string, string>);
 			const moved = gitIn(repo, "rev-parse", "main");
 			gitIn(repo, "checkout", "--quiet", "feature");
 			vi.spyOn(targets, "fetchedPullRequest").mockImplementation(async () => {
@@ -545,7 +552,7 @@ describe("melian status review", { timeout: 60_000 }, () => {
 		expect(await status(...shared, "--post"), said.err).toBe(0);
 		expect(github.statuses).toMatchObject([
 			{ state: "failure" },
-			{ state: "error", description: expect.stringContaining("differs from what the tier") },
+			{ state: "error", description: expect.stringContaining(why) },
 		]);
 	});
 

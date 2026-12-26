@@ -1,5 +1,14 @@
 import { isDeepStrictEqual } from "node:util";
-import { describeStoppedShort, type LensPayload, type ReviewStatus, Revision, SharedRecord } from "@melian-agent/core";
+import {
+	ConfigError,
+	describeStoppedShort,
+	LensError,
+	type LensPayload,
+	type ReviewStatus,
+	Revision,
+	SharedRecord,
+	StandardsError,
+} from "@melian-agent/core";
 import { type DecidedRounds, decideRecords, type Io } from "./commands.ts";
 import { RecordSource } from "./record-source.ts";
 import { CliError } from "./repository.ts";
@@ -95,13 +104,21 @@ export class PullRequestStatus {
 		try {
 			decided = await decideRecords(this.#io, `#${this.#number}`, this.#store, { pooled: true });
 		} catch (error) {
-			if (!(error instanceof CliError)) throw error;
-			return given({ ...unread(error.message), repository: null, ...at });
+			return given({ ...unread(unreadable(error)), repository: null, ...at });
 		}
 		if (round !== undefined && !decided.rounds.some((each) => each.round === round))
 			throw new CliError(`melian/state does not hold round ${round}, so no status was decided`);
 		return given({ ...pooled(decided, changeset.revision), repository: decided.repository, ...at });
 	}
+}
+
+// Why the records decide nothing, from what reading them threw. A policy that does not load is named by its code alone,
+// since the message quotes the file, and a status is public. Any other error is Melian's own fault, and decides nothing.
+function unreadable(error: unknown): string {
+	if (error instanceof CliError) return error.message;
+	if (error instanceof ConfigError || error instanceof LensError || error instanceof StandardsError)
+		return `the base's policy does not load (${error.code})`;
+	throw error;
 }
 
 const unread = (why: string): ReviewStatus => ({ state: "error", description: `Not reviewed: ${why}` });
