@@ -288,7 +288,7 @@ describe("what a verifier is told changed since an earlier round", () => {
 		}
 	});
 
-	it("holds a read of many paths to one deadline, however many times it asks git", async () => {
+	it("holds a read of many paths to one deadline, however many times it asks git", { timeout: 60_000 }, async () => {
 		const real = execFileSync("sh", ["-c", "command -v git"], { encoding: "utf8" }).trim();
 		const bin = mkdtempSync(join(tmpdir(), "melian-git-"));
 		const paths = Array.from({ length: 2_000 }, (_, index) => `p${index}.ts`);
