@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Changeset } from "@melian-agent/core";
@@ -81,6 +81,39 @@ describe("a range whose merge base is a commit of its own that weakens the polic
 		const { ran } = JSON.parse(stdout) as { ran: { name: string }[] };
 		expect(ran.map(({ name }) => name)).toEqual(["guardrails"]);
 	});
+
+	it.each(["main", "feature"])(
+		"is told to merge its base before a login is read, where its own commit changed what judges it, with %s checked out",
+		async (checkedOut) => {
+			gitIn(repo, "checkout", "--quiet", "landed");
+			gitIn(repo, "checkout", "--quiet", "-b", "second", "main");
+			const between = commit(repo, { "AGENTS.md": "Another text.\n" });
+			gitIn(repo, "rm", "--quiet", "AGENTS.md");
+			commit(repo, {});
+			gitIn(repo, "checkout", "--quiet", "main");
+			gitIn(repo, "merge", "--quiet", "--no-ff", "--no-edit", "second");
+			gitIn(repo, "checkout", "--quiet", "-b", "grown", between);
+			commit(repo, { "a.ts": "a3\n" });
+			gitIn(repo, "branch", "--force", "feature", "grown");
+			gitIn(repo, "checkout", "--quiet", checkedOut);
+			mkdirSync(join(repo, "config", "melian"), { recursive: true });
+			writeFileSync(join(repo, "config", "melian", "secrets.yaml"), "credentials: [not a map]\n");
+
+			expect(await main(["review", "main...feature", "--json"], io)).toBe(2);
+
+			const { error } = JSON.parse(io.stdout.mock.calls.map(([text]) => text).join("")) as {
+				error: { message: string; merge: string };
+			};
+			expect(error.merge).toBe(tip("main"));
+			expect(error.message).toContain(`as they are there: AGENTS.md. Merge the base branch into the change`);
+			expect(existsSync(join(repo, "state"))).toBe(false);
+			gitIn(repo, "checkout", "--quiet", "feature");
+			gitIn(repo, "merge", "--quiet", "--no-edit", "main");
+			io.stderr.mockClear();
+			await main(["review", "main...feature"], io);
+			expect(errors()).toContain(join("melian", "secrets.yaml"));
+		},
+	);
 
 	it.each([
 		["coverage", "main"],

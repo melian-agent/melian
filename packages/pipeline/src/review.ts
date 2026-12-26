@@ -151,6 +151,7 @@ import {
 	type Tx,
 	UsageDoc,
 } from "./harness.ts";
+import { JudgingFiles } from "./judging-files.ts";
 import { handoverWording, lensRequest, type MutantLister } from "./lens-request.ts";
 import { type LensCopy, lensCopies } from "./lens-reuse.ts";
 import {
@@ -3061,7 +3062,7 @@ async function triage(
  *
  * Throws {@link ReviewError}: `noAvailableModel` when a lens has no level in its band whose tier routes to a model with
  * credentials, naming each level and why, `missingPolicy` before any task starts when automatic checks lack a source, `notInstalled` when the harness lacks {@link lensExtension}, or the decision extension for
- * a decider, `adjudicationFailed` when no verdict was recorded, `foreignCheckRun` when a check run handed in names another base, head or tier than the review's, `superseded` when a later review replaced this one's lens run,
+ * a decider, `adjudicationFailed` when no verdict was recorded, {@link MergeBaseFirstError} before any task starts when the change starts from a commit that holds files it is judged by as the base branch never did, `foreignCheckRun` when a check run handed in names another base, head or tier than the review's, `superseded` when a later review replaced this one's lens run,
  * `allModelsFailed` when every model of a lens's route
  * failed, naming them, and `lensFailed` when a lens did not finish for another reason. The last two carry the findings
  * reported so far and the `not-reviewed` verdict already recorded. Throws `ChangesetError` `unsafePath` or
@@ -3099,6 +3100,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 			{ lenses: [] },
 		);
 	}
+	await new JudgingFiles(request.changeset, request).requireHeld();
 	// The host's open step ends before any check runs, so it never covers a check task.
 	request.spans?.end();
 	const checked = automatic
@@ -3144,8 +3146,8 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 	const { base, head } = revision;
 	const reviewed = Revision.key(revision);
 	let basePolicy: Promise<MelianConfig> | undefined;
-	// The base is the policy revision the host named, as a pull request's base tip, or the merge base; never a worktree.
-	const policyBase = options.policy?.kind === "revision" ? options.policy.commit : base;
+	// The base is the policy revision the host named, as a pull request's base tip, or the commit the range's base is at.
+	const policyBase = options.policy?.kind === "revision" ? options.policy.commit : await changeset.namedBase();
 	// Every strict load of the base checks its probe.tools names, so a level that probes meets a typo.
 	const baseConfig = () =>
 		(basePolicy ??= loadConfig(repoRoot, { kind: "revision", commit: policyBase }, ".").then(

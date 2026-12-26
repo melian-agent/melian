@@ -13,7 +13,7 @@ import {
 	type StoredComparisonAdjudication,
 	visibleText,
 } from "@melian-agent/core";
-import { type LinuxRoute, probeLimits } from "@melian-agent/pipeline";
+import { type LinuxRoute, MergeBaseFirstError, probeLimits } from "@melian-agent/pipeline";
 import { dismiss, findings, type Io, publish, review, reviewExitCodes, telemetry } from "./commands.ts";
 import {
 	adjudicateComparison,
@@ -692,7 +692,13 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
 		}
 		if (jsonReview && !printed)
 			io.stdout(
-				`${JSON.stringify({ error: { message: error instanceof Error ? error.message : String(error) }, telemetry: null })}\n`,
+				`${JSON.stringify({
+					error: {
+						message: error instanceof Error ? error.message : String(error),
+						...(error instanceof MergeBaseFirstError ? { merge: error.commit } : {}),
+					},
+					telemetry: null,
+				})}\n`,
 			);
 		return command === "review" ? reviewExitCodes.notReviewed : 1;
 	}

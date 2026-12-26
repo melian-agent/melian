@@ -98,6 +98,7 @@ export {
 } from "./findings.ts";
 export * from "./harness.ts";
 export { type Install, InstalledPackagesError } from "./installed-packages.ts";
+export { JudgingFiles, MergeBaseFirstError } from "./judging-files.ts";
 export { MissCause, MissLines } from "./miss-cause.ts";
 export {
 	contextOverflowed,

@@ -95,6 +95,16 @@ describe("what of a round leaves the job", () => {
 		});
 	});
 
+	it("keeps the commit to merge from a round that stopped for it, and nothing else such a round says", () => {
+		const stop = (merge) =>
+			run("--public", file("verdict.json", JSON.stringify({ error: { message: token, merge } })));
+		const kept = JSON.stringify({ merge: base });
+		expect(JSON.parse(stop(base).stdout)).toEqual({ merge: base });
+		expect(JSON.parse(run("--public", file("verdict.json", kept)).stdout)).toEqual({ merge: base });
+		for (const merge of [`${base}0`, `0${base}`, `${base}\n`, "main", [base], undefined])
+			expect(JSON.parse(stop(merge).stdout)).toBeNull();
+	});
+
 	it("keeps where a lens stopped short only as numbers of a budget Melian has", () => {
 		const ended = { budget: "tools", limit: 30, tokens: 12_000, tools: 30 };
 		const value = {

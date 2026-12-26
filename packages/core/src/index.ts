@@ -20,6 +20,7 @@ export {
 	type VerdictStatus,
 } from "./adjudication.ts";
 export { parseJsonc } from "./analyser.ts";
+export { BaseLine } from "./base-line.ts";
 export type {
 	ChangeOverlap,
 	CodeLocation,

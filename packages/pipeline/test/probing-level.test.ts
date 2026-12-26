@@ -2224,6 +2224,17 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		);
 	});
 
+	it("reads its probe settings where the range's base is now, not where the change left it", async () => {
+		gitIn(repo, "checkout", "--quiet", "main");
+		writeFileSync(join(repo, "melian.yaml"), "probe:\n  read: [outside]\n");
+		gitIn(repo, "add", "melian.yaml");
+		gitIn(repo, "commit", "--quiet", "-m", "probe settings");
+		gitIn(repo, "checkout", "--quiet", "feature");
+		symlinkSync(tmpdir(), join(repo, "outside"));
+		const { run } = await withoutProbes({});
+		expect(record((await run).verdict).reason).toContain("not outside");
+	});
+
 	it("counts every entry of the head's tree toward its limit, a gitlink as well as a file", async () => {
 		// Two gitlinks beside the head's three files: within a limit of four files, past one of four entries.
 		const commit = gitIn(repo, "rev-parse", "HEAD");
@@ -5677,7 +5688,7 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 			expect(lastResults(removed.requests[prober]![1]!)).toContain("pinned fake-tool");
 		});
 
-		it("reads probe.tools from a two-dot range's named base, not the merge base or the head", async () => {
+		it("reads probe.tools from the base a range names, not the merge base or the head", async () => {
 			const source = pinned({ "fake-tool": toolText("fake-tool") });
 			rmSync(repo, { recursive: true, force: true });
 			repo = baseAndHead(baseFiles, { ...headFiles, "melian.yaml": "probe:\n  tools: []\n" });
@@ -5695,11 +5706,11 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 			await named.run;
 			expect(lastResults(named.requests[prober]![1]!)).toContain("pinned fake-tool");
 			const merged = await review(
-				{ planner: plan, prober: lookedForTool },
+				{ planner: plan, prober: ranTool },
 				{ fake, tools: source, range: "main...feature" },
 			);
 			await merged.run;
-			expect(lastResults(merged.requests[prober]![1]!)).toContain("tool absent");
+			expect(lastResults(merged.requests[prober]![1]!)).toContain("pinned fake-tool");
 		});
 
 		// The base is the head itself, whose policy would decide; but such a range changes nothing, so no lens runs to probe.

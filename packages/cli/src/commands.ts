@@ -44,6 +44,7 @@ import {
 	DismissError,
 	DismissHarness,
 	FilePolicies,
+	JudgingFiles,
 	lensesByPath,
 	NpmSource,
 	OwedRead,
@@ -352,6 +353,8 @@ export async function review(
 	spans.step("config");
 	const policy = await loadConfig(repoRoot, source, ".");
 	const { config: loaded } = policy;
+	// Before a login is read or a check runs, so a change that must merge its base first costs nothing.
+	await new JudgingFiles(changeset, { config: loaded, lenses, policy: source }).requireHeld();
 	// Under --trust-head the reviewer has read the working tree's melian.yaml, so its mutation settings stand. Without the
 	// flag, whether the check runs and for how long is the base's to say, even where the rest of the policy comes from the
 	// working tree.

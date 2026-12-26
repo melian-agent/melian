@@ -1,0 +1,96 @@
+import type { Changeset } from "./changeset.ts";
+import { ChangesetError } from "./errors.ts";
+import { git, gitFailure, withoutAttributes } from "./git.ts";
+
+const regular = /^100(?:644|755)$/;
+
+/**
+ * The base branch's own commits, by first parent, from the one an earlier branch left it at to the one that merged that
+ * branch, for a change whose merge base is a commit of that earlier branch and never was the base branch's own.
+ */
+export class BaseLine {
+	/** The commit the range's named base was at, which a head that merges it has as its merge base. */
+	readonly tip: string;
+	/** Oldest first. */
+	readonly commits: readonly string[];
+	readonly #repoRoot: string;
+	readonly #mergeBase: string;
+
+	private constructor(repoRoot: string, mergeBase: string, tip: string, commits: readonly string[]) {
+		this.#repoRoot = repoRoot;
+		this.#mergeBase = mergeBase;
+		this.tip = tip;
+		this.commits = commits;
+	}
+
+	/**
+	 * Reads the line for `changeset`, or gives `undefined` where its base is one of the base branch's own commits, as the
+	 * base of a two-dot range is. Throws `ChangesetError` `shallowHistory` when the base is not on the part of the line a
+	 * shallow clone holds, since what is missing could say otherwise, and `gitFailed` or `gitUnavailable` when git fails.
+	 */
+	static async behind(changeset: Changeset): Promise<BaseLine | undefined> {
+		const { repoRoot, revision } = changeset;
+		const { base } = revision;
+		const tip = await changeset.namedBase();
+		if (base === tip) return undefined;
+		const read = async (...args: string[]) => {
+			// A grafts file would give a commit other parents than the ones it names; no file can sit under /dev/null.
+			const result = await git(repoRoot, args, { env: { GIT_GRAFT_FILE: "/dev/null/none" } });
+			if (result.code !== 0) throw gitFailure(args, result);
+			return result.stdout.split("\n").filter(Boolean);
+		};
+		// Each commit of the line the merge base does not contain, newest first, with its parents.
+		const newer = (await read("rev-list", "--first-parent", "--parents", `${base}..${tip}`)).map((line) =>
+			line.split(" "),
+		);
+		const left = newer.at(-1)?.[1];
+		if (left === base) return undefined;
+		if ((await read("rev-parse", "--is-shallow-repository"))[0] !== "false")
+			throw new ChangesetError(
+				"shallowHistory",
+				"this clone holds too little history to tell whether the base branch ever was at the commit this change starts from; run git fetch --unshallow, then review again",
+			);
+		const after = new Set(await read("rev-list", "--ancestry-path", `${base}..${tip}`));
+		const line = newer.map(([commit]) => commit!).reverse();
+		const merged = line.findIndex((commit) => after.has(commit));
+		return new BaseLine(repoRoot, base, tip, [...(left === undefined ? [] : [left]), ...line.slice(0, merged + 1)]);
+	}
+
+	/**
+	 * The files `judges` picks that the merge base holds as no one commit of the line did, all of them together, by their
+	 * difference from the line's newest commit; empty when one commit held every one so. A file's executable bit is not
+	 * compared.
+	 */
+	async neverHeld(judges: (path: string) => boolean): Promise<string[]> {
+		let differing: string[] = [];
+		for (const commit of this.commits) {
+			differing = (await this.#changed(commit)).filter(judges);
+			if (differing.length === 0) return [];
+		}
+		return differing.sort();
+	}
+
+	async #changed(commit: string): Promise<string[]> {
+		const args = [
+			withoutAttributes(commit),
+			"diff-tree",
+			"-r",
+			"-z",
+			"--raw",
+			"--no-abbrev",
+			"--no-renames",
+			"--end-of-options",
+			this.#mergeBase,
+			commit,
+		];
+		const result = await git(this.#repoRoot, args);
+		if (result.code !== 0) throw gitFailure(args, result);
+		const fields = result.stdout.split("\0");
+		const paths: string[] = [];
+		for (let index = 0; index + 1 < fields.length; index += 2) {
+			const [before, after, from, to] = fields[index]!.slice(1).split(" ") as [string, string, string, string];
+			if (from !== to || !(regular.test(before) && regular.test(after))) paths.push(fields[index + 1]!);
+		}
+		return paths;
+	}
+}
