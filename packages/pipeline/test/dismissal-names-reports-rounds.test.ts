@@ -282,7 +282,7 @@ describe("a dismissal in a round with no basis", slow, () => {
 		const [f, g] = [finding(), finding({ rule: "other", at: 12 })];
 		const N = await fullRound([await run([f, g])], [src(f)]);
 		const listed = async (reason: string) => {
-			const made = [(await dismiss(N, f, { reason }))!, (await dismiss(N, g))!];
+			const made = [(await dismiss(N, f, { reason }))!, (await dismiss(N, g, { reason }))!];
 			const read = await RecordedRound.of(envs([...N, ...made.map(recordOf)]), last(N), everyRecordCounts).read({
 				revision: (await change()).revision,
 				config: defaultConfig,
