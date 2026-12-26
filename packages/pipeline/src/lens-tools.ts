@@ -24,6 +24,7 @@ import {
 	maxFindingTextBytes,
 	maxPathBytes,
 	maxVerdictTextBytes,
+	NewLines,
 	otherDefectRuleId,
 	otherDefectRuleOf,
 	type ProvingHunk,
@@ -62,7 +63,6 @@ import {
 	type ReadableDependency,
 } from "./dependency-reads.ts";
 import { DiffReads, type StoredDiffRead } from "./diff-reads.ts";
-import { RegionMaps } from "./dismissed-code.ts";
 import {
 	FindingsDocument,
 	hasSighting,
@@ -1684,18 +1684,17 @@ async function refuseUnchanged(
 	evidence: NonNullable<Verification["evidence"]>,
 	review: Pick<ReviewState, "repoRoot" | "base" | "head">,
 ): Promise<void> {
-	const maps = new RegionMaps(review.repoRoot, review);
 	for (const { head, moved } of answers) {
 		if (moved) continue;
-		const changed = await Promise.all(
-			evidence
-				.filter(({ revision, role }) => revision === "head" && role === "cause")
-				.map(
-					async ({ file, startLine, endLine = startLine }) =>
-						head !== undefined && (await maps.moves(head, "head", file)).changedAt({ startLine, endLine }),
-				),
+		const lines =
+			head === undefined
+				? undefined
+				: await NewLines.between(review.repoRoot, { from: head, to: review.head, attributesFrom: review.base });
+		const fixed = evidence.some(
+			({ file, startLine, endLine = startLine, revision, role }) =>
+				revision === "head" && role === "cause" && lines?.in(file, { startLine, endLine }) === true,
 		);
-		if (!changed.includes(true))
+		if (!fixed)
 			throw new Error(
 				`a verifier said${head === undefined ? "" : ` at ${head}`} that this problem was there, no file the claim cites has changed since, and none of your evidence locations with the role cause is on a line that changed since: name the changed lines at the head that fix it, with the role cause, or answer confirmed or plausible`,
 			);

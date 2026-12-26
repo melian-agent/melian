@@ -474,9 +474,11 @@ type Now = {
 	// How the lines of a file whose entry changed moved since a record cited it; by default all of them were touched.
 	readonly lines?: Readonly<Record<string, Moves>>;
 	readonly hunks?: readonly { readonly file: string; readonly hash: string }[];
+	// Whether git cannot say which lines are new since an earlier answer.
+	readonly blind?: true;
 };
-const unmoved: Moves = { map: (span) => span, untouchedAt: () => true, changedAt: () => false };
-const rewritten: Moves = { map: () => undefined, untouchedAt: () => false, changedAt: () => true };
+const unmoved: Moves = { map: (span) => span, untouchedAt: () => true };
+const rewritten: Moves = { map: () => undefined, untouchedAt: () => false };
 const present = (now: Now) => {
 	const keys = now.keys ?? ["a.ts"];
 	return PresentChange.of({
@@ -496,6 +498,10 @@ const present = (now: Now) => {
 					? unmoved
 					: (now.lines?.[path] ?? rewritten),
 			);
+		},
+		newSince: (revision, regions) => {
+			const then = answeredIn.get(revision);
+			return now.blind !== true && regions.some(({ path }) => then?.[path]?.[1] !== now.world[path]?.[1]);
 		},
 		at: (revision, path) => {
 			const then = worldAt.get(revision);
@@ -1633,7 +1639,6 @@ describe("rule 5: judgements of this changeset apply to the standing sightings t
 		const down: Moves = {
 			map: ({ startLine, endLine }) => ({ startLine: startLine + 3, endLine: endLine + 3 }),
 			untouchedAt: () => true,
-			changedAt: () => false,
 		};
 		const state = (from: number, lines?: Now["lines"]) => {
 			const records = [
@@ -4763,11 +4768,6 @@ describe("an open finding closes once a verifier says the problem is gone", () =
 			...new Set([...(fields.cited ?? Finding.from(report).cited()), ...(fields.named ? [fields.named] : [])]),
 		];
 		answeredIn.set(Revision.key(sides), world);
-		for (const { revision } of fields.doubts ?? [])
-			citedIn.set(
-				canonicalJson([revision, [{ path: fields.named ?? cited[0]!, side: "head", startLine: 1, endLine: 1 }]]),
-				answeredIn.get(revision!)!,
-			);
 		return older(judged([first], report, world, outcome, { sides, cited: cited.sort() }), (stored) => ({
 			claims: (stored.claims as Record<string, unknown>[]).map((claim) => ({
 				...claim,
@@ -4986,7 +4986,7 @@ describe("an open finding closes once a verifier says the problem is gone", () =
 		it("names a dismissed one that an edit elsewhere in its file reopened", () => {
 			const first = report();
 			const records = [...reviewed(first), dismissal(F(), W1), ...reviewed(reread())];
-			const down: Moves = { map: (span) => span, untouchedAt: () => true, changedAt: () => false };
+			const down: Moves = { map: (span) => span, untouchedAt: () => true };
 			const answer = read(records, { ...atW2, lines: { "a.ts": down } });
 			expect(answer.findings[0]).toMatchObject({ dismissed: [], awaits: "undo", open: named(first, F()) });
 			expect(answer.settled).toMatchObject([{ state: "open" }]);
@@ -5031,6 +5031,13 @@ describe("an open finding closes once a verifier says the problem is gone", () =
 			const claim = answered(first, now!, R2, gone);
 			const answer = sees(...reviewed(first), ...reviewed(claim));
 			expect(answer.findings[0]).toMatchObject({ refuted: [claim.id], open: [], candidate: false });
+			// It stays open while a record before version 4 stops every fix check.
+			const old = lensV3(run({ world: W1, lens: "trust-boundary" }));
+			expect(sees(...reviewed(first), ...reviewed(claim), old).findings[0]).toMatchObject({
+				refuted: [],
+				awaits: "undo",
+				open: named(first, outside()),
+			});
 			// It is settled as refuted, not dropped, so the policy's floor reads it.
 			expect(answer.settled).toMatchObject([{ state: "refuted" }]);
 		});
@@ -5061,7 +5068,7 @@ describe("an open finding closes once a verifier says the problem is gone", () =
 			expect(answer.findings[0]).toMatchObject({ verified: [], refuted: [claim.id], open: [], candidate: false });
 		});
 
-		it.each<{ name: string; fields: (there: SharedRecord) => Parameters<typeof answered>[4]; lines?: Now["lines"] }>([
+		it.each<{ name: string; fields: (there: SharedRecord) => Parameters<typeof answered>[4]; blind?: true }>([
 			{ name: "names no earlier answer", fields: () => ({ named: "b.ts" }) },
 			{ name: "names only lines that did not change", fields: (there) => ({ doubts: [there] }) },
 			{
@@ -5073,16 +5080,16 @@ describe("an open finding closes once a verifier says the problem is gone", () =
 				fields: (there) => ({ doubts: [there], named: "b.ts", side: "base" }),
 			},
 			{
-				name: "names lines git cannot compare",
+				name: "names lines git cannot say are new",
 				fields: (there) => ({ doubts: [there], named: "b.ts" }),
-				lines: { "b.ts": { map: () => undefined, untouchedAt: () => false, changedAt: () => false } },
+				blind: true,
 			},
-		])("not when the answer $name", ({ fields, lines: moved }) => {
+		])("not when the answer $name", ({ fields, blind }) => {
 			const { first, there } = twice();
 			const claim = answered(first, fixed, R2, gone, fields(there));
 			const answer = read([...reviewed(first, there), ...reviewed(claim)], {
 				...at2,
-				...(moved && { lines: moved }),
+				...(blind && { blind }),
 			});
 			expect(answer.findings[0]).toMatchObject({ verified: [there.id], refuted: [] });
 		});

@@ -3,7 +3,6 @@ import { Changeset } from "@melian-agent/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { CarriedClaim, EarlierAnswer } from "../src/carried.ts";
 import { changesSinceLimit, withChangesSince } from "../src/changes-since.ts";
-import { RegionMaps } from "../src/dismissed-code.ts";
 import { TreePairs } from "../src/file-coverage.ts";
 import { commit, createRepository, gitIn, lines, removeRepository } from "./fixtures/repo.ts";
 
@@ -108,70 +107,13 @@ describe("what a verifier is told changed since an earlier round", () => {
 			verdict: "confirmed",
 			reason: "Still there.",
 			cited: await at(paths),
+			about: [["a.ts"]],
 		});
-		const answers = [await answer("1", ["b.ts"]), await answer("2", ["a.ts", "b.ts"])];
+		const both = await answer("2", ["a.ts", "b.ts"]);
+		// The third was about a second report too, which cites c.ts alone, and that did not change.
+		const answers = [await answer("1", ["b.ts"]), both, { ...both, record: "3", about: [["a.ts"], ["c.ts"]] }];
 		// The claim cites a.ts alone, so a change to b.ts says nothing of either answer.
 		commit(repo, { "a.ts": lines("three"), "b.ts": lines("two") });
-		expect((await since(claim(answers), [])).answers!.map(({ moved }) => moved)).toEqual([false, true]);
-	});
-});
-
-describe("whether lines changed since an earlier answer", () => {
-	const changed = async (then: string, path: string, line: number, endLine = line) =>
-		(
-			await new RegionMaps(repo, (await Changeset.resolve(repo, "main...feature")).revision).moves(
-				then,
-				"head",
-				path,
-			)
-		).changedAt({ startLine: line, endLine });
-
-	it("reads a changed line and a new file's lines as changed, and nothing else", async () => {
-		const then = head();
-		commit(repo, { "a.ts": lines("three", "x", "y", "z"), "new.ts": lines("first", "second") });
-		const now = head();
-		expect(await changed(then, "new.ts", 1)).toBe(true);
-		expect(await changed(then, "a.ts", 1)).toBe(true);
-		expect(await changed(then, "b.ts", 1)).toBe(false);
-		expect(await changed(then, "absent.ts", 1)).toBe(false);
-		expect(await changed(now, "new.ts", 1)).toBe(false);
-		// Git does not hold that commit, so nothing is shown to have changed since.
-		expect(await changed("0123456789".repeat(4), "new.ts", 1)).toBe(false);
-	});
-
-	it("reads no line beside a change as changed, and a deletion as one only in a range that spans it", async () => {
-		commit(repo, { "a.ts": lines("1", "2", "3", "4", "5") });
-		const then = head();
-		commit(repo, { "a.ts": lines("1", "2", "three", "4", "5") });
-		expect(await Promise.all([1, 2, 3, 4].map((line) => changed(then, "a.ts", line)))).toEqual([
-			false,
-			false,
-			true,
-			false,
-		]);
-		commit(repo, { "a.ts": lines("1", "2", "4", "5") });
-		expect(await changed(then, "a.ts", 2)).toBe(false);
-		expect(await changed(then, "a.ts", 3)).toBe(false);
-		expect(await changed(then, "a.ts", 2, 3)).toBe(true);
-	});
-
-	it("reads no line of a file that was only moved or copied as changed", async () => {
-		const text = lines(...Array.from({ length: 20 }, (_, index) => `line ${index}`));
-		commit(repo, { "old.ts": text, "kept.ts": text.replaceAll("line", "kept") });
-		const then = head();
-		gitIn(repo, "mv", "old.ts", "moved.ts");
-		gitIn(repo, "mv", "kept.ts", "grown.ts");
-		const more = lines(...Array.from({ length: 60 }, (_, index) => `an added line ${index}`));
-		commit(repo, {
-			"grown.ts": `${text.replaceAll("line", "kept")}${more}`,
-			"copy.ts": text.replaceAll("line", "kept"),
-			"new.ts": lines("quite", "different"),
-		});
-		expect(await changed(then, "moved.ts", 1)).toBe(false);
-		expect(await changed(then, "copy.ts", 1)).toBe(false);
-		// Git calls it added, since most of it is new, and only those lines are.
-		expect(await changed(then, "grown.ts", 1, 20)).toBe(false);
-		expect(await changed(then, "grown.ts", 21)).toBe(true);
-		expect(await changed(then, "new.ts", 1)).toBe(true);
+		expect((await since(claim(answers), [])).answers!.map(({ moved }) => moved)).toEqual([false, true, false]);
 	});
 });

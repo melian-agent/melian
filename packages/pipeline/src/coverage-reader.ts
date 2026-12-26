@@ -12,6 +12,7 @@ import {
 	type LensPayload,
 	lensFindings,
 	movedPaths,
+	NewLines,
 	type ProvingHunk,
 	type RecordSet,
 	Revision,
@@ -383,7 +384,7 @@ const citingClaims = (payload: { v?: unknown }): VerificationPayload["claims"] =
 	(payload.v as number) >= 4 ? (payload as VerificationPayload).claims : [];
 
 // Regions seen at a revision, a {@link Revision.key}, mapped to the present one.
-type CodeNow = (revision: string, regions: readonly CitedRegion[]) => DismissedCode | undefined;
+type CodeNow = (revision: string, regions: readonly CitedRegion[]) => DismissedCode;
 
 // The entries of `paths` at a revision, or `undefined` when git holds no such revision, as after a force push. A git that
 // cannot start answers nothing, so it fails the read.
@@ -412,11 +413,10 @@ export class PresentChange {
 	readonly #moved: ReadonlyMap<string, ReadonlyMap<string, string> | undefined>;
 	/** The change's hunks, as a lens cites one as proof, which a dismissal's trigger is met against. */
 	readonly hunks: readonly ProvingHunk[];
-	/**
-	 * Where regions seen at a revision are now: those a dismissal, an injection attempt or a report a verifier judged
-	 * cites, and the lines a refutation names, seen from each answer it must outweigh. `undefined` for any other.
-	 */
+	/** Where regions seen at a revision are now: those a dismissal, an injection attempt or a report a verifier judged cites. */
 	readonly code: CodeNow;
+	/** Whether one of `regions` holds a line that is new since `revision`: those a refutation names, since each answer it outweighs. */
+	readonly newSince: (revision: string, regions: readonly CitedRegion[]) => boolean;
 	/** The entries of `path` at a revision a lens run read, `undefined` where git holds no such revision. */
 	readonly at: (revision: string, path: string) => FileEntries | undefined;
 
@@ -431,6 +431,7 @@ export class PresentChange {
 		moved: ReadonlyMap<string, ReadonlyMap<string, string> | undefined>;
 		hunks: readonly ProvingHunk[];
 		code: CodeNow;
+		newSince: PresentChange["newSince"];
 		at: PresentChange["at"];
 	}) {
 		this.revision = fields.revision;
@@ -443,6 +444,7 @@ export class PresentChange {
 		this.#moved = fields.moved;
 		this.hunks = fields.hunks;
 		this.code = fields.code;
+		this.newSince = fields.newSince;
 		this.at = fields.at;
 	}
 
@@ -460,9 +462,11 @@ export class PresentChange {
 		const heads = new Set<string>();
 		const readAt = new Set<string>();
 		const seen = new Map<string, readonly [string, readonly CitedRegion[]]>();
-		const locateLines = (at: string, regions: readonly CitedRegion[]) =>
+		const locate = (at: string, finding: Finding) => {
+			const regions = finding.regions();
 			seen.set(canonicalJson([at, regions]), [at, regions]);
-		const locate = (at: string, finding: Finding) => locateLines(at, finding.regions());
+		};
+		const answeredAt = new Set<string>();
 		const byId = new Map(records.records().map((record) => [record.id, record]));
 		for (const record of records.records()) {
 			if (record.changeset !== changeset.id) continue;
@@ -506,7 +510,7 @@ export class PresentChange {
 				if (claim.verification.verdict !== "refuted") continue;
 				for (const doubt of claim.doubts ?? []) {
 					const at = byId.get(doubt)?.revision;
-					if (at !== undefined) locateLines(at, namedLines(claim));
+					if (at !== undefined) answeredAt.add(at);
 				}
 			}
 		}
@@ -536,6 +540,13 @@ export class PresentChange {
 			const left = deadlineMs - (clock() - started);
 			code.set(key, left > 0 ? await DismissedCode.read(maps, at, regions) : DismissedCode.atRevision([]));
 		}
+		const since = new Map<string, NewLines>();
+		for (const at of answeredAt) {
+			const from = Revision.parseKey(at)!.head;
+			// Past the deadline nothing is known to be new, so a refutation that needs it counts for nothing.
+			if (deadlineMs - (clock() - started) > 0)
+				since.set(at, await NewLines.between(repoRoot, { from, to: revision.head, attributesFrom: revision.base }));
+		}
 		return new PresentChange({
 			revision: Revision.key(revision),
 			keys: revision.files.map(({ path }) => path),
@@ -546,7 +557,8 @@ export class PresentChange {
 			cited,
 			moved,
 			hunks: hunksOf(revision.files),
-			code: (at, regions) => code.get(canonicalJson([at, regions])),
+			code: (at, regions) => code.get(canonicalJson([at, regions]))!,
+			newSince: (at, regions) => regions.some(({ path, ...span }) => since.get(at)?.in(path, span) === true),
 			at: (made, path) => then.get(made)?.entries(path),
 		});
 	}
@@ -567,6 +579,7 @@ export class PresentChange {
 		readonly moved: Readonly<Record<string, Readonly<Record<string, string>> | null>>;
 		readonly hunks: readonly ProvingHunk[];
 		readonly code: CodeNow;
+		readonly newSince?: PresentChange["newSince"];
 		readonly at?: PresentChange["at"];
 	}): PresentChange {
 		const moved = Object.entries(fields.moved).map(
@@ -576,6 +589,7 @@ export class PresentChange {
 			...fields,
 			rows: new Map(Object.entries(fields.rows)),
 			moved: new Map(moved),
+			newSince: fields.newSince ?? (() => false),
 			at: fields.at ?? (() => undefined),
 		});
 	}
@@ -1023,7 +1037,7 @@ class Judgements {
 				(entry) =>
 					sighting.cited.some(({ path }) => path === entry.path) && !same(entry, this.#present.cited(entry.path)),
 			) ||
-				(doubt.revision !== undefined && this.#present.code(doubt.revision, namedLines(claim))?.changed() === true))
+				(doubt.revision !== undefined && this.#present.newSince(doubt.revision, namedLines(claim))))
 		);
 	}
 
@@ -1258,8 +1272,12 @@ export class CoverageReader {
 			});
 			const owed = (sighting: Sighting) => owing.get(sighting) === "owed" && !sighting.stands(present);
 			const removed = (sighting: Sighting) => lenses.removed(sighting.record.payload.name);
+			// While a record before version 4 stops every fix check, no refutation closes a report whose code changed.
+			const barred = (sighting: Sighting) => counted.barsChecks && !sighting.stands(present);
 			const claimed = (sighting: Sighting) =>
-				removed(sighting) || owed(sighting) ? [] : judgements.closing(sighting);
+				removed(sighting) || owed(sighting)
+					? []
+					: judgements.closing(sighting).filter((each) => !barred(sighting) || !refutes(each));
 			// Whether a dismissal outlives a change to the file its lens owes a read of is issue #889's to say.
 			const dismissing = (sighting: Sighting) => (owed(sighting) ? [] : judgements.dismissed(sighting));
 			rested.push(

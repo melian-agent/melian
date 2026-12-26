@@ -61,7 +61,9 @@ export type EarlierAnswer = {
 	verdict: Verification["verdict"];
 	reason: string;
 	cited: FileEntries[];
-	// Whether a file the claim's reports cite is no longer as it read it, set once the present tree is read.
+	// The files each report it was about cites.
+	about?: string[][];
+	// Whether each of those reports cites a file that is no longer as it read it, set once the present tree is read.
 	moved?: boolean;
 };
 
@@ -75,11 +77,16 @@ type Earlier = {
 	readonly finder: string | undefined;
 };
 
-// Every answer `reports` had, each once, in the order a claim names them.
-const answersOf = (reports: readonly Earlier[]): EarlierAnswer[] =>
-	[...new Map(reports.flatMap(({ answers }) => answers).map((each) => [each.record, each])).values()]
-		.sort((a, b) => (a.record < b.record ? -1 : 1))
-		.map((each) => structuredClone(each));
+// Every answer `reports` had, each once, in the order a claim names them, with the files of each report it was about.
+const answersOf = (reports: readonly Earlier[]): EarlierAnswer[] => {
+	const answers = Map.groupBy(
+		reports.flatMap(({ answers, finding }) => answers.map((answer) => ({ answer, cited: finding.cited() }))),
+		({ answer }) => answer.record,
+	);
+	return [...answers]
+		.sort(([a], [b]) => (a < b ? -1 : 1))
+		.map(([, about]) => ({ ...structuredClone(about[0]!.answer), about: about.map(({ cited }) => cited) }));
+};
 
 const headOf = ({ revision }: SharedRecord): { head?: string } => {
 	const sides = revision === undefined ? undefined : Revision.parseKey(revision);
