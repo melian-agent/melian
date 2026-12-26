@@ -347,8 +347,9 @@ it("reads main's version 4 review index unchanged, and refuses the index it then
 			"current",
 			context,
 		);
-		expect((await storage.document(index!.id, "current", context))!.version).toBe(4);
+		const { version } = (await storage.document(index!.id, "current", context))!;
 		await storage.close(context);
+		expect(version).toBe(4);
 		expect(Object.values(written!.reviews as JsonObject)).toEqual([
 			expect.objectContaining({ adjudication: expect.anything() }),
 		]);
