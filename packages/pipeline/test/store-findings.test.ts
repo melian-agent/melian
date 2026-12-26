@@ -286,6 +286,11 @@ describe("what it refuses", slow, () => {
 		const S = await sighted([planted()], "contracts", "refuted");
 		expect((await dismissAll(S, idOf(planted()), {}, both)).records).toHaveLength(1);
 	});
+	it("takes a refuted report of a trust lens, which a trust floor keeps for a person", async () => {
+		const kept = finding({ lens: "trust-boundary", rule: "missing-authorisation" });
+		const S = await sighted([kept], "trust-boundary", "refuted");
+		expect((await dismissAll(S, idOf(kept), {}, { applies: () => ["trust-boundary"] })).records).toHaveLength(1);
+	});
 	it("takes a mitigating file, executable or not, and refuses a missing one, a folder and a symlink", async () => {
 		mkdirSync(join(repo, "bin"));
 		symlinkSync("a.ts", join(repo, "link.ts"));
