@@ -21,7 +21,7 @@ export async function withChangesSince(
 	const answers = (claim.answers ?? []).map((answer) => ({
 		...answer,
 		// As the coverage reader asks of each report alone, or a verdict taken here would close only some of them.
-		moved: (answer.about ?? []).every((paths) =>
+		moved: answer.about.every((paths) =>
 			answer.cited.some(
 				(entry) =>
 					paths.includes(entry.path) && canonicalJson(entry) !== canonicalJson(entries.entries(entry.path)),

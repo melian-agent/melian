@@ -62,7 +62,7 @@ export type EarlierAnswer = {
 	reason: string;
 	cited: FileEntries[];
 	// The files each report it was about cites.
-	about?: string[][];
+	about: string[][];
 	// Whether each of those reports cites a file that is no longer as it read it, set once the present tree is read.
 	moved?: boolean;
 };
@@ -106,6 +106,7 @@ function answersTo(name: FindingPair, record: SharedRecord): EarlierAnswer[] {
 						verdict: verification.verdict,
 						reason: verification.reason,
 						cited: [...cited],
+						about: [],
 					},
 				]
 			: [],

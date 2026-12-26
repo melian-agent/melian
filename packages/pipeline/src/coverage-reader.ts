@@ -384,7 +384,7 @@ const citingClaims = (payload: { v?: unknown }): VerificationPayload["claims"] =
 	(payload.v as number) >= 4 ? (payload as VerificationPayload).claims : [];
 
 // Regions seen at a revision, a {@link Revision.key}, mapped to the present one.
-type CodeNow = (revision: string, regions: readonly CitedRegion[]) => DismissedCode;
+type CodeNow = (revision: string, regions: readonly CitedRegion[]) => DismissedCode | undefined;
 
 // The entries of `paths` at a revision, or `undefined` when git holds no such revision, as after a force push. A git that
 // cannot start answers nothing, so it fails the read.
@@ -413,7 +413,7 @@ export class PresentChange {
 	readonly #moved: ReadonlyMap<string, ReadonlyMap<string, string> | undefined>;
 	/** The change's hunks, as a lens cites one as proof, which a dismissal's trigger is met against. */
 	readonly hunks: readonly ProvingHunk[];
-	/** Where regions seen at a revision are now: those a dismissal, an injection attempt or a report a verifier judged cites. */
+	/** Where regions seen at a revision are now: those a dismissal, an injection attempt or a report a verifier judged cites, `undefined` for any other. */
 	readonly code: CodeNow;
 	/** Whether one of `regions` holds a line that is new since `revision`: those a refutation names, since each answer it outweighs. */
 	readonly newSince: (revision: string, regions: readonly CitedRegion[]) => boolean;
@@ -557,7 +557,7 @@ export class PresentChange {
 			cited,
 			moved,
 			hunks: hunksOf(revision.files),
-			code: (at, regions) => code.get(canonicalJson([at, regions]))!,
+			code: (at, regions) => code.get(canonicalJson([at, regions])),
 			newSince: (at, regions) => regions.some(({ path, ...span }) => since.get(at)?.in(path, span) === true),
 			at: (made, path) => then.get(made)?.entries(path),
 		});

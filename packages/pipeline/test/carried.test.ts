@@ -392,6 +392,26 @@ describe("a verification record of earlier reports", () => {
 	const write = (given: Parameters<ReviewRecords["verification"]>[1]) =>
 		ReviewRecords.of(changeset, at).verification((++requests).toString(16).padStart(64, "0"), given);
 
+	it("gives a claim each answer it had once, with the files of every report that answer was about", () => {
+		const [one, two] = [finding("a.ts", { why: "One" }), finding("a.ts", { why: "Two", cites: ["x.ts"] })];
+		const earlier = lens([one, two]);
+		const carried = { records: [earlier], sightings: [name(earlier, one), name(earlier, two)] };
+		const answer = write(facts([], one, { carried }));
+		const given = input([earlier]);
+		const claims = CarriedFindings.from(
+			{
+				...given,
+				records: [earlier, answer].map((record) => record.toJSON()),
+				candidates: given.candidates.map((each) => ({ ...each, answers: [answer.id] })),
+			},
+			changeset,
+		);
+		const { answers } = claims.under(claimOf(one), undefined)!;
+		expect(answers).toMatchObject([{ record: answer.id, head: at.head }]);
+		expect(answers![0]!.about.map((paths) => [...paths].sort()).sort()).toEqual([["a.ts"], ["a.ts", "x.ts"]]);
+		expect(claims.records).toEqual([expect.objectContaining({ id: earlier.id })]);
+	});
+
 	it("names the earlier reports shown beside this round's, and no other in their records", () => {
 		const [now, then, unseen] = [
 			finding("a.ts", { why: "Now" }),

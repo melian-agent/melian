@@ -214,8 +214,8 @@ export type LensPolicy = {
 	// an older Melian created, which may lower nothing.
 	// `probe` says, for a claim of a probing level, whether its probe failed again when the task ran it before the
 	// verifier started; a claim it does not reproduce cannot be confirmed.
-	// `answers` names each earlier answer that did not refute the claim: the commit it read, and whether a file the claim's
-	// reports cite changed since.
+	// `answers` names each earlier answer that did not refute the claim: the commit it read, and whether each report it was
+	// about cites a file that changed since.
 	claims?: {
 		label: string;
 		id: string;
@@ -1696,7 +1696,7 @@ async function refuseUnchanged(
 		);
 		if (!fixed)
 			throw new Error(
-				`a verifier said${head === undefined ? "" : ` at ${head}`} that this problem was there, no file the claim cites has changed since, and none of your evidence locations with the role cause is on a line that changed since: name the changed lines at the head that fix it, with the role cause, or answer confirmed or plausible`,
+				`a verifier said${head === undefined ? "" : ` at ${head}`} that this problem was there, a report it was about cites no file that changed since, and none of your evidence locations with the role cause is on a line that changed since: name the changed lines at the head that fix it, with the role cause, or answer confirmed or plausible`,
 			);
 	}
 }

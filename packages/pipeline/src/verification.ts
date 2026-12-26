@@ -596,7 +596,7 @@ function claimLine(label: string, id: string, severity: Severity | undefined, ea
 	const answers =
 		earlier.answers === 0
 			? ""
-			: ` A verifier said ${earlier.answers === 1 ? "once" : `${earlier.answers} times`} before that the problem was there. To refute the claim, give evidence locations at the head, with the role cause, on lines that changed since each such answer, unless a file the claim cites has changed since that answer.`;
+			: ` A verifier said ${earlier.answers === 1 ? "once" : `${earlier.answers} times`} before that the problem was there. To refute the claim, give evidence locations at the head, with the role cause, on lines that changed since each such answer, unless every report that answer was about cites a file that changed since.`;
 	return `${line}. ${origin} Judge it against the present head.${texts}${answers}`;
 }
 
