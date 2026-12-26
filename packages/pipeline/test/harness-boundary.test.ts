@@ -19,6 +19,9 @@ function sources(): string[] {
 		.filter((path) => !path.startsWith("packages/evals/goldens/"));
 }
 
+// Its name anywhere, a comment included, or a re-export of the whole entry that holds it.
+const reachesFake = /createFakeModels|\bexport\s*\*[^;]*\/testing(?:\.ts)?["'`]/;
+
 describe("the assumed install", () => {
 	// A review that assumed it would reuse a stored run after a package it cannot see has changed.
 	it("is assumed by the testing entry alone", () => {
@@ -38,9 +41,24 @@ describe("the assumed install", () => {
 			(path) =>
 				/^packages\/[^/]+\/(?:src|bin)\//.test(path) &&
 				path !== "packages/pipeline/src/testing.ts" &&
-				/\bimport\b[^;]*\bcreateFakeModels\b|\bcreateFakeModels\(/.test(readFileSync(join(root, path), "utf8")),
+				reachesFake.test(readFileSync(join(root, path), "utf8")),
 		);
 		expect(callers).toEqual([]);
+	});
+
+	it.each([
+		`import { createFakeModels as f } from "@melian-agent/pipeline/testing";`,
+		`export { createFakeModels } from "@melian-agent/pipeline/testing";`,
+		`export * from "@melian-agent/pipeline/testing";`,
+		`export * as testing from "./testing.ts";`,
+		`testing["createFakeModels"]();`,
+		`const { createFakeModels: f } = await import("@melian-agent/pipeline/testing");`,
+	])("counts %s as reaching it", (line) => {
+		expect(reachesFake.test(line)).toBe(true);
+	});
+
+	it("does not count the function that assumes nothing", () => {
+		expect(reachesFake.test(`import { createScriptedModels } from "@melian-agent/pipeline/testing";`)).toBe(false);
 	});
 });
 

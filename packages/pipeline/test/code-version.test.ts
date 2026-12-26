@@ -108,10 +108,20 @@ console.log(JSON.stringify({ identified, outside: outside.length > 0 }));`,
 			["the public entry alone", `await import("@melian-agent/pipeline");`],
 			["the testing entry, and makes no fake model", `await import("@melian-agent/pipeline/testing");`],
 			[
-				"the command's own models, and makes them, scripted or not",
-				`const { idleModels } = await import("./src/models.ts");
-idleModels({});
-idleModels({ MELIAN_TEST_SCRIPT: "script.json" });`,
+				"the command's own models, and makes them for a review and an idle harness, scripted or not",
+				`const { idleModels, reviewModels } = await import("./src/models.ts");
+const { defaultConfig } = await import("@melian-agent/core");
+const { fileURLToPath } = await import("node:url");
+const { writeFileSync } = await import("node:fs");
+const script = fileURLToPath(new URL("script.json", import.meta.url));
+writeFileSync(script, "{}");
+const models = { light: { model: "openai/gpt" }, heavy: { model: "openai/gpt" }, verifier: { model: "openai/gpt" } };
+const routes = { committed: models, overridden: {}, lensTiers: {}, retiered: {} };
+const loaded = { config: { ...defaultConfig, models }, sources: [], resolutionLayers: [], preferences: [], routes };
+for (const env of [{}, { MELIAN_TEST_SCRIPT: script }]) {
+	idleModels(env);
+	await reviewModels(env, loaded, [], { checks: ["lens.correctness"], credentials: [] });
+}`,
 			],
 			[
 				"the testing entry, and makes scripted models",

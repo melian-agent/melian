@@ -25,7 +25,7 @@ let assumed = false;
 
 // Has this process take Melian's install as identified. Problem: a probe's node_modules links to the checkout's, so its
 // install is unidentified and reuses nothing, and a test that needs one review to pick up another fails there whatever
-// the code does. Only createFakeModels may call it, and only a test may call that: a real review would reuse a stale run.
+// the code does. Only the testing entry's fake for a test may call it: a real review would reuse a stale run.
 export function assumeIdentifiedInstall(): void {
 	assumed = true;
 }
@@ -35,7 +35,7 @@ export function assumeIdentifiedInstall(): void {
  * digest moves with any package any producer could reach. Read once a process, on first use, since the install does not
  * change under a running review. An install past the bound, as a global one beside other tools can be, reads as
  * unidentified, so a review runs and reuses nothing. Throws for an install Melian cannot read. A process that ran a test's
- * `createFakeModels` gets the same install with `identified` true.
+ * fake model gets the same install with `identified` true.
  */
 export function melianInstall(): Install {
 	install ??= Install.read(import.meta.url, maxInstallDirectories, "unidentified");
