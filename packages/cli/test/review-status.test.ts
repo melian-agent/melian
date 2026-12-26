@@ -94,6 +94,16 @@ describe("the status several rounds give together", () => {
 		expect(of([{ block: 1, owed }])).not.toHaveProperty("owed");
 	});
 
+	it("says why, and what is owed, from a round that owes files before one its own records refuse", () => {
+		const refused = { ...unread, notRun: [records("names two accounts")] };
+		const owing = { ...unread, notRun: [records("still owes b.ts")], owed: ["b.ts"] };
+		for (const rounds of [
+			[refused, owing],
+			[owing, refused],
+		])
+			expect(of(rounds)).toMatchObject({ description: "Not reviewed: still owes b.ts", owed: ["b.ts"] });
+	});
+
 	it("counts each file a lens of this version was shown once, and none of another version's or with no delivery", async () => {
 		const shown = (path: string) => ({
 			path,

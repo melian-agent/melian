@@ -1307,12 +1307,12 @@ export async function dismiss(
 	if (removal !== undefined) io.stdout(removal);
 	// The dismissal is shared by now, so a status that cannot be set takes nothing from it.
 	if (target.kind === "pullRequest" && options.records?.startsWith("git:")) {
-		const status = new PullRequestStatus(io, target.number, options.records);
+		const status = PullRequestStatus.of(io, target.number, options.records);
 		await status.post({ decided: true }).then(
 			({ state, description }) => io.stdout(`melian/review is now ${state}: ${visibleText(description)}.\n`),
 			(error: unknown) =>
 				io.stderr(
-					`melian: the dismissal is shared, and the pull request's status could not be set: ${visibleText(error instanceof Error ? error.message : String(error))}; melian status review ${shellQuote(argument)} --records ${visibleText(options.records!)} --post sets it, with a login that may\n`,
+					`melian: the dismissal is shared, and melian/review could not be decided and set: ${visibleText(error instanceof Error ? error.message : String(error))}; melian status review ${shellQuote(argument)} --post, with the same --records and a login that may set one, decides it again\n`,
 				),
 		);
 	}

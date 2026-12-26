@@ -346,8 +346,8 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
 		}
 		if (name !== "findings" && values.rounds !== undefined)
 			throw new UsageError("--rounds is only available for findings");
-		if (name !== "findings" && name !== "compare" && values.round !== undefined)
-			throw new UsageError("--round is only available for findings and compare");
+		if (!["findings", "compare", "status"].includes(name) && values.round !== undefined)
+			throw new UsageError("--round is only available for findings, compare and status review");
 		if (values.accept !== undefined && (name !== "compare" || rest[0] !== "refresh"))
 			throw new UsageError("--accept is only available for compare refresh");
 		if (values.workspace !== undefined && name !== "doctor")
@@ -498,12 +498,20 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
 						throw new UsageError('status review takes a pull request such as "#12", not a range');
 					if (values.records === undefined)
 						throw new UsageError('status review takes --records, such as "git:origin"');
-					const status = new PullRequestStatus(scoped, target.number, values.records, expected);
+					const { round } = values;
+					if (round !== undefined && !/^[0-9a-f]{64}$/.test(round))
+						throw new UsageError("--round takes a round's ID, 64 lowercase hex digits");
+					const status = PullRequestStatus.of(scoped, target.number, values.records, {
+						...(expected === undefined ? {} : { at: expected }),
+						...(round === undefined ? {} : { round }),
+					});
 					io.stdout(`${JSON.stringify(await (values.post ? status.post() : status.decide()))}\n`);
 					return 0;
 				}
 				if (one(rest, name, "subcommand") !== "merge-group")
 					throw new UsageError("status takes merge-group or review");
+				if (values.post || values.records !== undefined || values.round !== undefined || expected !== undefined)
+					throw new UsageError("status merge-group takes --head and --base alone");
 				return await (
 					await MergeGroupStatus.load(scoped, {
 						...(values.head === undefined ? {} : { head: values.head }),
