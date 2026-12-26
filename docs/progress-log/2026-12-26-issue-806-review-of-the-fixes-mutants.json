@@ -1,0 +1,317 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "931acfdaf0a7d7905c840d9b2f6a26d8a5dd651c",
+		"head": "f8a9ac13be8a2f509dc2db4b5d5f117128af51ce"
+	},
+	"claimsIn": [
+		"packages/cli/src/review-status.ts",
+		"packages/cli/src/commands.ts",
+		"packages/cli/src/main.ts",
+		"packages/pipeline/src/recorded-round.ts",
+		"packages/pipeline/src/coverage-reader.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "889815dbc411ef48e0448956f77f1baf18c27b6d038a6145e3794865414a9654",
+	"mutants": [
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 1315,
+			"column": 5,
+			"endLine": 1315,
+			"endColumn": 277,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "64609a622fa794ca7e5bfc109ceb0a4f1a6f7f76ebd88e43c0a48910def41959"
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 75,
+			"column": 12,
+			"endLine": 75,
+			"endColumn": 14,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"Stryker was here!\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "e59decb4969f108a6f410eafd74bb141cb8f849eba33d0300e4f1dc7682e8617"
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 77,
+			"column": 7,
+			"endLine": 77,
+			"endColumn": 44,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "ad76b90285b513bdc28761fcb6bdc0d2be9998912485e02b33aba876f681a941",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian dismiss on a pull request's own store",
+						"writes the dismissal to melian/state, and the records alone then decide success"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 77,
+			"column": 7,
+			"endLine": 77,
+			"endColumn": 44,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "cc4e94568ae1114ee25cd4a8ab0b51395b41cf5bdc20dd9c31d0c415ba75aa53",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian status review",
+						"says no status it did not set, where reading the records again fails once it has set one"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 77,
+			"column": 7,
+			"endLine": 77,
+			"endColumn": 44,
+			"mutatorName": "LogicalOperator",
+			"replacement": "decided || status.repository === null",
+			"status": "generated",
+			"id": "fa0f030fb2f5d12b4bb62b0094d0ae8e79d11869013370cde83bfb96850275c3",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian dismiss on a pull request's own store",
+						"writes the dismissal to melian/state, and the records alone then decide success"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 77,
+			"column": 18,
+			"endLine": 77,
+			"endColumn": 44,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "7ae65d2538a70689c59ff1364a41774e92fa9bb5359b8f5fa8a3262f1c9bce10",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian dismiss on a pull request's own store",
+						"writes the dismissal to melian/state, and the records alone then decide success"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 77,
+			"column": 18,
+			"endLine": 77,
+			"endColumn": 44,
+			"mutatorName": "EqualityOperator",
+			"replacement": "status.repository !== null",
+			"status": "generated",
+			"id": "3c54956f9858c4cfa7d2bd8b0e2ea24455f44d44dd4ce5847e672baa95952018",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian dismiss on a pull request's own store",
+						"writes the dismissal to melian/state, and the records alone then decide success"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 77,
+			"column": 46,
+			"endLine": 77,
+			"endColumn": 96,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "953eb8ffa14dcdf00820ecabde5e3d39c5d30122d4868395184f2228554c5a22",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian status review",
+						"says no status it did not set, where reading the records again fails once it has set one"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 77,
+			"column": 65,
+			"endLine": 77,
+			"endColumn": 94,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "87c76302a836284e799b2055389655b5df3a8c9f2fc5f572d67450bb503ee9c4"
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 82,
+			"column": 9,
+			"endLine": 82,
+			"endColumn": 79,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "303284cf5222125d251510b2a820c447dd213c1eeb271a1d45d5f97ada4911af"
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 111,
+			"column": 7,
+			"endLine": 111,
+			"endColumn": 26,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "5a9c1d6d31568ffafada0aef084ef00030c6a56f27497e53be26b04806d36797",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian status review",
+						"says no status it did not set, where reading the records again fails once it has set one"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 111,
+			"column": 7,
+			"endLine": 111,
+			"endColumn": 26,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "1e0cf477115ef2ded05c489534a8041744c78ae1cc4af636ad28214bc99ed48e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian status review",
+						"sets nothing where the records hold no round of the version, and it is told to count one"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 111,
+			"column": 7,
+			"endLine": 111,
+			"endColumn": 26,
+			"mutatorName": "EqualityOperator",
+			"replacement": "round === undefined",
+			"status": "generated",
+			"id": "f45c39b62e0ee9957aef75e5cc1e2827332a22bb5ec3c70e39ba06fdf4564b40",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian status review",
+						"says no status it did not set, where reading the records again fails once it has set one"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 181,
+			"column": 45,
+			"endLine": 181,
+			"endColumn": 111,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "413dc8e64edbe2070268dea53a9dc17255d10730eb020d31cc0ead99e7ca32d6"
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 324,
+			"column": 4,
+			"endLine": 324,
+			"endColumn": 194,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "76e34dfdb11a9fe6f7f38c52dc979d5910bcdac0cb116e046e462d21464c2df4"
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 634,
+			"column": 4,
+			"endLine": 634,
+			"endColumn": 80,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "4dd8c7a72209289a06093602b1a62f535ee60d01a9bbcd76a0ea8c68c01656b6"
+		}
+	],
+	"total": 16,
+	"omitted": 0,
+	"unmutated": []
+}
