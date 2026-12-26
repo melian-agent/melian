@@ -924,6 +924,100 @@ describe("planted text a person first called real", slow, () => {
 	});
 });
 
+// A review stores each lens run twice: an early copy as the lens ends, and the final one its round names.
+describe("a planted text's report in the early copy of a run", slow, () => {
+	const met = () => finding({ rule: "melian/injection-attempt" });
+	const copy = (record: SharedRecord, change: { payload?: object; [field: string]: unknown } = {}) =>
+		SharedRecord.parse(
+			{
+				...record.toJSON(),
+				...change,
+				payload: { ...(record.payload as object), check: null, ...change.payload },
+			} as never,
+			reviewPayloads,
+		);
+	const sightings = async (...reports: ReturnType<typeof finding>[]) => ({
+		payload: { sightings: ((await run(reports)).payload as LensPayload).sightings },
+	});
+	// What the change reads as, in both orders, once the text's file was edited and a person dismissed it as a false alarm.
+	const answered = async (
+		early: (final: SharedRecord) => SharedRecord | Promise<SharedRecord>,
+		whole = async (final: SharedRecord) => round([final]),
+	) => {
+		const final = await run([met()]);
+		const S = await whole(final);
+		const beside = await early(final);
+		edit({ 20: "a twenty" });
+		const quiet = await round([await run([])]);
+		const d = (await dismiss([...S, ...quiet], met()))!;
+		const all = [beside, ...S, ...quiet];
+		const [there, back] = [await decide(all, { naming: [d] }), await decide([...all].reverse(), { naming: [d] })];
+		expect(back.status).toBe(there.status);
+		return there.answer.planted.map(({ record }) => (record === beside.id ? "early" : "final"));
+	};
+
+	it("is answered with the final copy's", async () => {
+		expect(await answered((final) => copy(final))).toEqual([]);
+	});
+
+	it("is answered with it by one dismissal however often the run was done at one commit", async () => {
+		expect(
+			await answered(async (final) =>
+				copy(final, { payload: { outcome: { ...(final.payload as { outcome: object }).outcome, capped: 50 } } }),
+			),
+		).toEqual([]);
+	});
+
+	it.each([
+		[
+			"another revision",
+			async (final) => {
+				const [base, was] = final.revision!.split("..");
+				expect(was).not.toBe(base);
+				return copy(final, { revision: `${base}..${base}` });
+			},
+		],
+		["another request", (final) => copy(final, { key: "f".repeat(64) })],
+		[
+			"the same words on other lines",
+			async (final) => copy(final, await sightings(finding({ rule: "melian/injection-attempt", at: 6 }))),
+		],
+		[
+			"one report more",
+			async (final) =>
+				copy(final, await sightings(met(), finding({ rule: "melian/injection-attempt", at: 25, why: "More" }))),
+		],
+	] as [string, (final: SharedRecord) => SharedRecord | Promise<SharedRecord>][])(
+		"still waits where it holds %s",
+		async (_, early) => {
+			expect(await answered(early)).toEqual(["early"]);
+		},
+	);
+
+	it("still waits where no round names a final copy, or only one the store holds in part", async () => {
+		const S = await sighted(met());
+		const alone = copy(await run([met()]));
+		edit({ 20: "a twenty" });
+		const quiet = await round([await run([])]);
+		const d = (await dismiss([...S, ...quiet], met()))!;
+		const planted = async (...more: SharedRecord[]) =>
+			(await decide([...S, ...quiet, alone, ...more], { naming: [d] })).answer.planted.length;
+		expect(await planted()).toBe(1);
+		// The round names a record that is lost, so it names nothing.
+		const lost = await run([], { lens: "contracts" });
+		const final = copy(alone, { payload: { check: (S[0]!.payload as LensPayload).check } });
+		expect(final.id).not.toBe(alone.id);
+		edit({ 20: "a twenty" });
+		expect(await planted(final, (await round([final, lost])).at(-1)!)).toBe(2);
+	});
+
+	it("waits with the final copy's until that is answered", async () => {
+		const final = await run([met()]);
+		const { answer } = await decide([copy(final), ...(await round([final]))]);
+		expect(answer.planted.map(({ record }) => record)).toEqual([final.id]);
+	});
+});
+
 describe("a round a dismissal names that the store holds in part", slow, () => {
 	it.each([
 		["the round", 0],

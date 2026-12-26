@@ -1,7 +1,7 @@
 // The maintainer's ruling of 2026-12-26, "889 reread keeps it", on real repositories: a dismissal made while a report stood
 // closes it once an edit elsewhere made it fall, from when the same lens has read the finding's file with every edit in
 // place. The cases are those that compared the rules he chose between.
-import type { SharedRecord } from "@melian-agent/core";
+import { reviewPayloads, SharedRecord } from "@melian-agent/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { close, decide, dismiss, finding, open, round, run, thirty, verify } from "./fixtures/naming-dismissals.ts";
 import { commit, gitIn } from "./fixtures/repo.ts";
@@ -273,6 +273,24 @@ describe("a silent rerun on the code the lens already read", slow, () => {
 	it("keeps it where a quick run reported it and the deeper run it moved to did not", async () => {
 		const first = async () =>
 			round([await run([quick()], { level: "quick", escalates: { kept: [] } }), await run([])]);
+		expect(await inBothOrders(first)).toEqual(holds);
+	});
+
+	it("keeps it where the early copy of a quick run holds the report its deeper run settled", async () => {
+		const first = async () => {
+			const final = await run([quick()], { level: "quick", escalates: { kept: [] } });
+			const early = SharedRecord.parse(
+				{
+					...final.toJSON(),
+					payload: {
+						...(final.payload as object),
+						outcome: { ...(final.payload as { outcome: object }).outcome, escalation: null },
+					},
+				} as never,
+				reviewPayloads,
+			);
+			return [early, ...(await round([final, await run([])]))];
+		};
 		expect(await inBothOrders(first)).toEqual(holds);
 	});
 });

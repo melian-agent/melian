@@ -895,6 +895,18 @@ class CountedRecords {
 				rounds.set(naming, new Set([...(rounds.get(naming) ?? []), record.id, ...accounts]));
 			}
 		}
+		// A review writes each lens run's record twice: an early copy as the lens ends, and the final one its round names. The
+		// two are one report, and only the final one can be dismissed, so one it holds is left out of any copy no round names.
+		const inFinal = new Map<string, Set<string>>();
+		const run = ({ revision, key }: SharedRecord) => canonicalJson([revision ?? null, key]);
+		for (const record of own) {
+			if (record.kind !== "lens" || !beside.has(canonicalJson([record.revision ?? null, record.key, record.id])))
+				continue;
+			const hashes = lensFindings(record.payload as LensPayload).map(
+				(each) => FindingKey.of(record.id, each).finding,
+			);
+			inFinal.set(run(record), new Set([...(inFinal.get(run(record)) ?? []), ...hashes]));
+		}
 		const vouchers = new Map<string, ReadonlySet<string>>();
 		const byId = new Map(records.records().map((record) => [record.id, record]));
 		const reads: CountedRead[] = [];
@@ -914,10 +926,14 @@ class CountedRecords {
 			if (named !== undefined) vouchers.set(record.id, rounds.get(naming)!);
 			if (record.kind === "lens") {
 				const lens = payload as LensPayload;
-				const found = lensFindings(lens).map((each) => ({
+				const all = lensFindings(lens).map((each) => ({
 					key: FindingKey.of(record.id, each),
 					of: Finding.parse(each),
 				}));
+				for (const { key, of } of all) reported.set(key.text, of.id);
+				const own = ({ key }: { readonly key: FindingKey }) =>
+					named !== undefined || !inFinal.get(run(record))?.has(key.finding);
+				const found = all.filter(own);
 				const reports = found.map(({ of }) => of).filter((report) => report.injectionAttempt());
 				const cites = citesEntries(payload);
 				// A v4 record with no delivery has no read to cover from, and its sightings still stand.
@@ -929,7 +945,6 @@ class CountedRecords {
 								lens,
 								[...named].map((id) => byId.get(id)!),
 							);
-				for (const { key, of } of found) reported.set(key.text, of.id);
 				reporting.push({ run: read, findings: new Set(found.map(({ of }) => of.id).filter(kept)) });
 				if (!cites || record.revision === undefined)
 					unanswerable.push(...reports.map(({ id }) => ({ record: record.id, finding: id })));
@@ -938,7 +953,7 @@ class CountedRecords {
 				if (!cites || record.revision === undefined) continue;
 				const each = lens.sightings.map(({ finding, cited }) => new Sighting(read, finding, cited));
 				const answers = flaggedBy(lens).map(({ finding, cited }) => new Sighting(read, finding, cited));
-				planted.push(...each.filter(({ citation }) => citation.injection), ...answers);
+				planted.push(...[...each.filter(({ citation }) => citation.injection), ...answers].filter(own));
 				if (named === undefined) continue;
 				if (lens.delivery !== null) reads.push(read);
 				sightings.push(...each.filter(({ finding }) => kept(finding.id)));

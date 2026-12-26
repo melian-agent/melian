@@ -125,6 +125,12 @@ A dismissal replaces another only when it names it in `supersedes`, both are ver
 
 One case reaches past a push. While a dismissal of any other kind stands, a report of planted text is not answered, by "791 simple rule". A person who chose the wrong kind and corrects it after a push would then be stuck, since their first dismissal was made at another revision. So a false alarm takes back each dismissal it names in `supersedes`, wherever that was made. It takes nothing back when it answers no report the store holds. The dismissal it took back never answers the text itself, since that one said the text was real: only a false alarm that applies does. This changes only whether planted text is answered. `melian coverage` says whose dismissal was taken back, and by whom, since it can be someone else's.
 
+## The early copy of a run
+
+A review writes each lens run's record twice: an early copy as the lens ends, and a final one that says what the run decided. A round names only the final copy, and a dismissal can only name a report a round names. So once the file changed, planted text in an early copy could never be answered, and every file stayed owed for good. The first reviews of [pull request #935](https://github.com/melian-agent/melian/pull/935) found it.
+
+**The two copies are one report.** The reader leaves out a report in a record no round names when a record a round names has the same request key and the same revision, and holds the identical report, by its hash. The named copy still needs its answer. An early copy with a report the named one lacks still waits for one, and so does the copy of a run that was cut off. This is [the coordinator's choice of 2026-12-26](https://github.com/melian-agent/melian/pull/929#issuecomment-8089432428), not a ruling.
+
 ## `melian dismiss`
 
 `melian dismiss <range|"#N"> <finding> --kind … --reason … --records <store>` reads the store and writes one record for each finding it dismisses. It needs no local review.
