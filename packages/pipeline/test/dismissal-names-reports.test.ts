@@ -934,6 +934,26 @@ describe("what a second attack found in the built reader", slow, () => {
 		const read = await quiet(["a.ts", "b.ts", "lib/x.ts", "src/guard.ts"]);
 		expect(await status([...S, ...read], { naming: [d] })).toBe("failure");
 	});
+	it("reads a file the code came back to under a name nothing else mentions, and answers nothing there", async () => {
+		gitIn(repo, "checkout", "--quiet", "main");
+		commit(repo, { "old.ts": thirty("moved") });
+		gitIn(repo, "checkout", "--quiet", "feature");
+		gitIn(repo, "merge", "--quiet", "--no-edit", "main");
+		gitIn(repo, "mv", "old.ts", "new.ts");
+		commit(repo, { "new.ts": thirty("moved") });
+		const met = finding({ rule: "melian/injection-attempt", file: "new.ts" });
+		const shown = { shown: ["a.ts", "b.ts"] };
+		const S = await round([await run([met], shown)]);
+		commit(repo, {}, ["new.ts"]);
+		const quiet = await round([await run([], { shown: ["a.ts", "b.ts", "old.ts"] })]);
+		const d = (await dismiss([...S, ...quiet], met))!;
+		expect(await status([...S, ...quiet], { naming: [d] })).toBe("success");
+		// The file is back as the base has it, so the change does not name it.
+		commit(repo, { "old.ts": thirty("moved") });
+		expect(await status([...S, ...quiet, ...(await round([await run([], shown)]))], { naming: [d] })).toBe(
+			"not-reviewed",
+		);
+	});
 	it.each([
 		["git that cannot start", new ChangesetError("gitUnavailable", "no git"), false],
 		["a fault that is not git's", new TypeError("broken"), false],

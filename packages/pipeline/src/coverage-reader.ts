@@ -535,7 +535,10 @@ export class PresentChange {
 			}
 		for (const path of [
 			...revision.files.map((file) => file.path),
-			...[...dismissed.values()].flatMap((to) => [...(to?.values() ?? [])]),
+			// A report's file can be back where nothing else looks, such as at a path that is as the base has it.
+			...[...(standing.length > 0 ? moved.values() : []), ...dismissed.values()].flatMap((to) => [
+				...(to?.values() ?? []),
+			]),
 		])
 			paths.add(path);
 		for (const { payload, reports } of standing) {
