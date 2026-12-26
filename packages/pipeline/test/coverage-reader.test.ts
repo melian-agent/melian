@@ -523,6 +523,8 @@ type Now = {
 	// The revisions whose head the clone lacks.
 	readonly lacks?: readonly string[];
 };
+// Git, for a change no earlier answer is compared with.
+const sameLines = { newSince: () => false, lostSince: () => false, lacks: () => false };
 const unmoved: Moves = { map: (span) => span, untouchedAt: () => true };
 const rewritten: Moves = { map: () => undefined, untouchedAt: () => false };
 const present = (now: Now) => {
@@ -1145,6 +1147,7 @@ describe("rule 3: a read covers only at the file's present state, under the poli
 			moved: {},
 			hunks: [],
 			code: () => DismissedCode.atRevision([]),
+			...sameLines,
 		});
 		const set = RecordSet.of(reviewed(record), { counts: everyRecordCounts, payloads: reviewPayloads });
 		expect(CoverageReader.of(set, changeset).read(now, lenses()).rows[0]!.reasons).toEqual(["fileChanged"]);
@@ -1168,6 +1171,7 @@ describe("rule 3: a read covers only at the file's present state, under the poli
 			moved: {},
 			hunks: [],
 			code: () => DismissedCode.atRevision([]),
+			...sameLines,
 		});
 		const set = RecordSet.of(reviewed(record), { counts: everyRecordCounts, payloads: reviewPayloads });
 		expect(CoverageReader.of(set, changeset).read(now, lenses()).rows[0]!.reasons).toEqual(["fileChanged"]);
@@ -5117,6 +5121,73 @@ describe("an open finding closes once a verifier says the problem is gone", () =
 			expect(answer.render((text) => text)).toContain(`${look.id} read its file again and did not report it`);
 		});
 
+		it("says a code change is owed only for what its own lens reported again, on any code one report cites", () => {
+			const first = report();
+			const claim = answered(first, W2, R2, gone);
+			const elsewhere = finding("a.ts", { severity: "P3", lens: "trust-boundary" });
+			const awaits = (...again: SharedRecord[]) =>
+				read([...reviewed(first), ...reviewed(...again), ...reviewed(claim)], atW2).findings.find(
+					({ id }) => id === F().properties.id,
+				)!.awaits;
+			expect(elsewhere.properties.id).toBe(F().properties.id);
+			expect(awaits(run({ world: W2, sides: R2, lens: "trust-boundary", sightings: [elsewhere] }))).toBe("read");
+			// The later report is refuted itself, so it asks for no verifier.
+			const again = finding("a.ts", { severity: "P3", why: "Again" });
+			const look = reread({ sightings: [again] });
+			expect(awaits(look, judged([look], again, W2, "refuted", { sides: R2 }))).toBe("change");
+			// A wider report of it rests on a file that the later run read as it no longer is.
+			const wide = finding("a.ts", { evidence: ["b.ts"], why: "Wider" });
+			const world = (b: string): World => ({ "a.ts": ["1", "3"], "b.ts": ["3", b] });
+			const second = run({ world: { ...W1, "b.ts": ["3", "4"] }, sightings: [wide] });
+			const milder = run({ world: world("4"), sides: R2, shown: ["a.ts"], sightings: [again] });
+			const [one, two] = [
+				answered(first, world("5"), R3, gone),
+				answered(second, world("5"), R3, gone, { report: wide }),
+			];
+			const answer = read(
+				[
+					...reviewed(first, second),
+					...reviewed(milder),
+					...reviewed(one, two, judged([milder], again, world("5"), "refuted", { sides: R3 })),
+				],
+				{ world: world("5"), sides: R3 },
+			);
+			expect(answer.findings[0]).toMatchObject({ awaits: "change" });
+		});
+
+		// A lens's text can change between the two runs, which then share their policy digest and not their version.
+		it("once its lens reports it again, under another version, or in a file outside the change", () => {
+			const first = run({
+				world: W1,
+				version: "a".repeat(12),
+				sightings: [finding("a.ts", { version: "a".repeat(12) })],
+			});
+			const again = reread({ sightings: [F()] });
+			const open = (records: readonly SharedRecord[], now: Now) =>
+				read(records, now).findings.flatMap((each) => each.open.map(({ record }) => record));
+			expect(open([...reviewed(first), ...reviewed(again)], atW2)).toEqual([again.id]);
+			const outside = { ...atW2, world: { ...W2, "b.ts": ["3", "4"] }, keys: ["b.ts"] } satisfies Now;
+			const own = report();
+			expect(open([...reviewed(own), ...reviewed(again)], outside)).toEqual([again.id]);
+			expect(open(reviewed(own), outside)).toEqual([own.id]);
+		});
+
+		it("beside a verification of version 5, which names no report it answers", () => {
+			const first = report();
+			const records = [...reviewed(first), ...reviewed(verdict(F(), W1, "confirmed"))];
+			const claim = answered(first, W2, R2, gone);
+			expect(read([...records, ...reviewed(reread(), claim)], atW2).findings[0]!.open).toEqual([]);
+		});
+
+		it("relies on a changed report a verifier says still stands, and on that answer", () => {
+			const first = report();
+			const there = answered(first, W2, R2, "confirmed");
+			expect(read([...reviewed(first), ...reviewed(there)], atW2).relied).toEqual(
+				expect.arrayContaining([first.id, there.id]),
+			);
+			expect(read(reviewed(first), atW2).relied).not.toContain(first.id);
+		});
+
 		it("owes nothing more once a verifier says it stands, though another report of its run still does", () => {
 			const G = finding("a.ts", { rule: "other" });
 			const first = run({ world: W1, sightings: [F(), G] });
@@ -5455,6 +5526,25 @@ describe("an open finding closes once a verifier says the problem is gone", () =
 				expect(answer.settled.map(({ state }) => state)).toEqual(["open"]);
 			});
 
+			// Its lens's old read of the finding's own file still covers that file, and never saw the edit to the other.
+			it("stays owed a read made since the other file it cites changed, though a verifier says it stands", () => {
+				const wide = finding("a.ts", { evidence: ["b.ts"] });
+				const then: World = { ...W1, "b.ts": ["3", "3"] };
+				const now: World = { ...W1, "b.ts": ["3", "4"] };
+				const first = run({ world: then, shown: ["a.ts"], sightings: [wide] });
+				reports.set(canonicalJson([Revision.key(R1), wide]), reviewed(first) as [SharedRecord, SharedRecord]);
+				const records = [
+					...reviewed(first),
+					dismissal(wide, then),
+					...reviewed(answered(first, now, R2, "confirmed", { report: wide })),
+				];
+				const at = { world: now, sides: R2, lines: { "b.ts": unmoved } };
+				expect(read(records, at).rows[0]!.owed).toBe(true);
+				const look = run({ world: now, sides: R2, shown: ["a.ts"] });
+				const after = read([...records, ...reviewed(look)], at);
+				expect([after.rows[0]!.owed, after.settled.map(({ state }) => state)]).toEqual([false, ["dismissed"]]);
+			});
+
 			it("counts as the verifier says once its lens reported it again on that code", () => {
 				const { first, by } = dismissedFirst();
 				const milder = reread({ sightings: [finding("a.ts", { severity: "P3", why: "Again" })] });
@@ -5611,6 +5701,22 @@ describe("an open finding closes once a verifier says the problem is gone", () =
 			expect(closes(["a.ts", "e.ts"], "a.ts")).toBe(0);
 			// b.ts holds a new line, so only the file left out decides.
 			expect([closes(["a.ts"], "b.ts"), closes(["a.ts", "e.ts"], "b.ts")]).toEqual([0, 1]);
+		});
+
+		it("must answer an answer about several reports at once", () => {
+			const first = report();
+			const G = finding("a.ts", { why: "Another text" });
+			const other = run({ world: W1, sightings: [G] });
+			const both = older(judged([first, other], F(), W1, "confirmed"), (stored) => ({
+				claims: (stored.claims as object[]).map((claim) => ({
+					...claim,
+					from: [...named(first, F()), ...named(other, G)].sort((a, b) => (a.record < b.record ? -1 : 1)),
+				})),
+			}));
+			const refuting = answered(first, fixed, R2, gone, { named: "b.ts" });
+			const { settled } = read([...reviewed(first, other, both), ...reviewed(refuting)], at2);
+			// Its refutation names no earlier answer, so the one about both still stands.
+			expect(settled.find(({ record }) => record === first.id)).toMatchObject({ state: "verified" });
 		});
 
 		it("must answer each earlier answer, not the first or the last alone", () => {

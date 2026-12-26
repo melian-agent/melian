@@ -875,6 +875,29 @@ describe("a finding whose problem may be gone", { timeout: 60_000 }, () => {
 		}
 	});
 
+	// A record written with no revision can be named beside one that has it. Nothing in it can be compared, so it is passed over.
+	it("compares no lines of a report whose record names no revision", async () => {
+		const { store, first, id, carried } = await confirmed({ "src/guard.ts": lines("export const guard = true;") });
+		const second = await round(store, { carried, verifier: gone(id, "src/guard.ts") });
+		const { revision: _, ...undated } = first.lens[0]!.toJSON();
+		const bare = SharedRecord.parse(undated, reviewPayloads);
+		const stated = second.verification!.toJSON();
+		const claims = (stated.payload as { claims: { from: { record: string; finding: string }[] }[] }).claims;
+		const from = [...claims[0]!.from, { record: bare.id, finding: claims[0]!.from[0]!.finding }];
+		const naming = SharedRecord.parse(
+			{
+				...stated,
+				payload: {
+					...(stated.payload as object),
+					claims: [{ ...claims[0]!, from: from.sort((a, b) => (a.record < b.record ? -1 : 1)) }],
+				} as never,
+			},
+			reviewPayloads,
+		);
+		const { findings } = await answerOf([...second.stored, bare.toJSON(), naming.toJSON()]);
+		expect(findings.find((each) => each.id === id)).toMatchObject({ refuted: [second.verification!.id] });
+	});
+
 	// A force push can take the commit of the earlier answer from the clone, so nothing can be compared with it.
 	it.each([
 		["takes", "changed", { "src/a.ts": "export const a = 3;\n" }, true],

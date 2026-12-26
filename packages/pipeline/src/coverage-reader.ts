@@ -560,16 +560,17 @@ export class PresentChange {
 				const judged: (readonly [string, readonly CitedRegion[]])[] = [];
 				for (const pair of claim.from ?? []) {
 					const held = byId.get(pair.record);
-					const lens =
-						held?.kind === "lens" && citesEntries(held.payload as { v?: unknown }) ? held.payload : undefined;
-					const stored = (lens as LensPayload | undefined)?.sightings.find(({ finding }) =>
-						FindingKey.of(pair.record, finding).names(pair),
+					// A record that names no revision has no commit its lines can be compared from.
+					if (
+						held?.kind !== "lens" ||
+						held.revision === undefined ||
+						!citesEntries(held.payload as { v?: unknown })
+					)
+						continue;
+					const stored = (held.payload as unknown as LensPayload).sightings.find(({ finding }) =>
+						FindingKey.of(held.id, finding).names(pair),
 					);
-					const made = held?.revision;
-					if (stored === undefined || made === undefined) continue;
-					const report = Finding.parse(stored.finding);
-					judged.push([made, report.regions()]);
-					if (made !== record.revision) locate(made, report);
+					if (stored !== undefined) judged.push([held.revision, Finding.parse(stored.finding).regions()]);
 				}
 				if (claim.verification.verdict !== "refuted") continue;
 				for (const doubt of claim.doubts ?? []) {
@@ -632,7 +633,7 @@ export class PresentChange {
 			const left = deadlineMs - (clock() - started);
 			code.set(key, left > 0 ? await DismissedCode.read(maps, at, regions) : DismissedCode.atRevision([]));
 		}
-		const since = new Map<string, ChangedLines>();
+		const since = new Map<string, ChangedLines | undefined>();
 		const lost = new Set<string>();
 		const lacking = new Set<string>();
 		// Past the deadline no line is known to be new or deleted, so a refutation that needs one counts for nothing.
@@ -646,8 +647,7 @@ export class PresentChange {
 			const { head } = Revision.parseKey(at)!;
 			if (left() > 0 && (await lacksCommit(repoRoot, head))) lacking.add(at);
 			if (lacking.has(at)) continue;
-			const lines = await compare(head, revision.head);
-			if (lines !== undefined) since.set(at, lines);
+			since.set(at, await compare(head, revision.head));
 			for (const [made, regions] of reports) {
 				const sides = { reported: Revision.parseKey(made)!.head, answered: head, now: revision.head };
 				if (await lostSince(compare, sides, regions)) lost.add(canonicalJson([at, made, regions]));
@@ -693,9 +693,9 @@ export class PresentChange {
 		readonly moved: Readonly<Record<string, Readonly<Record<string, string>> | null>>;
 		readonly hunks: readonly ProvingHunk[];
 		readonly code: CodeNow;
-		readonly newSince?: PresentChange["newSince"];
-		readonly lostSince?: PresentChange["lostSince"];
-		readonly lacks?: PresentChange["lacks"];
+		readonly newSince: PresentChange["newSince"];
+		readonly lostSince: PresentChange["lostSince"];
+		readonly lacks: PresentChange["lacks"];
 		readonly at?: PresentChange["at"];
 		readonly wasAt?: PresentChange["wasAt"];
 		readonly mitigated?: ReadonlySet<string>;
@@ -707,9 +707,6 @@ export class PresentChange {
 			...fields,
 			rows: new Map(Object.entries(fields.rows)),
 			moved: new Map(moved),
-			newSince: fields.newSince ?? (() => false),
-			lostSince: fields.lostSince ?? (() => false),
-			lacks: fields.lacks ?? (() => false),
 			at: fields.at ?? (() => undefined),
 			wasAt: fields.wasAt ?? (() => undefined),
 			mitigated: fields.mitigated ?? new Set(),
@@ -880,7 +877,7 @@ class Sighting {
 	// them, since each file is at its entries.
 	regions(present: PresentChange): CitedRegion[] | undefined {
 		const cited = this.finding.regions();
-		return this.stands(present) ? cited : present.code(this.record.revision, cited)?.now();
+		return this.stands(present) ? cited : present.code(this.record.revision, cited).now();
 	}
 
 	// The paths whose policy says whether its lens still applies: a standing sighting's file is where it cites it, and a
@@ -1142,7 +1139,7 @@ class Judgements {
 	): boolean {
 		const code = this.#present.code(answered.revision, answered.finding.regions());
 		return (
-			code?.untouched() === true &&
+			code.untouched() &&
 			cited !== undefined &&
 			code.covers(cited) &&
 			sharedDismissalHolds({ trigger: answered.trigger }, [finding], this.#present.hunks)
