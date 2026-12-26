@@ -5,3 +5,5 @@ For [issue #949](https://github.com/melian-agent/melian/issues/949), by [the dec
 `CoverageReader` closes a standing report by a shared dismissal only when the report is no worse than the worst one the dismissal names. `Finding.worseThan` in core compares them, and [issue #950](https://github.com/melian-agent/melian/issues/950) will use it for a dismissal kept on one machine.
 
 Three tests failed at [pull request #929](https://github.com/melian-agent/melian/pull/929)'s head: a P0 on the lines of a dismissed P3, the same after an edit elsewhere, and the same in a round with no basis. Each read closed. They pass now. Two older tests held the rule this replaces, and now hold the new one.
+
+[The inventory](2026-12-26-issue-949-a-worse-report-asks-again-mutants.json) lists the 10 mutants of the changed lines. A named test, run alone after passing unmutated, kills each.
