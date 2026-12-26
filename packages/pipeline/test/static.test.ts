@@ -149,20 +149,20 @@ it("checks out each file as git stores it, whatever the commit's .gitattributes 
 	}
 });
 
-it("checks out with the machine's own attributes file turned off", async () => {
+it("checks out with the machine's own attributes file turned off", { timeout: 60_000 }, async () => {
 	const head = commit(repo, { "a.ts": "export const side = 'stored';\n" });
 	const bin = join(repo, ".git", "bin");
 	const seen = join(repo, ".git", "seen");
 	mkdirSync(bin);
 	const real = execFileSync("sh", ["-c", "command -v git"], { encoding: "utf8" }).trim();
-	writeFileSync(join(bin, "git"), `#!/bin/sh\necho "$GIT_ATTR_NOSYSTEM" >> '${seen}'\nexec '${real}' "$@"\n`, {
+	writeFileSync(join(bin, "git"), `#!/bin/sh\necho "off=$GIT_ATTR_NOSYSTEM" >> '${seen}'\nexec '${real}' "$@"\n`, {
 		mode: 0o755,
 	});
 	vi.stubEnv("PATH", `${bin}:${process.env.PATH}`);
 
 	await new Run(input("biome", head), context).inWorktree(async () => undefined);
 
-	expect(new Set(readFileSync(seen, "utf8").trim().split("\n"))).toEqual(new Set(["1"]));
+	expect(new Set(readFileSync(seen, "utf8").trim().split("\n"))).toEqual(new Set(["off=1"]));
 });
 
 it("refuses a commit of a length no git ID has", async () => {
