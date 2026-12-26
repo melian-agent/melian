@@ -30,6 +30,18 @@ describe("the assumed install", () => {
 		);
 		expect(named).toEqual(["packages/pipeline/src/testing.ts"]);
 	});
+
+	// The command's scripted mode and the evals make their fakes with createScriptedModels, which assumes nothing: a
+	// scripted run is stored, and an eval can ask a real model beside its fake.
+	it("is reached from no code Melian ships, since only tests call createFakeModels", () => {
+		const callers = sources().filter(
+			(path) =>
+				/^packages\/[^/]+\/(?:src|bin)\//.test(path) &&
+				path !== "packages/pipeline/src/testing.ts" &&
+				/\bimport\b[^;]*\bcreateFakeModels\b|\bcreateFakeModels\(/.test(readFileSync(join(root, path), "utf8")),
+		);
+		expect(callers).toEqual([]);
+	});
 });
 
 describe("harness boundary", () => {

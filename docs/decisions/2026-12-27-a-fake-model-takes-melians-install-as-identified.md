@@ -1,6 +1,6 @@
-# A process that makes a fake model takes Melian's install as identified
+# A test's fake model has its process take Melian's install as identified
 
-Amends: [the decision that request keys hold Melian's whole install](2026-11-20-keys-hold-installed-packages.md), for a process that makes a fake model
+Amends: [the decision that request keys hold Melian's whole install](2026-11-20-keys-hold-installed-packages.md), for a process that runs our tests
 
 Status: the coordinator's choice, on [issue #948](https://github.com/melian-agent/melian/issues/948), on 27 December 2026. It is not a ruling.
 
@@ -12,17 +12,18 @@ A probe's `node_modules` links each package back to the checkout. Melian cannot 
 
 ## Decision
 
-`createFakeModels` has its process take Melian's own install as identified. Nothing else does.
+`createFakeModels` has its process take Melian's own install as identified. Nothing else does, and only tests call it. The instrumenter's install and a reviewed checkout's are read as before.
 
-- **Every real review is as before.** The walk that reads an install does not change, nor does what leaves one unidentified, and a real review never makes a fake model.
+- **Every real review is as before.** The walk that reads an install does not change, nor does what leaves one unidentified, and no code Melian ships calls `createFakeModels`.
 - **The install still lists what links out of it,** so a warning that names those places still can.
-- **The command's scripted mode makes a fake model,** under `MELIAN_TEST_SCRIPT`. What it stores holds that its install was identified, and a real review on that install holds that it was not, so neither reuses the other's.
+- **Code that ships makes its fakes with `createScriptedModels`,** which assumes nothing. The command's scripted mode stores what it finds, so it could reuse a run made before a linked package changed. An eval can ask a real model beside its fake.
+- **What a test stores does not outlive it,** so an assumed install never stands for a later one.
 
 ## The switch that was nearly wrong
 
-The first design had the testing module make the switch when it loaded. It rested on a claim that no real review loads that module. The claim was false: `packages/cli/src/models.ts` loads it for the scripted mode, so every real review does. A test for who may use the switch caught it before anything was pushed. So the switch is an act a real review never takes, not a module it might load.
+The first design had the testing module make the switch when it loaded. It rested on a claim that no real review loads that module. The claim was false: `packages/cli/src/models.ts` loads it for the scripted mode, so every real review does. A test for who may use the switch caught it before anything was pushed. The second design made the switch whenever a fake model was made. The first reviews of [pull request #953](https://github.com/melian-agent/melian/pull/953) found that the live evals and the command's scripted mode make one too, and that no test would fail if a real review came to. So the switch is now one that only a test makes.
 
-`packages/pipeline/test/code-version.test.ts` builds an install like a probe's and starts a process on it. One that loads the pipeline's public entry, its testing entry, or the command's own models module refuses the install. One that makes a fake model does not. `harness-boundary.test.ts` fails if any other file names the switch.
+`packages/pipeline/test/code-version.test.ts` builds an install like a probe's and starts a process on it. One that loads the pipeline's public entry or its testing entry, or that makes the command's own models, scripted or not, refuses the install. One that makes a test's fake model does not. `harness-boundary.test.ts` fails if any other file names the switch, and if any code under a package's `src` or `bin` calls `createFakeModels`.
 
 ## What was decided against
 
@@ -34,4 +35,4 @@ The first design had the testing module make the switch when it loaded. It reste
 ## What it gives up
 
 - A test cannot tell, by failing, that its own checkout's install is unidentified. `melian doctor` says so.
-- Some tests still fail in a probe for other reasons: those that start a sandbox of their own, and those that need the instrumenter, which Melian refuses through a link. [Issue #952](https://github.com/melian-agent/melian/issues/952) holds them.
+- Some tests still fail in a probe for other reasons: those that start a sandbox of their own, those that run the command itself in its scripted mode, and those that need the instrumenter, which Melian refuses through a link. [Issue #952](https://github.com/melian-agent/melian/issues/952) holds them.

@@ -107,7 +107,16 @@ console.log(JSON.stringify({ identified, outside: outside.length > 0 }));`,
 		it.each([
 			["the public entry alone", `await import("@melian-agent/pipeline");`],
 			["the testing entry, and makes no fake model", `await import("@melian-agent/pipeline/testing");`],
-			["the command's own models, as every real review does", `await import("./src/models.ts");`],
+			[
+				"the command's own models, and makes them, scripted or not",
+				`const { idleModels } = await import("./src/models.ts");
+idleModels({});
+idleModels({ MELIAN_TEST_SCRIPT: "script.json" });`,
+			],
+			[
+				"the testing entry, and makes scripted models",
+				`(await import("@melian-agent/pipeline/testing")).createScriptedModels();`,
+			],
 		])("reads as unidentified in a process that loads %s", (_, first) => {
 			expect(answers(first)).toEqual({ identified: false, outside: true });
 		});

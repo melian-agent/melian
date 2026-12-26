@@ -40,17 +40,25 @@ export type FakeModels = {
 	withoutCredentials(modelId: string): ModelRef;
 };
 
-/** Creates a scripted provider in its own collection, or alongside an existing review collection for a planted finder. */
-export function createFakeModels(
-	options: RegisterFauxProviderOptions & {
-		readonly auth?: "oauth" | "none";
-		readonly credentials?: readonly NamedCredential[];
-		readonly credentialStore?: CredentialStore;
-		readonly authPath?: string;
-	} = {},
-	review?: ReviewModels,
-): FakeModels {
+/**
+ * Creates a scripted provider for a test, in its own collection or alongside an existing one for a planted finder. The
+ * process then takes Melian's install as identified, so a test of one review picking up another works in a probe, whose
+ * install is links. Only a test may call it: code that ships uses {@link createScriptedModels}.
+ */
+export function createFakeModels(options: FakeModelOptions = {}, review?: ReviewModels): FakeModels {
 	assumeIdentifiedInstall();
+	return createScriptedModels(options, review);
+}
+
+type FakeModelOptions = RegisterFauxProviderOptions & {
+	readonly auth?: "oauth" | "none";
+	readonly credentials?: readonly NamedCredential[];
+	readonly credentialStore?: CredentialStore;
+	readonly authPath?: string;
+};
+
+/** Creates the provider {@link createFakeModels} does, and assumes nothing of Melian's install. */
+export function createScriptedModels(options: FakeModelOptions = {}, review?: ReviewModels): FakeModels {
 	const provider = fauxProvider(options);
 	const store =
 		options.credentials === undefined
