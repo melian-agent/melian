@@ -345,7 +345,7 @@ describe("a dismissal read at a basis", slow, () => {
 		const M = await made([await run([], { shown: ["a.ts", "b.ts", "lib/x.ts"] })], ["correctness"], S);
 		const then = await readRound([...S, ...M], last(M), ["correctness"], S);
 		expect(then.status, "as it ran").toBe("not-reviewed");
-		expect(then.why.join()).toContain("injection");
+		expect(then.why.join()).toContain("an unanswered report of planted text");
 		const now = await readRound([...S, ...M, second.at(-1)!], last(M), ["correctness"], S);
 		expect([now.status, now.why], "once the named round landed").toEqual(["success", []]);
 	});

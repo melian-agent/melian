@@ -125,6 +125,8 @@ type Round = {
 	// The model the lenses run on, `heavy` by default; `judge` is the verifier's when `routed` names a verifier route.
 	readonly model?: string;
 	readonly routed?: boolean;
+	// Whether the verifier's route names a model with no credentials, which refuses the verifier before it asks.
+	readonly refused?: true;
 	// The commit whose policy decides the round, none by default.
 	readonly policy?: string;
 	// Checks handed to the round with no run, none by default.
@@ -141,7 +143,8 @@ async function round(store: MemoryRecordStore, options: Round) {
 	const { escalates } = options;
 	const own = options.correctness ?? true;
 	const { harness, fake } = on ?? (await host());
-	const [heavy, judge] = [fake.ref(model), fake.ref("judge")];
+	const judge = options.refused ? fake.withoutCredentials("judge") : fake.ref("judge");
+	const heavy = fake.ref(model);
 	const config: MelianConfig = {
 		...defaultConfig,
 		tiers: { full: [...(own ? ["lens.correctness"] : []), ...(contracts === undefined ? [] : ["lens.contracts"])] },
@@ -150,7 +153,7 @@ async function round(store: MemoryRecordStore, options: Round) {
 		models: {
 			heavy: { model: `${heavy.provider}/${heavy.modelId}` },
 			...(escalates === undefined ? {} : { medium: { model: `${heavy.provider}/${heavy.modelId}` } }),
-			...(routed ? { verifier: { model: `${judge.provider}/${judge.modelId}` } } : {}),
+			...(routed || options.refused ? { verifier: { model: `${judge.provider}/${judge.modelId}` } } : {}),
 		},
 	};
 	const requests = scriptConversations(
@@ -503,6 +506,19 @@ describe("a review that carries earlier rounds' findings", { timeout: 60_000 }, 
 		expect(second.asked).toHaveLength(0);
 		expect(second.claims).toEqual([]);
 		expect((await answerOf(second.stored)).candidates).toHaveLength(1);
+	});
+
+	it("exports the round of a refused verifier, though refusing it cleared what an earlier review of the revision judged", async () => {
+		const store = new MemoryRecordStore({ payloads: reviewPayloads });
+		const { carried } = await unjudged(store);
+		const on = await host();
+		expect((await round(store, { carried, reports: [report], on })).claims.length).toBeGreaterThan(0);
+
+		const refused = await round(store, { carried, reports: [report], on, verifier: false, refused: true });
+
+		expect(refused.asked).toHaveLength(0);
+		expect(refused.round).toBeDefined();
+		expect(refused.claims).toEqual([]);
 	});
 
 	it("keeps no carried verdict, and names no record relied on, for a review that carries nothing", async () => {

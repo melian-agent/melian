@@ -159,7 +159,6 @@ import {
 	diffRowsDigest,
 	findingsCapped,
 	findingsLowered,
-	hunksOf,
 	injectionPolicySection,
 	LensDocument,
 	type LensPolicy,
@@ -4822,8 +4821,6 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 						),
 					),
 				],
-				hunks: hunksOf(changeset.revision.files).map(({ file, hash }) => ({ file, hash })),
-				since: [],
 			},
 		};
 	};

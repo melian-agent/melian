@@ -582,6 +582,28 @@ describe("melian findings --records git:<remote>, for a round with a basis", { t
 		expect([decided.verdict.status, refusal(decided)]).toEqual(["passed", undefined]);
 	});
 
+	it("counts an earlier confirmed P1 of a lens the basis policy no longer has as advice", async () => {
+		const older = gitIn(repo, "rev-parse", `${changeset.revision.base}~2`);
+		const found = await sighting("b.ts");
+		const basis = await share(await earlier(["a.ts", "b.ts"], found));
+		const account = records().account({
+			basis: { policy: older, store: { git: basis } },
+			checks: [],
+			records: [],
+			filled: [],
+			allowSkip: [],
+			producers: [],
+			resolutionPolicy: (await configsFor(repo, { kind: "revision", commit: older }, [Finding.from(found)]))
+				.fingerprint,
+		});
+		const round = [account, records().round([account], undefined, [], [])];
+		await share(round);
+
+		const { verdict } = await findingsOf(roundId(round));
+
+		expect([verdict.status, verdict.blocking, verdict.notRun]).toEqual(["findings", false, []]);
+	});
+
 	it("reads a round whose basis policy does not load not reviewed, and still decides the others", async () => {
 		const broken = gitIn(repo, "rev-parse", `${changeset.revision.base}~1`);
 		const basis = await share(await earlier(["a.ts", "b.ts"]));
