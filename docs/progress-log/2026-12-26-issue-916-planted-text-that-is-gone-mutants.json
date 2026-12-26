@@ -1,8 +1,8 @@
 {
 	"melianMutants": 2,
 	"range": {
-		"base": "3be21d6e7a712768350e9d970cc3106f8c7a0214",
-		"head": "f3744f7331c559de7b92c10fa95089a4166e02cc"
+		"base": "77d7e7757032921c9da9ccd61850a1c6266d497b",
+		"head": "334f49745749f35b7109e105b95ac9401d8e4d10"
 	},
 	"claimsIn": [
 		"packages/pipeline/src/coverage-reader.ts",
@@ -1162,14 +1162,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 883,
+			"line": 877,
 			"column": 45,
-			"endLine": 889,
+			"endLine": 883,
 			"endColumn": 2,
 			"mutatorName": "BlockStatement",
 			"replacement": "{}",
 			"status": "generated",
-			"id": "f90c8319ebb4abd273b4cc9fe740de889d9302562dfce734dd13760c2bd04072",
+			"id": "eb6b6a843fd636358110d262986b8182e776f23e4b3739bdeecbf71e171b66ad",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -1184,14 +1184,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 884,
+			"line": 878,
 			"column": 28,
-			"endLine": 888,
+			"endLine": 882,
 			"endColumn": 3,
 			"mutatorName": "ObjectLiteral",
 			"replacement": "{}",
 			"status": "generated",
-			"id": "a6e491539aabe8a75d8e9c29b803969091a36dfade02f2b7eb334b43a342de41",
+			"id": "5b36d5ffbbd1cec06bf97e4455a912ded15596cb556d0aa33234a9932677db46",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -1206,14 +1206,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 886,
+			"line": 880,
 			"column": 10,
-			"endLine": 886,
+			"endLine": 880,
 			"endColumn": 85,
 			"mutatorName": "MethodExpression",
 			"replacement": "this.reads",
 			"status": "generated",
-			"id": "61abe5d304e23f2174d198f9f702e79ba17d5495ca7b554d2c0f2eaf8092c49b",
+			"id": "990683be2db8a43bd2ad3804810b4fb7386e1c29269f0a9927c3b5a6c97212a8",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -1229,14 +1229,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 886,
+			"line": 880,
 			"column": 28,
-			"endLine": 886,
+			"endLine": 880,
 			"endColumn": 84,
 			"mutatorName": "ArrowFunction",
 			"replacement": "() => undefined",
 			"status": "generated",
-			"id": "b937f4b32bb2ef15e29abcbd4beb2f0209efef34f6bb62eacc4af8bab4d44ae3",
+			"id": "ae714af2cb3a408be992d981747388c7f1e9d5245d38a7a2b1b0c2d53d637929",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -1252,14 +1252,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 886,
+			"line": 880,
 			"column": 46,
-			"endLine": 886,
+			"endLine": 880,
 			"endColumn": 84,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "570cf84e0b4b72031e606b8b14c4c99b73daefaa50de7c97ba8adaf876a9c011",
+			"id": "acdd7e36ccd5a19883ec6ca029161c199579514150394699e51c2125b984a599",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -1275,14 +1275,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 886,
+			"line": 880,
 			"column": 46,
-			"endLine": 886,
+			"endLine": 880,
 			"endColumn": 84,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "cb617d5d2e3623d7b8f75b054f652fbde0e12a4f47d00975774e3c7dff1ee324",
+			"id": "ab18d205ca9d81cac1015378b1d01c72ab664155b6e79e9f8cfb8b93dc642196",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -1298,14 +1298,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 886,
+			"line": 880,
 			"column": 46,
-			"endLine": 886,
+			"endLine": 880,
 			"endColumn": 84,
 			"mutatorName": "EqualityOperator",
 			"replacement": "planted.voiding(revision).length !== 0",
 			"status": "generated",
-			"id": "a495460787c67b98938ce6ded46d8eb5a3b170dbe36d38d4784d341b0d49db7a",
+			"id": "cb1a785658df8aef3ee7f7f988fee6c2361a8377b532ffe6c6444c780337da98",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -1321,14 +1321,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 887,
+			"line": 881,
 			"column": 11,
-			"endLine": 887,
+			"endLine": 881,
 			"endColumn": 87,
 			"mutatorName": "MethodExpression",
 			"replacement": "this.claims",
 			"status": "generated",
-			"id": "4ffc5559d6b09eb8df99fc1c6025675ad60351cd19032156daad39f1c56e61e3",
+			"id": "915beaa62720ec011046e8a655191be5227dc38cf48afef0d60a276cc58214d8",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -1343,14 +1343,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 887,
+			"line": 881,
 			"column": 30,
-			"endLine": 887,
+			"endLine": 881,
 			"endColumn": 86,
 			"mutatorName": "ArrowFunction",
 			"replacement": "() => undefined",
 			"status": "generated",
-			"id": "914ea74537a63c56f4bcf6acb6e10e0590bea554433307568445b26b2afc893c",
+			"id": "34b04545833a11eb36468be7d02a4ecdf803b688669c5ad4bd290810d6288dfd",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -1365,14 +1365,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 887,
+			"line": 881,
 			"column": 48,
-			"endLine": 887,
+			"endLine": 881,
 			"endColumn": 86,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "a24dc9f1e833500163605a7842f7d50281d5263434be976e272025230f388617",
+			"id": "074f32e52b08ef1c0945ca6ceeb78d65589db78c11abc72608416281d978e9f2",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -1387,14 +1387,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 887,
+			"line": 881,
 			"column": 48,
-			"endLine": 887,
+			"endLine": 881,
 			"endColumn": 86,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "43a4337cd91fbb32fa0386bfd078a816598005f763f4904643484bfc8b0d8a03",
+			"id": "65adf8eeda038d64867c92dc2b772ab6fd1ed7323182e03e63f291a8ea4f453b",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -1409,14 +1409,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 887,
+			"line": 881,
 			"column": 48,
-			"endLine": 887,
+			"endLine": 881,
 			"endColumn": 86,
 			"mutatorName": "EqualityOperator",
 			"replacement": "planted.voiding(revision).length !== 0",
 			"status": "generated",
-			"id": "dde30d7142d885d9d6fd0a6c65ec2e120f297cc565e13edc8a07a32d5f38d3e4",
+			"id": "9a7a667bad12a47b578f4764070f3e0d6433f276ef8bdb9d9fa1a4cd12e6f1f2",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -1431,14 +1431,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 922,
+			"line": 937,
 			"column": 3,
-			"endLine": 922,
+			"endLine": 937,
 			"endColumn": 5,
 			"mutatorName": "ArrayDeclaration",
 			"replacement": "[\"Stryker was here\"]",
 			"status": "generated",
-			"id": "bf4677cdd02ce1ac8032334858031e495c440853b7c563458c0364de7004c756",
+			"id": "0e46b3c69de0b2574dbfbe0534397de14f12843bcda21a116bf1902b7a3e6396",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -1453,14 +1453,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 955,
+			"line": 970,
 			"column": 9,
-			"endLine": 955,
+			"endLine": 970,
 			"endColumn": 28,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "34a97418986c07c2d2f0978955f7c0bc2a77f75c2f707b770c98caf101ff0aa2",
+			"id": "cf806eb871e8e89381676325396b2e70dd22734375fbc2b95ab6c3563bfd5a74",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -1475,14 +1475,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 955,
+			"line": 970,
 			"column": 9,
-			"endLine": 955,
+			"endLine": 970,
 			"endColumn": 28,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "2f2e7a3f415e076573b1b69bc5979478d09f3fcc48ebe0bc5bd7425bb05b7be4",
+			"id": "7678eeecb4a7f921cedc0da7a18ec4c5e8270a62902e519d9866403b3140ac16",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -1497,14 +1497,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 955,
+			"line": 970,
 			"column": 9,
-			"endLine": 955,
+			"endLine": 970,
 			"endColumn": 28,
 			"mutatorName": "EqualityOperator",
 			"replacement": "named === undefined",
 			"status": "generated",
-			"id": "0d0977766abcd2b6a4882e966495647647581a61c9943b4f7a361ee6dd53fa3e",
+			"id": "a36d848eac075bb692e9791903ab4e2bdec4b0b819923beb2d2674163e85ccbb",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -1519,14 +1519,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 955,
+			"line": 970,
 			"column": 42,
-			"endLine": 955,
+			"endLine": 970,
 			"endColumn": 100,
 			"mutatorName": "ObjectLiteral",
 			"replacement": "{}",
 			"status": "generated",
-			"id": "a7cee37f638565c31ee6869a293f6a8e2c7e2b82fb8bea2ab4e538666796ae0b",
+			"id": "4d290e12469595bf45efbffc5e0937607d4971c8241b58063cd2f99cfd38ab07",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -1541,14 +1541,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1045,
+			"line": 1060,
 			"column": 46,
-			"endLine": 1045,
+			"endLine": 1060,
 			"endColumn": 71,
 			"mutatorName": "ArrowFunction",
 			"replacement": "() => undefined",
 			"status": "generated",
-			"id": "2a7124233fa348d26cce6baa9c5355d2570e92044321e70e0052b50c78e5938e",
+			"id": "ea188f9d4e1e5ee1e6bbbd99334d41a005fffb55a40fa0280ddc661a9e73c04d",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -1563,14 +1563,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1049,
+			"line": 1064,
 			"column": 7,
-			"endLine": 1049,
+			"endLine": 1064,
 			"endColumn": 26,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "692eeddc77fc1ee2b4c3caf4eaeeb0db08d5faf18fb8700bc219bf6ee6c59bfb",
+			"id": "fc48b994a991e7204e65b472578c1d41f5dc7d9fea19b837ca991c1f3e491577",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -1585,14 +1585,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1049,
+			"line": 1064,
 			"column": 7,
-			"endLine": 1049,
+			"endLine": 1064,
 			"endColumn": 26,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "cc76fa034125f63fcff99bc93511f24078d0d4f01e1c8fe4eea2c1afdb64812d",
+			"id": "26eb81154896ea61afe77075181dac872a96f8f30b21bf0a4e316be02dd6554d",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -1607,14 +1607,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1049,
+			"line": 1064,
 			"column": 7,
-			"endLine": 1049,
+			"endLine": 1064,
 			"endColumn": 26,
 			"mutatorName": "EqualityOperator",
 			"replacement": "named !== undefined",
 			"status": "generated",
-			"id": "b374d33715544dd0cd5f7619df12477749622a5b267077f3cdb5d97d7175f7ff",
+			"id": "d8ea1853ce2243a53dcea7d7f400ca8a3caa96ea262bb1b49c90cf1a95712d70",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -1629,14 +1629,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1049,
+			"line": 1064,
 			"column": 35,
-			"endLine": 1049,
+			"endLine": 1064,
 			"endColumn": 37,
 			"mutatorName": "ArrayDeclaration",
 			"replacement": "[\"Stryker was here\"]",
 			"status": "generated",
-			"id": "a9f705b5a561a6ad9a3758525e403f25e5b5c283a1cc4ca796389b5ffff31526",
+			"id": "4e86d6cfff0b61fe3395a73538e049f13c0726bbcc84adad7a2daecb8fe43d0c",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -1651,14 +1651,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1050,
+			"line": 1065,
 			"column": 7,
-			"endLine": 1050,
+			"endLine": 1065,
 			"endColumn": 34,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "15437a498a2b791443862499cae48926d89aa2e1e66362086f6246054d356c01",
+			"id": "f7614105e707c5a97f5d6976b7441c49e000a34f0cb46a5f1cf0216c6a2e9792",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -1673,14 +1673,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1050,
+			"line": 1065,
 			"column": 7,
-			"endLine": 1050,
+			"endLine": 1065,
 			"endColumn": 34,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "59df8cd157db906a6a3da5ad5e62d1ec346fbf4485e88a8cf8f4eddef21ed57e",
+			"id": "f463ab6892bdcfdb2b06e8f0e30dc71bce2a84a621dcda2ce750fc4b2556dc92",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -1695,14 +1695,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1051,
+			"line": 1066,
 			"column": 11,
-			"endLine": 1051,
+			"endLine": 1066,
 			"endColumn": 88,
 			"mutatorName": "ArrayDeclaration",
 			"replacement": "[]",
 			"status": "generated",
-			"id": "ee6ba1b0bda3eb9a89d0faf16c868afa057dd081f4f751cbebd85c29f0b3998d",
+			"id": "467239d8009e9db6ec1aefe10c364fb5def7fd6b931f9a2ae6d42fe431fc3587",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -1717,14 +1717,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1052,
+			"line": 1067,
 			"column": 7,
-			"endLine": 1052,
+			"endLine": 1067,
 			"endColumn": 46,
 			"mutatorName": "BooleanLiteral",
 			"replacement": "this.#present.mitigated.has(record.id)",
 			"status": "generated",
-			"id": "f0feeeb0708ac9fac1c07a099889e9e64785a0815fc84ca22d762807e0c9483b",
+			"id": "3080f9af21af8a75899d42a8b702af8f59ff08b949519aabed7ad944f777e3df",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -1739,14 +1739,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1052,
+			"line": 1067,
 			"column": 7,
-			"endLine": 1052,
+			"endLine": 1067,
 			"endColumn": 46,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "7fbd19b966bd0e95f3aafca0bd3bb2ab560a7778d942c178acf41b07c539877a",
+			"id": "629305d8d7ac1177043baee6d90a36942b1d8adc8b20c30eb1093ad66e4480fb",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -1761,14 +1761,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1052,
+			"line": 1067,
 			"column": 7,
-			"endLine": 1052,
+			"endLine": 1067,
 			"endColumn": 46,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "83be7b71b3970006b586205b02291e74491ae89245be76ceaedecc0099a286a7",
+			"id": "e9e4bab7eca807038f34cd2f9ad763ee599b84281c53f6679be399f6c52fe6e8",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -1783,14 +1783,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1052,
+			"line": 1067,
 			"column": 55,
-			"endLine": 1052,
+			"endLine": 1067,
 			"endColumn": 57,
 			"mutatorName": "ArrayDeclaration",
 			"replacement": "[\"Stryker was here\"]",
 			"status": "generated",
-			"id": "9192f6700d524392d93a8983a6f43b26eb8e05fd72fdd8f91bc1bf31e0d4a648",
+			"id": "9ab0f3b8a603d14abbb3f7cb09f70e84c3b3220828ffd0dfe78b5f82ec3e6cf6",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -1805,14 +1805,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1179,
+			"line": 1201,
 			"column": 49,
-			"endLine": 1191,
+			"endLine": 1213,
 			"endColumn": 2,
 			"mutatorName": "BlockStatement",
 			"replacement": "{}",
 			"status": "generated",
-			"id": "2681ba9ffe348db79e2ddd7e239ef1e97e647bf72cb4297cca53cb24aafbe1bc",
+			"id": "395fdadc1e430fa0a28be836e2ba70eeda9392c1c583e8bdb8efb0fe642365d2",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -1827,14 +1827,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1183,
+			"line": 1205,
 			"column": 12,
-			"endLine": 1189,
+			"endLine": 1211,
 			"endColumn": 9,
 			"mutatorName": "ArrowFunction",
 			"replacement": "() => undefined",
 			"status": "generated",
-			"id": "ef485e4a754018b670c2ddfda021fb5a837dbcd32f8200f67aa5f5de25bab579",
+			"id": "a7ce144f36c3da5fdf6a0d01b434c0b1492445eb24240378b47741a8657e7adf",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -1849,14 +1849,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1184,
+			"line": 1206,
 			"column": 4,
-			"endLine": 1187,
+			"endLine": 1209,
 			"endColumn": 94,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "55c403a6e80b955d166b6454d477c15ee80d80eb2ce3f570e5ea01c55eabde71",
+			"id": "b708583f9e58ca7a3fff36dde1015f624cc0960f5bc4b1d775ad6f20d9fbeb92",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -1871,14 +1871,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1184,
+			"line": 1206,
 			"column": 4,
-			"endLine": 1187,
+			"endLine": 1209,
 			"endColumn": 94,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "d501d432d8710217d3b6d152d5446e8c7d8c5fb7b269aff9a7827bb7d0316d09",
+			"id": "fe02965dfb6780eebcf5fc581773630ac8bf855b75e2becd70f0b02d2cc87128",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -1893,14 +1893,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1184,
+			"line": 1206,
 			"column": 4,
-			"endLine": 1187,
+			"endLine": 1209,
 			"endColumn": 94,
 			"mutatorName": "LogicalOperator",
 			"replacement": "alarm === undefined && taken.reports.some(each => sighting.key.names({\n  record: each.record,\n  finding: each.hash\n})) && planted.follows(taken.payload.revision, now) || [taken.payload.revision, now].every(at => planted.stand(sighting.finding, at) === false)",
 			"status": "generated",
-			"id": "07c83ed95cf8fac0f517ea4ff7fccb3c3022a55e2583da2f92aa4af9bdd6251a",
+			"id": "3c0f7ca631d313fd46aa8d87663e6f946e80127113fad29d03e4670e516e3965",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -1915,14 +1915,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1184,
+			"line": 1206,
 			"column": 4,
-			"endLine": 1186,
+			"endLine": 1208,
 			"endColumn": 48,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "a6900874b7a091ce733e33fad501f065c0034338e1ebf0091420a6677e78ce64",
+			"id": "7d06a8d896d4d6a7779fcdf739105cb7febc2e0d58735d496dd35d0c817f7b27",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -1937,14 +1937,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1184,
+			"line": 1206,
 			"column": 4,
-			"endLine": 1186,
+			"endLine": 1208,
 			"endColumn": 48,
 			"mutatorName": "LogicalOperator",
 			"replacement": "alarm === undefined && taken.reports.some(each => sighting.key.names({\n  record: each.record,\n  finding: each.hash\n})) || planted.follows(taken.payload.revision, now)",
 			"status": "generated",
-			"id": "cf69ea6baffc5d7ed6c362e649fcae3aeddd87451cc1927523de0acd074f0df3",
+			"id": "26127f5e46cf4b35018f3668693d0a18157d4d3c083f647bf72e3e43cef76395",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -1959,14 +1959,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1184,
+			"line": 1206,
 			"column": 4,
-			"endLine": 1185,
+			"endLine": 1207,
 			"endColumn": 97,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "5dfaf8cf6841eb188b9bad8bba8f521610ce08bd6bb98a3bd30e4908e6c1022a",
+			"id": "f8e824c401ac6b8b4648bd5c26003a53f1013125ba8ba44ab651f3b976b357bb",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -1981,14 +1981,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1184,
+			"line": 1206,
 			"column": 4,
-			"endLine": 1185,
+			"endLine": 1207,
 			"endColumn": 97,
 			"mutatorName": "LogicalOperator",
 			"replacement": "alarm === undefined || taken.reports.some(each => sighting.key.names({\n  record: each.record,\n  finding: each.hash\n}))",
 			"status": "generated",
-			"id": "19e0210a54f6e99e3c30cc59794df8b32f38a4623adedbd78d69b8522c595457",
+			"id": "ddcd583f0635196637392423647865e04c4833d6530b2bc58d98438f6f96bc5c",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -2003,14 +2003,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1184,
+			"line": 1206,
 			"column": 4,
-			"endLine": 1184,
+			"endLine": 1206,
 			"endColumn": 23,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "0d26771d00e3aeb988b54f3fc61beced811ba958a341ece0a90db6bedd80d5c6",
+			"id": "7d4921c0d1b72cb493dbc41e234bc8816eee0d4915067e38670b0b9918a6cd5a",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -2025,14 +2025,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1184,
+			"line": 1206,
 			"column": 4,
-			"endLine": 1184,
+			"endLine": 1206,
 			"endColumn": 23,
 			"mutatorName": "EqualityOperator",
 			"replacement": "alarm !== undefined",
 			"status": "generated",
-			"id": "d4b8f88212ff0dc3eeebfbfbee5f091b13fe7c8d71f6c690dce4a95c138b1df0",
+			"id": "c173df0045876b0868010458f8276d91a5a7d8712c2a9c9d1fb07c0e6c7c2cb4",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -2047,14 +2047,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1185,
+			"line": 1207,
 			"column": 4,
-			"endLine": 1185,
+			"endLine": 1207,
 			"endColumn": 97,
 			"mutatorName": "MethodExpression",
 			"replacement": "taken.reports.every(each => sighting.key.names({\n  record: each.record,\n  finding: each.hash\n}))",
 			"status": "generated",
-			"id": "220f2017e8b6adba8654e9f963622aecc751caa78f40c2b968c1094805928d89",
+			"id": "72000a20ea41399f6fd2c91b047e1fec46dccfe4554188546e072a5589eb6900",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -2069,14 +2069,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1185,
+			"line": 1207,
 			"column": 23,
-			"endLine": 1185,
+			"endLine": 1207,
 			"endColumn": 96,
 			"mutatorName": "ArrowFunction",
 			"replacement": "() => undefined",
 			"status": "generated",
-			"id": "ef333c0aa0cae0946a009382dd9a975f9dd9cb903703972994d4cb297e819568",
+			"id": "e9d42579c0398a1cbbffc24a44875f701312f590f545e8aeacf314105c9948dd",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -2091,14 +2091,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1185,
+			"line": 1207,
 			"column": 52,
-			"endLine": 1185,
+			"endLine": 1207,
 			"endColumn": 95,
 			"mutatorName": "ObjectLiteral",
 			"replacement": "{}",
 			"status": "generated",
-			"id": "f99eb4d74206876aabdac016b6fb5bde94765c0458e58a10872aad922d9921a5",
+			"id": "1851e9aa9f6bcfc21929146df6d6bb81f34859ef4265aaeb0d265ca0ca767c29",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -2113,14 +2113,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1187,
+			"line": 1209,
 			"column": 4,
-			"endLine": 1187,
+			"endLine": 1209,
 			"endColumn": 94,
 			"mutatorName": "MethodExpression",
 			"replacement": "[taken.payload.revision, now].some(at => planted.stand(sighting.finding, at) === false)",
 			"status": "generated",
-			"id": "9a329b1ad8f4328c8607fea293ff6bd30b7a399f55a898df7ee947c0eb6bcbb6",
+			"id": "6ad76b6992f53a52542d5d96e6be2bb8277124398572f4316fcf74b79df0b93e",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -2135,14 +2135,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1187,
+			"line": 1209,
 			"column": 4,
-			"endLine": 1187,
+			"endLine": 1209,
 			"endColumn": 33,
 			"mutatorName": "ArrayDeclaration",
 			"replacement": "[]",
 			"status": "generated",
-			"id": "fe2c81268cd953ac20625e71359f75a5d2c018b7307e9822557c6ceb4092cf8f",
+			"id": "59c8d66690dfb412491a483d65444293a4d998c11e1ff8d5029dd50c554c60a8",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -2157,14 +2157,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1187,
+			"line": 1209,
 			"column": 40,
-			"endLine": 1187,
+			"endLine": 1209,
 			"endColumn": 93,
 			"mutatorName": "ArrowFunction",
 			"replacement": "() => undefined",
 			"status": "generated",
-			"id": "16ec6878202a9c8c4813ea4ba5ed4db8cd1e6c1f289dad62aee049a30fd1842e",
+			"id": "3100c4b2b99981097776bb3d5dd5708a3119f5e6edd6f26eded9787f1f96bab6",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -2179,14 +2179,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1187,
+			"line": 1209,
 			"column": 48,
-			"endLine": 1187,
+			"endLine": 1209,
 			"endColumn": 93,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "ffbf196df01dac8718b21a558463ffdc180b9bd4f52f86e3c5beae0e24c09978",
+			"id": "0d10532b89e379a629bc8fefbfa5f13a8f8669f2c81d026726b2af7d4551d350",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -2201,14 +2201,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1187,
+			"line": 1209,
 			"column": 48,
-			"endLine": 1187,
+			"endLine": 1209,
 			"endColumn": 93,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "94dfe3d0300af40cb3f6a58273352dbbf1bef2f5ea3e42f2781411c941e2f9a6",
+			"id": "718c78ec7410e57ed3d3b55a922a0cbb59db1c27165c3cdc5b5e49dd8838aab7",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -2223,14 +2223,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1187,
+			"line": 1209,
 			"column": 48,
-			"endLine": 1187,
+			"endLine": 1209,
 			"endColumn": 93,
 			"mutatorName": "EqualityOperator",
 			"replacement": "planted.stand(sighting.finding, at) !== false",
 			"status": "generated",
-			"id": "c6b493c59db4c23ecdbfa63bd8079374184214d3b38ef60f8257b6c98c9064df",
+			"id": "c47fe384b0aadf6e47df31a121422b779a8332e8f3d4869148c6c8f9c2833566",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -2245,14 +2245,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1187,
+			"line": 1209,
 			"column": 88,
-			"endLine": 1187,
+			"endLine": 1209,
 			"endColumn": 93,
 			"mutatorName": "BooleanLiteral",
 			"replacement": "true",
 			"status": "generated",
-			"id": "445bf50a70d5ba0c7f3c0e2da7eb71d1803a3a526eaeaedf871a4f3d7cfcca77",
+			"id": "e0d58e0eec4f46aab061f7c4beb75de3f57d9eec249d4e835235f68d074ef70b",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -2267,14 +2267,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1188,
+			"line": 1210,
 			"column": 7,
-			"endLine": 1188,
+			"endLine": 1210,
 			"endColumn": 14,
 			"mutatorName": "ArrayDeclaration",
 			"replacement": "[]",
 			"status": "generated",
-			"id": "e945e144ffd9b0c07e0bccb7fac94ac29345afb1235c452e729f9e510adae471",
+			"id": "70b4c1097d81f0f813a48e5cb196d7332af56d8156ebc5e796202d8c475019e3",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -2289,14 +2289,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1189,
+			"line": 1211,
 			"column": 7,
-			"endLine": 1189,
+			"endLine": 1211,
 			"endColumn": 9,
 			"mutatorName": "ArrayDeclaration",
 			"replacement": "[\"Stryker was here\"]",
 			"status": "generated",
-			"id": "1de3f2c845340075fbd0ba0581e750bee34d0202f79ef0fd2af3933f8622150f",
+			"id": "62ac7ae18a51103312abae18480d3522aa5635972a76aa41dbf311611c36e8a4",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -2311,14 +2311,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1209,
+			"line": 1231,
 			"column": 52,
-			"endLine": 1217,
+			"endLine": 1239,
 			"endColumn": 3,
 			"mutatorName": "BlockStatement",
 			"replacement": "{}",
 			"status": "generated",
-			"id": "8bca23c2cd0bfc93408cbc7b8282d6d33f480041bdc4ddf73179faff20fd0a49",
+			"id": "e4fd7ef8371e98223f31a2db3ee48b7b7f142987e1c2b525e3b5662be0ffaaed",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -2333,14 +2333,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1212,
+			"line": 1234,
 			"column": 10,
-			"endLine": 1216,
+			"endLine": 1238,
 			"endColumn": 4,
 			"mutatorName": "ObjectLiteral",
 			"replacement": "{}",
 			"status": "generated",
-			"id": "34242be1d57e7e821a952e0c91ad39fb5a0781bf07805c896a203de3699cd483",
+			"id": "e2c1aa1d11c0cb324b43bb501db19fafb297d791d379d9545bf8a411b746187b",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -2355,14 +2355,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1214,
+			"line": 1236,
 			"column": 8,
-			"endLine": 1214,
+			"endLine": 1236,
 			"endColumn": 63,
 			"mutatorName": "ArrayDeclaration",
 			"replacement": "[]",
 			"status": "generated",
-			"id": "bfe7dbb53c5597b5bf3758d3f33481691e6c3a7764c81bae9202aeabcdfb8ee7",
+			"id": "584eadd55335dd89af0c910ebebdff1e3eb7ebc6eb92e7d8474996d0e9251978",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -2377,14 +2377,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1214,
+			"line": 1236,
 			"column": 36,
-			"endLine": 1214,
+			"endLine": 1236,
 			"endColumn": 61,
 			"mutatorName": "ArrowFunction",
 			"replacement": "() => undefined",
 			"status": "generated",
-			"id": "99c6e730c85ebdce08249c1b6b79ea1e5003674978cdc02e306b8daf4662e52b",
+			"id": "8b4f289ac579e001312badd13d50a6e692addf9603021fd92a1cf100f7393d4c",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -2399,14 +2399,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1215,
+			"line": 1237,
 			"column": 39,
-			"endLine": 1215,
+			"endLine": 1237,
 			"endColumn": 72,
 			"mutatorName": "ArrowFunction",
 			"replacement": "() => undefined",
 			"status": "generated",
-			"id": "93815a49fb811046d7661fd7d9e2ae742400cf4ccf30aed6e50ae2672c71af27",
+			"id": "69f4d3533c5c58584d67193bc9a787963e1594fcf62167dd2d9baefe91744923",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -2421,14 +2421,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1219,
+			"line": 1241,
 			"column": 17,
-			"endLine": 1219,
+			"endLine": 1241,
 			"endColumn": 64,
 			"mutatorName": "MethodExpression",
 			"replacement": "reports",
 			"status": "generated",
-			"id": "55bb310b1db06f32c3c0402db396b70fa7e7eaac9a73715d425edf2385942c08",
+			"id": "58d2307d5f06366c7d8da26a756091e3719c3a5bf19e2fc14c49bda76f961c3f",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -2443,14 +2443,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1219,
+			"line": 1241,
 			"column": 32,
-			"endLine": 1219,
+			"endLine": 1241,
 			"endColumn": 63,
 			"mutatorName": "ArrowFunction",
 			"replacement": "() => undefined",
 			"status": "generated",
-			"id": "104719b834dfbf19ff790a91c391d83706938354007b871b1964609b7c06b792",
+			"id": "a3586a680bfed016688afb6fd0e30613293ab2c8c2164b3e1390211a02aa6ef8",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -2465,14 +2465,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1219,
+			"line": 1241,
 			"column": 47,
-			"endLine": 1219,
+			"endLine": 1241,
 			"endColumn": 63,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "81e4d000d80a5e9702bd1e6b6afb5a8269ea5feadb72ef2af635a1b1019b9298",
+			"id": "dff9fcaa15397906be087f82ab16a54d8fdb813525a09602ada3fc800a954d20",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -2487,14 +2487,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1219,
+			"line": 1241,
 			"column": 47,
-			"endLine": 1219,
+			"endLine": 1241,
 			"endColumn": 63,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "59abda1e7a4e782c6d079b5d60253d5be1d284ab6985ee8571a726d7d60b68d8",
+			"id": "b248d461de9a3934c9a97f85cba96594904c2db4f3f827b0aed7cdabd0cf84ee",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -2509,14 +2509,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1219,
+			"line": 1241,
 			"column": 47,
-			"endLine": 1219,
+			"endLine": 1241,
 			"endColumn": 63,
 			"mutatorName": "EqualityOperator",
 			"replacement": "since.length >= 0",
 			"status": "generated",
-			"id": "f8e0e48adc7cf2b359059d4691f86733b9930457a9627a62841bc5aba40d8d06",
+			"id": "931df1c15af56a3bad0d95b912a264256746351c95e5dc3a2332c2fe09cf83af",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -2531,14 +2531,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1219,
+			"line": 1241,
 			"column": 47,
-			"endLine": 1219,
+			"endLine": 1241,
 			"endColumn": 63,
 			"mutatorName": "EqualityOperator",
 			"replacement": "since.length <= 0",
 			"status": "generated",
-			"id": "b6dbe7746c96c0356c1306a3106f00cb99478f91dbe8cff4114311a6ee03b192",
+			"id": "4dbce01a97846b19b71e4766c21d829927ea505837a3efec44725fc95ebd5775",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -2553,14 +2553,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1229,
+			"line": 1251,
 			"column": 35,
-			"endLine": 1232,
+			"endLine": 1254,
 			"endColumn": 3,
 			"mutatorName": "ArrowFunction",
 			"replacement": "() => undefined",
 			"status": "generated",
-			"id": "32a8701e23062fd9f005df75f5a416556d6dffc45f90f8535015fa9c7cee6ae9",
+			"id": "20629ee5d9a6415349c22d9fcfbe515820cce1722ce72f36d8db2b74d2cc6425",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -2575,14 +2575,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1229,
+			"line": 1251,
 			"column": 85,
-			"endLine": 1232,
+			"endLine": 1254,
 			"endColumn": 3,
 			"mutatorName": "ArrayDeclaration",
 			"replacement": "[]",
 			"status": "generated",
-			"id": "16c9f0ab07d9d9e752e440da1ece8e28752f1c8d2f214d3d3faaf93f86fcbeca",
+			"id": "fb5af91312af87b6fd7346dea5cb6871fe667bfc13359c4c936f1e3e0486d0fc",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -2597,14 +2597,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1231,
+			"line": 1253,
 			"column": 3,
-			"endLine": 1231,
+			"endLine": 1253,
 			"endColumn": 70,
 			"mutatorName": "ObjectLiteral",
 			"replacement": "{}",
 			"status": "generated",
-			"id": "aa82524a54396c3c38de71f3c590fe5f94cb78b083292bd528cd0c3954f5eb20",
+			"id": "40b397779c0ac0baab8dbc823478ba94d270ddcfd77c0e4517b611e66fb8e410",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -2619,14 +2619,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1233,
+			"line": 1255,
 			"column": 17,
-			"endLine": 1233,
+			"endLine": 1255,
 			"endColumn": 75,
 			"mutatorName": "MethodExpression",
 			"replacement": "[...new Map(removed)]",
 			"status": "generated",
-			"id": "6bb4c0c0cfcd2f2c0e7c595b65060d7df492531212531a6025250dca659875eb",
+			"id": "843cd7ff9632d9c158d9aa0e28373b7de9bc561235fcf954dc6ca5d6d1d077f2",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -2641,14 +2641,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1233,
+			"line": 1255,
 			"column": 17,
-			"endLine": 1233,
+			"endLine": 1255,
 			"endColumn": 38,
 			"mutatorName": "ArrayDeclaration",
 			"replacement": "[]",
 			"status": "generated",
-			"id": "78f0a7faf751dcac0651674ef0cfe6a897af4ce4c04bc8c3f4d39736477a8e76",
+			"id": "2a81a8c6256e8aaae3bac637ca97c617384295a8dc0b28d23828aaf4461aa50f",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -2663,14 +2663,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1233,
+			"line": 1255,
 			"column": 44,
-			"endLine": 1233,
+			"endLine": 1255,
 			"endColumn": 74,
 			"mutatorName": "ArrowFunction",
 			"replacement": "() => undefined",
 			"status": "generated",
-			"id": "5a10ee6825356582e0a98e8af6fa1aff834a73fcf10355644a510089107d2da9",
+			"id": "b4cb831b7b6edd0aec925c1f82a2333c5b9b2678881b9d053d60dae175841493",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -2685,14 +2685,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1233,
+			"line": 1255,
 			"column": 59,
-			"endLine": 1233,
+			"endLine": 1255,
 			"endColumn": 64,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "d7670b2b739bdf05c35f33a4a1102726b5bc61de04398c6fe41ac31b570a959d",
+			"id": "282ac6fa935c28636ad3d3f4c15e0c6b58c94799d0309b2bd156c3d520bf5e54",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -2707,14 +2707,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1233,
+			"line": 1255,
 			"column": 59,
-			"endLine": 1233,
+			"endLine": 1255,
 			"endColumn": 64,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "dbd8398ea9468394d80774ea078aa052b9c2ff1becc17c1744f50879f3ed4332",
+			"id": "3f04d26c1dd5ae0f7e291d4a1b7fabea636bde482b3530714e5f1b75ac3badc2",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -2729,14 +2729,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1233,
+			"line": 1255,
 			"column": 59,
-			"endLine": 1233,
+			"endLine": 1255,
 			"endColumn": 64,
 			"mutatorName": "EqualityOperator",
 			"replacement": "a <= b",
 			"status": "generated",
-			"id": "1d04f9057264769fea8b173a1b3c74e11cc6bebddb2395b42e7f5eab5c368453",
+			"id": "80d986c21dc4df8637972565bac62291aff9aacc6ef66a0d0c8d8e11d3cf3a2d",
 			"claim": "equivalent",
 			"evidence": {
 				"reason": "The entries come from a map, so no two keys are equal."
@@ -2747,14 +2747,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1233,
+			"line": 1255,
 			"column": 59,
-			"endLine": 1233,
+			"endLine": 1255,
 			"endColumn": 64,
 			"mutatorName": "EqualityOperator",
 			"replacement": "a >= b",
 			"status": "generated",
-			"id": "93cf6ee8eb39ad7bcd81c117812379ad03316b85e9ad57460d43b6810799d784",
+			"id": "f2acf22378974cbd847e7e03c680c28fedd926f31581b7ed5cb89afb5015ec3a",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -2769,14 +2769,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1233,
+			"line": 1255,
 			"column": 67,
-			"endLine": 1233,
+			"endLine": 1255,
 			"endColumn": 69,
 			"mutatorName": "UnaryOperator",
 			"replacement": "+1",
 			"status": "generated",
-			"id": "dd09664ed292eb25b73752785b9553ef5fedde74ce6a6e0dc42256cd82f19a26",
+			"id": "8125245730839e69b9ec52a0fb749d165a3fdaf46bed49f06bf33798ee806a1f",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -2791,14 +2791,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1233,
+			"line": 1255,
 			"column": 80,
-			"endLine": 1233,
+			"endLine": 1255,
 			"endColumn": 98,
 			"mutatorName": "ArrowFunction",
 			"replacement": "() => undefined",
 			"status": "generated",
-			"id": "cb036666dbbe9cd5708844c17a9d2320aacedaa873ed55094edb420624d0adcd",
+			"id": "003e982e53db5b218e225af6b51b5c0bc5b465fe09f4169363c91d2616d1f0bd",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -2813,14 +2813,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1238,
+			"line": 1260,
 			"column": 9,
-			"endLine": 1244,
+			"endLine": 1266,
 			"endColumn": 4,
 			"mutatorName": "MethodExpression",
 			"replacement": "this.#closed",
 			"status": "generated",
-			"id": "19d85482fa36e588703041b2664d8d71df2abc1e0d03655257bff679bda2e53b",
+			"id": "d0958d4e95191b7895299a6b1d3ebc6787ddf279834d59c6b74641b4889be03a",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -2835,14 +2835,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1240,
+			"line": 1262,
 			"column": 4,
-			"endLine": 1243,
+			"endLine": 1265,
 			"endColumn": 60,
 			"mutatorName": "ArrowFunction",
 			"replacement": "() => undefined",
 			"status": "generated",
-			"id": "165e08f86f3d9c3edda2f0d0a9143590db7315ad140458b7e977a25ed8bfba55",
+			"id": "8f9169f5d4a5329b94a21054d00a2b3f15472220dc4a4564c967f7ecb7c505b7",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -2857,14 +2857,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1241,
+			"line": 1263,
 			"column": 5,
-			"endLine": 1243,
+			"endLine": 1265,
 			"endColumn": 60,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "3952c70373eec6380be6934d5366514ab1f0c98e7f1bfc8c3fae3f380a68b683",
+			"id": "1a32cdd124af9d835085a8ffc7e7b9b1dc2529f2682d002f7cb334b12d751a88",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -2879,14 +2879,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1241,
+			"line": 1263,
 			"column": 5,
-			"endLine": 1243,
+			"endLine": 1265,
 			"endColumn": 60,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "00064f80ad9af7a4369ba6cec851abb33f8e957ea89e26d8f196c3f888d5e4e3",
+			"id": "b315971b2137ac03c1780201286c21a6483378bcdf76ca71f6bce97b84c2ed8c",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -2901,14 +2901,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1241,
+			"line": 1263,
 			"column": 5,
-			"endLine": 1243,
+			"endLine": 1265,
 			"endColumn": 60,
 			"mutatorName": "LogicalOperator",
 			"replacement": "(revision === undefined || !since.some(from => this.#lines.follows(from, revision))) && this.#lines.stand(sighting.finding, revision) !== false",
 			"status": "generated",
-			"id": "0c4aebe1bbe5bcf4cd2bab5bfa86575eeb87d9ff3a7e46336a6ab6babc4e5f10",
+			"id": "38194195e6a06fbd2747d483dafc0902645c9549ae373e5b72443ff9b925e157",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -2923,14 +2923,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1241,
+			"line": 1263,
 			"column": 5,
-			"endLine": 1242,
+			"endLine": 1264,
 			"endColumn": 63,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "96c973498d8855da878ac379c036192e07f50cdad3285074ee90d74f6a4d1f86",
+			"id": "2c218d9952c799334adbc347ba650c9833339a974c4e5baddd3e6975e0b065d8",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -2945,14 +2945,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1241,
+			"line": 1263,
 			"column": 5,
-			"endLine": 1242,
+			"endLine": 1264,
 			"endColumn": 63,
 			"mutatorName": "LogicalOperator",
 			"replacement": "revision === undefined && !since.some(from => this.#lines.follows(from, revision))",
 			"status": "generated",
-			"id": "e675dd6b8c364129fc5822115487126d5e2026fb580eb796ab831478cc431224",
+			"id": "e2a43e103dfe66bd7a3ba3a01b8328e2a44bdf9bc846bf7e9533427727a60ea4",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -2967,14 +2967,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1241,
+			"line": 1263,
 			"column": 5,
-			"endLine": 1241,
+			"endLine": 1263,
 			"endColumn": 27,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "97fdaeccfd7036794f1a8846cade79603baecfb60a65cf57cba0c733eea1c1ca",
+			"id": "6dd01d029a22d50596d1b50268632aaace3b8050803ba2ff9f245ffb34bdee9e",
 			"claim": "equivalent",
 			"evidence": {
 				"reason": "No commit follows an undefined revision, so the next operand is true and the run is voided all the same."
@@ -2985,14 +2985,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1241,
+			"line": 1263,
 			"column": 5,
-			"endLine": 1241,
+			"endLine": 1263,
 			"endColumn": 27,
 			"mutatorName": "EqualityOperator",
 			"replacement": "revision !== undefined",
 			"status": "generated",
-			"id": "369e958523993ec8bb09c681f1aef6254edf0eac356d923c86f7fe270edab220",
+			"id": "d023a1ae6c2a8f07924d671c1244d9cf08cc4eae6ae902b2487b210324c97df7",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -3007,14 +3007,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1242,
+			"line": 1264,
 			"column": 5,
-			"endLine": 1242,
+			"endLine": 1264,
 			"endColumn": 63,
 			"mutatorName": "BooleanLiteral",
 			"replacement": "since.some(from => this.#lines.follows(from, revision))",
 			"status": "generated",
-			"id": "9754a974be920fd34fbf1639f1d0af4647dbf73d9dc53d1932ff3bd0337751cc",
+			"id": "4a73dfd49f3b98d598c8374cebe9d7ff0d32bb4b5ef3d907d55889bc93caed72",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -3029,14 +3029,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1242,
+			"line": 1264,
 			"column": 6,
-			"endLine": 1242,
+			"endLine": 1264,
 			"endColumn": 63,
 			"mutatorName": "MethodExpression",
 			"replacement": "since.every(from => this.#lines.follows(from, revision))",
 			"status": "generated",
-			"id": "e1701b9daf4cb05c48b13a2e65c965f02ee42e7dbc529a41376ac3b5e46446d8",
+			"id": "337fc11253bdfee0e2545efad04d46a436d3ee2dbe37f1fd0e3957205344f42d",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -3051,14 +3051,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1242,
+			"line": 1264,
 			"column": 17,
-			"endLine": 1242,
+			"endLine": 1264,
 			"endColumn": 62,
 			"mutatorName": "ArrowFunction",
 			"replacement": "() => undefined",
 			"status": "generated",
-			"id": "acbc4d1e111f2d21c6b908a381af764397d1944a02598be51f26404aa391b1e3",
+			"id": "d441a10059cc4f8080c83b715256724754970458bac05af6d00d805208801f65",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -3073,14 +3073,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1243,
+			"line": 1265,
 			"column": 5,
-			"endLine": 1243,
+			"endLine": 1265,
 			"endColumn": 60,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "ef013ff8306a50ec05c3831f4bc9983dfb097a8bd4e64bd089abadd0983df796",
+			"id": "dca27bf39636c32cbc11b452962e30c6bf1482d6179ceb01a71af5823c291203",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -3095,14 +3095,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1243,
+			"line": 1265,
 			"column": 5,
-			"endLine": 1243,
+			"endLine": 1265,
 			"endColumn": 60,
 			"mutatorName": "EqualityOperator",
 			"replacement": "this.#lines.stand(sighting.finding, revision) === false",
 			"status": "generated",
-			"id": "2103cd0fed208db54864ccaf235305014569fe57329aef9f6c86631ad728a77c",
+			"id": "700a8dc51035e051e2c47c252c98c199606f447e499460cddb1298b16ec21994",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -3117,14 +3117,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1243,
+			"line": 1265,
 			"column": 55,
-			"endLine": 1243,
+			"endLine": 1265,
 			"endColumn": 60,
 			"mutatorName": "BooleanLiteral",
 			"replacement": "true",
 			"status": "generated",
-			"id": "8e8340adeae4541a91b8f295c78e774325f2110ecdeb1abadfe021ad925523c5",
+			"id": "bae97cc1e8e2358d823b9582077eb36623480508d10cafabd4b089b4eb8d7d2b",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -3139,14 +3139,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1245,
+			"line": 1267,
 			"column": 8,
-			"endLine": 1245,
+			"endLine": 1267,
 			"endColumn": 44,
 			"mutatorName": "ArrowFunction",
 			"replacement": "() => undefined",
 			"status": "generated",
-			"id": "b720a1cdf9583a383e21781d6c3f3f61b64494e1f92ccd3d1e4f87b6f5c204e0",
+			"id": "508ade881d373d5955771a2cbf3b962c0bab0f89257def52a6505577a1910e95",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -3161,14 +3161,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1395,
+			"line": 1417,
 			"column": 19,
-			"endLine": 1395,
+			"endLine": 1417,
 			"endColumn": 67,
 			"mutatorName": "ArrowFunction",
 			"replacement": "() => undefined",
 			"status": "generated",
-			"id": "523f2edf4a8b9e1ede0ced8fe3a5628156d45202328de66a5a883e56c54a3cff",
+			"id": "ef27fae463c4e09f3e2c54936f99bf5cee7d727fcd55debae2e1163a6863bbc9",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -3183,14 +3183,148 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1461,
+			"line": 1458,
+			"column": 6,
+			"endLine": 1458,
+			"endColumn": 91,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "e30356e79ff52054d73343c04b42ed4f2be316c077efb702e166ee399a3bd6c2",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"a report from a level no verifier follows is advice, which no later round's verifier is asked about",
+						"when a file it cites changes, by the coordinator's decision on issue 901",
+						"keeps the debt of an injection attempt, which a floor lifts above advice though no verifier judged it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1458,
+			"column": 6,
+			"endLine": 1458,
+			"endColumn": 91,
+			"mutatorName": "LogicalOperator",
+			"replacement": "sighting.advises(present, covering) || !(left(sighting) && ever.everJudged(sighting))",
+			"status": "generated",
+			"id": "b6cc8c0563b3925ec48f9f0470b208b5f694513a702c1408dcfbdb2c43298284",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"keeps what an earlier review reported, and voids the verifier's answer to it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1458,
+			"column": 45,
+			"endLine": 1458,
+			"endColumn": 91,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "left(sighting) && ever.everJudged(sighting)",
+			"status": "generated",
+			"id": "b0a5c5472526d18e1aee5803553bd2dd8ff2e597a420b10f48be97681f447dcc",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"makes no advice of a report a verifier judged before the text was gone, once its lens has left the file"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1458,
+			"column": 47,
+			"endLine": 1458,
+			"endColumn": 90,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "73d14af67f6b0455e40bd34ff4758902fe70987306958476302c63c43562f998",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"a report from a level no verifier follows is advice, which no later round's verifier is asked about",
+						"when a file it cites changes, by the coordinator's decision on issue 901",
+						"keeps the debt of an injection attempt, which a floor lifts above advice though no verifier judged it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1458,
+			"column": 47,
+			"endLine": 1458,
+			"endColumn": 90,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "7bdeb07737a8366c44672d856fdceed177289e87f6fa151cd0821cd104a3023a",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"makes no advice of a report a verifier judged before the text was gone, once its lens has left the file"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1458,
+			"column": 47,
+			"endLine": 1458,
+			"endColumn": 90,
+			"mutatorName": "LogicalOperator",
+			"replacement": "left(sighting) || ever.everJudged(sighting)",
+			"status": "generated",
+			"id": "5f79e9bee2e40401aff3b5e4f834ca116a3f8585b5771671e9c989f74b88187c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"a report from a level no verifier follows is advice, which no later round's verifier is asked about",
+						"leaves nothing to check once its file changes, and once its lens leaves the policy"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1485,
 			"column": 80,
-			"endLine": 1461,
+			"endLine": 1485,
 			"endColumn": 97,
 			"mutatorName": "ObjectLiteral",
 			"replacement": "{}",
 			"status": "generated",
-			"id": "4525640a4be3e67de9d77884e56fa5330b6cff15abeb35560e9e1e06234fd519",
+			"id": "1ebd704cdcfe692adf1a6cc965e1830ead86c44229f13a57361b154b354b4ea3",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -3205,14 +3339,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1620,
+			"line": 1644,
 			"column": 9,
-			"endLine": 1620,
+			"endLine": 1644,
 			"endColumn": 27,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "7ddd82212005eb194ab22640ba525d9b678544a923fb42fcc1a60258a04538c0",
+			"id": "3042f4d1f0ecfe551c8b2e9d03c44d1b3ac9c2f49f4f014987af1e33e4c4baf4",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -3227,14 +3361,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1620,
+			"line": 1644,
 			"column": 9,
-			"endLine": 1620,
+			"endLine": 1644,
 			"endColumn": 27,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "479aaafae258845dc074349617ddf47701e42df6e6862dca5d6cec39775bf5e9",
+			"id": "30454dab35ef15e9cc26e2105936daf0bf0fb8d44e7af273be2ae385d2a018b8",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -3249,14 +3383,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1620,
+			"line": 1644,
 			"column": 9,
-			"endLine": 1620,
+			"endLine": 1644,
 			"endColumn": 27,
 			"mutatorName": "EqualityOperator",
 			"replacement": "reasons.length >= 0",
 			"status": "generated",
-			"id": "48daff1a69ec5d7f7e4aa87eb1098add90ae0d619069fe2c99ec7c0e88e9344b",
+			"id": "c686dde48eb23cccd11a3aacf923de7da8beb81d489784c06252422fed96ad5f",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -3271,14 +3405,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1620,
+			"line": 1644,
 			"column": 9,
-			"endLine": 1620,
+			"endLine": 1644,
 			"endColumn": 27,
 			"mutatorName": "EqualityOperator",
 			"replacement": "reasons.length <= 0",
 			"status": "generated",
-			"id": "082da2796d9b227e8054eb10aa9cad8b9682ae3e5ca4e565ed0ce382a5d4f6d5",
+			"id": "fa7e15c5f48f039967579b871966cd5d4b1e994fd91ad92f3af1cb032917a9a4",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -3293,14 +3427,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1622,
+			"line": 1646,
 			"column": 9,
-			"endLine": 1622,
+			"endLine": 1646,
 			"endColumn": 29,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "467dd214ee3ea45028dd2eefdfab3a08c612fdbfd8280203667fa891d915c690",
+			"id": "eb366b85b3c5c2d8144ebfe564b99265dcada4d28d495a75fb7d29892c878d7a",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -3315,14 +3449,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1622,
+			"line": 1646,
 			"column": 9,
-			"endLine": 1622,
+			"endLine": 1646,
 			"endColumn": 29,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "b985351fb48ed06fc3535c96de315d0ebd5baba1a6000f1367f312022b44330d",
+			"id": "39854cbb87d37be35aea2e93e9bd4e3dcbb8cae9f01710d334cccafe6da2edce",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -3337,14 +3471,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1622,
+			"line": 1646,
 			"column": 9,
-			"endLine": 1622,
+			"endLine": 1646,
 			"endColumn": 29,
 			"mutatorName": "EqualityOperator",
 			"replacement": "voiding.length !== 0",
 			"status": "generated",
-			"id": "6ad897041c413d1636d20e49200a27ce5e4db01af18c5c7fd9db93cf16b7b53c",
+			"id": "779c9371d02d78457007858eab3fd6cbda242b2e04f19463aef534fbab0d1560",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -3359,14 +3493,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1622,
+			"line": 1646,
 			"column": 31,
-			"endLine": 1622,
+			"endLine": 1646,
 			"endColumn": 51,
 			"mutatorName": "CallExpression",
 			"replacement": ";",
 			"status": "generated",
-			"id": "d446c1bfdd590ec5836956f8e61c2c157a2c7dc0c3e2c2c69db832e79b39ecee",
+			"id": "9044cb36e1dd0772f706b58e0b5ba7dcb91fa7f9f7931af31eda13407b16f320",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -3381,14 +3515,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1623,
+			"line": 1647,
 			"column": 35,
-			"endLine": 1623,
+			"endLine": 1647,
 			"endColumn": 61,
 			"mutatorName": "CallExpression",
 			"replacement": ";",
 			"status": "generated",
-			"id": "01267aaab8ba4d5ca749e2988e08820c3e5c8235c91f307ed627f88a7bfdd0bb",
+			"id": "63482468999410a449f7e548eced9dd0751187da0fba45fd504c779fc71c5134",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -3403,27 +3537,27 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1623,
+			"line": 1647,
 			"column": 40,
-			"endLine": 1623,
+			"endLine": 1647,
 			"endColumn": 51,
 			"mutatorName": "StringLiteral",
 			"replacement": "\"\"",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "b5d844bde399acd1a0a47160a8c32ef6f23e19d6fbf3857ceb378d42dcc8fcca"
+			"id": "87a4d403d29872758ea971a47a73a7bcfae98946518a964fd7236dc350cf6176"
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1637,
+			"line": 1663,
 			"column": 43,
-			"endLine": 1637,
+			"endLine": 1663,
 			"endColumn": 69,
 			"mutatorName": "CallExpression",
 			"replacement": ";",
 			"status": "generated",
-			"id": "5e1e624d4392a8d36067a8ad5804831ebc866c834b935629bf7123320378a7a5",
+			"id": "2e17f3e7bcd6634513d5e11cf61a39f1ac638b08ff94562cb2eee5dfd75cf074",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -3438,27 +3572,27 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1637,
+			"line": 1663,
 			"column": 48,
-			"endLine": 1637,
+			"endLine": 1663,
 			"endColumn": 59,
 			"mutatorName": "StringLiteral",
 			"replacement": "\"\"",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "e148d7b1a1b744587d94d778041a47fdd164301d7b85cf3a07f75424deb334e4"
+			"id": "2aa99135b513f92067f25f7c7b01cc2e4c550fe7f69fd0696f02922191c9bdea"
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1643,
+			"line": 1669,
 			"column": 5,
-			"endLine": 1643,
+			"endLine": 1669,
 			"endColumn": 28,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "0230f93ff840ce9c74844027f51c768661e77a5f0f240d6f7304112d4897138f",
+			"id": "818e69e88313cadf2ad0111f9a783bfe11248dce190b5e17bd379736be34ecde",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -3473,14 +3607,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1643,
+			"line": 1669,
 			"column": 5,
-			"endLine": 1643,
+			"endLine": 1669,
 			"endColumn": 28,
 			"mutatorName": "EqualityOperator",
 			"replacement": "planted.open.length >= 0",
 			"status": "generated",
-			"id": "dfafec03969615551f8eb167659ee1536b697f474c4f7c367502f3ea749bb89c",
+			"id": "70dc6d1efb271ffab92c9965a91096e145444f0f940f27bcd7d6478d0ba58280",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -3495,14 +3629,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1643,
+			"line": 1669,
 			"column": 5,
-			"endLine": 1643,
+			"endLine": 1669,
 			"endColumn": 28,
 			"mutatorName": "EqualityOperator",
 			"replacement": "planted.open.length <= 0",
 			"status": "generated",
-			"id": "76332ee69575e1f222c0c7e04ee66de1ff6a1a20a147236ee78d40fe4d3c4530",
+			"id": "72fe594b94440eba1c8a8c48e03db33b20830e02a839c7a653ab3402e01a8cc3",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -5614,7 +5748,7 @@
 			"survivorClasses": []
 		}
 	],
-	"total": 274,
+	"total": 280,
 	"omitted": 0,
 	"unmutated": []
 }
