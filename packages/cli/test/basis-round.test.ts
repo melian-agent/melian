@@ -50,7 +50,8 @@ import type { Io } from "../src/commands.ts";
 import { main } from "../src/main.ts";
 import { OwedAnswer } from "../src/owed-answer.ts";
 import { RecordSource } from "../src/record-source.ts";
-import { openStorage, storagePath } from "../src/repository.ts";
+import { openStorage, pullRequestRefs, storagePath } from "../src/repository.ts";
+import { pullRequestChangeset } from "../src/target.ts";
 
 // Issue #861: a review that acts on a store's answer decides what `melian findings` later decides from that store.
 
@@ -514,9 +515,14 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 	it("says a dismissal decides nothing yet and what to do, and never to publish the verdict", async () => {
 		await (await review({ reports: [report], owedFrom: null })).relay();
 		const state = { ...env, MELIAN_STATE_DIR: join(outside, "state") };
-		const { id: changeset } = await Changeset.resolve(repo, "main...feature");
-		const machine = await host(await openStorage(await storagePath(repo, changeset, state, false)));
 		push({ "a.ts": thirty("a", { 5: "a five", 20: "a twenty" }) });
+		// As a review of pull request #7 leaves the clone: its refs fetched, and its own storage.
+		gitIn(repo, "remote", "add", "origin", "https://github.com/melian-agent/example.git");
+		const refs = pullRequestRefs(7);
+		gitIn(repo, "update-ref", refs.base, "main");
+		gitIn(repo, "update-ref", refs.head, "feature");
+		const { id: changeset } = await pullRequestChangeset(repo, 7);
+		const machine = await host(await openStorage(await storagePath(repo, changeset, state, false)));
 		const { verdict } = await review({ on: machine, reports: [report] });
 		await machine.harness.close(context);
 		open.splice(open.indexOf(machine.harness), 1);
@@ -529,14 +535,13 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 		} satisfies Io;
 		const [id] = shown(verdict) as [string];
 
-		expect(
-			await main(["dismiss", "main...feature", id, "--kind", "false-positive", "--reason", "Constant."], io),
-		).toBe(0);
+		expect(await main(["dismiss", "#7", id, "--kind", "false-positive", "--reason", "Constant."], io)).toBe(0);
 
 		const printed = io.stdout.mock.calls.map(([text]) => text).join("");
 		expect(printed).toContain("The verdict is not decided again: this review took it from the shared records.");
 		expect(printed).toContain("then run the same melian review --owed-from again.");
 		expect(printed).not.toContain("Verdict now:");
+		expect(printed).not.toContain("melian publish");
 	});
 
 	it("goes on blocking on a dismissal only this host holds, as every later reader does", async () => {
