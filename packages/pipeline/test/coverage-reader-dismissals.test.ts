@@ -18,6 +18,7 @@ import {
 	snippetHash,
 } from "@melian-agent/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { AnsweredReports } from "../src/answered-reports.ts";
 import { CoverageReader, PresentChange } from "../src/coverage-reader.ts";
 import { DismissedFindings } from "../src/dismissed-code.ts";
 import { TreePairs } from "../src/file-coverage.ts";
@@ -520,6 +521,9 @@ describe("a dismissal's lift of an injection attempt, whose file changed since (
 		);
 		commit(repo, { "a.ts": planted({ 28: "a twenty-eight" }) });
 		expect((await reader([made, round, naming])).planted).toEqual([]);
+		const set = RecordSet.of([made, round, naming], { counts: everyRecordCounts, payloads: reviewPayloads });
+		const [named] = AnsweredReports.of(set, "pr.1").standing[0]!.reports;
+		expect(named!.cited!.map(({ path }) => path)).toEqual(["a.ts"]);
 	});
 
 	it("follows an attempt whose own lines moved since it was sighted", async () => {

@@ -17,11 +17,11 @@ export function ownAccount(set: RecordSet, round: SharedRecord): RoundAccount | 
 	const record = set.account(round);
 	if (record === undefined || (record.payload as { v: number }).v === 1) return undefined;
 	const account = record.payload as RoundAccount;
+	// Both lists are in ID order, which each record's own check holds.
 	const ids = round
 		.manifest()!
 		.read.filter((entry) => entry.kind !== "account")
-		.map((entry) => entry.id)
-		.sort();
+		.map((entry) => entry.id);
 	return record.key === accountKey(round.revision ?? null, account) && account.records.join() === ids.join()
 		? account
 		: undefined;
