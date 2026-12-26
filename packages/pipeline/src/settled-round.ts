@@ -82,7 +82,7 @@ export function owing(answer: CoverageAnswer): string | undefined {
 			)
 		: undefined;
 	return `still owes ${owed.key} to lens.${owed.lens} (${owed.reasons.join(", ")})${
-		finding?.awaits == null ? "" : `. Finding ${finding.id} is open: ${waysOut[finding.awaits](finding.id)}`
+		finding?.awaits == null ? "" : `. Finding ${finding.id} is open: ${waysOut[finding.awaits]}`
 	}`;
 }
 
@@ -175,8 +175,6 @@ function merged(sightings: readonly CountedSighting[]): Finding[] {
 			claim === undefined ? [] : { ...claim, id: properties.id, source: properties.source },
 		),
 		sightings.map(({ sighting }) => sighting.properties.source),
-		new Map(),
-		[],
 	);
 }
 
@@ -184,7 +182,8 @@ function merged(sightings: readonly CountedSighting[]): Finding[] {
 const order = (a: CoveringDismissal, b: CoveringDismissal) =>
 	a.at === b.at ? ((a.record ?? "") < (b.record ?? "") ? -1 : 1) : a.at < b.at ? -1 : 1;
 
-const latest = (dismissals: readonly CoveringDismissal[]) =>
+// The dismissal of `dismissals` whose reason a finding shows.
+export const latest = <T extends CoveringDismissal>(dismissals: readonly T[]): T =>
 	dismissals.reduce((kept, each) => (order(kept, each) < 0 ? each : kept));
 
 // `finding` as `dismissal` closes it.

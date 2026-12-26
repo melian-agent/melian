@@ -49,7 +49,6 @@ import {
 	clearVerifications,
 	FindingsDocument,
 	findingsVersion,
-	mergeSightings,
 	replaceCheckFindings,
 	seenBefore,
 	selected,
@@ -622,16 +621,6 @@ describe("the findings document", () => {
 			expect(second.properties.id).toBe(first.properties.id);
 			await root.commit((tx) => upsertFinding(tx, root.id, second, "rev2", [a]), context);
 			expect((await lifecycle(harness, first.properties.id))?.status).toBe("new");
-
-			const { status: _, ...properties } = second.properties;
-			const read = mergeSightings(
-				[{ ...second.toJSON(), properties } as StoredFinding],
-				[],
-				[input.source],
-				new Map([[first.properties.id, [{ ...dismissal, trigger: trigger! }]]]),
-				[a],
-			);
-			expect(read.map((each) => each.properties.status)).toEqual(["new"]);
 		});
 
 		it("carries the dismissal on the finding it reads", async () => {

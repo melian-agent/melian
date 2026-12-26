@@ -45,11 +45,11 @@ One exception: a force push can take the commit of the "still there" from the cl
 
 - The change is undone: the finding's file held a change, and no file the finding cites holds one now. Restoring its own file alone does not count while the cause it cites elsewhere is still changed. A file that moved is not undone, though its old path is as the base has it, and where git cannot say whether it moved the finding stays open.
 - Its lens reports the finding again at its severity or higher. The new report is then the open one.
-- A dismissal, while the finding's code stands as it was reported. Whether one outlives an edit is [issue #889](https://github.com/melian-agent/melian/issues/889)'s to decide. Until it lands, an edit elsewhere in the file reopens the finding, and the review names it.
+- A person's dismissal, by [a dismissal names the reports it answers](2026-12-25-a-dismissal-names-the-reports-it-answers.md). It comes before a verifier's word. Where only other lines of a cited file changed, it waits for the lens to read the file again and say nothing. A verifier's "still there" does not end that wait, or the dismissal could never take effect. Once the lens has read it and reported it again, the verifier's word counts.
 
 ## What a verifier may not end
 
-- **A finding a probe proved** stays open until a person dismisses it or the change is undone, since "805 drop fresh probes" stands. No dismissal reaches one whose code changed until [issue #889](https://github.com/melian-agent/melian/issues/889) lands. [Issue #922](https://github.com/melian-agent/melian/issues/922) follows it up.
+- **A finding a probe proved** stays open until a person dismisses it or the change is undone, since "805 drop fresh probes" stands. A dismissal that names it closes it, once a command can write one, which is [issue #925](https://github.com/melian-agent/melian/issues/925). [Issue #922](https://github.com/melian-agent/melian/issues/922) follows it up.
 - **A report of planted text whose lines changed** waits for a person.
 - **Any finding whose code changed, while the changeset holds a lens record before payload version 4 or an unanswered report of planted text.** Such a record cannot say what its lens met, and planted text could have steered the verifier. Either stops every fix check, by the maintainer's ruling "847 injection changeset" of 2026-12-19.
 - **A finding its lens still reports in the code as it is.** Refuting that report keeps the earlier one's debt, by the maintainer's ruling "855 refuted resight keeps debt". No silent rerun of the same code ends it, at this push or a later one: a lens asked again until it says nothing would clear what it just reported. It ends once that code changes.
