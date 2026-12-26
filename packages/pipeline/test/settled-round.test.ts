@@ -6,9 +6,7 @@ import {
 	type CoveringDismissal,
 	closedAt,
 	countedSightings,
-	type DismissalSince,
 	dismissedAs,
-	dismissedSince,
 	fingerprinted,
 	owing,
 	settle,
@@ -67,42 +65,24 @@ const configFor = () => defaultConfig;
 it("counts what the answer settled, and another check's report as dismissed only when a dismissal covers it", () => {
 	const [first, covered, open] = [reported(), ...["static.tsc", "guardrails"].map((check) => reported({ check }))];
 	const made = dismissal({ record: "d".repeat(64) });
-	const settled = { ...counted(first!, "verified"), finding: "f".repeat(64) } as unknown as SettledSighting;
+	const claims = ["confirmed", "plausible"].map((verdict) => ({ verification: { verdict } }));
+	const settled = [claims, []].map((each) => ({
+		...counted(first!, "verified"),
+		claims: each,
+		finding: "f".repeat(64),
+	})) as unknown as SettledSighting[];
 	const answer = {
-		settled: [settled],
+		settled,
 		covering: (finding: Finding) => (finding.properties.source.check === "static.tsc" ? [made] : []),
 	} as unknown as CoverageAnswer;
 
 	const regions = Finding.from(first!).regions();
 	expect(countedSightings(answer, [covered!, open!])).toEqual([
+		...claims.map((claim) => counted(first!, "verified", { claim: claim as never })),
 		counted(first!, "verified"),
 		{ sighting: covered, state: "dismissed", regions, dismissals: [made] },
 		{ sighting: open, state: "reported", regions, dismissals: [] },
 	]);
-});
-
-const since = (sighting: StoredFinding, fields: Partial<DismissalSince> = {}): DismissalSince => ({
-	...dismissal(),
-	finding: idOf(sighting),
-	sighting,
-	...fields,
-});
-
-it("closes by a dismissal made since only a report of its finding, on lines it answered, under its trigger", () => {
-	const answered = reported();
-	const claim = { id: idOf(answered) } as unknown as NonNullable<CountedSighting["claim"]>;
-	const before = dismissal({ record: "b".repeat(64) });
-	const made = since(answered);
-	const kept = [
-		counted(reported({ rule: "other-result" }), "verified"),
-		counted(reported({ line: 9 }), "verified"),
-		counted(reported({ trigger: "another line" }), "verified"),
-		(({ regions: _, ...touched }) => touched)(counted(answered, "open")),
-	];
-
-	expect(
-		dismissedSince([counted(answered, "verified", { claim, dismissals: [before] }), ...kept], [made], []),
-	).toEqual([counted(answered, "dismissed", { dismissals: [before, made] }), ...kept]);
 });
 
 it("reads a finding dismissed only when a dismissal covers each of its reports, by the latest of them", () => {
@@ -144,20 +124,20 @@ it("fingerprints one report of each path, rule and producer, whatever closes it"
 	]);
 });
 
-it("says what an answer owes: a merge base first, then its first owed file", () => {
+it("says what an answer owes: why no review of it counts first, then its first owed file", () => {
 	const row = (key: string, owed: boolean) => ({ key, lens: "correctness", owed, reasons: ["noRecord", "partial"] });
-	const answer = (mergeBases: string, ...rows: object[]) =>
-		({ mergeBases, rows, findings: [] }) as unknown as CoverageAnswer;
+	const answer = (stopped: string | undefined, ...rows: object[]) =>
+		({ stopped: () => stopped, rows, findings: [] }) as unknown as CoverageAnswer;
 
-	expect(owing(answer("none", row("a.ts", true)))).toBe("shares no merge base with its base");
-	expect(owing(answer("one", row("a.ts", false), row("b.ts", true), row("c.ts", true)))).toBe(
+	expect(owing(answer("shares no merge base", row("a.ts", true)))).toBe("shares no merge base");
+	expect(owing(answer(undefined, row("a.ts", false), row("b.ts", true), row("c.ts", true)))).toBe(
 		"still owes b.ts to lens.correctness (noRecord, partial)",
 	);
-	expect(owing(answer("one", row("a.ts", false)))).toBeUndefined();
+	expect(owing(answer(undefined, row("a.ts", false)))).toBeUndefined();
 	const owed = { ...row("a.ts", true), reasons: ["changedFinding"], records: { changedFinding: ["2"] } };
 	const finding = (id: string, record: string, awaits: string) => ({ id, open: [{ record }], awaits });
 	const findings = [finding("f1", "1", "person"), finding("f2", "2", "read")];
-	expect(owing({ ...answer("one", owed), findings } as unknown as CoverageAnswer)).toBe(
+	expect(owing({ ...answer(undefined, owed), findings } as unknown as CoverageAnswer)).toBe(
 		"still owes a.ts to lens.correctness (changedFinding). Finding f2 is open: a verifier said it is gone, and its lens has not read the file again since; melian review <range|#pr> --owed-from <store> has it read",
 	);
 });

@@ -472,9 +472,13 @@ describe("a dismissal's lift of an injection attempt, whose file changed since (
 	});
 
 	// The run's record as version 5 writes it, holding the attempt as a report it answered "fixed" with or as a sighting.
-	const newest = (record: SharedRecord, fixed: boolean) => {
+	// A report in a run no round names, for a version 5 record to have been handed: held, so no record is missing.
+	const stray = async () => {
+		const [unnamed] = await sighted(finding());
+		return { unnamed: unnamed!, entry: { record: unnamed!.id, finding: "2".repeat(64) } };
+	};
+	const newest = (record: SharedRecord, fixed: boolean, entry: { record: string; finding: string }) => {
 		const { sightings, delivery, ...payload } = record.payload as LensPayloadV4;
-		const entry = { record: "1".repeat(64), finding: "2".repeat(64) };
 		const [attempt] = sightings;
 		const handed = [{ ...entry, id: "00000000000000ab", list: 1, claims: "version", cut: false }];
 		return SharedRecord.parse(
@@ -499,11 +503,13 @@ describe("a dismissal's lift of an injection attempt, whose file changed since (
 	])("follows the lines of an attempt a version 5 record %s, from the revision that did", async (_, fixed) => {
 		commit(repo, { "b.ts": "b\n" });
 		const [run] = await sighted(met(), ["a.ts", "b.ts"]);
-		const made = newest(run!, fixed);
+		const { unnamed, entry } = await stray();
+		const made = newest(run!, fixed, entry);
 		const round = ReviewRecords.of("pr.1", (await change()).revision).round([made], undefined, [], []);
 		commit(repo, { "a.ts": `new\nnew\n${planted()}` });
 		const lift = (await dismiss(met(17))).record;
-		const reasons = async () => (await reader([made, round, lift])).rows.find(({ key }) => key === "b.ts")!.reasons;
+		const reasons = async () =>
+			(await reader([unnamed, made, round, lift])).rows.find(({ key }) => key === "b.ts")!.reasons;
 
 		commit(repo, { "a.ts": planted({ 28: "a twenty-eight" }) });
 		expect(await reasons()).toEqual([]);

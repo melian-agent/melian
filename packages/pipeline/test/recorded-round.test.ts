@@ -1219,6 +1219,29 @@ function redismissed(reviewed: Reviewed, payload: Partial<DismissalJson> = {}, c
 	}).toJSON();
 }
 
+// The payload of `reviewed`'s dismissal as one of another finding on the same lines would hold it.
+function ofAnother(reviewed: Reviewed): Partial<DismissalJson> {
+	const { sighting } = reviewed.stored.find(isDismissal)!.payload as unknown as {
+		sighting: { revision: string; finding: StoredFinding };
+	};
+	const { properties } = sighting.finding;
+	const finding = Finding.create({
+		rule: "another-rule",
+		message: "Another result",
+		file: properties.path,
+		startLine: Finding.from(sighting.finding).regions()[0]!.startLine,
+		snippet: "another",
+		occurrence: 0,
+		severity: "P1",
+		cause: properties.cause,
+		source: properties.source,
+		...(properties.trigger === undefined ? {} : { trigger: properties.trigger }),
+		...(properties.evidence === undefined ? {} : { evidence: properties.evidence }),
+		explanation: properties.explanation,
+	}).toJSON();
+	return { sighting: { ...sighting, finding } } as never;
+}
+
 const reasonOf = async (reviewed: Reviewed, records: readonly RecordEnvelope[]) =>
 	(await read(reviewed, records)).dismissed.map(({ properties }) => properties.dismissal?.reason);
 
@@ -1642,6 +1665,23 @@ describe("the dismissal records a reader applies", () => {
 			expect(await reasonOf(reviewed, withDismissals(reviewed, order))).toEqual([
 				(greater.payload as DismissalJson).reason,
 			]);
+	});
+
+	it("closes no finding with a dismissal of another filed under its ID", async () => {
+		const { reviewed } = await dismissedAndReviewedAgain(blocks);
+		const misfiled = redismissed(reviewed, ofAnother(reviewed));
+
+		expect((await read(reviewed, withDismissals(reviewed, [misfiled]))).status).toBe("findings");
+	});
+
+	it("keeps a finding's dismissal that a misfiled one names as superseded", async () => {
+		const { reviewed } = await dismissedAndReviewedAgain(blocks);
+		const good = redismissed(reviewed);
+		const bad = redismissed(reviewed, ofAnother(reviewed), {
+			supersedes: [SharedRecord.parseEnvelope(good).id],
+		});
+
+		expect((await read(reviewed, withDismissals(reviewed, [good, bad]))).status).toBe("passed");
 	});
 
 	it("counts no misfiled dismissal of another changeset, though its record is the set's first", async () => {

@@ -58,7 +58,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/host.ts": "7eed1ca2eddcc8d68d60c069c2b22b55e76b7966664e6b2f41d2942fc5e793a4",
 
-	"packages/core/src/index.ts": "a7955bc8b291203fd2d021d417e134dad3c39d96aca6cada73ccddb30c5fd845",
+	"packages/core/src/index.ts": "01a78abb0c4ca07d63f1e0d328f717a5dfe9c40c1c0ef3f04647069d26959237",
 
 	"packages/core/src/lease.ts": "1cb397fc53982d08fad19e8ec54a8032bb30e3c7d7720e9582b0458a2f1bfa4a",
 
@@ -90,7 +90,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/pull-request-rounds.ts": "7c9d6332e8acd3abe68c144e73b9ba8d9a47c68e15abb87a343f3f9b78309af9",
 
-	"packages/core/src/record-payloads.ts": "befb1099034a73efb62442066ef9e419229a275b55c0472154809f8b77b67d5a",
+	"packages/core/src/record-payloads.ts": "088662c17b0aba65450dddc7ee0036e4f54e2f6e2f7aa99817d3b9566367a53d",
 
 	"packages/core/src/record-store.ts": "cf22d37a4f0b82f5e63ee9b0661df3b5a32b0af9287de86dc1629ede2705fc13",
 
@@ -140,7 +140,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/decisions/src/recorded.ts": "825e8ee8644d8a7a2f5850ad335db0d181cb0dea136e417870753380f4b2446a",
 
-	"packages/pipeline/src/adjudication.ts": "5258cb795790208f906964d33d969420c4162847a31a83dd773aab2243389206",
+	"packages/pipeline/src/adjudication.ts": "54f2bf06584f33eab585fd43501b50b59f95d55642b600a13082413e4e59e0a8",
 
 	"packages/pipeline/src/built-by.ts": "b95b74ad7b9ad4cd63628b825856e6e96956b36bf812a311119b9f7a448e4d7e",
 
@@ -176,7 +176,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/coverage-identity.ts": "13d999595ef1a1bf347835503f324d899ff1a12a882fe4598d341b697d20fa6c",
 
-	"packages/pipeline/src/coverage-reader.ts": "843e78762bedaf40622df5a8d5da4302235c62e6cbafa645f3f8cc57b4b2a1ad",
+	"packages/pipeline/src/coverage-reader.ts": "43325255aa8e80ec8299fedb6d0790d0be74458bec7f1f309c1f39e2b13fdf0a",
 
 	"packages/pipeline/src/credentials.ts": "6c2e84358b4f90ae4454bf819b79bf8bd4e018f894dadbc9efdb31415b0d0595",
 
@@ -186,7 +186,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/diff-reads.ts": "e600f367f049cc27587925cc5db4505ba0ae341b92ed18417a41eca2c2265b16",
 
-	"packages/pipeline/src/dismissed-code.ts": "32348d11e27c3660c0fd2f1d28a730d5fa485f827a07a092d98d073cd214d6f7",
+	"packages/pipeline/src/dismissed-code.ts": "cf4e96af2b958c8871023c77bf84d7928bc7073db67e25601ce7b4e6386499fd",
 
 	"packages/pipeline/src/docker-runsc.ts": "d409807dedcf34e0a66e3ab574b338862c31bfbcbef59e1b29b042b922efd07e",
 
@@ -196,7 +196,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/enola-static.ts": "8d9fadb5c8d72d31527374c59e86d131ef0fb5204c175b77ac7057741b9456d9",
 
-	"packages/pipeline/src/errors.ts": "15244200597cbaa61d9b53ea77d55c1cc50776ad778e4f8b3f1682e3b5b6f824",
+	"packages/pipeline/src/errors.ts": "6756d2b25cba92e801ea3ecc46db05d072187baca56f85b81924d8029d490e16",
 
 	"packages/pipeline/src/file-coverage.ts": "1554f8df7529867da5452bf65769cab30bf53894420aff06d7d187c6b3307a78",
 
@@ -266,13 +266,13 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/review-records.ts": "b7701272fee96d13ca9ee314135b9cfef355f5ea9a9280b68618ffb136089fd7",
 
-	"packages/pipeline/src/review.ts": "0d30de84a0f52d3438f63a888a5b7881ec25f16f89d2a19655d302f9eb5bcd34",
+	"packages/pipeline/src/review.ts": "565b8c2f7710d6ce0faecd60f4a213a566fd64f1afcb3847bf68b05cba420c38",
 
 	"packages/pipeline/src/rounds.ts": "1e301ae88ee1b6305aaffc4baf10d408a9e4bdb274222f5d1fed01abe73792ab",
 
 	"packages/pipeline/src/sandbox-workspace.ts": "abee55dfbdc7c1a1e246306345a8e742252ce3c65b577112d3521bab5ee005b1",
 
-	"packages/pipeline/src/settled-round.ts": "13503277ad9d7151bc1742b157dde60a1748a69cc8f824d3b83d2fbeb5847829",
+	"packages/pipeline/src/settled-round.ts": "93f962a86e98cfc7f4df152b5d0a43c94ce84dcb5883058c43fce614acc79f58",
 
 	"packages/pipeline/src/spans.ts": "cea8de44b60c2dbb45768ffe2db937a250605b33014d8b003a70c614aeac6f95",
 

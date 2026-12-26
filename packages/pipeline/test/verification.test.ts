@@ -1387,6 +1387,7 @@ describe("the verifier", () => {
 		expect(result.verdict.attention()).toHaveLength(1);
 		const kinds = (await records.list(changeset.id)).map(({ kind }) => kind);
 		expect([...new Set(kinds)].sort()).toEqual(["account", ...others, "round"]);
+		expect(kinds.filter((kind) => kind === "account" || kind === "round").sort()).toEqual(["account", "round"]);
 	});
 
 	it.each([

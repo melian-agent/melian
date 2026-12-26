@@ -22,6 +22,7 @@ const reasons = [
 	"noRecord",
 	"unfinished",
 	"injection",
+	"missingRecord",
 	"partial",
 	"fileChanged",
 	"level",

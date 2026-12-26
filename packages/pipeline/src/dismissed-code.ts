@@ -163,7 +163,7 @@ export type SharedDismissalRecord = SharedDismissal & {
 	readonly supersedes: readonly string[];
 };
 
-/** The dismissal a version 2 `payload` holds, or a version 1 one that names a kind, as `record` shares it. */
+// The dismissal a version 2 `payload` holds, or a version 1 one that names a kind, as `record` shares it.
 export function sharedDismissal(
 	{ id, key, supersedes }: Pick<SharedRecord, "id" | "key" | "supersedes">,
 	{ by, reason, at, kind, mitigatedBy, trigger, sighting }: DismissalPayload,

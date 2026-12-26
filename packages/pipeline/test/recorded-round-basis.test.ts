@@ -231,7 +231,12 @@ async function dismissal(
 const atBasis = { policy: "", store: { git: basisCommit } };
 const basisOf = () => ({ ...atBasis, policy: basePolicy });
 
-type Answered = { rows?: ReadRow[]; mergeBases?: "one" | "none" };
+type Answered = {
+	rows?: ReadRow[];
+	mergeBases?: "one" | "none";
+	missing?: CoverageAnswer["missing"];
+	planted?: CoverageAnswer["planted"];
+};
 
 // The coverage reader's own answer on the sightings of `envelopes`, where a round names each record of `held`, as the
 // round that wrote it did. The fixtures' runs hold no reads, so a test states the rows.
@@ -262,6 +267,8 @@ async function answerOf(fields: Answered, held: readonly SharedRecord[], envelop
 		revision: "r",
 		mergeBases: fields.mergeBases ?? "one",
 		rows: fields.rows ?? [],
+		missing: fields.missing ?? real.missing,
+		planted: fields.planted ?? real.planted,
 		settled: real.settled,
 		covering: real.covering,
 	});
@@ -341,6 +348,23 @@ describe("RecordedRound.read at a round's basis", () => {
 				.map(({ id }) => id)
 				.sort(),
 		]);
+	});
+
+	it("answers with the round's walkthrough beside its other records, so the round misses none it names", async () => {
+		const skipped = await skipping(basisOf());
+		const account = skipped.at(-2)!;
+		const walkthrough = records().walkthrough("d".repeat(64), "fake/light", {
+			summary: "Changes a value.",
+			files: [{ path: "src/a.ts", summary: "Returns two." }],
+		});
+		const round = records().round([account], walkthrough, [], []);
+		const written = [account, walkthrough, round];
+		const { state, asked } = stateOf([]);
+
+		const decided = await read(written, state);
+
+		expect([decided.verdict.status, reasonOf(decided.verdict)]).toEqual(["passed", undefined]);
+		expect(asked.at(-1)!.records).toEqual(written.map(({ id }) => id).sort());
 	});
 
 	it("reads a round with no melian/state to read its basis from not reviewed", async () => {
@@ -426,6 +450,16 @@ describe("RecordedRound.read at a round's basis", () => {
 
 	it.each([
 		["a head with no merge base", { mergeBases: "none" as const }, "shares no merge base with its base"],
+		[
+			"a missing record and no row to owe",
+			{ missing: [{ namedBy: "1".repeat(64), record: "2".repeat(64) }] },
+			`lacks record ${"2".repeat(64)}, which record ${"1".repeat(64)} names`,
+		],
+		[
+			"an unanswered report of planted text and no row to owe",
+			{ planted: [{ record: "1".repeat(64), finding: "0123456789abcdef" }] },
+			`holds an unanswered report of planted text, finding 0123456789abcdef in record ${"1".repeat(64)}`,
+		],
 		[
 			"a row still owed",
 			{
@@ -720,9 +754,10 @@ describe("a dismissal past a round that names a basis", () => {
 	});
 
 	it.each([
-		["holds past a later round that carried a report on the lines it answered", 1, true],
-		["ends at a later round that carried a report on other lines", 2, false],
-	])("of a round that names no basis %s", async (_, startLine, holds) => {
+		["holds past a later round that carried a report on the lines it answered", 1, "", true],
+		["ends at a later round that carried a report on other lines", 2, "", false],
+		["ends at a later round that carried a report for another trigger", 1, "another line", false],
+	])("of a round that names no basis %s", async (_, startLine, trigger, holds) => {
 		const found = sighting();
 		const own = await earlier(found, "confirmed", { decided: true });
 		const plain = await skipping(null, {
@@ -732,12 +767,22 @@ describe("a dismissal past a round that names a basis", () => {
 			resolves: [found],
 		});
 		const made = await dismissal(found, plain);
-		const carried = await earlier(sighting("P1", "wrong-result", { startLine }), "confirmed", { request: "c" });
-		// Another finding there, whatever lines it cites, is no report of the one dismissed.
-		const beside = await earlier(sighting("P1", "other-result", { startLine: 2 }), "confirmed", { request: "d" });
+		const again = sighting("P1", "wrong-result", { startLine });
+		const carried = await earlier(
+			trigger === ""
+				? again
+				: {
+						...again,
+						properties: { ...again.properties, trigger: { file: "src/a.ts", index: 0, snippet: trigger } },
+					},
+			"confirmed",
+			{ request: "c" },
+		);
+		// Another finding there, whatever lines it cites and though nothing judged it, is no report of the one dismissed.
+		const beside = await earlier(sighting("P1", "other-result", { startLine: 2 }), null, { request: "d" });
 		const since = await skipping(basisOf(), { resolves: [found] });
 
-		const { state } = stateOf([carried.run, carried.judged!, beside.run, beside.judged!]);
+		const { state } = stateOf([carried.run, carried.judged!, beside.run]);
 		const decided = await read(plain, state, {
 			envelopes: [...plain, ...since, made],
 		});

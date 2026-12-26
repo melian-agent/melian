@@ -8,6 +8,7 @@ import {
 	ConfigError,
 	type ConfigFor,
 	type DismissalPayload,
+	everyRecordCounts,
 	type Finding,
 	type FindingSource,
 	Lens,
@@ -390,8 +391,8 @@ export class RecordedRound {
 			repoRoot === undefined
 				? { findings: [], advice: new Set<string>(), dismissals: [] }
 				: settle(counted, await configsFor(repoRoot, policy, counted.map(judged)));
-		const closed = new Set(
-			settled.findings.flatMap(({ properties: { id, status } }) => (status === "dismissed" ? [id] : [])),
+		const live = new Set(
+			settled.findings.flatMap(({ properties: { id, status } }) => (status === "dismissed" ? [] : [id])),
 		);
 		const covering = new Set(counted.flatMap(({ dismissals }) => dismissals.map(({ record }) => record)));
 		const verdict = await this.#decide(
@@ -421,7 +422,7 @@ export class RecordedRound {
 			dismissals: settled.dismissals,
 			// A dismissal made at another revision that still covers its lines ended nothing.
 			ended: pieces.dismissals.flatMap((pending) =>
-				"ended" in pending && !closed.has(pending.ended.finding) && !covering.has(pending.ended.record)
+				"ended" in pending && live.has(pending.ended.finding) && !covering.has(pending.ended.record)
 					? [pending.ended]
 					: [],
 			),
@@ -755,9 +756,12 @@ const misfiled = (record: SharedRecord) =>
 // one whose record names no frontier: no record written before the field held one, and no shared store holds such a
 // record yet.
 function dismissalsOf(set: RecordSet, round: SharedRecord): PendingDismissal[] {
-	return set
+	const filed = set
+		.records()
+		.filter((record) => record.kind === "dismissal" && record.changeset === round.changeset && !misfiled(record));
+	// A misfiled one is left out before supersession too, or it would take away the dismissal it names.
+	return RecordSet.of(filed, { counts: everyRecordCounts, payloads: reviewPayloads })
 		.unsuperseded()
-		.filter((record) => record.kind === "dismissal" && record.changeset === round.changeset && !misfiled(record))
 		.flatMap((record): PendingDismissal[] => {
 			const { by, reason, at, trigger, sighting, frontier, ...judged } = record.payload as DismissalPayload;
 			// A version 1 record names no kind, so nothing says what its dismissal rested on.
@@ -860,7 +864,8 @@ function ownAccount(
 // `round` as one that names a basis, or `undefined` when it names none. Every account it names is read, so a round that
 // names two, one with a basis, cannot pass as naming none.
 function basisRound(set: RecordSet, round: SharedRecord): BasisRound | undefined {
-	const ids = new Set(round.manifest()!.read.map((entry) => entry.id));
+	const { read, walkthrough } = round.manifest()!;
+	const ids = new Set([...read, ...(walkthrough === null ? [] : [walkthrough])].map((entry) => entry.id));
 	const named = set.records().filter((record) => ids.has(record.id));
 	if (!named.some(({ payload }) => (payload as Partial<AccountPayloadV4>).basis)) return undefined;
 	const account = ownAccount(set, round) as AccountPayloadV4 | undefined;
