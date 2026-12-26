@@ -74,7 +74,7 @@ A report falls when any file it cites changes, even on lines it does not cite. I
 - every line the report cites is untouched since `revision`;
 - the same lens finished a read of the finding's file, whole, at a head where every file the report cites was as it is now, and no run of that lens on that same code reported the finding, or restated that report under another ID.
 
-So running the lens again until it says nothing clears nothing: what it reported once on this code, a person answers. A run that did not finish, or whose level was too low to cover the file, counts here too, since it did report the finding. The coordinator asked for finished runs, and this is the stricter reading. A quick run that moved on to a deeper run which settled its report is one run, and made no report.
+So running the lens again until it says nothing clears nothing: what it reported once on this code, a person answers. A run that did not finish, or whose level was too low to cover the file, counts here too, since it did report the finding. The coordinator first asked for finished runs, and agreed on 2026-12-26 that counting every run is safer. It agreed one more reading. The deeper run decides for the quick run that moved on to it, so a quick run whose report the deeper one settled made none. Otherwise a person would be asked again after every edit. Neither is a ruling.
 
 `CountedRecords.silentOn` is the second test, and the only place it is written. Coverage alone would not do. A finding in `a.ts` cites `lib/x.ts`, and only `lib/x.ts` is edited. The lens's old read of `a.ts` still covers it, though it never saw the edit.
 
