@@ -56,12 +56,15 @@ export class GraphSnapshot {
 		this.#entry = entry;
 		this.#files = files;
 	}
-	/** Computes a cache key from tree, version, executable digest, and policy. */
+	/** Computes a cache key from tree, version, executable digest, policy, and how the tree is checked out. */
 	static key(parts: GraphKeyParts): string {
 		if (!Value.Check(graphKeySchema, parts)) throw new GraphError("Invalid graph key parts");
-		return createHash("sha256")
-			.update([parts.tree, parts.version, parts.binary, parts.config].join("\0"))
-			.digest("hex");
+		return (
+			createHash("sha256")
+				// A tree checked out under its .gitattributes, as once, can hold other bytes, and so give another graph.
+				.update([parts.tree, parts.version, parts.binary, parts.config, "no .gitattributes"].join("\0"))
+				.digest("hex")
+		);
 	}
 	/** Validates new contract artifacts and records their hashes. */
 	static create(parts: GraphKeyParts, files: GraphFiles, now = new Date()): GraphSnapshot {

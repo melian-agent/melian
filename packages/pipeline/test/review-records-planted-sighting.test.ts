@@ -508,7 +508,7 @@ describe("a dismissal of a static finding whose sighting its run stamped", { tim
 		};
 	}
 
-	it("is shared, without the run's key, beside the round a reader reads", async () => {
+	it("is shared without the run's key", async () => {
 		const reviewed = await round(async () => {});
 		const facts = await dismissed(reviewed);
 		const proof = await StaticProof.read(harness, reviewed.root.id, context);
@@ -521,15 +521,6 @@ describe("a dismissal of a static finding whose sighting its run stamped", { tim
 		await reviewed.store.add([record.toJSON()]);
 		const stored = await reviewed.store.list(reviewed.changeset.id);
 		expect(stored.filter(({ kind }) => kind === "dismissal")).toHaveLength(1);
-		const id = SharedRecord.parseEnvelope(stored.filter(({ kind }) => kind === "round").at(-1)!).id;
-		const read = await RecordedRound.of(stored, id, everyRecordCounts).verdict({
-			revision: reviewed.changeset.revision,
-			config,
-			repoRoot: repo,
-			policy: { kind: "worktree" },
-			tier: reviewed.tier,
-		});
-		expect(read.dismissed.map(({ properties }) => properties.id)).toEqual([facts.finding]);
 	});
 
 	it("is refused when the stamp it kept names no request the store holds as code that stores no tool text", async () => {

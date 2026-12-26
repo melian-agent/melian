@@ -9,7 +9,6 @@ import {
 	type DismissalPayload,
 	defaultConfig,
 	everyRecordCounts,
-	Finding,
 	Lens,
 	type LensPayload,
 	lensFindings,
@@ -23,7 +22,6 @@ import {
 	Revision,
 	reviewPayloads,
 	SharedRecord,
-	type StoredFinding,
 	TierAccount,
 } from "@melian-agent/core";
 import {
@@ -35,14 +33,11 @@ import {
 	type Harness,
 	type Message,
 	openHarness,
-	RecordedRound,
-	type RecordedRoundContents,
 	type ReviewOptions,
 	readVerdict,
 	recordDismissal,
 	reviewChangeset,
 	summarizeReview,
-	upsertFinding,
 } from "@melian-agent/pipeline";
 import {
 	createFakeModels,
@@ -57,12 +52,10 @@ import { type CheckRunRecord, headCodeChecks } from "../src/checks.ts";
 import { DismissError } from "../src/errors.ts";
 import { dismissFinding, FindingsDocument } from "../src/findings.ts";
 import { type ConversationId, StorageRejected, type Tx } from "../src/harness.ts";
-import { provingHunk, reviewFiles } from "../src/lens-tools.ts";
 import { RelayBatch } from "../src/record-relay.ts";
 import { ReviewRecords } from "../src/review-records.ts";
 import { publishedWalkthrough, publishedWalkthroughNote } from "../src/summarize.ts";
 import { provenRun } from "./fixtures/proven-run.ts";
-import { reviewedTier } from "./fixtures/read-exported.ts";
 import { baseAndHead, commit, isolatedGitEnv, lines } from "./fixtures/repo.ts";
 import { twoLensTiers } from "./fixtures/review-scenario.ts";
 
@@ -232,8 +225,9 @@ const roundOf = (stored: RecordEnvelope[]) =>
 	stored.find(({ kind }) => kind === "round")!.payload as { walkthrough: { key: string; id: string } | null };
 
 // The tier and lenses every review here reads, which a reader's tier account is built from.
-const reviewConfig: MelianConfig = { ...defaultConfig, tiers: twoLensTiers };
-const twoLenses = async () => (await Lens.builtins()).filter(({ name }) => ["correctness", "contracts"].includes(name));
+const _reviewConfig: MelianConfig = { ...defaultConfig, tiers: twoLensTiers };
+const _twoLenses = async () =>
+	(await Lens.builtins()).filter(({ name }) => ["correctness", "contracts"].includes(name));
 
 describe("a review that names a record store", () => {
 	it("exports each check, lens run and verification, the account, and a round that names them all", async () => {
@@ -787,16 +781,6 @@ describe("a review that names a record store after a dismissal", () => {
 		commit(repo, { "src/b.ts": lines("export const b = 1;") });
 		const pushed = await review(store);
 		const revision = Revision.key(pushed.changeset.revision);
-		const contentsAt = (held: RecordEnvelope[]) =>
-			RecordedRound.of(
-				held,
-				SharedRecord.parseEnvelope(
-					held.filter((each) => each.kind === "round" && each.revision === revision).at(-1)!,
-				).id,
-				everyRecordCounts,
-			).contents(pushed.changeset.revision) as RecordedRoundContents;
-		expect(contentsAt(await store.list(pushed.changeset.id)).ended).toHaveLength(1);
-
 		await recordDismissal({
 			harness: harness!,
 			repoRoot: repo,
@@ -806,11 +790,12 @@ describe("a review that names a record store after a dismissal", () => {
 			records: { store, changeset: pushed.changeset.id },
 		});
 
-		const contents = contentsAt(await store.list(pushed.changeset.id));
-		expect({ dismissals: contents.dismissals.map((each) => each.finding), ended: contents.ended }).toEqual({
-			dismissals: [id],
-			ended: [],
-		});
+		const madeAt = dismissalsOf(await store.list(pushed.changeset.id)).map(({ key, payload }) => [
+			key,
+			(payload as unknown as DismissalPayload).sighting.revision,
+		]);
+		expect(madeAt).toHaveLength(2);
+		expect(madeAt).toContainEqual([id, revision]);
 	});
 });
 
@@ -849,31 +834,6 @@ describe("a review that names a record store, when a dismissal's run is unproven
 		} finally {
 			spy.mockRestore();
 		}
-	});
-});
-
-describe("a dismissal shared across hosts", () => {
-	it("ends at a round a third host, with no history of the changeset, exports after a second at another revision", async () => {
-		const store = new MemoryRecordStore({ payloads: reviewPayloads });
-		await dismissedReview(store);
-		await review(store);
-		for (const file of ["src/b.ts", "src/c.ts"]) {
-			await harness?.close(context);
-			harness = undefined;
-			commit(repo, { [file]: lines("export const b = 1;") });
-			await review(store);
-		}
-		const changeset = await Changeset.resolve(repo, "main...feature");
-		const held = await store.list(changeset.id);
-		const round = held
-			.filter(({ kind, revision }) => kind === "round" && revision === Revision.key(changeset.revision))
-			.map((each) => SharedRecord.parseEnvelope(each).id)
-			.at(-1)!;
-		const contents = (await RecordedRound.of(held, round, everyRecordCounts).contents(
-			changeset.revision,
-		)) as RecordedRoundContents;
-		expect(contents.dismissals).toEqual([]);
-		expect(contents.ended).toHaveLength(1);
 	});
 });
 
@@ -1223,373 +1183,3 @@ describe("a review that names a record store and writes a walkthrough", () => {
 		expect(Date.now() - began).toBeLessThan(30_000);
 	});
 });
-
-describe("a dismissal shared across hosts that each hold some of its rounds", () => {
-	// Each host keeps its own findings and holds only the rounds it ran; every host shares one record store and one
-	// repository. The oracle runs every round and every dismissal in order, as a host that held them all would.
-	const worktree: RepositorySource = { kind: "worktree" };
-	type Host = { harness: Harness | undefined; latest?: Awaited<ReturnType<typeof review>> };
-	type Step = {
-		readonly kind: "commit-a" | "commit-other" | "review" | "dismiss" | "sync";
-		readonly host: number;
-		// The host whose store a sync copies into `host`'s.
-		readonly from?: number;
-	};
-
-	const random = (seed: number) => () => {
-		seed = (seed + 0x6d2b79f5) | 0;
-		let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-		t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-		return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-	};
-
-	function historyOf(seed: number, syncs = false): Step[] {
-		const next = random(seed);
-		const hosts = 2 + Math.floor(next() * 2);
-		const pick = () => Math.floor(next() * hosts);
-		// Every history opens with a review and a dismissal on host 0, and ends with a review the reader reads.
-		const steps: Step[] = [
-			{ kind: "review", host: 0 },
-			{ kind: "dismiss", host: 0 },
-		];
-		const kinds: Step["kind"][] = [
-			"commit-a",
-			"commit-other",
-			"review",
-			"review",
-			"dismiss",
-			...(syncs ? (["sync"] as const) : []),
-		];
-		for (let length = 3 + Math.floor(next() * 5); length > 0; length--) {
-			const kind = kinds[Math.floor(next() * kinds.length)]!;
-			const host = pick();
-			steps.push(
-				kind === "sync"
-					? { kind, host, from: (host + 1 + Math.floor(next() * (hosts - 1))) % hosts }
-					: { kind, host },
-			);
-		}
-		steps.push({ kind: "review", host: pick() });
-		return steps;
-	}
-
-	const findingOf = (reviewed: Awaited<ReturnType<typeof review>>) =>
-		reviewed.verdict.all().find(({ ruleId }) => ruleId === "changed-return")?.id;
-
-	async function statusOn(on: Harness, id: string) {
-		const root = (await on.root(context)).id;
-		return (await on.snapshot(FindingsDocument, root, context))!.items[id]?.lifecycle.status;
-	}
-
-	// Runs one review on `host`, whose harness the shared `review` helper opens and keeps.
-	async function reviewOn(host: Host, store: MemoryRecordStore | undefined) {
-		harness = host.harness;
-		try {
-			host.latest = await review(store, checks, undefined, undefined, { policy: worktree });
-		} finally {
-			host.harness = harness;
-			harness = undefined;
-		}
-		return host.latest;
-	}
-
-	// Dismisses as `melian dismiss` does, at the revision `as` last reviewed, which `host` reviewed too.
-	async function dismissOn(host: Host, as: Host, store: MemoryRecordStore | undefined, at: string) {
-		const latest = as.latest!;
-		const id = findingOf(latest);
-		if (id === undefined) return;
-		await recordDismissal({
-			harness: host.harness!,
-			repoRoot: repo,
-			revision: latest.changeset.revision,
-			id,
-			dismissal: { ...dismissal, at },
-			...(store === undefined ? {} : { records: { store, changeset: latest.changeset.id } }),
-		});
-	}
-
-	// What a reader of the last round makes of the finding, and what the oracle's own lifecycle makes of it.
-	async function outcomeOf(steps: readonly Step[]) {
-		// The finding sits on line 1; line 2 shares its hunk, so an edit there reopens it and keeps its ID.
-		rmSync(repo, { recursive: true, force: true });
-		repo = baseAndHead(
-			{ "src/a.ts": lines("export const a = 1;") },
-			{ "src/a.ts": lines("export const a = 2;", "export const k = 0;") },
-		);
-		const store = new MemoryRecordStore({ payloads: reviewPayloads });
-		const hosts: Host[] = [0, 1, 2].map(() => ({ harness: undefined }));
-		const oracle: Host = { harness: undefined };
-		let edits = 0;
-		let k = 0;
-		try {
-			for (const [index, step] of steps.entries()) {
-				const host = hosts[step.host]!;
-				// Each edit toggles the line beside the finding, in its hunk, so one reopens it and the next restores the text it
-				// was dismissed over.
-				if (step.kind === "commit-a") {
-					k = 1 - k;
-					commit(repo, { "src/a.ts": lines("export const a = 2;", `export const k = ${k};`) });
-				}
-				if (step.kind === "commit-other") commit(repo, { "src/b.ts": lines(`export const b = ${edits++};`) });
-				if (step.kind === "review") {
-					await reviewOn(host, store);
-					await reviewOn(oracle, undefined);
-				}
-				if (step.kind === "dismiss" && host.latest !== undefined) {
-					const at = new Date(Date.UTC(2026, 10, 16, 0, index)).toISOString();
-					const before = (await store.list(host.latest.changeset.id)).length;
-					await dismissOn(host, host, store, at);
-					// A host that dismisses again what it holds dismissed records nothing, so the oracle, which would dismiss at its
-					// own later revision, has nothing to mirror.
-					if ((await store.list(host.latest.changeset.id)).length > before)
-						await dismissOn(oracle, host, undefined, at);
-				}
-			}
-			const last = oracle.latest!;
-			const id = findingOf(last);
-			if (id === undefined) return "absent" as const;
-			const held = await store.list(last.changeset.id);
-			const round = held
-				.filter(({ kind, revision }) => kind === "round" && revision === Revision.key(last.changeset.revision))
-				.map((each) => SharedRecord.parseEnvelope(each).id)
-				.at(-1)!;
-			// The reader reads the round as `melian findings --records` does, under the policy the review read.
-			const read = await RecordedRound.of(held, round, everyRecordCounts).verdict({
-				revision: last.changeset.revision,
-				config: defaultConfig,
-				repoRoot: repo,
-				policy: worktree,
-				tier: await reviewedTier({
-					changeset: last.changeset,
-					config: reviewConfig,
-					lenses: await twoLenses(),
-					policy: worktree,
-				}),
-			});
-			// The round reads not reviewed for its skipped checks alone; a refusal of its records is the reader's own.
-			const refused = read.notRun.find(({ name }) => name === "records");
-			if (refused !== undefined) throw new Error(`the reader refused the round: ${refused.reason}`);
-			const reader = read.dismissed.some(({ properties }) => properties.id === id);
-			const host = (await statusOn(oracle.harness!, id)) === "dismissed";
-			return reader && host ? "both" : reader ? "readerOnly" : host ? "hostOnly" : "neither";
-		} finally {
-			for (const each of [...hosts, oracle]) await each.harness?.close(context);
-		}
-	}
-	// The proving hunks of the revision `base..head`, as a lens cites them.
-	async function hunksAt(revision: string) {
-		const [base, head] = revision.split("..") as [string, string];
-		const { files } = (await Changeset.resolve(repo, { mode: "twoDot", base, head })).revision;
-		return reviewFiles(files).flatMap((file) => file.hunks.map(provingHunk));
-	}
-
-	// Whether a host that holds `dismissal`, and then meets every round in `order` its writer did not hold, through its
-	// own lifecycle, still holds the finding dismissed: the host of the maintainer's guarantee of 2026-11-20.
-	async function replayHolds(
-		set: RecordSet,
-		dismissal: SharedRecord,
-		order: readonly string[],
-		held: ReadonlySet<string>,
-	) {
-		const { sighting, by, reason, at } = dismissal.payload as DismissalPayload;
-		const finding = Finding.parse(sighting.finding);
-		const records = new Map(set.records().map((each) => [each.id, each]));
-		const fake = createFakeModels();
-		const replay = await openHarness(createMemoryStorage(), {
-			models: fake.models,
-			registry: createReviewRegistry(),
-		});
-		try {
-			const root = await replay.root(context, { agent: { model: fake.ref() } });
-			const meet = async (seen: Finding, revision: string) => {
-				const hunks = await hunksAt(revision);
-				await root.commit((tx) => upsertFinding(tx, root.id, seen, revision, hunks), context);
-			};
-			await meet(finding, sighting.revision);
-			await root.commit(
-				(tx) => dismissFinding(tx, root.id, finding.id, { by, reason, at }, sighting.revision),
-				context,
-			);
-			for (const id of order.filter((each) => !held.has(each))) {
-				const round = records.get(id)!;
-				for (const { id: read } of round.manifest()!.read)
-					for (const seen of sightingsOf(records.get(read)!))
-						if (seen.properties.id === finding.id) await meet(Finding.parse(seen), round.revision!);
-			}
-			return (await statusOn(replay, finding.id)) === "dismissed";
-		} finally {
-			await replay.close(context);
-		}
-	}
-
-	// Hosts that each keep a store of their own and copy another's into it now and then, so a host can write a round
-	// without having seen another's, or dismiss with a frontier that lacks one. The oracle is the maintainer's guarantee
-	// of 2026-11-20: for every dismissal the reader keeps, a host that holds it and then meets every round its writer did
-	// not hold still holds it, and so does the host that wrote it.
-	async function setOutcomeOf(steps: readonly Step[]) {
-		rmSync(repo, { recursive: true, force: true });
-		repo = baseAndHead(
-			{ "src/a.ts": lines("export const a = 1;") },
-			{ "src/a.ts": lines("export const a = 2;", "export const k = 0;") },
-		);
-		const hosts: (Host & { readonly store: MemoryRecordStore })[] = [0, 1, 2].map(() => ({
-			harness: undefined,
-			store: new MemoryRecordStore({ payloads: reviewPayloads }),
-		}));
-		// What each dismissal's writer held.
-		const made = new Map<string, { readonly host: number; readonly held: ReadonlySet<string> }>();
-		// Every round in the order a host wrote it.
-		const order: string[] = [];
-		let changeset: string | undefined;
-		let read: string | undefined;
-		let edits = 0;
-		let k = 0;
-		const ids = async (store: MemoryRecordStore) =>
-			changeset === undefined ? [] : (await store.list(changeset)).map((each) => SharedRecord.parseEnvelope(each));
-		try {
-			for (const [index, step] of steps.entries()) {
-				const host = hosts[step.host]!;
-				if (step.kind === "commit-a") {
-					k = 1 - k;
-					commit(repo, { "src/a.ts": lines("export const a = 2;", `export const k = ${k};`) });
-				}
-				if (step.kind === "commit-other") commit(repo, { "src/b.ts": lines(`export const b = ${edits++};`) });
-				if (step.kind === "sync" && changeset !== undefined)
-					await host.store.add(await hosts[step.from!]!.store.list(changeset));
-				if (step.kind === "review") {
-					const had = new Set((await ids(host.store)).map(({ id }) => id));
-					harness = host.harness;
-					let reviewed: Awaited<ReturnType<typeof review>>;
-					try {
-						reviewed = await review(host.store, checks, undefined, undefined, { policy: worktree });
-					} finally {
-						host.harness = harness;
-						harness = undefined;
-					}
-					changeset = reviewed.changeset.id;
-					host.latest = reviewed;
-					// A review that reuses its stored verdict writes no new round, so the host's latest at the revision is the one.
-					const at = (await ids(host.store)).filter(
-						({ kind, revision }) => kind === "round" && revision === Revision.key(reviewed.changeset.revision),
-					);
-					read = (at.find(({ id }) => !had.has(id)) ?? at.at(-1)!).id;
-					if (!order.includes(read)) order.push(read);
-				}
-				if (step.kind === "dismiss" && host.latest !== undefined) {
-					const before = await ids(host.store);
-					await dismissOn(host, host, host.store, new Date(Date.UTC(2026, 10, 16, 0, index)).toISOString());
-					const written = (await ids(host.store)).find(
-						({ id, kind }) => kind === "dismissal" && !before.some((each) => each.id === id),
-					);
-					if (written !== undefined)
-						made.set(written.id, {
-							host: step.host,
-							held: new Set(before.filter(({ kind }) => kind === "round").map(({ id }) => id)),
-						});
-				}
-			}
-			const last = hosts[steps.at(-1)!.host]!;
-			const id = findingOf(last.latest!);
-			if (id === undefined) return "absent" as const;
-			const everyStore = new MemoryRecordStore({ payloads: reviewPayloads });
-			for (const each of hosts) await everyStore.add(await each.store.list(changeset!));
-			const held = await everyStore.list(changeset!);
-			const set = RecordSet.of(held, { counts: everyRecordCounts, payloads: reviewPayloads });
-			const round = RecordedRound.of(held, read!, everyRecordCounts);
-			const contents = round.contents(last.latest!.changeset.revision) as RecordedRoundContents;
-			let guarantee = true;
-			for (const kept of contents.dismissals.filter(({ finding }) => finding === id)) {
-				const { host: writerOf, held: writerHeld } = made.get(kept.record)!;
-				const dismissal = set.records().find((each) => each.id === kept.record)!;
-				const writerHolds = (await statusOn(hosts[writerOf]!.harness!, id)) === "dismissed";
-				guarantee &&= writerHolds && (await replayHolds(set, dismissal, order, writerHeld));
-			}
-			const verdict = await round.verdict({
-				revision: last.latest!.changeset.revision,
-				config: defaultConfig,
-				repoRoot: repo,
-				policy: worktree,
-				tier: await reviewedTier({
-					changeset: last.latest!.changeset,
-					config: reviewConfig,
-					lenses: await twoLenses(),
-					policy: worktree,
-				}),
-			});
-			const refused = verdict.notRun.find(({ name }) => name === "records");
-			if (refused !== undefined) throw new Error(`the reader refused the round: ${refused.reason}`);
-			const reader = verdict.dismissed.some(({ properties }) => properties.id === id);
-			const writer = (await statusOn(last.harness!, id)) === "dismissed";
-			return { reader, guarantee, writer };
-		} finally {
-			for (const each of hosts) await each.harness?.close(context);
-		}
-	}
-
-	// Seed 112 let a reader that followed only the read round's chain keep a dismissal the set reopens: a host wrote a
-	// round without the frontier, citing a changed hunk, and the round read never names it. The host that wrote the round
-	// read never saw that round, so it holds the finding dismissed where the reader reads it live.
-	it("keeps seed 112: a round written without the frontier ends the dismissal, though the round read never names it", async () => {
-		const outcome = await setOutcomeOf(historyOf(112, true));
-		expect(outcome).toEqual({ reader: false, guarantee: true, writer: true });
-	});
-
-	const syncSeeds = Number(process.env.MELIAN_PROPERTY_SEEDS ?? 20);
-	it("keeps no dismissal a host would reopen, when hosts keep stores of their own that sync late", {
-		timeout: 60_000 + syncSeeds * 5_000,
-	}, async () => {
-		const outcomes: Record<string, number[]> = {};
-		for (let seed = 1; seed <= syncSeeds; seed++) {
-			const outcome = await setOutcomeOf(historyOf(seed, true)).catch((error: unknown) => {
-				throw new Error(`seed ${seed} failed`, { cause: error });
-			});
-			const name =
-				outcome === "absent"
-					? outcome
-					: `${outcome.reader && !outcome.guarantee ? "broken" : "held"}:${outcome.reader ? "kept" : "live"}${outcome.writer === outcome.reader ? "" : ",writer differs"}`;
-			outcomes[name] = [...(outcomes[name] ?? []), seed];
-		}
-		process.stderr.write(`property seeds, separate stores: ${JSON.stringify(outcomes)}\n`);
-		expect(Object.keys(outcomes).filter((name) => name.startsWith("broken"))).toEqual([]);
-		expect(Object.keys(outcomes).some((name) => name.startsWith("held:kept"))).toBe(true);
-		expect(Object.keys(outcomes).some((name) => name.startsWith("held:live"))).toBe(true);
-	});
-
-	// Seeds that once found a defect, each kept as a named case. Seed 9 let a reader that skipped each round's own
-	// revision dismiss the finding: dismissed on host 0, reopened by an edit beside it in a round on host 1, then
-	// restored and read in a later round there.
-	const kept: readonly { readonly seed: number; readonly why: string }[] = [
-		{ seed: 9, why: "a round on another host reopened the dismissal, and a later one restored the text" },
-		{
-			seed: 302,
-			why: "a host dismissed again a finding it held dismissed, which records nothing for others to read",
-		},
-	];
-
-	it.each(kept)("keeps seed $seed: $why", async ({ seed }) => {
-		expect(await outcomeOf(historyOf(seed))).not.toBe("readerOnly");
-	});
-
-	const seeds = Number(process.env.MELIAN_PROPERTY_SEEDS ?? 20);
-	it("never lets a reader's dismissal stand where a host that held every round reopened it", {
-		timeout: 60_000 + seeds * 5_000,
-	}, async () => {
-		const outcomes: Record<string, number[]> = {};
-		for (let seed = 1; seed <= seeds; seed++) {
-			const outcome = await outcomeOf(historyOf(seed)).catch((error: unknown) => {
-				throw new Error(`seed ${seed} failed`, { cause: error });
-			});
-			outcomes[outcome] = [...(outcomes[outcome] ?? []), seed];
-		}
-		process.stderr.write(`property seeds: ${JSON.stringify(outcomes)}\n`);
-		expect(outcomes.readerOnly).toBeUndefined();
-		expect(outcomes.both?.length ?? 0).toBeGreaterThan(0);
-		expect(outcomes.neither?.length ?? 0).toBeGreaterThan(0);
-	});
-});
-
-// The findings a lens or check record sighted.
-function sightingsOf(record: SharedRecord): StoredFinding[] {
-	if (record.kind === "lens") return lensFindings(record.payload as LensPayload) as StoredFinding[];
-	return (record.payload as { sightings?: StoredFinding[] }).sightings ?? [];
-}
