@@ -5860,19 +5860,26 @@ describe("a confirmed fix check ends a fallen sighting's debt", () => {
 			expect(outcome(scenario(), [...settled, dismissal(met, W1)], W2, { "a.ts": unmoved })).toEqual(ends);
 		});
 
-		// The check's claim names the report it checked, and says that report is fixed, not that it was right.
-		it("leaves no quick report open once its file leaves the lens's reach, where only a check ever named it", () => {
-			const F = finding("a.ts", { level: "quick" });
-			const { records } = scenario({ F, first: { level: "quick" } });
-			const after = CoverageReader.of(
-				RecordSet.of(records, { counts: everyRecordCounts, payloads: reviewPayloads }),
-				changeset,
-			).read(present({ world: { ...W2, "lib/x.ts": ["7", "8"] }, sides: R2, keys: ["a.ts", "lib/x.ts"] }), {
-				...lenses(),
-				lenses: (path) => (path === "lib/x.ts" ? lenses().lenses() : []),
-			});
-			expect(after.settled).toEqual([]);
-		});
+		// The check's claim names the report it checked. A refuted one says it is fixed, and any other that it still stands.
+		it.each([
+			["refuted", []],
+			["confirmed", ["open"]],
+			["plausible", ["open"]],
+		] as const)(
+			"leaves a quick report whose file left the lens's reach %s by its one check alone %j",
+			(verdict, states) => {
+				const F = finding("a.ts", { level: "quick" });
+				const { records } = scenario({ F, first: { level: "quick" }, verdict });
+				const after = CoverageReader.of(
+					RecordSet.of(records, { counts: everyRecordCounts, payloads: reviewPayloads }),
+					changeset,
+				).read(present({ world: { ...W2, "lib/x.ts": ["7", "8"] }, sides: R2, keys: ["a.ts", "lib/x.ts"] }), {
+					...lenses(),
+					lenses: (path) => (path === "lib/x.ts" ? lenses().lenses() : []),
+				});
+				expect(after.settled.map(({ state }) => state)).toEqual(states);
+			},
+		);
 
 		it("closes a standing report no verifier follows, which is then no advice", () => {
 			const F = finding("a.ts", { level: "quick" });

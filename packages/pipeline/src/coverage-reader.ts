@@ -849,10 +849,12 @@ class Judgements {
 	}
 
 	// Whether a verifier ever judged `sighting`, though its claim may no longer apply. A claim on a fix check names the
-	// sighting too, and judges only whether it was fixed.
+	// sighting too: one that refutes it says only that it is fixed, and any other says it still stands.
 	everJudged(sighting: Sighting): boolean {
 		return this.#records.claims.some(
-			({ claim }) => claim.checks === undefined && (claim.from ?? []).some((pair) => sighting.key.names(pair)),
+			({ claim }) =>
+				(claim.checks === undefined || claim.verification.verdict !== "refuted") &&
+				(claim.from ?? []).some((pair) => sighting.key.names(pair)),
 		);
 	}
 
