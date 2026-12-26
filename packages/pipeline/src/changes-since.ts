@@ -1,4 +1,12 @@
-import { ChangedLines, type CitedRegion, diffFlags, type FileEntries, git, visibleText } from "@melian-agent/core";
+import {
+	ChangedLines,
+	type CitedRegion,
+	diffFlags,
+	type FileEntries,
+	git,
+	movedPaths,
+	visibleText,
+} from "@melian-agent/core";
 import type { CarriedClaim } from "./carried.ts";
 import { TreePairs } from "./file-coverage.ts";
 
@@ -149,23 +157,21 @@ async function since(
 			],
 			{ maxBytes: left },
 		);
-	// Every path first, since git pairs a renamed file only when it is shown both, and would call one a deletion.
-	const names = await diff(["--name-status", "-z"], []);
-	const fields = names.stdout.split("\0");
-	const moves: string[][] = [];
-	for (let at = 0; fields[at]; at += 1 + moves.at(-1)!.length)
-		moves.push(fields.slice(at + 1, at + (fields[at]!.startsWith("R") ? 3 : 2)));
-	const shown = moves.filter((each) => each.some((path) => paths.includes(path))).flat();
-	const cited = await diff(["--unified=3"], [...paths, ...shown]);
+	// Git pairs a renamed file only when it is shown both paths, and would call one alone a deletion.
+	const moved = await movedPaths(repoRoot, at.base, head, at.head);
+	const shown = [...paths, ...paths.flatMap((path) => moved?.get(path) ?? [])];
+	const cited = await diff(["--unified=3"], shown);
+	const names = await diff(["--no-renames", "--name-only", "-z"], []);
 	// Git says nothing of a commit whose files the clone lacks, which is not that nothing changed.
 	if ([cited, names].some(({ code, truncated }) => code !== 0 && truncated !== true))
 		return `Since ${head}: git cannot say what changed.`;
-	const others = moves
-		.flat()
-		.filter((path) => !shown.includes(path))
-		.sort();
+	const others = names.stdout.split("\0").filter((path) => path !== "" && !shown.includes(path));
+	const unsure =
+		moved === undefined && cited.stdout.includes("\ndeleted file mode ")
+			? " (git cannot say which files moved, so one shown as deleted may only have moved)"
+			: "";
 	return [
-		`Since ${head}, in the files the claim cites:\n${cited.stdout.trimEnd() || "no change"}`,
+		`Since ${head}, in the files the claim cites${unsure}:\n${cited.stdout.trimEnd() || "no change"}`,
 		`Other files changed since ${head}:\n${others.map((path) => visibleText(JSON.stringify(path))).join("\n") || "none"}`,
 	].join("\n");
 }
