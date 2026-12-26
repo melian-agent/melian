@@ -1273,3 +1273,51 @@ describe("what a second attack found in the built reader", slow, () => {
 		},
 	);
 });
+
+// The follow-up to pull request #929, by the severity fence of the decision that a dismissal carries to a restatement: a
+// dismissal closes no report more severe than every report it names.
+describe("a report that asks for more than the ones a dismissal names", slow, () => {
+	const minor = () => finding({ severity: "P3" });
+	const worse = () => finding({ severity: "P0", why: "It loses data" });
+	const answered = async (first: ReturnType<typeof finding>[], later: ReturnType<typeof finding>) => {
+		const S = (await Promise.all(first.map((f) => sighted(f)))).flat();
+		const d = (await dismiss(S, first[0]!))!;
+		expect(await status(S, { naming: [d] })).toBe("success");
+		const all = [...S, ...(await sighted(later))];
+		const [there, back] = [await status(all, { naming: [d] }), await status([...all].reverse(), { naming: [d] })];
+		expect(back).toBe(there);
+		return { d, all, status: there };
+	};
+
+	it("is live, on the very lines the person read", async () => {
+		expect((await answered([minor()], worse())).status).toBe("failure");
+	});
+
+	it("is live after an edit elsewhere made the dismissed report fall", async () => {
+		const S = await sighted(minor());
+		const d = (await dismiss(S, minor()))!;
+		edit({ 20: "a twenty" });
+		expect(await status([...S, ...(await sighted(worse()))], { naming: [d] })).toBe("failure");
+	});
+
+	it("is live in a round with no basis", async () => {
+		const source = minor().properties.source as { check: string; version: string };
+		const S = await fullRound([await run([minor()])], [source]);
+		const d = (await dismiss(S, minor()))!;
+		const N = await fullRound([await run([worse()])], [source]);
+		expect(await noBasis([...S, ...N], S.at(-1)!.id, [d])).toBe(true);
+		expect(await noBasis([...S, ...N], N.at(-1)!.id, [d])).toBe(false);
+	});
+
+	it("is closed once a person dismisses it too", async () => {
+		const { d, all } = await answered([minor()], worse());
+		const again = (await dismiss(all, worse(), {}, { naming: [d] }))!;
+		expect(await status(all, { naming: [d, again] })).toBe("success");
+	});
+
+	it("is not one as severe as the worst it names, or milder", async () => {
+		const middling = () => finding({ severity: "P1", why: "Middling" });
+		expect((await answered([minor(), middling()], finding({ severity: "P1", why: "Again" }))).status).toBe("success");
+		expect((await answered([finding({ severity: "P1" })], minor())).status).toBe("success");
+	});
+});
