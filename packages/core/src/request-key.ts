@@ -4,7 +4,7 @@ import { canonicalJson, type RecordJson } from "./record.ts";
 
 /**
  * What a producer is given that its key leaves out, each with its reason. These are the only exclusions rule 5 of
- * [the shared record decision](../../../docs/decisions/2026-11-13-shared-record-behind-a-store-port.md) allows, and
+ * [the shared record decision](../../../docs/decisions/2026-12-26-hosts-share-immutable-records-behind-a-store-port.md) allows, and
  * this table is the one place in code that names them.
  */
 export const requestExclusions = {

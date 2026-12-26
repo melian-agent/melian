@@ -2,7 +2,7 @@
 
 [Pull request #146](https://github.com/melian-agent/melian/pull/146) builds milestone 2 step 32.
 
-The [decision](../decisions/2026-10-18-token-telemetry.md) audits every model path and supersedes the stage telemetry decision, restating its surviving clauses. Conversation ledgers already count retries, failover, escalation and compaction. Their projection now retains every model's token kinds and cost. The LLM triage decider now commits reported response usage with its decision or failure, including a rejected answer.
+The [decision](../decisions-archive/2026-10-18-token-telemetry.md) audits every model path and supersedes the stage telemetry decision, restating its surviving clauses. Conversation ledgers already count retries, failover, escalation and compaction. Their projection now retains every model's token kinds and cost. The LLM triage decider now commits reported response usage with its decision or failure, including a rejected answer.
 
 Telemetry text, the review summary and JSON show totals. Unknown usage remains unavailable. Live lens, verifier and triage evals retain the same detached record and print each golden's tokens and cost beside its score. Triage measurement JSON keeps each pass's full telemetry.
 

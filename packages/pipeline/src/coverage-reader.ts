@@ -185,7 +185,7 @@ export class CoverageAnswer {
 	}
 
 	/**
-	 * The plan a round of this change acts on, by [the plan decision](../../../docs/decisions/2026-12-13-a-plan-names-what-it-was-computed-from.md):
+	 * The plan a round of this change acts on, by [the plan decision](../../../docs/decisions/2026-12-26-a-coverage-plan-names-what-it-was-computed-from.md):
 	 * what it was computed from, each row, each finding that stands or is open with the judgements that apply and its open
 	 * sightings and its advice, and the candidates. Version 2 added the open findings and sightings, and version 3 the advice.
 	 * Every list is in a fixed order, so the same inputs give the same canonical JSON.

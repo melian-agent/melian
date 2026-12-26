@@ -12,14 +12,14 @@ permissions:
 jobs:
   check:
     name: check (${{ matrix.node }})
-    # Four minutes against twelve on 4 vCPU, for about $0.10 more a run; docs/decisions/2026-11-18-check-runs-on-16-vcpu.md says why.
+    # Four minutes against twelve on 4 vCPU, for about $0.10 more a run; docs/decisions/2026-12-26-ci-layout-node-26-alone-linux-on-16-vcpu-macos-beside-it.md says why.
     runs-on: blacksmith-16vcpu-ubuntu-2404
     # A job takes five to nine minutes. Without a bound a test that never ends holds its runner for GitHub's six hours.
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        # The newest LTS line alone; docs/decisions/2026-12-06-ci-runs-node-26-alone.md says why.
+        # The newest LTS line alone; docs/decisions/2026-12-26-ci-layout-node-26-alone-linux-on-16-vcpu-macos-beside-it.md says why.
         node: [26]
     steps:
       # The whole history: the triage test checks questions.json against every earlier committed record, and fails

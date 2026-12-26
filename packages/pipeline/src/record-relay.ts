@@ -207,7 +207,7 @@ class TreeWalk {
 
 /**
  * The records the job that ran a pull request's head left in a directory store, checked whole by rule 6 of [the shared
- * record decision](../../../docs/decisions/2026-11-13-shared-record-behind-a-store-port.md) before any reaches a store.
+ * record decision](../../../docs/decisions/2026-12-26-hosts-share-immutable-records-behind-a-store-port.md) before any reaches a store.
  */
 export class RelayBatch {
 	readonly run: RelayRun;

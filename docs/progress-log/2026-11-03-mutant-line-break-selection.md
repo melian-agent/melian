@@ -9,5 +9,5 @@ Evidence and individual mutation runs live under `tmp/pr250-approved-phase-b/`.
 
 The installed instrumenter's range probe and Stryker `project-reader.js` show the static runner constructs the same coordinates.
 No real static run reproduced the defect. Its outcomes remain unchanged; static reproduction and selection are follow-up work.
-The [decision amendment](../decisions/2026-11-03-mutant-line-break-selection.md) records this limit.
+The [decision amendment](../decisions-archive/2026-11-03-mutant-line-break-selection.md) records this limit.
 The coordinator's whole host gate remains pending.

@@ -1,7 +1,8 @@
 # A skipped check shares the finding it raised
 
-Amends: [A static sighting is proven by its run's stamp](2026-11-16-a-static-sighting-is-proven-by-its-stamp.md), what a skipped check's record holds
-Amends: [A review counts only its own run's findings](2026-11-18-a-review-counts-only-its-own-runs-findings.md), the export of a skipped check
+Amends: [STORAGE-21](2026-12-26-a-static-checks-findings-count-and-are-shared.md), what it holds of [A static sighting is proven by its run's stamp](../decisions-archive/2026-11-16-a-static-sighting-is-proven-by-its-stamp.md): what a skipped check's record holds
+Amends: [STORAGE-21](2026-12-26-a-static-checks-findings-count-and-are-shared.md), what it holds of [A review counts only its own run's findings](../decisions-archive/2026-11-18-a-review-counts-only-its-own-runs-findings.md): the export of a skipped check
+Amends: [FINDING-9](2026-12-26-melian-dismiss-is-the-one-way-to-answer-a-finding.md), what it holds of [A review counts only its own run's findings](../decisions-archive/2026-11-18-a-review-counts-only-its-own-runs-findings.md): the export of a skipped check
 
 Status: the builder's choice of 2026-12-25 on [issue #908](https://github.com/melian-agent/melian/issues/908), between the two its brief allows. It is not a ruling.
 

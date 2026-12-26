@@ -1,6 +1,6 @@
 # Two lenses' catch-all findings stay two defects
 
-[Issue #655](https://github.com/melian-agent/melian/issues/655), [pull request #659](https://github.com/melian-agent/melian/pull/659). The maintainer ruled on 2026-12-04, in the coordinator's session, that adjudication never merges two lenses' catch-all findings; [the decision](../decisions/2026-12-04-catch-all-findings-never-merge-across-lenses.md) records it.
+[Issue #655](https://github.com/melian-agent/melian/issues/655), [pull request #659](https://github.com/melian-agent/melian/pull/659). The maintainer ruled on 2026-12-04, in the coordinator's session, that adjudication never merges two lenses' catch-all findings; [the decision](../decisions-archive/2026-12-04-catch-all-findings-never-merge-across-lenses.md) records it.
 
 - `20fe391c7`: `distinct` in `packages/core/src/adjudication.ts` reads two `melian/other-defect:<lens>` rules as different defects, so neither the snippet merge nor the hunk merge joins them. A catch-all still merges with another lens's declared rule. The new case in `packages/core/test/adjudication.test.ts` failed at line 475 before the fix, finding one defect where two were due, and the new case in `packages/core/test/merge-by-hunk.test.ts` failed at line 307 the same way. Both passed after it, with the 111 tests of those two files and `merged-resolution.test.ts`.
 

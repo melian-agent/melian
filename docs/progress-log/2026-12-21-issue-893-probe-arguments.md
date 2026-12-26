@@ -12,7 +12,7 @@ A head cannot choose a probe's arguments: the prober writes them, and the head's
 
 - each rejected call is one of the lens's tool calls, so it spends the budget the policy sets, as any read does;
 - an attack the prober leaves with no probe and no skip ends the lens, so the review reads not reviewed, unless the prober's own budget stopped it;
-- an attack its budget stopped is named as unreached in the record and the round's comment, which [the budget decision](../decisions/2026-11-29-a-budget-end-counts-with-a-note.md) accepts.
+- an attack its budget stopped is named as unreached in the record and the round's comment, which [the budget decision](../decisions-archive/2026-11-29-a-budget-end-counts-with-a-note.md) accepts.
 
 A scratch run confirmed the second point: a prober that planned one attack and answered nothing left its level `ended`.
 

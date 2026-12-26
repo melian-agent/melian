@@ -1,6 +1,6 @@
 # [Issue #481](https://github.com/melian-agent/melian/issues/481): the reader tests every round outside a dismissal's frontier
 
-For [issue #481](https://github.com/melian-agent/melian/issues/481), on [pull request #575](https://github.com/melian-agent/melian/pull/575). The coordinator chose this on 2026-11-20, after round 2 of the `melian round` workflow found that the reader walked only the read round's chain: a coordinator's answer under rule 7 of [the shared record decision](../decisions/2026-11-13-shared-record-behind-a-store-port.md), not a ruling.
+For [issue #481](https://github.com/melian-agent/melian/issues/481), on [pull request #575](https://github.com/melian-agent/melian/pull/575). The coordinator chose this on 2026-11-20, after round 2 of the `melian round` workflow found that the reader walked only the read round's chain: a coordinator's answer under rule 7 of [the shared record decision](../decisions-archive/2026-11-13-shared-record-behind-a-store-port.md), not a ruling.
 
 ## What changed
 
@@ -8,7 +8,7 @@ The reader took the rounds since a dismissal from the chain back from the round 
 
 `roundsSince` in `packages/pipeline/src/recorded-round.ts` now takes every round of the changeset in the set that is neither in the frontier nor an ancestor of a round there, in the set's ID order. `before` serves only to find the frontier's ancestors. A tested round that names a record the set lacks, or follows a round the set lacks that the writer did not hold, still leaves the finding live, and a revision the reader cannot resolve still refuses the round. Its refusals now say "tests a dismissal at round", since the round need not be one the read round follows.
 
-The cut-chain rule this branch restated for the frontier is gone: with no chain walk, every round past a cut is tested. [The frontier decision](../decisions/2026-11-19-a-dismissal-record-names-the-rounds-its-writer-held.md) keeps the maintainer's words of 2026-11-18 beside the reason his rule is met, and `docs/guidelines/pipeline.md` describes the new rule.
+The cut-chain rule this branch restated for the frontier is gone: with no chain walk, every round past a cut is tested. [The frontier decision](../decisions-archive/2026-11-19-a-dismissal-record-names-the-rounds-its-writer-held.md) keeps the maintainer's words of 2026-11-18 beside the reason his rule is met, and `docs/guidelines/pipeline.md` describes the new rule.
 
 The reader may now block where the host that wrote the round read passes. That host holds only the rounds it ran and listed, so it can hold a finding dismissed while a round it never saw reopened it. The set's answer is the one that counts, by rule 7.
 

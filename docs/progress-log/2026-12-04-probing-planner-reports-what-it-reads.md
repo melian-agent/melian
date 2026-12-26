@@ -1,6 +1,6 @@
 # A probing planner reports what it reads
 
-The first of three pull requests for [issue #497](https://github.com/melian-agent/melian/issues/497), which end with one trust lens. [The decision](../decisions/2026-12-04-a-probing-planner-reports-what-it-reads.md) records the maintainer's rulings of 2026-12-04 and the coordinator's correction of the carried-finding rule.
+The first of three pull requests for [issue #497](https://github.com/melian-agent/melian/issues/497), which end with one trust lens. [The decision](../decisions-archive/2026-12-04-a-probing-planner-reports-what-it-reads.md) records the maintainer's rulings of 2026-12-04 and the coordinator's correction of the carried-finding rule.
 
 - `report_finding` takes a planner's finding with no probe, and still refuses a planner's refutation (`packages/pipeline/src/lens-tools.ts`).
 - `plannerRole` tells the planner to record its plan before it reads deeply and to report what it finds by reading (`packages/pipeline/src/probing.ts`). The planner is asked for suspicions at a level that verifies; the prober never is (`packages/core/src/lens.ts`).

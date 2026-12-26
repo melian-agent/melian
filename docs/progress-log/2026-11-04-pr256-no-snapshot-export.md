@@ -10,7 +10,7 @@ A foreign store's newer comparison, rounds or publisher document blocked an own-
 
 ## The change
 
-[The offline ownership decision](../decisions/2026-10-27-offline-export-stored-ownership.md) stays the authority, and the scope table in [the CLI guideline](../guidelines/cli.md#comparisons) stays as it was. No decision, schema or mechanism changed.
+[The offline ownership decision](../decisions-archive/2026-10-27-offline-export-stored-ownership.md) stays the authority, and the scope table in [the CLI guideline](../guidelines/cli.md#comparisons) stays as it was. No decision, schema or mechanism changed.
 
 The export context reads the own store first. When the current snapshot is absent, it closes that store and stops. An absent own filename returns no records, opens no other store and creates no SQLite file. Refresh and bare comparison keep their default scan. Export with a snapshot still needs the whole candidate catalogue readable.
 

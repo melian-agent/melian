@@ -124,7 +124,7 @@ async function using(fixture: RecordStoreFixture, body: (subject: RecordStoreSub
 
 /**
  * The conformance suite every `RecordStore` adapter passes: one case per promise of rule 3 of [the shared record
- * decision](../../../docs/decisions/2026-11-13-shared-record-behind-a-store-port.md), and one that refuses a changeset
+ * decision](../../../docs/decisions/2026-12-26-hosts-share-immutable-records-behind-a-store-port.md), and one that refuses a changeset
  * name no envelope could hold. Register each case with the test runner, as `it(c.name, () => c.run(fixture))`.
  */
 export const recordStoreConformance: readonly RecordStoreCase[] = [

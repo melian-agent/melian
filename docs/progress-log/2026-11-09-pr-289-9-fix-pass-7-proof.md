@@ -7,7 +7,7 @@ The class: a probe's setup writes into the tree as the reviewer, before the sand
 - the review of record, through a workspace's nested install;
 - a probe the builder ran, through a link to the tree's own root.
 
-The maintainer ruled on 2026-11-08 that a head whose links leave the tree is refused (0b2e73e3). The walk resolves each component as the kernel does, and matches the install by file identity (e5903809, ede749f7). On 2026-11-09 the maintainer ruled that dependency linking never writes through a link (5b7d2771). Its script stops at the first failure, checks every component for a link before each `mkdir -p`, and links with `ln -sn`. The static checks share the guard. [The decision](../decisions/2026-11-07-probes-run-under-sandbox-runtime.md) records both rulings.
+The maintainer ruled on 2026-11-08 that a head whose links leave the tree is refused (0b2e73e3). The walk resolves each component as the kernel does, and matches the install by file identity (e5903809, ede749f7). On 2026-11-09 the maintainer ruled that dependency linking never writes through a link (5b7d2771). Its script stops at the first failure, checks every component for a link before each `mkdir -p`, and links with `ln -sn`. The static checks share the guard. [The decision](../decisions-archive/2026-11-07-probes-run-under-sandbox-runtime.md) records both rulings.
 
 The other fixes:
 - 71833ff0: release only a sandbox wrap that succeeded.

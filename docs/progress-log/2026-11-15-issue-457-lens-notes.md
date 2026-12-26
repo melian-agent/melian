@@ -4,7 +4,7 @@ Builder agent: the second round on [pull request #462](https://github.com/melian
 
 ## The finding
 
-`15add9b3ff7dcc5e`, P2 acknowledge, `lens.design`, at `live-output.ts:66-67`. The live report printed every reason a check that ran recorded, by default, once per lens. [The high-signal decision](../decisions/2026-10-25-high-signal-low-noise.md) states a fact once, and keeps the diagnostic classes, caller context among them, out of the terminal's default output. A live golden whose lenses ran without caller graph context printed "Callers unavailable: the host supplied no graph context" once for each lens, under the score, by default.
+`15add9b3ff7dcc5e`, P2 acknowledge, `lens.design`, at `live-output.ts:66-67`. The live report printed every reason a check that ran recorded, by default, once per lens. [The high-signal decision](../decisions-archive/2026-10-25-high-signal-low-noise.md) states a fact once, and keeps the diagnostic classes, caller context among them, out of the terminal's default output. A live golden whose lenses ran without caller graph context printed "Callers unavailable: the host supplied no graph context" once for each lens, under the score, by default.
 
 ## The test, before and after
 

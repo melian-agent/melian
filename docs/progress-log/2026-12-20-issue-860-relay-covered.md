@@ -1,6 +1,6 @@
 # [Issue #860](https://github.com/melian-agent/melian/issues/860): the relay backs a skip as covered from melian/state
 
-[Issue #860](https://github.com/melian-agent/melian/issues/860), part (a1) of [the owed-only round decision](../decisions/2026-12-19-a-round-acts-on-the-answer-it-rebuilt.md), on [pull request #871](https://github.com/melian-agent/melian/pull/871).
+[Issue #860](https://github.com/melian-agent/melian/issues/860), part (a1) of [the owed-only round decision](../decisions-archive/2026-12-19-a-round-acts-on-the-answer-it-rebuilt.md), on [pull request #871](https://github.com/melian-agent/melian/pull/871).
 
 `melian records relay` now relays a round that skips a lens as covered only when the store's own answer backs the skip. `RelayBatch` asks for that answer only when the account holds such a skip, so every other batch relays as before. It refuses the batch when:
 

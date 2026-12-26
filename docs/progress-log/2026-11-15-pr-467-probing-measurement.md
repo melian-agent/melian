@@ -5,8 +5,8 @@ Builder agent: [pull request #467](https://github.com/melian-agent/melian/pull/4
 ## Where its decisions are recorded
 
 - The coordinator runs the live measurement: [a comment of 2026-11-09 on issue #356](https://github.com/melian-agent/melian/issues/356#issuecomment-6734810559).
-- Which changed code needs hand mutant proof: [the narrowing decision](../decisions/2026-11-14-hand-mutation-proof-only-for-trust-and-durability.md).
-- The final rerun of earlier claims: [the decision of 2026-11-10](../decisions/2026-11-10-final-rerun-waived-until-mutants-verify.md) and [the decision of 2026-11-14](../decisions/2026-11-14-mutants-verify-is-not-built.md).
+- Which changed code needs hand mutant proof: [the narrowing decision](../decisions-archive/2026-11-14-hand-mutation-proof-only-for-trust-and-durability.md).
+- The final rerun of earlier claims: [the decision of 2026-11-10](../decisions-archive/2026-11-10-final-rerun-waived-until-mutants-verify.md) and [the decision of 2026-11-14](../decisions-archive/2026-11-14-mutants-verify-is-not-built.md).
 - The order of the live runs, pair 1 first: [a comment of 2026-11-15 on issue #356](https://github.com/melian-agent/melian/issues/356#issuecomment-6891546646).
 - Only a hand-entered `lines` range scores a miss: [a comment of 2026-11-15 on pull request #467](https://github.com/melian-agent/melian/pull/467#issuecomment-6902198683).
 - The coordinator chose the approach where this work asked. What it measures, below, states each choice.
@@ -152,4 +152,4 @@ Every claim was run by hand: a scratch script applied the mutant and ran its nam
 - Pass 18, `b88e57d0...eddc1917`: 17 killed, 1 equivalent, 1 owed a test. The survivor accepted any rename, whether or not the base's lens covered its old path. `8567bb73` adds a base that leaves the old path out, with a head that also changes a file the lens covers, so the lens is selected and only the old-path check decides; the mutant fails it, run alone. The same commit renamed the test, so the two kills that named it were rerun under its new name at `8567bb73`, and failed again.
 - Pass 19, `350d7998...bd3a3d73`: 9 killed. At `bd3a3d73`, three survived: each let the catch refuse a read error other than `tooLarge` as too large. `a5915b0f` adds a symlinked miss file to the bound's test, and the whole pass was rerun at that commit, every mutant against that test alone or the one it named; all nine failed.
 
-Each equivalence carries its reason in the inventory. Rows outside the claimed files carry a note citing [the narrowing decision](../decisions/2026-11-14-hand-mutation-proof-only-for-trust-and-durability.md), and ignored rows keep the enumerator's configuration note.
+Each equivalence carries its reason in the inventory. Rows outside the claimed files carry a note citing [the narrowing decision](../decisions-archive/2026-11-14-hand-mutation-proof-only-for-trust-and-durability.md), and ignored rows keep the enumerator's configuration note.

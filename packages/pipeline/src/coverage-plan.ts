@@ -125,7 +125,7 @@ export class PlanError extends Error {
 }
 
 /**
- * A plan's exact bytes, read once, and the plan they hold, by [the rebuild decision](../../../docs/decisions/2026-12-19-a-round-acts-on-the-answer-it-rebuilt.md).
+ * A plan's exact bytes, read once, and the plan they hold, by [the rebuild decision](../../../docs/decisions/2026-12-26-an-owed-only-round-acts-on-the-answer-it-rebuilt.md).
  * Only bytes that are canonical JSON, that fit version 3's strict schema, and whose every candidate finding core's
  * `Finding.parse` accepts, parse. The plan is a cache: a caller acts only on an answer it rebuilt to these bytes.
  */

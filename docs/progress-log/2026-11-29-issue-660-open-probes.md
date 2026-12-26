@@ -1,6 +1,6 @@
 # [Issue 660](https://github.com/melian-agent/melian/issues/660): the reminder names each failed probe a prober left open
 
-[Issue #660](https://github.com/melian-agent/melian/issues/660). The maintainer ruled on 2026-11-28, in the coordinator's session, for option A, and let the builder land B first if A proved more than a small change. A needs a new kind of verifier claim, its wording, an answer that writes a finding's place and severity, and version bumps, so this pull request lands B. [Issue #669](https://github.com/melian-agent/melian/issues/669) holds A. [The decision](../decisions/2026-11-29-the-reminder-names-each-open-probe.md) records B.
+[Issue #660](https://github.com/melian-agent/melian/issues/660). The maintainer ruled on 2026-11-28, in the coordinator's session, for option A, and let the builder land B first if A proved more than a small change. A needs a new kind of verifier claim, its wording, an answer that writes a finding's place and severity, and version bumps, so this pull request lands B. [Issue #669](https://github.com/melian-agent/melian/issues/669) holds A. [The decision](../decisions-archive/2026-11-29-the-reminder-names-each-open-probe.md) records B.
 
 The prober's one reminder now gives a line for each failed probe it left open, and names the last probe of that attack that passed. The lens record names the same probes, so the message no longer says no probe passed when one did.
 

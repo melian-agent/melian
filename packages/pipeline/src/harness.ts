@@ -117,7 +117,7 @@ const providerLimit =
 // A provider's content filter stopping the reply, by the whole message each of pi-ai's adapters builds for one, so a
 // message that only mentions a filter does not match. Codex's text after its prefix is the provider's own. Anthropic's
 // `refusal` with an explanation, and a Bedrock guardrail the account set, are left out, as
-// docs/decisions/2026-11-20-content-filter-refusal-fails-over.md says.
+// docs/decisions/2026-12-26-every-model-call-fails-over-on-limits-and-refusals.md says.
 const contentRefusal =
 	/^(?:Codex error: This content was flagged for possible |(?:Provider stopped with: (?:sensitive|content_filtered|SAFETY|PROHIBITED_CONTENT|BLOCKLIST|SPII)|Provider finish_reason: content_filter|Response incomplete: content_filter|The model refused to complete the request)$)/;
 

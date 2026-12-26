@@ -2,7 +2,7 @@
 
 [Pull request #148](https://github.com/melian-agent/melian/pull/148), phase 1b of plan step 23, "`melian compare` reaches a merged pull request's rounds".
 
-The attack found two P1s, and [the rounds decision](../decisions/2026-10-18-compare-rounds-exact-rule.md) takes every fix it proposed:
+The attack found two P1s, and [the rounds decision](../decisions-archive/2026-10-18-compare-rounds-exact-rule.md) takes every fix it proposed:
 
 - A round is minted where `startAdjudication` creates an adjudication task without attaching, not at triage, which several paths skip. The decision lists each path that writes a verdict and whether it mints. The adjudication commit is the only verdict writer, so it writes the round's copy.
 - A range round belongs to `#N` only when its stored base equals `git merge-base B <head>`, with B the merge commit's first parent or `baseRefOid`. Reachability, the range-mode condition and base-change events are gone; legacy rounds are judged by the same equality.

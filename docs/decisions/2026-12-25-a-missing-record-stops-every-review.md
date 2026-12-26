@@ -1,7 +1,7 @@
 # A missing record stops every review
 
-Amends: [the coverage reader's rules](2026-12-12-coverage-reader-rules.md), when a run covers a file
-Amends: [a fix and its doubt share one finding key](2026-12-24-a-fix-and-its-doubt-share-one-finding-key.md), "What this gives up", its paragraph on a doubt whose own record is lost
+Amends: [STORAGE-27](2026-12-26-delta-review-is-coverage-by-file-content-computed-from-records.md), what it holds of [the coverage reader's rules](../decisions-archive/2026-12-12-coverage-reader-rules.md): when a run covers a file
+Amends: [STORAGE-31](2026-12-26-a-fixed-findings-file-stays-owed-until-a-check-confirms-it.md), what it holds of [a fix and its doubt share one finding key](../decisions-archive/2026-12-24-a-fix-and-its-doubt-share-one-finding-key.md): "What this gives up", its paragraph on a doubt whose own record is lost
 
 Choice: while any record of a changeset names another that the store does not hold, no review of the changeset counts, so every file is owed. The coordinator proposed this rule on 2026-12-25 for [issue #905](https://github.com/melian-agent/melian/issues/905) and [issue #930](https://github.com/melian-agent/melian/issues/930) together. It is the coordinator's choice, not a ruling.
 

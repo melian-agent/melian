@@ -2,7 +2,7 @@
 
 For [pull request #250](https://github.com/melian-agent/melian/pull/250), cap an explicit adapter deadline at the call’s own 120-second budget.
 Earlier deadlines still apply. Non-finite supplied deadlines still fail before I/O.
-The [clarification](../decisions/2026-11-04-direct-enumeration-deadline.md) records the existing rule for direct callers.
+The [clarification](../decisions-archive/2026-11-04-direct-enumeration-deadline.md) records the existing rule for direct callers.
 
 At base `482c21846262eaa51a636c4eb941962326e31493`, four request-aware cases froze monotonic time at 1000.
 The at-bound and shorter-deadline cases passed. The one-past and far-future cases failed at the observed timeout assertion:

@@ -1,6 +1,6 @@
 # Issue #866: a review with --owed-from runs each lens on its owed files alone
 
-[Issue #866](https://github.com/melian-agent/melian/issues/866) builds the review's first part of [the decision that a round acts on the answer it rebuilt](../decisions/2026-12-19-a-round-acts-on-the-answer-it-rebuilt.md), stacked on [pull request #857](https://github.com/melian-agent/melian/pull/857).
+[Issue #866](https://github.com/melian-agent/melian/issues/866) builds the review's first part of [the decision that a round acts on the answer it rebuilt](../decisions-archive/2026-12-19-a-round-acts-on-the-answer-it-rebuilt.md), stacked on [pull request #857](https://github.com/melian-agent/melian/pull/857).
 
 - `melian review --owed-from dir:<path>|git:<remote>` computes the owed answer, as `melian coverage` does, and refuses a store when the base's root `melian.yaml` does not write `trust.writers: true` out.
 - `--plan` with `--expect-plan` checks the plan in six steps, each with its own refusal test, and acts on the answer computed now.
@@ -41,6 +41,6 @@ The delta round over d38b10d...30a9af814 found nothing blocking or to acknowledg
 
 What this gives up:
 
-- A finding that fell while its lens variant still owes a check, by the coverage reader's `changedFinding` debt, is not enforced by the review. Its lens reruns on the owed file, as a full review's would, but nothing checks the round's records clear the debt. The host verdict, out of this issue's scope, closes it, under "One rule for every sighting" in [the decision's judgement section](../decisions/2026-12-19-a-round-acts-on-the-answer-it-rebuilt.md#what-a-judgement-applies-to).
+- A finding that fell while its lens variant still owes a check, by the coverage reader's `changedFinding` debt, is not enforced by the review. Its lens reruns on the owed file, as a full review's would, but nothing checks the round's records clear the debt. The host verdict, out of this issue's scope, closes it, under "One rule for every sighting" in [the decision's judgement section](../decisions-archive/2026-12-19-a-round-acts-on-the-answer-it-rebuilt.md#what-a-judgement-applies-to).
 - A review whose every lens is covered runs no lens task, as a review with no lenses always has. No new path reaches it.
 - The freshness check reads the tip in a second fetch after the commit's ancestry check. A rewrite of `melian/state` between the two could pass both. That is safe only while a ruleset keeps `melian/state` from force pushes and deletion. The branch then only grows, so a record landed in between is on the second tip, where the check sees it. The `melian round` workflow's record job checks that ruleset before it relays. A host review with `--owed-from` checks nothing, so on a host the limit is as wide as the remote's own rules allow.

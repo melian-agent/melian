@@ -1,8 +1,8 @@
 # The branch a range names judges it
 
-Amends: [A basis's policy commit is on the base's history](2026-12-24-a-basis-policy-is-on-the-base-history.md), the policy a range's review with no basis is decided under
-Amends: [Probes run the pinned tools the base policy names](2026-12-06-probes-run-pinned-tools.md), "A three-dot range reads the merge base"
-Amends: [How the mutation check reruns only later changes](2026-10-16-mutation-reruns-later-changes.md), "A branch range reads policy at its merge base and is not affected"
+Amends: [STORAGE-32](2026-12-26-an-owed-only-round-acts-on-the-answer-it-rebuilt.md), what it holds of [A basis's policy commit is on the base's history](../decisions-archive/2026-12-24-a-basis-policy-is-on-the-base-history.md): the policy a range's review with no basis is decided under
+Amends: [TRUST-20](2026-12-26-probes-may-run-up-to-eight-pinned-tools-the-base-names.md), what it holds of [Probes run the pinned tools the base policy names](../decisions-archive/2026-12-06-probes-run-pinned-tools.md): "A three-dot range reads the merge base"
+Amends: [STATIC-16](2026-12-26-static-mutation-is-an-opt-in-audit-test-selection-asks-vitest.md), what it holds of [How the mutation check reruns only later changes](../decisions-archive/2026-10-16-mutation-reruns-later-changes.md): "A branch range reads policy at its merge base and is not affected"
 
 Status: the coordinator's choice of 2026-12-25 on [issue #913](https://github.com/melian-agent/melian/issues/913#issuecomment-8072971263), the first of the two ways that issue gives. It is not a ruling. It serves [promises 13 and 15](../promises.md): a pass means it was reviewed, and a change never chooses how it is judged.
 

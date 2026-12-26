@@ -2,7 +2,7 @@
 
 Builder agent, for [pull request #646](https://github.com/melian-agent/melian/pull/646) and [issue #644](https://github.com/melian-agent/melian/issues/644).
 
-The Melian round at 01e4d7f47 found that the round's containment step checked the wrong environment. This pull request makes the root `melian.yaml` name `probe.conditions`, so every round's probes start with `NODE_OPTIONS`. `scripts/round-probe-containment.mjs` opened its probe with `probe.read` alone, and its exact environment check had no `NODE_OPTIONS`. So the step proved an environment no round runs. The [containment decision](../decisions/2026-11-16-round-job-probes-behind-containment.md) promises that any change to what a probe sees fails the step.
+The Melian round at 01e4d7f47 found that the round's containment step checked the wrong environment. This pull request makes the root `melian.yaml` name `probe.conditions`, so every round's probes start with `NODE_OPTIONS`. `scripts/round-probe-containment.mjs` opened its probe with `probe.read` alone, and its exact environment check had no `NODE_OPTIONS`. So the step proved an environment no round runs. The [containment decision](../decisions-archive/2026-11-16-round-job-probes-behind-containment.md) promises that any change to what a probe sees fails the step.
 
 The coordinator answered on 2026-11-27 that the fix keeps that decision's promise as written and needs no ruling. The step now reads the base's whole `probe` policy through `probePolicy`, passes its conditions to `Probe.open` when it names any, and expects `NODE_OPTIONS` exactly when it does. Otherwise it still refuses `NODE_OPTIONS` as an unexpected variable.
 

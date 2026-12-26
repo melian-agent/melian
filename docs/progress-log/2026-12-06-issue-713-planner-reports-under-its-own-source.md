@@ -1,6 +1,6 @@
 # Issue 713, second pull request: a probing planner reports under its own source
 
-Builder agent: the second of [issue #713](https://github.com/melian-agent/melian/issues/713)'s two pull requests, after [pull request #714](https://github.com/melian-agent/melian/pull/714). A probing run's planner now reports under `<version>@<level>@planner`, so when the planner and the prober both report one defect, both reports stand and merge as two lenses' reports do. The prober's report used to replace the planner's. [The decision](../decisions/2026-12-05-a-probing-planner-reports-under-its-own-source.md) quotes the maintainer's three rulings of 2026-12-05 on the issue.
+Builder agent: the second of [issue #713](https://github.com/melian-agent/melian/issues/713)'s two pull requests, after [pull request #714](https://github.com/melian-agent/melian/pull/714). A probing run's planner now reports under `<version>@<level>@planner`, so when the planner and the prober both report one defect, both reports stand and merge as two lenses' reports do. The prober's report used to replace the planner's. [The decision](../decisions-archive/2026-12-05-a-probing-planner-reports-under-its-own-source.md) quotes the maintainer's three rulings of 2026-12-05 on the issue.
 
 The readers came first, each from a failing test that planted a planner-keyed sighting in the findings document, so no commit left a reader that ignored a source something wrote:
 

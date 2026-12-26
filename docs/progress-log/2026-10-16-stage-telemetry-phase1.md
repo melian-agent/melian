@@ -1,6 +1,6 @@
 # Stage telemetry: design and failing tests
 
-Phase 1 of milestone 2, step 31, on `stage-telemetry`. [The proposed decision](../decisions/2026-10-16-stage-telemetry.md) defines the durable projection, stage boundaries and CLI output. Implementation waits for the coordinator's attacking review and go-ahead.
+Phase 1 of milestone 2, step 31, on `stage-telemetry`. [The proposed decision](../decisions-archive/2026-10-16-stage-telemetry.md) defines the durable projection, stage boundaries and CLI output. Implementation waits for the coordinator's attacking review and go-ahead.
 
 Pi telemetry 1.0.0 supplies callback-managed spans and typed schemas. Its in-memory recorder has no timestamps. Pi Durable 1.0.0 accepts no telemetry context and emits no task or model-request spans. Its usage document supplies model spend. The design records wall time across a crash and keeps completed timings when another review reuses work.
 

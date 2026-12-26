@@ -1,6 +1,6 @@
 # A valid miss keeps the conversations behind it
 
-[Issue #559](https://github.com/melian-agent/melian/issues/559), item 3. When `melian compare adjudicate` judges an external finding a valid miss, Melian copies the round's conversations that could have caught it into the clone's evidence directory, and `melian compare evidence` prints them. [The decision](../decisions/2026-11-20-miss-evidence-is-kept.md) sets out the rules and amends store retention.
+[Issue #559](https://github.com/melian-agent/melian/issues/559), item 3. When `melian compare adjudicate` judges an external finding a valid miss, Melian copies the round's conversations that could have caught it into the clone's evidence directory, and `melian compare evidence` prints them. [The decision](../decisions-archive/2026-11-20-miss-evidence-is-kept.md) sets out the rules and amends store retention.
 
 - 28ec6654e adds `evidence.budget`, 1 GiB by default, read only from the root `melian.yaml` or the user's preferences.
 - 2aa63cef6 adds `EvidenceStore` and `MissEvidence` in the pipeline, `CloneEvidence` in the CLI, the copy on a valid miss and `melian compare evidence`.

@@ -1,7 +1,8 @@
 # An unanswered report of planted text stops every review counting
 
-Amends: [the coverage reader's rules](2026-12-12-coverage-reader-rules.md), which runs an injection attempt voids, and what ends the void
-Amends: [the fix-check decision](2026-12-20-a-lens-checks-a-fix-and-the-verifier-confirms-it.md), which dismissals let a check count again
+Amends: [STORAGE-27](2026-12-26-delta-review-is-coverage-by-file-content-computed-from-records.md), what it holds of [the coverage reader's rules](../decisions-archive/2026-12-12-coverage-reader-rules.md): which runs an injection attempt voids, and what ends the void
+Amends: [STORAGE-31](2026-12-26-a-fixed-findings-file-stays-owed-until-a-check-confirms-it.md), what it holds of [the fix-check decision](../decisions-archive/2026-12-20-a-lens-checks-a-fix-and-the-verifier-confirms-it.md): which dismissals let a check count again
+Amends: [FINDING-8](2026-12-26-the-trust-floor.md), what it holds of [the fix-check decision](../decisions-archive/2026-12-20-a-lens-checks-a-fix-and-the-verifier-confirms-it.md): which dismissals let a check count again
 
 Status: the maintainer ruled "791 simple rule" on 26 December 2026, his time, in the coordinator's session, and the coordinator [recorded it on issue #791](https://github.com/melian-agent/melian/issues/791). The ruling holds the four points under The rule. The third is not built here. Leaving a report no dismissal can match unanswered is the builder's choice, which the coordinator agreed on 2026-12-25.
 

@@ -1,10 +1,10 @@
 # The next workspace clears what a dead run left, and refuses a head the disk cannot hold
 
-Amends: [A workspace runs commands in a machine of its own](2026-12-12-a-workspace-runs-commands-in-a-machine-of-its-own.md), what a crash leaves on Linux, and the two disk gaps it left for the maintainer
-Amends: [A Linux workspace runs commands in Docker on gVisor](2026-12-16-a-linux-workspace-runs-commands-in-docker-on-gvisor.md), its limits "No deadline inside the container" and "A crash leaves the scratch", and the flags of a container
-Amends: [The Docker adapter as built](2026-12-20-the-docker-adapter-as-built.md), what ends a container that outlives a crashed Melian
-Amends: [The record store sweeps what a killed call left](2026-11-16-record-store-sweeps-what-a-killed-call-left.md), a process with that pid that is only a zombie
-Amends: [A leftover's owner names its pid namespace](2026-11-16-leftover-owner-names-its-pid-namespace.md), its row on a leftover whose pid is listed, where that process is only a zombie
+Amends: [TRUST-23](2026-12-26-a-workspace-runs-each-reviewer-command-in-a-machine-of-its-own.md), what it holds of [A workspace runs commands in a machine of its own](../decisions-archive/2026-12-12-a-workspace-runs-commands-in-a-machine-of-its-own.md): what a crash leaves on Linux, and the two disk gaps it left for the maintainer
+Amends: [TRUST-24](2026-12-26-a-linux-workspace-opens-under-docker-on-proved-gvisor.md), what it holds of [A Linux workspace runs commands in Docker on gVisor](../decisions-archive/2026-12-16-a-linux-workspace-runs-commands-in-docker-on-gvisor.md): its limits "No deadline inside the container" and "A crash leaves the scratch", and the flags of a container
+Amends: [TRUST-26](2026-12-26-the-docker-adapter-what-it-requires-bounds-and-refuses.md), what it holds of [The Docker adapter as built](../decisions-archive/2026-12-20-the-docker-adapter-as-built.md): what ends a container that outlives a crashed Melian
+Amends: [STORAGE-18](2026-12-26-the-record-store-sweeps-only-what-is-dead-and-its-own.md), what it holds of [The record store sweeps what a killed call left](../decisions-archive/2026-11-16-record-store-sweeps-what-a-killed-call-left.md): a process with that pid that is only a zombie
+Amends: [STORAGE-18](2026-12-26-the-record-store-sweeps-only-what-is-dead-and-its-own.md), what it holds of [A leftover's owner names its pid namespace](../decisions-archive/2026-11-16-leftover-owner-names-its-pid-namespace.md): its row on a leftover whose pid is listed, where that process is only a zombie
 
 Status: active. It serves promise 23 of [what Melian promises](../promises.md), that Melian touches nothing on your machine but its own, and in stopping a container promise 17 too. The maintainer's rulings below were given on 26 December 2026, his time, in the coordinator's session:
 

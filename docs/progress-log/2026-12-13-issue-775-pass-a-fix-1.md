@@ -10,7 +10,7 @@ This pass fixes the first Melian round and the review of record on [pull request
 - **c8f91247a.** A reader test holds that a merged finding's member stays owed when the host asked about its speaker alone. It runs twice: once with the member reported at a level that verifies, and once with it reported only at `quick`. A recorded round then reads not reviewed when the member's verdict is missing.
 - **30d7d56fb.** A core test holds that an unjudged nit the verifier was asked about leaves the review not reviewed, with the verifier's check failed. It passed on the head without a change. It guards against a later exemption by severity.
 
-The decision [an unjudged claim leaves the review unreviewed](../decisions/2026-12-12-an-unjudged-claim-leaves-the-review-unreviewed.md) now says the reader keys on `asked` first, and that a defect asked about under any of its report IDs stays owed.
+The decision [an unjudged claim leaves the review unreviewed](../decisions-archive/2026-12-12-an-unjudged-claim-leaves-the-review-unreviewed.md) now says the reader keys on `asked` first, and that a defect asked about under any of its report IDs stays owed.
 
 The [mutation inventory](2026-12-13-issue-775-pass-a-fix-1-mutants.json) covers `f95fd6e5a...c8f91247a`. It has 60 rows, 12 of them string literals that the configuration ignores. Of the 48 that owe a claim, 44 are killed by an existing test, 2 by the new reader test, and 2 are equivalent. All 46 kills ran by hand at c8f91247a. Each named test ran alone, passed unmutated, collected exactly one test, and failed under its mutant. The two equivalents are:
 

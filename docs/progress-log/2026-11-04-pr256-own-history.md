@@ -4,7 +4,7 @@ For [pull request #256](https://github.com/melian-agent/melian/pull/256), findin
 
 ## The change
 
-[The exact-round decision](../decisions/2026-10-18-compare-rounds-exact-rule.md) already keeps each pull request's snapshot in its own store. [The CLI guideline](../guidelines/cli.md#comparisons) now says what each command reads:
+[The exact-round decision](../decisions-archive/2026-10-18-compare-rounds-exact-rule.md) already keeps each pull request's snapshot in its own store. [The CLI guideline](../guidelines/cli.md#comparisons) now says what each command reads:
 
 - Ownership `#N` reads its own saved history.
 - Comparisons and ownership candidates still scan every matching store.

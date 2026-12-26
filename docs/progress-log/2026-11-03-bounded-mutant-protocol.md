@@ -2,7 +2,7 @@
 
 For [pull request #250](https://github.com/melian-agent/melian/pull/250) and [issue #239](https://github.com/melian-agent/melian/issues/239),
 the worker now returns requested rows and the true count, within independent source, payload, response, heap and deadline bounds.
-The [decision amendment](../decisions/2026-11-03-bounded-mutant-protocol.md) records the adapter contract and refusal limits.
+The [decision amendment](../decisions-archive/2026-11-03-bounded-mutant-protocol.md) records the adapter contract and refusal limits.
 
 The real dense fixture first failed count-only enumeration on stdout overflow. It now counts 139 mutants with exactly zero rows.
 Boundary tests isolate retained bytes from payload bytes, exercise UTF8 and invalid-byte expansion, and validate malformed batches and exit classifications.

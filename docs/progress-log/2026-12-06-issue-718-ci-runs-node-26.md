@@ -1,6 +1,6 @@
 # Issue #718: CI runs Node 26 alone
 
-[Issue #718](https://github.com/melian-agent/melian/issues/718) moves Melian's CI to one Node line, by the maintainer's ruling of 2026-12-06, which [the decision](../decisions/2026-12-06-ci-runs-node-26-alone.md) records.
+[Issue #718](https://github.com/melian-agent/melian/issues/718) moves Melian's CI to one Node line, by the maintainer's ruling of 2026-12-06, which [the decision](../decisions-archive/2026-12-06-ci-runs-node-26-alone.md) records.
 
 - `check.yml`'s matrix runs Node 26 alone, so the Linux job is `check (26)`. The probe-containment proof and the Vitest report upload, which ran only on Node 24, run on every check job. The step that installed npm 11 on Node 22 is gone.
 - The macOS jobs run Node 26 and are named `test (macos, 26)` and `check (macos, 26)`.

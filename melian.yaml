@@ -34,10 +34,10 @@ models:
 tiers:
   fast: [guardrails, static.biome, static.tsc, static.enola]
   # Eight repository lenses get no standards, so conventions owns them here as in full
-  # (decisions/2026-11-19-lenses-get-only-the-standards-they-cite.md).
+  # (decisions/2026-12-26-only-conventions-gets-standards-in-melians-lenses.md).
   standard: [fast, lens.correctness, lens.conventions]
   # The default full tier plus Melian's own repository lenses under .melian/lenses/. static.mutation is off this
-  # repository's rounds from 2026-10-24 (decisions/2026-10-24-stryker-off-the-hot-path.md); opt in with
+  # repository's rounds from 2026-10-24 (decisions/2026-12-26-tested-means-a-failing-mutation.md); opt in with
   # tiers: { full: [static.mutation] } in an uncommitted melian.local.yaml.
   full: [standard, lens.contracts, lens.trust-boundary, lens.trust-boundary-probes, lens.removed-behaviour, lens.tests, lens.conventions, lens.durability, lens.design]
 
@@ -49,13 +49,13 @@ static:
 
 # The golden corpus seeds defects on purpose, so no lens reviews a golden's trees as Melian's own code. A mutation
 # inventory is data a builder commits, and showing it to a lens spends the lens's budget before it reads the change
-# (decisions/2026-11-18-lenses-are-not-shown-mutation-inventories.md).
+# (decisions/2026-12-26-lenses-are-not-shown-mutation-inventories.md).
 lenses:
   correctness: { paths: ["**", "!packages/evals/goldens/**", "!packages/evals/verifier/**", "!packages/evals/triage/**", "!docs/progress-log/*.json"] }
   contracts: { paths: ["**", "!packages/evals/goldens/**", "!packages/evals/verifier/**", "!packages/evals/triage/**", "!docs/progress-log/*.json"] }
   trust-boundary: { paths: ["**", "!packages/evals/goldens/**", "!packages/evals/verifier/**", "!packages/evals/triage/**", "!docs/progress-log/*.json"] }
   # The probing half of trust-boundary, held at deep, its level that probes, while trust-boundary keeps reading
-  # (decisions/2026-11-16-probing-on-for-melians-own-rounds.md).
+  # (decisions/2026-12-26-melians-own-rounds-probe-in-a-second-trust-boundary-lens.md).
   trust-boundary-probes:
     paths: ["**", "!packages/evals/goldens/**", "!packages/evals/verifier/**", "!packages/evals/triage/**", "!docs/progress-log/*.json"]
     level: { floor: deep }
@@ -63,7 +63,7 @@ lenses:
   tests: { paths: ["**", "!packages/evals/goldens/**", "!packages/evals/verifier/**", "!packages/evals/triage/**", "!docs/progress-log/*.json"] }
   conventions: { paths: ["**", "!packages/evals/goldens/**", "!packages/evals/verifier/**", "!packages/evals/triage/**", "!docs/progress-log/*.json"] }
   # The design lens runs on its own route: the model and effort Codex's adversarial review runs, so the two compare like
-  # for like (decisions/2026-11-08-lens-routes.md).
+  # for like (decisions/2026-12-26-a-lens-may-name-its-own-model-route.md).
   design:
     paths: ["**", "!packages/evals/goldens/**", "!packages/evals/verifier/**", "!packages/evals/triage/**", "!docs/progress-log/*.json"]
     route:

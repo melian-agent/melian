@@ -1,6 +1,6 @@
 # A round records its comment's body
 
-[Issue #286](https://github.com/melian-agent/melian/issues/286): a writer could edit a `melian round` comment and keep its marker, and the AGENTS.md check still accepted it. Now the round records the body GitHub stored, and the check compares the live comment with that record. [The decision](../decisions/2026-11-14-round-records-its-comment-body.md) says why the record is a commit status.
+[Issue #286](https://github.com/melian-agent/melian/issues/286): a writer could edit a `melian round` comment and keep its marker, and the AGENTS.md check still accepted it. Now the round records the body GitHub stored, and the check compares the live comment with that record. [The decision](../decisions-archive/2026-11-14-round-records-its-comment-body.md) says why the record is a commit status.
 
 - `commentRecord` in `scripts/round.mjs`, run by `scripts/round-record.mjs`, builds the `melian/round-comment` status from GitHub's answer to the post or edit: the run, the pull request, and the SHA-256 of the stored body. It refuses an answer it cannot read, one on another pull request, and a description past GitHub's 140 characters.
 - The report job keeps GitHub's answer, and a new last step sets the status on the run's commit with `MELIAN_STATUS_TOKEN`, after `melian/review`.

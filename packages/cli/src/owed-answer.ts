@@ -220,7 +220,7 @@ export class OwedAnswer {
 	}
 
 	/**
-	 * The answer a review with `--owed-from` acts on, by [the rebuild decision](../../../docs/decisions/2026-12-19-a-round-acts-on-the-answer-it-rebuilt.md).
+	 * The answer a review with `--owed-from` acts on, by [the rebuild decision](../../../docs/decisions/2026-12-26-an-owed-only-round-acts-on-the-answer-it-rebuilt.md).
 	 * It refuses a head with no history shared with its base. With a plan it then checks, in order: the plan's bytes hash
 	 * to `plan.sha256`; they are a canonical, strictly valid plan; it names this review's changeset, revision, merge bases
 	 * and policy; the store is the plan's and holds exactly the records it read, a `git:` store read at the plan's commit;

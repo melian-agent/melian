@@ -8,7 +8,7 @@ The round at 2ab0b992 raised one finding from the design lens, `b6f3bad63866fea4
 
 The tests came first. Three new tests in `what a retire keeps` failed on fa341fa4a's parent for the reported reason, since each unmerged folder was removed: 3 failed and 76 passed. With the change, state-git ran 15 files and 318 tests, all passing. The existing tests call `retire` through a helper that names every nominee as merged.
 
-[The retention decision](../decisions/2026-11-21-shared-tip-retires-finished-pull-requests.md) records the coordinator's direction, keeps closed pull requests' records until issue #641, and says in its limit paragraph what a late relay would do to the gate. The guideline and the plan's step 46 bullet say the same.
+[The retention decision](../decisions-archive/2026-11-21-shared-tip-retires-finished-pull-requests.md) records the coordinator's direction, keeps closed pull requests' records until issue #641, and says in its limit paragraph what a late relay would do to the gate. The guideline and the plan's step 46 bullet say the same.
 
 The [inventory](2026-11-22-issue-617-retire-merged-only-mutants.json) lists fa341fa4a's 4 mutants. Each ran against its named test alone and was killed.
 

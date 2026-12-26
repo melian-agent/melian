@@ -1,6 +1,6 @@
 # Melian's git reads no replacement objects
 
-For [pull request #525](https://github.com/melian-agent/melian/pull/525), on [issue #502](https://github.com/melian-agent/melian/issues/502). Codex's review of #525 at `cda4c916` found that a ref under `refs/replace/` could put a looser `melian.yaml` behind a full commit ID. The maintainer ruled on 2026-11-17, in the coordinator's session, that every git call Melian makes runs with replacement objects off, in a pull request of its own. [The decision](../decisions/2026-11-17-git-reads-no-replacement-objects.md) records it.
+For [pull request #525](https://github.com/melian-agent/melian/pull/525), on [issue #502](https://github.com/melian-agent/melian/issues/502). Codex's review of #525 at `cda4c916` found that a ref under `refs/replace/` could put a looser `melian.yaml` behind a full commit ID. The maintainer ruled on 2026-11-17, in the coordinator's session, that every git call Melian makes runs with replacement objects off, in a pull request of its own. [The decision](../decisions-archive/2026-11-17-git-reads-no-replacement-objects.md) records it.
 
 Failing test first: at `origin/main`, the two new tests in `packages/core/test/replace-objects.test.ts` and the new test in `packages/cli/test/repository.test.ts` failed. Each read `P2: advisory`, the replacement's policy, for the original commit's ID. `b8890115` sets `GIT_NO_REPLACE_OBJECTS=1` in core's git environment and the CLI's git helper, and the four affected files then passed, 74 tests.
 

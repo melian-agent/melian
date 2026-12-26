@@ -8,7 +8,7 @@ For [issue #877](https://github.com/melian-agent/melian/issues/877), [pull reque
 
 Two command-line tests used a dismissal with no kind as a rival. Since [pull request #858](https://github.com/melian-agent/melian/pull/858) such a dismissal applies nowhere, so both tests passed without testing anything. The rival is now a dismissal of the same finding reported with evidence in another file, which has a slot of its own.
 
-A round can also leave an earlier sighting open that no verifier can judge. A dismissal made after the round now closes it there too, when it holds and the sighting stands, by the coordinator's reading that [the decision](../decisions/2026-12-24-a-basis-policy-is-on-the-base-history.md#what-a-later-dismissal-closes) records. Its test failed first with `leaves finding ... undecided while ... stays open` where it wants the round passed. Two neighbours passed before and after: a dismissal that answered other lines, and a fallen sighting, close nothing.
+A round can also leave an earlier sighting open that no verifier can judge. A dismissal made after the round now closes it there too, when it holds and the sighting stands, by the coordinator's reading that [the decision](../decisions-archive/2026-12-24-a-basis-policy-is-on-the-base-history.md#what-a-later-dismissal-closes) records. Its test failed first with `leaves finding ... undecided while ... stays open` where it wants the round passed. Two neighbours passed before and after: a dismissal that answered other lines, and a fallen sighting, close nothing.
 
 The reader also dropped its guard against a static check's sighting at the basis, with that guard's test. The coverage reader counts lens sightings alone, so the case cannot happen.
 

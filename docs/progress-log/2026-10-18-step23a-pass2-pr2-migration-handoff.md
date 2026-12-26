@@ -1,6 +1,6 @@
 # Step 23 build 2 must migrate comparisons written after build 1
 
-Requirement for build-plan item 2 of [the rounds decision](../decisions/2026-10-18-compare-rounds-exact-rule.md), carried from [pull request #152](https://github.com/melian-agent/melian/pull/152).
+Requirement for build-plan item 2 of [the rounds decision](../decisions-archive/2026-10-18-compare-rounds-exact-rule.md), carried from [pull request #152](https://github.com/melian-agent/melian/pull/152).
 
 Build 1 still writes version-1 comparisons under revision keys. A comparison first written after build 1 can belong to a minted round. Build 2 must handle those stores as well as stores written before rounds existed. Hashing every version-1 revision key into a legacy round ID can assign a comparison to a round the store never held.
 

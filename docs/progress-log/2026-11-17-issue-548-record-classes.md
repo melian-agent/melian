@@ -1,6 +1,6 @@
 # A shared record's classed fields refuse free text when it is read
 
-For [issue #548](https://github.com/melian-agent/melian/issues/548), core's payload schema now checks each class the producer applies. Before, a check record whose Enola snapshot held `snapshotId: "ghp_token"` passed `SharedRecord.checked(reviewPayloads)`, so a reader such as the relay of [issue #397](https://github.com/melian-agent/melian/issues/397) would take a record Melian never built. [The decision](../decisions/2026-11-17-shared-record-classes-checked-on-read.md) lists each class, the fields that stay free text, and why.
+For [issue #548](https://github.com/melian-agent/melian/issues/548), core's payload schema now checks each class the producer applies. Before, a check record whose Enola snapshot held `snapshotId: "ghp_token"` passed `SharedRecord.checked(reviewPayloads)`, so a reader such as the relay of [issue #397](https://github.com/melian-agent/melian/issues/397) would take a record Melian never built. [The decision](../decisions-archive/2026-11-17-shared-record-classes-checked-on-read.md) lists each class, the fields that stay free text, and why.
 
 Each pattern lives once, in `packages/core/src/record-payloads.ts`, and `ReviewRecords` imports it: the snapshot's object ID, snapshot ID, receipt and hashes, the record codes, the two caveats, and `isToolVersion`. The lens version and the verifier version take their lengths from `lensVersionDigits` and `verifierVersionDigits`, which the code that computes each version cuts its hash with. Two producer gaps closed with them. A decided check's version and coverage IDs went into a record unchecked; now a version that is not a tool's reads as Melian's sentence and a coverage ID that is not a hash reads `null`. A snapshot's commit was not checked against an object ID; now a check whose snapshot names something else is withheld. A refusal names the field and no longer repeats the value it refused.
 
@@ -45,7 +45,7 @@ The [pass's inventory](2026-11-18-issue-548-round-5-fix-mutants.json) lists the 
 
 ## The host round on d0d3cbe91
 
-The host round raised block 00f639cb91957379 from the design lens. It found that the classed-field checks refuse the records `main` wrote at `4d08b08c`, while the account decision said a version-1 account still parses. The maintainer ruled on 2026-11-18, in the coordinator's session, to dismiss the finding and amend that decision, with no new payload version. [The amendment](../decisions/2026-11-18-records-before-withheld-text-are-refused.md) says such a record is refused, and its store fails its checks until the record is removed. `docs/design.md` says so too.
+The host round raised block 00f639cb91957379 from the design lens. It found that the classed-field checks refuse the records `main` wrote at `4d08b08c`, while the account decision said a version-1 account still parses. The maintainer ruled on 2026-11-18, in the coordinator's session, to dismiss the finding and amend that decision, with no new payload version. [The amendment](../decisions-archive/2026-11-18-records-before-withheld-text-are-refused.md) says such a record is refused, and its store fails its checks until the record is removed. `docs/design.md` says so too.
 
 ## The fix pass after the host round on f89dc3726
 

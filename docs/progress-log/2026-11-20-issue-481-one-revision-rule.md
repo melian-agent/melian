@@ -2,7 +2,7 @@
 
 For [issue #481](https://github.com/melian-agent/melian/issues/481), on [pull request #575](https://github.com/melian-agent/melian/pull/575).
 
-The maintainer ruled on 2026-11-20, in the coordinator's session, that a shared dismissal holds only for a round at the revision it was made at, and ends once any round has been written at another revision. [The ruling is on the pull request](https://github.com/melian-agent/melian/pull/575#issuecomment-7030586727). [The decision](../decisions/2026-11-20-a-shared-dismissal-holds-only-at-its-own-revision.md) records it, supersedes the frontier decision, and amends the shared-record, cited-hunk and written-once decisions where their clauses no longer hold.
+The maintainer ruled on 2026-11-20, in the coordinator's session, that a shared dismissal holds only for a round at the revision it was made at, and ends once any round has been written at another revision. [The ruling is on the pull request](https://github.com/melian-agent/melian/pull/575#issuecomment-7030586727). [The decision](../decisions-archive/2026-11-20-a-shared-dismissal-holds-only-at-its-own-revision.md) records it, supersedes the frontier decision, and amends the shared-record, cited-hunk and written-once decisions where their clauses no longer hold.
 
 ## What changed
 

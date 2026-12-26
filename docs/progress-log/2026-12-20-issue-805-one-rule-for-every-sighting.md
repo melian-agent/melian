@@ -1,6 +1,6 @@
 # Issue #805: one rule for every sighting
 
-Rounds 8, 9 and 10 each found a new instance of one class: a finding that no applying claim judges either slipped out or had no way to end. The coordinator applied the convergence rule, and this pass writes the class as one rule in [the decision](../decisions/2026-12-19-a-round-acts-on-the-answer-it-rebuilt.md) instead of fixing more instances.
+Rounds 8, 9 and 10 each found a new instance of one class: a finding that no applying claim judges either slipped out or had no way to end. The coordinator applied the convergence rule, and this pass writes the class as one rule in [the decision](../decisions-archive/2026-12-19-a-round-acts-on-the-answer-it-rebuilt.md) instead of fixing more instances.
 
 The rule: each open sighting of a finding is closed on its own. A standing sighting is closed by a claim whose `from` names it, with its own probes if it probes, or by a dismissal that applies to it. A fallen sighting is closed as the coverage reader's `changedFinding` debt ends. A finding is decided only when every open sighting is closed; anything else reads not reviewed. Main's debt, from the fixed-finding decision, already kept a fallen sighting's file owed, so the silent-rerun instance never slipped out on main.
 
