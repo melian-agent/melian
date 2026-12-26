@@ -56,7 +56,8 @@ export type CarriedClaim = {
 // `cited` the files it rested on, as they were.
 export type EarlierAnswer = {
 	record: string;
-	head: string;
+	// Absent from a record that names no revision, which nothing can then be compared with.
+	head?: string;
 	verdict: Verification["verdict"];
 	reason: string;
 	cited: FileEntries[];
@@ -80,17 +81,21 @@ const answersOf = (reports: readonly Earlier[]): EarlierAnswer[] =>
 		.sort((a, b) => (a.record < b.record ? -1 : 1))
 		.map((each) => structuredClone(each));
 
+const headOf = ({ revision }: SharedRecord): { head?: string } => {
+	const sides = revision === undefined ? undefined : Revision.parseKey(revision);
+	return sides === undefined ? {} : { head: sides.head };
+};
+
 // What the verification `record` said of the report `name` without refuting it.
 function answersTo(name: FindingPair, record: SharedRecord): EarlierAnswer[] {
 	const { claims } = record.payload as VerificationPayloadV6;
 	return claims.flatMap(({ from = [], verification, cited }) =>
 		verification.verdict !== "refuted" &&
-		record.revision !== undefined &&
 		from.some((pair) => pair.record === name.record && pair.finding === name.finding)
 			? [
 					{
 						record: record.id,
-						head: Revision.parseKey(record.revision)!.head,
+						...headOf(record),
 						verdict: verification.verdict,
 						reason: verification.reason,
 						cited: [...cited],
@@ -143,7 +148,7 @@ export class CarriedFindings {
 					...(claims.get(key) ?? []),
 					{
 						name: report.pair(),
-						head: record?.revision === undefined ? undefined : Revision.parseKey(record.revision)?.head,
+						head: record === undefined ? undefined : headOf(record).head,
 						cited,
 						answers: records
 							.filter((each) => answers.includes(each.id))
@@ -202,13 +207,13 @@ export class CarriedFindings {
 		};
 	}
 
-	/** The answers earlier rounds gave `claim`, or `undefined` for one no earlier round reported. */
+	// The answers earlier rounds gave `claim`, or `undefined` for one no earlier round reported.
 	answers(claim: { readonly id: string; readonly source: FindingSource }): EarlierAnswer[] | undefined {
 		const reports = this.#claims.get(claimKey(claim));
 		return reports === undefined ? undefined : answersOf(reports);
 	}
 
-	/** The files the reports of `claim` cite, and the commits they were made at. */
+	// The files the reports of `claim` cite, and the commits they were made at.
 	made(claim: { readonly id: string; readonly source: FindingSource }): { paths: string[]; heads: string[] } {
 		const reports = this.#claims.get(claimKey(claim)) ?? [];
 		return {

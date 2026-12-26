@@ -222,7 +222,12 @@ export const VerificationTask = defineTask<VerificationInput, Checkpoint, Verifi
 										},
 										...(earlier.answers === undefined || earlier.answers.length === 0
 											? {}
-											: { answers: earlier.answers.map(({ head, moved = false }) => ({ head, moved })) }),
+											: {
+													answers: earlier.answers.map(({ head, moved = false }) => ({
+														...(head === undefined ? {} : { head }),
+														moved,
+													})),
+												}),
 									}),
 							...(candidate.fence === undefined ? {} : { fence: structuredClone(candidate.fence) }),
 							// Confirmed only when the probe failed again, so a claim stands on what its probe shows now.
@@ -591,7 +596,7 @@ function claimLine(label: string, id: string, severity: Severity | undefined, ea
 	const answers =
 		earlier.answers === 0
 			? ""
-			: ` A verifier said ${earlier.answers === 1 ? "once" : `${earlier.answers} times`} before that the problem was there. To refute the claim, give evidence locations at the head on lines that changed since each such answer, unless a file that answer rested on has changed.`;
+			: ` A verifier said ${earlier.answers === 1 ? "once" : `${earlier.answers} times`} before that the problem was there. To refute the claim, give evidence locations at the head, with the role cause, on lines that changed since each such answer, unless a file that answer rested on has changed.`;
 	return `${line}. ${origin} Judge it against the present head.${texts}${answers}`;
 }
 
@@ -672,7 +677,7 @@ function unshown(candidate: VerificationCandidate): string {
 type Shown = {
 	readonly texts: readonly unknown[];
 	readonly changes?: string;
-	readonly answers?: readonly { readonly head: string; readonly verdict: string; readonly reason: string }[];
+	readonly answers?: readonly { readonly head?: string; readonly verdict: string; readonly reason: string }[];
 };
 
 function verifierInput(
@@ -695,7 +700,7 @@ function verifierInput(
 					]),
 			...(earlier[index]?.answers ?? []).map(
 				({ head, verdict, reason }) =>
-					`Claim c${index + 1}, as a verifier answered it at ${head}\n${quoteUntrusted("findings", JSON.stringify({ verdict, reason }), nonce)}`,
+					`Claim c${index + 1}, as a verifier answered it at ${head ?? "a commit its record does not name"}\n${quoteUntrusted("findings", JSON.stringify({ verdict, reason }), nonce)}`,
 			),
 		])
 		.concat(

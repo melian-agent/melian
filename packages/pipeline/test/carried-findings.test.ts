@@ -731,6 +731,30 @@ describe("a finding whose problem may be gone", { timeout: 60_000 }, () => {
 		expect(second.claims).toMatchObject([{ id, verification: { verdict: "refuted" } }]);
 	});
 
+	it("rests on every file an earlier answer did, so a fix in one of them counts", async () => {
+		const { store, id, carried } = await confirmed({ "src/other.ts": lines("export const other = 1;") });
+		const still: VerifierScript = {
+			[id]: { verdict: "confirmed", evidence: [{ file: "src/other.ts", line: 1, role: "cause" }] },
+		};
+		const second = await round(store, { carried, verifier: still });
+		expect(second.claims[0]!.cited.map(({ path }) => path)).toContain("src/other.ts");
+		commit(repo, { "src/other.ts": lines("export const other = 2;"), "src/a.ts": lines("export const a = 3;") });
+		const third = await round(store, { carried: await carry(second.stored), verifier: gone(id, "src/a.ts") });
+		expect(third.claims[0]!.cited.map(({ path }) => path)).toEqual(["src/a.ts", "src/caller.ts", "src/other.ts"]);
+	});
+
+	it.each([
+		{ name: "a changed line only as context", at: { role: "context" as const } },
+		{ name: "a line of the base", at: { role: "cause" as const, revision: "base" as const } },
+	])("takes no such answer that names $name", async ({ at }) => {
+		const { store, id, carried } = await confirmed({ "src/guard.ts": lines("export const guard = true;") });
+		const file = at.revision === "base" ? "src/a.ts" : "src/guard.ts";
+		const evidence = [{ file, line: 1, ...at }];
+		await expect(
+			round(store, { carried, verifier: { [id]: { verdict: "refuted", evidence } } }),
+		).rejects.toMatchObject({ code: "verifierFailed" });
+	});
+
 	it("counts again at the new revision when the verifier says it is still there", async () => {
 		const { store, id, carried } = await confirmed({ "src/a.ts": lines("export const a = 2; // still doubled") });
 		const second = await round(store, { carried });

@@ -167,7 +167,7 @@ describe("verificationRequest", () => {
 			"Claim <label> finding <id>, reported at P1. An earlier round reported it too, at an earlier head. Judge it against the present head.";
 		const answers = "Your one verdict answers for them all, so refute the claim only when every text is wrong.";
 		const naming =
-			"before that the problem was there. To refute the claim, give evidence locations at the head on lines that changed since each such answer, unless a file that answer rested on has changed.";
+			"before that the problem was there. To refute the claim, give evidence locations at the head, with the role cause, on lines that changed since each such answer, unless a file that answer rested on has changed.";
 		expect(lines!.split("\n\n").slice(-10)).toEqual([
 			"Claim c1 finding <id>, reported at P1",
 			"Claim c2 finding <id>",
@@ -230,7 +230,7 @@ describe("verificationRequest", () => {
 describe("a verification no probe evidence reaches", () => {
 	it("keeps, less the build, the key and the verifier's version main gave it", () => {
 		const { dismissed: _dismissed, dismissals: _dismissals, ...undismissed } = candidate;
-		expect(verifierVersion).toBe("e6424ec56cc26bc7");
+		expect(verifierVersion).toBe("15fbde8f0c6c804f");
 		const { code, packages, identified, ...rest } = verificationRequest({ ...sample, candidates: [undismissed] })
 			.request as { [key: string]: RecordJson };
 		expect({ code, packages, identified }).toEqual({
@@ -239,7 +239,7 @@ describe("a verification no probe evidence reaches", () => {
 			identified: melianInstall().identified,
 		});
 		expect(KeyedRequest.of("verification", rest).key).toBe(
-			"f7d93cb9ec36e2f7610c2aeb09e1255af9d40391f8a2101e10c6c5f36f608084",
+			"7769adc7fcf49d9187b934e5aa8d7f08079c509259c01e73226c1a956d46ea16",
 		);
 	});
 });

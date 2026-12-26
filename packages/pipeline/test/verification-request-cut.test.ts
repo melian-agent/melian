@@ -50,9 +50,9 @@ describe("verificationRequest's cut of probe evidence", () => {
 	// verifier state "none", and issue #674 by offering the read tools a dependency argument. Issue #635 moved each by the bound on a verdict's text, and
 	// issue #895 by asking about a finding again after its code changed. Less the build, each keys as the merge does.
 	it("keys a request with no probe evidence as main did before cuts, and one whose evidence fits with the sandbox release its probe environment names", () => {
-		expect(keyWithoutBuild(plain)).toBe("59020d2633da9aa3b6f4b217ddbe8ce9dcf204623041a9b476e124394299cdb7");
-		expect(keyWithoutBuild(fitting)).toBe("26fb97b71a609c64412d894a406ae92a4761654fa93f532569cc2090fc6d5b9f");
-		expect(keyWithoutBuild(plain, fitting)).toBe("0b5b926b56b21212d42abb458ccba30e29ad810807fb8c38bf9a92d070c18101");
+		expect(keyWithoutBuild(plain)).toBe("f31e82b345a8556712e0994770cf6621cbc952bd7641e8047a0bf88b80be6526");
+		expect(keyWithoutBuild(fitting)).toBe("dfeab441c6ba5259d47b65e2876d1d551404c49808e6c87598e90d59346c872c");
+		expect(keyWithoutBuild(plain, fitting)).toBe("1cddc3d41785c0a98fd9a7501ab1cebe5d23bb9b8ce9184392d95f3d3fe7c307");
 		expect(keyOf(plain, fitting).request).not.toHaveProperty("cuts");
 	});
 

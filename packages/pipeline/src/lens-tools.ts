@@ -222,7 +222,7 @@ export type LensPolicy = {
 		source: FindingSource;
 		fence?: { coReported: boolean; silent: Severity[] };
 		probe?: { reproduced: boolean };
-		answers?: { head: string; moved: boolean }[];
+		answers?: { head?: string; moved: boolean }[];
 	}[];
 	// The dismissed findings a verifier judges every claim against for sameness, each by its label and ID.
 	dismissed?: { label: string; id: string }[];
@@ -1680,7 +1680,7 @@ export const reportFinding = Object.assign(reportFindingTool, { textBytes: maxFi
 // A verifier errs now and then, so asking again about the same code until it does would close a finding nobody fixed. The
 // coverage reader holds a refutation to the same rule; refusing it here lets the verifier look again.
 async function refuseUnchanged(
-	answers: readonly { readonly head: string; readonly moved: boolean }[],
+	answers: readonly { readonly head?: string; readonly moved: boolean }[],
 	evidence: NonNullable<Verification["evidence"]>,
 	review: Pick<ReviewState, "repoRoot" | "base" | "head">,
 ): Promise<void> {
@@ -1689,14 +1689,15 @@ async function refuseUnchanged(
 		if (moved) continue;
 		const changed = await Promise.all(
 			evidence
-				.filter(({ revision }) => revision === "head")
-				.map(async ({ file, startLine, endLine = startLine }) =>
-					(await maps.moves(head, "head", file)).changedAt({ startLine, endLine }),
+				.filter(({ revision, role }) => revision === "head" && role === "cause")
+				.map(
+					async ({ file, startLine, endLine = startLine }) =>
+						head !== undefined && (await maps.moves(head, "head", file)).changedAt({ startLine, endLine }),
 				),
 		);
 		if (!changed.includes(true))
 			throw new Error(
-				`a verifier said at ${head} that this problem was there, no file that answer rested on has changed, and none of your evidence locations is on a line that changed since: name the changed lines at the head that fix it, or answer confirmed or plausible`,
+				`a verifier said${head === undefined ? "" : ` at ${head}`} that this problem was there, no file that answer rested on has changed, and none of your evidence locations with the role cause is on a line that changed since: name the changed lines at the head that fix it, with the role cause, or answer confirmed or plausible`,
 			);
 	}
 }
