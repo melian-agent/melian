@@ -36,6 +36,7 @@ import {
 import {
 	CallerContext,
 	ChangeLenses,
+	type Closing,
 	type CoverageAnswer,
 	CoverageReader,
 	backgroundContext as context,
@@ -53,6 +54,7 @@ import {
 	type ProbeGap,
 	type Publication,
 	PublishError,
+	policyLensNames,
 	publishReview,
 	type RecordedRead,
 	RecordedRound,
@@ -330,19 +332,13 @@ export async function review(
 					? {}
 					: { plan: { path: resolve(io.cwd, options.plan.path), sha256: options.plan.sha256 } }),
 			});
-			const unsettled = owed.unsettled();
-			// Until issue #861 carries an earlier round's findings into this one, a review that skipped a file would drop them.
-			if (unsettled > 0)
-				throw new CliError(
-					`the record store holds ${unsettled} ${unsettled === 1 ? "finding that stands or stays" : "findings that stand or stay"} open, which a review with --owed-from cannot yet carry; review without --owed-from until issue #861 lands`,
-				);
 			// Until issue #875 widens the selection, an owed row no selected lens covers would run nothing and still pass.
 			const [unselected] = owed.unselected();
 			if (unselected !== undefined)
 				throw new CliError(
 					`the owed answer owes ${unselected.lens} a read of ${unselected.key}, which no lens this review selects covers; review without --owed-from`,
 				);
-			owedAnswer = { rows: owed.answer.rows, hash: owed.hash(), basis: owed.basis() };
+			owedAnswer = owed.owed();
 			if (keeps && owed.read.commit !== null) owedCommit = owed.read.commit;
 		}
 	}
@@ -881,6 +877,7 @@ export class ReviewSource {
 			config,
 			standards: await Standards.load(changeset.repoRoot, source, paths),
 			floor,
+			named: await policyLensNames({ repoRoot: changeset.repoRoot, policy: source, config, tier }),
 			unchanged: await lensesByPath({
 				repoRoot: changeset.repoRoot,
 				policy: source,
@@ -901,11 +898,20 @@ export class ReviewSource {
 		return CoverageReader.of(set, this.changeset.id).read(present, policies).covered(lenses);
 	}
 
-	// The coverage answer `records` alone give under the source.
-	async answer(records: readonly RecordEnvelope[]): Promise<CoverageAnswer> {
+	// The dismissals in `records` that close a report of this revision by naming one like it. It reads no policy, so it
+	// serves a range read from a working tree too.
+	async naming(records: readonly RecordEnvelope[]): Promise<Closing> {
 		const set = RecordSet.of(records, { counts: everyRecordCounts, payloads: reviewPayloads });
-		const present = await PresentChange.read(this.changeset, set);
-		const reader = CoverageReader.of(set, this.changeset.id);
+		return CoverageReader.of(set, this.changeset.id).naming(await PresentChange.read(this.changeset, set));
+	}
+
+	// The coverage answer `records` alone give under the source, with the reports a dismissal names looked up in `store`.
+	async answer(records: readonly RecordEnvelope[], store: readonly RecordEnvelope[]): Promise<CoverageAnswer> {
+		const [set, held] = [records, store].map((each) =>
+			RecordSet.of(each, { counts: everyRecordCounts, payloads: reviewPayloads }),
+		) as [RecordSet, RecordSet];
+		const present = await PresentChange.read(this.changeset, set, { store: held });
+		const reader = CoverageReader.of(set, this.changeset.id, held);
 		const { policies } = await this.filePolicies(
 			triageFloor({ policy: this.source }),
 			reader.unchangedFiles(present),
@@ -1054,14 +1060,14 @@ async function storedState(
 		onBase: (commit) => reviewed.onBase(commit),
 		at: (commit) => from.readWithin(changeset, env, commit, tip),
 		tier: (policy) => under(policy).tierAccount(),
-		answer: (policy, records) => under(policy).answer(records),
+		answer: (policy, records, store) => under(policy).answer(records, store),
 	};
 }
 
 async function decideRounds(
 	io: Io,
 	argument: string,
-	store: string,
+	_store: string,
 	options: { readonly all: boolean; readonly json: boolean; readonly notes?: boolean },
 	read: {
 		readonly review: StoredReview;
@@ -1094,6 +1100,12 @@ async function decideRounds(
 		notes: options.notes,
 		target: argument,
 	});
+	// Every round here is of one revision and reads one store, so one read of the clone serves them all.
+	let closing: Promise<Closing> | undefined;
+	const naming = (store: readonly RecordEnvelope[]) => {
+		closing ??= reviewed.naming(store);
+		return closing;
+	};
 	const decided: { round: string; read: RecordedRead }[] = [];
 	for (const { id } of rounds) {
 		const round = RecordedRound.of(stored, id, () => true);
@@ -1103,16 +1115,16 @@ async function decideRounds(
 			repoRoot,
 			policy: source,
 			tier,
+			naming,
 			...(state === undefined ? {} : { state }),
 		});
-		// Only `melian dismiss` shares a dismissal, and it writes to a directory store.
-		const again = store.startsWith("git:")
-			? () => "No command shares a dismissal to a git: store yet."
-			: (finding: string) =>
-					`To share it at this one, dismiss it again: melian dismiss ${shellQuote(argument)} ${finding} --kind "<kind>" --reason "<text>" --records ${shellQuote(store)}`;
-		for (const ended of read.ended)
+		if (read.legacyDismissals > 0)
 			io.stderr(
-				`melian: finding ${ended.finding} is live again in round ${id}: it was dismissed at revision ${ended.madeAt}, and round ${ended.round} reviewed ${ended.at}, as after a push. A shared dismissal holds only at the revision it was made at. ${again(ended.finding)}\n`,
+				`melian: round ${id} was read without ${read.legacyDismissals} dismissal${read.legacyDismissals === 1 ? "" : "s"} in the older form, which ${read.legacyDismissals === 1 ? "closes" : "close"} nothing\n`,
+			);
+		for (const { record, finding, reasons } of read.unanswered)
+			io.stderr(
+				`melian: round ${id} was read without the dismissal ${record} of ${finding}, which applies to nothing: ${reasons.join("; ")}\n`,
 			);
 		decided.push({ round: id, read });
 	}
@@ -1268,7 +1280,7 @@ export async function dismiss(
 			}
 			throw error;
 		});
-		const { finding, also, live, replaced, verdict, unshared } = recorded;
+		const { finding, also, live, replaced, verdict, decided, unshared } = recorded;
 		const { ruleId } = finding;
 		const { path: file, id: shown } = finding.properties;
 		const line = finding.locations[0]!.physicalLocation.region.startLine;
@@ -1291,15 +1303,23 @@ export async function dismiss(
 			);
 			io.stdout(`Still live, merged with it before:\n${reports.join("")}`);
 		}
-		io.stdout(`Verdict now: ${verdictWords[verdict.status]}${verdict.blocking ? ", blocking" : ""}.\n`);
+		io.stdout(
+			decided
+				? `Verdict now: ${verdictWords[verdict.status]}${verdict.blocking ? ", blocking" : ""}.\n`
+				: "The verdict is not decided again: this review took it from the shared records, which count no dismissal this command writes until https://github.com/melian-agent/melian/issues/925 lands.\n",
+		);
 		if (store === undefined)
 			io.stdout(
-				"The dismissal is not shared: no record names the rounds the store held as it was made, so no review exports it. Dismiss it again with --records to share it.\n",
+				"The dismissal is not shared: no record names the rounds the store held as it was made, so no review exports it. Dismiss it again with --records to share it, though no other machine counts it until https://github.com/melian-agent/melian/issues/925 lands.\n",
+			);
+		else if (unshared.length === 0)
+			io.stdout(
+				"The dismissal is shared, but no other machine counts it until https://github.com/melian-agent/melian/issues/925 lands.\n",
 			);
 		for (const { finding: report, code } of unshared)
 			io.stderr(`melian: the dismissal of ${report} is not shared with the records (${code})\n`);
 		const target = parseTarget(argument);
-		if (target.kind === "pullRequest") {
+		if (decided && target.kind === "pullRequest") {
 			io.stdout(`Run melian publish ${shellQuote(argument)} to post the new verdict to the pull request.\n`);
 		}
 		return 0;

@@ -31,9 +31,9 @@ const recordedAt = (version: number) =>
 		readFileSync(new URL(`./fixtures/adjudication-v${version}-static/recorded.json`, import.meta.url), "utf8"),
 	) as Recorded;
 
-// Neither older input names the review's check run. Each names another build's code, so it fails rather than count a
-// static check it cannot prove, and the next review decides again under its own run.
-it.each([7, 8])(
+// Inputs before version 9 name no check run, and none before version 10 holds what a round with a basis counted. Each
+// names another build's code, so it fails rather than decide, and the next review decides again under its own run.
+it.each([7, 8, 9])(
 	"fails main's version %i adjudication of a counted static check, and decides again with its run",
 	{
 		timeout: 60_000,
@@ -65,7 +65,8 @@ it.each([7, 8])(
 			delete input.resolutionPolicy;
 			expect(recorded.task.version).toBe(version);
 			expect(recorded.verdict).toBe("findings");
-			expect(input.run).toBeUndefined();
+			expect(input.run === undefined).toBe(version < 9);
+			expect(input.settled).toBeUndefined();
 			const revision = `${reviewed.base}..${reviewed.head}`;
 			const fake = createFakeModels();
 			const first = await openHarness(await openSqliteStorage(file), {

@@ -76,6 +76,17 @@ export async function lensesByPath(options: {
 	);
 }
 
+/** The names of the lenses `tier` runs that `policy` defines in any folder, whatever files each covers. */
+export async function policyLensNames(options: {
+	readonly repoRoot: string;
+	readonly policy: RepositorySource;
+	readonly config: MelianConfig;
+	readonly tier: string;
+}): Promise<ReadonlySet<string>> {
+	const defined = await Lens.names(options.repoRoot, options.policy);
+	return new Set([...lensNames(options.config, options.tier)].filter((name) => defined.has(name)));
+}
+
 /**
  * The lenses a tier's review selects for a changeset, and the band of levels each one's covered paths set. The review
  * builds its selection here, and a reader that checks a round's account builds the same selection for `TierAccount`.

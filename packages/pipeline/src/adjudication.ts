@@ -35,10 +35,18 @@ import {
 	readFindings,
 	seenBefore,
 } from "./findings.ts";
-import { type Context, type ConversationId, type DocumentReader, defineDoc, defineTask } from "./harness.ts";
+import {
+	type Context,
+	type ConversationId,
+	type DocumentReader,
+	defineDoc,
+	defineTask,
+	type JsonObject,
+} from "./harness.ts";
 import type { StoredBudgetEnd } from "./lens-tools.ts";
 import { ReviewIndex } from "./review-index.ts";
 import { RoundWriter } from "./rounds.ts";
+import { type CountedSighting, fingerprinted, settle, unsettledBy } from "./settled-round.ts";
 import { StaticProof } from "./static-proof.ts";
 import { TaskTiming } from "./task-timing.ts";
 
@@ -266,6 +274,18 @@ export type AdjudicationTaskInput = {
 	// The review's own check run, whose stamp a static check's sightings must carry to count, or `null` when the caller
 	// handed in check records with no run. Absent from a task created before version 9, which decides nothing.
 	run?: { identity: RunIdentity; request: string } | null;
+	// What a round that names a basis counts, which it decides from in place of the findings document: absent from any
+	// other round, and from a task created before version 10.
+	settled?: StoredSettlement;
+};
+
+// The sightings a round with a basis counts, each settled alone by the coverage reader over the store there and the
+// round's own records; why its files leave it undecided, when they do; and the findings an earlier round reported. It is
+// a fact of one reading: a dismissal made since changes nothing here, and a review run again reads the store afresh.
+export type StoredSettlement = {
+	owing?: string;
+	counted: JsonObject[];
+	earlier: string[];
 };
 
 // The reason a verdict gives a static check, or the guardrails, whose findings another run wrote after this review's run.
@@ -297,8 +317,9 @@ export const AdjudicationTask = defineTask<
 	// so its task decides by snippet, as it did. Version 6 lets a check record carry caveats; an older one has none.
 	// Version 7 lets the provenance's plan hold lens routes; a version 6 input has none and reads unchanged. Version 8
 	// adds `code`, so a build before it refuses a task it cannot check; an older input has none, and fails to decide.
-	// Version 9 names the review's check run; an older input names none, and its code fails the same check.
-	version: 9,
+	// Version 9 names the review's check run; an older input names none, and its code fails the same check. Version 10 lets
+	// a round that names a basis hold what it counted; an older input holds none and reads unchanged.
+	version: 10,
 	initial: () => ({ phase: "adjudicate" }),
 	migrate: (input, checkpoint, from) => ({
 		input:
@@ -346,9 +367,15 @@ export const AdjudicationTask = defineTask<
 			const revision = Revision.key({ base, head });
 			// Read before the findings, so a write that lands between the two reads makes the verdict look older, never
 			// newer, than what it was decided from.
-			const seen = await findingsVersion(runtime, root, revision, context);
+			// A round with a basis was settled before this task began, so it answers for the findings as they were then.
+			const { settled } = task.input;
+			const seen =
+				settled === undefined
+					? await findingsVersion(runtime, root, revision, context)
+					: task.input.findingsVersion;
 			const findings = await readFindings(runtime, root, revision, context, { producers });
-			const carried = await seenBefore(runtime, root, revision, context);
+			const carried = [...(await seenBefore(runtime, root, revision, context)), ...(settled?.earlier ?? [])];
+			const counted = settled?.counted as unknown as CountedSighting[] | undefined;
 			const asked = new Set(task.input.asked);
 			// A static check counts only when the stamp on its sightings is this review's own run, by the maintainer's ruling
 			// of 2026-11-18 on issue #562, and so do the guardrails; one another run has since written reads as not run. Records handed in with no run
@@ -360,7 +387,10 @@ export const AdjudicationTask = defineTask<
 			let decide: (replaced: readonly string[]) => Verdict;
 			let verdict: Verdict;
 			try {
-				const policies = policy === undefined ? undefined : await configsFor(repoRoot, policy, findings);
+				const policies =
+					policy === undefined
+						? undefined
+						: await configsFor(repoRoot, policy, counted === undefined ? findings : fingerprinted(counted));
 				// The input names the policy the review read. A working tree can change before this phase runs, as after a
 				// dismissal a crash cut short, and a verdict decided under another policy must not sit under this input. A
 				// fingerprint version 2 made is compared with version 2's recipe, when a full object ID fixes the commit, by
@@ -383,28 +413,42 @@ export const AdjudicationTask = defineTask<
 						);
 					}
 				}
-				decide = (gone) =>
-					new Adjudication({
-						findings: findings.filter((finding) => !gone.includes(finding.properties.source.check)),
-						manifest,
-						checks: checks.map((check) =>
-							gone.includes(check.name) && check.status !== "failed"
-								? { name: check.name, status: "failed" as const, reason: replacedReason }
-								: check,
-						),
-						config: policies ?? (() => config),
+				const configFor = policies ?? (() => config);
+				decide = (gone) => {
+					const standing = checks.map((check) =>
+						gone.includes(check.name) && check.status !== "failed"
+							? { name: check.name, status: "failed" as const, reason: replacedReason }
+							: check,
+					);
+					const kept = counted?.filter(({ sighting }) => !gone.includes(sighting.properties.source.check));
+					const settling = kept && settle(kept, configFor);
+					const undecided = settled?.owing ?? (kept && unsettledBy(kept));
+					const refused =
+						undecided === undefined
+							? []
+							: [{ name: "records", status: "failed" as const, reason: `the round ${undecided}` }];
+					return new Adjudication({
+						findings:
+							settling?.findings ??
+							findings.filter((finding) => !gone.includes(finding.properties.source.check)),
+						manifest: [...manifest, ...refused.map(({ name }) => name)],
+						checks: [...standing, ...refused],
+						config: configFor,
 						allowSkip,
-						...(task.input.asked === undefined
-							? { verificationRan: task.input.verificationRan, unverifiedLevel: task.input.verificationRan }
-							: {
-									// A dismissal can hand a defect to another of its reports, so the verifier's question names any of them.
-									verificationRan: (_, defect) => defect.reportIds().some((id) => asked.has(id)),
-									unverifiedLevel: (_, defect) => !defect.reportIds().some((id) => asked.has(id)),
-								}),
+						...(settling !== undefined
+							? { verificationRan: false, unverifiedLevel: ({ id }) => settling.advice.has(id) }
+							: task.input.asked === undefined
+								? { verificationRan: task.input.verificationRan, unverifiedLevel: task.input.verificationRan }
+								: {
+										// A dismissal can hand a defect to another of its reports, so the verifier's question names any of them.
+										verificationRan: (_, defect) => defect.reportIds().some((id) => asked.has(id)),
+										unverifiedLevel: (_, defect) => !defect.reportIds().some((id) => asked.has(id)),
+									}),
 						seenBefore: carried,
 						// A version 1 input holds no files, so no hunk merges it and the snippet rule decides alone.
 						revision: Revision.from({ base, head, files: task.input.files ?? [] }),
 					}).adjudicate();
+				};
 				verdict = decide(replaced);
 			} catch (error) {
 				// A policy that cannot be read is the task's outcome rather than a fault. It may not fail the same way next
@@ -477,6 +521,7 @@ export function adjudicationInput(options: {
 	run: { readonly identity: RunIdentity; readonly request: string } | null;
 	/** The key of the walkthrough request the review asked, which publication posts beside the verdict. */
 	walkthrough?: string | undefined;
+	settled?: StoredSettlement | undefined;
 }): AdjudicationTaskInput {
 	const { root, repoRoot, base, head, policy, config, manifest, checks, findingsVersion, allowSkip, producers } =
 		options;
@@ -524,6 +569,7 @@ export function adjudicationInput(options: {
 		packages: melianInstall().digest,
 		identified: melianInstall().identified,
 		run: options.run === null ? null : { identity: { ...options.run.identity }, request: options.run.request },
+		...(options.settled === undefined ? {} : { settled: options.settled }),
 	};
 }
 

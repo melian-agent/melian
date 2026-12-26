@@ -1,0 +1,116 @@
+{
+	"recordedBy": "packages/pipeline/test/fixtures/adjudication-v9-static/capture.test.ts at 303d97611",
+	"repoRoot": "/tmp/melian-pipeline-Zffbo9",
+	"base": "f3195f38a14ea8026ea588619a54fec9130948ff",
+	"head": "482fa7b1f9a9b9a286d0ba1db89f627893c0be88",
+	"verdict": "findings",
+	"task": {
+		"kind": "melian.adjudication",
+		"version": 9,
+		"input": {
+			"root": 1,
+			"repoRoot": "/tmp/melian-pipeline-Zffbo9",
+			"base": "f3195f38a14ea8026ea588619a54fec9130948ff",
+			"head": "482fa7b1f9a9b9a286d0ba1db89f627893c0be88",
+			"policy": {
+				"kind": "revision",
+				"commit": "f3195f38a14ea8026ea588619a54fec9130948ff"
+			},
+			"resolutionPolicy": "3:141d9e5e0bba4b82",
+			"config": {
+				"resolution": {
+					"P0": "block",
+					"P1": "block",
+					"P2": "acknowledge",
+					"P3": "advisory",
+					"nit": "silent",
+					"preExisting": {
+						"P0": "advisory",
+						"P1": "advisory",
+						"P2": "advisory",
+						"P3": "advisory",
+						"nit": "advisory"
+					}
+				},
+				"ruleAliases": {}
+			},
+			"manifest": [
+				"static.tsc"
+			],
+			"checks": [
+				{
+					"name": "static.tsc",
+					"status": "ran",
+					"version": "7.0.2",
+					"findings": 1,
+					"notes": []
+				}
+			],
+			"findingsVersion": 1,
+			"allowSkip": [],
+			"producers": [
+				{
+					"check": "static.tsc",
+					"version": "7.0.2"
+				}
+			],
+			"provenance": {
+				"verifierVersion": "b6e9bef5c5d8c3b4",
+				"kind": "range",
+				"policy": "revision:f3195f38a14ea8026ea588619a54fec9130948ff",
+				"manifest": [
+					"static.tsc"
+				],
+				"lenses": []
+			},
+			"asked": [],
+			"files": [
+				{
+					"status": "modified",
+					"path": "src/a.ts",
+					"oldMode": "100644",
+					"oldKind": "file",
+					"newMode": "100644",
+					"newKind": "file",
+					"binary": false,
+					"hunks": [
+						{
+							"file": "src/a.ts",
+							"index": 0,
+							"oldStart": 1,
+							"oldLines": 1,
+							"newStart": 1,
+							"newLines": 1,
+							"header": "",
+							"text": ""
+						}
+					]
+				}
+			],
+			"code": "74f25e6d3346c4281386ad93d440820d646c5148b7e342100a76af19d976f78c",
+			"packages": "8d75e9e260ad158f99917b7397c67416565e91cd578a43d99d092e45e5019098",
+			"identified": true,
+			"run": {
+				"identity": {
+					"base": "f3195f38a14ea8026ea588619a54fec9130948ff",
+					"head": "482fa7b1f9a9b9a286d0ba1db89f627893c0be88",
+					"tier": "fast",
+					"policy": "c6d8d4df53942aba",
+					"task": 8
+				},
+				"request": "c6d8d4df53942abaf41215fccfd475192b7f0503e587916d09260c0f2450c7b2"
+			},
+			"details": {
+				"policy": "revision:f3195f38a14ea8026ea588619a54fec9130948ff",
+				"manifest": [
+					"static.tsc"
+				],
+				"lenses": [],
+				"standards": []
+			}
+		},
+		"initial": {
+			"phase": "adjudicate"
+		}
+	}
+}

@@ -36,7 +36,7 @@ const recorded = JSON.parse(readFileSync(new URL("recorded.json", fixture), "utf
 
 it.each([
 	["melian.lenses", 4, 12],
-	["melian.adjudication", 5, 9],
+	["melian.adjudication", 5, 10],
 ] as const)("reopens main's version-%s %s input, reading its caller note as a caveat", async (kind, from, to) => {
 	const repo = crashRepository();
 	const directory = realpathSync(mkdtempSync(join(tmpdir(), "melian-caveats-reopen-")));
@@ -107,7 +107,7 @@ it.each([
 });
 
 it.each([
-	["melian.reviews", 3, 4],
+	["melian.reviews", 3, 5],
 	["melian.verdicts", 12, 18],
 ] as const)(
 	"reopens main's version-%s %s document twice, reading its caller note as a caveat",
@@ -310,6 +310,60 @@ it("keeps the published Reach caveat after dismissing a finding from main's pre-
 		}
 	} finally {
 		rmSync(repo, { recursive: true, force: true });
+		rmSync(directory, { recursive: true, force: true });
+	}
+});
+
+// This store holds a version 4 index main's own review wrote. The adjudication input an index repeats says
+// from version 5 what a round with a basis counted, which an earlier build would copy into a decision that ignores it.
+it("reads main's version 4 review index unchanged, and refuses the index it then writes to that version's build", async () => {
+	const directory = realpathSync(mkdtempSync(join(tmpdir(), "melian-index-v4-")));
+	const file = join(directory, "state.sqlite");
+	copyFileSync(new URL("./fixtures/adjudication-key-main/decided.sqlite", import.meta.url), file);
+	const { models } = createFakeModels();
+	const four = defineDoc<JsonObject>({
+		kind: "melian.reviews",
+		version: 4,
+		scope: "conversation",
+		history: "latest",
+		fork: "current",
+		initial: () => ({}),
+	});
+	const reading = async <T>(use: (harness: Awaited<ReturnType<typeof openHarness>>) => Promise<T>) => {
+		const harness = await openHarness(await openSqliteStorage(file), { models, registry: createRegistry() });
+		try {
+			return await use(harness);
+		} finally {
+			await harness.close(context);
+		}
+	};
+	const underFour = () =>
+		reading(async (harness) => await harness.snapshot(four, (await harness.root(context)).id, context));
+	try {
+		const written = await underFour();
+		const storage = await openSqliteStorage(file);
+		const index = await storage.findDocument(
+			{ kind: "melian.reviews", scope: { kind: "conversation", conversationId: 1 as never } },
+			"current",
+			context,
+		);
+		const { version } = (await storage.document(index!.id, "current", context))!;
+		await storage.close(context);
+		expect(version).toBe(4);
+		expect(Object.values(written!.reviews as JsonObject)).toEqual([
+			expect.objectContaining({ adjudication: expect.anything() }),
+		]);
+
+		await reading(async (harness) => {
+			const root = await harness.root(context);
+			expect(await harness.snapshot(ReviewIndex, root.id, context)).toEqual(written);
+			await root.commit(async (tx) => {
+				(await tx.doc(ReviewIndex, root.id)).reviews = {};
+			}, context);
+		});
+
+		await expect(underFour()).rejects.toThrow("newer version 5");
+	} finally {
 		rmSync(directory, { recursive: true, force: true });
 	}
 });

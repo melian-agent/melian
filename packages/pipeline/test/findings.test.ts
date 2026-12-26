@@ -49,10 +49,11 @@ import {
 	clearVerifications,
 	FindingsDocument,
 	findingsVersion,
-	mergeSightings,
 	replaceCheckFindings,
 	seenBefore,
+	selected,
 	sharedDismissalHolds,
+	sightingsOf,
 	sightingVerification,
 	upsertVerification,
 } from "../src/findings.ts";
@@ -620,16 +621,6 @@ describe("the findings document", () => {
 			expect(second.properties.id).toBe(first.properties.id);
 			await root.commit((tx) => upsertFinding(tx, root.id, second, "rev2", [a]), context);
 			expect((await lifecycle(harness, first.properties.id))?.status).toBe("new");
-
-			const { status: _, ...properties } = second.properties;
-			const read = mergeSightings(
-				[{ ...second.toJSON(), properties } as StoredFinding],
-				[],
-				[input.source],
-				new Map([[first.properties.id, [{ ...dismissal, trigger: trigger! }]]]),
-				[a],
-			);
-			expect(read.map((each) => each.properties.status)).toEqual(["new"]);
 		});
 
 		it("carries the dismissal on the finding it reads", async () => {
@@ -1956,4 +1947,25 @@ describe("a dismissal's kind", () => {
 			},
 		]);
 	});
+});
+
+it("reads each counted sighting of one finding at one revision as new, and none where the state holds none", () => {
+	const by = (check: string) => {
+		const { properties, ...rest } = Finding.create({ ...input, source: { check, version: "1" } }).toJSON();
+		return { ...rest, properties: { ...properties, status: "carried" as const } };
+	};
+	const [one, other] = [by("lens.one"), by("lens.other")];
+	const id = one.properties.id;
+	const state = {
+		items: { [id]: { sightings: { rev1: { "lens.one@1": one, "lens.other@1": other } } } },
+	} as unknown as Parameters<typeof sightingsOf>[0];
+	const counts = selected([{ check: "lens.one" }]);
+
+	expect(sightingsOf(state, "rev1", id, counts)).toEqual([
+		{ ...one, properties: { ...one.properties, status: "new" } },
+	]);
+	expect(sightingsOf(state, "rev1", id, selected(undefined))).toHaveLength(2);
+	expect(sightingsOf(state, "rev2", id, counts)).toEqual([]);
+	expect(sightingsOf(state, "rev1", "f".repeat(16), counts)).toEqual([]);
+	expect(sightingsOf(undefined, "rev1", id, counts)).toEqual([]);
 });

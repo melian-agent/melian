@@ -37,10 +37,12 @@ export type ReviewIndexState = { reviews: Record<string, IndexedReview> };
 // running, or crashed. A head retargeted onto another base is another revision, with tasks of its own.
 // Version 3 keys each selected lens by its route too. An entry stored before reads unchanged and never matches a
 // selection, so a review harness aborts its task as it opens, before anything resumes it, and the next review of its
-// revision replaces it and drops its sightings. Version 4 lets a caller record name a caveat; an older one names none.
+// revision replaces it and drops its sightings. Version 4 lets a caller record name a caveat; an older one names none. The
+// adjudication input a version 5 entry repeats says what a round with a basis counted. An earlier build would copy that
+// input into a decision that ignores it, so it must refuse the document; an older entry reads unchanged.
 export const ReviewIndex = defineDoc<ReviewIndexState>({
 	kind: "melian.reviews",
-	version: 4,
+	version: 5,
 	scope: "conversation",
 	history: "latest",
 	fork: "current",
