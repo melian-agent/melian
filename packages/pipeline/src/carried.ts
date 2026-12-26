@@ -46,8 +46,7 @@ export type CarriedClaim = {
 	// The earlier texts shown beside the claim's own, each once.
 	texts: ClaimText[];
 	// Each answer that did not refute one of the reports, by its verification record in ID order. A refutation names them all.
-	// Absent from a claim an older Melian stored.
-	answers?: EarlierAnswer[];
+	answers: EarlierAnswer[];
 	// What git says changed since the commits those reports and answers were made at; absent when none is another commit.
 	changes?: string;
 };
@@ -71,7 +70,7 @@ type Earlier = {
 	readonly name: FindingPair;
 	readonly head: string | undefined;
 	readonly cited: readonly FileEntries[];
-	readonly answers: readonly EarlierAnswer[];
+	readonly answers: readonly Omit<EarlierAnswer, "about">[];
 	readonly finding: Finding;
 	readonly text: ClaimText;
 	readonly finder: string | undefined;
@@ -83,9 +82,10 @@ const answersOf = (reports: readonly Earlier[]): EarlierAnswer[] => {
 		reports.flatMap(({ answers, finding }) => answers.map((answer) => ({ answer, cited: finding.cited() }))),
 		({ answer }) => answer.record,
 	);
-	return [...answers]
-		.sort(([a], [b]) => (a < b ? -1 : 1))
-		.map(([, about]) => ({ ...structuredClone(about[0]!.answer), about: about.map(({ cited }) => cited) }));
+	return [...answers.keys()].sort().map((record) => {
+		const about = answers.get(record)!;
+		return { ...structuredClone(about[0]!.answer), about: about.map(({ cited }) => cited) };
+	});
 };
 
 const headOf = ({ revision }: SharedRecord): { head?: string } => {
@@ -94,9 +94,9 @@ const headOf = ({ revision }: SharedRecord): { head?: string } => {
 };
 
 // What the verification `record` said of the report `name` without refuting it.
-function answersTo(name: FindingPair, record: SharedRecord): EarlierAnswer[] {
+function answersTo(name: FindingPair, record: SharedRecord): Earlier["answers"] {
 	const { claims } = record.payload as VerificationPayloadV6;
-	return claims.flatMap(({ from = [], verification, cited }) =>
+	return claims.flatMap(({ from, verification, cited }) =>
 		verification.verdict !== "refuted" &&
 		from.some((pair) => pair.record === name.record && pair.finding === name.finding)
 			? [
@@ -106,7 +106,6 @@ function answersTo(name: FindingPair, record: SharedRecord): EarlierAnswer[] {
 						verdict: verification.verdict,
 						reason: verification.reason,
 						cited: [...cited],
-						about: [],
 					},
 				]
 			: [],
@@ -156,7 +155,7 @@ export class CarriedFindings {
 					...(claims.get(key) ?? []),
 					{
 						name: report.pair(),
-						head: record === undefined ? undefined : headOf(record).head,
+						head: headOf(record!).head,
 						cited,
 						answers: records
 							.filter((each) => answers.includes(each.id))
@@ -222,12 +221,12 @@ export class CarriedFindings {
 	}
 
 	// The files the reports of `claim` cite, and the commits they were made at.
-	made(claim: { readonly id: string; readonly source: FindingSource }): { paths: string[]; heads: string[] } {
-		const reports = this.#claims.get(claimKey(claim)) ?? [];
-		return {
-			paths: [...new Set(reports.flatMap(({ finding }) => finding.cited()))].sort(),
-			heads: [...new Set(reports.flatMap(({ head }) => (head === undefined ? [] : [head])))].sort(),
-		};
+	made(claim: { readonly id: string; readonly source: FindingSource }): {
+		paths: string[];
+		heads: (string | undefined)[];
+	} {
+		const reports = this.#claims.get(claimKey(claim))!;
+		return { paths: reports.flatMap(({ finding }) => finding.cited()), heads: reports.map(({ head }) => head) };
 	}
 
 	#all(): Earlier[] {

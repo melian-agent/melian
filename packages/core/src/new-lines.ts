@@ -1,5 +1,4 @@
 import { diffFlags } from "./changeset.ts";
-import { ChangesetError } from "./errors.ts";
 import { git } from "./git.ts";
 import type { LineSpan } from "./line-map.ts";
 
@@ -14,12 +13,12 @@ export interface NewLinesSides {
 }
 
 // One color for each kind of line git tells apart, set on the command so no setting of the reader's changes it.
-const colors = { new: "green", newMoved: "cyan", old: "red", oldMoved: "magenta" } as const;
+const colors = {
+	...{ new: "green", newMoved: "cyan", old: "red", oldMoved: "magenta" },
+	...{ meta: "normal", frag: "normal", func: "normal", context: "normal" },
+} as const;
 const codes = { new: "\u001b[32m", old: "\u001b[31m" } as const;
-const color = /^(?:\u001b\[[\d;]*m)+/;
 const hunkHeader = /^@@ -\d+(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/;
-// The most bytes of one diff read. Past it nothing is known to be new.
-const diffLimit = 64 * 1024 * 1024;
 
 type Change = { readonly added: ReadonlySet<number>; readonly deletedAfter: ReadonlySet<number> };
 
@@ -37,36 +36,20 @@ export class NewLines {
 	}
 
 	/** Compares the two commits in `repoRoot`. Throws `ChangesetError` `gitUnavailable` when git cannot be started. */
-	static async between(repoRoot: string, sides: NewLinesSides): Promise<NewLines> {
-		return new NewLines(
-			await NewLines.#read(repoRoot, sides).catch((error: unknown) => {
-				if (error instanceof ChangesetError && error.code === "gitUnavailable") throw error;
-				return new Map();
-			}),
-		);
-	}
-
-	static async #read(
-		repoRoot: string,
-		{ from, to, attributesFrom }: NewLinesSides,
-	): Promise<ReadonlyMap<string, Change>> {
-		if ([from, to, attributesFrom].some((ref) => ref.startsWith("-"))) return new Map();
+	static async between(repoRoot: string, { from, to, attributesFrom }: NewLinesSides): Promise<NewLines> {
 		const diff = (...format: string[]) =>
-			git(
-				repoRoot,
-				[
-					...Object.entries(colors).flatMap(([kind, color]) => ["-c", `color.diff.${kind}=${color}`]),
-					`--attr-source=${attributesFrom}`,
-					"diff",
-					...diffFlags,
-					// After the pinned --find-renames, so a renamed file's lines are read as moved, not as unchanged.
-					"--no-renames",
-					...format,
-					from,
-					to,
-				],
-				{ maxBytes: diffLimit },
-			);
+			git(repoRoot, [
+				...Object.entries(colors).flatMap(([kind, color]) => ["-c", `color.diff.${kind}=${color}`]),
+				`--attr-source=${attributesFrom}`,
+				"diff",
+				...diffFlags,
+				// After the pinned --find-renames, so a renamed file's lines are read as moved, not as unchanged.
+				"--no-renames",
+				...format,
+				"--end-of-options",
+				from,
+				to,
+			]);
 		const [names, patch] = await Promise.all([
 			diff("--name-status", "-z"),
 			diff(
@@ -77,15 +60,16 @@ export class NewLines {
 				"--color-moved-ws=ignore-all-space",
 			),
 		]);
-		if (names.code !== 0 || patch.code !== 0) return new Map();
-		const fields = names.stdout.split("\0").slice(0, -1);
+		const fields = names.stdout.split("\0");
 		// Git prints a changed type, such as a file made a link, as a deletion and an addition, in two parts.
 		const paths = fields.flatMap((path, index) =>
 			index % 2 === 0 ? [] : fields[index - 1] === "T" ? [path, path] : [path],
 		);
 		const files = parse(patch.stdout.split("\n"));
-		// The two list the same files in one order, so a path needs no unquoting.
-		return paths.length === files.length ? new Map(files.map((file, index) => [paths[index]!, file])) : new Map();
+		// The two list the same files in one order, so a path needs no unquoting. A git that lists them otherwise, or fails,
+		// shows nothing new.
+		const paired = paths.length === files.length ? files : [];
+		return new NewLines(new Map(paired.map((file, index) => [paths[index]!, file])));
 	}
 
 	/** Whether `path` at the newer commit holds a new line in `span`, or lost one, not moved elsewhere, between two of its own. */
@@ -103,10 +87,9 @@ export class NewLines {
 function parse(lines: readonly string[]): Change[] {
 	const files: { added: Set<number>; deletedAfter: Set<number> }[] = [];
 	for (let at = 0; at < lines.length; at++) {
-		const header = hunkHeader.exec(lines[at]!.replace(color, ""));
+		const header = hunkHeader.exec(lines[at]!);
 		if (header === null) {
-			if (lines[at]!.replace(color, "").startsWith("diff --git "))
-				files.push({ added: new Set(), deletedAfter: new Set() });
+			if (lines[at]!.startsWith("diff --git ")) files.push({ added: new Set(), deletedAfter: new Set() });
 			continue;
 		}
 		const [olds, start, news] = [Number(header[1] ?? 1), Number(header[2]), Number(header[3] ?? 1)];
@@ -115,7 +98,7 @@ function parse(lines: readonly string[]): Change[] {
 		while (left > 0) {
 			const body = lines[++at]!;
 			// Git's note that a side has no newline at its end is no line of either.
-			if (body.replace(color, "").startsWith("\\")) continue;
+			if (body.startsWith("\\")) continue;
 			left--;
 			if (left >= news) {
 				// The header of a deletion names the line before it, and of any other change its first new line.

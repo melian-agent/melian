@@ -74,7 +74,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/mutation.ts": "45ed2f12052fc47d0d8b2ee7bbee9e0613a436e125f32dab272c56122ff5abd6",
 
-	"packages/core/src/new-lines.ts": "5aa3729e1431522391b53a90f68cdaf2e51cc3fdfedc2ce8c202521f0ac102c7",
+	"packages/core/src/new-lines.ts": "7d1de95f5e7b8ff05169c0204e96f623253672f56bd3b225c203e1a430f8bbb8",
 
 	"packages/core/src/overrides.ts": "01e2a39929d6d85f5a52306ed71e80b5b8eb8deb3f38887bfa771b7853d63f0b",
 
@@ -150,13 +150,13 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/callers.ts": "206f88d3a7e93898600a5410581110af923ed4133c8cd17c7c8a65d25bb26c21",
 
-	"packages/pipeline/src/carried.ts": "927c2d0863985894bbaf351e85155a4e715524033d31d9a770318a5313b1a2c1",
+	"packages/pipeline/src/carried.ts": "69bf3f63c6e9d4f0d99d49c72fc3d427fbb6504e77bd965f177964cd06c24dea",
 
 	"packages/pipeline/src/caveats.ts": "a3febc6a61106a2661287965bb5d01fc19219572a48f376810f248e152e1724c",
 
 	"packages/pipeline/src/change-lenses.ts": "7216ffb905af37437c9240695fcb75c56826670502a077e36782279326db92bc",
 
-	"packages/pipeline/src/changes-since.ts": "8bc1b295602012c6a56e84c70eb3ed6393d6efbe86071a2093626e2aa6b8fe63",
+	"packages/pipeline/src/changes-since.ts": "f5078cf12737046e54af17655c14375b88eac6012a11c2042790e4e8f7f790c1",
 
 	"packages/pipeline/src/check-request.ts": "84f83b4cd46117352264b10e14cdf30cc020036977294d547a9743955c98b259",
 
@@ -218,7 +218,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/lens-reuse.ts": "4625c50dc5ba027de2ec36b8062cc190125913cd6464685d3888dd5e7b2ca926",
 
-	"packages/pipeline/src/lens-tools.ts": "5fe25e10cc85af235639fcfa95bac9d748a1d787ce72362f30d69bceab8acb06",
+	"packages/pipeline/src/lens-tools.ts": "6dee9600c5ea301ed33c0de5f85bd28186567b1cb954520063f5fde76c76b4f1",
 
 	"packages/pipeline/src/link-dependencies.ts": "81e454dfff8c83528569ad7da7da8172c0f5c64db3ed8f45d77121c2fcff39b2",
 
@@ -266,7 +266,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/review-index.ts": "5d06460b965c86104b36e2f699fb92249bf29d02fc98c4af37fbf3b0ff35ba4f",
 
-	"packages/pipeline/src/review-records.ts": "b7701272fee96d13ca9ee314135b9cfef355f5ea9a9280b68618ffb136089fd7",
+	"packages/pipeline/src/review-records.ts": "6f160710139818c44922c931fc557df862d60223ecbda4715e2305e04d3928e9",
 
 	"packages/pipeline/src/review.ts": "8b844cdc789ee4af9b8d257946b59eefa9580a03cca4b7d8b8e4a80456f6e9cc",
 
@@ -303,7 +303,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/verification-waves.ts": "142aefe6d45e35e8bf273c0ee7ea675128e7a8bb68fd452579c2b85baa80176f",
 
-	"packages/pipeline/src/verification.ts": "7cab0f2275211e6f97a0842e0bb838ced385c6a033f6930bbff5ac8d273d63c5",
+	"packages/pipeline/src/verification.ts": "24fbfdb83bc5876e87a7e4ac9d336cc372271e81610fc03fa2baff8522d7c579",
 
 	"packages/pipeline/src/workspace-files.ts": "67ccf248417b1336afd065a3fcc2cf6309e68a19ce061d989c76ff7db49b3a14",
 

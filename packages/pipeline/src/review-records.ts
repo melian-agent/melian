@@ -308,7 +308,7 @@ export class ReviewRecords {
 						probed: facts.probed?.has(probeClaimKey({ id, source }))
 							? [...new Set(own.filter(({ probe }) => probe).map(({ record }) => record))].sort(compare)
 							: [],
-						...(doubts.length === 0 ? {} : { doubts: [...new Set(doubts)].sort(compare) }),
+						...(doubts.length === 0 ? {} : { doubts: [...doubts].sort(compare) }),
 					};
 				}),
 			dismissals: [...facts.dismissals].sort((a, b) => compare(a.finding, b.finding)),

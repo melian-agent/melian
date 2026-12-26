@@ -218,16 +218,12 @@ export const VerificationTask = defineTask<VerificationInput, Checkpoint, Verifi
 										earlier: {
 											alone: earlier.alone,
 											texts: earlier.texts.length,
-											answers: earlier.answers?.length ?? 0,
+											answers: earlier.answers.length,
 										},
-										...(earlier.answers === undefined || earlier.answers.length === 0
-											? {}
-											: {
-													answers: earlier.answers.map(({ head, moved = false }) => ({
-														...(head === undefined ? {} : { head }),
-														moved,
-													})),
-												}),
+										answers: earlier.answers.map(({ head, moved }) => ({
+											...(head === undefined ? {} : { head }),
+											moved: moved === true,
+										})),
 									}),
 							...(candidate.fence === undefined ? {} : { fence: structuredClone(candidate.fence) }),
 							// Confirmed only when the probe failed again, so a claim stands on what its probe shows now.
@@ -677,8 +673,28 @@ function unshown(candidate: VerificationCandidate): string {
 type Shown = {
 	readonly texts: readonly unknown[];
 	readonly changes?: string;
-	readonly answers?: readonly { readonly head?: string; readonly verdict: string; readonly reason: string }[];
+	readonly answers: readonly { readonly head?: string; readonly verdict: string; readonly reason: string }[];
 };
+
+// What a claim's earlier rounds gave it, a block each: its further texts, what changed since, and each answer it had.
+function earlierBlocks(label: string, shown: Shown | undefined, nonce: string): string[] {
+	if (shown === undefined) return [];
+	const said = (what: string, kind: "findings" | "diff", text: string) =>
+		`Claim ${label}, ${what}\n${quoteUntrusted(kind, text, nonce)}`;
+	return [
+		...shown.texts.map((text) => said("as an earlier round reported it", "findings", JSON.stringify(text))),
+		...(shown.changes === undefined
+			? []
+			: [said("what changed since it was reported or judged", "diff", shown.changes)]),
+		...shown.answers.map(({ head, verdict, reason }) =>
+			said(
+				`as a verifier answered it at ${head ?? "a commit its record does not name"}`,
+				"findings",
+				JSON.stringify({ verdict, reason }),
+			),
+		),
+	];
+}
 
 function verifierInput(
 	claims: readonly unknown[],
@@ -689,19 +705,7 @@ function verifierInput(
 	return claims
 		.flatMap((claim, index) => [
 			`Claim c${index + 1}\n${quoteUntrusted("findings", JSON.stringify(claim), nonce)}`,
-			...(earlier[index]?.texts ?? []).map(
-				(text) =>
-					`Claim c${index + 1}, as an earlier round reported it\n${quoteUntrusted("findings", JSON.stringify(text), nonce)}`,
-			),
-			...(earlier[index]?.changes === undefined
-				? []
-				: [
-						`Claim c${index + 1}, what changed since it was reported or judged\n${quoteUntrusted("diff", earlier[index].changes, nonce)}`,
-					]),
-			...(earlier[index]?.answers ?? []).map(
-				({ head, verdict, reason }) =>
-					`Claim c${index + 1}, as a verifier answered it at ${head ?? "a commit its record does not name"}\n${quoteUntrusted("findings", JSON.stringify({ verdict, reason }), nonce)}`,
-			),
+			...earlierBlocks(`c${index + 1}`, earlier[index], nonce),
 		])
 		.concat(
 			dismissed.map(

@@ -74,18 +74,37 @@ describe("what a verifier is told changed since an earlier round", () => {
 
 	it("keeps to its limit over several commits, and cuts the oldest", async () => {
 		const far = head();
-		commit(repo, { "a.ts": `${"x".repeat(changesSinceLimit * 0.7)}\n` });
-		const near = head();
 		commit(repo, { "a.ts": lines("short") });
-		const { changes } = await since(claim(), [far, near]);
-		const [shown, note] = changes!.split("\n[cut here");
-		expect(note).toBeUndefined();
+		const near = head();
 		commit(repo, { "a.ts": `${"y".repeat(changesSinceLimit * 0.7)}\n` });
-		const both = (await since(claim(), [far, near])).changes!.split("\n[cut here");
-		expect(both).toHaveLength(2);
-		expect(both[0]!.startsWith(`Since ${near}`)).toBe(true);
-		expect(Buffer.byteLength(both[0]!)).toBeLessThanOrEqual(changesSinceLimit + 2);
-		expect(Buffer.byteLength(shown!)).toBeLessThanOrEqual(changesSinceLimit);
+		const [shown, note] = (await since(claim(), [far, near])).changes!.split("\n[cut here");
+		expect(note).toBeDefined();
+		expect(shown!.startsWith(`Since ${near}`)).toBe(true);
+		expect(shown).toContain(`Since ${far}`);
+		expect(Buffer.byteLength(shown!)).toBe(changesSinceLimit + 2);
+	});
+
+	it("cuts nothing at its limit, and cuts one byte past it", async () => {
+		const then = head();
+		const sized = async (count: number) => {
+			commit(repo, { "a.ts": `${"y".repeat(count)}\n` });
+			return (await since(claim(), [then])).changes!;
+		};
+		const fits = changesSinceLimit - Buffer.byteLength(await sized(1000)) + 1000;
+		expect(Buffer.byteLength(await sized(fits))).toBe(changesSinceLimit);
+		expect(await sized(fits)).not.toContain("[cut here");
+		expect(await sized(fits + 1)).toContain("[cut here");
+	});
+
+	it("says nothing of a commit an answer does not name", async () => {
+		const unnamed: EarlierAnswer = {
+			record: "1",
+			verdict: "confirmed",
+			reason: "There.",
+			cited: [],
+			about: [["a.ts"]],
+		};
+		expect(await since(claim([unnamed]), [head()])).toEqual(claim([{ ...unnamed, moved: false }]));
 	});
 
 	it("ends the review when git cannot start, rather than say nothing changed", async () => {

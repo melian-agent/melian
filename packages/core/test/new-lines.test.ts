@@ -60,6 +60,15 @@ describe("NewLines", () => {
 		]);
 	});
 
+	it("reads a change whose lines and counts have several digits", async () => {
+		const many = (word: string, count: number) =>
+			lines(...Array.from({ length: count }, (_, index) => `${word} ${index}`));
+		const from = commit({ "a.ts": many("kept", 11) + many("old", 12), "z.ts": "z\n" });
+		const to = commit({ "a.ts": many("kept", 11) + many("new", 10), "z.ts": lines("z", "last") });
+		expect(await newIn(from, to, "a.ts", 11, 12, 21, 22)).toEqual([false, true, true, false]);
+		expect(await newIn(from, to, "z.ts", 2)).toEqual([true]);
+	});
+
 	it("counts a deletion only in a span on both sides of it, and not one of lines moved elsewhere", async () => {
 		const from = commit({ "a.ts": lines("1", "2", "gone", "4", "5"), "b.ts": lines("x", "leaves", "y") });
 		const to = commit({ "a.ts": lines("1", "2", "4", "5", "leaves"), "b.ts": lines("x", "y") });
@@ -107,7 +116,7 @@ describe("NewLines", () => {
 	});
 
 	it("reads no text of a line as git's own, and a path git would quote", async () => {
-		const path = 'odd "né\tme.ts';
+		const path = 'odd "né\tme @@ -1 +9 @@.ts';
 		const from = commit({ "a.ts": "a\n", [path]: "a\n", "z.ts": "z\n" });
 		const spoof = ["@@ -1 +90 @@", "diff --git a/x b/x", "\u001b[36m+moved?", "\\ No newline at end of file"];
 		const to = commit({ "a.ts": lines("a", ...spoof), [path]: "a\nnew", "z.ts": lines("z", "last") });
@@ -125,7 +134,9 @@ describe("NewLines", () => {
 			["color.diff.newMoved", "green"],
 			["color.diff.old", "magenta"],
 			["color.diff.oldMoved", "red"],
-			["color.diff.meta", ""],
+			["color.diff.meta", "bold"],
+			["color.diff.plain", "white"],
+			["color.diff.func", "blue"],
 			["color.diff.frag", "bold yellow"],
 			["diff.colorMoved", "no"],
 			["diff.wsErrorHighlight", "all"],

@@ -1686,17 +1686,16 @@ async function refuseUnchanged(
 ): Promise<void> {
 	for (const { head, moved } of answers) {
 		if (moved) continue;
-		const lines =
-			head === undefined
-				? undefined
-				: await NewLines.between(review.repoRoot, { from: head, to: review.head, attributesFrom: review.base });
+		// An answer whose record names no commit is compared with the head itself, where nothing is new.
+		const from = head ?? review.head;
+		const lines = await NewLines.between(review.repoRoot, { from, to: review.head, attributesFrom: review.base });
 		const fixed = evidence.some(
 			({ file, startLine, endLine = startLine, revision, role }) =>
-				revision === "head" && role === "cause" && lines?.in(file, { startLine, endLine }) === true,
+				revision === "head" && role === "cause" && lines.in(file, { startLine, endLine }),
 		);
 		if (!fixed)
 			throw new Error(
-				`a verifier said${head === undefined ? "" : ` at ${head}`} that this problem was there, a report it was about cites no file that changed since, and none of your evidence locations with the role cause is on a line that changed since: name the changed lines at the head that fix it, with the role cause, or answer confirmed or plausible`,
+				`a verifier said earlier that this problem was there, a report it was about cites no file that changed since, and none of your evidence locations with the role cause is on a line that changed since: name the changed lines at the head that fix it, with the role cause, or answer confirmed or plausible`,
 			);
 	}
 }

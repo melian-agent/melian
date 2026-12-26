@@ -1,10 +1,12 @@
-import { ChangesetError, canonicalJson, diffFlags, git } from "@melian-agent/core";
+import { canonicalJson, diffFlags, git } from "@melian-agent/core";
 import type { CarriedClaim } from "./carried.ts";
 import { TreePairs } from "./file-coverage.ts";
 
 // The most bytes of diffs and file names one claim's verifier is shown. It can read every file, so a cut loses nothing.
 export const changesSinceLimit = 24 * 1024;
 
+// How far a commit this clone lacks counts as being.
+const lost = Number.MAX_SAFE_INTEGER;
 const cutNote = "[cut here; read the files at the head for the rest]";
 
 // Tells a carried claim what became of its code: the changes since each earlier commit it was reported or judged at, and
@@ -13,12 +15,11 @@ export async function withChangesSince(
 	repoRoot: string,
 	at: { readonly base: string; readonly head: string },
 	claim: CarriedClaim,
-	cited: { readonly paths: readonly string[]; readonly heads: readonly string[] },
+	cited: { readonly paths: readonly string[]; readonly heads: readonly (string | undefined)[] },
 ): Promise<CarriedClaim> {
-	const entries = await TreePairs.ofPaths(repoRoot, at.base, at.head, [
-		...new Set((claim.answers ?? []).flatMap(({ cited }) => cited.map(({ path }) => path))),
-	]);
-	const answers = (claim.answers ?? []).map((answer) => ({
+	const rested = claim.answers.flatMap(({ cited }) => cited.map(({ path }) => path));
+	const entries = await TreePairs.ofPaths(repoRoot, at.base, at.head, [...new Set(rested)]);
+	const answers = claim.answers.map((answer) => ({
 		...answer,
 		// As the coverage reader asks of each report alone, or a verdict taken here would close only some of them.
 		moved: answer.about.every((paths) =>
@@ -28,10 +29,10 @@ export async function withChangesSince(
 			),
 		),
 	}));
-	const heads = [...new Set([...cited.heads, ...answers.flatMap(({ head }) => head ?? [])])].filter(
-		(head) => head !== at.head,
-	);
-	const changes = await changesSince(repoRoot, at, heads, cited.paths);
+	const heads = new Set([...cited.heads, ...answers.map(({ head }) => head)]);
+	heads.delete(at.head);
+	heads.delete(undefined);
+	const changes = await changesSince(repoRoot, at, [...heads].sort() as string[], cited.paths);
 	return { ...claim, answers, ...(changes === "" ? {} : { changes }) };
 }
 
@@ -43,21 +44,17 @@ async function changesSince(
 ): Promise<string> {
 	const distances = await Promise.all(
 		heads.map(async (head) => {
-			const { code, stdout } = await read(repoRoot, ["rev-list", "--count", `${head}...${at.head}`]);
-			return { head, distance: code === 0 ? Number(stdout) : undefined };
+			const { code, stdout } = await git(repoRoot, ["rev-list", "--count", `${head}...${at.head}`]);
+			return { head, distance: code === 0 ? Number(stdout) : lost };
 		}),
 	);
-	// The nearest commit first, so a cut drops the oldest changes; a commit this clone lacks comes last.
-	distances.sort(
-		(a, b) =>
-			(a.distance ?? Number.POSITIVE_INFINITY) - (b.distance ?? Number.POSITIVE_INFINITY) ||
-			(a.head < b.head ? -1 : 1),
-	);
+	// The nearest commit first, so a cut drops the oldest changes, and one this clone lacks last.
+	distances.sort((a, b) => a.distance - b.distance);
 	const parts: string[] = [];
 	let left = changesSinceLimit;
 	for (const { head, distance } of distances) {
 		const part =
-			distance === undefined
+			distance === lost
 				? `Since ${head}: this clone does not hold that commit, so git cannot say what changed.`
 				: await since(repoRoot, at, head, paths, left);
 		const bytes = Buffer.from(part);
@@ -78,8 +75,9 @@ async function since(
 	paths: readonly string[],
 	left: number,
 ): Promise<string> {
+	// Cut at what is left: with the words around it, a diff that long is past it, so the caller cuts.
 	const diff = (format: readonly string[], only: readonly string[]) =>
-		read(
+		git(
 			repoRoot,
 			[
 				"--literal-pathspecs",
@@ -92,25 +90,13 @@ async function since(
 				"--",
 				...only,
 			],
-			// Past what is left, so the caller sees that it must cut.
-			left + 1,
+			{ maxBytes: left },
 		);
-	const cited = paths.length === 0 ? undefined : await diff(["--unified=3"], paths);
+	const cited = await diff(["--unified=3"], paths);
 	const names = await diff(["--no-renames", "--name-only", "-z"], []);
 	const others = names.stdout.split("\0").filter((path) => path !== "" && !paths.includes(path));
-	const shown = (result: Read, none: string, text: string) =>
-		result.code !== 0 && result.truncated !== true ? "git could not say" : text === "" ? none : text;
 	return [
-		`Since ${head}, in the files the claim cites:\n${cited === undefined ? "no change" : shown(cited, "no change", cited.stdout.trimEnd())}`,
-		`Other files changed since ${head}:\n${shown(names, "none", others.map((path) => JSON.stringify(path)).join("\n"))}`,
+		`Since ${head}, in the files the claim cites:\n${cited.stdout.trimEnd() || "no change"}`,
+		`Other files changed since ${head}:\n${others.map((path) => JSON.stringify(path)).join("\n") || "none"}`,
 	].join("\n");
-}
-
-// A git that never started answered nothing, so it ends the review; one that failed says what this clone cannot show.
-type Read = { readonly code: number; readonly stdout: string; readonly truncated?: boolean };
-async function read(repoRoot: string, args: readonly string[], maxBytes?: number): Promise<Read> {
-	return git(repoRoot, args, maxBytes === undefined ? {} : { maxBytes }).catch((error: unknown) => {
-		if (error instanceof ChangesetError && error.code !== "gitUnavailable") return { code: 1, stdout: "" };
-		throw error;
-	});
 }

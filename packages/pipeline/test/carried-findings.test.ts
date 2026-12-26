@@ -1,6 +1,7 @@
 import { rmSync } from "node:fs";
 import {
 	Changeset,
+	ChangesetError,
 	type CheckRecord,
 	canonicalHash,
 	canonicalJson,
@@ -43,6 +44,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AdjudicationTaskInput } from "../src/adjudication.ts";
 import { type CarriedInput, CarriedVerdictsDocument } from "../src/carried.ts";
 import { type CoverageAnswer, CoverageReader, PresentChange } from "../src/coverage-reader.ts";
+import { TreePairs } from "../src/file-coverage.ts";
 import { FindingsDocument, replaceCheckFindings } from "../src/findings.ts";
 import { ReviewIndex } from "../src/review-index.ts";
 import type { CountedSighting } from "../src/settled-round.ts";
@@ -84,6 +86,7 @@ beforeEach(() => {
 afterEach(async () => {
 	for (const each of open.splice(0)) await each.close(context);
 	vi.unstubAllEnvs();
+	vi.restoreAllMocks();
 	rmSync(repo, { recursive: true, force: true });
 });
 
@@ -743,6 +746,33 @@ describe("a finding whose problem may be gone", { timeout: 60_000 }, () => {
 		expect(second.asked[0]!.map(textOf).join("\n")).toContain(
 			`Since ${first.changeset.revision.head}, in the files the claim cites:\ndiff --git a/src/a.ts`,
 		);
+	});
+
+	it("takes a second word that it is still there, whatever lines it names, and names no answer of a new claim", async () => {
+		const { store, first, id, carried } = await confirmed({ "src/guard.ts": lines("export const guard = true;") });
+		expect(first.claims[0]).not.toHaveProperty("doubts");
+		const still: VerifierScript = {
+			[id]: { verdict: "confirmed", evidence: [{ file: "src/a.ts", line: 1, role: "cause" }] },
+		};
+		const second = await round(store, { carried, verifier: still });
+		expect(second.claims).toMatchObject([
+			{ verification: { verdict: "confirmed" }, doubts: [first.verification!.id] },
+		]);
+	});
+
+	it("ends undecided, naming its lenses, when git cannot say what changed", async () => {
+		const { store, carried } = await confirmed({ "src/guard.ts": lines("export const guard = true;") });
+		const ofPaths = TreePairs.ofPaths.bind(TreePairs);
+		vi.spyOn(TreePairs, "ofPaths").mockImplementation((...args) =>
+			(new Error().stack ?? "").includes("withChangesSince")
+				? Promise.reject(new ChangesetError("gitUnavailable", "no git"))
+				: ofPaths(...args),
+		);
+		await expect(round(store, { carried })).rejects.toMatchObject({
+			code: "adjudicationFailed",
+			message: expect.stringContaining("git could not read what changed since an earlier round: no git"),
+			lenses: ["correctness"],
+		});
 	});
 
 	it("rests on every file an earlier answer did, so a fix in one of them counts", async () => {
