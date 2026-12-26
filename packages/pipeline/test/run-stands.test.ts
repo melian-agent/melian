@@ -52,6 +52,12 @@ describe("runStands", () => {
 		],
 		["that lost its standards", run({ standardsOmitted: true }), done(), accepts],
 		["that could not read a dependency for want of the registry", run(), done({ unread: ["npm a 1.0.0"] }), accepts],
+		[
+			"that was told of files it had not read and did not finish answering",
+			run(),
+			done({ unheard: { files: 1 } }),
+			accepts,
+		],
 		["that finished on a model the plan refuses", run(), done(), refuses("anthropic/claude-a")],
 		[
 			"whose prober, on the level's own tier, finished on a model the plan refuses",
