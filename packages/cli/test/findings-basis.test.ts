@@ -818,11 +818,11 @@ describe("melian findings --records git:<remote>, for a round with a basis", { t
 
 		await share([await copied(found)]);
 		expect(await told()).toEqual([
-			`melian: round ${roundId(round)} was read without 1 dismissal in the older form, which closes nothing and must be made again\n`,
+			`melian: round ${roundId(round)} was read without 1 dismissal in the older form, which closes nothing\n`,
 		]);
 		await share([await copied(found, "Again.")]);
 		expect(await told()).toEqual([
-			`melian: round ${roundId(round)} was read without 2 dismissals in the older form, which close nothing and must be made again\n`,
+			`melian: round ${roundId(round)} was read without 2 dismissals in the older form, which close nothing\n`,
 		]);
 	});
 

@@ -609,8 +609,9 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 			expect(printed).not.toContain("The verdict is not decided again");
 			return;
 		}
-		expect(printed).toContain("The verdict is not decided again: this review took it from the shared records.");
-		expect(printed).toContain("then run the same melian review --owed-from again.");
+		expect(printed).toContain(
+			"The verdict is not decided again: this review took it from the shared records, which count no dismissal this command writes until https://github.com/melian-agent/melian/issues/925 lands.",
+		);
 		expect(printed).not.toContain("Verdict now:");
 		expect(printed).not.toContain("melian publish");
 	});

@@ -7,6 +7,8 @@ Amends: [delta review is computed from records](2026-12-11-delta-review-computed
 Amends: [a dismissal holds while the code it cites is untouched](2026-12-13-a-dismissal-holds-while-the-code-it-cites-is-untouched.md), where a version 3 record's regions, trigger and mitigating entries come from
 Amends: [the coverage reader ends a dismissal by the lines it cites](2026-12-25-the-coverage-reader-ends-a-dismissal-by-the-lines-it-cites.md), the same, and which dismissal replaces another
 Amends: [a review on the store's answer decides as a later reader does](2026-12-25-a-review-on-the-stores-answer-decides-as-a-later-reader-does.md), that a finding only another machine reported cannot be dismissed here, and that a dismissal filed under another finding is counted: versions 1 and 2 close nothing, and version 3 copies no finding
+Amends: [a fixed finding stays owed until a revert](2026-12-20-a-fixed-finding-stays-owed-until-a-revert.md), "847 remove payoff": a lens's silence ends the debt of a report a person already dismissed, by the ruling "889 reread keeps it"
+Amends: [a dismissal may end a fallen sighting](2026-12-21-a-dismissal-may-end-a-fallen-sighting.md), that only a dismissal made after the report fell ends its debt, by the same ruling
 
 Status: accepted, for [issue #889](https://github.com/melian-agent/melian/issues/889). The maintainer ruled three times, each in the coordinator's session:
 
@@ -45,7 +47,7 @@ A reader looks up each named report alone. One it cannot find answers nothing, a
 3. The report's finding ID is the dismissal's key.
 4. The coverage reader counts the report, or the round's account does. A static or guardrail report is counted by the account alone. One exception: an injection attempt the round met, which stays unanswered even when a deeper run settled it.
 
-The look-up reads every record the reader was given, the branch's tip included, even when it decides a round at an older basis. A record never changes, so a report found once is found again. A round that lands after the dismissal that names it is found from then on, which can only close more of what a person dismissed. Without this, a round that ran beside another could not be cleared by a dismissal of the other's report.
+The look-up reads every record the reader was given, the branch's tip included, even when it decides a round at an older basis. The store must hold every record the named round and its records name, by [the rule on a missing record](2026-12-25-a-missing-record-stops-every-review.md), or the dismissal answers nothing. A record never changes, so a report found once is found again. A round that lands after the dismissal that names it is found from then on, which can only close more of what a person dismissed. Without this, a round that ran beside another could not be cleared by a dismissal of the other's report.
 
 A dismissal none of whose reports is found applies to nothing. `melian coverage` and `melian findings` print each such dismissal and why. An answer that a dismissal decided lists in `relied` the dismissal and, for each report it names that was found, its record, its round and that round's account. A static check's report is not in the answer, so a dismissal of one is not listed, as today.
 
@@ -121,7 +123,7 @@ An earlier version had a second rule here, by revision, trigger and the rounds t
 
 A dismissal replaces another only when it names it in `supersedes`, both are version 3 of one finding at one `revision`, and its `sightings` hold every one the other names. So nothing the older one closed is left open by accident. A replacement can still end sooner, when its `mitigatedBy` file changes. That is what the person said when they changed the reason.
 
-One case reaches past a push. While a dismissal of any other kind stands, a report of planted text is not answered, by "791 simple rule". A person who chose the wrong kind and corrects it after a push would then be stuck, since their first dismissal was made at another revision. So a false alarm takes back each dismissal it names in `supersedes`, wherever that was made. This changes only whether planted text is answered. `melian coverage` says whose dismissal was taken back, and by whom, since it can be someone else's.
+One case reaches past a push. While a dismissal of any other kind stands, a report of planted text is not answered, by "791 simple rule". A person who chose the wrong kind and corrects it after a push would then be stuck, since their first dismissal was made at another revision. So a false alarm takes back each dismissal it names in `supersedes`, wherever that was made. It takes nothing back when it answers no report the store holds. The dismissal it took back never answers the text itself, since that one said the text was real: only a false alarm that applies does. This changes only whether planted text is answered. `melian coverage` says whose dismissal was taken back, and by whom, since it can be someone else's.
 
 ## `melian dismiss`
 
@@ -144,7 +146,7 @@ A shared dismissal of version 1 or 2 is read without failing, and closes nothing
 
 This took out the rules for a copied dismissal: its frontier, the rounds since it, what a push ended, and which copy replaced another by the entries it cites.
 
-**Until the command that writes version 3 lands**, `melian dismiss --records dir:<path>` still writes version 2. The machine that made it counts it, and every other reader of that store goes on blocking.
+**Until the command that writes version 3 lands**, `melian dismiss --records dir:<path>` still writes version 2. The machine that made it counts it, unless its review took its verdict from the shared records, as one made with `--owed-from` does. Every other reader of that store goes on blocking. The commands say so. The three first reviews each asked for the older form to count until then. The coordinator chose to land the two pull requests one after the other: keeping it would bring back a second rule, and `melian/state` held no dismissal of any version, in 9,396 files on 2026-12-26.
 
 A build that knows only version 2 refuses a changeset that holds a version 3 record, as every strict payload does. It fails closed.
 

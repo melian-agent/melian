@@ -1430,7 +1430,7 @@ describe("melian review and findings", { timeout: 60_000 }, () => {
 describe("melian dismiss", { timeout: 60_000 }, () => {
 	const reason = "The manager is always set for users in this report.";
 	const unshared =
-		"The dismissal is not shared: no record names the rounds the store held as it was made, so no review exports it. Dismiss it again with --records to share it.";
+		"The dismissal is not shared: no record names the rounds the store held as it was made, so no review exports it. Dismiss it again with --records to share it, though no other machine counts it until https://github.com/melian-agent/melian/issues/925 lands.";
 
 	// A reviewed golden whose one blocking finding is the null dereference, and that finding's ID. The range names its
 	// branch, so another worktree, where HEAD names something else, names the same changeset.
@@ -1494,9 +1494,7 @@ describe("melian dismiss", { timeout: 60_000 }, () => {
 
 		const read = melian(repo, ["findings", "trusting", "--records", store], env);
 
-		expect(read.stderr).toContain(
-			"was read without 1 dismissal in the older form, which closes nothing and must be made again\n",
-		);
+		expect(read.stderr).toContain("was read without 1 dismissal in the older form, which closes nothing\n");
 		expect(read.stdout).toContain(id);
 		const here = JSON.parse(melian(repo, ["findings", "trusting", "--json"], env).stdout) as StoredVerdict;
 		expect(here.findings.block).toEqual([]);

@@ -322,8 +322,7 @@ export class CoverageAnswer {
 			for (const { record, finding } of this.planted)
 				lines.push(visible(`planted text: finding ${finding}, reported in ${record}`));
 			lines.push(
-				"If a report is a false alarm, melian dismiss <range|#pr> <finding> --kind false-positive --reason <text> --records dir:<path> ends it, while the latest review holds that report.",
-				"No command answers an older report yet, or one in a git: store: https://github.com/melian-agent/melian/issues/925",
+				"No command answers one yet. A dismissal melian dismiss shares now is in the older form, which closes nothing: https://github.com/melian-agent/melian/issues/925",
 			);
 		}
 		if (this.mergeBases === "several")
@@ -332,7 +331,9 @@ export class CoverageAnswer {
 			lines.push("No merge base: the head shares no history with its base. Fetch the history or fix the base.");
 		lines.push(`${this.stoppedShort} covered reads came from runs their budget ended.`);
 		if (this.legacyDismissals > 0)
-			lines.push(`${this.legacyDismissals} dismissals in the older form close nothing; make each again.`);
+			lines.push(
+				`${this.legacyDismissals} dismissals in the older form close nothing. No command writes the newer one yet: https://github.com/melian-agent/melian/issues/925`,
+			);
 		for (const { record, finding, reasons } of this.unanswered)
 			lines.push(visible(`dismissal ${record} of ${finding} applies to nothing: ${reasons.join("; ")}`));
 		for (const { finding, record, by, alarm, alarmBy } of this.takenBack)

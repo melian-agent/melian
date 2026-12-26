@@ -5,17 +5,20 @@ import { join } from "node:path";
 import {
 	ChangesetError,
 	canonicalHash,
+	defaultConfig,
 	everyRecordCounts,
 	type LensPayload,
 	RecordSet,
 	Revision,
 	reviewPayloads,
 	SharedRecord,
+	TierAccount,
 } from "@melian-agent/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AnsweredReports } from "../src/answered-reports.ts";
 import { PresentChange } from "../src/coverage-reader.ts";
 import { TreePairs } from "../src/file-coverage.ts";
+import { RecordedRound } from "../src/recorded-round.ts";
 import { ReviewRecords } from "../src/review-records.ts";
 import {
 	change,
@@ -29,6 +32,7 @@ import {
 	idOf,
 	lens,
 	type Naming,
+	namingOf,
 	noBasis,
 	open,
 	recordOf,
@@ -510,6 +514,51 @@ describe("stuck", slow, () => {
 		expect(await status(N, { naming: [d], applies: both })).toBe("success");
 		expect(await noBasis(N, N.at(-1)!.id, [d])).toBe(true);
 	});
+	it("with no basis, a refuted report a trust floor protects waits for a dismissal of its own", async () => {
+		const live = finding();
+		const floored = finding({ lens: "tests", cites: [["lib/x.ts", 20, 21]], rule: live.ruleId });
+		const [r, s] = [await run([live]), await run([floored], { lens: "tests" })];
+		const N = await fullRound(
+			[r, s, await verify([r, s], [{ of: live }, { of: floored, verdict: "refuted" }])],
+			[live, floored].map((f) => f.properties.source as { check: string; version: string }),
+		);
+		const reading = { applies: () => ["correctness", "tests"] };
+		const both = (await dismiss(N, live, {}, reading))!;
+		expect(named(both)).toBe(2);
+		const sightings = both.payload.sightings.filter(({ record }) => record === r.id);
+		const one: Naming = { ...both, payload: { ...both.payload, sightings } };
+		expect(await noBasis(N, N.at(-1)!.id, [one])).toBe(false);
+		expect(await noBasis(N, N.at(-1)!.id, [both])).toBe(true);
+	});
+	it("with no basis, a finding carries the latest of the dismissals that close it, and of two made at once the greater ID", async () => {
+		const f = finding();
+		const N = await fullRound([await run([f])], [f.properties.source as { check: string; version: string }]);
+		const d = (await dismiss(N, f))!;
+		const cs = await change();
+		const carried = async (naming: readonly Naming[]) => {
+			const { dismissals } = await RecordedRound.of(
+				[...N, ...naming.map(recordOf)].map((each) => each.toJSON()),
+				N.at(-1)!.id,
+				everyRecordCounts,
+			).read({
+				revision: cs.revision,
+				config: defaultConfig,
+				tier: TierAccount.of({ ...defaultConfig, tiers: { full: [] } }, "full", { loaded: [], selected: [] }),
+				naming: namingOf,
+			});
+			return dismissals;
+		};
+		const by = (name: string, at = "2026-12-25T00:00:00.000Z"): Naming => ({
+			...d,
+			payload: { ...d.payload, by: name, at },
+		});
+		// A record's ID is a hash, so among several names the later one sorts before an earlier one and after another.
+		const later = by("Ana", "2026-12-26T00:00:00.000Z");
+		for (const name of ["Ben", "Cat", "Dee", "Eve", "Fay", "Gus"]) {
+			expect(await carried([by(name), later])).toEqual([idOf(later)]);
+			expect(await carried([by(name), by("Hal")])).toEqual([[idOf(by(name)), idOf(by("Hal"))].sort().at(-1)]);
+		}
+	});
 	it("with no basis, a finding is dismissed once each of its own live reports is, whatever the round says of another", async () => {
 		const source = (f: ReturnType<typeof finding>) => f.properties.source as { check: string; version: string };
 		const full = async (reports: ReturnType<typeof finding>[], refuted: ReturnType<typeof finding>[] = []) => {
@@ -953,6 +1002,23 @@ describe("what a second attack found in the built reader", slow, () => {
 		expect(await status([...S, ...quiet, ...(await round([await run([], shown)]))], { naming: [d] })).toBe(
 			"not-reviewed",
 		);
+	});
+	it("closes nothing after an edit to any changed file, where no time was left to say where the report's file went", async () => {
+		const S = await sighted();
+		edit({ 20: "a twenty" });
+		const quiet = await round([await run([])]);
+		const d = (await dismiss([...S, ...quiet], finding()))!;
+		commit(repo, { "b.ts": thirty("b", { 9: "b nine" }) });
+		const all = [...S, ...quiet, ...(await round([await run([])]))];
+		let looks = 0;
+		await decide(all, { clock: () => looks++ });
+		// With the dismissal, the next look at the clock is for where its report's file went.
+		const next = looks;
+		const spent = async (at: number) => {
+			let look = 0;
+			return status(all, { naming: [d], clock: () => (look++ === at ? 61_000 : 0) });
+		};
+		expect([await spent(next), await spent(-1)]).toEqual(["not-reviewed", "success"]);
 	});
 	it("follows a rename once for every report dismissed between the same two heads, so a slow second look loses nothing", async () => {
 		const [one, two] = [finding(), finding({ rule: "null-dereference" })];

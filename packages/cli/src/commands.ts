@@ -1120,7 +1120,7 @@ async function decideRounds(
 		});
 		if (read.legacyDismissals > 0)
 			io.stderr(
-				`melian: round ${id} was read without ${read.legacyDismissals} dismissal${read.legacyDismissals === 1 ? "" : "s"} in the older form, which ${read.legacyDismissals === 1 ? "closes" : "close"} nothing and must be made again\n`,
+				`melian: round ${id} was read without ${read.legacyDismissals} dismissal${read.legacyDismissals === 1 ? "" : "s"} in the older form, which ${read.legacyDismissals === 1 ? "closes" : "close"} nothing\n`,
 			);
 		for (const { record, finding, reasons } of read.unanswered)
 			io.stderr(
@@ -1306,11 +1306,11 @@ export async function dismiss(
 		io.stdout(
 			decided
 				? `Verdict now: ${verdictWords[verdict.status]}${verdict.blocking ? ", blocking" : ""}.\n`
-				: "The verdict is not decided again: this review took it from the shared records. Share the dismissal there, then run the same melian review --owed-from again.\n",
+				: "The verdict is not decided again: this review took it from the shared records, which count no dismissal this command writes until https://github.com/melian-agent/melian/issues/925 lands.\n",
 		);
 		if (store === undefined)
 			io.stdout(
-				"The dismissal is not shared: no record names the rounds the store held as it was made, so no review exports it. Dismiss it again with --records to share it.\n",
+				"The dismissal is not shared: no record names the rounds the store held as it was made, so no review exports it. Dismiss it again with --records to share it, though no other machine counts it until https://github.com/melian-agent/melian/issues/925 lands.\n",
 			);
 		for (const { finding: report, code } of unshared)
 			io.stderr(`melian: the dismissal of ${report} is not shared with the records (${code})\n`);

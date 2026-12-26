@@ -2470,8 +2470,7 @@ describe("the answer whole", () => {
 				...lines,
 				"No review counts until a person answers each report of planted text, so every row is owed.",
 				"<planted text: finding F1, reported in r1>",
-				"If a report is a false alarm, melian dismiss <range|#pr> <finding> --kind false-positive --reason <text> --records dir:<path> ends it, while the latest review holds that report.",
-				"No command answers an older report yet, or one in a git: store: https://github.com/melian-agent/melian/issues/925",
+				"No command answers one yet. A dismissal melian dismiss shares now is in the older form, which closes nothing: https://github.com/melian-agent/melian/issues/925",
 				"2 covered reads came from runs their budget ended.",
 			].join("\n")}\n`,
 		);
@@ -2480,7 +2479,7 @@ describe("the answer whole", () => {
 				...lines,
 				"Every file is owed: the change has several merge bases, or one that is not the revision's base.",
 				"2 covered reads came from runs their budget ended.",
-				"3 dismissals in the older form close nothing; make each again.",
+				"3 dismissals in the older form close nothing. No command writes the newer one yet: https://github.com/melian-agent/melian/issues/925",
 			].join("\n")}\n`,
 		);
 	});
