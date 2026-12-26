@@ -1,4 +1,4 @@
-import { type CitedRegion, type ConfigFor, Finding, resolutionOrder, type StoredFinding } from "@melian-agent/core";
+import { type ConfigFor, Finding, resolutionOrder, type StoredFinding } from "@melian-agent/core";
 import type { CoverageAnswer, SettledSighting } from "./coverage-reader.ts";
 import { mergeSightings, type SharedDismissal, severityRank, type VerificationClaim } from "./findings.ts";
 
@@ -9,8 +9,6 @@ export type CountedSighting = {
 	readonly state: SettledSighting["state"] | "reported";
 	// The lens record that holds it, absent for another check's.
 	readonly record?: string;
-	// The lines it cites as they are now, absent once one is touched.
-	readonly regions?: readonly CitedRegion[];
 	readonly claim?: VerificationClaim;
 	readonly dismissals: readonly CoveringDismissal[];
 };
@@ -41,7 +39,7 @@ export function countedSightings(answer: CoverageAnswer, reported: readonly Stor
 			const finding = asNew(sighting);
 			const dismissals = answer.covering(finding);
 			const state = dismissals.length > 0 ? "dismissed" : "reported";
-			return { sighting, state, regions: finding.regions(), dismissals };
+			return { sighting, state, dismissals };
 		}),
 	];
 }

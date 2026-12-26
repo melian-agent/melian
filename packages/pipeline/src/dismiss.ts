@@ -400,8 +400,12 @@ export async function recordDismissal(options: DismissalOptions): Promise<Record
 	}
 	const verdict = await readVerdict(harness, root.id, revision, context);
 	const finding = verdict?.defect(id)?.speaker;
-	const decided = outcome.status === "completed" && outcome.result === "recorded";
-	if (!decided || finding?.properties.status !== "dismissed" || verdict === undefined) {
+	if (
+		outcome.status !== "completed" ||
+		outcome.result !== "recorded" ||
+		finding?.properties.status !== "dismissed" ||
+		verdict === undefined
+	) {
 		const why = outcome.status === "failed" ? `: ${outcome.error.message}` : "";
 		throw new DismissError(
 			"adjudicationFailed",
