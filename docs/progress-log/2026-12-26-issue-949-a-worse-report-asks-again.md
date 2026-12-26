@@ -12,4 +12,4 @@ Three reviews read 47fa70bfd: the `melian round` workflow, a round of this branc
 
 ## The proof
 
-[The inventory](2026-12-26-issue-949-a-worse-report-asks-again-mutants.json) lists the 10 mutants of the changed lines. A named test, run alone after passing unmutated, kills each.
+[The inventory](2026-12-26-issue-949-a-worse-report-asks-again-mutants.json) lists the 7 mutants of the changed lines. A named test, run alone after passing unmutated, kills each.
