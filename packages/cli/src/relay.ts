@@ -1,5 +1,13 @@
 import { resolve } from "node:path";
-import { type Changeset, type RecordEnvelope, RecordError, Revision, SharedRecord } from "@melian-agent/core";
+import {
+	type Changeset,
+	type DismissalPayloadV3,
+	type RecordEnvelope,
+	RecordError,
+	Revision,
+	reviewPayloads,
+	SharedRecord,
+} from "@melian-agent/core";
 import { type CoveredBasis, headCodeChecks, RelayBatch } from "@melian-agent/pipeline";
 import type { GitRecordStore } from "@melian-agent/state-git";
 import { type Io, ReviewSource, writerTrust } from "./commands.ts";
@@ -61,7 +69,7 @@ export async function relayRecords(
 			covered: async (basis) => {
 				const answer = await coveredAt(await open(), changeset, basis, lenses);
 				if (answer === undefined) return undefined;
-				onto = { changeset: changeset.id, holds: (ids) => sameRecords(ids, answer.held, basis.batch) };
+				onto = { changeset: changeset.id, holds: (records) => stillStands(records, answer.held, basis.batch) };
 				return answer.covered;
 			},
 		});
@@ -113,12 +121,39 @@ async function coveredAt(
 	}
 	const ids = (records: readonly RecordEnvelope[]) => records.map((each) => SharedRecord.parseEnvelope(each).id);
 	const held = ids(at.records);
-	if (!sameRecords(ids((await store.read(changeset.id)).records), held, basis.batch)) return undefined;
+	if (!stillStands((await store.read(changeset.id)).records, held, basis.batch)) return undefined;
 	const covered = await ReviewSource.of(changeset, { kind: "revision", commit: basis.policy }).covered(
 		at.records,
 		lenses,
 	);
 	return { covered, held };
+}
+
+// Whether a round that read `held` may land its `batch` on `tip`, the changeset's records there: `sameRecords` holds once
+// each dismissal that landed since is set aside. A dismissal adds no finding the round could have missed, and whoever
+// decides later reads it whenever it landed. Its whole payload must pass its check: a record that only calls itself one,
+// and one of an earlier version, are held against the round.
+function stillStands(tip: readonly RecordEnvelope[], held: readonly string[], batch: readonly string[]): boolean {
+	const atBasis = new Set(held);
+	const since = tip.filter((each) => {
+		const { id } = SharedRecord.parseEnvelope(each);
+		return atBasis.has(id) || !namesReports(each);
+	});
+	return sameRecords(
+		since.map((each) => SharedRecord.parseEnvelope(each).id),
+		held,
+		batch,
+	);
+}
+
+// Whether `envelope` is a dismissal that names the reports it answers, by its whole content.
+function namesReports(envelope: RecordEnvelope): boolean {
+	try {
+		const { kind, payload } = SharedRecord.parse(envelope, reviewPayloads);
+		return kind === "dismissal" && (payload as DismissalPayloadV3).v === 3;
+	} catch {
+		return false;
+	}
 }
 
 // Whether the tip still holds every record of the changeset the basis held, and every record it holds that the basis did
