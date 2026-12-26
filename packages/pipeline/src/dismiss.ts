@@ -21,7 +21,7 @@ import {
 import { withLegacyCaveats } from "./caveats.ts";
 import { codeVersion, melianInstall } from "./code-version.ts";
 import { DismissError } from "./errors.ts";
-import { type Dismissal, dismissFinding, FindingsDocument, selected, sightingsOf, siteAt } from "./findings.ts";
+import { bump, type Dismissal, dismissFinding, FindingsDocument, selected, sightingsOf, siteAt } from "./findings.ts";
 import {
 	backgroundContext,
 	type Context,
@@ -216,7 +216,6 @@ export async function recordDismissal(options: DismissalOptions): Promise<Record
 		replaced,
 		also,
 		live,
-		own,
 		task,
 		verdict: standing,
 	} = await root.commit(async (tx) => {
@@ -320,7 +319,11 @@ export async function recordDismissal(options: DismissalOptions): Promise<Record
 			.map((other) => ({ ...other }));
 		// A round with a basis takes its verdict from the store it read, by the coverage reader's rule alone. Only that
 		// reader can say what a dismissal closes, so the verdict stands, out of date, until the review runs again.
-		if (settled) return { replaced, also, live, own, verdict: Verdict.from(JSON.parse(JSON.stringify(stored))) };
+		if (settled) {
+			// A finding only the store holds changes nothing here, and its dismissal outdates the verdict all the same.
+			if (dismissed.length === 0) bump(findings, [revision]);
+			return { replaced, also, live, verdict: Verdict.from(JSON.parse(JSON.stringify(stored))) };
+		}
 		// The review's own input with the findings version the dismissal moved to, so a later review that computes the same
 		// input attaches to this task. The review's checkout stays while it exists, since
 		// another worktree may hold another melian.yaml.
@@ -348,12 +351,12 @@ export async function recordDismissal(options: DismissalOptions): Promise<Record
 			known.input === key &&
 			(await attachable(tx, known.task, [...undecided, "failed"]))
 		) {
-			return { replaced, also, live, own, task: known.task as TaskId<AdjudicationResult> };
+			return { replaced, also, live, task: known.task as TaskId<AdjudicationResult> };
 		}
 		const task = await tx.createTask(AdjudicationTask, input, { ownership: { kind: "conversation" } });
 		await new RoundWriter(tx, root.id).keep(revision, task);
 		index.reviews = { ...index.reviews, [revision]: { ...entry, adjudication: { task, input: key } } };
-		return { replaced, also, live, own, task };
+		return { replaced, also, live, task };
 	}, context);
 	const recorded = { also, live, ...(replaced === undefined ? {} : { replaced }) };
 	if (task === undefined)
@@ -380,12 +383,14 @@ export async function recordDismissal(options: DismissalOptions): Promise<Record
 		}
 	}
 	const verdict = await readVerdict(harness, root.id, revision, context);
-	const finding = verdict?.defect(own!)?.speaker;
+	const finding = verdict?.defect(id)?.speaker;
 	if (
 		outcome.status !== "completed" ||
 		outcome.result !== "recorded" ||
-		finding?.properties.status !== "dismissed" ||
-		verdict === undefined
+		finding === undefined ||
+		verdict === undefined ||
+		// What the store dismisses with it, or in its place, this machine may never have reported.
+		(shared === undefined && finding.properties.status !== "dismissed")
 	) {
 		const why = outcome.status === "failed" ? `: ${outcome.error.message}` : "";
 		throw new DismissError(

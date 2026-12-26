@@ -449,13 +449,12 @@ describe("recording a dismissal", () => {
 			scriptConversations(fake, [
 				{
 					match: correctness,
-					replies: [
-						report(nullDeref),
-						report({ ...nullDeref, rule: "wrong-result" }),
-						fauxAssistantMessage("Done."),
-					],
+					replies: [report(nullDeref), fauxAssistantMessage("Done.")],
 				},
-				{ match: contracts, replies: [fauxAssistantMessage("Done.")] },
+				{
+					match: contracts,
+					replies: [report({ ...nullDeref, line: 7, rule: "changed-return" }), fauxAssistantMessage("Done.")],
+				},
 			]);
 		both();
 		const [one, two] = (await reviewed(harness)).findings.map((each) => each.properties.id) as [string, string];

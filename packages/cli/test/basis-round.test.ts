@@ -748,6 +748,26 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 		expect(out).not.toContain("It was dismissed by");
 	});
 
+	it("names what stands of a finding whose own report was refuted, and leaves a verdict that lacks it", async () => {
+		rebased({ "melian.yaml": policy.replace("[lens.correctness]", "[lens.correctness, lens.tests]") });
+		const beside = [{ ...report, rule: "untested-behaviour", severity: "P2" }];
+		const [f] = shown((await onDisk({ reports: [report], beside: [], owedFrom: null })).verdict);
+		const evidence = [{ file: "a.ts", line: 5, role: "cause" as const }];
+		const elsewhere = await review({
+			reports: [report],
+			beside,
+			owedFrom: null,
+			verifier: { [f!]: { verdict: "refuted", evidence } },
+		});
+
+		const { code, err, out, keys } = await dismissIn(elsewhere.written, f!);
+
+		expect([err, code, keys.length]).toEqual(["", 0, 1]);
+		expect(keys).not.toContain(f);
+		expect(out).toMatch(new RegExp(`^Dismissed untested-behaviour in a.ts line 5 \\(${keys[0]}\\)`));
+		expect(out).not.toContain("Still live");
+	});
+
 	it("dismisses nothing here when the store cannot be read", async () => {
 		const made = await onDisk({ reports: [report], owedFrom: null });
 		const [found] = shown(made.verdict);
@@ -1039,9 +1059,8 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 		]);
 	});
 
-	it("posts an earlier round's finding on the pull request once, and never again while it stands", async () => {
-		await (await review({ reports: [report], owedFrom: null })).relay();
-		push({ "c.ts": thirty("c") });
+	// A machine that can publish its reviews of pull request #7, and what each publication posts.
+	async function publisher() {
 		const state = pullRequestState();
 		const { owner, repo: name } = state;
 		const provider = createGitHubProvider({ owner, repo: name, token: "t", fetch: fakeGitHub(state) });
@@ -1067,7 +1086,13 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 			});
 			return state.comments.filter((comment) => comment.in_reply_to_id === undefined);
 		};
+		return { machine, publish };
+	}
 
+	it("posts an earlier round's finding on the pull request once, and never again while it stands", async () => {
+		await (await review({ reports: [report], owedFrom: null })).relay();
+		push({ "c.ts": thirty("c") });
+		const { machine, publish } = await publisher();
 		const carrying = await review({ on: machine, pull: true });
 		expect(await agreed(carrying)).toBe("failure");
 		const posted = await publish(carrying);
@@ -1086,6 +1111,25 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 			code: "notReviewed",
 			message: expect.stringContaining("its findings changed after it was decided"),
 		});
+	});
+
+	it("publishes no verdict older than a dismissal of a finding only an earlier round reported", async () => {
+		const first = await review({ reports: [report], owedFrom: null });
+		await first.relay();
+		push({ "c.ts": thirty("c") });
+		const { machine, publish } = await publisher();
+		const carrying = await review({ on: machine, pull: true });
+		await publish(carrying);
+
+		await dismiss(carrying, shown(carrying.verdict)[0]!);
+
+		await expect(publish(carrying)).rejects.toMatchObject({
+			code: "notReviewed",
+			message: expect.stringContaining("its findings changed after it was decided"),
+		});
+		const again = await review({ on: machine, pull: true });
+		expect(state(again.verdict)).toBe("success");
+		await publish(again);
 	});
 
 	it("decides on the hunks of a file only an earlier round's report cites, which join two reports of one defect", async () => {

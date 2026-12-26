@@ -594,6 +594,19 @@ describe("a review that names a record store after a dismissal", () => {
 		expect((await review(store)).unshared).toEqual([{ finding: id, code: "madeWithoutStore" }]);
 	});
 
+	it("names every dismissal as unshared where the store lists a record that fails its checks", async () => {
+		const store = new MemoryRecordStore({ payloads: reviewPayloads });
+		const { id, first } = await dismissedReview(store);
+		const [shared] = dismissalsOf(await store.list(first.changeset.id));
+		const list = store.list.bind(store);
+		vi.spyOn(store, "list").mockImplementation(async (changeset) => [
+			...(await list(changeset)),
+			{ ...shared!, payload: { v: 3 } },
+		]);
+
+		expect((await review(store)).unshared).toEqual([{ finding: id, code: "madeWithoutStore" }]);
+	});
+
 	it("adds no dismissal of its own to the store's when a later round is exported", async () => {
 		const store = new MemoryRecordStore({ payloads: reviewPayloads });
 		await dismissedReview(store);
