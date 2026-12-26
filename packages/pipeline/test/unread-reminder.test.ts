@@ -134,6 +134,19 @@ describe("a lens that ends its turn with a file unread", { timeout: 60_000 }, ()
 	});
 
 	it.each([
+		["left the reminder unanswered", [limited()], 2],
+		["answered it", [done()], 0],
+	])("is asked again by a repeat of the review only when it %s", async (_, answer, more) => {
+		const first = [reads("src/a.ts"), done(), ...answer];
+		const made = await reviewed({ first: [...first, reads("src/a.ts", "src/b.ts"), done(), done()] });
+		const before = made.requests.length;
+
+		const { verdict } = await made.review();
+		expect(verdict.status).toBe("passed");
+		expect(made.requests.length - before).toBe(more);
+	});
+
+	it.each([
 		["one file", [reads("src/a.ts")], ["src/a.ts"]],
 		["nothing", [], []],
 	])("still has read %s after a reminder it did not finish answering", async (_, before, whole) => {

@@ -2487,7 +2487,7 @@ async function runLenses(
 
 // Whether a finished lens task holds a run that may not stand, by `runStands`, so a repeat review replaces the task
 // rather than attach to it. Under `--rerun` every run is asked. Otherwise, with `probingOnly`, only a run that probes
-// or could not read a dependency: a repeat review attaches to a task whose other lenses failed and shows what it
+// or left something unread, a dependency or a file it was told of: a repeat review attaches to a task whose other lenses failed and shows what it
 // stored, as it always has, and only those runs are new to reuse.
 async function anyLensFailed(
 	tx: Tx,
@@ -2502,9 +2502,10 @@ async function anyLensFailed(
 	);
 }
 
-// A run that finished without a dependency it asked for, which a later review may read.
-function missedDependency(outcome: LensOutcome | undefined): boolean {
-	return outcome?.status === "done" && (outcome.unread?.length ?? 0) > 0;
+// A run that finished without a dependency it asked for, or without answering for the files it had not read: a later
+// review may fare better.
+function leftUnread(outcome: LensOutcome | undefined): boolean {
+	return outcome?.status === "done" && ((outcome.unread?.length ?? 0) > 0 || outcome.unheard !== undefined);
 }
 
 async function lensFailed(
@@ -2527,7 +2528,7 @@ async function lensFailed(
 	return runsOf((record.input as StoredLensTaskInput).lenses).some(
 		(run) =>
 			result[run.key] !== undefined &&
-			!(probingOnly && run.probe === undefined && !missedDependency(result[run.key])) &&
+			!(probingOnly && run.probe === undefined && !leftUnread(result[run.key])) &&
 			!runStands(run, result[run.key], refused, tried[run.key]),
 	);
 }
