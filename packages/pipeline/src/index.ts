@@ -62,6 +62,7 @@ export {
 	type RecordedDismissal,
 	recordDismissal,
 } from "./dismiss.ts";
+export type { SharedDismissalRecord } from "./dismissed-code.ts";
 export {
 	CredentialError,
 	type CredentialErrorCode,

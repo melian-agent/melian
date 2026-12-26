@@ -268,7 +268,7 @@ it("migrates a recorded old checks document in memory and refuses a future index
 	expect(commit).not.toHaveBeenCalled();
 	const future = defineDoc<JsonObject>({
 		kind: ReviewIndex.definition.kind,
-		version: 5,
+		version: ReviewIndex.definition.version + 1,
 		scope: "conversation",
 		history: "latest",
 		fork: "current",

@@ -4229,10 +4229,10 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		// that run, so a live one would go on asking models and writing to the revision this review decides. One that ended
 		// stays named until this review asks its verifier or decides.
 		const index = await tx.doc(ReviewIndex, root);
-		const task = index.reviews[reviewed]?.task;
-		const record = task === undefined ? undefined : await tx.task(task as TaskId);
+		const entry = index.reviews[reviewed];
+		const record = entry?.task === undefined ? undefined : await tx.task(entry.task as TaskId);
 		if (record === undefined) return undefined;
-		if (record.state.status === "terminal") return task;
+		if (record.state.status === "terminal") return JSON.parse(JSON.stringify(entry)) as typeof entry;
 		index.reviews[reviewed] = { lenses: [] };
 		return undefined;
 	}, context);
