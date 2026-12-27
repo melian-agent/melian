@@ -18,10 +18,19 @@ The review then left the file's hash out, because the hash under the folder's le
 
 [Pull request #785](https://github.com/melian-agent/melian/pull/785) then had the hash take all of those from the review's own selection. After it, only the level still came from the folder. The review takes its level from the folder too: it runs each lens at the highest least level among the files it covers. So the comparison could only fail where the review had done as the folder asked.
 
+## A run above the folder's highest level
+
+One run covers many files, so another file can take it higher than a folder allows. Example: `pay/` caps the lens at `careful`, `b/` asks for `deep`, and a change touches both. The lens runs at `deep` on both.
+
+The hash covers the models of the levels the folder allows, so it said nothing of the `deep` ones `pay/c.ts` was read by. A team could then change them, and `pay/c.ts` would still count as read. Codex and the `trust-boundary` lens each found this in the first version of the change.
+
+So for a run above the folder's range, the hash also covers the route and the prober of the level it ran at. `PolicyDigest.under` gives the hash for a level, and the review and the reader both ask it for the run's own. For a level inside the range it is the same hash as before.
+
 ## What still leaves a file owed
 
 - **A run below the folder's least level.** The reader gives the reason `level`.
 - **A level changed since the review**, the folder's or one it takes from the root. The hash holds both ends of the range, so it moves.
+- **The models of the level it ran at changed since**, above the folder's range or inside it.
 - **Another folder's variant of the lens.** Each variant has its own hash.
 - **A level the change itself sets.** The rules come from the base, so it changes nothing until it lands.
 

@@ -381,7 +381,11 @@ type Shown = NonNullable<LensPayload["delivery"]>["shown"][number];
 type Lenses = Pick<FilePolicies, "lenses" | "digest" | "unchanged" | "removed" | "verifierAccepts">;
 type CountedClaim = VerificationPayload["claims"][number] &
 	Partial<Pick<VerificationPayloadV6["claims"][number], "from" | "probed" | "checks" | "doubts">>;
-type Variant = { readonly name: string; readonly version: string; readonly digest: string | undefined };
+type Variant = {
+	readonly name: string;
+	readonly version: string;
+	readonly digest: ReturnType<Lenses["digest"]>;
+};
 
 const same = (left: FileEntries, right: FileEntries | undefined) =>
 	right !== undefined &&
@@ -810,7 +814,7 @@ class CountedRead {
 		const policy = this.shown.find((shown) => shown.path === path)?.policy;
 		const owner =
 			variants.find(({ version }) => version === this.payload.version) ??
-			variants.find(({ digest }) => digest !== undefined && digest === policy);
+			variants.find(({ digest }) => digest !== undefined && digest.under(this.payload.level) === policy);
 		return owner === undefined || owner.version === lens.version;
 	}
 }
@@ -1674,10 +1678,9 @@ export class CoverageReader {
 				version: lens.version,
 				digest: lenses.digest(key, lens),
 			}));
-			const variants = applying.map(({ name, version, digest }) => ({ name, version, digest: digest?.value }));
-			return applying.flatMap(({ digest, ...lens }): ReadRow[] => {
-				const variant = { ...lens, digest: digest?.value };
-				const named = variants.filter(({ name }) => name === lens.name);
+			return applying.flatMap((lens): ReadRow[] => {
+				const { digest } = lens;
+				const named = applying.filter(({ name }) => name === lens.name);
 				// A lens whose band's floor is `skip` owes the file nothing, so the owed set never turns on triage.
 				const required = digest?.required;
 				if (required === "skip") return [];
@@ -1689,7 +1692,7 @@ export class CoverageReader {
 				};
 				const covering: CountedRead[] = [];
 				for (const read of counted.reads) {
-					if (!read.speaksFor(variant, key, named)) continue;
+					if (!read.speaksFor(lens, key, named)) continue;
 					const shown = read.shown.find(({ path }) => path === key);
 					if (shown === undefined) continue;
 					const reasons = reasonsFor(read, shown, present, digest, required);
@@ -1701,14 +1704,14 @@ export class CoverageReader {
 					if (
 						sighting.fallenAt(present, key) &&
 						// The run was shown the finding's file under its own path, which a rename since may have changed.
-						sighting.record.speaksFor(variant, sighting.citation.path, named)
+						sighting.record.speaksFor(lens, sighting.citation.path, named)
 					) {
 						const prior = owing.get(sighting) ?? { owed: false };
 						if (resighted(lens, sighting)) {
 							owing.set(sighting, prior);
 							continue;
 						}
-						const speaks = (run: CountedRead) => run.speaksFor(variant, key, named);
+						const speaks = (run: CountedRead) => run.speaksFor(lens, key, named);
 						const silent = counted.silentOn(sighting, present, covering, speaks);
 						const over = decided(sighting, covering, speaks);
 						owing.set(sighting, { owed: prior.owed || !over, silent: silent && prior.silent !== false });
@@ -1760,7 +1763,7 @@ function reasonsFor(
 		reasons.push("fileChanged");
 	if (delivery.coverageVersion !== coverageVersion) reasons.push("version");
 	if (delivery.mergeBases !== 1) reasons.push("mergeBases");
-	if (digest === undefined || shown.policy !== digest.value) reasons.push("digest");
+	if (digest === undefined || shown.policy !== digest.under(payload.level)) reasons.push("digest");
 	if (required === undefined || rank(payload.level) < rank(required)) reasons.push("level");
 	// A run on its committed route records no lineage; its outcome names the model that answered.
 	const model =

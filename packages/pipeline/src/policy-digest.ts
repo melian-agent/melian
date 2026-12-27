@@ -38,18 +38,22 @@ function routeInput(route: ModelRoute | undefined) {
  * models the route accepts. A record of coverage holds only while the file's digest is unchanged.
  */
 export class PolicyDigest {
-	/** The sha256, in hex. */
+	/** The sha256, in hex, for a run at a level the band holds. */
 	readonly value: string;
+	// The sha256 for a run at each declared level above the band, which also covers the route it took there.
+	readonly #above: ReadonlyMap<ScrutinyLevel, string>;
 	/** The floor of the file's band for the lens; at `skip` the lens owes the file nothing, whatever triage chooses. */
 	readonly required: ScrutinyLevel | "skip";
 	readonly #accepted: ReadonlyMap<ScrutinyLevel, ReadonlySet<string>>;
 
 	private constructor(
 		value: string,
+		above: ReadonlyMap<ScrutinyLevel, string>,
 		required: ScrutinyLevel | "skip",
 		accepted: ReadonlyMap<ScrutinyLevel, ReadonlySet<string>>,
 	) {
 		this.value = value;
+		this.#above = above;
 		this.required = required;
 		this.#accepted = accepted;
 	}
@@ -71,17 +75,17 @@ export class PolicyDigest {
 		readonly models: Readonly<Partial<Record<string, ModelRoute>>>;
 	}): PolicyDigest {
 		const { lens, band, standards, lensRoute, models } = input;
-		const levels = band.holds(lens.declaredLevels());
 		const routes = new Map(
 			lens.declaredLevels().map((level) => [level, lensRoute ?? models[lens.level(level).tier]] as const),
 		);
 		// Each prober tier's accepted models are hashed with every tier's below. A lens that never probes adds nothing,
 		// so the digests already recorded for it hold.
-		const probers = levels.flatMap((level) => {
-			const tier = lens.level(level).probe?.prober;
-			return tier === undefined ? [] : [{ level, tier, route: routeInput(models[tier]) }];
-		});
-		const digested = {
+		const probersAt = (levels: readonly ScrutinyLevel[]) =>
+			levels.flatMap((level) => {
+				const tier = lens.level(level).probe?.prober;
+				return tier === undefined ? [] : [{ level, tier, route: routeInput(models[tier]) }];
+			});
+		const digested = (levels: readonly ScrutinyLevel[], probers = probersAt(levels)) => ({
 			lens: { name: lens.name, scope: lens.scope },
 			band: { floor: band.floor, ceiling: band.ceiling },
 			applying: [...new Set(input.applying)].sort(),
@@ -106,10 +110,14 @@ export class PolicyDigest {
 					thinking: route?.thinking ?? null,
 				};
 			}),
-		};
-		const value = createHash("sha256")
-			.update(canonicalJson(JSON.parse(JSON.stringify(digested))))
-			.digest("hex");
+		});
+		const hashed = (levels: readonly ScrutinyLevel[]) =>
+			createHash("sha256")
+				.update(canonicalJson(JSON.parse(JSON.stringify(digested(levels)))))
+				.digest("hex");
+		const declared = lens.declaredLevels();
+		const held = band.holds(declared);
+		const above = LevelBand.of({ floor: band.ceiling }).holds(declared);
 		const accepted = new Map(
 			[...routes].map(([level, route]) => {
 				const listed = route?.accept ?? [
@@ -119,7 +127,20 @@ export class PolicyDigest {
 				return [level, new Set(listed)] as const;
 			}),
 		);
-		return new PolicyDigest(value, band.floor, accepted);
+		return new PolicyDigest(
+			hashed(held),
+			new Map(above.filter((level) => level !== band.ceiling).map((level) => [level, hashed([...held, level])])),
+			band.floor,
+			accepted,
+		);
+	}
+
+	/**
+	 * The sha256 a run at `level` read the file under. A run covers many files, so another file's floor can take it above
+	 * this one's band, and the route it took there then counts too.
+	 */
+	under(level: ScrutinyLevel): string {
+		return this.#above.get(level) ?? this.value;
 	}
 
 	/**

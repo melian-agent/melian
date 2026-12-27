@@ -142,6 +142,31 @@ describe("a folder whose own melian.yaml sets a lens's level", { timeout: 60_000
 		expect(await owes()).toEqual({ ":b/d.ts": [], ":pay/c.ts": [] });
 	});
 
+	it.each<[string, string, Record<string, readonly string[]>]>([
+		["which model that level tries first", "deep", { ":b/d.ts": ["digest"], ":pay/c.ts": ["digest"] }],
+		["which model a level no run reached tries first", "careful", { ":b/d.ts": [], ":pay/c.ts": [] }],
+	])(
+		"holds a run above a folder's highest level to the route it took, when main changes %s",
+		async (_, floor, owed) => {
+			const routed = (model: string, fallback: string) =>
+				`tiers:\n  full: [lens.correctness]\nmodels:\n  light: { model: fake/a }\n  heavy: { model: ${model}, fallbacks: [${fallback}] }\n`;
+			start({
+				"melian.yaml": routed("fake/a", "fake/b"),
+				".melian/lenses/correctness/LENS.md":
+					"---\nname: correctness\nextends: correctness\nlevels: { careful: { tier: light }, deep: { tier: heavy } }\n---\n",
+				"pay/melian.yaml": level("{ ceiling: careful }"),
+				"b/melian.yaml": level(`{ floor: ${floor}, ceiling: ${floor} }`),
+				"b/d.ts": thirty("d"),
+			});
+			commit(repo, { "b/d.ts": edited("d"), "pay/c.ts": edited("c") });
+			expect(await review()).toEqual({ "": floor });
+			expect(await owes()).toEqual({ ":b/d.ts": [], ":pay/c.ts": [] });
+
+			on("main", () => commit(repo, { "melian.yaml": routed("fake/b", "fake/a") }));
+			expect(await owes()).toEqual(owed);
+		},
+	);
+
 	it("runs a change to its files alone at the level it asks, and owes nothing after", async () => {
 		start({ "pay/melian.yaml": level("{ floor: quick, ceiling: quick }") });
 		commit(repo, { "pay/c.ts": edited("c") });
