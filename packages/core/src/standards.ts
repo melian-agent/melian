@@ -116,6 +116,8 @@ class StandardsLoader implements Omit<SourceReader, "readBytes"> {
 	readonly oversized = new Map<string, string[]>();
 	readonly rootErrors = new Map<string, StandardsError[]>();
 	readonly kinds = new Map<string, Promise<EntryKind | undefined>>();
+	readonly imported = new Set<string>();
+	ignoring = false;
 
 	private constructor(repoRoot: string, reader: SourceReader) {
 		this.repoRoot = repoRoot;
@@ -174,6 +176,10 @@ class StandardsLoader implements Omit<SourceReader, "readBytes"> {
 		return this.reader.findPaths(pattern);
 	}
 
+	// Whether `path` is a file a standards file imports, read or not, or a .gitignore once one had an import refused.
+	readonly imports = (path: string): boolean =>
+		this.imported.has(path) || (this.ignoring && posix.basename(path) === ".gitignore");
+
 	async load(path: string, omitOversized = false): Promise<StandardsSection[]> {
 		const target = repoPath(this.repoRoot, path);
 		const sections: StandardsSection[] = [];
@@ -222,10 +228,10 @@ class StandardsLoader implements Omit<SourceReader, "readBytes"> {
 				for (const imported of found.paths) {
 					const importPath = importTarget(file, imported);
 					if (importPath === undefined || included.has(importPath)) continue;
-					if (
-						/^(?:melian\.(?:secrets|local)\.yaml|\.env[^/]*)$/i.test(posix.basename(importPath)) ||
-						(await this.isIgnored(importPath).catch(fromSource))
-					) {
+					this.imported.add(importPath);
+					const secret = /^(?:melian\.(?:secrets|local)\.yaml|\.env[^/]*)$/i.test(posix.basename(importPath));
+					if (secret || (await this.isIgnored(importPath).catch(fromSource))) {
+						this.ignoring ||= !secret;
 						refused.push(`${file} -> ${importPath}`);
 						continue;
 					}
@@ -359,6 +365,8 @@ export class Standards {
 	readonly #oversized: ReadonlyMap<string, readonly string[]>;
 	readonly #rootErrors: ReadonlyMap<string, readonly StandardsError[]>;
 	readonly #directories: ReadonlyMap<string, string>;
+	/** Whether `path` is a file a loaded standards file imports, found or not, or a `.gitignore` once one kept an import out. */
+	readonly imports: (path: string) => boolean;
 
 	private constructor(
 		repoRoot: string,
@@ -368,7 +376,9 @@ export class Standards {
 		refused: ReadonlyMap<string, readonly string[]>,
 		oversized: ReadonlyMap<string, readonly string[]>,
 		rootErrors: ReadonlyMap<string, readonly StandardsError[]>,
+		imports: (path: string) => boolean,
 	) {
+		this.imports = imports;
 		this.#repoRoot = repoRoot;
 		this.source = Object.freeze({ ...source });
 		this.#chains = chains;
@@ -409,6 +419,7 @@ export class Standards {
 			refused,
 			oversized,
 			rootErrors,
+			loader.imports,
 		);
 	}
 

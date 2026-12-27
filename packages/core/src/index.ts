@@ -20,6 +20,7 @@ export {
 	type VerdictStatus,
 } from "./adjudication.ts";
 export { parseJsonc } from "./analyser.ts";
+export { BaseLine } from "./base-line.ts";
 export type {
 	ChangeOverlap,
 	CodeLocation,
@@ -329,7 +330,8 @@ export {
 } from "./models.ts";
 export { resolutionOverrides } from "./overrides.ts";
 export { Owner, type Processes } from "./owner.ts";
-export { analyserConfigNames, maxPathBytes, melianPaths, pathBytes, userFiles } from "./paths.ts";
+export { analyserConfigNames, isPolicyFile, maxPathBytes, melianPaths, pathBytes, userFiles } from "./paths.ts";
+export { matchesGlobs } from "./pattern.ts";
 export {
 	type CatalogModel,
 	type PlanInput,

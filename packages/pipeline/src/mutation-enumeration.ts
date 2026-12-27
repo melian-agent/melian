@@ -450,7 +450,7 @@ export class MutationEnumeration {
 		const changeset = await Changeset.resolve(cwd, range);
 		return new MutationEnumeration(
 			changeset,
-			options.policy ?? { kind: "revision", commit: changeset.revision.base },
+			options.policy ?? { kind: "revision", commit: await changeset.namedBase() },
 			options.target,
 		);
 	}
