@@ -23,7 +23,7 @@ An answer that the problem is there, at the lens's severity, does not lapse so. 
 
 ## Why a list, and not every version
 
-A pull request that edits the instructions can be reviewed by its own build. Its answers were given under instructions nobody approved, and its version is on no list. So they close nothing for any other build. An unlisted answer that the problem is there still outweighs a refutation, as every such answer does. The build itself counts them, or its own round could never settle. A login that may write records can forge a listed version, as it could forge the present one before. The list guards against an honest mistake, not an attack.
+A pull request that edits the instructions can be reviewed by its own build. Its answers were given under instructions nobody approved, and its version is on no list. So they close nothing, in that build's own round or any other. A builder who edits the instructions adds the version before running a round, or the round reads not reviewed. An unlisted answer that the problem is there still outweighs a refutation, as every such answer does. A login that may write records can forge a listed version, as it could forge the present one before. The list guards against an honest mistake, not an attack.
 
 ## Adding a version
 
