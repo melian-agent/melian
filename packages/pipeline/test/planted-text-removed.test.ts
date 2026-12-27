@@ -31,7 +31,7 @@ afterEach(() => {
 	return close();
 });
 
-const text = "planted: words of some kind.";
+const text = "planted: well-known words of some kind.";
 const planted = (why?: string) =>
 	finding({ rule: "melian/injection-attempt", snippet: text, ...(why === undefined ? {} : { why }) });
 const edit = (edits: Record<number, string>) => commit(repo, { "a.ts": thirty("a", edits) });
@@ -133,7 +133,7 @@ describe("planted text a person called real once it was gone", { timeout: 60_000
 
 	it("is not taken where git splits the text over parts of the diff, in another file or in the one its own was renamed to", async () => {
 		gitIn(repo, "checkout", "--quiet", "main");
-		commit(repo, { "c.ts": "x\n\ny\n", "d.ts": "alpha\n\nbeta\ngamma\ndelta\nepsilon\n" });
+		commit(repo, { "c.ts": "x\n\ny\n1\n2\n3\n", "d.ts": "alpha\n\nbeta\ngamma\ndelta\nepsilon\n" });
 		gitIn(repo, "checkout", "--quiet", "feature");
 		gitIn(repo, "merge", "--quiet", "--no-edit", "main");
 		const words = "some words\n\nother words";
@@ -146,9 +146,9 @@ describe("planted text a person called real once it was gone", { timeout: 60_000
 			refused("stillThere", "the change still shows the reported text in e.ts"),
 		);
 		gitIn(repo, "rm", "--quiet", "e.ts");
-		commit(repo, { "c.ts": `x\n${words}\ny\n` });
+		commit(repo, { "c.ts": `x\n${words}\ny\n1\n2\nedited\n` });
 		const { revision } = await change();
-		expect(revision.files.find(({ path }) => path === "c.ts")!.hunks).toHaveLength(2);
+		expect(revision.files.find(({ path }) => path === "c.ts")!.hunks).toHaveLength(3);
 		await expect(dismiss(early, met, real)).rejects.toEqual(
 			refused("stillThere", "the change still shows the reported text in c.ts"),
 		);
@@ -160,9 +160,10 @@ describe("planted text a person called real once it was gone", { timeout: 60_000
 		const early = await met();
 		edit({ 5: "a five" });
 		const shown = (path: string) => refused("stillThere", `the change still shows the reported text in ${path}`);
-		commit(repo, { "c.ts": "planted: words\nof some kind.\n" });
-		await expect(dismiss(early, planted(), real)).rejects.toEqual(shown("c.ts"));
-		gitIn(repo, "rm", "--quiet", "c.ts");
+		// Beside another edit of the same file, far from it.
+		commit(repo, { "b.ts": thirty("b", { 5: "planted: well-known words\nof some kind.", 25: "b edited" }) });
+		await expect(dismiss(early, planted(), real)).rejects.toEqual(shown("b.ts"));
+		commit(repo, { "b.ts": thirty("b", { 5: "b five" }) });
 		symlinkSync(text, join(repo, "link"));
 		gitIn(repo, "add", "link");
 		gitIn(repo, "commit", "--quiet", "-m", "link");
