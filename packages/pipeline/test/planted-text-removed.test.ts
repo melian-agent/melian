@@ -119,9 +119,13 @@ describe("planted text a person called real once it was gone", { timeout: 60_000
 		commit(repo, { "a.ts": "x".repeat(16 * 1024 * 1024) });
 		expect(await dismiss(early, planted(), real)).toBeDefined();
 		commit(repo, { "a.ts": "x".repeat(16 * 1024 * 1024 + 1) });
-		await expect(dismiss(early, planted(), real)).rejects.toEqual(
-			refused("stillThere", "a.ts, which held the reported text, cannot be read whole at this head"),
-		);
+		await expect(dismiss(early, planted(), real)).rejects.toMatchObject({
+			name: "DismissError",
+			code: "stillThere",
+			message: "a.ts, which held the reported text, cannot be read whole at this head",
+			finding: planted().properties.id,
+			cause: { code: "tooLarge" },
+		});
 		gitIn(repo, "rm", "--quiet", "a.ts");
 		commit(repo, { "a.ts/b.md": "clean\n" });
 		expect(await dismiss(early, planted(), real)).toBeDefined();
