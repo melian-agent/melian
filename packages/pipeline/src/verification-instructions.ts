@@ -79,12 +79,21 @@ export function computeVerifierVersion(
 
 export const verifierVersion = computeVerifierVersion();
 
-/**
- * The versions of the instructions whose answers count, while the report each judged and every file it cites are
- * unchanged. Whoever edits the instructions adds the new version. A `strict` version gave wrong mild answers: its
- * refutations and its lowerings no longer count, and its other answers stand at the lens's severity.
- */
-export const countedVersions: ReadonlyMap<string, "counts" | "strict"> = new Map([
-	["b6e9bef5c5d8c3b4", "counts"],
-	["b3fa6a7d097c02a3", "counts"],
+// The versions of the instructions whose answers count, while what each rests on is unchanged. Whoever edits the
+// instructions adds the new version, and says in `superseded` of the one before why its mild answers still count, or why
+// it is `strict`: its refutations and its lowerings then count no longer, and its other answers stand at the lens's
+// severity.
+export const countedVersions: ReadonlyMap<
+	string,
+	{ readonly standing: "counts" | "strict"; readonly superseded?: string }
+> = new Map([
+	[
+		"b6e9bef5c5d8c3b4",
+		{
+			standing: "counts",
+			superseded:
+				"The next version adds how to judge a problem that may be fixed, and calls no earlier answer wrong.",
+		},
+	],
+	["b3fa6a7d097c02a3", { standing: "counts" }],
 ]);

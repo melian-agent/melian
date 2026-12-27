@@ -561,6 +561,7 @@ export class PresentChange {
 			if (record.kind !== "verification") continue;
 			for (const claim of citingClaims(payload) as readonly CountedClaim[]) {
 				add(claim.cited);
+				for (const { file } of claim.verification.evidence ?? []) paths.add(file);
 				const judged: (readonly [string, readonly CitedRegion[]])[] = [];
 				for (const pair of claim.from ?? []) {
 					const held = byId.get(pair.record);
@@ -1115,13 +1116,17 @@ type Closing = { readonly record: string; readonly revision: string | undefined;
 const refutes = ({ claim }: Pick<Closing, "claim">) => claim.verification.verdict === "refuted";
 
 const answerCounts = ({ verification: { version, verdict } }: CountedClaim): boolean => {
-	const standing = countedVersions.get(version);
+	const standing = countedVersions.get(version)?.standing;
 	return standing === "counts" || (standing === "strict" && verdict !== "refuted");
 };
 
+// A mild answer also rests on each file its evidence names, such as the one that holds a guard. A claim on a report no
+// earlier answer judged does not cite those, so they are compared with the revision it was made at.
+const mild = ({ verification: { verdict, lowered } }: CountedClaim) => verdict === "refuted" || lowered !== undefined;
+
 // A strict version's lowering is dropped, so its answer stands at the lens's severity.
 function asCounted(claim: CountedClaim): CountedClaim {
-	if (countedVersions.get(claim.verification.version) !== "strict") return claim;
+	if (countedVersions.get(claim.verification.version)?.standing !== "strict") return claim;
 	const { lowered: _lowered, choice: _choice, ...verification } = claim.verification;
 	return { ...claim, verification };
 }
@@ -1305,7 +1310,7 @@ class Judgements {
 	// `probed`, and in `named`, the records named beside the claim's by the rounds that count it. One the committed
 	// verifier route would not run, or whose version does not count, judges nothing, and neither does one on a lens's own
 	// fix check, in `checks`, which nothing writes.
-	#applies({ claim, named }: Judged, sighting: Sighting): boolean {
+	#applies({ revision, claim, named }: Judged, sighting: Sighting): boolean {
 		const { source } = sighting.finding.properties;
 		return (
 			claim.id === sighting.finding.id &&
@@ -1319,7 +1324,13 @@ class Judgements {
 			claim.cited.every((entry) => same(entry, this.#present.cited(entry.path))) &&
 			typeof claim.verification.model === "string" &&
 			this.#verifier(claim.verification.model) &&
-			answerCounts(claim)
+			answerCounts(claim) &&
+			(!mild(claim) ||
+				(claim.verification.evidence ?? []).every(
+					({ file }) =>
+						claim.cited.some(({ path }) => path === file) ||
+						(revision !== undefined && this.#present.unmoved(revision, file)),
+				))
 		);
 	}
 

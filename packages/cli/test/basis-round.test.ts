@@ -50,6 +50,7 @@ import type { AdjudicationTaskInput } from "../../pipeline/src/adjudication.ts";
 import { VerdictDocument } from "../../pipeline/src/adjudication.ts";
 import { ReviewIndex } from "../../pipeline/src/review-index.ts";
 import type { CountedSighting } from "../../pipeline/src/settled-round.ts";
+import type * as instructions from "../../pipeline/src/verification-instructions.ts";
 import { verifierMarker } from "../../pipeline/src/verification-instructions.ts";
 import { commit, createRepository, gitIn, lines, removeRepository } from "../../pipeline/test/fixtures/repo.ts";
 import type { Io } from "../src/commands.ts";
@@ -64,7 +65,7 @@ import { pullRequestChangeset } from "../src/target.ts";
 // The version of the verifier's instructions a review runs under, while it is not this checkout's own.
 const build = vi.hoisted(() => ({ verifier: undefined as string | undefined }));
 vi.mock("../../pipeline/src/verification-instructions.ts", async (original) => {
-	const actual = await original<typeof import("../../pipeline/src/verification-instructions.ts")>();
+	const actual = await original<typeof instructions>();
 	return {
 		...actual,
 		get verifierVersion() {
@@ -423,6 +424,31 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 
 		expect(round.asked).toBe(0);
 		expect(await agreed(round)).toBe(expected);
+	});
+
+	it("asks again about a refuted finding once a file outside the change, which the refutation rests on, changes", async () => {
+		const onMain = (files: Record<string, string>) => {
+			gitIn(repo, "checkout", "--quiet", "main");
+			commit(repo, files);
+			gitIn(repo, "checkout", "--quiet", "feature");
+			gitIn(repo, "merge", "--quiet", "--no-edit", "main");
+		};
+		onMain({ "guard.ts": "guard\n" });
+		const unjudged = await review({ reports: [report], verifier: false, owedFrom: null });
+		const id = shown(unjudged.verdict)[0]!;
+		const refuted = { verdict: "refuted", evidence: [{ file: "guard.ts", line: 1, role: "context" }] } as const;
+		const first = await review({ reports: [report], verifier: { [id]: refuted }, owedFrom: null });
+		await first.relay();
+		expect(state(first.verdict)).toBe("success");
+		onMain({ "other.ts": "other\n" });
+		const unmoved = await review();
+		expect([unmoved.asked, await agreed(unmoved)]).toEqual([0, "success"]);
+		onMain({ "guard.ts": "none\n" });
+
+		const round = await review({ verifier: { [id]: "confirmed" } });
+
+		expect(round.asked).toBeGreaterThan(0);
+		expect(await agreed(round)).toBe("failure");
 	});
 
 	it("reads not reviewed while the verifier cannot judge an earlier round's finding, and still shows it", async () => {

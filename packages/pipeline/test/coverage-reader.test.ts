@@ -4278,12 +4278,13 @@ describe("one rule for every sighting: each open sighting is closed on its own",
 			{ file: "a.ts", startLine: 1, role: "cause", revision: "head", snippet: "x" },
 		];
 		const strictly = <T>(use: () => T): T => {
-			const versions = countedVersions as Map<string, "counts" | "strict">;
-			versions.set(earlier, "strict");
+			const versions = countedVersions as Map<string, { standing: "counts" | "strict" }>;
+			const kept = versions.get(earlier)!;
+			versions.set(earlier, { standing: "strict" });
 			try {
 				return use();
 			} finally {
-				versions.set(earlier, "counts");
+				versions.set(earlier, kept);
 			}
 		};
 		let first: SharedRecord;
@@ -4314,6 +4315,36 @@ describe("one rule for every sighting: each open sighting is closed on its own",
 		it("lapses once a file it cites changes, though its version is listed", () => {
 			const answer = read(reviewed(first, answered("confirmed")), { world: W2, sides: R2 });
 			expect(state(answer)).toMatchObject({ verified: 0, open: [first.id] });
+		});
+
+		describe("resting on a file its finding does not cite", () => {
+			const guarded = { ...W1, "guard.ts": ["1", "2"] } as const satisfies World;
+			const edited = { ...W1, "guard.ts": ["1", "3"] } as const satisfies World;
+			const guard: Verification["evidence"] = [
+				{ file: "guard.ts", startLine: 1, role: "context", revision: "head", snippet: "g" },
+			];
+			const said = (outcome: "confirmed" | "refuted", says: Partial<Verification>, now: Partial<Now> = {}) => {
+				const seen = run({ world: guarded, sightings: [P0()] });
+				const claim = judged([seen], P0(), guarded, outcome, { says: { evidence: guard, ...says } });
+				return state(read(reviewed(seen, claim), { world: guarded, sides: R2, ...now }));
+			};
+
+			it.each([
+				["a refutation", "refuted", {}],
+				["a lowering", "confirmed", { lowered, choice: "lowered" }],
+			] as const)("lapses with that file: %s", (_, outcome, says) => {
+				expect(said(outcome, says)).toMatchObject({
+					[outcome === "refuted" ? "refuted" : "verified"]: 1,
+					open: [],
+				});
+				const lapsed = { verified: 0, refuted: 0, dismissed: 0, candidate: true, open: [expect.any(String)] };
+				expect(said(outcome, says, { world: edited })).toEqual(lapsed);
+				expect(said(outcome, says, { world: W1 })).toEqual(lapsed);
+			});
+
+			it("stands whatever became of that file when it says the problem is there at the lens's severity", () => {
+				expect(said("confirmed", {}, { world: edited })).toMatchObject({ verified: 1, open: [] });
+			});
 		});
 
 		it("closes nothing with a refutation of a strict version, so its finding is a candidate again", () => {
