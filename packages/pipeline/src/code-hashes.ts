@@ -162,7 +162,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/checks.ts": "ee6ca1056f449bec226cb63e067b0aee7ce193be016a81daaea2a5cb29ff7838",
 
-	"packages/pipeline/src/code-version.ts": "33d7bb4753e279e20fdcad6423862597632b389fe1b7b33a6f38615a202f1cff",
+	"packages/pipeline/src/code-version.ts": "92c97a25265ff4bf2a1f0037c3daee69164c77f708a816efe362620b882912c9",
 
 	"packages/pipeline/src/compare.ts": "1e48ab1f1c1c89eddf244a80a26564fdb31fc1e8ee248a8d7c02872c0504f027",
 
@@ -222,7 +222,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/link-dependencies.ts": "81e454dfff8c83528569ad7da7da8172c0f5c64db3ed8f45d77121c2fcff39b2",
 
-	"packages/pipeline/src/models.ts": "5d745ccd2556703de91462b00669572df2a34015d31e7e2cab28b92f330ee06c",
+	"packages/pipeline/src/models.ts": "309f56c510ad0af1f7d74a8a2bbf32914edaaaabf1bd66148cd81018c728808c",
 
 	"packages/pipeline/src/mutant-listing.ts": "ca5b3845bab4f5d22359cecbfef214c5453a9b5a090505d01b0ed02d42747335",
 
