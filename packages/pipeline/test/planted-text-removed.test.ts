@@ -248,6 +248,15 @@ describe("planted text a person called real once it was gone", { timeout: 60_000
 		});
 	});
 
+	it("is not taken where the reported file holds it and the change leaves that file alone", async () => {
+		edit({ 20: "a twenty" });
+		const outside = finding({ rule: "melian/injection-attempt", file: "lib/x.ts", at: 1, snippet: "x" });
+		const met = await round([await run([outside])]);
+		await expect(dismiss(met, outside, real)).rejects.toMatchObject({
+			message: expect.stringMatching(/^the change still shows the reported text in lib\/x\.ts line \d+$/),
+		});
+	});
+
 	it("looks for all the lines reported, and not at all for a report that kept none", async () => {
 		edit({ 5: text });
 		const block = finding({ rule: "melian/injection-attempt", snippet: `${text}\nmore: well-meant words.` });
