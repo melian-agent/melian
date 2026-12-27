@@ -78,7 +78,7 @@ class FakeSandbox implements ProbeSandbox {
 	failWrap = false;
 	failCleanup = false;
 	failClose = false;
-	/** Holds `open` or `wrap` until it settles. */
+	// Holds `open` or `wrap` until it settles.
 	openGate: Promise<void> | undefined;
 	wrapGate: Promise<void> | undefined;
 	// Runs inside each wrap, as a host process acting while the sandbox starts would, and can name the wrap's argv.
@@ -114,7 +114,7 @@ class FakeProcess extends EventEmitter implements SandboxProcess {
 	exitCode: number | null = null;
 	signalCode: NodeJS.Signals | null = null;
 	readonly kills: NodeJS.Signals[] = [];
-	/** Whether a kill ends it. */
+	// Whether a kill ends it.
 	dies = true;
 	kill(signal: NodeJS.Signals): boolean {
 		this.kills.push(signal);
