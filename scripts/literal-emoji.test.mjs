@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -71,17 +71,9 @@ describe("the literal-emoji Biome plugin", { timeout: 30_000 }, () => {
 		"packages/core/src/scratch.tsx",
 		"packages/core/test/scratch.mjs",
 	])("reaches %s under the repository's own biome.json", (path) => {
-		const file = join(root, path);
-		writeFileSync(file, `export const a = "${red}";\n`);
-		try {
-			const result = spawnSync(process.execPath, [biome, "lint", "--reporter=github", path], {
-				cwd: root,
-				encoding: "utf8",
-			});
-			if (result.error) throw result.error;
-			expect(result.stdout).toMatch(/^::error title=plugin,file=[^,]+,line=1/m);
-		} finally {
-			rmSync(file, { force: true });
-		}
+		// A copy, since a file written into the checkout fails any other test that is reading its sources.
+		for (const each of ["biome.json", "biome", ".gitignore"])
+			cpSync(join(root, each), join(dir, each), { recursive: true });
+		expect(lint(path, `export const a = "${red}";\n`)).toEqual([1]);
 	});
 });
