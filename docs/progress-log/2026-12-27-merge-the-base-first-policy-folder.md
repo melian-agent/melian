@@ -8,3 +8,5 @@ For [pull request #956](https://github.com/melian-agent/melian/pull/956). The ro
 The verifier's notes named three gaps, and each has a test: a file in a folder with no policy of its own, a folder whose name only starts as a policy's folder does, and a name that is not UTF-8, which must count without asking.
 
 The advisory 0f2ea67fc55617e2 was right that no test read a policy that could not be read. The new one does.
+
+[2026-12-27-merge-the-base-first-policy-folder-mutants.json](2026-12-27-merge-the-base-first-policy-folder-mutants.json) names the two mutants of the lines this pass changed. Both are killed, each run alone against its named test.
