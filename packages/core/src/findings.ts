@@ -102,8 +102,11 @@ export const findingExplanationSchema = Type.Object({ what: text, whyHere: text,
 /** The JSON Schema of a {@link FindingSource}. */
 export const findingSourceSchema = Type.Object({ check: text, version: Type.Optional(text) }, strict);
 
-/** Why a finding was dismissed: the finding is wrong, it is right and stays, or other code handles it. */
-export const dismissalKinds = ["false-positive", "wont-fix", "mitigated-elsewhere"] as const;
+/**
+ * Why a finding was dismissed: the finding is wrong, it is right and stays, other code handles it, or, of planted text
+ * alone, it was right and the text is gone at the commit it is dismissed at.
+ */
+export const dismissalKinds = ["false-positive", "wont-fix", "mitigated-elsewhere", "removed"] as const;
 export type DismissalKind = (typeof dismissalKinds)[number];
 
 /** The JSON Schema of a {@link DismissalKind}. */
@@ -111,6 +114,7 @@ export const dismissalKindSchema = Type.Union([
 	Type.Literal("false-positive"),
 	Type.Literal("wont-fix"),
 	Type.Literal("mitigated-elsewhere"),
+	Type.Literal("removed"),
 ]);
 
 /** The JSON Schema of a {@link FindingDismissal}. */

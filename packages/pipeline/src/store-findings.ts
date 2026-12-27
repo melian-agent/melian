@@ -9,6 +9,8 @@ import {
 	FindingKey,
 	type FindingPair,
 	Merge,
+	normaliseSnippet,
+	openSource,
 	type RecordJson,
 	type RecordSet,
 	type RepositorySource,
@@ -122,6 +124,8 @@ export class StoreFindings {
 	 * The records that dismiss finding `id`, with the findings its snippet merged into it unless `only`. A report of
 	 * planted text is dismissed by its own ID alone. Throws `DismissError` `unknownFinding` for a finding the store does
 	 * not report, `refutedFinding` for one refuted, and `noSuchFile` for a mitigating path that is no regular file at the head.
+	 * One called `removed` must be planted text, or it throws `notPlanted`, and `stillThere` where the change still shows
+	 * the text as it was reported. That catches a mistake, not text written another way.
 	 */
 	async dismiss(id: string, dismissal: ReasonedDismissal, only = false): Promise<AnsweringDismissal> {
 		const { revision } = this.#changeset;
@@ -135,6 +139,7 @@ export class StoreFindings {
 		const planted = new Set(
 			this.#reports.filter(({ sighting }) => asNew(sighting).injectionAttempt()).map((each) => each.id),
 		);
+		if (dismissal.kind === "removed") await this.#removed(id, planted.has(id), where);
 		const open = new Set(this.#reports.map((each) => each.id));
 		const findings = [...new Set(defect.dismiss(id, only || planted.has(id), planted))].filter((each) =>
 			open.has(each),
@@ -200,6 +205,39 @@ export class StoreFindings {
 			},
 			reviewPayloads,
 		);
+	}
+
+	async #removed(id: string, planted: boolean, where: { readonly revision: string; readonly finding: string }) {
+		if (!planted)
+			throw new DismissError(
+				"notPlanted",
+				`${id} is no report of planted text, so it cannot be called removed`,
+				where,
+			);
+		const { repoRoot, revision } = this.#changeset;
+		const reports = this.#reports.filter((each) => each.id === id).map(({ sighting }) => asNew(sighting));
+		const sought = reports.map((each) => normaliseSnippet(each.reportedText())).filter((text) => text !== "");
+		const holds = (text: string) => sought.some((each) => normaliseSnippet(text).includes(each));
+		// Each side of the diff apart, as a reviewer reads it.
+		const shown = revision.files.find(({ hunks }) =>
+			["-", "+"].some((other) =>
+				hunks.some(({ text }) =>
+					holds(
+						text
+							.split("\n")
+							.filter((line) => !line.startsWith(other))
+							.map((line) => line.slice(1))
+							.join("\n"),
+					),
+				),
+			),
+		);
+		const head = await openSource(repoRoot, { kind: "revision", commit: revision.head });
+		const { path } = reports[0]!.properties;
+		const own = await head.readText(path, 16 * 1024 * 1024).catch(() => undefined);
+		const found = shown?.path ?? (own !== undefined && holds(own) ? path : undefined);
+		if (found !== undefined)
+			throw new DismissError("stillThere", `the change still shows the reported text in ${found}`, where);
 	}
 
 	async #regular(paths: readonly string[], where: { readonly revision: string; readonly finding: string }) {

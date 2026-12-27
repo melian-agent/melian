@@ -8,6 +8,7 @@ import {
 	Finding,
 	FindingKey,
 	type FindingPair,
+	git,
 	injectionAttemptRuleId,
 	type Lens,
 	type LensPayload,
@@ -41,7 +42,6 @@ import { DismissedCode, namingDismissal, RegionMaps, type SharedDismissalRecord 
 import { coverageVersion, FindingCitation, TreePairs } from "./file-coverage.ts";
 import { acceptedTrigger, sharedDismissalHolds, type VerificationClaim } from "./findings.ts";
 import { diffRowsDigest, hunksOf, reviewFiles } from "./lens-tools.ts";
-import { PlantedLines } from "./planted-lines.ts";
 import type { FilePolicies } from "./policy-digest.ts";
 import { verifierVersion } from "./verification-instructions.ts";
 
@@ -225,7 +225,7 @@ export class CoverageAnswer {
 	 */
 	readonly planted: readonly PlantedReport[];
 	/**
-	 * Each report of planted text a person called real once its lines were gone, with the revisions they said so at. Only
+	 * Each report of planted text a person said was real and is removed, with the revisions they said so at. Only
 	 * runs at one of those, or with one in their history, count.
 	 */
 	readonly removed: readonly RemovedReport[];
@@ -360,7 +360,7 @@ export class CoverageAnswer {
 				lines.push(visible(`planted text: finding ${finding}, reported in ${record}`));
 			lines.push(
 				"If a report is a false alarm, melian dismiss <range|#pr> <finding> --kind false-positive --reason <text> --records <store> ends it, whether or not this machine reviewed the change.",
-				"If it was right, push a commit that removes the text, then run the same command with --kind wont-fix. Only reviews from that commit on then count.",
+				"If it was right, push a commit that removes the text, then run the same command with --kind removed. Only reviews from that commit on then count.",
 			);
 		}
 		for (const { record, finding, since } of this.removed) {
@@ -393,7 +393,7 @@ export class CoverageAnswer {
 /** A report of planted text no person has answered: the lens record that holds it, and its finding's ID. */
 export type PlantedReport = { readonly record: string; readonly finding: string };
 
-/** A report of planted text a person called real once it was gone, and the revisions they said so at, sorted. */
+/** A report of planted text a person said was real and is removed, and the revisions they said so at, sorted. */
 export type RemovedReport = PlantedReport & { readonly since: readonly string[] };
 
 type Shown = NonNullable<LensPayload["delivery"]>["shown"][number];
@@ -498,8 +498,11 @@ export class PresentChange {
 	readonly wasAt: (from: string, revision: string, path: string) => string | undefined;
 	/** The IDs of the dismissals whose every mitigating file was a regular file when it was made, and is as it was then. */
 	readonly mitigated: ReadonlySet<string>;
-	/** Where the text of each report of planted text a person called real is gone. */
-	readonly planted: PlantedLines;
+	/**
+	 * Whether the head of the revision `to` is that of `from` or has it in its history, as far as git says within the
+	 * deadline. It is asked from each revision a person said planted text was removed at.
+	 */
+	readonly follows: (from: string, to: string) => boolean;
 
 	private constructor(fields: {
 		revision: string;
@@ -518,7 +521,7 @@ export class PresentChange {
 		at: PresentChange["at"];
 		wasAt: PresentChange["wasAt"];
 		mitigated: ReadonlySet<string>;
-		planted: PlantedLines;
+		follows: PresentChange["follows"];
 	}) {
 		this.revision = fields.revision;
 		this.keys = fields.keys;
@@ -536,7 +539,7 @@ export class PresentChange {
 		this.at = fields.at;
 		this.wasAt = fields.wasAt;
 		this.mitigated = fields.mitigated;
-		this.planted = fields.planted;
+		this.follows = fields.follows;
 	}
 
 	/**
@@ -606,7 +609,7 @@ export class PresentChange {
 				}
 			}
 		}
-		// Which reports count again is known only once the text is looked for, so what each dismissal could rest on is read.
+		// Which reports count again is known only once the reader asks, so what each dismissal could rest on is read.
 		const { standing } = AnsweredReports.of(records, changeset.id, lookup.store, () => true);
 		// One diff per distinct head, in turn, so a changeset of many rounds starts no flood of git processes. The most
 		// heads a changeset on melian/state had on 2026-12-20 was 17, so 60 seconds for all of them is ample.
@@ -682,11 +685,19 @@ export class PresentChange {
 				if (await lostSince(compare, sides, regions)) lost.add(canonicalJson([at, made, regions]));
 			}
 		}
-		const real = standing
-			.filter(({ payload }) => payload.kind !== "false-positive")
-			.flatMap(({ payload, reports }) => reports.map(({ finding }) => ({ finding, closedAt: payload.revision })))
-			.filter(({ finding }) => finding.injectionAttempt());
-		const planted = await PlantedLines.read(repoRoot, real, [Revision.key(revision), ...readAt], left);
+		const following = new Set<string>();
+		const removedAt = new Set(
+			standing.filter(({ payload }) => payload.kind === "removed").map(({ payload }) => payload.revision),
+		);
+		for (const from of removedAt)
+			for (const to of new Set([Revision.key(revision), ...readAt])) {
+				const [older, newer] = [from, to].map((key) => Revision.parseKey(key)!.head) as [string, string];
+				const deadlineMs = left();
+				if (deadlineMs <= 0) continue;
+				const args = ["merge-base", "--is-ancestor", older, newer];
+				const said = await git(repoRoot, args, { deadlineMs, env: { GIT_GRAFT_FILE: "/dev/null/none" } });
+				if (said.code === 0) following.add(`${from} ${to}`);
+			}
 		return new PresentChange({
 			revision: Revision.key(revision),
 			keys: revision.files.map(({ path }) => path),
@@ -707,7 +718,7 @@ export class PresentChange {
 				return to === undefined ? undefined : (to.get(path) ?? path);
 			},
 			mitigated,
-			planted,
+			follows: (from, to) => following.has(`${from} ${to}`),
 		});
 	}
 
@@ -734,7 +745,7 @@ export class PresentChange {
 		readonly at?: PresentChange["at"];
 		readonly wasAt?: PresentChange["wasAt"];
 		readonly mitigated?: ReadonlySet<string>;
-		readonly planted?: PlantedLines;
+		readonly follows?: PresentChange["follows"];
 	}): PresentChange {
 		const moved = Object.entries(fields.moved).map(
 			([head, paths]) => [head, paths === null ? undefined : new Map(Object.entries(paths))] as const,
@@ -746,7 +757,7 @@ export class PresentChange {
 			at: fields.at ?? (() => undefined),
 			wasAt: fields.wasAt ?? (() => undefined),
 			mitigated: fields.mitigated ?? new Set(),
-			planted: fields.planted ?? PlantedLines.unknown,
+			follows: fields.follows ?? (() => false),
 		});
 	}
 
@@ -1423,19 +1434,17 @@ class Judgements {
 		return opposed ? [] : alarms.map(({ record }) => record);
 	}
 
-	// The dismissals that name `sighting`, a report of planted text, as real, once its lines were gone where they were
-	// made. One counts while the present head has that revision in its history and the lines are still gone, and no false
-	// alarm has taken it back.
+	// The dismissals that name `sighting`, a report of planted text, as real and removed. One counts while the present head
+	// has its commit in its history, and no false alarm has taken it back.
 	removing(sighting: Sighting): NamingDismissal[] {
 		if (!sighting.citation.injection) return [];
-		const { planted, revision: now } = this.#present;
 		return this.#records.naming
 			.opposing(sighting.finding.id)
 			.flatMap(({ taken, alarm }) =>
 				alarm === undefined &&
+				taken.payload.kind === "removed" &&
 				taken.reports.some((each) => sighting.key.names({ record: each.record, finding: each.hash })) &&
-				planted.follows(taken.payload.revision, now) &&
-				[taken.payload.revision, now].every((at) => planted.gone(sighting.finding, at))
+				this.#present.follows(taken.payload.revision, this.#present.revision)
 					? [taken]
 					: [],
 			);
@@ -1444,9 +1453,9 @@ class Judgements {
 
 // Rule 7, by the maintainer's ruling "791 simple rule" of 2026-12-26: while a report of planted text is unanswered, no
 // run of the changeset counts, whichever files it opened. A dismissal of the report as a false alarm answers it, and
-// brings every run back. One of any other kind, made once the text is gone, closes it: only a run that has that revision
-// in its history then counts, and only while the text was gone there too. Neither deleting the text nor a verifier's
-// refutation does either.
+// brings every run back. One that says the text was real and is removed closes it: only a run whose commit is that one, or
+// has it in its history, then counts. That is the person's word, since no comparison finds text written another way.
+// Neither calling it real alone, nor deleting it, nor a verifier's refutation does either.
 class PlantedText {
 	readonly open: readonly PlantedReport[];
 	// The sightings of `open`, but for the ones no dismissal can match.
@@ -1454,9 +1463,9 @@ class PlantedText {
 	readonly answers: readonly string[];
 	readonly removed: readonly RemovedReport[];
 	readonly closed: readonly { readonly sighting: Sighting; readonly since: readonly string[] }[];
-	readonly #lines: PlantedLines;
+	readonly #follows: PresentChange["follows"];
 
-	constructor(records: CountedRecords, judgements: Judgements, lines: PlantedLines) {
+	constructor(records: CountedRecords, judgements: Judgements, follows: PresentChange["follows"]) {
 		const reports = records.planted.map((sighting) => {
 			const alarms = judgements.falseAlarms(sighting);
 			const removing = judgements.removing(sighting);
@@ -1466,7 +1475,7 @@ class PlantedText {
 				since: sorted(new Set(removing.map(({ payload }) => payload.revision))),
 			};
 		});
-		this.#lines = lines;
+		this.#follows = follows;
 		this.closed = reports.filter(({ since }) => since.length > 0);
 		this.sightings = reports.filter(({ by }) => by.length === 0).map(({ sighting }) => sighting);
 		const open = [
@@ -1487,12 +1496,7 @@ class PlantedText {
 	// The lens records whose closed reports void what a run at `revision` did not say.
 	voiding(revision: string | undefined): string[] {
 		return this.closed
-			.filter(
-				({ sighting, since }) =>
-					revision === undefined ||
-					!since.some((from) => this.#lines.follows(from, revision)) ||
-					!this.#lines.gone(sighting.finding, revision),
-			)
+			.filter(({ since }) => revision === undefined || !since.some((from) => this.#follows(from, revision)))
 			.map(({ sighting }) => sighting.record.id);
 	}
 }
@@ -1548,7 +1552,7 @@ export class CoverageReader {
 	read(present: PresentChange, lenses: Lenses): CoverageAnswer {
 		const verifier = (model: string) => lenses.verifierAccepts(model);
 		const ever = new Judgements(this.#counted, present, verifier);
-		const planted = new PlantedText(this.#counted, ever, present.planted);
+		const planted = new PlantedText(this.#counted, ever, present.follows);
 		const counted = this.#counted.heard(planted);
 		const judgements = new Judgements(counted, present, verifier);
 		// A lens has left the policy for a sighting when no present variant of its name applies to the file it cites now.
