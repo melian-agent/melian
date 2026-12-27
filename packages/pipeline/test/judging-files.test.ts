@@ -139,6 +139,8 @@ describe("the files a review is judged by at its merge base", { timeout: 60_000 
 			"tools/strict.json": text,
 			"tools/free.json": text,
 			"other/strict.json": text,
+			"tools/deep/strict.json": text,
+			"tools/nest/strict.json": text,
 		});
 		// The base branch comes to `now` while the earlier branch, which changes each tool file and puts it back, is open.
 		async function under(before: Record<string, string>, now: Record<string, string>) {
@@ -155,15 +157,18 @@ describe("the files a review is judged by at its merge base", { timeout: 60_000 
 		}
 
 		it("are held by its globs", async () => {
-			expect(await under({ "melian.yaml": adds("tools/**", "!tools/free.json") }, {})).toEqual([
-				"tools/strict.json",
-			]);
+			expect(await under({ "melian.yaml": adds("tools/*", "!tools/free.json") }, {})).toEqual(["tools/strict.json"]);
 		});
 
-		it("are held by the policy of their own folder", async () => {
-			expect(await under({ "melian.yaml": adds("none"), "tools/melian.yaml": adds("strict.json") }, {})).toEqual([
-				"tools/strict.json",
-			]);
+		it("are held by the policy of their nearest folder", async () => {
+			const none = adds("none");
+			const strict = adds("strict.json");
+			expect(await under({ "melian.yaml": none, "tools/melian.yaml": strict }, {})).toEqual(["tools/strict.json"]);
+			gitIn(repo, "checkout", "--quiet", "main");
+			gitIn(repo, "branch", "--quiet", "--delete", "--force", "earlier", "feature");
+			// Git lists one of these folders before the policy above it, and the other after.
+			const deep = { "tools/melian.yaml": none, "tools/deep/melian.yaml": strict, "tools/nest/melian.yaml": strict };
+			expect(await under(deep, {})).toEqual(["tools/deep/strict.json", "tools/nest/strict.json"]);
 		});
 
 		it("are held by the base branch's policy now, not the merge base's", async () => {
