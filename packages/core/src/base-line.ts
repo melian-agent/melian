@@ -1,5 +1,5 @@
 import type { Changeset } from "./changeset.ts";
-import { paths as pathsOf, splitNul } from "./diff.ts";
+import { gitQuoted, paths as pathsOf, splitNul } from "./diff.ts";
 import { ChangesetError } from "./errors.ts";
 import { git, gitFailure, withoutAttributes } from "./git.ts";
 
@@ -66,21 +66,25 @@ export class BaseLine {
 
 	/**
 	 * The files `judges` picks that the merge base holds as no one commit of the line did, all of them together, by their
-	 * difference from the line's newest commit; empty when one commit held every one so. A file's executable bit is not
+	 * difference from the line's newest commit; empty when one commit held every one so. A name that is not UTF-8 counts
+	 * without asking, since `judges` cannot be given it, and is quoted as git quotes it. A file's executable bit is not
 	 * compared.
 	 */
 	async neverHeld(judges: (path: string) => boolean | Promise<boolean>): Promise<string[]> {
 		let differing: string[] = [];
 		for (const commit of this.commits) {
-			const changed = await this.#changed(commit);
-			const picked = await Promise.all(changed.map(judges));
-			differing = changed.filter((_, index) => picked[index]);
+			differing = [];
+			// One at a time, since a judge may start git and a commit can differ in thousands of files.
+			for (const { path, percentEncoded } of await this.#changed(commit)) {
+				if (percentEncoded) differing.push(gitQuoted(path, true));
+				else if (await judges(path)) differing.push(path);
+			}
 			if (differing.length === 0) return [];
 		}
 		return differing;
 	}
 
-	async #changed(commit: string): Promise<string[]> {
+	async #changed(commit: string): Promise<ReturnType<typeof pathsOf>[]> {
 		const args = [
 			withoutAttributes(commit),
 			"diff-tree",
@@ -97,12 +101,12 @@ export class BaseLine {
 		const result = await git(this.#repoRoot, args);
 		if (result.code !== 0) throw gitFailure(args, result);
 		const fields = splitNul(result.stdoutBytes);
-		const paths: string[] = [];
+		const paths: ReturnType<typeof pathsOf>[] = [];
 		for (let index = 0; index + 1 < fields.length; index += 2) {
 			const header = fields[index]!.toString("latin1").slice(1);
 			const [before, after, from, to] = header.split(" ") as [string, string, string, string];
 			if (from !== to || !(regular.includes(before) && regular.includes(after)))
-				paths.push(pathsOf([fields[index + 1]!]).path);
+				paths.push(pathsOf([fields[index + 1]!]));
 		}
 		return paths;
 	}

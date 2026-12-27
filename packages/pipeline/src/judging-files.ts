@@ -4,6 +4,7 @@ import {
 	configLookup,
 	isPolicyFile,
 	matchesGlobs,
+	openSource,
 	Standards,
 	visibleText,
 } from "@melian-agent/core";
@@ -56,10 +57,18 @@ export class JudgingFiles {
 		// The files design.md links to are looked for as the merge base names them: a commit that names others holds another
 		// design.md, and so differs already.
 		const design = new Set(await DesignSections.files(repoRoot, revision.base));
-		const policy = configLookup(repoRoot, { kind: "revision", commit: line.tip });
+		const tip = { kind: "revision", commit: line.tip } as const;
+		const policy = configLookup(repoRoot, tip);
+		const found = await (await openSource(repoRoot, tip)).findPaths(/\/melian\.yaml$/);
+		const folders = found
+			.map((path) => path.slice(0, -"melian.yaml".length))
+			.sort((left, right) => right.length - left.length);
 		// The files a team adds to the policy notice, by the base branch's own word, since the change can write the merge base's.
-		const added = async (path: string) =>
-			matchesGlobs((await policy(path)).guardrails["policy-change-review"].files, path);
+		// Asked of the nearest folder with a policy file, which answers for those under it: the lookup starts git for each folder.
+		const added = async (path: string) => {
+			const folder = folders.find((each) => path.startsWith(each)) ?? "";
+			return matchesGlobs((await policy(`${folder}any`)).guardrails["policy-change-review"].files, path);
+		};
 		const files = await line.neverHeld(
 			(path) =>
 				isPolicyFile(path) ||

@@ -1,3 +1,6 @@
+import { execFileSync } from "node:child_process";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { Changeset, defaultConfig, Lens, visibleText } from "@melian-agent/core";
 import {
 	backgroundContext as context,
@@ -129,21 +132,69 @@ describe("the files a review is judged by at its merge base", { timeout: 60_000 
 		expect(await stopped()).toBe("goes on");
 	});
 
-	it("hold a file the base branch's own policy adds to the notice, and not one the merge base's does", async () => {
-		const review = (path: string) => `guardrails:\n  policy-change-review:\n    files: [${path}]\n`;
-		commit(repo, {
-			"melian.yaml": review("tools/strict.json"),
-			"tools/strict.json": "{}\n",
-			"tools/free.json": "{}\n",
+	describe("that a team adds to the policy notice", () => {
+		const adds = (...globs: string[]) =>
+			`guardrails:\n  policy-change-review:\n    files: ${JSON.stringify(globs)}\n`;
+		const tools = (text: string) => ({
+			"tools/strict.json": text,
+			"tools/free.json": text,
+			"other/strict.json": text,
 		});
-		gitIn(repo, "checkout", "--quiet", "-b", "earlier");
-		const between = commit(repo, { "tools/strict.json": "1\n", "tools/free.json": "1\n" });
-		commit(repo, { "tools/strict.json": "{}\n", "tools/free.json": "{}\n" });
-		gitIn(repo, "checkout", "--quiet", "main");
-		gitIn(repo, "merge", "--quiet", "--no-ff", "--no-edit", "earlier");
-		gitIn(repo, "checkout", "--quiet", "-b", "feature", between);
-		commit(repo, { "src/a.ts": "changed\n" });
-		expect(await stopped()).toEqual(["tools/strict.json"]);
+		// The base branch comes to `now` while the earlier branch, which changes each tool file and puts it back, is open.
+		async function under(before: Record<string, string>, now: Record<string, string>) {
+			commit(repo, { ...tools("{}\n"), ...before });
+			gitIn(repo, "checkout", "--quiet", "-b", "earlier");
+			const between = commit(repo, tools("1\n"));
+			commit(repo, tools("{}\n"));
+			gitIn(repo, "checkout", "--quiet", "main");
+			commit(repo, now);
+			gitIn(repo, "merge", "--quiet", "--no-ff", "--no-edit", "earlier");
+			gitIn(repo, "checkout", "--quiet", "-b", "feature", between);
+			commit(repo, { "src/a.ts": "changed\n" });
+			return await stopped();
+		}
+
+		it("are held by its globs", async () => {
+			expect(await under({ "melian.yaml": adds("tools/**", "!tools/free.json") }, {})).toEqual([
+				"tools/strict.json",
+			]);
+		});
+
+		it("are held by the policy of their own folder", async () => {
+			expect(await under({ "melian.yaml": adds("none"), "tools/melian.yaml": adds("strict.json") }, {})).toEqual([
+				"tools/strict.json",
+			]);
+		});
+
+		it("are held by the base branch's policy now, not the merge base's", async () => {
+			const before = { "melian.yaml": adds("tools/free.json") };
+			expect(await under(before, { "melian.yaml": adds("tools/strict.json") })).toEqual([
+				"melian.yaml",
+				"tools/strict.json",
+			]);
+		});
+
+		it("read each policy file once, however many folders changed", async () => {
+			commit(repo, { "melian.yaml": adds("tools/strict.json"), "tools/melian.yaml": adds("none") });
+			const deep = (text: string) =>
+				Object.fromEntries(Array.from({ length: 40 }, (_, n) => [`src/f${n}/x.ts`, text]));
+			gitIn(repo, "checkout", "--quiet", "-b", "earlier");
+			const between = commit(repo, deep("1\n"));
+			commit(repo, deep("2\n"));
+			gitIn(repo, "checkout", "--quiet", "main");
+			gitIn(repo, "merge", "--quiet", "--no-ff", "--no-edit", "earlier");
+			gitIn(repo, "checkout", "--quiet", "-b", "feature", between);
+			commit(repo, { "src/a.ts": "changed\n" });
+			const bin = join(repo, ".git", "bin");
+			const log = join(repo, ".git", "asked");
+			mkdirSync(bin);
+			const real = execFileSync("sh", ["-c", "command -v git"], { encoding: "utf8" }).trim();
+			writeFileSync(join(bin, "git"), `#!/bin/sh\necho x >> '${log}'\nexec '${real}' "$@"\n`, { mode: 0o755 });
+			const judging = new JudgingFiles(await change());
+			vi.stubEnv("PATH", `${bin}:${process.env.PATH}`);
+			await judging.requireHeld();
+			expect(readFileSync(log, "utf8").split("\n").length).toBeLessThan(60);
+		});
 	});
 
 	it.each([
