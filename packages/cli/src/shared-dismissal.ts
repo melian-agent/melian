@@ -76,6 +76,10 @@ export class SharedDismissal {
 				throw new CliError(
 					`the records in ${visibleText(text)} report no finding ${id} that still counts; if only this machine's review found it, share that review first, with melian review --records or melian records relay`,
 				);
+			if (error instanceof DismissError && error.code === "stillThere")
+				throw new CliError(
+					`${visibleText(error.message)}, so it is not removed. Push a commit that removes it first. If this change is what deletes the text from the base, its diff goes on showing it to every reviewer, and the pull request waits: no answer ends that yet, https://github.com/melian-agent/melian/issues/954`,
+				);
 			throw error;
 		});
 	}
@@ -107,17 +111,22 @@ export class SharedDismissal {
 		return this.#made.records.length === 0;
 	}
 
-	// What a dismissal of planted text as anything but a false alarm did, for the person who made it: whether the text is
-	// gone, so that reviews count again from this head on. `undefined` for any other dismissal.
+	// What a dismissal of planted text as anything but a false alarm did, for the person who made it: whether reviews
+	// count again from this head on. `undefined` for any other dismissal.
 	async removal(kind: ReasonedDismissal["kind"]): Promise<string | undefined> {
 		const { finding } = this.told;
 		if (kind === "false-positive" || !finding.injectionAttempt()) return undefined;
 		const { planted } = await this.#owed.once(this.#made.records.map((record) => record.toJSON()));
-		if (planted.length > 0 && !planted.some((each) => each.finding === finding.id))
+		const open = planted.some((each) => each.finding === finding.id);
+		if (kind !== "removed" && !open)
+			return "This report stays closed: a person said the text was removed, and that still stands. melian coverage says which reviews count.\n";
+		if (planted.length === 0)
+			return "Only reviews from this head on count now, on your word that the text is gone. Melian looked for it only as it was reported.\n";
+		if (!open)
 			return "This report is closed, and no review counts yet: other reports of planted text still wait for an answer. melian coverage lists them.\n";
-		return planted.length > 0
-			? "No review counts yet: a file this change touches still holds a line of the reported text, or its diff shows it, or git could not say, or a review cut off before it finished reported it too. Push a commit that removes every line reported, then run this again. If this change is what deletes the text, its diff goes on showing it to every reviewer, and the pull request waits: no answer ends that yet, https://github.com/melian-agent/melian/issues/954\n"
-			: "Only reviews from this head on count now. Melian checked that no file the change touches holds a line of the report, word for word. It did not check for the same thing said in other words.\n";
+		return kind === "removed"
+			? "No review counts yet. Either a review cut off before it finished reported the text too, or git could not say which reviews came after this commit. Fetch the pull request's history and run the review again, then dismiss what it reports.\n"
+			: "No review counts yet, since the text was real. Push a commit that removes it, then run this again with --kind removed.\n";
 	}
 
 	// What this machine records of it beside its own review.

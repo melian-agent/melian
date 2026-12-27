@@ -1023,7 +1023,7 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 		await round.relay();
 		const [real] = shown(round.verdict);
 
-		await dismiss(round, real!, { kind: "wont-fix" });
+		await dismiss(round, real!, { kind: "removed" });
 
 		expect(first.written.filter(({ kind }) => kind === "lens")).toHaveLength(2);
 		expect([state(round.verdict), (await later(round.id)).status]).toEqual(["error", "passed"]);

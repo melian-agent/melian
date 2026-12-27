@@ -144,6 +144,25 @@ describe("RoundComment", () => {
 		expect(read({ probeGaps: join(directory(), "missing.json") }).body()).toBe(plain);
 	});
 
+	it("says which commit to merge when Melian stopped for it, though the round recorded no review", () => {
+		const said = new RoundComment({
+			verdict: { merge: base },
+			exitCode: "2",
+			runUrl: run,
+			runId: "1",
+			nonce,
+			base,
+			head,
+			mergeBase,
+			reviewed: undefined,
+			current: { base, head },
+		}).body();
+		expect(said).toBe(
+			`${header(2)}\n\nThe review stopped before it asked any model. This change starts from a commit that holds files it is judged by as the base branch never did. Merge the base branch into it, then start a new round: \`git fetch\`, then \`git merge ${base}\`. A local run of melian review names the files.\n`,
+		);
+		for (const value of [{ merge: head }, {}, undefined]) expect(comment(value, "2")).not.toContain("git merge");
+	});
+
 	it("reports a not-reviewed verdict as not reviewed, whatever else the run printed", () => {
 		const value = verdict({ status: "not-reviewed", notRun: [{ name: "lens.tests", status: "failed" }] });
 		expect(comment(value, "2")).toBe(

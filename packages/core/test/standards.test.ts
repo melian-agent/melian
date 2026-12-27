@@ -505,6 +505,16 @@ describe.each(sourceKinds)("standards import safety from %s", (kind) => {
 		}
 	});
 
+	it("reads an import whose name only holds a credential file's", async () => {
+		const names = ["team.env", "my.melian.local.yaml", "melian.local.yaml.md"];
+		writeFiles(repo, {
+			"AGENTS.md": names.map((name) => `@${name}\n`).join(""),
+			...Object.fromEntries(names.map((name) => [name, `${name}\n`])),
+		});
+		const sections = await loadStandards(repo, sourceFor(repo, kind), "a.ts");
+		expect(sections.map(({ path }) => path)).toEqual(expect.arrayContaining(names));
+	});
+
 	it("refuses mixed-case credential basenames before reading, including nested imports", async () => {
 		const paths = ["MELIAN.SECRETS.YAML", "docs/MeLiAn.LoCaL.YaMl", "docs/.ENV.TEST"];
 		writeFiles(repo, {

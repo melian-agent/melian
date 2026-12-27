@@ -18,6 +18,7 @@ import {
 	snippetHash,
 	stricter,
 	trustFloorChecks,
+	trustFloorProtects,
 	type Verification,
 	VerificationRecord,
 } from "@melian-agent/core";
@@ -317,7 +318,16 @@ function adjudicate(sightings: Readonly<Record<string, ProducerFinding>>, judged
 			compareSources(a.properties.source, b.properties.source),
 	);
 	const { locations } = located!.toJSON();
-	return { winner: { ...ranked[0]!, locations, properties: { ...properties, ...lowered, ...claims } }, reportedBy };
+	const asked = members.filter((_, index) => !settled(ranked[index]!));
+	const answered = (asked.length > 0 ? asked : members).map((member) => member.original()).reduce(stricter);
+	const winner = { ...ranked[0]!, locations, properties: { ...properties, ...lowered, ...claims } };
+	return { winner, answered, reportedBy };
+}
+
+// Whether the verifier refuted a sighting, which holds one claim, and the trust floor does not still put it to a person.
+function settled(sighting: ProducerFinding): boolean {
+	const report = DismissedFindings.reported(sighting);
+	return report.refuted() && !trustFloorProtects(report.properties.source.check, report.ruleId);
 }
 
 // Whether a review that selected `producers` counts a sighting, stored under `key`; every sighting when absent.
@@ -440,12 +450,12 @@ export function reopens(
 		: hash !== trigger;
 }
 
-// Reopens each dismissal a sighting at `revision`, of the producers `producers` selects, no
-// longer meets: by the trigger the dismissal accepted, or, as `dismissed` read it before this commit, by the code it
-// cites, by the decision that a dismissal holds only while the code it cites is untouched. Returns the IDs of the
-// dismissed findings `dismissed` did not read, which this commit leaves as they are. When a review of another revision
-// started after this one, it reopens nothing and returns that revision as `newer`, since this review's code is older
-// than the dismissals that review may have let through.
+// Reopens each dismissal a sighting at `revision`, of the producers `producers` selects, no longer meets: by the trigger
+// the dismissal accepted; as `dismissed` read it before this commit, by the code it cites, by the decision that a
+// dismissal holds only while the code it cites is untouched; or since it is worse than the finding dismissed. Returns the
+// IDs of the dismissed findings `dismissed` did not read, which this commit leaves as they are. When a review of another
+// revision started after this one, it reopens nothing and returns that revision as `newer`, since this review's code is
+// older than the dismissals that review may have let through.
 export async function reopenDismissals(
 	tx: Tx,
 	root: ConversationId,
@@ -461,11 +471,17 @@ export async function reopenDismissals(
 	const unread: string[] = [];
 	for (const [id, record] of Object.entries(state.items)) {
 		if (record.lifecycle.status !== "dismissed") continue;
+		const judgements = judgedAt(record, revision, wanted);
 		for (const [key, sighting] of Object.entries(record.sightings[revision] ?? {})) {
 			// Any producer's trigger reopens, as upsertFinding does; only the counted producers' cited regions are tested.
+			const { lifecycle } = record;
+			const report = DismissedFindings.reported(sighting);
+			// A dismissal that holds has the sighting it froze.
 			const holds = wanted(key, sighting)
-				? dismissed.holds(id, record.lifecycle, DismissedFindings.regionsOf(sighting))
-				: dismissed.saw(id, record.lifecycle) || undefined;
+				? dismissed.holds(id, lifecycle, report.regions()) &&
+					(settled(judgements[key]!) ||
+						!report.worseThan(DismissedFindings.reported(lifecycle.dismissedSighting!.sighting)))
+				: dismissed.saw(id, lifecycle) || undefined;
 			if (holds === undefined) {
 				unread.push(id);
 				break;
@@ -694,7 +710,7 @@ export async function dismissFinding(
 	// Only the sightings of the producers the dismissed verdict selected, judged as it read them, so the root is the claim
 	// it showed: a dropped lens's sighting, or a refuted claim beside one that stands, was never shown.
 	const atRevision = judgedAt(record, accepting, selected(producers));
-	const { winner } = adjudicate(atRevision, true);
+	const { winner, answered } = adjudicate(atRevision, true);
 	const trigger = winner.properties.trigger;
 	// Only a static check's dismissal is shared by its stamp, so no other check's run is part of the dismissal.
 	const { check } = winner.properties.source;
@@ -707,7 +723,10 @@ export async function dismissFinding(
 					dismissedSighting: {
 						revision: accepting,
 						// A commit's document view refuses structuredClone, so the copy goes through JSON.
-						sighting: JSON.parse(JSON.stringify(winner)) as ProducerFinding,
+						// A report the verifier settled was never put to the person, so it does not raise what they answered.
+						sighting: JSON.parse(
+							JSON.stringify({ ...winner, properties: { ...winner.properties, originalSeverity: answered } }),
+						) as ProducerFinding,
 						...(run === undefined ? {} : { run }),
 					},
 				};

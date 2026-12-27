@@ -13,7 +13,7 @@ import {
 	type StoredComparisonAdjudication,
 	visibleText,
 } from "@melian-agent/core";
-import { type LinuxRoute, probeLimits } from "@melian-agent/pipeline";
+import { type LinuxRoute, MergeBaseFirstError, probeLimits } from "@melian-agent/pipeline";
 import { dismiss, findings, type Io, publish, review, reviewExitCodes, telemetry } from "./commands.ts";
 import {
 	adjudicateComparison,
@@ -90,7 +90,8 @@ Commands:
           [--records dir:<path>|git:<remote>]
                          Dismiss a finding of the stored review, with a reason, and decide its verdict again. The
                          kind says why: false-positive, wont-fix, or mitigated-elsewhere, which names each file
-                         that handles it with --mitigated-by. The dismissal keeps the tree entries of the files
+                         that handles it with --mitigated-by. A fourth, removed, is for planted text alone, with
+                         --records: it was real, and is gone at this head, so reviews count from here on. The dismissal keeps the tree entries of the files
                          the finding cites and of those, at the review's base and head. It
                          dismisses the reports merged into the finding by snippet unless --only names one report
                          alone; a report merged only through a hunk stays live, and the ID of a merged report
@@ -193,7 +194,8 @@ Options:
                          per round; only a GitHub thread a later round compares replaces its earlier miss. Read
                          the misses and enter each one's lines by hand before a measurement uses them.
   --only                 Dismiss the report the ID names alone, leaving the reports merged with it live (dismiss).
-  --kind <kind>          Why a finding does not stand: false-positive, wont-fix, or mitigated-elsewhere (dismiss).
+  --kind <kind>          Why a finding does not stand: false-positive, wont-fix, mitigated-elsewhere, or removed,
+                         for planted text (dismiss).
   --mitigated-by <path>  A file at the head that handles the finding; repeat it for several (dismiss).
   --from <source>        Where to import external findings from; repeat it for several (compare). records relay
                          takes one, the directory store its round wrote.
@@ -558,6 +560,8 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
 					throw new UsageError(
 						"dismiss takes --mitigated-by <path> with --kind mitigated-elsewhere, and only then",
 					);
+				if (kind === "removed" && values.records === undefined)
+					throw new UsageError("dismiss takes --kind removed with --records <store>, and only then");
 				return await dismiss(scoped, target, id, readableReason(reason), {
 					kind,
 					...(mitigatedBy.length === 0 ? {} : { mitigatedBy }),
@@ -722,7 +726,13 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
 		}
 		if (jsonReview && !printed)
 			io.stdout(
-				`${JSON.stringify({ error: { message: error instanceof Error ? error.message : String(error) }, telemetry: null })}\n`,
+				`${JSON.stringify({
+					error: {
+						message: error instanceof Error ? error.message : String(error),
+						...(error instanceof MergeBaseFirstError ? { merge: error.commit } : {}),
+					},
+					telemetry: null,
+				})}\n`,
 			);
 		return command === "review" ? reviewExitCodes.notReviewed : 1;
 	}

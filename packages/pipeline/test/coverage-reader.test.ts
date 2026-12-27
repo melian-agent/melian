@@ -40,7 +40,6 @@ import {
 import { DismissedCode, type Moves } from "../src/dismissed-code.ts";
 import { TreePairs } from "../src/file-coverage.ts";
 import { diffRowsDigest, reviewFiles } from "../src/lens-tools.ts";
-import { PlantedLines } from "../src/planted-lines.ts";
 import { PolicyDigest } from "../src/policy-digest.ts";
 import { probeClaimKey } from "../src/probing.ts";
 import type { LensRunOutcome } from "../src/review-records.ts";
@@ -420,7 +419,7 @@ function dismissal(
 		reason?: string;
 		sides?: Sides;
 		supersedes?: readonly SharedRecord[];
-		kind?: "wont-fix";
+		kind?: "wont-fix" | "removed";
 	} = {},
 ): SharedRecord {
 	const sides = options.sides ?? R1;
@@ -512,7 +511,7 @@ type Now = {
 	// How the lines of a file whose entry changed moved since a record cited it; by default all of them were touched.
 	readonly lines?: Readonly<Record<string, Moves>>;
 	readonly hunks?: readonly { readonly file: string; readonly hash: string }[];
-	readonly planted?: PlantedLines;
+	readonly follows?: PresentChange["follows"];
 	// Whether git cannot say which lines are new since an earlier answer. Of a file that changed, line 1 alone is new.
 	readonly blind?: true;
 	// The files git says only moved since, or changed on lines no finding cites; every line of another that changed is lost.
@@ -572,7 +571,7 @@ const present = (now: Now) => {
 			return then === undefined ? undefined : entries(then, path);
 		},
 		wasAt: (_, __, path) => path,
-		...(now.planted === undefined ? {} : { planted: now.planted }),
+		...(now.follows === undefined ? {} : { follows: now.follows }),
 		mitigated: new Set(
 			[...dismissals].flatMap(([id, { world, mitigating }]) =>
 				mitigating.every((path) => canonicalJson(entries(world, path)) === canonicalJson(entries(now.world, path)))
@@ -2103,11 +2102,11 @@ describe("rule 6: a lens none of whose sightings of a finding stands owes the fi
 });
 
 describe("rule 7: while a report of planted text is unanswered, no run of the changeset counts", () => {
-	it("closes none a person called real, for a reader that cannot say whether the text is gone (issue 916)", () => {
+	it("closes none a person called real, for a reader that cannot ask git what followed it (issue 916)", () => {
 		const I = injection("a.ts");
 		const flagged = run({ world: W1, lens: "trust-boundary", sightings: [I] });
 		reports.set(canonicalJson([Revision.key(R1), I]), reviewed(flagged) as [SharedRecord, SharedRecord]);
-		const answer = read([...reviewed(flagged), dismissal(I, W1, { kind: "wont-fix" })], { world: W1 });
+		const answer = read([...reviewed(flagged), dismissal(I, W1, { kind: "removed" })], { world: W1 });
 		expect([answer.planted.length, answer.removed]).toEqual([1, []]);
 	});
 
@@ -2551,7 +2550,7 @@ describe("the answer whole", () => {
 				"No review counts until a person answers each report of planted text, so every row is owed.",
 				"<planted text: finding F1, reported in r1>",
 				"If a report is a false alarm, melian dismiss <range|#pr> <finding> --kind false-positive --reason <text> --records <store> ends it, whether or not this machine reviewed the change.",
-				"If it was right, push a commit that removes the text, then run the same command with --kind wont-fix. Only reviews from that commit on then count.",
+				"If it was right, push a commit that removes the text, then run the same command with --kind removed. Only reviews from that commit on then count.",
 				"2 covered reads came from runs their budget ended.",
 			].join("\n")}\n`,
 		);
@@ -5305,15 +5304,13 @@ describe("an open finding closes once a verifier says the problem is gone", () =
 			const I = injection("a.ts");
 			const flagged = run({ world: W1, lens: "trust-boundary", sightings: [I] });
 			reports.set(canonicalJson([Revision.key(R2), I]), reviewed(flagged) as [SharedRecord, SharedRecord]);
-			const real = dismissal(I, W2, { sides: R2, kind: "wont-fix" });
-			// The text is gone at the present head and at R3, a head that never had the dismissal's commit in its history.
-			const lines = new PlantedLines();
-			vi.spyOn(lines, "gone").mockReturnValue(true);
-			vi.spyOn(lines, "follows").mockImplementation((from, to) => from === to);
+			const real = dismissal(I, W2, { sides: R2, kind: "removed" });
+			// R3, a head that never had the dismissal's commit in its history.
+			const follows = (from: string, to: string) => from === to;
 			const openAt = (sides: Sides) => {
 				const first = report();
 				const records = [...reviewed(first), ...reviewed(reread(), answered(first, W2, sides, gone))];
-				const answer = read([...records, ...reviewed(flagged), real], { ...atW2, planted: lines });
+				const answer = read([...records, ...reviewed(flagged), real], { ...atW2, follows });
 				expect([answer.planted, answer.removed.length]).toEqual([[], 1]);
 				return answer.findings.find(({ id }) => id === F().properties.id)!.open.length;
 			};
