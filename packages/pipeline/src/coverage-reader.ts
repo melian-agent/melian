@@ -1019,6 +1019,14 @@ class CountedRecords {
 			]),
 			claims: this.claims.filter(({ revision }) => planted.voiding(revision).length === 0),
 			sightings: [...this.sightings, ...again],
+			// A lens whose report came back did not stay silent.
+			reporting: this.reporting.map(({ run, findings }) => ({
+				run,
+				findings: new Set([
+					...findings,
+					...again.filter(({ record }) => record.id === run.id).map(({ finding }) => finding.id),
+				]),
+			})),
 		});
 	}
 
@@ -1527,7 +1535,8 @@ export class CoverageReader {
 	/** The files outside the change that sightings sit in now, whose lenses {@link CoverageReader.read} asks the policy for. */
 	unchangedFiles(present: PresentChange): string[] {
 		const changed = new Set(present.keys);
-		return sorted(new Set(this.#counted.sightings.flatMap((sighting) => sighting.paths(present)))).filter(
+		const { sightings, displaced } = this.#counted;
+		return sorted(new Set([...sightings, ...displaced].flatMap((sighting) => sighting.paths(present)))).filter(
 			(path) => !changed.has(path),
 		);
 	}
@@ -1603,7 +1612,7 @@ export class CoverageReader {
 			return true;
 		};
 		const closed = (sighting: Sighting, silent: boolean) => judgements.waiving(sighting, silent).length > 0;
-		const { rows, stopped, owing } = this.#rows(present, lenses, planted, judged, {
+		const { rows, stopped, owing } = this.#rows(counted, present, lenses, planted, judged, {
 			resighted,
 			decided,
 			closed,
@@ -1777,6 +1786,7 @@ export class CoverageReader {
 
 	// Each changed file's row for each lens that applies to it, and what the rows say of each fallen sighting.
 	#rows(
+		counted: CountedRecords,
 		present: PresentChange,
 		lenses: Lenses,
 		planted: PlantedText,
@@ -1795,7 +1805,6 @@ export class CoverageReader {
 			readonly closed: (fallen: Sighting, silent: boolean) => boolean;
 		},
 	): { rows: ReadRow[]; stopped: number; owing: ReadonlyMap<Sighting, Owing> } {
-		const counted = this.#counted;
 		const owing = new Map<Sighting, Owing>();
 		let stopped = 0;
 		const rows = (present.mergeBases === "none" ? [] : present.keys).flatMap((key) => {

@@ -1,6 +1,7 @@
 // A person says planted text was real and is gone, by the decision of issue #916, on real repositories.
 import { canonicalHash, Revision, type SharedRecord } from "@melian-agent/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { CoverageReader, PresentChange } from "../src/coverage-reader.ts";
 import {
 	change,
 	close,
@@ -12,6 +13,7 @@ import {
 	recordOf,
 	round,
 	run,
+	setOf,
 	thirty,
 	verify,
 } from "./fixtures/naming-dismissals.ts";
@@ -371,6 +373,34 @@ describe("planted text a person called real once it was gone", { timeout: 60_000
 		// A false alarm brings the deeper run back, and its word with it.
 		const alarm = await dismiss([...early, ...at], planted(), {}, { naming: [naming!] });
 		expect(await shown(naming, alarm)).toEqual([undefined, "success"]);
+	});
+
+	it("holds a lens to have spoken where its quick report came back, so an older report stays owed", async () => {
+		const worse = finding({ file: "b.ts", snippet: "b five", severity: "P1" });
+		const first = await round([await run([worse])]);
+		const settledOnce = await dismiss(first, worse, real);
+		edit({ 5: text });
+		commit(repo, { "b.ts": thirty("b", { 5: "b five", 25: "b edited" }) });
+		const milder = finding({ file: "b.ts", snippet: "b five", severity: "P2", level: "quick" });
+		const quick = await run([milder], { level: "quick", escalates: { kept: [] } });
+		const early = await round([quick, await run([planted()])]);
+		edit({ 5: "a five" });
+		const all = [...first, ...early, ...(await quiet())];
+		const naming = await dismiss(all, planted(), real, { naming: [settledOnce!] });
+		const rows = await owed(all, settledOnce, naming);
+		expect(rows.find((row) => row.startsWith("b.ts"))).toContain("changedFinding");
+	});
+
+	it("asks for the policy of a file outside the change that a report brought back is in", async () => {
+		edit({ 5: text });
+		commit(repo, { "c.ts": "three\n" });
+		const outside = finding({ level: "quick", file: "lib/x.ts", snippet: "x" });
+		const quick = await run([outside], { level: "quick", escalates: { kept: [] } });
+		const early = await round([quick, await run([planted()])]);
+		const cs = await change();
+		const set = setOf(early);
+		const reader = CoverageReader.of(set, cs.id);
+		expect(reader.unchangedFiles(await PresentChange.read(cs, set))).toContain("lib/x.ts");
 	});
 
 	it("closes no other finding on the same lines by the text being gone", async () => {
