@@ -12,6 +12,8 @@ All three read `413d61bb6`. Codex and the `trust-boundary` lens of the `melian r
 
 `7b186acdf` fixes it with `PolicyDigest.under`. Two tests failed first for the reported reason: a file stayed covered once `main` swapped the models of the level it was read at, and a run by a variant edited since gave its debt to another folder's variant too. The second is the reader's other comparison of the same hash, which no reviewer named.
 
+The review of the fixes, `413d61bb6...248218785`, found that no test held a run at `careful` above a `quick` limit to its models. The same test in `policy-digest.test.ts` now does. It fails when only `deep` is held so, which is the break the review described.
+
 ## The mutation proof
 
 [The inventory](2026-12-27-issue-962-folder-levels-mutants.json) covers `policy-digest.ts`, `coverage-reader.ts` and `review.ts` over `0882ba416...7b186acdf`: 50 mutants, each killed by one named test, run alone. Each test passed without the mutant and failed with it. The runs were at `7b186acdf`. Two mutants survived every test at first. Both gave a lens that never probes another hash, which would have owed every file again once. "keeps the hash main recorded for a lens that never probes, since another would owe every file again" now kills both. It pins a hash that `main`'s own code gave.

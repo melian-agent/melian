@@ -6,6 +6,7 @@ import {
 	defaultConfig,
 	Lens,
 	LevelBand,
+	type LevelBandSettings,
 	loadConfig,
 	type ModelRoute,
 	Standards,
@@ -285,11 +286,11 @@ describe("a file's policy digest", () => {
 	it("holds the route and prober of a level above the band only for a run at that level", async () => {
 		const { changeset, revisions } = await twoPolicies("", "", {
 			".melian/lenses/correctness/LENS.md":
-				"---\nname: correctness\nextends: correctness\nlevels: { careful: {}, deep: { tier: medium, probe: { prober: light } } }\n---\n",
+				"---\nname: correctness\nextends: correctness\nlevels: { quick: { tier: light }, careful: {}, deep: { tier: medium, probe: { prober: light } } }\n---\n",
 		});
 		const [correctness] = (await lenses(changeset, revisions[0])) as [Lens, Lens];
 		const levels = ["quick", "careful", "deep"] as const;
-		const at = (band: { floor?: "careful"; ceiling?: "careful" }, models: Record<string, ModelRoute>) => {
+		const at = (band: LevelBandSettings, models: Record<string, ModelRoute>) => {
 			const digest = PolicyDigest.of({
 				lens: correctness,
 				band: LevelBand.of(band),
@@ -313,6 +314,8 @@ describe("a file's policy digest", () => {
 		expect(moved(capped, { medium: { model: "fake/other" } })).toEqual(["deep"]);
 		expect(moved(capped, { light: { model: "fake/other" } })).toEqual(["deep"]);
 		expect(moved(capped, { heavy: { model: "fake/other" } })).toEqual(levels);
+		expect(moved({ ceiling: "quick" }, { heavy: { model: "fake/other" } })).toEqual(["careful"]);
+		expect(moved({ ceiling: "quick" }, { medium: { model: "fake/other" } })).toEqual(["deep"]);
 		expect(moved({}, { light: { model: "fake/other" } })).toEqual(levels);
 	});
 
