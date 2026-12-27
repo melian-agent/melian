@@ -52,6 +52,8 @@ The workflow names the round it relayed, so an answer from GitHub older than tha
 
 When a round's records do not reach `melian/state`, the status is `error` with the cause, whatever the earlier records say. A rerun of the failed jobs alone writes no such `error`, since a later round or a dismissal may have decided the status meanwhile. The round's own verdict is shown in its comment and decides nothing.
 
+A round that stopped because the change must [merge its base first](2026-12-26-merge-the-base-first.md) writes no records either. There the status says that, since a new round would stop again.
+
 ## What this changes in trust
 
 The report job handed `MELIAN_STATUS_TOKEN` to `gh` alone. It now also hands it to Melian, in the one step that decides the status. That step is the default branch's build. It reads GitHub's answer for the pull request, git objects, and records that only a writer can add. It reads no comment and runs no head code.

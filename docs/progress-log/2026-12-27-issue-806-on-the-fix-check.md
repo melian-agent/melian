@@ -22,3 +22,21 @@ The cause is one change. #939 added to the verifier's instructions, and an answe
 What it does not ask again is a finding a probe proved, since the probe's evidence is in its own round alone. [The fix check decision](../decisions/2026-12-26-a-verifier-and-a-second-read-check-a-fix.md) leaves those to a person. `main` changed those instructions in three merges in the month before. [Issue #963](https://github.com/melian-agent/melian/issues/963) plans to let old answers stand.
 
 Earlier counts in this work came from a clone whose history began on 29 November, so its oldest commit seemed to change every file. The decision now holds counts from the whole history. No conclusion changed. There were 190 such findings, on 51 of the 120 pull requests with records.
+
+## Tried a third time, with old answers standing
+
+[Pull request #965](https://github.com/melian-agent/melian/pull/965) is in, for [issue #963](https://github.com/melian-agent/melian/issues/963): a verifier's answer outlives a change to its instructions. The same five pull requests, read only, at `e639284f3`:
+
+| Pull request | Reads owed | Findings that wait for a verifier | For a person | For the change to be undone | Status |
+|---|---|---|---|---|---|
+| [#900](https://github.com/melian-agent/melian/pull/900) | 18 of 48 | 35 | 0 | 3 | `error` |
+| [#909](https://github.com/melian-agent/melian/pull/909) | 21 of 110 | 7 | 0 | 1 | `error` |
+| [#923](https://github.com/melian-agent/melian/pull/923) | 5 of 40 | 6 | 0 | 0 | `error` |
+| [#924](https://github.com/melian-agent/melian/pull/924) | 0 of 24 | 0 | 0 | 0 | `success`, 4 findings to acknowledge |
+| [#927](https://github.com/melian-agent/melian/pull/927) | 10 of 24 | 21 | 0 | 7 | `error` |
+
+The issue had predicted each count of findings. What still waits had its code changed after it was judged.
+
+## A change that must merge its base first
+
+[Pull request #956](https://github.com/melian-agent/melian/pull/956) stops such a round before it reviews, so it relays no records. The status then said that the round's records were lost, and to start a new round, which would stop again. The round job now hands on the commit to merge, and the status says to merge the base branch. The test failed first with the old words. No state changes: it is `error` either way.
