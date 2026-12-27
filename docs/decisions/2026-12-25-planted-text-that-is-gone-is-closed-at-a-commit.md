@@ -3,7 +3,7 @@
 Amends: [an unanswered report of planted text stops every review](2026-12-25-an-unanswered-report-of-planted-text-stops-every-review.md), what ends the void
 Amends: [a dismissal names the reports it answers](2026-12-25-a-dismissal-names-the-reports-it-answers.md), a quick report whose deeper run planted text could have steered
 
-Status: it builds the third point of the maintainer's ruling "791 simple rule" of 26 December 2026, his time. The coordinator agreed the plan for [issue #916](https://github.com/melian-agent/melian/issues/916) on 25 December 2026, UTC, and made the two choices named below.
+Status: it builds the third point of the maintainer's ruling "791 simple rule" of 26 December 2026, his time. The coordinator agreed the plan for [issue #916](https://github.com/melian-agent/melian/issues/916) on 25 December 2026, UTC, and made the two choices named below. The maintainer ruled "936 person's word" on 28 December 2026, his time, in the coordinator's session, [recorded on pull request #936](https://github.com/melian-agent/melian/pull/936#issuecomment-8126498432): a person says that the text is gone, and no comparison decides it. He was told that text put back later is then caught by a review that reports it, and not by Melian's own check.
 
 ## Example
 
