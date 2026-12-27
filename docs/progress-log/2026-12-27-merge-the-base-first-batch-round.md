@@ -8,3 +8,5 @@ For [pull request #956](https://github.com/melian-agent/melian/pull/956). One ro
 - 0c6ac946db441ec3: the policy notice on AGENTS.md, which is the maintainer's to read.
 
 Of the advisories, `docs/design.md` now says that the head takes files over, and two tests use the shared helper. 76bf37dc0973f2fc asks for an amendment file. The decision is this pull request's own and not yet on `main`, so it is edited in place.
+
+[2026-12-27-merge-the-base-first-batch-round-mutants.json](2026-12-27-merge-the-base-first-batch-round-mutants.json) names the 26 mutants of the lines this pass changed. All are killed, each run alone against its named test.
