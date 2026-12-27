@@ -23,6 +23,8 @@ A review of the same revision again meets the refuted report again. It opens not
 
 ## What this gives up
 
+The maintainer read the first two of these on 28 December 2026 (his time), [as the coordinator recorded](https://github.com/melian-agent/melian/pull/960#issuecomment-8126498387).
+
 - **At a new revision a worse report opens the finding before the verifier judges it.** Where the verifier refutes it again and the milder report stands, the person is asked about the milder one again. Judging it first would mean verifying what a person has already dismissed, on every push. It errs towards asking, and it is rare. On 27 December 2026 `melian/state` held 4,788 findings at a revision, and 16 of them had been reported there at more than one severity, refuted or not.
 - **A dismissal stored before this change** keeps the severity its merged reports gave it, refuted ones included. So one of those can still close a worse report the verifier had refuted when it was made. Before this change every such dismissal closed every worse report.
 - **A dismissal kept in both places** can be asked about again here while the shared records still hold it, where worse planted text is reported. That is the safe way to differ.
