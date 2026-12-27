@@ -812,7 +812,10 @@ describe("the base branch's own line behind a change", { timeout: 60_000 }, () =
 		merge("earlier");
 		change(middle);
 		const stored = Changeset.from((await Changeset.resolve(repo, "main...change")).toJSON());
-		const moved = { code: "baseMoved", message: expect.stringContaining(middle.slice(0, 12)) };
+		const moved = {
+			code: "baseMoved",
+			message: `the base branch no longer holds ${middle.slice(0, 12)}, the commit this change was compared with; resolve the range again`,
+		};
 		git("branch", "--force", "main", first);
 		await expect(BaseLine.behind(stored)).rejects.toMatchObject(moved);
 		git("checkout", "--quiet", "--orphan", "elsewhere");

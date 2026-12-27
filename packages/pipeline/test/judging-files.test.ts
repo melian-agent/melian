@@ -103,11 +103,15 @@ describe("the files a review is judged by at its merge base", { timeout: 60_000 
 		expect(await stopped()).toEqual([".gitignore"]);
 		gitIn(repo, "checkout", "--quiet", "main");
 		gitIn(repo, "checkout", "--quiet", "-b", "second");
-		writeFiles(repo, { ".gitignore": ignoring, "docs/guidelines/core.md": "Another text.\n" });
+		writeFiles(repo, {
+			".gitignore": ignoring,
+			"docs/guidelines/core.md": "Another text.\n",
+			"docs/notes.md": "Notes.\n",
+		});
 		gitIn(repo, "add", "--all", "--force");
 		gitIn(repo, "commit", "--quiet", "-m", "both");
 		const both = gitIn(repo, "rev-parse", "HEAD");
-		commit(repo, { "docs/guidelines/core.md": files["docs/guidelines/core.md"] }, [".gitignore"]);
+		commit(repo, { "docs/guidelines/core.md": files["docs/guidelines/core.md"] }, [".gitignore", "docs/notes.md"]);
 		gitIn(repo, "checkout", "--quiet", "main");
 		gitIn(repo, "merge", "--quiet", "--no-ff", "--no-edit", "second");
 		gitIn(repo, "checkout", "--quiet", "-B", "feature", both);

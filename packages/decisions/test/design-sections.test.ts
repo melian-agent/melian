@@ -1742,6 +1742,13 @@ it("names each file it reads at a commit, and docs/design.md where that commit h
 			"docs/design/b.md",
 			"docs/notes.md",
 		]);
+		const broken = made({ "docs/design.md": "# Lost\n" });
+		const blob = gitIn(repo, "rev-parse", `${broken}:docs/design.md`);
+		rmSync(join(repo, ".git/objects", blob.slice(0, 2), blob.slice(2)));
+		await expect(DesignSections.files(repo, broken)).rejects.toMatchObject({
+			name: "SourceError",
+			code: "unreadable",
+		});
 	} finally {
 		removeDirectory(repo);
 	}
