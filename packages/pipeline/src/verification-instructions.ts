@@ -78,3 +78,13 @@ export function computeVerifierVersion(
 }
 
 export const verifierVersion = computeVerifierVersion();
+
+/**
+ * The versions of the instructions whose answers count, while the report each judged and every file it cites are
+ * unchanged. Whoever edits the instructions adds the new version. A `strict` version gave wrong mild answers: its
+ * refutations and its lowerings no longer count, and its other answers stand at the lens's severity.
+ */
+export const countedVersions: ReadonlyMap<string, "counts" | "strict"> = new Map([
+	["b6e9bef5c5d8c3b4", "counts"],
+	["b3fa6a7d097c02a3", "counts"],
+]);

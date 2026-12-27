@@ -42,7 +42,7 @@ import { coverageVersion, FindingCitation, TreePairs } from "./file-coverage.ts"
 import { acceptedTrigger, sharedDismissalHolds, type VerificationClaim } from "./findings.ts";
 import { diffRowsDigest, hunksOf, reviewFiles } from "./lens-tools.ts";
 import type { FilePolicies } from "./policy-digest.ts";
-import { verifierVersion } from "./verification-instructions.ts";
+import { countedVersions } from "./verification-instructions.ts";
 
 /** Why a lens still owes a changed file a read, by the records alone. */
 export type ReadReason =
@@ -1114,6 +1114,18 @@ type Closing = { readonly record: string; readonly revision: string | undefined;
 
 const refutes = ({ claim }: Pick<Closing, "claim">) => claim.verification.verdict === "refuted";
 
+const answerCounts = ({ verification: { version, verdict } }: CountedClaim): boolean => {
+	const standing = countedVersions.get(version);
+	return standing === "counts" || (standing === "strict" && verdict !== "refuted");
+};
+
+// A strict version's lowering is dropped, so its answer stands at the lens's severity.
+function asCounted(claim: CountedClaim): CountedClaim {
+	if (countedVersions.get(claim.verification.version) !== "strict") return claim;
+	const { lowered: _lowered, choice: _choice, ...verification } = claim.verification;
+	return { ...claim, verification };
+}
+
 // The lines of the head a claim's evidence names, as the verifier read them.
 const namedLines = ({ verification }: CountedClaim): CitedRegion[] =>
 	(verification.evidence ?? [])
@@ -1250,7 +1262,7 @@ class Judgements {
 			(each) => refutes(each) && doubts.every((doubt) => this.#settles(each.claim, doubt, sighting)),
 		);
 		return (refuting.length > 0 ? refuting : claims.filter((each) => !refutes(each))).map(
-			({ id, revision, claim }) => ({ record: id, revision, claim }),
+			({ id, revision, claim }) => ({ record: id, revision, claim: asCounted(claim) }),
 		);
 	}
 
@@ -1291,8 +1303,8 @@ class Judgements {
 	// A claim judges a sighting its `from` names, by record and hash, under the sighting's own source, when it cites every
 	// path the sighting does and every entry it cites is the present one. A probing sighting also needs its record in
 	// `probed`, and in `named`, the records named beside the claim's by the rounds that count it. One the committed
-	// verifier route would not run, or an earlier verifier wrote, judges nothing, and neither does one on a lens's own fix
-	// check, in `checks`, which nothing writes.
+	// verifier route would not run, or whose version does not count, judges nothing, and neither does one on a lens's own
+	// fix check, in `checks`, which nothing writes.
 	#applies({ claim, named }: Judged, sighting: Sighting): boolean {
 		const { source } = sighting.finding.properties;
 		return (
@@ -1307,7 +1319,7 @@ class Judgements {
 			claim.cited.every((entry) => same(entry, this.#present.cited(entry.path))) &&
 			typeof claim.verification.model === "string" &&
 			this.#verifier(claim.verification.model) &&
-			claim.verification.version === verifierVersion
+			answerCounts(claim)
 		);
 	}
 

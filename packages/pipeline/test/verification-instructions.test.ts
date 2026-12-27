@@ -5,10 +5,25 @@ import { reportVerdict } from "../src/lens-tools.ts";
 import { evidenceWordingOf, probeEvidenceRenderings, probingWording } from "../src/probing.ts";
 import {
 	computeVerifierVersion,
+	countedVersions,
 	reportVerdictSchema,
 	verifierInstructions,
 	verifierVersion,
 } from "../src/verification-instructions.ts";
+
+describe("the versions whose answers count", () => {
+	// This fails for whoever edits the instructions, and asks whether the answers given before still count.
+	it("hold the version in use, which is never strict", () => {
+		expect(countedVersions.get(verifierVersion)).toBe("counts");
+	});
+
+	it("hold each version since records said which report an answer judged", () => {
+		expect([...countedVersions]).toEqual([
+			["b6e9bef5c5d8c3b4", "counts"],
+			["b3fa6a7d097c02a3", "counts"],
+		]);
+	});
+});
 
 describe("the production verifier version", () => {
 	it("changes when one instruction changes", () => {

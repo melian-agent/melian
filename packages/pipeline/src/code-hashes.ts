@@ -182,7 +182,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/coverage-identity.ts": "13d999595ef1a1bf347835503f324d899ff1a12a882fe4598d341b697d20fa6c",
 
-	"packages/pipeline/src/coverage-reader.ts": "58fb2bfe91609471dd8dfee39b5b61f7d5270e5b272cd8b929ceb7d83a4bdfac",
+	"packages/pipeline/src/coverage-reader.ts": "ab40dc731f2859635d144e8cc385d79ed44f5fe7dc57e1ba685d7c078f6c8db3",
 
 	"packages/pipeline/src/credentials.ts": "6c2e84358b4f90ae4454bf819b79bf8bd4e018f894dadbc9efdb31415b0d0595",
 
@@ -305,7 +305,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 	"packages/pipeline/src/untrusted.ts": "cbd76a901cf86be5d8deeb39e20b3584593f92fa709f5b9e4a00e760a8c1aae1",
 
 	"packages/pipeline/src/verification-instructions.ts":
-		"21569511a3078ef4b01fc56b4d4835b3768cbf1f871fbe726ccc2582f3ad5970",
+		"77e154f447de04cb55a63e0ae1986003b2244e915d1cc0173383de5d8ed5f9a4",
 
 	"packages/pipeline/src/verification-waves.ts": "142aefe6d45e35e8bf273c0ee7ea675128e7a8bb68fd452579c2b85baa80176f",
 
