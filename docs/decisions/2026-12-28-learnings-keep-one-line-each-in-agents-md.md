@@ -19,7 +19,11 @@ The entries moved whole. Their links changed, and words such as "above" that poi
 
 ## Changing a learning still needs a read
 
-A learning is an instruction to every agent, and a change to `AGENTS.md` draws a policy notice. So `docs/learnings.md` joins the `policy-change-review` list in `melian.yaml`, and a change to an entry draws the same notice.
+A learning is an instruction to every agent. A change to `AGENTS.md` draws a policy notice, which the maintainer reads. A change to `docs/learnings.md` alone would draw none.
+
+So `AGENTS.md` holds the file's fingerprint, the first 16 characters of its SHA-256, and a test fails when it is out of date. No learning can change without `AGENTS.md` changing in the same pull request, and that draws the notice.
+
+Listing the file under `policy-change-review.files` in `melian.yaml` was tried first. That list is for analyser configuration: the notice blocked, and said the file configures an analyser. [Issue #928](https://github.com/melian-agent/melian/issues/928) is about that wording. Once a repository can list a file as policy, the list replaces the fingerprint.
 
 ## What it gives up
 

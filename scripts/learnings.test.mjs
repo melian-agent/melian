@@ -1,6 +1,6 @@
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { parse } from "yaml";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
@@ -28,7 +28,9 @@ describe("the learnings", () => {
 		expect(listed).toEqual(entries.map(line));
 	});
 
-	it("draw a policy notice when they change, as AGENTS.md does", () => {
-		expect(parse(read("melian.yaml")).guardrails["policy-change-review"].files).toContain("docs/learnings.md");
+	// A change to AGENTS.md draws a policy notice, and one to docs/learnings.md alone draws none.
+	it("have their fingerprint in AGENTS.md, so no change to one goes unread", () => {
+		const fingerprint = createHash("sha256").update(read("docs/learnings.md")).digest("hex").slice(0, 16);
+		expect(read("AGENTS.md")).toContain(`The file's fingerprint is \`${fingerprint}\`.`);
 	});
 });

@@ -76,14 +76,8 @@ guardrails:
   # A merge_group run uses the group commit's workflow files, so an edit to one changes the gate judging its own group.
   # check (macos, 26) judges a head by that head's own list and comparator, so a change to either needs a person's read.
   # Only the maintainer changes the promises page, and every plan is checked against it.
-  # A learning is an instruction to every agent, as the AGENTS.md it moved out of is.
   policy-change-review:
-    files:
-      - .github/**
-      - scripts/macos-tests.json
-      - scripts/compare-platform-reports.mjs
-      - docs/promises.md
-      - docs/learnings.md
+    files: [".github/**", "scripts/macos-tests.json", "scripts/compare-platform-reports.mjs", "docs/promises.md"]
 
   forbidden-paths:
     rules:
