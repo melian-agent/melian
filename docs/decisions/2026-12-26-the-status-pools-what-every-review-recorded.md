@@ -36,7 +36,7 @@ So the order in which records land decides nothing. A review that crashed shared
 - **A lost record.** While one is missing every file is owed, by [its decision](2026-12-25-a-missing-record-stops-every-review.md). Open a new pull request from the same branch: its records are its own. The old one's findings do not follow it, and a person decides that openly.
 - **Several merge bases.** No read of the change is known to cover it. Merge the target branch in, which always leaves one, and review again.
 
-An earlier form let a full review decide past both. [An attack](https://github.com/melian-agent/melian/pull/944#issuecomment-8094133879) found four ways that turned a status green that should not be, and each patch was one more condition. And neither case had happened. No record was lost in 117 pull requests, and none of the 85 merges since 1 November 2026 had several merge bases. So there is no exception. The coordinator chose this on 26 December 2026; it is not a ruling.
+An earlier form let a full review decide past both. [An attack](https://github.com/melian-agent/melian/pull/944#issuecomment-8094133879) found four ways that turned a status green that should not be, and each patch was one more condition. And neither case had happened. No record was lost in 117 pull requests, and none of the 249 merges since 1 November 2026 had several merge bases. So there is no exception. The coordinator chose this on 26 December 2026; it is not a ruling.
 
 ## One command
 
@@ -62,6 +62,6 @@ The report job handed `MELIAN_STATUS_TOKEN` to `gh` alone. It now also hands it 
 - **`melian publish` still sets the status from one machine's own review,** and can put green over red. [Issue #941](https://github.com/melian-agent/melian/issues/941) owns that.
 - **A dismissal that lands while a review runs** makes the relay refuse that review's records. [Issue #942](https://github.com/melian-agent/melian/issues/942) owns that.
 - **A job killed between setting a status and reading again** can leave an old one. `status` puts it right.
-- **Some changes to `main`'s policy cost one more review,** though nothing about the change is worse. After any edit of the resolution table, a review that ran under the old one decides nothing. The next one reads no file. `main`'s `melian.yaml` or lenses changed in 6 of 86 merges in the month before this decision.
+- **Some changes to `main`'s policy cost one more review,** though nothing about the change is worse. After any edit of the resolution table, a review that ran under the old one decides nothing. The next one reads no file. `main`'s `melian.yaml` or lenses changed in 7 of 94 merges in the month before this decision.
 - **A lost record costs a new pull request.** The lost record decision promised that a full review of the same one was enough.
 - **A guardrail or static check counts under the rules it ran under.** Example: a review passes, and `main` then adds a guardrail rule the change breaks. The old pass stands, since a review does not record the guardrail rules it read. That was so before this decision too. A new review finds it. The other way round, a finding of a rule `main` has since dropped blocks until a push or a dismissal.

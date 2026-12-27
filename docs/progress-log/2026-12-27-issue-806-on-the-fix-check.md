@@ -19,4 +19,6 @@ Read only, at `5e2add837`, on the records of 27 December 2026. None passes, [#92
 
 The cause is one change. #939 added to the verifier's instructions, and an answer counts only for the instructions it was given. So every answer made before it lapsed, on every pull request. One review of what is owed asks again.
 
-What it does not ask again is a finding a probe proved, since the probe's evidence is in its own round alone. [The fix check decision](../decisions/2026-12-26-a-verifier-and-a-second-read-check-a-fix.md) leaves those to a person. `main` changed those instructions in four merges in the month before. There were 190 such findings, on 51 of the 120 pull requests with records.
+What it does not ask again is a finding a probe proved, since the probe's evidence is in its own round alone. [The fix check decision](../decisions/2026-12-26-a-verifier-and-a-second-read-check-a-fix.md) leaves those to a person. `main` changed those instructions in three merges in the month before. [Issue #963](https://github.com/melian-agent/melian/issues/963) plans to let old answers stand.
+
+Earlier counts in this work came from a clone whose history began on 29 November, so its oldest commit seemed to change every file. The decision now holds counts from the whole history. No conclusion changed. There were 190 such findings, on 51 of the 120 pull requests with records.
