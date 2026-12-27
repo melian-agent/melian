@@ -208,7 +208,7 @@ export class DismissedFindings {
 		const read = await Promise.all(
 			dismissed.map(async ([id, { lifecycle }]): Promise<[string, Read]> => {
 				const frozen = lifecycle.dismissedSighting;
-				const regions = frozen === undefined ? [] : DismissedFindings.regionsOf(frozen.sighting);
+				const regions = frozen === undefined ? [] : DismissedFindings.reported(frozen.sighting).regions();
 				const code =
 					frozen === undefined || lifecycle.dismissedKind === undefined
 						? DismissedCode.atRevision([])
@@ -220,12 +220,12 @@ export class DismissedFindings {
 		return new DismissedFindings(new Map(read));
 	}
 
-	// The regions a stored sighting cites, read as a finding of no status.
-	static regionsOf(sighting: Omit<StoredFinding, "properties"> & { properties: object }): CitedRegion[] {
+	// A stored sighting, read as a finding of no status.
+	static reported(sighting: Omit<StoredFinding, "properties"> & { properties: object }): Finding {
 		return Finding.from({
 			...sighting,
 			properties: { ...sighting.properties, status: "new" },
-		} as StoredFinding).regions();
+		} as StoredFinding);
 	}
 
 	// Whether the dismissal `lifecycle` holds of `id` holds for a sighting that cites `cited`, or `undefined` when this read

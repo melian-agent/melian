@@ -1,0 +1,695 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "f480ab013cee1fa46ac1260dcabb089a6866556a",
+		"head": "0c285214bf6f57613b2490b2bd6c53fb70eda885"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/dismissed-code.ts",
+		"packages/pipeline/src/findings.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "889815dbc411ef48e0448956f77f1baf18c27b6d038a6145e3794865414a9654",
+	"mutants": [
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 195,
+			"column": 44,
+			"endLine": 195,
+			"endColumn": 110,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "5dc4c44d75c2077d7cbf4b55a2d28035617892e823c9c83ae946d574d6cf97f8"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 209,
+			"column": 38,
+			"endLine": 209,
+			"endColumn": 104,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "cfcda03fd3f94b930338e02eaa9f098f076d79bdd03b256b9b8cc1de41038751"
+		},
+		{
+			"file": "packages/pipeline/src/dismissed-code.ts",
+			"line": 211,
+			"column": 20,
+			"endLine": 211,
+			"endColumn": 40,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "50027938cc8a2dca745d0514fc32ca5c21c47ec7e551640be707cc74e849cd56",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissed-code.test.ts",
+					"path": [
+						"DismissedFindings, by the entries and modes it compares",
+						"ends a dismissal when only the present base's entry of a mitigating file changes"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismissed-code.ts",
+			"line": 211,
+			"column": 20,
+			"endLine": 211,
+			"endColumn": 40,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "90d5574c5eab43075447365cb34a99adc0630fd8679c53eecc07308e024481cf",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissed-code.test.ts",
+					"path": [
+						"DismissedCode",
+						"holds nowhere for a dismissal stored with a kind and no frozen sighting"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismissed-code.ts",
+			"line": 211,
+			"column": 20,
+			"endLine": 211,
+			"endColumn": 40,
+			"mutatorName": "EqualityOperator",
+			"replacement": "frozen !== undefined",
+			"status": "generated",
+			"id": "b20c7481af75bf242119c59f9fec202069d0d6502a9c0c405bb1a4885a1539c4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissed-code.test.ts",
+					"path": [
+						"DismissedCode",
+						"holds nowhere for a dismissal stored with a kind and no frozen sighting"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismissed-code.ts",
+			"line": 211,
+			"column": 43,
+			"endLine": 211,
+			"endColumn": 45,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "1f1d0fd0714f37bbee108fbbf8f9544564605141efbe1f79cf21b375efd1147e",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "With no frozen sighting the code is read at no regions, so nothing reads this array."
+			},
+			"survivorClasses": [
+				"seeded-default"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 321,
+			"column": 15,
+			"endLine": 321,
+			"endColumn": 69,
+			"mutatorName": "MethodExpression",
+			"replacement": "members",
+			"status": "generated",
+			"id": "054ed42b7c1ca30671bedaa9d60f416c115e9b80ec7473864c3e5c223be619b3",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissal-regions.test.ts",
+					"path": [
+						"a review's reopen commit, by the code a dismissal cites",
+						"compares a later report with the ones that stood when the finding was dismissed",
+						"and so not with one the verifier refuted, which the person was never asked about"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 321,
+			"column": 30,
+			"endLine": 321,
+			"endColumn": 68,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "d708b4e660ab340a709d27930b696ddf3132ded992b3776d144b37ab04dfce04",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissal-regions.test.ts",
+					"path": [
+						"a review's reopen commit, by the code a dismissal cites",
+						"compares a later report with the ones that stood when the finding was dismissed",
+						"and so not with one the verifier refuted, which the person was never asked about"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 321,
+			"column": 44,
+			"endLine": 321,
+			"endColumn": 68,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "settled(ranked[index]!)",
+			"status": "generated",
+			"id": "2c6c5ceb98a576b1c8f1258f78b1161a9efb6c5588f1999833c39c9fa266da4f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissal-regions.test.ts",
+					"path": [
+						"a review's reopen commit, by the code a dismissal cites",
+						"compares a later report with the ones that stood when the finding was dismissed",
+						"and so not with one the verifier refuted, which the person was never asked about"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 322,
+			"column": 19,
+			"endLine": 322,
+			"endColumn": 35,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "d97b2b4b1cb50631f95830f30eeb87710a5e22f079cb774f8a8e8dd981025e78",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissal-regions.test.ts",
+					"path": [
+						"a review's reopen commit, by the code a dismissal cites",
+						"compares a later report with the ones that stood when the finding was dismissed",
+						"and with the refuted ones where none stood"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 322,
+			"column": 19,
+			"endLine": 322,
+			"endColumn": 35,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "ee426ea0e060918a8dcab4f4b759bd3dff4eeb9b39a3368494b4becb0e34c150",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissal-regions.test.ts",
+					"path": [
+						"a review's reopen commit, by the code a dismissal cites",
+						"compares a later report with the ones that stood when the finding was dismissed",
+						"and so not with one the verifier refuted, which the person was never asked about"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 322,
+			"column": 19,
+			"endLine": 322,
+			"endColumn": 35,
+			"mutatorName": "EqualityOperator",
+			"replacement": "asked.length >= 0",
+			"status": "generated",
+			"id": "0ce53bb1986e83233c03d9f683d6d9d679001369397320866cc0d3dbc8eb44db",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissal-regions.test.ts",
+					"path": [
+						"a review's reopen commit, by the code a dismissal cites",
+						"compares a later report with the ones that stood when the finding was dismissed",
+						"and with the refuted ones where none stood"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 322,
+			"column": 19,
+			"endLine": 322,
+			"endColumn": 35,
+			"mutatorName": "EqualityOperator",
+			"replacement": "asked.length <= 0",
+			"status": "generated",
+			"id": "4210eb386a29c96c510fa86618fce58f27feb27fd0b54de8d0f452f830fd3350",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissal-regions.test.ts",
+					"path": [
+						"a review's reopen commit, by the code a dismissal cites",
+						"compares a later report with the ones that stood when the finding was dismissed",
+						"and so not with one the verifier refuted, which the person was never asked about"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 322,
+			"column": 59,
+			"endLine": 322,
+			"endColumn": 88,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "570f58b73257a1cdc68b7e5670566ddcf6cbfcbfdfeec4d9f565ef1bde8c09e8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissal-regions.test.ts",
+					"path": [
+						"a review's reopen commit, by the code a dismissal cites",
+						"compares a later report with the ones that stood when the finding was dismissed",
+						"and so by the severity it was reported at, not the one a verifier lowered it to"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 323,
+			"column": 16,
+			"endLine": 323,
+			"endColumn": 98,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "39ac18f337c7e552f6bea8d93e8d9d1e1b53e41ee9e414ce98e186916e60dfef",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissal-regions.test.ts",
+					"path": [
+						"a review's read of the files that mitigate a dismissal",
+						"fails, and reopens nothing, when git cannot give a mitigating file's entries"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 323,
+			"column": 56,
+			"endLine": 323,
+			"endColumn": 96,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "54eb2bf75be27937f7bfb45a37e4f5f53f3e8f1ec0ef8653788b1fec4c46c9b3",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissal-regions.test.ts",
+					"path": [
+						"a review's read of the files that mitigate a dismissal",
+						"fails, and reopens nothing, when git cannot give a mitigating file's entries"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 324,
+			"column": 8,
+			"endLine": 324,
+			"endColumn": 40,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "e02008531c4bf35023ed802d2134804957110b031655f84cfa963a6da7660dea",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissal-regions.test.ts",
+					"path": [
+						"a review's read of the files that mitigate a dismissal",
+						"fails, and reopens nothing, when git cannot give a mitigating file's entries"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 330,
+			"column": 8,
+			"endLine": 330,
+			"endColumn": 94,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "1862fa0e392da681dda076298d1ff8a022009f29f9f2b0b96cf46ff0463299ee",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissal-regions.test.ts",
+					"path": [
+						"a review's reopen commit, by the code a dismissal cites",
+						"reopens a dismissal when a selected producer reports it as more severe, and keeps it when as severe or less"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 330,
+			"column": 8,
+			"endLine": 330,
+			"endColumn": 94,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "f27635539dfb77e52e20c3c6dd80d7765520e25a3be537c3aa08a3c6823d9ea7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissal-regions.test.ts",
+					"path": [
+						"a review's reopen commit, by the code a dismissal cites",
+						"compares a later report with the ones that stood when the finding was dismissed",
+						"and so not with one the verifier refuted, which the person was never asked about"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 330,
+			"column": 8,
+			"endLine": 330,
+			"endColumn": 94,
+			"mutatorName": "LogicalOperator",
+			"replacement": "report.refuted() || !trustFloorProtects(report.properties.source.check, report.ruleId)",
+			"status": "generated",
+			"id": "fcc99e97297bad6a9bd9801094af02c273168fe21d262fdf4759a74ee3bdcc75",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissal-regions.test.ts",
+					"path": [
+						"a review's reopen commit, by the code a dismissal cites",
+						"reopens a dismissal when a selected producer reports it as more severe, and keeps it when as severe or less"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 330,
+			"column": 28,
+			"endLine": 330,
+			"endColumn": 94,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "trustFloorProtects(report.properties.source.check, report.ruleId)",
+			"status": "generated",
+			"id": "a8ed1d8d3fc0e4324e9d6a3d7a6b75b54c9a6967e25693a27de489e9de5df94b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissal-regions.test.ts",
+					"path": [
+						"a review's reopen commit, by the code a dismissal cites",
+						"compares a later report with the ones that stood when the finding was dismissed",
+						"and so not with one the verifier refuted, which the person was never asked about"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 481,
+			"column": 6,
+			"endLine": 483,
+			"endColumn": 91,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "5efb3e10817561e9ebfe3bef760a9e32244ffad67c6df67d656b0470c2f667e6",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissal-regions.test.ts",
+					"path": [
+						"a review's reopen commit, by the code a dismissal cites",
+						"reopens a dismissal when a change touches the lines a finding cites in another file"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 481,
+			"column": 6,
+			"endLine": 483,
+			"endColumn": 91,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "1196ccebc169460cf0615b796e93d79de6256f08391dda8f76e29e01f1d80a84",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissal-regions.test.ts",
+					"path": [
+						"a review's reopen commit, by the code a dismissal cites",
+						"keeps a dismissal when a cited file changes outside the lines the finding cites"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 481,
+			"column": 6,
+			"endLine": 483,
+			"endColumn": 91,
+			"mutatorName": "LogicalOperator",
+			"replacement": "dismissed.holds(id, lifecycle, report.regions()) || settled(judgements[key]!) || !report.worseThan(DismissedFindings.reported(lifecycle.dismissedSighting!.sighting))",
+			"status": "generated",
+			"id": "73d7a51a297fbe9a2bfe8c539558767d70d5df70731e8baa948c16481b5e58d6",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissal-regions.test.ts",
+					"path": [
+						"a review's reopen commit, by the code a dismissal cites",
+						"reopens a dismissal when a change touches the lines a finding cites in another file"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 482,
+			"column": 6,
+			"endLine": 483,
+			"endColumn": 90,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "3fa7dedd59f7b5f937caea50532277966745373d4c75c1b87489432308817096",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissal-regions.test.ts",
+					"path": [
+						"a review's reopen commit, by the code a dismissal cites",
+						"reopens a dismissal when a selected producer reports it as more severe, and keeps it when as severe or less"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 482,
+			"column": 6,
+			"endLine": 483,
+			"endColumn": 90,
+			"mutatorName": "LogicalOperator",
+			"replacement": "settled(judgements[key]!) && !report.worseThan(DismissedFindings.reported(lifecycle.dismissedSighting!.sighting))",
+			"status": "generated",
+			"id": "f107f72f198f52a1239ae79139324e7b7a8e3fb3ed6055d52f68cc1655da8c46",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissal-regions.test.ts",
+					"path": [
+						"a review's reopen commit, by the code a dismissal cites",
+						"keeps a dismissal when a cited file changes outside the lines the finding cites"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 483,
+			"column": 6,
+			"endLine": 483,
+			"endColumn": 90,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "report.worseThan(DismissedFindings.reported(lifecycle.dismissedSighting!.sighting))",
+			"status": "generated",
+			"id": "c1c7fcc0cf7b4e5db493c58ca27a0f726ce7900d59009fca566d50660f1828c9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissal-regions.test.ts",
+					"path": [
+						"a review's reopen commit, by the code a dismissal cites",
+						"keeps a dismissal when a cited file changes outside the lines the finding cites"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 484,
+			"column": 6,
+			"endLine": 484,
+			"endColumn": 47,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "309ae361f7962a5344c18859d962a6b1dcb259f747a458a869f68a79bc200b82",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissal-regions.test.ts",
+					"path": [
+						"a review's reopen commit, by the code a dismissal cites",
+						"leaves a dismissal made after its read as it is, and names it, when only an uncounted producer sights it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 484,
+			"column": 6,
+			"endLine": 484,
+			"endColumn": 47,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "b8b3b1fde7b627549197a02f5d3c5de54ab19dbbd6e8f0c0a75e77769d6d097e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissal-regions.test.ts",
+					"path": [
+						"a review's reopen commit, by the code a dismissal cites",
+						"reopens a dismissal whose regions hold when a sighting stored before it carries another trigger, whatever produced it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 484,
+			"column": 6,
+			"endLine": 484,
+			"endColumn": 47,
+			"mutatorName": "LogicalOperator",
+			"replacement": "dismissed.saw(id, lifecycle) && undefined",
+			"status": "generated",
+			"id": "c7f322c280d83a55afbe112d4322b9af382d47f3d90ed272a1a83970d4637f25",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissal-regions.test.ts",
+					"path": [
+						"a review's reopen commit, by the code a dismissal cites",
+						"reopens a dismissal whose regions hold when a sighting stored before it carries another trigger, whatever produced it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 713,
+			"column": 53,
+			"endLine": 713,
+			"endColumn": 57,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "false",
+			"status": "generated",
+			"id": "3a88d8097d0a5f91f5a5916f86406c9e82f080b46400b3775aeeb34ca3441083",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/restatement.test.ts",
+					"path": [
+						"a dismissal carrying to a restatement",
+						"keeps as the root's claim the one the verdict showed, not a stricter claim the verifier refuted"
+					]
+				}
+			},
+			"survivorClasses": []
+		}
+	],
+	"total": 31,
+	"omitted": 0,
+	"unmutated": []
+}

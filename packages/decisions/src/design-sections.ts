@@ -1,4 +1,4 @@
-import { openSource, visibleText } from "@melian-agent/core";
+import { openSource, SourceError, visibleText } from "@melian-agent/core";
 import { DecisionFilesError } from "./decision-files-error.ts";
 import { LocalDestination, MarkdownDocument } from "./markdown.ts";
 
@@ -7,6 +7,21 @@ export const designIndexLimits = { bytes: 64 * 1024 } as const;
 
 /** The largest design file, and the most bytes all design files together, read from the trusted base. */
 export const designFileLimits = { bytes: 320 * 1024, totalBytes: 1024 * 1024, lines: 20_000, linkedFiles: 64 } as const;
+
+const designPath = "docs/design.md";
+
+// The other design files `design` names, sorted: each Markdown file under docs/design/, and any a link names a section of.
+function linkedFiles(design: MarkdownDocument): string[] {
+	const paths = new Set<string>();
+	for (const destination of design.links()) {
+		const target = LocalDestination.resolve(designPath, destination);
+		if (target === undefined || !target.path.endsWith(".md")) continue;
+		if (target.fragment === "" && !target.path.startsWith("docs/design/")) continue;
+		paths.add(target.path);
+	}
+	paths.delete(designPath);
+	return [...paths].sort();
+}
 
 /** Base vocabulary from the design and the local sections it links. */
 export class DesignSections {
@@ -18,28 +33,37 @@ export class DesignSections {
 		this.#paths = paths;
 	}
 
+	/** The files {@link load} reads at `base`: docs/design.md, missing or not, and those it links to where it can be read. */
+	static async files(repoRoot: string, base: string): Promise<string[]> {
+		const source = await openSource(repoRoot, { kind: "revision", commit: base });
+		try {
+			const content = await source.readText(designPath, designFileLimits.bytes);
+			return [designPath, ...(content === undefined ? [] : linkedFiles(DesignSections.parse(designPath, content)))];
+		} catch (error) {
+			if (
+				error instanceof DecisionFilesError ||
+				(error instanceof SourceError && ["symlink", "tooLarge"].includes(error.code))
+			)
+				return [designPath];
+			throw error;
+		}
+	}
+
 	/** Loads headings from base design text and Markdown section links. */
 	static async load(repoRoot: string, base: string): Promise<DesignSections> {
 		const source = await openSource(repoRoot, { kind: "revision", commit: base });
-		const content = await source.readText("docs/design.md", designFileLimits.bytes);
+		const content = await source.readText(designPath, designFileLimits.bytes);
 		if (content === undefined) return DesignSections.from([]);
-		const design = DesignSections.parse("docs/design.md", content);
-		const documents = [{ path: "docs/design.md", document: design }];
+		const design = DesignSections.parse(designPath, content);
+		const documents = [{ path: designPath, document: design }];
 		let total = Buffer.byteLength(content, "utf8");
-		const paths = new Set<string>();
-		for (const destination of design.links()) {
-			const target = LocalDestination.resolve("docs/design.md", destination);
-			if (target === undefined || !target.path.endsWith(".md")) continue;
-			if (target.fragment === "" && !target.path.startsWith("docs/design/")) continue;
-			paths.add(target.path);
-		}
-		paths.delete("docs/design.md");
-		if (paths.size > designFileLimits.linkedFiles)
+		const paths = linkedFiles(design);
+		if (paths.length > designFileLimits.linkedFiles)
 			throw new DecisionFilesError(
 				"incomplete",
-				`Design links ${paths.size} section files; the limit is ${designFileLimits.linkedFiles}; review refused`,
+				`Design links ${paths.length} section files; the limit is ${designFileLimits.linkedFiles}; review refused`,
 			);
-		for (const path of [...paths].sort()) {
+		for (const path of paths) {
 			const linked = await source.readText(path, designFileLimits.bytes);
 			if (linked === undefined)
 				throw new DecisionFilesError("incomplete", `The base design section ${path} is absent`);

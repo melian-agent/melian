@@ -1,4 +1,4 @@
-import { Finding, Revision, snippetHash } from "@melian-agent/core";
+import { Finding, Revision, type Severity, snippetHash, type Verification } from "@melian-agent/core";
 import {
 	backgroundContext as context,
 	createMemoryStorage,
@@ -12,7 +12,13 @@ import { createFakeModels } from "@melian-agent/pipeline/testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DismissedFindings } from "../src/dismissed-code.ts";
 import { TreePairs } from "../src/file-coverage.ts";
-import { type Dismissal, FindingsDocument, recordRevision, reopenDismissals } from "../src/findings.ts";
+import {
+	type Dismissal,
+	FindingsDocument,
+	recordRevision,
+	reopenDismissals,
+	upsertVerification,
+} from "../src/findings.ts";
 import { commit, createRepository, lines, removeRepository } from "./fixtures/repo.ts";
 
 const twenty = (name: string) => Array.from({ length: 20 }, (_, index) => `${name} ${index + 1}`);
@@ -21,7 +27,12 @@ const edited = (name: string, line: number) =>
 const source = { check: "lens.security", version: "1" };
 
 // A finding on `a.ts` line 5 that cites `lib/x.ts` 10 to 14, or the lines `cites` names, and, when asked, `c.ts` too.
-function report(also: string[] = [], cites: [number, number] = [10, 14]): Finding {
+function report(
+	also: string[] = [],
+	cites: [number, number] = [10, 14],
+	severity: Severity = "P1",
+	rule = "no-eval",
+): Finding {
 	const at = (file: string, startLine: number, endLine = startLine) => ({
 		file,
 		startLine,
@@ -31,12 +42,12 @@ function report(also: string[] = [], cites: [number, number] = [10, 14]): Findin
 		snippet: `${file} ${startLine}`,
 	});
 	return Finding.create({
-		rule: "no-eval",
+		rule,
 		file: "a.ts",
 		startLine: 5,
 		snippet: "a 5",
 		occurrence: 0,
-		severity: "P1",
+		severity,
 		cause: "introduced",
 		message: "Unsafe input",
 		source,
@@ -280,6 +291,134 @@ describe("a review's reopen commit, by the code a dismissal cites", { timeout: 6
 		} finally {
 			await harness.close(context);
 		}
+	});
+
+	it("reopens a dismissal when a selected producer reports it as more severe, and keeps it when as severe or less", async () => {
+		const files = { "c.ts": edited("c", 19) };
+		const again = async (severity: Severity, producers?: { check: string }[]) =>
+			(
+				await review({
+					files: { ...files, "m.ts": lines(severity) },
+					sighted: report([], [10, 14], severity),
+					...(producers && { producers }),
+				})
+			).status;
+		expect(await again("P0")).toBe("new");
+		expect(await again("P1")).toBe("dismissed");
+		expect(await again("P2")).toBe("dismissed");
+		expect(await again("P0", [{ check: "lens.other" }])).toBe("dismissed");
+	});
+
+	describe("compares a later report with the ones that stood when the finding was dismissed", () => {
+		const other = { check: "lens.other", version: "1" };
+		// A lens whose refuted report still waits for a person.
+		const floor = { check: "lens.trust-boundary", version: "1" };
+		const by = (severity: Severity, producer = source) => {
+			const { properties, ...rest } = report([], [10, 14], severity).toJSON();
+			return Finding.from({
+				...rest,
+				properties: { ...properties, source: producer, failureScenario: "Unchecked input runs." },
+			});
+		};
+		const verification = { executor: "llm" as const, version: "1", model: "faux/heavy" };
+		const refuted: Verification = { ...verification, verdict: "refuted", reason: "Constant input." };
+		const lowered: Verification = {
+			...verification,
+			verdict: "confirmed",
+			reason: "It runs.",
+			lowered: { from: "P1", to: "P3", reason: "Rarely reached." },
+		};
+
+		// Dismisses the finding `seen` reported at the first head, shown at `shown`, and reviews that head again, then a
+		// second one where `later` reports it, judged `verdict` there. Returns its status at each.
+		async function statuses(
+			seen: [Finding, Verification?][],
+			shown: Severity,
+			later: Finding,
+			verdict?: Verification,
+		) {
+			const fake = createFakeModels();
+			const harness = await openHarness(createMemoryStorage(), { models: fake.models, registry: createRegistry() });
+			try {
+				const root = await harness.root(context, { agent: { model: fake.ref() } });
+				const producers = [source, other, floor];
+				const sides = Revision.parseKey(dismissedAt)!;
+				const pairs = await TreePairs.ofPaths(repo, sides.base, sides.head, ["a.ts", "lib/x.ts"]);
+				const answer: Dismissal = { by: "M", at: "2026-12-20T00:00:00Z", reason: "Fine.", kind: "false-positive" };
+				const id = later.id;
+				await root.commit(async (tx) => {
+					for (const [each, judged] of seen) {
+						await upsertFinding(tx, root.id, each, dismissedAt);
+						if (judged) await upsertVerification(tx, root.id, dismissedAt, id, each.properties.source, judged);
+					}
+					await dismissFinding(tx, root.id, id, answer, dismissedAt, shown, producers, (path) =>
+						pairs.entries(path),
+					);
+				}, context);
+				const reviewed = async (revision: string) => {
+					const state = (await harness.snapshot(FindingsDocument, root.id, context))!;
+					const read = await DismissedFindings.read(repo, Revision.parseKey(revision)!, state);
+					await root.commit((tx) => reopenDismissals(tx, root.id, revision, [], read, producers), context);
+					return (await harness.snapshot(FindingsDocument, root.id, context))!.items[id]!.lifecycle.status;
+				};
+				const again = await reviewed(dismissedAt);
+				const present = Revision.key({ base, head: commit(repo, { "c.ts": edited("c", 19) }) });
+				await root.commit(async (tx) => {
+					await upsertFinding(tx, root.id, later, present);
+					if (verdict) await upsertVerification(tx, root.id, present, id, later.properties.source, verdict);
+				}, context);
+				return [again, await reviewed(present)];
+			} finally {
+				await harness.close(context);
+			}
+		}
+
+		it("and so by the severity it was reported at, not the one a verifier lowered it to", async () => {
+			expect(await statuses([[by("P1"), lowered]], "P3", by("P1"))).toEqual(["dismissed", "dismissed"]);
+			expect(await statuses([[by("P1"), lowered]], "P3", by("P0"))).toEqual(["dismissed", "new"]);
+		});
+
+		it("and so not with one the verifier refuted, which the person was never asked about", async () => {
+			const seen: [Finding, Verification?][] = [[by("P2")], [by("P0", other), refuted]];
+			expect(await statuses(seen, "P2", by("P0", other))).toEqual(["dismissed", "new"]);
+			expect(await statuses(seen, "P2", by("P2"))).toEqual(["dismissed", "dismissed"]);
+		});
+
+		it("and so with a refuted one the trust floor still puts to a person", async () => {
+			const seen: [Finding, Verification?][] = [[by("P2")], [by("P0", floor), refuted]];
+			expect(await statuses(seen, "P2", by("P0", floor))).toEqual(["dismissed", "dismissed"]);
+			expect(await statuses([[by("P2")]], "P2", by("P0", floor), refuted)).toEqual(["dismissed", "new"]);
+			expect(await statuses([[by("P2")]], "P2", by("P0", other), refuted)).toEqual(["dismissed", "dismissed"]);
+		});
+
+		it.each(["untested-behaviour", "melian/injection-attempt"])(
+			"and so with a refuted %s report, which the trust floor protects from any lens",
+			async (rule) => {
+				const of = (severity: Severity) => {
+					const { properties, ...rest } = report([], [10, 14], severity, rule).toJSON();
+					return Finding.from({
+						...rest,
+						properties: { ...properties, failureScenario: "Unchecked input runs." },
+					});
+				};
+				expect(await statuses([[of("P2")]], "P2", of("P0"), refuted)).toEqual(["dismissed", "new"]);
+			},
+		);
+
+		it("and so with the worst of several that stood", async () => {
+			const seen: [Finding, Verification?][] = [[by("P2")], [by("P1", other), lowered]];
+			expect(await statuses(seen, "P2", by("P1", other))).toEqual(["dismissed", "dismissed"]);
+		});
+
+		it("and planted text as any other, since this machine can always dismiss the worse one", async () => {
+			const planted = (severity: Severity) => report([], [10, 14], severity, "melian/injection-attempt");
+			expect(await statuses([[planted("P1")]], "P1", planted("P1"))).toEqual(["dismissed", "dismissed"]);
+			expect(await statuses([[planted("P1")]], "P1", planted("P0"))).toEqual(["dismissed", "new"]);
+		});
+
+		it("and with the refuted ones where none stood", async () => {
+			expect(await statuses([[by("P0"), refuted]], "P0", by("P0"))).toEqual(["dismissed", "dismissed"]);
+		});
 	});
 
 	it("tests only the sightings of the producers the review selected", async () => {

@@ -993,6 +993,10 @@ describe("the melian round workflow", () => {
 			expect(step({ verdict: "not json" })).toEqual(unreadable);
 			expect(step({ exit: "3" })).toEqual(unreadable);
 			const another = set("error", `Not reviewed: the round reviewed another revision${suffix}`);
+			expect(step({ verdict: { merge: base }, exit: "2", reviewed: "not json" })).toEqual(
+				set("error", `Not reviewed: merge the base branch into it first${suffix}`),
+			);
+			expect(step({ verdict: { merge: head }, exit: "2", reviewed: "not json" })).toEqual(another);
 			expect(step({ reviewed: { base: mergeBase, head: "2".repeat(40) } })).toEqual(another);
 			expect(step({ reviewed: { base: "f".repeat(40), head } })).toEqual(another);
 			expect(step({ reviewed: "not json" })).toEqual(another);
