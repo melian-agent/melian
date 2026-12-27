@@ -38,18 +38,22 @@ function routeInput(route: ModelRoute | undefined) {
  * models the route accepts. A record of coverage holds only while the file's digest is unchanged.
  */
 export class PolicyDigest {
-	/** The sha256, in hex. */
+	/** The sha256, in hex, for a run at a level the band holds. */
 	readonly value: string;
+	// The sha256 for a run at each declared level above the band, which also covers the route it took there.
+	readonly #above: ReadonlyMap<ScrutinyLevel, string>;
 	/** The floor of the file's band for the lens; at `skip` the lens owes the file nothing, whatever triage chooses. */
 	readonly required: ScrutinyLevel | "skip";
 	readonly #accepted: ReadonlyMap<ScrutinyLevel, ReadonlySet<string>>;
 
 	private constructor(
 		value: string,
+		above: ReadonlyMap<ScrutinyLevel, string>,
 		required: ScrutinyLevel | "skip",
 		accepted: ReadonlyMap<ScrutinyLevel, ReadonlySet<string>>,
 	) {
 		this.value = value;
+		this.#above = above;
 		this.required = required;
 		this.#accepted = accepted;
 	}
@@ -71,17 +75,17 @@ export class PolicyDigest {
 		readonly models: Readonly<Partial<Record<string, ModelRoute>>>;
 	}): PolicyDigest {
 		const { lens, band, standards, lensRoute, models } = input;
-		const levels = band.holds(lens.declaredLevels());
 		const routes = new Map(
 			lens.declaredLevels().map((level) => [level, lensRoute ?? models[lens.level(level).tier]] as const),
 		);
 		// Each prober tier's accepted models are hashed with every tier's below. A lens that never probes adds nothing,
 		// so the digests already recorded for it hold.
-		const probers = levels.flatMap((level) => {
-			const tier = lens.level(level).probe?.prober;
-			return tier === undefined ? [] : [{ level, tier, route: routeInput(models[tier]) }];
-		});
-		const digested = {
+		const probersAt = (levels: readonly ScrutinyLevel[]) =>
+			levels.flatMap((level) => {
+				const tier = lens.level(level).probe?.prober;
+				return tier === undefined ? [] : [{ level, tier, route: routeInput(models[tier]) }];
+			});
+		const digested = (levels: readonly ScrutinyLevel[], probers = probersAt(levels)) => ({
 			lens: { name: lens.name, scope: lens.scope },
 			band: { floor: band.floor, ceiling: band.ceiling },
 			applying: [...new Set(input.applying)].sort(),
@@ -106,10 +110,14 @@ export class PolicyDigest {
 					thinking: route?.thinking ?? null,
 				};
 			}),
-		};
-		const value = createHash("sha256")
-			.update(canonicalJson(JSON.parse(JSON.stringify(digested))))
-			.digest("hex");
+		});
+		const hashed = (levels: readonly ScrutinyLevel[]) =>
+			createHash("sha256")
+				.update(canonicalJson(JSON.parse(JSON.stringify(digested(levels)))))
+				.digest("hex");
+		const declared = lens.declaredLevels();
+		const held = band.holds(declared);
+		const above = LevelBand.of({ floor: band.ceiling }).holds(declared);
 		const accepted = new Map(
 			[...routes].map(([level, route]) => {
 				const listed = route?.accept ?? [
@@ -119,7 +127,20 @@ export class PolicyDigest {
 				return [level, new Set(listed)] as const;
 			}),
 		);
-		return new PolicyDigest(value, band.floor, accepted);
+		return new PolicyDigest(
+			hashed(held),
+			new Map(above.filter((level) => level !== band.ceiling).map((level) => [level, hashed([...held, level])])),
+			band.floor,
+			accepted,
+		);
+	}
+
+	/**
+	 * The sha256 a run at `level` read the file under. A run covers many files, so another file's floor can take it above
+	 * this one's band, and the route it took there then counts too.
+	 */
+	under(level: ScrutinyLevel): string {
+		return this.#above.get(level) ?? this.value;
 	}
 
 	/**
@@ -138,14 +159,14 @@ export class PolicyDigest {
  */
 export class FilePolicies {
 	readonly #applying: ReadonlyMap<string, readonly Lens[]>;
-	readonly #digests: ReadonlyMap<string, FileDigest>;
+	readonly #digests: ReadonlyMap<string, PolicyDigest>;
 	readonly #verifier: ReadonlySet<string | undefined>;
 	readonly #unchanged: ReadonlyMap<string, readonly Lens[]>;
 	readonly #named: ReadonlySet<string> | undefined;
 
 	private constructor(
 		applying: ReadonlyMap<string, readonly Lens[]>,
-		digests: ReadonlyMap<string, FileDigest>,
+		digests: ReadonlyMap<string, PolicyDigest>,
 		verifier: ReadonlySet<string | undefined>,
 		unchanged: ReadonlyMap<string, readonly Lens[]>,
 		named: ReadonlySet<string> | undefined,
@@ -177,25 +198,16 @@ export class FilePolicies {
 		const { changeset, policy, lenses } = options;
 		const lookup = configLookup(changeset.repoRoot, policy);
 		const applying = new Map<string, readonly Lens[]>();
-		const digests = new Map<string, FileDigest>();
+		const digests = new Map<string, PolicyDigest>();
 		for (const file of changeset.revision.files) {
 			const paths = coveragePaths(file);
 			const covering = lenses.selected
 				.filter(({ covers }) => paths.some((path) => covers.includes(path)))
 				.map(({ lens }) => lens);
 			const configs = await Promise.all(paths.map((path) => lookup(path)));
-			const own = selection({ ...options, lenses: covering, paths, configs });
-			const run = new Map(
-				selection({ ...options, lenses: covering, paths, configs: [options.config] }).map(({ lens, digest }) => [
-					digestKey(file.path, lens),
-					digest,
-				]),
-			);
 			applying.set(file.path, covering);
-			for (const { lens, digest } of own) {
-				const key = digestKey(file.path, lens);
-				digests.set(key, { digest, reviewedAlike: run.get(key)?.value === digest.value });
-			}
+			for (const { lens, digest } of selection({ ...options, lenses: covering, paths, configs }))
+				digests.set(digestKey(file.path, lens), digest);
 		}
 		// The verifier's route is the committed root melian.yaml's, never the review's, which a preference file can widen. With
 		// no model or accept list of its own, the verifier borrows the lens tiers, as `ReviewPlan.verifierRoute` does.
@@ -242,28 +254,16 @@ export class FilePolicies {
 	/**
 	 * The digest of `lens` for the changed file keyed `key`, or `undefined` when no lens that covers the file has its
 	 * name and version. A file renamed across folders can be covered by two variants of one name, and each has its own
-	 * digest.
+	 * digest. A run records it for each file it was shown, and the reader checks beside it that the run's level meets
+	 * the file's band.
 	 */
 	digest(key: string, lens: Pick<Lens, "name" | "version">): PolicyDigest | undefined {
-		return this.#digests.get(digestKey(key, lens))?.digest;
-	}
-
-	/**
-	 * The digest a run of `lens` reviewed the changed file keyed `key` under: its {@link digest}, while the file's band
-	 * under the review's configuration alone gives the same digest; otherwise `undefined`, so the file stays owed. A file
-	 * under a nearer band is never stamped.
-	 */
-	stamp(key: string, lens: Pick<Lens, "name" | "version">): PolicyDigest | undefined {
-		const entry = this.#digests.get(digestKey(key, lens));
-		return entry?.reviewedAlike === true ? entry.digest : undefined;
+		return this.#digests.get(digestKey(key, lens));
 	}
 }
 
-type FileDigest = { readonly digest: PolicyDigest; readonly reviewedAlike: boolean };
-
 // Each of `lenses` with its digest for a file's `paths`, its band from `configs`, and its route from the review's
-// `config`. The file's own policy and the review's both come from here, so the stamp compares every field the digest
-// hashes.
+// `config`.
 function selection(options: {
 	readonly lenses: readonly Lens[];
 	readonly standards: Standards;
