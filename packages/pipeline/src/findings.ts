@@ -18,6 +18,7 @@ import {
 	snippetHash,
 	stricter,
 	trustFloorChecks,
+	trustFloorProtects,
 	type Verification,
 	VerificationRecord,
 } from "@melian-agent/core";
@@ -317,11 +318,16 @@ function adjudicate(sightings: Readonly<Record<string, ProducerFinding>>, judged
 			compareSources(a.properties.source, b.properties.source),
 	);
 	const { locations } = located!.toJSON();
-	// Refuted sightings rank last, so the rest are those as refuted as the winner.
-	const stood = members.filter((_, index) => refuted(ranked[index]!) === refuted(ranked[0]!));
-	const answered = stood.map((member) => member.original()).reduce(stricter);
+	const asked = members.filter((_, index) => !settled(ranked[index]!));
+	const answered = (asked.length > 0 ? asked : members).map((member) => member.original()).reduce(stricter);
 	const winner = { ...ranked[0]!, locations, properties: { ...properties, ...lowered, ...claims } };
 	return { winner, answered, reportedBy };
+}
+
+// Whether the verifier refuted a sighting, which holds one claim, and the trust floor does not still put it to a person.
+function settled(sighting: ProducerFinding): boolean {
+	const report = DismissedFindings.reported(sighting);
+	return report.refuted() && !trustFloorProtects(report.properties.source.check, report.ruleId);
 }
 
 // Whether a review that selected `producers` counts a sighting, stored under `key`; every sighting when absent.
@@ -469,11 +475,11 @@ export async function reopenDismissals(
 		for (const [key, sighting] of Object.entries(record.sightings[revision] ?? {})) {
 			// Any producer's trigger reopens, as upsertFinding does; only the counted producers' cited regions are tested.
 			const { lifecycle } = record;
-			const report = DismissedFindings.reported(judgements[key] ?? sighting);
+			const report = DismissedFindings.reported(sighting);
 			// A dismissal that holds has the sighting it froze.
 			const holds = wanted(key, sighting)
 				? dismissed.holds(id, lifecycle, report.regions()) &&
-					(report.refuted() ||
+					(settled(judgements[key]!) ||
 						!report.worseThan(DismissedFindings.reported(lifecycle.dismissedSighting!.sighting)))
 				: dismissed.saw(id, lifecycle) || undefined;
 			if (holds === undefined) {
@@ -717,7 +723,7 @@ export async function dismissFinding(
 					dismissedSighting: {
 						revision: accepting,
 						// A commit's document view refuses structuredClone, so the copy goes through JSON.
-						// A refuted report was never put to the person, so it does not raise what they answered.
+						// A report the verifier settled was never put to the person, so it does not raise what they answered.
 						sighting: JSON.parse(
 							JSON.stringify({ ...winner, properties: { ...winner.properties, originalSeverity: answered } }),
 						) as ProducerFinding,

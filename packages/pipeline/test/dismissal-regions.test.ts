@@ -311,6 +311,8 @@ describe("a review's reopen commit, by the code a dismissal cites", { timeout: 6
 
 	describe("compares a later report with the ones that stood when the finding was dismissed", () => {
 		const other = { check: "lens.other", version: "1" };
+		// A lens whose refuted report still waits for a person.
+		const floor = { check: "lens.trust-boundary", version: "1" };
 		const by = (severity: Severity, producer = source) => {
 			const { properties, ...rest } = report([], [10, 14], severity).toJSON();
 			return Finding.from({
@@ -328,21 +330,26 @@ describe("a review's reopen commit, by the code a dismissal cites", { timeout: 6
 		};
 
 		// Dismisses the finding `seen` reported at the first head, shown at `shown`, and reviews that head again, then a
-		// second one where `later` reports it. Returns its status at each.
-		async function statuses(seen: [Finding, Verification?][], shown: Severity, later: Finding) {
+		// second one where `later` reports it, judged `verdict` there. Returns its status at each.
+		async function statuses(
+			seen: [Finding, Verification?][],
+			shown: Severity,
+			later: Finding,
+			verdict?: Verification,
+		) {
 			const fake = createFakeModels();
 			const harness = await openHarness(createMemoryStorage(), { models: fake.models, registry: createRegistry() });
 			try {
 				const root = await harness.root(context, { agent: { model: fake.ref() } });
-				const producers = [source, other];
+				const producers = [source, other, floor];
 				const sides = Revision.parseKey(dismissedAt)!;
 				const pairs = await TreePairs.ofPaths(repo, sides.base, sides.head, ["a.ts", "lib/x.ts"]);
 				const answer: Dismissal = { by: "M", at: "2026-12-20T00:00:00Z", reason: "Fine.", kind: "false-positive" };
 				const id = later.id;
 				await root.commit(async (tx) => {
-					for (const [each, verdict] of seen) {
+					for (const [each, judged] of seen) {
 						await upsertFinding(tx, root.id, each, dismissedAt);
-						if (verdict) await upsertVerification(tx, root.id, dismissedAt, id, each.properties.source, verdict);
+						if (judged) await upsertVerification(tx, root.id, dismissedAt, id, each.properties.source, judged);
 					}
 					await dismissFinding(tx, root.id, id, answer, dismissedAt, shown, producers, (path) =>
 						pairs.entries(path),
@@ -356,7 +363,10 @@ describe("a review's reopen commit, by the code a dismissal cites", { timeout: 6
 				};
 				const again = await reviewed(dismissedAt);
 				const present = Revision.key({ base, head: commit(repo, { "c.ts": edited("c", 19) }) });
-				await root.commit((tx) => upsertFinding(tx, root.id, later, present), context);
+				await root.commit(async (tx) => {
+					await upsertFinding(tx, root.id, later, present);
+					if (verdict) await upsertVerification(tx, root.id, present, id, later.properties.source, verdict);
+				}, context);
 				return [again, await reviewed(present)];
 			} finally {
 				await harness.close(context);
@@ -372,6 +382,13 @@ describe("a review's reopen commit, by the code a dismissal cites", { timeout: 6
 			const seen: [Finding, Verification?][] = [[by("P2")], [by("P0", other), refuted]];
 			expect(await statuses(seen, "P2", by("P0", other))).toEqual(["dismissed", "new"]);
 			expect(await statuses(seen, "P2", by("P2"))).toEqual(["dismissed", "dismissed"]);
+		});
+
+		it("and so with a refuted one the trust floor still puts to a person", async () => {
+			const seen: [Finding, Verification?][] = [[by("P2")], [by("P0", floor), refuted]];
+			expect(await statuses(seen, "P2", by("P0", floor))).toEqual(["dismissed", "dismissed"]);
+			expect(await statuses([[by("P2")]], "P2", by("P0", floor), refuted)).toEqual(["dismissed", "new"]);
+			expect(await statuses([[by("P2")]], "P2", by("P0", other), refuted)).toEqual(["dismissed", "dismissed"]);
 		});
 
 		it("and so with the worst of several that stood", async () => {
