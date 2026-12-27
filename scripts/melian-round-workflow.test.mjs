@@ -1,4 +1,4 @@
-import { spawnSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
 	chmodSync,
@@ -59,6 +59,7 @@ describe("the melian round workflow", () => {
 			artifact: actions("steps.artifact.outputs.name"),
 			checked: actions("steps.checked.outputs.sha"),
 			records: actions("steps.records.outputs.name"),
+			merge: actions("steps.review.outputs.merge"),
 		});
 		const printed = steps.filter((step) => /nonce/i.test(JSON.stringify(step.env ?? {})));
 		expect(printed).toEqual([]);
@@ -701,6 +702,7 @@ describe("the melian round workflow", () => {
 						HEAD: "1".repeat(40),
 						PROBE: probe,
 						GAPS: gaps,
+						GITHUB_OUTPUT: join(dir, "output"),
 					},
 				});
 				expect(ran.status).toBe(0);
@@ -775,6 +777,7 @@ describe("the melian round workflow", () => {
 			ROUND: actions("needs.record.outputs.round"),
 			ATTEMPT: actions("github.run_attempt"),
 			PENDING: actions("needs.pending.outputs.attempt"),
+			MERGE: actions("needs.round.outputs.merge"),
 			PULL_URL: `${actions("github.server_url")}/${actions("github.repository")}/pull/${actions("inputs.pull_request")}`,
 		});
 		// The job's own token only reads: melian-status-bot posts the comment, so nothing here posts as github-actions[bot].
@@ -874,8 +877,32 @@ describe("the melian round workflow", () => {
 						target_url: "https://github.com/o/r/pull/7",
 					},
 				});
+			// A round that stopped for the change to merge its base first wrote no records, so the status says what to do.
+			const merging = (given) => step({ RECORDED: "skipped", ROUND: "", ...given }).posted?.description;
+			expect(merging({ MERGE: base })).toBe("Not reviewed: merge the base branch into it first");
+			for (const MERGE of ["", head])
+				expect(merging({ MERGE })).toMatch(/^Not reviewed: the round's records did not reach/);
 			expect(step({ FAILS: "1" })).toMatchObject({ code: 1, posted: undefined });
 			expect(step({ GITHUB_TOKEN: "" })).toMatchObject({ code: 1, asked: undefined, posted: undefined });
+		} finally {
+			rmSync(dir, { recursive: true, force: true });
+		}
+	});
+
+	it("hands on the commit to merge from a round that stopped for it, and nothing from any other", () => {
+		const { run } = workflow.jobs.round.steps.find((step) => step.id === "review");
+		const [hands] = /\n *echo "merge=[^\n]*/.exec(run);
+		const dir = mkdtempSync(join(tmpdir(), "round-workflow-"));
+		try {
+			const output = join(dir, "output");
+			const merge = "b".repeat(40);
+			for (const verdict of [{ merge }, { status: "passed" }, null]) {
+				writeFileSync(join(dir, "verdict.json"), JSON.stringify(verdict));
+				execFileSync("bash", ["-e", "-c", hands], {
+					env: { PATH: process.env.PATH, out: dir, GITHUB_OUTPUT: output },
+				});
+			}
+			expect(readFileSync(output, "utf8")).toBe(`merge=${merge}\nmerge=\nmerge=\n`);
 		} finally {
 			rmSync(dir, { recursive: true, force: true });
 		}

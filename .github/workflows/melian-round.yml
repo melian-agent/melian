@@ -214,6 +214,7 @@ jobs:
       artifact: ${{ steps.artifact.outputs.name }}
       checked: ${{ steps.checked.outputs.sha }}
       records: ${{ steps.records.outputs.name }}
+      merge: ${{ steps.review.outputs.merge }}
     steps:
       # A rerun of failed jobs alone bumps run_attempt for report but keeps this job's earlier attempt, so report reads
       # the name from this output, never from its own run_attempt. The nonce ties the run's comment to the run, for a rerun
@@ -319,6 +320,7 @@ jobs:
       # output stays in $raw, and only the public verdict, which keeps no check's reason or error and no static finding's
       # text, goes to $out for the artefact.
       - name: Run the round
+        id: review
         working-directory: melian
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
@@ -351,6 +353,8 @@ jobs:
           echo $? > "$out/exit"
           node --conditions=@melian-agent/source scripts/round-probe-gaps.mjs "$raw/probe-gaps.json" "$out/probe-gaps.json"
           node scripts/round-comment.mjs --public "$raw/verdict.json" > "$out/verdict.json"
+          # The commit to merge, where the round stopped for the change to merge its base first, and otherwise nothing.
+          echo "merge=$(jq -r '.merge // empty' "$out/verdict.json")" >> "$GITHUB_OUTPUT"
           # "#N" reads the pull request again, so the comment checks that the round reviewed what the gate approved:
           # the round's own base and head against the gate's head and their merge base.
           node packages/cli/bin/melian.js findings "#$NUMBER" --rounds --json > "$out/rounds.json" 2> /dev/null
@@ -592,6 +596,7 @@ jobs:
           ROUND: ${{ needs.record.outputs.round }}
           ATTEMPT: ${{ github.run_attempt }}
           PENDING: ${{ needs.pending.outputs.attempt }}
+          MERGE: ${{ needs.round.outputs.merge }}
           PULL_URL: ${{ github.server_url }}/${{ github.repository }}/pull/${{ inputs.pull_request }}
         run: |
           if [ -z "$GITHUB_TOKEN" ]; then echo "::error::the melian-round Environment holds no MELIAN_STATUS_TOKEN"; exit 1; fi
@@ -603,6 +608,7 @@ jobs:
             round=(--round "$ROUND")
           else
             lost="the round's records did not reach melian/state ($RECORDED); start a new round"
+            if [ "$MERGE" = "$BASE" ]; then lost="merge the base branch into it first"; fi
             if [ "$ATTEMPT" != "$PENDING" ]; then echo "::error::$lost"; exit 1; fi
             why="Not reviewed: $lost"
             jq -n --arg target "$PULL_URL" --arg why "$why" \
