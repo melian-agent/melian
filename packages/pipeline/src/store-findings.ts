@@ -224,7 +224,17 @@ export class StoreFindings {
 		const shown = revision.files.find(({ hunks }) => hunks.some(({ text }) => holds(lines(text))));
 		const head = await openSource(repoRoot, { kind: "revision", commit: revision.head });
 		const { path } = report.properties;
-		const own = await head.readText(path, 16 * 1024 * 1024).catch(() => undefined);
+		// A folder or a link there now is not the file the report was of.
+		const own =
+			(await head.exists(path)) === "file"
+				? await head.readText(path, 16 * 1024 * 1024).catch((cause: unknown) => {
+						throw new DismissError(
+							"stillThere",
+							`${path}, which held the reported text, cannot be read whole at this head`,
+							{ ...where, cause },
+						);
+					})
+				: undefined;
 		const found = shown?.path ?? (own !== undefined && holds(own) ? path : undefined);
 		if (found !== undefined)
 			throw new DismissError("stillThere", `the change still shows the reported text in ${found}`, where);

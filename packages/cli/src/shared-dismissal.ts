@@ -117,12 +117,15 @@ export class SharedDismissal {
 		const { finding } = this.told;
 		if (kind === "false-positive" || !finding.injectionAttempt()) return undefined;
 		const { planted } = await this.#owed.once(this.#made.records.map((record) => record.toJSON()));
+		const open = planted.some((each) => each.finding === finding.id);
+		if (kind !== "removed" && !open)
+			return "This report stays closed: a person said the text was removed, and that still stands. melian coverage says which reviews count.\n";
 		if (planted.length === 0)
 			return "Only reviews from this head on count now, on your word that the text is gone. Melian looked for it only as it was reported.\n";
-		if (!planted.some((each) => each.finding === finding.id))
+		if (!open)
 			return "This report is closed, and no review counts yet: other reports of planted text still wait for an answer. melian coverage lists them.\n";
 		return kind === "removed"
-			? "No review counts yet: a review cut off before it finished reported the text too, and nothing can answer that report. Run the review again, then dismiss what it reports.\n"
+			? "No review counts yet. Either a review cut off before it finished reported the text too, or git could not say which reviews came after this commit. Fetch the pull request's history and run the review again, then dismiss what it reports.\n"
 			: "No review counts yet, since the text was real. Push a commit that removes it, then run this again with --kind removed.\n";
 	}
 
