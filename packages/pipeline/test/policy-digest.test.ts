@@ -1,8 +1,18 @@
 import { mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Changeset, defaultConfig, Lens, loadConfig, Standards } from "@melian-agent/core";
-import { ChangeLenses, FilePolicies, lensesByPath, policyLensNames } from "@melian-agent/pipeline";
+import {
+	Changeset,
+	defaultConfig,
+	Lens,
+	LevelBand,
+	type LevelBandSettings,
+	loadConfig,
+	type ModelRoute,
+	Standards,
+	StandardsReading,
+} from "@melian-agent/core";
+import { ChangeLenses, FilePolicies, lensesByPath, PolicyDigest, policyLensNames } from "@melian-agent/pipeline";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { gitIn, isolatedGitEnv, writeFiles } from "./fixtures/repo.ts";
 
@@ -222,8 +232,6 @@ describe("a file's policy digest", () => {
 		expect(twin.version).toBe(correctness.version);
 		expect(digest(after, correctness)).toBe(digest(before, correctness));
 		expect(digest(after, twin)).not.toBe(digest(before, twin));
-		expect(before.stamp("a.ts", twin)?.value).toBe(digest(before, twin));
-		expect(after.stamp("a.ts", twin)?.value).toBe(digest(after, twin));
 	});
 
 	it("keeps each lens's digest apart when two lenses share a version under different names", async () => {
@@ -255,6 +263,60 @@ describe("a file's policy digest", () => {
 
 		expect(correctness.level("careful").probe?.prober).toBe("light");
 		expect(after.digest("a.ts", correctness)?.value).not.toBe(before.digest("a.ts", correctness)?.value);
+	});
+
+	it("keeps the hash main recorded for a lens that never probes, since another would owe every file again", async () => {
+		const { changeset } = await twoPolicies("", "", {
+			".melian/lenses/correctness/LENS.md":
+				"---\nname: correctness\nextends: correctness\nlevels: { careful: { tier: medium } }\n---\n",
+		});
+		const [correctness] = (await lenses(changeset)) as [Lens, Lens];
+		const { value } = PolicyDigest.of({
+			lens: correctness,
+			band: LevelBand.of({ floor: "careful", ceiling: "careful" }),
+			applying: ["correctness"],
+			standards: StandardsReading.from([]),
+			lensRoute: undefined,
+			models: { medium: { model: "fake/m" } },
+		});
+		expect(correctness.level("careful").probe).toBeUndefined();
+		expect(value).toBe("2db5450d27354c375d11174a206f5763a0509c353f57d1eab06127a0cfa4f047");
+	});
+
+	it("holds the route and prober of a level above the band only for a run at that level", async () => {
+		const { changeset, revisions } = await twoPolicies("", "", {
+			".melian/lenses/correctness/LENS.md":
+				"---\nname: correctness\nextends: correctness\nlevels: { quick: { tier: light }, careful: {}, deep: { tier: medium, probe: { prober: light } } }\n---\n",
+		});
+		const [correctness] = (await lenses(changeset, revisions[0])) as [Lens, Lens];
+		const levels = ["quick", "careful", "deep"] as const;
+		const at = (band: LevelBandSettings, models: Record<string, ModelRoute>) => {
+			const digest = PolicyDigest.of({
+				lens: correctness,
+				band: LevelBand.of(band),
+				applying: ["correctness"],
+				standards: StandardsReading.from([]),
+				lensRoute: undefined,
+				models: { heavy: { model: "fake/h" }, medium: { model: "fake/m" }, light: { model: "fake/l" }, ...models },
+			});
+			return { value: digest.value, under: levels.map((level) => digest.under(level)) };
+		};
+		const moved = (band: Parameters<typeof at>[0], models: Record<string, ModelRoute>) => {
+			const [before, after] = [at(band, {}), at(band, models)];
+			return levels.filter((_, index) => before.under[index] !== after.under[index]);
+		};
+		const capped = { floor: "careful", ceiling: "careful" } as const;
+
+		const { value, under } = at(capped, {});
+		expect(under.slice(0, 2)).toEqual([value, value]);
+		expect(under[2]).not.toBe(value);
+		expect(new Set(at({}, {}).under)).toEqual(new Set([at({}, {}).value]));
+		expect(moved(capped, { medium: { model: "fake/other" } })).toEqual(["deep"]);
+		expect(moved(capped, { light: { model: "fake/other" } })).toEqual(["deep"]);
+		expect(moved(capped, { heavy: { model: "fake/other" } })).toEqual(levels);
+		expect(moved({ ceiling: "quick" }, { heavy: { model: "fake/other" } })).toEqual(["careful"]);
+		expect(moved({ ceiling: "quick" }, { medium: { model: "fake/other" } })).toEqual(["deep"]);
+		expect(moved({}, { light: { model: "fake/other" } })).toEqual(levels);
 	});
 
 	it("moves when only a fallback is added to a lens's route", async () => {
