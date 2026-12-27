@@ -10,6 +10,7 @@ import {
 	type ExportedMissReason,
 	exportedMissReasons,
 	FindingError,
+	isCommitId,
 	type StoredComparisonAdjudication,
 	visibleText,
 } from "@melian-agent/core";
@@ -87,11 +88,12 @@ Commands:
                          It runs nothing. --json prints JSON. Exits 0, or 2 when the head shares no history with
                          its base.
   dismiss <range|#pr> <id> --kind <kind> --reason <text> [--mitigated-by <path>]... [--only]
-          [--records dir:<path>|git:<remote>]
+          [--records dir:<path>|git:<remote>] [--head <sha>]
                          Dismiss a finding of the stored review, with a reason, and decide its verdict again. The
                          kind says why: false-positive, wont-fix, or mitigated-elsewhere, which names each file
                          that handles it with --mitigated-by. A fourth, removed, is for planted text alone, with
-                         --records: it was real, and is gone at this head, so reviews count from here on. The dismissal keeps the tree entries of the files
+                         --records and --head: it was real, and is gone at that commit, so reviews count from
+                         there on. The dismissal keeps the tree entries of the files
                          the finding cites and of those, at the review's base and head. It
                          dismisses the reports merged into the finding by snippet unless --only names one report
                          alone; a report merged only through a hunk stays live, and the ID of a merged report
@@ -154,7 +156,8 @@ Commands:
                          which adapter a workspace would open under for a trusted head and for an untrusted one.
 
 Options:
-  --head, --base <sha>   Confirm the merge_group event SHAs (status merge-group).
+  --head, --base <sha>   Confirm the merge_group event SHAs (status merge-group). With --kind removed, --head is the
+                         full ID of the commit you read, which you vouch for (dismiss).
   --expect-base, --expect-head <sha>
                          Review the pull request only at this base and head, as the pull request reports them;
                          refuse before reading a model credential if it moved (review).
@@ -562,11 +565,17 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
 					);
 				if (kind === "removed" && values.records === undefined)
 					throw new UsageError("dismiss takes --kind removed with --records <store>, and only then");
+				// A short ID would do for an author, who can make a commit that shares it.
+				if (kind === "removed" ? !isCommitId(values.head ?? "") : values.head !== undefined)
+					throw new UsageError(
+						"dismiss takes --kind removed with --head <full commit ID>, the commit you read, and only then",
+					);
 				return await dismiss(scoped, target, id, readableReason(reason), {
 					kind,
 					...(mitigatedBy.length === 0 ? {} : { mitigatedBy }),
 					only: values.only,
 					...(values.records === undefined ? {} : { records: values.records }),
+					...(values.head === undefined ? {} : { head: values.head }),
 				});
 			}
 			case "compare": {

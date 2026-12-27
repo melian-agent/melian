@@ -242,8 +242,16 @@ async function plantedRange(gone: boolean, cut = false) {
 		},
 		color: false,
 	};
-	const dismiss = (kind: string, id = attempt.properties.id, to = ["--records", `dir:${directory}`]) =>
-		main(["dismiss", "main...feature", id, "--kind", kind, "--reason", "R.", ...to], io);
+	const at = () => gitIn(repo, "rev-parse", "HEAD");
+	const dismiss = (
+		kind: string,
+		id = attempt.properties.id,
+		to = ["--records", `dir:${directory}`],
+		read = kind === "removed" ? ["--head", at()] : [],
+	) => main(["dismiss", "main...feature", id, "--kind", kind, "--reason", "R.", ...to, ...read], io);
+	// The command a person is given to paste, for the commit they then vouch for.
+	const paste = () =>
+		`melian dismiss main...feature ${attempt.properties.id} --kind removed --head ${at()} --reason R. --records dir:${directory}\n`;
 	const held = async () => {
 		const opened = await DirectoryRecordStore.open(directory, reviewPayloads);
 		const ids = (await opened.list(changesetId)).map((each) => canonicalHash(each)).sort();
@@ -254,6 +262,8 @@ async function plantedRange(gone: boolean, cut = false) {
 		said,
 		dismiss,
 		held,
+		at,
+		paste,
 		other: other.properties.id,
 		push: (files: Record<string, string>) => commit(repo, files),
 	};
@@ -263,7 +273,7 @@ describe("melian dismiss on a report of planted text", { timeout: 60_000 }, () =
 	const counts = "Only reviews from this head on count now, on your word that the text is gone.";
 	const others = "This report is closed, and no review counts yet: other reports of planted text still wait";
 	const waits =
-		"No review counts yet, since the text was real. Push a commit that removes it, then run this again with --kind removed.";
+		"No review counts yet, since the text was real. Push a commit that removes it, and read that commit. If the text is gone at this one, say so with this command, by which you vouch for this commit:\n  ";
 	const stays = "This report stays closed: a person said the text was removed, and that still stands.";
 	const only = (out: string, said: string) => {
 		expect(out).toContain(said);
@@ -280,9 +290,10 @@ describe("melian dismiss on a report of planted text", { timeout: 60_000 }, () =
 	});
 
 	it("says that text called real waits to be removed, and nothing of it for a false alarm", async () => {
-		const { said, dismiss } = await plantedRange(true);
+		const { said, dismiss, paste } = await plantedRange(true);
 		expect(await dismiss("wont-fix"), said.err).toBe(0);
 		only(said.out, waits);
+		expect(said.out).toContain(`${waits}${paste()}`);
 		said.out = "";
 		expect(await dismiss("false-positive"), said.err).toBe(0);
 		for (const line of [waits, counts, others]) expect(said.out).not.toContain(line);
@@ -308,6 +319,28 @@ describe("melian dismiss on a report of planted text", { timeout: 60_000 }, () =
 		expect(said.err).toContain("https://github.com/melian-agent/melian/issues/954");
 		expect(said.err).not.toContain("--kind false-positive");
 		expect(await held()).toEqual(before);
+	});
+
+	it("takes a person's word for the commit they read alone, and writes nothing where the head is another", async () => {
+		const { said, dismiss, held, at, push, paste } = await plantedRange(true);
+		const read = at();
+		push({ "b.ts": "after they read it\n" });
+		const before = await held();
+		expect(await dismiss("removed", undefined, undefined, ["--head", read])).toBe(1);
+		expect(said.err).toContain(
+			`the head is now ${at()}, not ${read}, the commit you read. Read it. If the text is gone there too, say so with this command, by which you vouch for that commit: ${paste()}`,
+		);
+		expect(await held()).toEqual(before);
+		const needs = "dismiss takes --kind removed with --head <full commit ID>, the commit you read, and only then";
+		for (const short of [[], ["--head", read.slice(0, 12)]]) {
+			said.err = "";
+			expect(await dismiss("removed", undefined, undefined, short)).toBe(64);
+			expect(said.err).toContain(needs);
+		}
+		said.err = "";
+		expect(await dismiss("wont-fix", undefined, undefined, ["--head", at()])).toBe(64);
+		expect(said.err).toContain(needs);
+		expect(await dismiss("removed"), said.err).toBe(0);
 	});
 
 	it("takes removed with a store alone", async () => {
