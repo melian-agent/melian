@@ -26,7 +26,7 @@ A Pi Durable test ends early because a scripted tool call never runs. Cause: pi-
 
 ## 6
 
-A reviewer flags that a pull request changed a decision but left `docs/design.md` alone. Cause: a brief or plan told the work to propose design changes rather than make them, and that instruction overrode the rule at the top of this file. A pull request that changes a decision edits `docs/design.md` in the same pull request, whatever the brief says; a report may explain the change, but it does not replace it.
+A reviewer flags that a pull request changed a decision but left `docs/design.md` alone. Cause: a brief or plan told the work to propose design changes rather than make them, and that instruction overrode the rule at the top of AGENTS.md. A pull request that changes a decision edits `docs/design.md` in the same pull request, whatever the brief says; a report may explain the change, but it does not replace it.
 
 ## 7
 
@@ -86,7 +86,7 @@ A lens over `paths: ["**"]` misses `.github/workflows/ci.yml`. Cause: Node's `pa
 
 ## 21
 
-Pi's credential store is `auth.json` in Pi's agent directory: `$PI_CODING_AGENT_DIR/auth.json`, or `~/.pi/agent/auth.json`. It is plain JSON, one credential per provider, `{ "type": "api_key", "key" }` or `{ "type": "oauth", "access", "refresh", "expires" }`, written with mode 0600; pi-ai's README documents the shape and Pi's `packages/coding-agent/src/core/auth-storage.ts` is the reference reader. Melian reads it and never writes it. An OAuth login that has expired, or falls inside pi-ai's five-minute refresh window plus two minutes, therefore reads as absent rather than refreshing: providers such as Anthropic rotate the refresh token, and a refresh Melian did not write back would leave Pi holding a dead one. pi-ai's `checkAuth` ignores expiry, so the store has to. A key Pi resolves at use, `!command` or containing `$`, reads as absent, so the provider's environment variable applies.
+A Pi login that has expired, or a key Pi resolves at use, reads as absent to Melian. Pi's credential store is `auth.json` in Pi's agent directory: `$PI_CODING_AGENT_DIR/auth.json`, or `~/.pi/agent/auth.json`. It is plain JSON, one credential per provider, `{ "type": "api_key", "key" }` or `{ "type": "oauth", "access", "refresh", "expires" }`, written with mode 0600; pi-ai's README documents the shape and Pi's `packages/coding-agent/src/core/auth-storage.ts` is the reference reader. Melian reads it and never writes it. An OAuth login that has expired, or falls inside pi-ai's five-minute refresh window plus two minutes, therefore reads as absent rather than refreshing: providers such as Anthropic rotate the refresh token, and a refresh Melian did not write back would leave Pi holding a dead one. pi-ai's `checkAuth` ignores expiry, so the store has to. A key Pi resolves at use, `!command` or containing `$`, reads as absent, so the provider's environment variable applies.
 
 ## 22
 
@@ -210,7 +210,7 @@ A Vitest snapshot update reports fewer files than the command names. Cause: Vite
 
 ## 52
 
-`static.mutation` is off this repository's tiers from 2026-10-24; the Stryker learnings here still hold for anyone who opts in. Stryker's initial run fails with `Child process ... exited unexpectedly with exit code null (SIGXFSZ)` and the check reads `toolFailed`. Cause: a file-size limit on the command, `ulimit -f`, applies to every test process Stryker starts, and this suite writes files of 128 MiB. A limit fit for a report ended them. `static.mutation` runs under 1 GiB, which only a runaway write reaches; do not lower it. To see the cause, wrap the checkout's `node_modules/.bin/stryker` in a script that tees its output to a file, run `melian review` with only `static.mutation` in `tiers.full` and `MELIAN_TEST_SCRIPT` set, and restore the link.
+Stryker's initial run fails with `Child process ... exited unexpectedly with exit code null (SIGXFSZ)` and the check reads `toolFailed`. Cause: a file-size limit on the command, `ulimit -f`, applies to every test process Stryker starts, and this suite writes files of 128 MiB. A limit fit for a report ended them. `static.mutation` runs under 1 GiB, which only a runaway write reaches; do not lower it. To see the cause, wrap the checkout's `node_modules/.bin/stryker` in a script that tees its output to a file, run `melian review` with only `static.mutation` in `tiers.full` and `MELIAN_TEST_SCRIPT` set, and restore the link. `static.mutation` is off this repository's tiers from 2026-10-24; the Stryker learnings here still hold for anyone who opts in.
 
 ## 53
 
@@ -422,7 +422,7 @@ A round on a pull request still runs a check that `main` has dropped from its ti
 
 ## 105
 
-A Biome Grit plugin that matches text never sees a comment, and `\p{Extended_Pictographic}` flags `©` and `™`. Cause: Grit matches syntax nodes, and comments are trivia that belong to none; the Extended_Pictographic property covers text symbols that render without colour. `biome/literal-emoji.grit` matches string, template, regex, member-name, type and JSX literals against `\p{Emoji_Presentation}` or a variation selector, `\u{FE0F}`. An emoji in a comment falls to the writing rules above, not to the plugin.
+A Biome Grit plugin that matches text never sees a comment, and `\p{Extended_Pictographic}` flags `©` and `™`. Cause: Grit matches syntax nodes, and comments are trivia that belong to none; the Extended_Pictographic property covers text symbols that render without colour. `biome/literal-emoji.grit` matches string, template, regex, member-name, type and JSX literals against `\p{Emoji_Presentation}` or a variation selector, `\u{FE0F}`. An emoji in a comment falls to the writing rules in AGENTS.md, not to the plugin.
 
 ## 106
 

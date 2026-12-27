@@ -142,7 +142,7 @@ A Claude Code cloud session on the Melian environment carries what a builder nee
 
 - `CODEX_AUTH_B64` is a Codex login, `auth.json` in base64. `codex login status` says "Not logged in" until you decode it. Run `eval "$(codex-auth)"`: the environment's helper decodes it into a throwaway `CODEX_HOME`, never `~/.codex`, with a `config.toml` holding `cli_auth_credentials_store = "file"`, and exports that home. A container built before the helper changed on 2026-11-07 has one that writes `~/.codex`; decode by hand there instead. The environment allows `chatgpt.com` and not `auth.openai.com`, so Codex cannot refresh the login and rotate the refresh token its other copies hold.
 - `MELIAN_ANTHROPIC_OAUTH_TOKEN` is a Claude login for Melian's Anthropic routes. A cloud session removes `CLAUDE_CODE_OAUTH_TOKEN` from its shell, since that name is Claude Code's own, so the environment carries the login under a name of Melian's. Melian reads `ANTHROPIC_OAUTH_TOKEN`, so pass the login to one command at a time, `ANTHROPIC_OAUTH_TOKEN="$MELIAN_ANTHROPIC_OAUTH_TOKEN" node packages/cli/bin/melian.js doctor`, and never export it for the shell or write it to a file. An environment variable reaches only a container started after it was set, so check `[ -n "${MELIAN_ANTHROPIC_OAUTH_TOKEN:-}" ]` before saying a session has no Claude credential.
-- The container ships Node 22 with npm 10, while CI runs Node 26 alone. The repository needs npm 11.10.0 or later, so `npm ci` fails with `EBADENGINE` until you run `npm install -g npm@11.19.0`, as [learning 2](docs/learnings.md#2) says.
+- The container ships Node 22 with npm 10, while CI runs Node 26 alone. The repository needs npm 11.10.0 or later, so `npm ci` fails with `EBADENGINE` until you run `npm install -g npm@11.19.0`, as [learning 1](docs/learnings.md#1) says.
 - A Melian round on the session's own build, as a change to `packages/` or `.melian/` needs, sets up Codex as the `melian round` workflow does. `node scripts/round-codex-token.mjs` prints the login's access token. Export it as `MELIAN_CODEX_ACCESS_TOKEN`, and name it in `$XDG_CONFIG_HOME/melian/secrets.yaml` as `credentials: { session-codex: { provider: openai-codex, env: MELIAN_CODEX_ACCESS_TOKEN } }`, with `XDG_CONFIG_HOME` a scratch directory. Run with `NODE_USE_ENV_PROXY=1`, as [learning 116](docs/learnings.md#116) says, and check the routes with `melian doctor` first.
 - `gh` is installed and goes through the session's proxy. The proxy refuses GraphQL, so use `gh api` over REST, as the Learnings below say.
 - A builder finishes its own pull request from a cloud session through REST and the `melian round` workflow. [Pull request #499](https://github.com/melian-agent/melian/pull/499) was the first to do it, and [its report](https://github.com/melian-agent/melian/pull/499#issuecomment-6917430609) records each refusal. The proxy refuses three things a builder reaches for:
@@ -324,9 +324,13 @@ Know these before you start:
 - Never commit in a worktree while a Melian round runs there (107).
 - Never delete Melian's own store by hand (127).
 - Never run git on the host inside a directory a Codex task created (37).
+- Write an untrusted head's tree to disk only as `writeHead` in `packages/pipeline/src/probe.ts` does, with git's filters off (129). Run `refuseLinksOut` before anything else writes into that tree (131).
 - A test never writes into the checkout's `node_modules` (155).
+- Give `vitest list` its output file as `--json=<file>`; after a space it overwrites the test file you name (119).
+- Keep a report outside the worktree, which takes its `tmp/` with it when it is removed (92).
 - Never put a tool's message into a finding, an error or a note (111). Never infer whose code a head is from git configuration (76).
-- Read a round's verdict line, and never queue on `not reviewed` (45). Read the gate's own output, never a background command's exit code (154).
+- Read a round's verdict line, and never queue on `not reviewed` (45). Read every finding, not only the last ones (100). Read the gate's own output, never a background command's exit code (154).
+- In a mutation inventory, lines count from 1 and columns from 0. Check the text each mutant replaced (146).
 - Fetch first, and name a round's base as `origin/main...HEAD` (138).
 - Name scratch space by its absolute path (145).
 
@@ -352,7 +356,7 @@ The symptoms:
 18. A test whose scripted reply is an error takes seconds and then fails with the wrong message
 19. `waitForTask()` never resolves for a task created in a commit
 20. A lens over `paths: ["**"]` misses `.github/workflows/ci.yml`
-21. Pi's credential store is `auth.json` in Pi's agent directory: `$PI_CODING_AGENT_DIR/auth.json`, or `~/.pi/agent/auth.json`
+21. A Pi login that has expired, or a key Pi resolves at use, reads as absent to Melian
 22. A live eval run loaded from a `.env` file fails at once with `node: --env-file= is not allowed in NODE_OPTIONS`
 23. `npx melian` asks the npm registry for a package named `melian`, or the shell says `permission denied`, after `npm ci`
 24. Vitest or tsc fails with `Unterminated regular expression` on a line that looks whole, in a regex or string meant to match control characters
@@ -383,7 +387,7 @@ The symptoms:
 49. A whole-branch mutation inventory ends at the two-hour task limit with commits unpushed and no report
 50. A coverage sweep fails for want of a provider
 51. A Vitest snapshot update reports fewer files than the command names
-52. `static.mutation` is off this repository's tiers from 2026-10-24; the Stryker learnings here still hold for anyone who opts in
+52. Stryker's initial run fails with `Child process ... exited unexpectedly with exit code null (SIGXFSZ)` and the check reads `toolFailed`
 53. `static.mutation` reports hundreds of `Survived` mutants on well-tested code, and the report's `testsCompleted` is 0 for them
 54. A test that needs U+2028 or U+2029 in a string keeps failing review with a literal separator in the source
 55. `static.mutation` ends at its timeout with the Stryker process at 0% CPU and `Stryker ran past static.mutation.timeout`, and it looks stalled

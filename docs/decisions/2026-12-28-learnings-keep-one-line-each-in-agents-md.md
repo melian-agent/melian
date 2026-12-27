@@ -15,8 +15,12 @@ A learning is needed when its symptom appears, and seldom before.
 - **Every symptom.** An agent that meets one finds its line in what it already holds, and reads one entry. The line is the entry's first sentence, unchanged.
 - **The rules that come too late once broken,** such as never signalling a process group, or never running `git rebase --exec` with the gate.
 
-The entries moved whole. Only their links, and words such as "above" that pointed at a place in the old file, changed. `scripts/learnings.test.mjs` fails when an entry has no line, or a line no entry.
+The entries moved whole. Their links changed, and words such as "above" that pointed at a place in the old file. Entries 21 and 52 now begin with their symptom, which their first sentence did not name. `scripts/learnings.test.mjs` fails when an entry has no line, or a line no entry.
+
+## Changing a learning still needs a read
+
+A learning is an instruction to every agent, and a change to `AGENTS.md` draws a policy notice. So `docs/learnings.md` joins the `policy-change-review` list in `melian.yaml`, and a change to an entry draws the same notice.
 
 ## What it gives up
 
-An agent that does not look its symptom up misses the cause and the fix. Before, the text was in front of it, among 167 others.
+An agent that does not look its symptom up misses the cause and the fix. Before, the text was in front of it, among 167 others. The conventions lens no longer sees the entries' text either.
