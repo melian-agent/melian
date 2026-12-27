@@ -8,3 +8,5 @@ For [pull request #956](https://github.com/melian-agent/melian/pull/956). The ro
 - 1c5a8f06b46f2e6c, dfdd58f0414f618b and 13b863d455142be8: the tests of a team's list used one literal name in one root policy. They now use globs with an exclusion, a folder's own policy, and a base branch whose policy differs from the merge base's.
 
 The advisory fc13f5e836b9269a is the first of these. 3915be76c09a7c7d warns of a nested loop, which is one file at a time by design.
+
+[2026-12-27-merge-the-base-first-last-round-mutants.json](2026-12-27-merge-the-base-first-last-round-mutants.json) names the 22 mutants of the lines this pass changed: 21 killed, each run alone against its named test, and 1 equivalent.
