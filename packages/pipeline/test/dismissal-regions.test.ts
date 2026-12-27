@@ -391,6 +391,20 @@ describe("a review's reopen commit, by the code a dismissal cites", { timeout: 6
 			expect(await statuses([[by("P2")]], "P2", by("P0", other), refuted)).toEqual(["dismissed", "dismissed"]);
 		});
 
+		it.each(["untested-behaviour", "melian/injection-attempt"])(
+			"and so with a refuted %s report, which the trust floor protects from any lens",
+			async (rule) => {
+				const of = (severity: Severity) => {
+					const { properties, ...rest } = report([], [10, 14], severity, rule).toJSON();
+					return Finding.from({
+						...rest,
+						properties: { ...properties, failureScenario: "Unchecked input runs." },
+					});
+				};
+				expect(await statuses([[of("P2")]], "P2", of("P0"), refuted)).toEqual(["dismissed", "new"]);
+			},
+		);
+
 		it("and so with the worst of several that stood", async () => {
 			const seen: [Finding, Verification?][] = [[by("P2")], [by("P1", other), lowered]];
 			expect(await statuses(seen, "P2", by("P1", other))).toEqual(["dismissed", "dismissed"]);
