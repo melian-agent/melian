@@ -426,7 +426,7 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 		expect(await agreed(round)).toBe(expected);
 	});
 
-	it("settles its own round under instructions nobody has listed yet, which no other build counts", async () => {
+	it("counts no answer under instructions nobody has listed, in the round that asked for it or a later one", async () => {
 		const unjudged = await review({ reports: [report], verifier: false, owedFrom: null });
 		await unjudged.relay();
 		const id = shown(unjudged.verdict)[0]!;
@@ -437,7 +437,7 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 		});
 		const own = await review({ verifier: { [id]: refuted } });
 		await own.relay();
-		expect([own.asked > 0, state(own.verdict)]).toEqual([true, "success"]);
+		expect([own.asked > 0, state(own.verdict)]).toEqual([true, "error"]);
 		build.verifier = undefined;
 
 		const other = await review({ verifier: false });

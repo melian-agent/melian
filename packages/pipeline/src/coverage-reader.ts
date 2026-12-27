@@ -42,7 +42,7 @@ import { coverageVersion, FindingCitation, TreePairs } from "./file-coverage.ts"
 import { acceptedTrigger, sharedDismissalHolds, type VerificationClaim } from "./findings.ts";
 import { diffRowsDigest, hunksOf, reviewFiles } from "./lens-tools.ts";
 import type { FilePolicies } from "./policy-digest.ts";
-import { countedVersions, verifierVersion } from "./verification-instructions.ts";
+import { countedVersions } from "./verification-instructions.ts";
 
 /** Why a lens still owes a changed file a read, by the records alone. */
 export type ReadReason =
@@ -1119,10 +1119,8 @@ const refutes = ({ claim }: Pick<Closing, "claim">) => claim.verification.verdic
 // earlier answer judged does not cite those, so they are compared with the revision it was made at.
 const mild = ({ verification: { verdict, lowered } }: CountedClaim) => verdict === "refuted" || lowered !== undefined;
 
-// The version in use counts before anyone has listed it, so a build that edits the instructions settles its own round.
 const answerCounts = (claim: CountedClaim): boolean => {
-	const { version } = claim.verification;
-	const standing = countedVersions.get(version)?.standing ?? (version === verifierVersion ? "counts" : undefined);
+	const standing = countedVersions.get(claim.verification.version)?.standing;
 	return standing === "counts" || (standing === "strict" && !mild(claim));
 };
 
