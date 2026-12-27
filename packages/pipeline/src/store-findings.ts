@@ -225,12 +225,17 @@ export class StoreFindings {
 			.split("\n")
 			.map(normaliseSnippet)
 			.filter((line) => line !== "");
+		const refuse = (shown: string) => {
+			throw new DismissError("stillThere", `the change still shows the reported text in ${shown}`, where);
+		};
 		// A hunk holds no line around it, and git can put the text's own lines in several, so a file with one is read whole.
-		const holding = revision.files.filter(
-			(file) =>
-				file.oldPath === path ||
-				file.hunks.some((hunk) => lines.some((line) => normaliseSnippet(hunk.text).includes(line))),
-		);
+		const holding = revision.files.filter((file) => {
+			const hunks = file.hunks.map(({ text }) => text.replace(/^[-+]/gm, ""));
+			if (hunks.some(holds)) refuse(file.path);
+			return (
+				file.oldPath === path || hunks.some((hunk) => lines.some((line) => normaliseSnippet(hunk).includes(line)))
+			);
+		});
 		const sides = [
 			{ commit: revision.head, paths: [...holding.map((file) => file.path), path] },
 			{ commit: revision.base, paths: holding.map((file) => file.oldPath ?? file.path) },
@@ -238,7 +243,7 @@ export class StoreFindings {
 		for (const { commit, paths } of sides) {
 			const source = await openSource(repoRoot, { kind: "revision", commit });
 			for (const each of new Set(paths)) {
-				// A folder or a link there is no file a reviewer reads the text in.
+				// A folder is no file, and the diff shows all of a link.
 				if ((await source.exists(each)) !== "file") continue;
 				const text = await source.readText(each, 16 * 1024 * 1024).catch((cause: unknown) => {
 					throw new DismissError("stillThere", `${each}, where the reported text could be, cannot be read whole`, {
@@ -246,8 +251,7 @@ export class StoreFindings {
 						cause,
 					});
 				});
-				if (holds(text!))
-					throw new DismissError("stillThere", `the change still shows the reported text in ${each}`, where);
+				if (holds(text!)) refuse(each);
 			}
 		}
 	}

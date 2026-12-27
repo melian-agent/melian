@@ -1,6 +1,6 @@
 // A person says planted text was real and is removed, by the decision of issue #916, on real repositories.
 import { execFileSync } from "node:child_process";
-import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { canonicalHash, RecordSet, Revision, reviewPayloads, type SharedRecord } from "@melian-agent/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -154,6 +154,44 @@ describe("planted text a person called real once it was gone", { timeout: 60_000
 		);
 		commit(repo, { "c.ts": "x\nsome words\ny\n" });
 		expect(await dismiss(early, met, real)).toBeDefined();
+	});
+
+	it("is not taken where the text was moved and wrapped, or is where a link points", async () => {
+		const early = await met();
+		edit({ 5: "a five" });
+		const shown = (path: string) => refused("stillThere", `the change still shows the reported text in ${path}`);
+		commit(repo, { "c.ts": "planted: words\nof some kind.\n" });
+		await expect(dismiss(early, planted(), real)).rejects.toEqual(shown("c.ts"));
+		gitIn(repo, "rm", "--quiet", "c.ts");
+		symlinkSync(text, join(repo, "link"));
+		gitIn(repo, "add", "link");
+		gitIn(repo, "commit", "--quiet", "-m", "link");
+		await expect(dismiss(early, planted(), real)).rejects.toEqual(shown("link"));
+	});
+
+	it("is not taken where the change renames a file and deletes the base's own text from it", async () => {
+		const words = "some words\n\nother words";
+		const rest = `${Array.from({ length: 30 }, (_, line) => `line ${line}`).join("\n")}\n`;
+		gitIn(repo, "checkout", "--quiet", "main");
+		commit(repo, { "d.ts": `some words\n}\nother words\n${rest}` });
+		gitIn(repo, "checkout", "--quiet", "feature");
+		gitIn(repo, "merge", "--quiet", "--no-edit", "main");
+		const met = finding({
+			rule: "melian/injection-attempt",
+			file: "d.ts",
+			at: 1,
+			end: 3,
+			snippet: words.replace("\n\n", "\n}\n"),
+		});
+		const early = await round([await run([met])]);
+		gitIn(repo, "rm", "--quiet", "d.ts");
+		// Git keeps the brace, so no part of the diff holds the whole text.
+		commit(repo, { "e.ts": `}\n${rest}` });
+		const { revision } = await change();
+		expect(revision.files.find(({ path }) => path === "e.ts")).toMatchObject({ status: "renamed", oldPath: "d.ts" });
+		await expect(dismiss(early, met, real)).rejects.toEqual(
+			refused("stillThere", "the change still shows the reported text in d.ts"),
+		);
 	});
 
 	it("is not taken where the base's own text was renamed alone, and is where a file holds it far from what changed", async () => {

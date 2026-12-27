@@ -1,4 +1,5 @@
-import { chmodSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { chmodSync, cpSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -230,7 +231,20 @@ async function plantedRange(gone: boolean, cut = false) {
 		id = attempt.properties.id,
 		to = ["--records", `dir:${directory}`],
 		read = kind === "removed" ? ["--head", at()] : [],
-	) => main(["dismiss", "main...feature", id, "--kind", kind, "--reason", "R.", ...to, ...read], io);
+	) =>
+		main(
+			[
+				"dismiss",
+				"main...feature",
+				id,
+				"--kind",
+				kind,
+				...(to.includes("--reason") ? [] : ["--reason", "R."]),
+				...to,
+				...read,
+			],
+			io,
+		);
 	// The command a person is given to paste, for the commit they then vouch for.
 	const paste = () =>
 		`melian dismiss main...feature ${attempt.properties.id} --kind removed --head ${at()} --reason R. --records dir:${directory}\n`;
@@ -242,6 +256,7 @@ async function plantedRange(gone: boolean, cut = false) {
 	};
 	return {
 		said,
+		directory,
 		dismiss,
 		held,
 		at,
@@ -323,6 +338,18 @@ describe("melian dismiss on a report of planted text", { timeout: 60_000 }, () =
 		expect(await dismiss("wont-fix", undefined, undefined, ["--head", at()])).toBe(64);
 		expect(said.err).toContain(needs);
 		expect(await dismiss("removed"), said.err).toBe(0);
+	});
+
+	it("gives a command that a shell reads back as it was given, whatever the reason and the store hold", async () => {
+		const { said, dismiss, directory } = await plantedRange(true);
+		const spaced = `${directory} it's here`;
+		cpSync(directory, spaced, { recursive: true });
+		expect(
+			await dismiss("wont-fix", undefined, ["--records", `dir:${spaced}`, "--reason", "It's real; $HOME, gone."]),
+		).toBe(0);
+		const given = said.out.split("\n").find((line) => line.startsWith("  melian dismiss "))!;
+		const words = execFileSync("sh", ["-c", `melian() { printf '%s\\n' "$@"; }; ${given}`], { encoding: "utf8" });
+		expect(words.split("\n")).toEqual(expect.arrayContaining(["It's real; $HOME, gone.", `dir:${spaced}`]));
 	});
 
 	it("takes removed with a store alone", async () => {
