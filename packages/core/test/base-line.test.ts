@@ -870,7 +870,10 @@ describe("the base branch's own line behind a change", { timeout: 60_000 }, () =
 		expect(await stopping()).toEqual(['"rules/\\377.md"']);
 		const line = await BaseLine.behind(await Changeset.resolve(repo, "main...change"));
 		// No list can be asked about such a name, so it counts whatever the list says.
-		expect(await line!.neverHeld(() => false)).toEqual(['"rules/\\377.md"']);
+		const asked = () => {
+			throw new Error("asked");
+		};
+		expect(await line!.neverHeld(asked)).toEqual(['"rules/\\377.md"']);
 	});
 
 	it("asks about one file at a time, and fails when it cannot be told of one", async () => {
@@ -887,7 +890,12 @@ describe("the base branch's own line behind a change", { timeout: 60_000 }, () =
 		expect(await line!.neverHeld(slow)).toEqual([a, b]);
 		expect(new Set(alone)).toEqual(new Set([true]));
 		const untold = new Error("no list");
-		await expect(line!.neverHeld(async () => Promise.reject(untold))).rejects.toBe(untold);
+		expect(
+			await rejection(
+				line!.neverHeld(async () => Promise.reject(untold)),
+				Error,
+			),
+		).toBe(untold);
 	});
 
 	it("reads no graft, which would give a commit other parents", async () => {

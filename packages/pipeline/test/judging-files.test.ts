@@ -141,6 +141,8 @@ describe("the files a review is judged by at its merge base", { timeout: 60_000 
 			"other/strict.json": text,
 			"tools/deep/strict.json": text,
 			"tools/nest/strict.json": text,
+			"tools/none/strict.json": text,
+			"toolshed/strict.json": text,
 		});
 		// The base branch comes to `now` while the earlier branch, which changes each tool file and puts it back, is open.
 		async function under(before: Record<string, string>, now: Record<string, string>) {
@@ -169,6 +171,28 @@ describe("the files a review is judged by at its merge base", { timeout: 60_000 
 			// Git lists one of these folders before the policy above it, and the other after.
 			const deep = { "tools/melian.yaml": none, "tools/deep/melian.yaml": strict, "tools/nest/melian.yaml": strict };
 			expect(await under(deep, {})).toEqual(["tools/deep/strict.json", "tools/nest/strict.json"]);
+		});
+
+		it("are held by the policy of a folder above theirs, and not of one with a longer name", async () => {
+			const policy = { "tools/melian.yaml": adds("**/strict.json") };
+			expect(await under(policy, {})).toEqual(
+				["deep", "nest", "none"].map((each) => `tools/${each}/strict.json`).concat("tools/strict.json"),
+			);
+		});
+
+		it("stop the review where a policy cannot be read", async () => {
+			commit(repo, { "tools/melian.yaml/README.md": "A folder.\n" });
+			gitIn(repo, "checkout", "--quiet", "-b", "earlier");
+			const between = commit(repo, tools("1\n"));
+			commit(repo, tools("2\n"));
+			gitIn(repo, "checkout", "--quiet", "main");
+			gitIn(repo, "merge", "--quiet", "--no-ff", "--no-edit", "earlier");
+			gitIn(repo, "checkout", "--quiet", "-b", "feature", between);
+			commit(repo, { "src/a.ts": "changed\n" });
+			await expect(new JudgingFiles(await change()).requireHeld()).rejects.toMatchObject({
+				name: "ConfigError",
+				code: "unreadable",
+			});
 		});
 
 		it("are held by the base branch's policy now, not the merge base's", async () => {

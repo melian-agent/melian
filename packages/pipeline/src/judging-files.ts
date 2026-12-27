@@ -30,6 +30,9 @@ export class MergeBaseFirstError extends Error {
 	}
 }
 
+// A folder of the name counts too: the lookup refuses one, and its files are all that git lists of it.
+const policyFile = /\/melian\.yaml(?:\/|$)/;
+
 /**
  * The files that say how a change is judged and that its merge base decides: those a review reads there, and those a
  * head takes over from it, whose edit the policy notice would report. Each is picked as the code that reads it picks it.
@@ -59,9 +62,9 @@ export class JudgingFiles {
 		const design = new Set(await DesignSections.files(repoRoot, revision.base));
 		const tip = { kind: "revision", commit: line.tip } as const;
 		const policy = configLookup(repoRoot, tip);
-		const found = await (await openSource(repoRoot, tip)).findPaths(/\/melian\.yaml$/);
+		const found = await (await openSource(repoRoot, tip)).findPaths(policyFile);
 		const folders = found
-			.map((path) => path.slice(0, -"melian.yaml".length))
+			.map((path) => `${path.split(policyFile)[0]}/`)
 			.sort((left, right) => right.length - left.length);
 		// The files a team adds to the policy notice, by the base branch's own word, since the change can write the merge base's.
 		// Asked of the nearest folder with a policy file, which answers for those under it: the lookup starts git for each folder.
