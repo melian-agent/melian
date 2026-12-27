@@ -1,23 +1,23 @@
-import { type Finding, git, normaliseSnippet, Revision, TreeEntries } from "@melian-agent/core";
+import { type Finding, git, normaliseSnippet, Revision, TreeEntries, withoutAttributes } from "@melian-agent/core";
 
-// The most of one file, and the most files, read to say whether a report's lines stand. Past either, git has not said.
-const limits = { fileBytes: 16 * 1024 * 1024, files: 100 };
+// The most git may print of the files read at once. Past it, no text is known to be gone.
+const mostBytes = 16 * 1024 * 1024;
 
 /**
- * What git says of the planted text a person called real: at which revisions its lines stand, and which revisions have
- * the one a person closed it at in their history. A report holds the lines it points at, so a commit a force push took
- * away is not needed to look for them. A {@link Revision.key} names each revision.
+ * What git says of the planted text a person called real: at which revisions it is gone, and which revisions have the one
+ * a person closed it at in their history. A report holds the lines it points at, so a commit a force push took away is
+ * not needed to look for them. A {@link Revision.key} names each revision.
  */
 export class PlantedLines {
-	readonly #stand = new Map<string, boolean | undefined>();
+	readonly #gone = new Set<string>();
 	readonly #after = new Set<string>();
 
 	/** What a reader with no clone knows: nothing, so no such report is closed. */
 	static readonly unknown: PlantedLines = new PlantedLines();
 
 	/**
-	 * Reads, for each of `reports`, whether its lines stand at the revision `closedAt` and at each of `revisions`
-	 * that has it in its history. Nothing is read once `inTime` says no, and what is unread is unknown.
+	 * Reads, for each of `reports`, whether its text is gone at the revision `closedAt` and at each of `revisions`
+	 * that has it in its history. Nothing is read once `inTime` says no, and text nobody looked for is not known to be gone.
 	 */
 	static async read(
 		repoRoot: string,
@@ -26,6 +26,7 @@ export class PlantedLines {
 		inTime: () => boolean,
 	): Promise<PlantedLines> {
 		const lines = new PlantedLines();
+		const read = new Map<string, string>();
 		// Many reports can hold one text, which is looked for once.
 		const asked = new Map(reports.map((each) => [named(each.closedAt, each.finding), each]));
 		for (const { finding, closedAt } of asked.values())
@@ -33,14 +34,14 @@ export class PlantedLines {
 				if (!inTime()) return lines;
 				if (!(await descends(repoRoot, closedAt, at))) continue;
 				lines.#after.add(pair(closedAt, at));
-				if (inTime()) lines.#stand.set(named(at, finding), await stands(repoRoot, finding, at));
+				if (inTime() && (await isGone(repoRoot, finding, at, read))) lines.#gone.add(named(at, finding));
 			}
 		return lines;
 	}
 
-	/** Whether the lines `finding` points at stand at `revision`, or `undefined` where git has not said. */
-	stand(finding: Finding, revision: string): boolean | undefined {
-		return this.#stand.get(named(revision, finding));
+	/** Whether git said that the text `finding` points at is gone at `revision`. */
+	gone(finding: Finding, revision: string): boolean {
+		return this.#gone.has(named(revision, finding));
 	}
 
 	/** Whether `revision` is `from` or has it in its history, as far as git has said. */
@@ -59,42 +60,57 @@ async function descends(repoRoot: string, from: string, to: string): Promise<boo
 	return (await git(repoRoot, args, { env: { GIT_GRAFT_FILE: "/dev/null/none" } })).code === 0;
 }
 
-// The lines stand where their text, but for its whitespace, is in the file reported or in one the change put it in, such
-// as the file's new name. A file the base holds them in too, other than the one reported, says nothing of this change.
-async function stands(repoRoot: string, finding: Finding, revision: string): Promise<boolean | undefined> {
-	const text = finding.reportedText();
-	const sought = normaliseSnippet(text);
-	if (sought === "") return undefined;
+// Whether the text is in no file the change touches, as it was or as it is now, and not in the file reported, whatever its
+// whitespace. The diff shows a reviewer both sides, so text the change itself deletes is not gone. A file the change
+// leaves alone says nothing of it. `read` holds the text of each blob read before, since most stay as they were.
+async function isGone(
+	repoRoot: string,
+	finding: Finding,
+	revision: string,
+	read: Map<string, string>,
+): Promise<boolean> {
+	const sought = normaliseSnippet(finding.reportedText());
 	const { base, head } = Revision.parseKey(revision)!;
-	const line = text
-		.split("\n")
-		.map((each) => each.trim())
-		.reduce((longest, each) => (each.length > longest.length ? each : longest));
-	const [now, before] = [await holding(repoRoot, line, head), await holding(repoRoot, line, base)];
-	if (now === undefined || before === undefined) return undefined;
-	const paths = [finding.properties.path, ...now.filter((path) => !before.includes(path))];
-	if (paths.length > limits.files) return undefined;
-	const entries = await TreeEntries.at(repoRoot, head, paths);
-	let unread = false;
-	for (const path of new Set(paths)) {
-		const entry = entries.get(path);
-		if (entry === null) continue;
-		const file = await git(repoRoot, ["cat-file", "blob", entry.oid], { maxBytes: limits.fileBytes });
-		// A file past the limit is stopped, and reads as a failure too.
-		if (file.code !== 0) unread = true;
-		else if (normaliseSnippet(file.stdout).includes(sought)) return true;
-	}
-	return unread ? undefined : false;
+	const { path } = finding.properties;
+	const touched = await touchedBlobs(repoRoot, base, head);
+	if (touched === undefined) return false;
+	const own = (await TreeEntries.at(repoRoot, head, [path])).get(path);
+	const blobs = [...new Set([...touched, ...(own === null ? [] : [own.oid])])];
+	const unread = blobs.filter((oid) => !read.has(oid));
+	if (!(await readBlobs(repoRoot, unread, read))) return false;
+	return blobs.every((oid) => !read.get(oid)!.includes(sought));
 }
 
-// The files `commit` holds `line` in. Every file is read as text, since a head's .gitattributes could call one binary.
-async function holding(repoRoot: string, line: string, commit: string): Promise<string[] | undefined> {
-	const args = ["grep", "-l", "-z", "-a", "-F", "--no-color", "--full-name", "-e", line, commit];
-	const found = await git(repoRoot, args);
-	// Git goes on past a file it cannot read, and says so.
-	if (![0, 1].includes(found.code) || found.stderr !== "") return undefined;
-	return found.stdout
+// Each blob on either side of the diff, or `undefined` where git fails. A submodule's side names a commit, not a file.
+async function touchedBlobs(repoRoot: string, base: string, head: string): Promise<string[] | undefined> {
+	const args = [withoutAttributes(head), "diff-tree", "-r", "-z", "--no-renames", "--no-abbrev", base, head];
+	const { code, stdout } = await git(repoRoot, args);
+	if (code !== 0) return undefined;
+	// Each file is two fields: ":<mode> <mode> <blob> <blob> <status>", then its path.
+	return stdout
 		.split("\0")
-		.filter(Boolean)
-		.map((name) => name.slice(commit.length + 1));
+		.filter((_, index) => index % 2 === 0)
+		.flatMap((entry) => {
+			const [was, is, before, after] = entry.slice(1).split(" ");
+			return [[was, before] as const, [is, after] as const];
+		})
+		.flatMap(([mode, oid]) => (mode?.startsWith("1") && mode !== "160000" ? [oid!] : []));
+}
+
+// Reads each of `oids` into `into`, and says whether it read them all. A file is read as text, one git calls binary too.
+async function readBlobs(repoRoot: string, oids: readonly string[], into: Map<string, string>): Promise<boolean> {
+	const input = `${oids.join("\n")}\n`;
+	const { code, stdoutBytes } = await git(repoRoot, ["cat-file", "--batch"], { input, maxBytes: mostBytes });
+	if (code !== 0) return false;
+	let at = 0;
+	for (const oid of oids) {
+		const end = stdoutBytes.indexOf("\n", at);
+		const [, type, size] = stdoutBytes.toString("utf8", at, end).split(" ");
+		// Git says "<oid> missing" of one the clone lacks, and gives a commit its own type.
+		if (type !== "blob") return false;
+		at = end + 1 + Number(size);
+		into.set(oid, normaliseSnippet(stdoutBytes.toString("utf8", end + 1, at)));
+		at++;
+	}
+	return true;
 }

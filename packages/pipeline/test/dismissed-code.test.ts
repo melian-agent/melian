@@ -154,19 +154,13 @@ describe("DismissedCode", () => {
 			expect((await read(from, moved, [head("link.ts", 1)])).untouched()).toBe(false);
 		});
 
-		it("reads whether a path is text from the present base's attributes, not the dismissed head's", async () => {
+		it("maps a file marked -diff as it maps any other, wherever the mark is", async () => {
 			const marked = commit(repo, { ".gitattributes": "lib/x.ts -diff\n" });
 			const changed = commit(repo, { "lib/x.ts": lines(...edited("x", 2, "x changed")) });
 			expect((await read(at, changed, [head("lib/x.ts", 10, 14)])).untouched()).toBe(true);
-			expect((await read(at, changed, [head("lib/x.ts", 10, 14)], marked)).untouched()).toBe(false);
-		});
-
-		it("holds while a file marked -diff is unchanged, and ends once it changes", async () => {
-			const marked = commit(repo, { ".gitattributes": "lib/x.ts -diff\n" });
-			const same = commit(repo, { "c.ts": "c\n" });
-			expect((await read(marked, same, [head("lib/x.ts", 10, 14)], marked)).untouched()).toBe(true);
-			const changed = commit(repo, { "lib/x.ts": lines(...edited("x", 2, "x changed")) });
-			expect((await read(marked, changed, [head("lib/x.ts", 10, 14)], marked)).untouched()).toBe(false);
+			expect((await read(marked, changed, [head("lib/x.ts", 10, 14)], marked)).untouched()).toBe(true);
+			const touched = commit(repo, { "lib/x.ts": lines(...edited("x", 12, "x changed")) });
+			expect((await read(marked, touched, [head("lib/x.ts", 10, 14)], marked)).untouched()).toBe(false);
 		});
 	});
 

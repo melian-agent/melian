@@ -1328,10 +1328,13 @@ export async function dismiss(
 	}
 	const { verdict, decided } = recorded;
 	if (!decided) {
+		// The store the review read is the one that decides it, which this machine's review does not name.
 		io.stdout(
-			shared === undefined
-				? "The verdict is not decided again: this review took it from the shared records. Dismiss the finding again with --records to share the dismissal and decide it.\n"
-				: "The verdict is not decided again: this review counted a record the store does not hold, or an older Melian made it and did not say what it counted. Run the same melian review --owed-from again.\n",
+			`The verdict is not decided again: this review took it from the shared records. ${
+				options.records === undefined
+					? "Run this command again with --records and the store that review read, which shares the dismissal."
+					: `Run melian review ${shellQuote(argument)} --owed-from ${shellQuote(options.records)} to decide it; it asks no model for what those records already cover.`
+			}\n`,
 		);
 		return 0;
 	}
@@ -1376,7 +1379,7 @@ async function dismissHere(
 			dismissal,
 			only,
 			repoRoot: changeset.repoRoot,
-			...(shared === undefined ? {} : { records: await shared.here() }),
+			...(shared === undefined ? {} : { records: shared.here }),
 		});
 	} finally {
 		await harness.close(context);

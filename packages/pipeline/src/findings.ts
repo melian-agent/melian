@@ -852,7 +852,8 @@ function affectedBy(state: FindingsState, id: string, record: Pick<FindingRecord
 	return [...new Set([...Object.keys(record.sightings), ...inheritors])];
 }
 
-function bump(state: FindingsState, revisions: readonly string[]): void {
+// Says that what a read of each of `revisions` gives has changed, so a verdict decided before is out of date.
+export function bump(state: FindingsState, revisions: readonly string[]): void {
 	state.versions = {
 		...state.versions,
 		...Object.fromEntries(revisions.map((revision) => [revision, (state.versions[revision] ?? 0) + 1])),
