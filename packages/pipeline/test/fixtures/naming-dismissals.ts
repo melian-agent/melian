@@ -115,6 +115,7 @@ export const finding = (f: F = {}): StoredFinding =>
 		startLine: f.at ?? 5,
 		endLine: f.end ?? f.at ?? 5,
 		snippet: f.snippet ?? "a five",
+		...(f.snippet?.trim() === "" ? { discriminator: "bare" } : {}),
 		occurrence: 0,
 		severity: f.severity ?? "P1",
 		cause: "introduced",

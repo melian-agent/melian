@@ -215,25 +215,15 @@ export class StoreFindings {
 				where,
 			);
 		const { repoRoot, revision } = this.#changeset;
-		const reports = this.#reports.filter((each) => each.id === id).map(({ sighting }) => asNew(sighting));
-		const sought = reports.map((each) => normaliseSnippet(each.reportedText())).filter((text) => text !== "");
-		const holds = (text: string) => sought.some((each) => normaliseSnippet(text).includes(each));
-		// Each side of the diff apart, as a reviewer reads it.
-		const shown = revision.files.find(({ hunks }) =>
-			["-", "+"].some((other) =>
-				hunks.some(({ text }) =>
-					holds(
-						text
-							.split("\n")
-							.filter((line) => !line.startsWith(other))
-							.map((line) => line.slice(1))
-							.join("\n"),
-					),
-				),
-			),
-		);
+		// Every report of one finding is of the same text.
+		const report = asNew(this.#reports.find((each) => each.id === id)!.sighting);
+		const sought = normaliseSnippet(report.reportedText());
+		const holds = (text: string) => sought !== "" && normaliseSnippet(text).includes(sought);
+		// A hunk holds no line around it, and every line taken away before any added.
+		const lines = (hunk: string) => hunk.replace(/^[-+]/gm, "");
+		const shown = revision.files.find(({ hunks }) => hunks.some(({ text }) => holds(lines(text))));
 		const head = await openSource(repoRoot, { kind: "revision", commit: revision.head });
-		const { path } = reports[0]!.properties;
+		const { path } = report.properties;
 		const own = await head.readText(path, 16 * 1024 * 1024).catch(() => undefined);
 		const found = shown?.path ?? (own !== undefined && holds(own) ? path : undefined);
 		if (found !== undefined)
