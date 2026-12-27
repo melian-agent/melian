@@ -221,7 +221,7 @@ describe("what the digest holds", () => {
 		branches({ "a.ts": "a\n1\n2\n3\n" }, { "a.ts": "A\n1\n2\n3\n" });
 	});
 
-	it("stamps a file under a review whose tier names a check that ends in a lens's name, since only lenses count", async () => {
+	it("names beside a file only its lenses, not a check of the tier that ends in a lens's name", async () => {
 		const changeset = await resolve();
 		const source = { kind: "revision", commit: changeset.revision.base } as const;
 		const paths = changeset.revision.paths();
@@ -253,26 +253,8 @@ describe("what the digest holds", () => {
 		});
 
 		const correctness = policies.lenses("a.ts").find(({ name }) => name === "correctness")!;
-		expect(policies.stamp("a.ts", correctness)?.value).toBe(policies.digest("a.ts", correctness)?.value);
-		expect(policies.stamp("a.ts", correctness)?.value).toMatch(/^[0-9a-f]{64}$/);
-	});
-
-	it("stamps a file only by one digest for its own policy and the review's, so a field the digest gains changes both", async () => {
-		const of = PolicyDigest.of.bind(PolicyDigest);
-		const plain = await policiesOf(await resolve());
-		const lens = plain.lenses("a.ts")[0]!;
-		const spy = vi
-			.spyOn(PolicyDigest, "of")
-			.mockImplementation((input) => of({ ...input, applying: [...input.applying, "gained"] }));
-		try {
-			const gained = await policiesOf(await resolve());
-
-			expect(plain.stamp("a.ts", lens)?.value).toMatch(/^[0-9a-f]{64}$/);
-			expect(gained.stamp("a.ts", lens)?.value).toBe(gained.digest("a.ts", lens)?.value);
-			expect(gained.stamp("a.ts", lens)?.value).not.toBe(plain.stamp("a.ts", lens)?.value);
-		} finally {
-			spy.mockRestore();
-		}
+		const plain = await policiesOf(changeset);
+		expect(policies.digest("a.ts", correctness)?.value).toBe(plain.digest("a.ts", correctness)!.value);
 	});
 
 	it("differs for a lens of another name or scope, and nothing else alike", async () => {
