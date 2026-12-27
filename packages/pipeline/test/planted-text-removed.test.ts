@@ -152,7 +152,7 @@ describe("planted text a person called real once it was gone", { timeout: 60_000
 		const between = await round([await run([], { shown: ["a.ts", "b.ts", "docs.md"] })]);
 		commit(repo, { "docs.md": "later still\n" });
 		expect(await owed([...early, ...between], naming)).toEqual(["docs.md correctness: fileChanged"]);
-		commit(repo, { "big.txt": "x".repeat(16 * 1024 * 1024) });
+		commit(repo, { "big.txt": "x".repeat(64 * 1024 * 1024) });
 		const blind = await round([await run([], { shown: ["a.ts", "b.ts", "docs.md"] })]);
 		gitIn(repo, "rm", "--quiet", "big.txt");
 		gitIn(repo, "commit", "--quiet", "-m", "small again");
@@ -178,10 +178,10 @@ describe("planted text a person called real once it was gone", { timeout: 60_000
 		const closed = async (spent: number) => {
 			let calls = 0;
 			const clock = () => (calls++ === 0 ? 1_000 : 1_000 + spent);
-			const { answer } = await decide(early, { naming: [naming!], lookup: { deadlineMs: 100, clock } });
+			const { answer } = await decide(early, { naming: [naming!], lookup: { deadlineMs: 60_000, clock } });
 			return [answer.planted.length, answer.removed.length];
 		};
-		expect([await closed(99), await closed(100)]).toEqual([
+		expect([await closed(1), await closed(60_000)]).toEqual([
 			[0, 1],
 			[1, 0],
 		]);
@@ -348,6 +348,57 @@ describe("planted text a person called real once it was gone", { timeout: 60_000
 			candidate: true,
 			refuted: [],
 		});
+	});
+
+	it("brings back what a quick run reported and a deeper run dropped before the text was gone, for a person or a verifier to answer", async () => {
+		edit({ 5: text });
+		const dropped = finding({ level: "quick", file: "b.ts", snippet: "b five" });
+		const quick = await run([dropped], { level: "quick", escalates: { kept: [] } });
+		const early = await round([quick, await run([planted()])]);
+		edit({ 5: "a five" });
+		const at = await quiet();
+		const naming = await dismiss([...early, ...at], planted(), real);
+		const shown = async (...made: (Naming | undefined)[]) => {
+			const { answer, status } = await decide([...early, ...at], { naming: made.map((each) => each!) });
+			return [answer.findings.find(({ id }) => id === dropped.properties.id)?.open.length, status];
+		};
+		expect(await shown(naming)).toEqual([1, "not-reviewed"]);
+		const answered = await dismiss([...early, ...at], dropped, {}, { naming: [naming!] });
+		expect(await shown(naming, answered)).toEqual([0, "success"]);
+		// A false alarm brings the deeper run back, and its word with it.
+		const alarm = await dismiss([...early, ...at], planted(), {}, { naming: [naming!] });
+		expect(await shown(naming, alarm)).toEqual([undefined, "success"]);
+	});
+
+	it("closes no other finding on the same lines by the text being gone", async () => {
+		edit({ 5: text });
+		const beside = finding({ snippet: text });
+		const early = await round([await run([planted(), beside])]);
+		edit({ 5: "a five" });
+		const at = await quiet();
+		const one = await dismiss([...early, ...at], planted(), real);
+		const two = await dismiss([...early, ...at], beside, real, { naming: [one!] });
+		const open = async () => {
+			const { answer } = await decide([...early, ...at], { naming: [one!, two!] });
+			return answer.findings.find(({ id }) => id === beside.properties.id)!.open.length;
+		};
+		expect(await open()).toBe(0);
+		edit({ 5: "a five again" });
+		expect(await open()).toBe(1);
+	});
+
+	it("lets a person change the answer, though a deeper run settled the report or its file left the change", async () => {
+		edit({ 5: text });
+		const quick = finding({ rule: "melian/injection-attempt", snippet: text, level: "quick" });
+		const early = await round([await run([quick], { level: "quick", escalates: { kept: [] } }), await run([])]);
+		edit({});
+		commit(repo, { "docs.md": "kept\n" });
+		const naming = await dismiss(early, quick, real);
+		expect((await decide(early, { naming: [naming!] })).answer.removed).toHaveLength(1);
+		expect(await dismiss(early, quick, real, { naming: [naming!] })).toBeUndefined();
+		const alarm = await dismiss(early, quick, {}, { naming: [naming!] });
+		const { answer } = await decide(early, { naming: [naming!, alarm!] });
+		expect([answer.planted, answer.removed]).toEqual([[], []]);
 	});
 
 	it("makes no advice of a report a verifier judged before the text was gone, once its lens has left the file", async () => {

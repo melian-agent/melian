@@ -602,7 +602,8 @@ export class PresentChange {
 				}
 			}
 		}
-		const { standing } = AnsweredReports.of(records, changeset.id, lookup.store);
+		// Which reports count again is known only once the text is looked for, so what each dismissal could rest on is read.
+		const { standing } = AnsweredReports.of(records, changeset.id, lookup.store, () => true);
 		// One diff per distinct head, in turn, so a changeset of many rounds starts no flood of git processes. The most
 		// heads a changeset on melian/state had on 2026-12-20 was 17, so 60 seconds for all of them is ample.
 		const { deadlineMs = 60_000, clock = () => performance.now() } = lookup;
@@ -681,12 +682,7 @@ export class PresentChange {
 			.filter(({ payload }) => payload.kind !== "false-positive")
 			.flatMap(({ payload, reports }) => reports.map(({ finding }) => ({ finding, closedAt: payload.revision })))
 			.filter(({ finding }) => finding.injectionAttempt());
-		const planted = await PlantedLines.read(
-			repoRoot,
-			real,
-			[Revision.key(revision), ...readAt],
-			() => clock() - started < deadlineMs,
-		);
+		const planted = await PlantedLines.read(repoRoot, real, [Revision.key(revision), ...readAt], left);
 		return new PresentChange({
 			revision: Revision.key(revision),
 			keys: revision.files.map(({ path }) => path),
@@ -954,6 +950,8 @@ class CountedRecords {
 	readonly reads: readonly CountedRead[];
 	/** The sightings the review counts: an escalated run's settled the ones its quick run reported. */
 	readonly sightings: readonly Sighting[];
+	// The reports a quick run made that its deeper run settled. An injection attempt is held in `planted` whatever followed.
+	readonly displaced: readonly Sighting[];
 	readonly reporting: readonly Reporting[];
 	// The finding each report in a lens record of the changeset is of, by the report's key.
 	readonly reported: ReadonlyMap<string, string>;
@@ -974,12 +972,15 @@ class CountedRecords {
 	readonly legacyDismissals: number;
 	/** The dismissals that name the reports they answer. */
 	readonly naming: AnsweredReports;
+	// The same dismissals, once the given reports of `displaced` count again.
+	readonly renaming: (again: readonly Sighting[]) => AnsweredReports;
 	/** Each lens and verification record that counts, by ID, with the rounds that make it count and their accounts. */
 	readonly vouchers: ReadonlyMap<string, ReadonlySet<string>>;
 
 	private constructor(fields: Omit<CountedRecords, "heard" | "silentOn" | "reportedOn">) {
 		this.reads = fields.reads;
 		this.sightings = fields.sightings;
+		this.displaced = fields.displaced;
 		this.reporting = fields.reporting;
 		this.reported = fields.reported;
 		this.planted = fields.planted;
@@ -990,15 +991,22 @@ class CountedRecords {
 		this.doubts = fields.doubts;
 		this.legacyDismissals = fields.legacyDismissals;
 		this.naming = fields.naming;
+		this.renaming = fields.renaming;
 		this.vouchers = fields.vouchers;
 	}
 
-	// These records without the verifier's judgements `planted` voids. The rows leave out the runs it voids, by their silence.
-	// What a run reported stays, and so does a doubt, which only keeps a report open.
+	// These records without the judgements `planted` voids: a verifier's, and a deeper run's of what its quick run reported.
+	// The rows leave out the runs it voids, by their silence. What a run reported stays, and so does a doubt, which only
+	// keeps a report open.
 	heard(planted: PlantedText): CountedRecords {
+		const again = this.displaced.filter(({ record }) => planted.voiding(record.revision).length > 0);
+		const naming = this.renaming(again);
 		return new CountedRecords({
 			...this,
+			naming,
+			vouchers: new Map([...this.vouchers, ...vouchersOf(naming)]),
 			claims: this.claims.filter(({ revision }) => planted.voiding(revision).length === 0),
+			sightings: [...this.sightings, ...again],
 		});
 	}
 
@@ -1074,6 +1082,7 @@ class CountedRecords {
 		const byId = new Map(records.records().map((record) => [record.id, record]));
 		const reads: CountedRead[] = [];
 		const sightings: Sighting[] = [];
+		const displaced: Sighting[] = [];
 		const reporting: Reporting[] = [];
 		const reported = new Map<string, string>();
 		const planted: Sighting[] = [];
@@ -1120,6 +1129,7 @@ class CountedRecords {
 				if (named === undefined) continue;
 				if (lens.delivery !== null) reads.push(read);
 				sightings.push(...each.filter(({ finding }) => kept(finding.id)));
+				displaced.push(...each.filter(({ finding, citation }) => !citation.injection && !kept(finding.id)));
 			} else if (record.kind === "verification")
 				for (const claim of citingClaims(payload) as readonly CountedClaim[]) {
 					const { id, revision } = record;
@@ -1129,12 +1139,14 @@ class CountedRecords {
 				}
 			else if (record.kind === "dismissal" && !names(record)) legacyDismissals++;
 		}
-		const naming = AnsweredReports.of(records, changeset, store);
-		for (const { record, reports } of naming.standing)
-			vouchers.set(record.id, new Set(reports.flatMap(({ relied }) => relied)));
+		const renaming = (again: readonly Sighting[]) =>
+			AnsweredReports.of(records, changeset, store, (report) => again.some(({ key }) => key.names(report)));
+		const naming = renaming([]);
+		for (const [id, relied] of vouchersOf(naming)) vouchers.set(id, relied);
 		return new CountedRecords({
 			reads,
 			sightings,
+			displaced,
 			reporting,
 			reported,
 			planted,
@@ -1145,10 +1157,15 @@ class CountedRecords {
 			doubts,
 			legacyDismissals,
 			naming,
+			renaming,
 			vouchers,
 		});
 	}
 }
+
+// Each dismissal that stands, by ID, with the records the reports it answers rest on.
+const vouchersOf = ({ standing }: AnsweredReports): [string, ReadonlySet<string>][] =>
+	standing.map(({ record, reports }) => [record.id, new Set(reports.flatMap(({ relied }) => relied))]);
 
 // A claim that judges a sighting now, the ID of its verification record and the revision it judged at.
 type Closing = { readonly record: string; readonly revision: string | undefined; readonly claim: CountedClaim };
@@ -1395,6 +1412,7 @@ class Judgements {
 	// made. One counts while the present head has that revision in its history and the lines are still gone, and no false
 	// alarm has taken it back.
 	removing(sighting: Sighting): NamingDismissal[] {
+		if (!sighting.citation.injection) return [];
 		const { planted, revision: now } = this.#present;
 		return this.#records.naming
 			.opposing(sighting.finding.id)
@@ -1420,7 +1438,7 @@ class PlantedText {
 	readonly sightings: readonly Sighting[];
 	readonly answers: readonly string[];
 	readonly removed: readonly RemovedReport[];
-	readonly #closed: readonly { readonly sighting: Sighting; readonly since: readonly string[] }[];
+	readonly closed: readonly { readonly sighting: Sighting; readonly since: readonly string[] }[];
 	readonly #lines: PlantedLines;
 
 	constructor(records: CountedRecords, judgements: Judgements, lines: PlantedLines) {
@@ -1434,7 +1452,7 @@ class PlantedText {
 			};
 		});
 		this.#lines = lines;
-		this.#closed = reports.filter(({ since }) => since.length > 0);
+		this.closed = reports.filter(({ since }) => since.length > 0);
 		this.sightings = reports.filter(({ by }) => by.length === 0).map(({ sighting }) => sighting);
 		const open = [
 			...records.unanswerable,
@@ -1444,7 +1462,7 @@ class PlantedText {
 			.sort(([a], [b]) => (a < b ? -1 : 1))
 			.map(([, each]) => each);
 		this.answers = reports.flatMap(({ by }) => by);
-		const removed = this.#closed.map(({ sighting, since }): [string, RemovedReport] => [
+		const removed = this.closed.map(({ sighting, since }): [string, RemovedReport] => [
 			sighting.key.text,
 			{ record: sighting.record.id, finding: sighting.finding.id, since },
 		]);
@@ -1453,7 +1471,7 @@ class PlantedText {
 
 	// The lens records whose closed reports void what a run at `revision` did not say.
 	voiding(revision: string | undefined): string[] {
-		return this.#closed
+		return this.closed
 			.filter(
 				({ sighting, since }) =>
 					revision === undefined ||
@@ -1710,6 +1728,10 @@ export class CoverageReader {
 		});
 		const names = new Set(settled.map((each) => FindingKey.from(each).text));
 		for (const [name, attempt] of unanswered) if (!names.has(name)) settled.push(unsettled(attempt));
+		// One a person closed is shown too, so they can change their answer.
+		const closedReports = new Map(planted.closed.map(({ sighting }) => [sighting.key.text, sighting]));
+		for (const [name, attempt] of closedReports)
+			if (!names.has(name)) settled.push(judgements.settle(attempt, false, [], judgements.waiving(attempt)));
 		const checked = [...confirmed.values()];
 		rested.push(...checked.flatMap(({ rereads, verification }) => [...rereads, verification]));
 		return new CoverageAnswer({
