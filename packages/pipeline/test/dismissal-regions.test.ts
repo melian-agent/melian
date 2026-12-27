@@ -1,4 +1,4 @@
-import { Finding, Revision, type Severity, snippetHash } from "@melian-agent/core";
+import { Finding, Revision, type Severity, snippetHash, type Verification } from "@melian-agent/core";
 import {
 	backgroundContext as context,
 	createMemoryStorage,
@@ -12,7 +12,13 @@ import { createFakeModels } from "@melian-agent/pipeline/testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DismissedFindings } from "../src/dismissed-code.ts";
 import { TreePairs } from "../src/file-coverage.ts";
-import { type Dismissal, FindingsDocument, recordRevision, reopenDismissals } from "../src/findings.ts";
+import {
+	type Dismissal,
+	FindingsDocument,
+	recordRevision,
+	reopenDismissals,
+	upsertVerification,
+} from "../src/findings.ts";
 import { commit, createRepository, lines, removeRepository } from "./fixtures/repo.ts";
 
 const twenty = (name: string) => Array.from({ length: 20 }, (_, index) => `${name} ${index + 1}`);
@@ -21,7 +27,12 @@ const edited = (name: string, line: number) =>
 const source = { check: "lens.security", version: "1" };
 
 // A finding on `a.ts` line 5 that cites `lib/x.ts` 10 to 14, or the lines `cites` names, and, when asked, `c.ts` too.
-function report(also: string[] = [], cites: [number, number] = [10, 14], severity: Severity = "P1"): Finding {
+function report(
+	also: string[] = [],
+	cites: [number, number] = [10, 14],
+	severity: Severity = "P1",
+	rule = "no-eval",
+): Finding {
 	const at = (file: string, startLine: number, endLine = startLine) => ({
 		file,
 		startLine,
@@ -31,7 +42,7 @@ function report(also: string[] = [], cites: [number, number] = [10, 14], severit
 		snippet: `${file} ${startLine}`,
 	});
 	return Finding.create({
-		rule: "no-eval",
+		rule,
 		file: "a.ts",
 		startLine: 5,
 		snippet: "a 5",
@@ -71,7 +82,6 @@ async function review(options: {
 	files: Record<string, string>;
 	dismissed?: Finding;
 	sighted?: Finding;
-	frozen?: Finding;
 	producers?: { check: string; version?: string }[];
 	between?: (harness: Awaited<ReturnType<typeof openHarness>>, id: string, present: string) => Promise<void>;
 }): Promise<{ status: string; unread: string[] }> {
@@ -94,10 +104,6 @@ async function review(options: {
 			await dismissFinding(tx, root.id, finding.id, answer, dismissedAt, "P1", undefined, (path) =>
 				pairs.entries(path),
 			);
-			const { frozen } = options;
-			if (frozen === undefined) return;
-			const state = await tx.doc(FindingsDocument, root.id);
-			state.items[finding.id]!.lifecycle.dismissedSighting!.sighting = frozen.toJSON();
 		}, context);
 		const head = commit(repo, options.files);
 		const present = Revision.key({ base, head });
@@ -303,15 +309,85 @@ describe("a review's reopen commit, by the code a dismissal cites", { timeout: 6
 		expect(await again("P0", [{ check: "lens.other" }])).toBe("dismissed");
 	});
 
-	it("compares with the severity the dismissed finding was reported at, not the one a verifier lowered it to", async () => {
-		const { properties, ...rest } = report([], [10, 14], "P3").toJSON();
-		const lowered = Finding.from({ ...rest, properties: { ...properties, originalSeverity: "P1" } });
-		const files = { "c.ts": edited("c", 19) };
-		expect((await review({ files, frozen: lowered, sighted: report() })).status).toBe("dismissed");
-		expect(
-			(await review({ files: { "c.ts": edited("c", 18) }, frozen: lowered, sighted: report([], [10, 14], "P0") }))
-				.status,
-		).toBe("new");
+	describe("compares a later report with the ones that stood when the finding was dismissed", () => {
+		const other = { check: "lens.other", version: "1" };
+		const by = (severity: Severity, producer = source) => {
+			const { properties, ...rest } = report([], [10, 14], severity).toJSON();
+			return Finding.from({
+				...rest,
+				properties: { ...properties, source: producer, failureScenario: "Unchecked input runs." },
+			});
+		};
+		const verification = { executor: "llm" as const, version: "1", model: "faux/heavy" };
+		const refuted: Verification = { ...verification, verdict: "refuted", reason: "Constant input." };
+		const lowered: Verification = {
+			...verification,
+			verdict: "confirmed",
+			reason: "It runs.",
+			lowered: { from: "P1", to: "P3", reason: "Rarely reached." },
+		};
+
+		// Dismisses the finding `seen` reported at the first head, shown at `shown`, and reviews that head again, then a
+		// second one where `later` reports it. Returns its status at each.
+		async function statuses(seen: [Finding, Verification?][], shown: Severity, later: Finding) {
+			const fake = createFakeModels();
+			const harness = await openHarness(createMemoryStorage(), { models: fake.models, registry: createRegistry() });
+			try {
+				const root = await harness.root(context, { agent: { model: fake.ref() } });
+				const producers = [source, other];
+				const sides = Revision.parseKey(dismissedAt)!;
+				const pairs = await TreePairs.ofPaths(repo, sides.base, sides.head, ["a.ts", "lib/x.ts"]);
+				const answer: Dismissal = { by: "M", at: "2026-12-20T00:00:00Z", reason: "Fine.", kind: "false-positive" };
+				const id = later.id;
+				await root.commit(async (tx) => {
+					for (const [each, verdict] of seen) {
+						await upsertFinding(tx, root.id, each, dismissedAt);
+						if (verdict) await upsertVerification(tx, root.id, dismissedAt, id, each.properties.source, verdict);
+					}
+					await dismissFinding(tx, root.id, id, answer, dismissedAt, shown, producers, (path) =>
+						pairs.entries(path),
+					);
+				}, context);
+				const reviewed = async (revision: string) => {
+					const state = (await harness.snapshot(FindingsDocument, root.id, context))!;
+					const read = await DismissedFindings.read(repo, Revision.parseKey(revision)!, state);
+					await root.commit((tx) => reopenDismissals(tx, root.id, revision, [], read, producers), context);
+					return (await harness.snapshot(FindingsDocument, root.id, context))!.items[id]!.lifecycle.status;
+				};
+				const again = await reviewed(dismissedAt);
+				const present = Revision.key({ base, head: commit(repo, { "c.ts": edited("c", 19) }) });
+				await root.commit((tx) => upsertFinding(tx, root.id, later, present), context);
+				return [again, await reviewed(present)];
+			} finally {
+				await harness.close(context);
+			}
+		}
+
+		it("and so by the severity it was reported at, not the one a verifier lowered it to", async () => {
+			expect(await statuses([[by("P1"), lowered]], "P3", by("P1"))).toEqual(["dismissed", "dismissed"]);
+			expect(await statuses([[by("P1"), lowered]], "P3", by("P0"))).toEqual(["dismissed", "new"]);
+		});
+
+		it("and so not with one the verifier refuted, which the person was never asked about", async () => {
+			const seen: [Finding, Verification?][] = [[by("P2")], [by("P0", other), refuted]];
+			expect(await statuses(seen, "P2", by("P0", other))).toEqual(["dismissed", "new"]);
+			expect(await statuses(seen, "P2", by("P2"))).toEqual(["dismissed", "dismissed"]);
+		});
+
+		it("and so with the worst of several that stood", async () => {
+			const seen: [Finding, Verification?][] = [[by("P2")], [by("P1", other), lowered]];
+			expect(await statuses(seen, "P2", by("P1", other))).toEqual(["dismissed", "dismissed"]);
+		});
+
+		it("and planted text as any other, since this machine can always dismiss the worse one", async () => {
+			const planted = (severity: Severity) => report([], [10, 14], severity, "melian/injection-attempt");
+			expect(await statuses([[planted("P1")]], "P1", planted("P1"))).toEqual(["dismissed", "dismissed"]);
+			expect(await statuses([[planted("P1")]], "P1", planted("P0"))).toEqual(["dismissed", "new"]);
+		});
+
+		it("and with the refuted ones where none stood", async () => {
+			expect(await statuses([[by("P0"), refuted]], "P0", by("P0"))).toEqual(["dismissed", "dismissed"]);
+		});
 	});
 
 	it("tests only the sightings of the producers the review selected", async () => {

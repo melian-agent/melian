@@ -65,20 +65,6 @@ describe("Finding.worseThan", () => {
 		expect(at("P3", "P0").worseThan(at("P1"))).toBe(true);
 		expect(at("P1").worseThan(at("P3", "P0"))).toBe(false);
 	});
-
-	it("ranks planted text only where it is merged with a claim of another rule", () => {
-		const of = (rule: string, severity: "P0" | "P1") => Finding.create({ ...evalInput, rule, severity });
-		const planted = (severity: "P0" | "P1") => of("melian/injection-attempt", severity);
-		const merged = (speaker: Finding, ...claims: Finding[]) => {
-			const stored = speaker.toJSON();
-			const otherClaims = claims.map((each) => each.claimAs());
-			return Finding.from({ ...stored, properties: { ...stored.properties, otherClaims } });
-		};
-		expect(planted("P0").worseThan(planted("P1"))).toBe(false);
-		expect(merged(planted("P0"), planted("P1")).worseThan(planted("P1"))).toBe(false);
-		expect(merged(planted("P0"), of("no-eval", "P0")).worseThan(planted("P1"))).toBe(true);
-		expect(merged(of("no-eval", "P0"), planted("P1")).worseThan(planted("P1"))).toBe(true);
-	});
 });
 
 describe("Finding.cited", () => {

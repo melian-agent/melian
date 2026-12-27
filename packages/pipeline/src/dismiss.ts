@@ -168,7 +168,8 @@ async function restingOn(
 /**
  * Dismisses a finding of a stored review and decides the review's verdict again. The dismissal is lifecycle status on
  * the changeset's findings document, so it holds across reruns and new heads while it has a kind, its trigger is
- * unchanged, the code it cites is untouched and every later sighting cites lines inside it. Adjudication, which alone
+ * unchanged, the code it cites is untouched and every later sighting cites lines inside it and is no more severe than
+ * the finding dismissed. Adjudication, which alone
  * writes resolution, then reads it: the commit that records the dismissal also creates an adjudication task over the review's own input, with the findings version the dismissal moved to, and
  * names it in the review index, so a later review of the revision attaches to it rather than deciding a third time.
  *

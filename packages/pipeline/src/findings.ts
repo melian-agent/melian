@@ -317,7 +317,11 @@ function adjudicate(sightings: Readonly<Record<string, ProducerFinding>>, judged
 			compareSources(a.properties.source, b.properties.source),
 	);
 	const { locations } = located!.toJSON();
-	return { winner: { ...ranked[0]!, locations, properties: { ...properties, ...lowered, ...claims } }, reportedBy };
+	// Refuted sightings rank last, so the rest are those as refuted as the winner.
+	const stood = members.filter((_, index) => refuted(ranked[index]!) === refuted(ranked[0]!));
+	const answered = stood.map((member) => member.original()).reduce(stricter);
+	const winner = { ...ranked[0]!, locations, properties: { ...properties, ...lowered, ...claims } };
+	return { winner, answered, reportedBy };
 }
 
 // Whether a review that selected `producers` counts a sighting, stored under `key`; every sighting when absent.
@@ -461,14 +465,16 @@ export async function reopenDismissals(
 	const unread: string[] = [];
 	for (const [id, record] of Object.entries(state.items)) {
 		if (record.lifecycle.status !== "dismissed") continue;
+		const judgements = judgedAt(record, revision, wanted);
 		for (const [key, sighting] of Object.entries(record.sightings[revision] ?? {})) {
 			// Any producer's trigger reopens, as upsertFinding does; only the counted producers' cited regions are tested.
 			const { lifecycle } = record;
-			const report = DismissedFindings.reported(sighting);
+			const report = DismissedFindings.reported(judgements[key] ?? sighting);
 			// A dismissal that holds has the sighting it froze.
 			const holds = wanted(key, sighting)
 				? dismissed.holds(id, lifecycle, report.regions()) &&
-					!report.worseThan(DismissedFindings.reported(lifecycle.dismissedSighting!.sighting))
+					(report.refuted() ||
+						!report.worseThan(DismissedFindings.reported(lifecycle.dismissedSighting!.sighting)))
 				: dismissed.saw(id, lifecycle) || undefined;
 			if (holds === undefined) {
 				unread.push(id);
@@ -698,7 +704,7 @@ export async function dismissFinding(
 	// Only the sightings of the producers the dismissed verdict selected, judged as it read them, so the root is the claim
 	// it showed: a dropped lens's sighting, or a refuted claim beside one that stands, was never shown.
 	const atRevision = judgedAt(record, accepting, selected(producers));
-	const { winner } = adjudicate(atRevision, true);
+	const { winner, answered } = adjudicate(atRevision, true);
 	const trigger = winner.properties.trigger;
 	// Only a static check's dismissal is shared by its stamp, so no other check's run is part of the dismissal.
 	const { check } = winner.properties.source;
@@ -711,7 +717,10 @@ export async function dismissFinding(
 					dismissedSighting: {
 						revision: accepting,
 						// A commit's document view refuses structuredClone, so the copy goes through JSON.
-						sighting: JSON.parse(JSON.stringify(winner)) as ProducerFinding,
+						// A refuted report was never put to the person, so it does not raise what they answered.
+						sighting: JSON.parse(
+							JSON.stringify({ ...winner, properties: { ...winner.properties, originalSeverity: answered } }),
+						) as ProducerFinding,
 						...(run === undefined ? {} : { run }),
 					},
 				};

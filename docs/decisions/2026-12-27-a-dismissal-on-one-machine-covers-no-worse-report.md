@@ -13,8 +13,17 @@ A dismissal lives in the records every machine shares, or only in the storage of
 
 **A later report more severe than the dismissed finding opens it again**, in the commit where a review already tests each dismissal against the code it cites. A person can then dismiss the worse one as well.
 
-`Finding.worseThan` compares them, as it does for a shared dismissal. The exception for planted text moves into it, so both places follow one rule.
+`Finding.worseThan` compares them, as it does for a shared dismissal.
 
-**The severity compared is the one the dismissed finding was reported at.** This machine keeps the finding as the person was shown it, with the reports of every lens at that revision merged. So where two lenses reported it, the more severe counts, even one the verifier refuted. A shared dismissal tests each report it names alone, and can ask again where this one does not. Testing one alone here would open a dismissal again on the reports the person had just answered.
+**The severity compared is the worst reported among the reports that stood when the finding was dismissed.** This machine keeps the finding as the person was shown it, with the reports of every lens at that revision merged. A report the verifier had refuted was never put to the person, so it does not count. Example: one lens reports a P2, another the same finding as a P0, and the verifier refutes the P0. The person dismisses the P2. If the P0 comes back, they are asked. Both Melian rounds of [pull request #960](https://github.com/melian-agent/melian/pull/960) found the first build closing it.
+
+A review of the same revision again meets the refuted report again. It opens nothing while its refutation stands there.
+
+**Planted text has no exception here.** A shared dismissal has one, since no shared dismissal can name a worse report from a review cut off before its round. On one machine a person can always dismiss the worse one, so severity decides as for any finding. The review of record found that the exception also let a `wont-fix` close a worse report.
+
+## What this gives up
+
+- **At a new revision a worse report opens the finding before the verifier judges it.** Where the verifier refutes it again and the milder report stands, the person is asked about the milder one again.
+- **A dismissal kept in both places** can be asked about again here while the shared records still hold it, where worse planted text is reported. That is the safe way to differ.
 
 A dismissal stored before Melian kept the finding with it has nothing to compare. It already ends the first time a later review reports the finding, so nothing changes there.
