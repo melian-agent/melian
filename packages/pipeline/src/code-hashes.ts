@@ -246,7 +246,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/npm-source.ts": "c74fc08185c2d5c81ee2476269752eacb4685037448c7b3c52a43d32b73ab9ba",
 
-	"packages/pipeline/src/policy-digest.ts": "5507406aff54cf386035e7d4716f6fbf82bc5699701b21266d4b7ff2a065b374",
+	"packages/pipeline/src/policy-digest.ts": "8078510e1c1a433d7c84af3453eb6d442103b9cb2f468921886fbcfc25da334e",
 
 	"packages/pipeline/src/probe-git.ts": "d1bdb143eaf51f53f5cdf0a4e7d56c7e8187faabd7f2800dbf94a8128227c2b5",
 
@@ -272,7 +272,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/review-records.ts": "aebb6420d97997d005fb27567d32ff075b406619fab69ec1d8a2949960b29cb2",
 
-	"packages/pipeline/src/review.ts": "c7ecf15fda4ab0b0b469332dd1b2f90fc8af932252731959db084bf0c326d667",
+	"packages/pipeline/src/review.ts": "42ae54ec4fdea3123e3f6d767bbffbe69cedbce719164de768d5762d57c532ff",
 
 	"packages/pipeline/src/round-account.ts": "dd67eb34be2b1090b8f1aff790af93c1ddcd8a738c638d26effccccc0681066e",
 

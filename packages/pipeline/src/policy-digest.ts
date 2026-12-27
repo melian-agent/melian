@@ -138,14 +138,14 @@ export class PolicyDigest {
  */
 export class FilePolicies {
 	readonly #applying: ReadonlyMap<string, readonly Lens[]>;
-	readonly #digests: ReadonlyMap<string, FileDigest>;
+	readonly #digests: ReadonlyMap<string, PolicyDigest>;
 	readonly #verifier: ReadonlySet<string | undefined>;
 	readonly #unchanged: ReadonlyMap<string, readonly Lens[]>;
 	readonly #named: ReadonlySet<string> | undefined;
 
 	private constructor(
 		applying: ReadonlyMap<string, readonly Lens[]>,
-		digests: ReadonlyMap<string, FileDigest>,
+		digests: ReadonlyMap<string, PolicyDigest>,
 		verifier: ReadonlySet<string | undefined>,
 		unchanged: ReadonlyMap<string, readonly Lens[]>,
 		named: ReadonlySet<string> | undefined,
@@ -177,25 +177,16 @@ export class FilePolicies {
 		const { changeset, policy, lenses } = options;
 		const lookup = configLookup(changeset.repoRoot, policy);
 		const applying = new Map<string, readonly Lens[]>();
-		const digests = new Map<string, FileDigest>();
+		const digests = new Map<string, PolicyDigest>();
 		for (const file of changeset.revision.files) {
 			const paths = coveragePaths(file);
 			const covering = lenses.selected
 				.filter(({ covers }) => paths.some((path) => covers.includes(path)))
 				.map(({ lens }) => lens);
 			const configs = await Promise.all(paths.map((path) => lookup(path)));
-			const own = selection({ ...options, lenses: covering, paths, configs });
-			const run = new Map(
-				selection({ ...options, lenses: covering, paths, configs: [options.config] }).map(({ lens, digest }) => [
-					digestKey(file.path, lens),
-					digest,
-				]),
-			);
 			applying.set(file.path, covering);
-			for (const { lens, digest } of own) {
-				const key = digestKey(file.path, lens);
-				digests.set(key, { digest, reviewedAlike: run.get(key)?.value === digest.value });
-			}
+			for (const { lens, digest } of selection({ ...options, lenses: covering, paths, configs }))
+				digests.set(digestKey(file.path, lens), digest);
 		}
 		// The verifier's route is the committed root melian.yaml's, never the review's, which a preference file can widen. With
 		// no model or accept list of its own, the verifier borrows the lens tiers, as `ReviewPlan.verifierRoute` does.
@@ -242,28 +233,16 @@ export class FilePolicies {
 	/**
 	 * The digest of `lens` for the changed file keyed `key`, or `undefined` when no lens that covers the file has its
 	 * name and version. A file renamed across folders can be covered by two variants of one name, and each has its own
-	 * digest.
+	 * digest. A run records it for each file it was shown, and the reader checks beside it that the run's level meets
+	 * the file's band.
 	 */
 	digest(key: string, lens: Pick<Lens, "name" | "version">): PolicyDigest | undefined {
-		return this.#digests.get(digestKey(key, lens))?.digest;
-	}
-
-	/**
-	 * The digest a run of `lens` reviewed the changed file keyed `key` under: its {@link digest}, while the file's band
-	 * under the review's configuration alone gives the same digest; otherwise `undefined`, so the file stays owed. A file
-	 * under a nearer band is never stamped.
-	 */
-	stamp(key: string, lens: Pick<Lens, "name" | "version">): PolicyDigest | undefined {
-		const entry = this.#digests.get(digestKey(key, lens));
-		return entry?.reviewedAlike === true ? entry.digest : undefined;
+		return this.#digests.get(digestKey(key, lens));
 	}
 }
 
-type FileDigest = { readonly digest: PolicyDigest; readonly reviewedAlike: boolean };
-
 // Each of `lenses` with its digest for a file's `paths`, its band from `configs`, and its route from the review's
-// `config`. The file's own policy and the review's both come from here, so the stamp compares every field the digest
-// hashes.
+// `config`.
 function selection(options: {
 	readonly lenses: readonly Lens[];
 	readonly standards: Standards;

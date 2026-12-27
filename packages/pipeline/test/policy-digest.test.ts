@@ -222,8 +222,6 @@ describe("a file's policy digest", () => {
 		expect(twin.version).toBe(correctness.version);
 		expect(digest(after, correctness)).toBe(digest(before, correctness));
 		expect(digest(after, twin)).not.toBe(digest(before, twin));
-		expect(before.stamp("a.ts", twin)?.value).toBe(digest(before, twin));
-		expect(after.stamp("a.ts", twin)?.value).toBe(digest(after, twin));
 	});
 
 	it("keeps each lens's digest apart when two lenses share a version under different names", async () => {
