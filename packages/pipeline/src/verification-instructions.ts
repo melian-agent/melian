@@ -78,3 +78,21 @@ export function computeVerifierVersion(
 }
 
 export const verifierVersion = computeVerifierVersion();
+
+// The versions of the instructions whose answers count, while what each rests on is unchanged. Whoever edits the
+// instructions adds the new version, and says in `superseded` of the one before why its mild answers still count, or why
+// it is `strict`: its refutations and its lowerings then count no longer.
+export const countedVersions: ReadonlyMap<
+	string,
+	{ readonly standing: "counts" | "strict"; readonly superseded?: string }
+> = new Map([
+	[
+		"b6e9bef5c5d8c3b4",
+		{
+			standing: "counts",
+			superseded:
+				"The next version adds how to judge a problem that may be fixed, and calls no earlier answer wrong.",
+		},
+	],
+	["b3fa6a7d097c02a3", { standing: "counts" }],
+]);

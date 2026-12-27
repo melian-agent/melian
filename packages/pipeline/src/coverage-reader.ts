@@ -43,7 +43,7 @@ import { coverageVersion, FindingCitation, TreePairs } from "./file-coverage.ts"
 import { acceptedTrigger, sharedDismissalHolds, type VerificationClaim } from "./findings.ts";
 import { diffRowsDigest, hunksOf, reviewFiles } from "./lens-tools.ts";
 import type { FilePolicies } from "./policy-digest.ts";
-import { verifierVersion } from "./verification-instructions.ts";
+import { countedVersions } from "./verification-instructions.ts";
 
 /** Why a lens still owes a changed file a read, by the records alone. */
 export type ReadReason =
@@ -588,6 +588,7 @@ export class PresentChange {
 			if (record.kind !== "verification") continue;
 			for (const claim of citingClaims(payload) as readonly CountedClaim[]) {
 				add(claim.cited);
+				for (const { file } of claim.verification.evidence ?? []) paths.add(file);
 				const judged: (readonly [string, readonly CitedRegion[]])[] = [];
 				for (const pair of claim.from ?? []) {
 					const held = byId.get(pair.record);
@@ -1199,6 +1200,15 @@ type Closing = { readonly record: string; readonly revision: string | undefined;
 
 const refutes = ({ claim }: Pick<Closing, "claim">) => claim.verification.verdict === "refuted";
 
+// A mild answer also rests on each file its evidence names, such as the one that holds a guard. A claim on a report no
+// earlier answer judged does not cite those, so they are compared with the revision it was made at.
+const mild = ({ verification: { verdict, lowered } }: CountedClaim) => verdict === "refuted" || lowered !== undefined;
+
+const answerCounts = (claim: CountedClaim): boolean => {
+	const standing = countedVersions.get(claim.verification.version)?.standing;
+	return standing === "counts" || (standing === "strict" && !mild(claim));
+};
+
 // The lines of the head a claim's evidence names, as the verifier read them.
 const namedLines = ({ verification }: CountedClaim): CitedRegion[] =>
 	(verification.evidence ?? [])
@@ -1380,9 +1390,9 @@ class Judgements {
 	// A claim judges a sighting its `from` names, by record and hash, under the sighting's own source, when it cites every
 	// path the sighting does and every entry it cites is the present one. A probing sighting also needs its record in
 	// `probed`, and in `named`, the records named beside the claim's by the rounds that count it. One the committed
-	// verifier route would not run, or an earlier verifier wrote, judges nothing, and neither does one on a lens's own fix
-	// check, in `checks`, which nothing writes.
-	#applies({ claim, named }: Judged, sighting: Sighting): boolean {
+	// verifier route would not run, or whose version does not count, judges nothing, and neither does one on a lens's own
+	// fix check, in `checks`, which nothing writes.
+	#applies({ revision, claim, named }: Judged, sighting: Sighting): boolean {
 		const { source } = sighting.finding.properties;
 		return (
 			claim.id === sighting.finding.id &&
@@ -1396,7 +1406,13 @@ class Judgements {
 			claim.cited.every((entry) => same(entry, this.#present.cited(entry.path))) &&
 			typeof claim.verification.model === "string" &&
 			this.#verifier(claim.verification.model) &&
-			claim.verification.version === verifierVersion
+			answerCounts(claim) &&
+			(!mild(claim) ||
+				(claim.verification.evidence ?? []).every(
+					({ file }) =>
+						claim.cited.some(({ path }) => path === file) ||
+						(revision !== undefined && this.#present.unmoved(revision, file)),
+				))
 		);
 	}
 
@@ -1566,7 +1582,8 @@ export class CoverageReader {
 		// A removed lens's report advises too, by the maintainer's ruling "Removed lens advises", unless it is an injection
 		// attempt, which waits for a person. A lens that only left the file never makes advice of a report a verifier judged,
 		// whatever has changed since, or a push that moved the file would drop it. Where the lens still covers the file, the
-		// settings `advises` reads decide, judged or not: a claim made beside a deeper report lapses with each verifier version.
+		// settings `advises` reads decide, judged or not: a claim made beside a deeper report lapses once a file it rests on
+		// changes.
 		const advises = new Set(
 			counted.sightings.filter(
 				(sighting) =>
