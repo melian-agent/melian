@@ -264,6 +264,24 @@ describe("a file's policy digest", () => {
 		expect(after.digest("a.ts", correctness)?.value).not.toBe(before.digest("a.ts", correctness)?.value);
 	});
 
+	it("keeps the hash main recorded for a lens that never probes, since another would owe every file again", async () => {
+		const { changeset } = await twoPolicies("", "", {
+			".melian/lenses/correctness/LENS.md":
+				"---\nname: correctness\nextends: correctness\nlevels: { careful: { tier: medium } }\n---\n",
+		});
+		const [correctness] = (await lenses(changeset)) as [Lens, Lens];
+		const { value } = PolicyDigest.of({
+			lens: correctness,
+			band: LevelBand.of({ floor: "careful", ceiling: "careful" }),
+			applying: ["correctness"],
+			standards: StandardsReading.from([]),
+			lensRoute: undefined,
+			models: { medium: { model: "fake/m" } },
+		});
+		expect(correctness.level("careful").probe).toBeUndefined();
+		expect(value).toBe("2db5450d27354c375d11174a206f5763a0509c353f57d1eab06127a0cfa4f047");
+	});
+
 	it("holds the route and prober of a level above the band only for a run at that level", async () => {
 		const { changeset, revisions } = await twoPolicies("", "", {
 			".melian/lenses/correctness/LENS.md":
