@@ -2,11 +2,12 @@
 	"melianMutants": 2,
 	"range": {
 		"base": "0882ba416b9fccf44b59dda8d2d8b218d75a60a2",
-		"head": "582efabf3e4c29826e1e8721965e1977058cdb7b"
+		"head": "7b186acdf5d016cfddf9a063aeaa59f312f0c215"
 	},
 	"claimsIn": [
 		"packages/pipeline/src/policy-digest.ts",
-		"packages/pipeline/src/review.ts"
+		"packages/pipeline/src/review.ts",
+		"packages/pipeline/src/coverage-reader.ts"
 	],
 	"adapters": [
 		{
@@ -18,6 +19,19 @@
 	],
 	"installation": "889815dbc411ef48e0448956f77f1baf18c27b6d038a6145e3794865414a9654",
 	"mutants": [
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 185,
+			"column": 45,
+			"endLine": 185,
+			"endColumn": 111,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "c155cfaf7ee86a77ea67b97c81eaf3ebbd5ddf42d5c462049d668033145d0d08"
+		},
 		{
 			"file": "packages/pipeline/src/code-hashes.ts",
 			"line": 249,
@@ -45,38 +59,1040 @@
 			"id": "a680f6e662c3263cc5b1d1878d6359d0dd8c7f06577923d19e4fd172b25056fe"
 		},
 		{
-			"file": "packages/pipeline/src/policy-digest.ts",
-			"line": 188,
-			"column": 44,
-			"endLine": 188,
-			"endColumn": 92,
-			"mutatorName": "ObjectLiteral",
-			"replacement": "{}",
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 817,
+			"column": 17,
+			"endLine": 817,
+			"endColumn": 100,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
 			"status": "generated",
-			"id": "82f40aa7c9d72037e22a7b8ec7912d7bf601bf9f34f0cd8b36110ccff42e37af",
-			"claim": "new-test",
+			"id": "27e24f33b41473e3ebcce67bb14da9a1b7f8460a7ab02e5554066d3454bccada",
 			"evidence": {
 				"test": {
-					"file": "packages/pipeline/test/folder-levels.test.ts",
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
 					"path": [
-						"a folder whose own melian.yaml sets a lens's level",
-						"owes nothing once a review has read every file, with a deeper least level"
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"tells a moved file's debt to a variant by the digest the sighting's own path was shown under"
 					]
 				}
 			},
+			"claim": "killed",
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 817,
+			"column": 33,
+			"endLine": 817,
+			"endColumn": 100,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "09c79cf6450fe765fa89300b6156d93f87753bfba1957d423d0aa8315046b048",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"variants of one lens name each keep their own sightings",
+						"gives an absent variant's read's reasons to each present variant of its name"
+					]
+				}
+			},
+			"claim": "killed",
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 817,
+			"column": 33,
+			"endLine": 817,
+			"endColumn": 100,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "8c773b408cb995c15f89622d31ac90ec00c53f177a67ba6d7a6d4e40ceb4916b",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"tells a moved file's debt to a variant by the digest the sighting's own path was shown under"
+					]
+				}
+			},
+			"claim": "killed",
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 817,
+			"column": 33,
+			"endLine": 817,
+			"endColumn": 100,
+			"mutatorName": "LogicalOperator",
+			"replacement": "digest !== undefined || digest.under(this.payload.level) === policy",
+			"status": "generated",
+			"id": "bced8c6ddd2f6b2b5375e270ed08b8f91e194af0d293951c9d969159f50bc6aa",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"variants of one lens name each keep their own sightings",
+						"gives an absent variant's read's reasons to each present variant of its name"
+					]
+				}
+			},
+			"claim": "killed",
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 817,
+			"column": 33,
+			"endLine": 817,
+			"endColumn": 53,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "dc65cd6a5d26bbeac7b0ac0c81efd7a6405d4d9d4ea62d67fc297d3b2ab37885",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"variants of one lens name each keep their own sightings",
+						"tells no variant without a digest a record that was not shown the file"
+					]
+				}
+			},
+			"claim": "killed",
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 817,
+			"column": 33,
+			"endLine": 817,
+			"endColumn": 53,
+			"mutatorName": "EqualityOperator",
+			"replacement": "digest === undefined",
+			"status": "generated",
+			"id": "b852676396c0c08acf86226c9c14b6caf0a5a3642ad5e29db1206fd309bdb6d3",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"tells a moved file's debt to a variant by the digest the sighting's own path was shown under"
+					]
+				}
+			},
+			"claim": "killed",
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 817,
+			"column": 57,
+			"endLine": 817,
+			"endColumn": 100,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "169bf3410f78e999e287fc875e622eab83ecff66add3ae6aaf273fc069d108ad",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"variants of one lens name each keep their own sightings",
+						"gives an absent variant's read's reasons to each present variant of its name"
+					]
+				}
+			},
+			"claim": "killed",
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 817,
+			"column": 57,
+			"endLine": 817,
+			"endColumn": 100,
+			"mutatorName": "EqualityOperator",
+			"replacement": "digest.under(this.payload.level) !== policy",
+			"status": "generated",
+			"id": "109f837cf3078bf33855d5cc6fb9527a18be2d0f2483a2d01e4f87fe96611a00",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"tells a moved file's debt to a variant by the digest the sighting's own path was shown under"
+					]
+				}
+			},
+			"claim": "killed",
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1683,
+			"column": 18,
+			"endLine": 1683,
+			"endColumn": 67,
+			"mutatorName": "MethodExpression",
+			"replacement": "applying",
+			"status": "generated",
+			"id": "800f5b45575ce895488a81197b6655c026c155b00a7be3c9c4bdb3b293d90942",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"variants of one lens name each keep their own sightings",
+						"tells a record to no variant of another lens whose version it carries"
+					]
+				}
+			},
+			"claim": "killed",
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1683,
+			"column": 34,
+			"endLine": 1683,
+			"endColumn": 66,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "0435e2bc2f99a6dc4ecf942f903253ef2c89c86bfff87ef427525c4c50883331",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"the plan a round acts on",
+						"names each row by its lens's version, so of two variants one moved file brings under the lens, the covered one and the owed one are told apart, the other's read no record of the owed one's"
+					]
+				}
+			},
+			"claim": "killed",
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1683,
+			"column": 48,
+			"endLine": 1683,
+			"endColumn": 66,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "5e8680c32cd1347e1630fcd2d8e895930064eb37cc965294f554b19e966ca26c",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"variants of one lens name each keep their own sightings",
+						"tells a record to no variant of another lens whose version it carries"
+					]
+				}
+			},
+			"claim": "killed",
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1683,
+			"column": 48,
+			"endLine": 1683,
+			"endColumn": 66,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "e89b4b208c39c77b08e3ad6be6c5cb19eeca7bb256d19b38bee8b41e06654305",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"the plan a round acts on",
+						"names each row by its lens's version, so of two variants one moved file brings under the lens, the covered one and the owed one are told apart, the other's read no record of the owed one's"
+					]
+				}
+			},
+			"claim": "killed",
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1683,
+			"column": 48,
+			"endLine": 1683,
+			"endColumn": 66,
+			"mutatorName": "EqualityOperator",
+			"replacement": "name !== lens.name",
+			"status": "generated",
+			"id": "b80881f156f9c8dafc57a67bc8c3a68fa640eb969f71273d9622ff69df71fd85",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"the plan a round acts on",
+						"names each row by its lens's version, so of two variants one moved file brings under the lens, the covered one and the owed one are told apart, the other's read no record of the owed one's"
+					]
+				}
+			},
+			"claim": "killed",
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1695,
+			"column": 9,
+			"endLine": 1695,
+			"endColumn": 42,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "read.speaksFor(lens, key, named)",
+			"status": "generated",
+			"id": "19b5584b19cb3153cf254e6506595f07987e42ad5a98ec26a604336ba636d834",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader-dismissals.test.ts",
+					"path": [
+						"two injection attempts on other lines",
+						"are each answered by a dismissal of their own"
+					]
+				}
+			},
+			"claim": "killed",
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1695,
+			"column": 9,
+			"endLine": 1695,
+			"endColumn": 42,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "1e99494024162ad3f4a0ee3fbeeee134231e207d36fe48f75920963524382df6",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader-dismissals.test.ts",
+					"path": [
+						"two injection attempts on other lines",
+						"are each answered by a dismissal of their own"
+					]
+				}
+			},
+			"claim": "killed",
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1695,
+			"column": 9,
+			"endLine": 1695,
+			"endColumn": 42,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "9430c9ca140111245bdb06ed0f04a05a679606c716d6033239d0336e34a0445c",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"the plan a round acts on",
+						"names each row by its lens's version, so of two variants one moved file brings under the lens, the covered one and the owed one are told apart, the other's read no record of the owed one's"
+					]
+				}
+			},
+			"claim": "killed",
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1714,
+			"column": 21,
+			"endLine": 1714,
+			"endColumn": 74,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "56ea0fa77ccf22550896914b34be352248b3643d8321cdd72ef585df3212308b",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"a run that reported a finding, for a dismissal that waits on its lens's silence",
+						"is no silence a dismissal can rest on while the run restates the report under another ID"
+					]
+				}
+			},
+			"claim": "killed",
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1766,
+			"column": 5,
+			"endLine": 1766,
+			"endColumn": 73,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "2ac00fd3bbbc04680694eb58259ff5dfe38d5ab5a282a90b795d5227c9deed15",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader-dismissals.test.ts",
+					"path": [
+						"two injection attempts on other lines",
+						"are each answered by a dismissal of their own"
+					]
+				}
+			},
+			"claim": "killed",
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1766,
+			"column": 5,
+			"endLine": 1766,
+			"endColumn": 73,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "be0cc6421f78e52600fb811e270a0cc232db69cf52350ad4b293d67de1ae421d",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 3: a read covers only at the file's present state, under the policy now",
+						"owes digest"
+					]
+				}
+			},
+			"claim": "killed",
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1766,
+			"column": 5,
+			"endLine": 1766,
+			"endColumn": 73,
+			"mutatorName": "LogicalOperator",
+			"replacement": "digest === undefined && shown.policy !== digest.under(payload.level)",
+			"status": "generated",
+			"id": "585dc214d1b12353deacf2fcaa4dee986261d1b37cc14c10f8dae606c003eae4",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 3: a read covers only at the file's present state, under the policy now",
+						"owes digest"
+					]
+				}
+			},
+			"claim": "killed",
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1766,
+			"column": 5,
+			"endLine": 1766,
+			"endColumn": 25,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "9b5aa45b7a21e3d19c6e55d3a5c53ffcf9d8633eba2222a4903e38833278b837",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 3: a read covers only at the file's present state, under the policy now",
+						"owes every policy reason where the review stamps no policy, and `model` for a run that names no model"
+					]
+				}
+			},
+			"claim": "killed",
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1766,
+			"column": 5,
+			"endLine": 1766,
+			"endColumn": 25,
+			"mutatorName": "EqualityOperator",
+			"replacement": "digest !== undefined",
+			"status": "generated",
+			"id": "f31cddac8f09eb6a4406b32928089c6b68555b3c8d8abd26b0a0b1ddd43f5678",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader-dismissals.test.ts",
+					"path": [
+						"two injection attempts on other lines",
+						"are each answered by a dismissal of their own"
+					]
+				}
+			},
+			"claim": "killed",
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1766,
+			"column": 29,
+			"endLine": 1766,
+			"endColumn": 73,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "5acbc8385f5f95ac8b0f3379e8355828af3d99dac229dff57865aeede3016266",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 3: a read covers only at the file's present state, under the policy now",
+						"owes digest"
+					]
+				}
+			},
+			"claim": "killed",
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1766,
+			"column": 29,
+			"endLine": 1766,
+			"endColumn": 73,
+			"mutatorName": "EqualityOperator",
+			"replacement": "shown.policy === digest.under(payload.level)",
+			"status": "generated",
+			"id": "50b05721e899f20bf12d419d32f3380e874332e248a664b6d1a5bb9abd3cf137",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader-dismissals.test.ts",
+					"path": [
+						"two injection attempts on other lines",
+						"are each answered by a dismissal of their own"
+					]
+				}
+			},
+			"claim": "killed",
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1766,
+			"column": 75,
+			"endLine": 1766,
+			"endColumn": 98,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "98d2348ea4db4aa0351449c79b62e3c6b8e2833686e77628358fd68d0cc876d4",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 3: a read covers only at the file's present state, under the policy now",
+						"owes digest"
+					]
+				}
+			},
+			"claim": "killed",
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1766,
+			"column": 88,
+			"endLine": 1766,
+			"endColumn": 96,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "d64906f670574160367adb0a18ab7e86cebc227431f706740e8afa69f9de4e8e"
+		},
+		{
+			"file": "packages/pipeline/src/policy-digest.ts",
+			"line": 83,
+			"column": 20,
+			"endLine": 87,
+			"endColumn": 5,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "ecaae224176e0600f1d92862256ec488486654813c9590e4af929c09b46ddb89",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/file-coverage.test.ts",
+					"path": [
+						"a file renamed under a nearer variant",
+						"gives each variant its own digest when a rename moves a file under a nearer variant of the lens"
+					]
+				}
+			},
+			"claim": "killed",
 			"survivorClasses": []
 		},
 		{
 			"file": "packages/pipeline/src/policy-digest.ts",
-			"line": 189,
-			"column": 4,
-			"endLine": 189,
-			"endColumn": 52,
-			"mutatorName": "CallExpression",
-			"replacement": ";",
+			"line": 84,
+			"column": 29,
+			"endLine": 87,
+			"endColumn": 4,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
 			"status": "generated",
-			"id": "0245811942b7c91279a114fa2ac58d03bcf5efae2e8eb8551e1ebfc78a14e9df",
+			"id": "9c878c1968437237c464be0a0aceda9a65712394b9bb9cd0cda2f6857922711e",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/policy-digest.test.ts",
+					"path": [
+						"a file's policy digest",
+						"moves when only a probing level's prober tier changes its model"
+					]
+				}
+			},
+			"claim": "killed",
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/policy-digest.ts",
+			"line": 85,
+			"column": 17,
+			"endLine": 85,
+			"endColumn": 48,
+			"mutatorName": "OptionalChaining",
+			"replacement": "lens.level(level).probe.prober",
+			"status": "generated",
+			"id": "5037c0b1111d12d1cb6e1b9bd9b630671459f11918e2bb8e408b350dc8aaed06",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/file-coverage.test.ts",
+					"path": [
+						"a file renamed under a nearer variant",
+						"gives each variant its own digest when a rename moves a file under a nearer variant of the lens"
+					]
+				}
+			},
+			"claim": "killed",
+			"survivorClasses": [
+				"optional-chain"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/policy-digest.ts",
+			"line": 86,
+			"column": 11,
+			"endLine": 86,
+			"endColumn": 29,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "72c34992b7bb95fa2adf5d9670ed1503630a70a039f0f7d2e19b095d30c1021f",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/policy-digest.test.ts",
+					"path": [
+						"a file's policy digest",
+						"moves when only a probing level's prober tier changes its model"
+					]
+				}
+			},
+			"claim": "killed",
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/policy-digest.ts",
+			"line": 86,
+			"column": 11,
+			"endLine": 86,
+			"endColumn": 29,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "886f92b8d6b52d8d9d868089c6c373d070830fb6827d4061d289a8b7a2eaccc6",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/policy-digest.test.ts",
+					"path": [
+						"a file's policy digest",
+						"keeps the hash main recorded for a lens that never probes, since another would owe every file again"
+					]
+				}
+			},
 			"claim": "new-test",
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/policy-digest.ts",
+			"line": 86,
+			"column": 11,
+			"endLine": 86,
+			"endColumn": 29,
+			"mutatorName": "EqualityOperator",
+			"replacement": "tier !== undefined",
+			"status": "generated",
+			"id": "85603218d9d0a746c15da635b8002de6059e9b640a4be0c503851289b3e47ad4",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/policy-digest.test.ts",
+					"path": [
+						"a file's policy digest",
+						"moves when only a probing level's prober tier changes its model"
+					]
+				}
+			},
+			"claim": "killed",
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/policy-digest.ts",
+			"line": 86,
+			"column": 32,
+			"endLine": 86,
+			"endColumn": 34,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "53f55bf814f9f5b461d2562d6a9eb3775fe93bf3bb6197146b9bb1c41b69bce5",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/policy-digest.test.ts",
+					"path": [
+						"a file's policy digest",
+						"keeps the hash main recorded for a lens that never probes, since another would owe every file again"
+					]
+				}
+			},
+			"claim": "new-test",
+			"survivorClasses": [
+				"seeded-default"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/policy-digest.ts",
+			"line": 86,
+			"column": 37,
+			"endLine": 86,
+			"endColumn": 87,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "ca71988362a546c80b53028aa00f69c0baa8242d67f118d45f7081d66a3cc10e",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/policy-digest.test.ts",
+					"path": [
+						"a file's policy digest",
+						"moves when only a probing level's prober tier changes its model"
+					]
+				}
+			},
+			"claim": "killed",
+			"survivorClasses": [
+				"seeded-default"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/policy-digest.ts",
+			"line": 86,
+			"column": 38,
+			"endLine": 86,
+			"endColumn": 86,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "b66b2bd1b6f03c971e9f27a0ee839e192eae31d2177eccc270014555e5c4e7cf",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/policy-digest.test.ts",
+					"path": [
+						"a file's policy digest",
+						"moves when only a probing level's prober tier changes its model"
+					]
+				}
+			},
+			"claim": "killed",
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/policy-digest.ts",
+			"line": 114,
+			"column": 17,
+			"endLine": 117,
+			"endColumn": 18,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "0e51f6fd9e4a13cee45ba585578c1395495b5bafd5b0f36862ec6bde6ea074cd",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/file-coverage.test.ts",
+					"path": [
+						"a file renamed under a nearer variant",
+						"gives each variant its own digest when a rename moves a file under a nearer variant of the lens"
+					]
+				}
+			},
+			"claim": "killed",
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/policy-digest.ts",
+			"line": 115,
+			"column": 14,
+			"endLine": 115,
+			"endColumn": 22,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "2cea8a5862cf95eaf94d9cf5523affd08bd839bd12f43793bddc1c5df9e1ce11"
+		},
+		{
+			"file": "packages/pipeline/src/policy-digest.ts",
+			"line": 117,
+			"column": 12,
+			"endLine": 117,
+			"endColumn": 17,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "71373b9f32649b3a7a572d125a084a776329aaf6942b571f441ee3f575045dfd"
+		},
+		{
+			"file": "packages/pipeline/src/policy-digest.ts",
+			"line": 120,
+			"column": 29,
+			"endLine": 120,
+			"endColumn": 52,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "bc529a56f8e5f8dbabf6a202dbe15a3b9c32bb02c35130c4608adcd0c0dff589",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/policy-digest.test.ts",
+					"path": [
+						"a file's policy digest",
+						"holds the route and prober of a level above the band only for a run at that level"
+					]
+				}
+			},
+			"claim": "new-test",
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/policy-digest.ts",
+			"line": 132,
+			"column": 11,
+			"endLine": 132,
+			"endColumn": 58,
+			"mutatorName": "MethodExpression",
+			"replacement": "above",
+			"status": "generated",
+			"id": "f3dc0b4caa93fc9b724bb0277f7d31f3976cd9cc45c720cca96a8da59cd847ce",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/policy-digest.test.ts",
+					"path": [
+						"a file's policy digest",
+						"holds the route and prober of a level above the band only for a run at that level"
+					]
+				}
+			},
+			"claim": "new-test",
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/policy-digest.ts",
+			"line": 132,
+			"column": 24,
+			"endLine": 132,
+			"endColumn": 57,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "eff4a323d239c18595145ccb11f4e08440b0ce07ca29504d165328fc76a80b3d",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/folder-levels.test.ts",
+					"path": [
+						"a folder whose own melian.yaml sets a lens's level",
+						"holds a run above a folder's highest level to the route it took, when main changes %s"
+					]
+				}
+			},
+			"claim": "new-test",
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/policy-digest.ts",
+			"line": 132,
+			"column": 35,
+			"endLine": 132,
+			"endColumn": 57,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "1821890ed6b0dd6a109c609c94b8548e03cb1a3e6252a153c0daaefec49e455d",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/policy-digest.test.ts",
+					"path": [
+						"a file's policy digest",
+						"holds the route and prober of a level above the band only for a run at that level"
+					]
+				}
+			},
+			"claim": "new-test",
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/policy-digest.ts",
+			"line": 132,
+			"column": 35,
+			"endLine": 132,
+			"endColumn": 57,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "d8aa617fa7470b7400b8fc2c67734127f78a172ab3fd21d8e312e2af0ca8db53",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/folder-levels.test.ts",
+					"path": [
+						"a folder whose own melian.yaml sets a lens's level",
+						"holds a run above a folder's highest level to the route it took, when main changes %s"
+					]
+				}
+			},
+			"claim": "new-test",
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/policy-digest.ts",
+			"line": 132,
+			"column": 35,
+			"endLine": 132,
+			"endColumn": 57,
+			"mutatorName": "EqualityOperator",
+			"replacement": "level === band.ceiling",
+			"status": "generated",
+			"id": "d4c9d61d6ab057e349a2c811f420a0bc6da6c21d581b0673fbddde24f3c831f2",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/folder-levels.test.ts",
+					"path": [
+						"a folder whose own melian.yaml sets a lens's level",
+						"holds a run above a folder's highest level to the route it took, when main changes which model that level tries first"
+					]
+				}
+			},
+			"claim": "new-test",
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/policy-digest.ts",
+			"line": 132,
+			"column": 63,
+			"endLine": 132,
+			"endColumn": 107,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "403cd030390404d859e35d1d4c466bfe0c10db2373095c5a71cf5241d93aea81",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/folder-levels.test.ts",
+					"path": [
+						"a folder whose own melian.yaml sets a lens's level",
+						"owes nothing once a review has read every file, with a shallower highest level"
+					]
+				}
+			},
+			"claim": "new-test",
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/policy-digest.ts",
+			"line": 132,
+			"column": 74,
+			"endLine": 132,
+			"endColumn": 107,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "f7d4304f90ef913517120d5d079b0284393ced24fdc03db2749ddca5e442ca9f",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/folder-levels.test.ts",
+					"path": [
+						"a folder whose own melian.yaml sets a lens's level",
+						"holds a run above a folder's highest level to the route it took, when main changes which model that level tries first"
+					]
+				}
+			},
+			"claim": "new-test",
+			"survivorClasses": [
+				"seeded-default"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/policy-digest.ts",
+			"line": 132,
+			"column": 89,
+			"endLine": 132,
+			"endColumn": 105,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "d98170049796a291194618367063ff83240d9666ae4ec4cfad8653a540e5e366",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/folder-levels.test.ts",
+					"path": [
+						"a folder whose own melian.yaml sets a lens's level",
+						"holds a run above a folder's highest level to the route it took, when main changes which model that level tries first"
+					]
+				}
+			},
+			"claim": "new-test",
+			"survivorClasses": [
+				"seeded-default"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/policy-digest.ts",
+			"line": 143,
+			"column": 9,
+			"endLine": 143,
+			"endColumn": 45,
+			"mutatorName": "LogicalOperator",
+			"replacement": "this.#above.get(level) && this.value",
+			"status": "generated",
+			"id": "e7bf683c10e00228285233a3185f189be3cd3370719bb0ca5b092b246c02a90c",
 			"evidence": {
 				"test": {
 					"file": "packages/pipeline/test/folder-levels.test.ts",
@@ -86,6 +1102,53 @@
 					]
 				}
 			},
+			"claim": "new-test",
+			"survivorClasses": [
+				"nullish-logical"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/policy-digest.ts",
+			"line": 209,
+			"column": 44,
+			"endLine": 209,
+			"endColumn": 92,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "f7b015b241e44b686f78b78bab6121f2d8fdf887c1a8e1681e1d7b8801dc0367",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/file-coverage.test.ts",
+					"path": [
+						"a file renamed under a nearer variant",
+						"gives each variant its own digest when a rename moves a file under a nearer variant of the lens"
+					]
+				}
+			},
+			"claim": "killed",
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/policy-digest.ts",
+			"line": 210,
+			"column": 4,
+			"endLine": 210,
+			"endColumn": 52,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "218e2d52a3d20161b5d3da85620089dfd6de365cbb3db3ae3b45572dd77a8989",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/file-coverage.test.ts",
+					"path": [
+						"a file renamed under a nearer variant",
+						"gives each variant its own digest when a rename moves a file under a nearer variant of the lens"
+					]
+				}
+			},
+			"claim": "killed",
 			"survivorClasses": []
 		},
 		{
@@ -93,12 +1156,11 @@
 			"line": 4036,
 			"column": 12,
 			"endLine": 4036,
-			"endColumn": 53,
+			"endColumn": 64,
 			"mutatorName": "LogicalOperator",
-			"replacement": "policies?.digest(key, run)?.value && null",
+			"replacement": "policies?.digest(key, run)?.under(run.level) && null",
 			"status": "generated",
-			"id": "e2dea97333e022d6857c38372b678cf9ae9aaefc43e1dd1c793a89575c707f1f",
-			"claim": "new-test",
+			"id": "ba11bff7f393a13e31530400693872bd41acbf73a0ab06ebe8689976d212bdfc",
 			"evidence": {
 				"test": {
 					"file": "packages/pipeline/test/folder-levels.test.ts",
@@ -108,6 +1170,7 @@
 					]
 				}
 			},
+			"claim": "new-test",
 			"survivorClasses": [
 				"nullish-logical"
 			]
@@ -119,10 +1182,9 @@
 			"endLine": 4036,
 			"endColumn": 45,
 			"mutatorName": "OptionalChaining",
-			"replacement": "policies?.digest(key, run).value",
+			"replacement": "policies?.digest(key, run).under",
 			"status": "generated",
-			"id": "3aadf16932355740ef0ced0566415f4d2135535ba37a6f2855932b4d5c8f6b65",
-			"claim": "killed",
+			"id": "0fe986bab465a92e74f943f2e2376b31daf0c8c45c053cc1562a0248df99de9e",
 			"evidence": {
 				"test": {
 					"file": "packages/pipeline/test/verification.test.ts",
@@ -132,6 +1194,7 @@
 					]
 				}
 			},
+			"claim": "killed",
 			"survivorClasses": [
 				"optional-chain"
 			]
@@ -146,7 +1209,6 @@
 			"replacement": "policies.digest",
 			"status": "generated",
 			"id": "ac7719d71454097cf9eac3bdd04f7ee2bdacfc24f247238453fb08091125f17b",
-			"claim": "killed",
 			"evidence": {
 				"test": {
 					"file": "packages/pipeline/test/verification.test.ts",
@@ -156,12 +1218,13 @@
 					]
 				}
 			},
+			"claim": "killed",
 			"survivorClasses": [
 				"optional-chain"
 			]
 		}
 	],
-	"total": 7,
+	"total": 56,
 	"omitted": 0,
 	"unmutated": []
 }

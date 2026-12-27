@@ -2610,8 +2610,8 @@ describe("rule 9: with several merge bases, or one that is not the revision's ba
 	});
 });
 
-describe("a file under a nested level band (issue #772's round, comment 7648401834)", () => {
-	it("owes `digest` for a file the review never stamps", () => {
+describe("a file whose read stated no policy, as an earlier Melian wrote for a folder with its own level", () => {
+	it("owes `digest` for it", () => {
 		const world: World = { ...W1, "lib/b.ts": ["3", "4"] };
 		const records = reviewed(
 			run({
