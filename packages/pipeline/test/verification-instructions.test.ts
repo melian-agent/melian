@@ -5,10 +5,30 @@ import { reportVerdict } from "../src/lens-tools.ts";
 import { evidenceWordingOf, probeEvidenceRenderings, probingWording } from "../src/probing.ts";
 import {
 	computeVerifierVersion,
+	countedVersions,
 	reportVerdictSchema,
 	verifierInstructions,
 	verifierVersion,
 } from "../src/verification-instructions.ts";
+
+// These fail for whoever edits the instructions, and ask whether the answers given before still count.
+describe("the versions whose answers count", () => {
+	it("hold the version in use, which is never strict", () => {
+		expect(countedVersions.get(verifierVersion)).toEqual({ standing: "counts" });
+	});
+
+	it("say of every other version why its mild answers count or do not", () => {
+		const others = [...countedVersions].filter(([version]) => version !== verifierVersion);
+		expect(others.filter(([, { superseded = "" }]) => superseded.length < 20)).toEqual([]);
+	});
+
+	it("hold each version since records said which report an answer judged", () => {
+		expect([...countedVersions].map(([version, { standing }]) => [version, standing])).toEqual([
+			["b6e9bef5c5d8c3b4", "counts"],
+			["b3fa6a7d097c02a3", "counts"],
+		]);
+	});
+});
 
 describe("the production verifier version", () => {
 	it("changes when one instruction changes", () => {

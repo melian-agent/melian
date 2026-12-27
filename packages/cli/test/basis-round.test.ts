@@ -43,13 +43,14 @@ import {
 	type VerifierScript,
 } from "@melian-agent/pipeline/testing";
 import { GitRecordStore } from "@melian-agent/state-git";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { fakeGitHub } from "../../github/test/fixtures/fake-github.ts";
 import { moveTo, pullRequestState } from "../../github/test/fixtures/scenario.ts";
 import type { AdjudicationTaskInput } from "../../pipeline/src/adjudication.ts";
 import { VerdictDocument } from "../../pipeline/src/adjudication.ts";
 import { ReviewIndex } from "../../pipeline/src/review-index.ts";
 import type { CountedSighting } from "../../pipeline/src/settled-round.ts";
+import type * as instructions from "../../pipeline/src/verification-instructions.ts";
 import { verifierMarker } from "../../pipeline/src/verification-instructions.ts";
 import { commit, createRepository, gitIn, lines, removeRepository } from "../../pipeline/test/fixtures/repo.ts";
 import type { Io } from "../src/commands.ts";
@@ -61,6 +62,18 @@ import { openStorage, pullRequestRefs, storagePath } from "../src/repository.ts"
 import { pooled } from "../src/review-status.ts";
 import { SharedDismissal } from "../src/shared-dismissal.ts";
 import { pullRequestChangeset } from "../src/target.ts";
+
+// The version of the verifier's instructions a review runs under, while it is not this checkout's own.
+const build = vi.hoisted(() => ({ verifier: undefined as string | undefined }));
+vi.mock("../../pipeline/src/verification-instructions.ts", async (original) => {
+	const actual = await original<typeof instructions>();
+	return {
+		...actual,
+		get verifierVersion() {
+			return build.verifier ?? actual.verifierVersion;
+		},
+	};
+});
 
 // Issue #861: a review that acts on a store's answer decides what `melian findings` later decides from that store.
 
@@ -392,6 +405,74 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 		expect(round.asked).toBeGreaterThan(0);
 		expect(await agreed(round)).toBe(expected);
 		expect(ids(round.verdict.refuted ?? [])).toEqual(verdict === "refuted" ? [id] : []);
+	});
+
+	it.each([
+		["refuted", "success"],
+		["confirmed", "failure"],
+	] as const)("asks nothing again once the verifier's instructions change: %s", async (verdict, expected) => {
+		const evidence = [{ file: "a.ts", line: 5, role: "cause" as const }];
+		const unjudged = await review({ reports: [report], verifier: false, owedFrom: null });
+		const id = shown(unjudged.verdict)[0]!;
+		build.verifier = "b6e9bef5c5d8c3b4";
+		onTestFinished(() => {
+			build.verifier = undefined;
+		});
+		const first = await review({ reports: [report], verifier: { [id]: { verdict, evidence } }, owedFrom: null });
+		await first.relay();
+		expect(first.asked).toBeGreaterThan(0);
+		build.verifier = undefined;
+
+		const round = await review({
+			verifier: { [id]: { verdict: verdict === "refuted" ? "confirmed" : "refuted", evidence } },
+		});
+
+		expect(round.asked).toBe(0);
+		expect(await agreed(round)).toBe(expected);
+	});
+
+	it("counts no answer under instructions nobody has listed, in the round that asked for it or a later one", async () => {
+		const unjudged = await review({ reports: [report], verifier: false, owedFrom: null });
+		await unjudged.relay();
+		const id = shown(unjudged.verdict)[0]!;
+		const refuted = { verdict: "refuted", evidence: [{ file: "a.ts", line: 5, role: "cause" }] } as const;
+		build.verifier = "0123456789abcdef";
+		onTestFinished(() => {
+			build.verifier = undefined;
+		});
+		const own = await review({ verifier: { [id]: refuted } });
+		await own.relay();
+		expect([own.asked > 0, state(own.verdict)]).toEqual([true, "error"]);
+		build.verifier = undefined;
+
+		const other = await review({ verifier: false });
+
+		expect([other.asked > 0, state(other.verdict)]).toEqual([true, "error"]);
+	});
+
+	it("asks again about a refuted finding once a file outside the change, which the refutation rests on, changes", async () => {
+		const onMain = (files: Record<string, string>) => {
+			gitIn(repo, "checkout", "--quiet", "main");
+			commit(repo, files);
+			gitIn(repo, "checkout", "--quiet", "feature");
+			gitIn(repo, "merge", "--quiet", "--no-edit", "main");
+		};
+		onMain({ "guard.ts": "guard\n" });
+		const unjudged = await review({ reports: [report], verifier: false, owedFrom: null });
+		const id = shown(unjudged.verdict)[0]!;
+		const refuted = { verdict: "refuted", evidence: [{ file: "guard.ts", line: 1, role: "context" }] } as const;
+		const first = await review({ reports: [report], verifier: { [id]: refuted }, owedFrom: null });
+		await first.relay();
+		expect(state(first.verdict)).toBe("success");
+		onMain({ "other.ts": "other\n" });
+		const unmoved = await review();
+		expect([unmoved.asked, await agreed(unmoved)]).toEqual([0, "success"]);
+		onMain({ "guard.ts": "none\n" });
+
+		const round = await review({ verifier: { [id]: "confirmed" } });
+
+		expect(round.asked).toBeGreaterThan(0);
+		expect(await agreed(round)).toBe("failure");
 	});
 
 	it("reads not reviewed while the verifier cannot judge an earlier round's finding, and still shows it", async () => {
