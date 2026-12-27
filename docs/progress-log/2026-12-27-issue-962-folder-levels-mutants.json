@@ -1,0 +1,167 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "0882ba416b9fccf44b59dda8d2d8b218d75a60a2",
+		"head": "582efabf3e4c29826e1e8721965e1977058cdb7b"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/policy-digest.ts",
+		"packages/pipeline/src/review.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "889815dbc411ef48e0448956f77f1baf18c27b6d038a6145e3794865414a9654",
+	"mutants": [
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 249,
+			"column": 43,
+			"endLine": 249,
+			"endColumn": 109,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "d01ac27c950f6f52ef4f351cbad879023a3fb1a520d152b678b4ea328a9e5244"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 275,
+			"column": 36,
+			"endLine": 275,
+			"endColumn": 102,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "a680f6e662c3263cc5b1d1878d6359d0dd8c7f06577923d19e4fd172b25056fe"
+		},
+		{
+			"file": "packages/pipeline/src/policy-digest.ts",
+			"line": 188,
+			"column": 44,
+			"endLine": 188,
+			"endColumn": 92,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "82f40aa7c9d72037e22a7b8ec7912d7bf601bf9f34f0cd8b36110ccff42e37af",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/folder-levels.test.ts",
+					"path": [
+						"a folder whose own melian.yaml sets a lens's level",
+						"owes nothing once a review has read every file, with a deeper least level"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/policy-digest.ts",
+			"line": 189,
+			"column": 4,
+			"endLine": 189,
+			"endColumn": 52,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "0245811942b7c91279a114fa2ac58d03bcf5efae2e8eb8551e1ebfc78a14e9df",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/folder-levels.test.ts",
+					"path": [
+						"a folder whose own melian.yaml sets a lens's level",
+						"owes nothing once a review has read every file, with a deeper least level"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4036,
+			"column": 12,
+			"endLine": 4036,
+			"endColumn": 53,
+			"mutatorName": "LogicalOperator",
+			"replacement": "policies?.digest(key, run)?.value && null",
+			"status": "generated",
+			"id": "e2dea97333e022d6857c38372b678cf9ae9aaefc43e1dd1c793a89575c707f1f",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/folder-levels.test.ts",
+					"path": [
+						"a folder whose own melian.yaml sets a lens's level",
+						"owes nothing once a review has read every file, with a deeper least level"
+					]
+				}
+			},
+			"survivorClasses": [
+				"nullish-logical"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4036,
+			"column": 12,
+			"endLine": 4036,
+			"endColumn": 45,
+			"mutatorName": "OptionalChaining",
+			"replacement": "policies?.digest(key, run).value",
+			"status": "generated",
+			"id": "3aadf16932355740ef0ced0566415f4d2135535ba37a6f2855932b4d5c8f6b65",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"the verifier",
+						"states no policy for a file a run read whose own lens is a nearer folder's variant of that name"
+					]
+				}
+			},
+			"survivorClasses": [
+				"optional-chain"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4036,
+			"column": 12,
+			"endLine": 4036,
+			"endColumn": 28,
+			"mutatorName": "OptionalChaining",
+			"replacement": "policies.digest",
+			"status": "generated",
+			"id": "ac7719d71454097cf9eac3bdd04f7ee2bdacfc24f247238453fb08091125f17b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification.test.ts",
+					"path": [
+						"the verifier",
+						"states no policy for any file when the review's standards come from another commit than its policy"
+					]
+				}
+			},
+			"survivorClasses": [
+				"optional-chain"
+			]
+		}
+	],
+	"total": 7,
+	"omitted": 0,
+	"unmutated": []
+}
