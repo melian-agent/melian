@@ -1,0 +1,96 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "9a9276e4b6364388ee1512d29b25bd037bb98a8a",
+		"head": "b2c5b9d81ea0479b6884c197606664e5cda5fc21"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/judging-files.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "889815dbc411ef48e0448956f77f1baf18c27b6d038a6145e3794865414a9654",
+	"mutants": [
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 223,
+			"column": 43,
+			"endLine": 223,
+			"endColumn": 109,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "a567e3ed6a692642aa736228809bc2f287b64163ac607489537d554af8ec7dad"
+		},
+		{
+			"file": "packages/pipeline/src/judging-files.ts",
+			"line": 34,
+			"column": 19,
+			"endLine": 34,
+			"endColumn": 43,
+			"mutatorName": "Regex",
+			"replacement": "/\\/melian\\.yaml(?:\\/)/",
+			"status": "generated",
+			"id": "28bbcc80ceef8aaaf184569ae45880a25a80fc657fb3e97c9fd4c619976b934e",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/judging-files.test.ts",
+					"path": [
+						"the files a review is judged by at its merge base",
+						"that a team adds to the policy notice",
+						"are held by the policy of their nearest folder"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/judging-files.ts",
+			"line": 67,
+			"column": 8,
+			"endLine": 67,
+			"endColumn": 49,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "3bf4695f7b54f8b1de9fa539933c24c2600cd4ffa46a41b037040059697772da",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/judging-files.test.ts",
+					"path": [
+						"the files a review is judged by at its merge base",
+						"that a team adds to the policy notice",
+						"are held by the policy of their nearest folder"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/judging-files.ts",
+			"line": 67,
+			"column": 18,
+			"endLine": 67,
+			"endColumn": 49,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "9296cb634b3bed025da2c94ff694e1d56888ba54555caee3abbbb41bc4336fe8"
+		}
+	],
+	"total": 4,
+	"omitted": 0,
+	"unmutated": []
+}
