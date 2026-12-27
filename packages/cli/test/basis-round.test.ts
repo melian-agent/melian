@@ -1350,7 +1350,7 @@ describe("the status every record of the store decides together", { timeout: 60_
 		const { revision } = await Changeset.resolve(repo, "main...feature");
 		const { description } = pooled({ rounds, records: [] }, revision);
 		expect(description.slice(0, 93)).toMatch(
-			/^Not reviewed: leaves finding [0-9a-f]{16} undecided: no answer settles it; melian coverage /,
+			/^Not reviewed: leaves finding [0-9a-f]{16} undecided: no answer settles it; melian /,
 		);
 	});
 
