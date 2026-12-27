@@ -4033,7 +4033,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 				...pairs.entries(key),
 				rows: diffRowsDigest(changedFiles.get(key)!),
 				whole: whole.has(key),
-				policy: policies?.stamp(key, run)?.value ?? null,
+				policy: policies?.digest(key, run)?.under(run.level) ?? null,
 			})),
 		};
 	};

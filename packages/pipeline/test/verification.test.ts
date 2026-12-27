@@ -1834,7 +1834,7 @@ describe("the verifier", () => {
 		]);
 	});
 
-	it("states no policy for a file whose nearer melian.yaml gives the lens another band than the run's", async () => {
+	it("states each file's own policy, though a nearer melian.yaml gives the lens another band there", async () => {
 		const finder = fake.ref("finder");
 		const model = `${finder.provider}/${finder.modelId}`;
 		const policy = `tiers:\n  full: [lens.reading]\nmodels:\n  heavy: { model: ${model} }\n`;
@@ -1887,7 +1887,7 @@ describe("the verifier", () => {
 			.filter(({ version }) => version === lenses[0]!.version)
 			.map(({ delivery }) => delivery?.shown.map(({ path, policy }) => [path, policy === null]));
 		expect(shown[0]).toEqual([
-			["services/pay/b.ts", true],
+			["services/pay/b.ts", false],
 			["src/a.ts", false],
 		]);
 		expect(new Set(shown.map((each) => JSON.stringify(each))).size).toBe(1);
