@@ -73,11 +73,11 @@ async function isGone(
 	const { base, head } = Revision.parseKey(revision)!;
 	const { path } = finding.properties;
 	const touched = await touchedBlobs(repoRoot, base, head);
-	if (sought === "" || touched === undefined) return false;
+	if (touched === undefined) return false;
 	const own = (await TreeEntries.at(repoRoot, head, [path])).get(path);
 	const blobs = [...new Set([...touched, ...(own === null ? [] : [own.oid])])];
 	const unread = blobs.filter((oid) => !read.has(oid));
-	if (unread.length > 0 && !(await readBlobs(repoRoot, unread, read))) return false;
+	if (!(await readBlobs(repoRoot, unread, read))) return false;
 	return blobs.every((oid) => !read.get(oid)!.includes(sought));
 }
 

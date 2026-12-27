@@ -69,6 +69,13 @@ describe("whether planted text is gone", () => {
 		expect(await gone("one")).toBe(false);
 	});
 
+	it("is, whatever git prints around the files: their names, and each one's size", async () => {
+		// Read as git's own line for a file, this name would give a blob the clone lacks.
+		commit(repo, { "x1 1 z z": "y\n" });
+		expect(await gone(text)).toBe(true);
+		expect(await gone("2 y")).toBe(true);
+	});
+
 	it("is where a file holds only one of its lines", async () => {
 		commit(repo, { "c.ts": `${text}\nelse\n` });
 		expect(await gone(`${text}\nend`)).toBe(true);

@@ -992,12 +992,11 @@ class CountedRecords {
 		this.vouchers = fields.vouchers;
 	}
 
-	// These records without what a run said of the code once `planted` voids it: its silence, and its judgements. What it
-	// reported stays, and so does a doubt, which only keeps a report open.
+	// These records without the verifier's judgements `planted` voids. The rows leave out the runs it voids, by their silence.
+	// What a run reported stays, and so does a doubt, which only keeps a report open.
 	heard(planted: PlantedText): CountedRecords {
 		return new CountedRecords({
 			...this,
-			reads: this.reads.filter(({ revision }) => planted.voiding(revision).length === 0),
 			claims: this.claims.filter(({ revision }) => planted.voiding(revision).length === 0),
 		});
 	}
