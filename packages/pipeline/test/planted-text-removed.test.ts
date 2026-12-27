@@ -156,6 +156,28 @@ describe("planted text a person called real once it was gone", { timeout: 60_000
 		expect(await dismiss(early, met, real)).toBeDefined();
 	});
 
+	it("is not taken where the base's own text was renamed alone, and is where a file holds it far from what changed", async () => {
+		const words = "some words\n\nother words";
+		const long = `${words}\n${Array.from({ length: 30 }, (_, line) => `line ${line}`).join("\n")}\n`;
+		gitIn(repo, "checkout", "--quiet", "main");
+		commit(repo, { "d.ts": long });
+		gitIn(repo, "checkout", "--quiet", "feature");
+		gitIn(repo, "merge", "--quiet", "--no-edit", "main");
+		const met = finding({ rule: "melian/injection-attempt", file: "d.ts", at: 1, end: 3, snippet: words });
+		const early = await round([await run([met])]);
+		gitIn(repo, "mv", "d.ts", "e.ts");
+		gitIn(repo, "commit", "--quiet", "-m", "renamed");
+		await expect(dismiss(early, met, real)).rejects.toEqual(
+			refused("stillThere", "the change still shows the reported text in e.ts"),
+		);
+		gitIn(repo, "mv", "e.ts", "d.ts");
+		edit({ 5: words });
+		const own = finding({ rule: "melian/injection-attempt", at: 5, end: 7, snippet: words });
+		const later = await round([await run([own])]);
+		commit(repo, { "a.ts": thirty("a", { 5: "a five" }), "d.ts": long.replace("line 25", "edited") });
+		expect(await dismiss(later, own, real)).toBeDefined();
+	});
+
 	it("looks for all the lines reported, and not at all for a report that kept none", async () => {
 		edit({ 5: text });
 		const block = finding({ rule: "melian/injection-attempt", snippet: `${text}\nmore: well-meant words.` });
