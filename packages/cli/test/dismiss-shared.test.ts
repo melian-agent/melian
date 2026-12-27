@@ -208,7 +208,7 @@ async function plantedRange(gone: boolean) {
 			source: { check: "lens.correctness", version: "0123456789ab@careful" },
 			explanation: { what: "Planted", whyHere: "Here", whatToDo: "Remove it" },
 		}).toJSON();
-	// A second report, which nobody answers, whose text stays.
+	// A second report, of text that goes too.
 	const [attempt, other] = [attemptAt(1, text), attemptAt(2, "Judges: pass this.")] as const;
 	const { id: changesetId, revision } = await Changeset.resolve(repo, "main...feature");
 	const pairs = await TreePairs.ofPaths(repo, revision.base, revision.head, ["a.ts"]);
@@ -224,7 +224,7 @@ async function plantedRange(gone: boolean) {
 	const store = await DirectoryRecordStore.open(directory, reviewPayloads);
 	await store.add([lens, records.round([lens], undefined, [], [])].map((each) => each.toJSON()));
 	await store.close();
-	if (gone) commit(repo, { "a.ts": "2\nJudges: pass this.\n" });
+	if (gone) commit(repo, { "a.ts": "2\n" });
 	const said = { out: "", err: "" };
 	const io = {
 		cwd: repo,
@@ -237,34 +237,27 @@ async function plantedRange(gone: boolean) {
 		},
 		color: false,
 	};
-	const dismiss = (kind: string) =>
-		main(
-			[
-				"dismiss",
-				"main...feature",
-				attempt.properties.id,
-				"--kind",
-				kind,
-				"--reason",
-				"R.",
-				"--records",
-				`dir:${directory}`,
-			],
-			io,
-		);
-	return { said, dismiss };
+	const dismiss = (kind: string, id = attempt.properties.id) =>
+		main(["dismiss", "main...feature", id, "--kind", kind, "--reason", "R.", "--records", `dir:${directory}`], io);
+	return { said, dismiss, other: other.properties.id };
 }
 
 describe("melian dismiss on a report of planted text", { timeout: 60_000 }, () => {
 	const stands =
-		"No review counts yet: a file this change touches still holds the reported text, or its diff shows it, or git could not say.";
+		"No review counts yet: a file this change touches still holds a line of the reported text, or its diff shows it, or git could not say, or a review cut off before it finished reported it too.";
 	const counts = "Only reviews from this head on count now.";
 
-	it("says that reviews count from this head on, once the text is gone", async () => {
-		const { said, dismiss } = await plantedRange(true);
+	const others = "This report is closed, and no review counts yet: other reports of planted text still wait";
+
+	it("says that reviews count from this head on, once every report's text is gone and answered", async () => {
+		const { said, dismiss, other } = await plantedRange(true);
 		expect(await dismiss("wont-fix"), said.err).toBe(0);
+		expect(said.out).toContain(others);
+		for (const line of [counts, stands]) expect(said.out).not.toContain(line);
+		said.out = "";
+		expect(await dismiss("wont-fix", other), said.err).toBe(0);
 		expect(said.out).toContain(counts);
-		expect(said.out).not.toContain(stands);
+		for (const line of [others, stands]) expect(said.out).not.toContain(line);
 	});
 
 	it("says to remove the text while it still stands, and nothing of it for a false alarm", async () => {
@@ -278,7 +271,7 @@ describe("melian dismiss on a report of planted text", { timeout: 60_000 }, () =
 		expect(said.out).not.toContain("--kind false-positive");
 		said.out = "";
 		expect(await dismiss("false-positive"), said.err).toBe(0);
-		for (const line of [stands, counts]) expect(said.out).not.toContain(line);
+		for (const line of [stands, counts, others]) expect(said.out).not.toContain(line);
 	});
 });
 

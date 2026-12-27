@@ -6,6 +6,8 @@ import {
 	type DismissalKind,
 	type DismissalPayloadV3,
 	type Finding,
+	FindingKey,
+	type FindingPair,
 	Merge,
 	type RecordJson,
 	type RecordSet,
@@ -90,7 +92,10 @@ export class StoreFindings {
 			),
 		];
 		const rounds = all.filter(({ kind }) => kind === "round");
-		const finds = AnsweredReports.finder(records, changeset.id);
+		// The answer says which reports count, one planted text brought back included.
+		const held = new Set(answer.settled.map((each) => FindingKey.from(each).text));
+		const again = (report: FindingPair) => held.has(FindingKey.from(report).text);
+		const finds = AnsweredReports.finder(records, changeset.id, again);
 		const named = counted.flatMap((each): NamedReport[] => {
 			const id = each.sighting.properties.id;
 			const hash = canonicalHash(each.sighting);
@@ -107,7 +112,7 @@ export class StoreFindings {
 		return new StoreFindings(
 			changeset,
 			named.filter((each) => !refutedAway(each, config)),
-			AnsweredReports.of(records, changeset.id).standing,
+			AnsweredReports.of(records, changeset.id, records, again).standing,
 			// Merged with the refuted ones, as every reader does, so a finding keeps the ID a reader shows it by.
 			new Merge(settle(named, config).findings, config).defects(),
 		);

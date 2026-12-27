@@ -295,7 +295,7 @@ export type Reading = {
 	naming?: readonly Naming[];
 	/** Every record the reader was given, when the answer is computed from fewer. */
 	store?: readonly SharedRecord[];
-	/** How long the read of the clone may take, and the clock that says so. */
+	// How long the read of the clone may take, and the clock that says so.
 	lookup?: { deadlineMs: number; clock: () => number };
 };
 export const setOf = (records: readonly (SharedRecord | object)[]) =>
