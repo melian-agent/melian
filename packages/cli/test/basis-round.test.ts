@@ -1493,4 +1493,18 @@ describe("the status every record of the store decides together", { timeout: 60_
 		await (await review()).relay();
 		expect((await status()).map((read) => [state(read.verdict), read.impasse])).toEqual([["success", undefined]]);
 	});
+
+	it.each([
+		["a higher floor", "{ floor: deep }", "deep"],
+		["a lower ceiling", "{ ceiling: careful }", "careful"],
+	])("passes a version read whole, where a folder's own melian.yaml gives the lens %s", async (_, band, level) => {
+		const folder = `lenses:\n  correctness: { level: ${band} }\n`;
+		on("main", () => commit(repo, { "pay/melian.yaml": folder, "pay/c.ts": thirty("c") }));
+		on("feature", merge("main"));
+		push({ "pay/c.ts": thirty("c", { 5: "c five" }) });
+		const first = await review({ owedFrom: null });
+		await first.relay();
+		expect(first.verdict.ran!.map((each) => each.level)).toEqual([level]);
+		expect((await status()).map((read) => [state(read.verdict), read.owed])).toEqual([["success", []]]);
+	});
 });
