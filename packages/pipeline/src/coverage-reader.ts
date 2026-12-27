@@ -104,7 +104,7 @@ export interface ReadFinding {
 /**
  * What an open finding waits for: a verifier's answer at this revision; its lens to read the file again now that a
  * verifier said the problem is gone; its code to change, while its lens reports what a verifier refuted; a person's
- * dismissal; or, where no dismissal reaches it yet, its change to be undone.
+ * dismissal; or its change to be undone, or dismissed.
  */
 export type Awaited = "verifier" | "read" | "planted" | "change" | "person" | "undo";
 
@@ -117,8 +117,8 @@ export const waysOut: Readonly<Record<Awaited, string>> = {
 	change:
 		"a verifier refuted it, and its lens still reports it in the code as it is; it ends once that code changes, by a fix or by undoing the change",
 	person:
-		"only a person can answer it now, and no command writes that for a shared store yet: https://github.com/melian-agent/melian/issues/925",
-	undo: "its code changed since it was reported; undoing the change to its files ends it, and no command writes a dismissal that does yet: https://github.com/melian-agent/melian/issues/925",
+		"only a person can answer it now, with melian dismiss '<range or #N>' <finding> --kind <kind> --reason <text> --records <store>",
+	undo: "its code changed since it was reported; undoing the change to its files ends it, and so does melian dismiss '<range or #N>' <finding> --kind <kind> --reason <text> --records <store>",
 };
 
 /** What the records say of one sighting alone, whatever they say of another report of its finding. */

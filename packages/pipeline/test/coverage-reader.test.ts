@@ -5599,12 +5599,14 @@ describe("an open finding closes once a verifier says the problem is gone", () =
 			const answer = read([...reviewed(first), ...reviewed(reread(), answered(first, W2, R2, gone))], atW2);
 			expect(answer.rows[0]!.reasons).toContain("changedFinding");
 			expect(answer.findings[0]).toMatchObject({ candidate: false, awaits: "undo", open: named(first, F()) });
-			expect(answer.render((text) => text)).toContain("undoing the change to its files ends it");
+			expect(answer.render((text) => text)).toContain(
+				"undoing the change to its files ends it, and so does melian dismiss",
+			);
 			// While its code is as the probe saw it, a person can dismiss it.
 			const standing = read(reviewed(first), { world: W1 });
 			expect(standing.findings[0]!.awaits).toBe("person");
 			expect(standing.render((text) => text)).toContain(
-				"only a person can answer it now, and no command writes that for a shared store yet: https://github.com/melian-agent/melian/issues/925",
+				"only a person can answer it now, with melian dismiss '<range or #N>' <finding> --kind <kind> --reason <text> --records <store>",
 			);
 		});
 	});
