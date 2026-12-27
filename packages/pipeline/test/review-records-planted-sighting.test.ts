@@ -12,7 +12,6 @@ import {
 	Revision,
 	reviewPayloads,
 	SharedRecord,
-	type StoredFinding,
 } from "@melian-agent/core";
 import {
 	type CheckRun,
@@ -21,7 +20,6 @@ import {
 	createMemoryStorage,
 	createNodeExecutionEnv,
 	createReviewRegistry,
-	dismissFinding,
 	type Harness,
 	openHarness,
 	RecordedRound,
@@ -32,10 +30,7 @@ import {
 import { createFakeModels, fauxAssistantMessage, scriptConversations } from "@melian-agent/pipeline/testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CheckSources, ChecksDocument, identityKey } from "../src/checks.ts";
-import { DismissError } from "../src/errors.ts";
-import { TreePairs } from "../src/file-coverage.ts";
 import { FindingsDocument, replaceCheckFindings, stampOf } from "../src/findings.ts";
-import { type DismissalFacts, ReviewRecords } from "../src/review-records.ts";
 import { StaticProof } from "../src/static-proof.ts";
 import { reviewedTier } from "./fixtures/read-exported.ts";
 import { commit, createRepository, lines, removeRepository } from "./fixtures/repo.ts";
@@ -448,95 +443,5 @@ describe("a static check's sightings, kept by a rerun of the run's failed checks
 			result: { name: "static.biome", status: "failed", reason: "withheld", error: expect.any(String) },
 			sightings: [],
 		});
-	});
-});
-
-describe("a dismissal of a static finding whose sighting its run stamped", { timeout: 120_000 }, () => {
-	// The dismissal as the findings document keeps it, with what a dismissal record needs.
-	async function dismissed(reviewed: Awaited<ReturnType<typeof round>>): Promise<DismissalFacts> {
-		const { root, changeset } = reviewed;
-		const revision = Revision.key(changeset.revision);
-		const before = await harness.snapshot(FindingsDocument, root.id, context);
-		const [id] = Object.keys(before!.items);
-		const { base, head, files } = changeset.revision;
-		const pairs = await TreePairs.ofPaths(
-			repo,
-			base,
-			head,
-			files.map((file) => file.path),
-		);
-		await root.commit(
-			(tx) =>
-				dismissFinding(
-					tx,
-					root.id,
-					id!,
-					{
-						by: "maintainer",
-						reason: "Intended.",
-						at: "2026-11-16T00:00:00.000Z",
-						kind: "false-positive" as const,
-					},
-					revision,
-					"P1",
-					undefined,
-					(path) => pairs.entries(path),
-				),
-			context,
-		);
-		const { lifecycle } = (await harness.snapshot(FindingsDocument, root.id, context))!.items[id!]!;
-		const sighting = lifecycle.dismissedSighting!;
-		return {
-			finding: id!,
-			by: lifecycle.dismissedBy!,
-			reason: lifecycle.dismissedReason!,
-			at: lifecycle.dismissedAt!,
-			severity: lifecycle.dismissedSeverity!,
-			sighting: {
-				revision: sighting.revision,
-				finding: Finding.from({
-					...sighting.sighting,
-					properties: { ...sighting.sighting.properties, status: "new" },
-				} as unknown as StoredFinding).toJSON(),
-				...(sighting.run === undefined ? {} : { run: sighting.run }),
-			},
-			rounds: [],
-			trigger: lifecycle.dismissedTrigger!,
-			kind: lifecycle.dismissedKind!,
-			cited: lifecycle.dismissedCited!,
-			mitigating: lifecycle.dismissedMitigating ?? [],
-		};
-	}
-
-	it("is shared without the run's key", async () => {
-		const reviewed = await round(async () => {});
-		const facts = await dismissed(reviewed);
-		const proof = await StaticProof.read(harness, reviewed.root.id, context);
-		const listing = await reviewed.store.list(reviewed.changeset.id);
-		const record = ReviewRecords.of(reviewed.changeset.id, reviewed.changeset.revision).made(facts, listing, proof);
-
-		expect(facts.sighting.run).toMatch(/^[0-9a-f]{64}$/);
-		expect(record.kind).toBe("dismissal");
-		expect(JSON.stringify(record.toJSON())).not.toContain(facts.sighting.run!);
-		await reviewed.store.add([record.toJSON()]);
-		const stored = await reviewed.store.list(reviewed.changeset.id);
-		expect(stored.filter(({ kind }) => kind === "dismissal")).toHaveLength(1);
-	});
-
-	it("is refused when the stamp it kept names no request the store holds as code that stores no tool text", async () => {
-		const reviewed = await round(async () => {});
-		const facts = await dismissed(reviewed);
-		const records = ReviewRecords.of(reviewed.changeset.id, reviewed.changeset.revision);
-		const proof = await StaticProof.read(harness, reviewed.root.id, context);
-		const { run: _, ...unstamped } = facts.sighting;
-
-		for (const [given, by] of [
-			[facts, undefined],
-			[{ ...facts, sighting: unstamped }, proof],
-			[{ ...facts, sighting: { ...facts.sighting, run: "d".repeat(64) } }, proof],
-		] as const)
-			expect(() => records.made(given, [], by)).toThrow(
-				expect.objectContaining({ constructor: DismissError, code: "unprovenRun", finding: facts.finding }),
-			);
 	});
 });

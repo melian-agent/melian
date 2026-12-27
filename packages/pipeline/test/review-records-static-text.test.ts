@@ -15,15 +15,14 @@ import {
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { CheckRunRecord } from "../src/checks.ts";
 import { codeVersion } from "../src/code-version.ts";
-import { DismissError } from "../src/errors.ts";
-import { type DismissalFacts, ReviewRecords, withheld } from "../src/review-records.ts";
+import { ReviewRecords, withheld } from "../src/review-records.ts";
 import { commit, createRepository, lines, removeRepository } from "./fixtures/repo.ts";
 
 // Text a static tool wrote that the head's tree does not hold, such as a login the head led it to read.
 const token = "melian-test-token-9c4a71";
 const bytes = (record: SharedRecord) => JSON.stringify(record.toJSON());
 // A check run's request under this build, whose checks' code stores no tool text.
-const enolaRun = KeyedRequest.of("check", { code: codeVersion("checks") });
+const _enolaRun = KeyedRequest.of("check", { code: codeVersion("checks") });
 
 let repo: string;
 beforeEach(() => {
@@ -169,58 +168,6 @@ describe("an exported record holds no text Enola or the mutation check wrote", (
 			}));
 			expect(bytes(records.check("e".repeat(64), ran(check, 1, "1"), old))).not.toContain(token);
 		}
-	});
-
-	it.each([
-		["Enola's rule ID", { ruleId: `wide/${token}`, message: { text: "widget is wide" } }],
-		["Enola's message", { ruleId: "god-class", message: { text: `widget holds ${token}` } }],
-	])("as the dismissed sighting of a static finding, refused, with the token in %s", async (_, result) => {
-		const { stored, records, revision } = await enola([{ ...result, level: "warning", locations: at(path) }]);
-		const finding = stored[0]!;
-		const facts: DismissalFacts = {
-			finding: finding.properties.id,
-			by: "maintainer",
-			reason: "the class is meant to be wide",
-			at: "2026-11-16T00:00:00.000Z",
-			severity: finding.properties.severity,
-			sighting: { revision, finding },
-			rounds: [],
-			trigger: { hash: "f".repeat(64), proof: [] },
-		};
-		expect(() => records.made(facts, [])).toThrow(
-			expect.objectContaining({ constructor: DismissError, code: "unprovenRun", finding: finding.properties.id }),
-		);
-	});
-
-	it("as the dismissed sighting of an earlier build's static finding, refused beside a current check request", async () => {
-		const { records, revision } = await enola([]);
-		// An earlier build kept Enola's own rule and message, which the export keeps as the ID's input.
-		const finding = Finding.create({
-			rule: `enola/${token}`,
-			message: `Enola said ${token}`,
-			file: "enola-intent.yaml",
-			startLine: 1,
-			discriminator: `Enola said ${token}`,
-			cause: "introduced",
-			severity: "P2",
-			explanation: { what: token, whyHere: token, whatToDo: token },
-			source: { check: "static.enola", version: "0.4.37" },
-		}).toJSON();
-		// A caller that hands over a request the run that wrote the sighting may never have made.
-		const facts = {
-			finding: finding.properties.id,
-			by: "maintainer",
-			reason: "the layer is meant to reach",
-			at: "2026-11-16T00:00:00.000Z",
-			severity: finding.properties.severity,
-			sighting: { revision, finding },
-			rounds: [],
-			trigger: { hash: "f".repeat(64), proof: [] },
-			request: enolaRun,
-		} as DismissalFacts;
-		expect(() => records.made(facts, [])).toThrow(
-			expect.objectContaining({ constructor: DismissError, code: "unprovenRun", finding: finding.properties.id }),
-		);
 	});
 
 	it("as free text in Enola's receipt", () => {

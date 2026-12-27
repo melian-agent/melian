@@ -7,6 +7,7 @@ import {
 	canonicalHash,
 	defaultConfig,
 	everyRecordCounts,
+	Finding,
 	type LensPayload,
 	RecordSet,
 	Revision,
@@ -49,6 +50,8 @@ beforeEach(async () => {
 	repo = await open();
 });
 afterEach(close);
+// A record that says `path` handles the defect, which the command refuses to write.
+const byHand = (d: Naming, path: string): Naming => ({ ...d, payload: { ...d.payload, mitigatedBy: [path] } });
 const slow = { timeout: 60_000 };
 const base = { 5: "a five" };
 const edit = (more: Record<number, string> = {}) => commit(repo, { "a.ts": thirty("a", { ...base, ...more }) });
@@ -393,13 +396,21 @@ describe("fail-open", slow, () => {
 		const again = await round([await run([], { shown: ["src/guard.ts"] })]);
 		expect(await status([...S, ...quiet, ...again], { naming: [d] })).toBe("not-reviewed");
 	});
-	it("F14 a dismissal made on one lens's report closes a later P0 of another lens inside its lines, as the host does", async () => {
+	it("F14 a dismissal made on one lens's report closes a later one of another lens inside its lines, unless it is worse", async () => {
 		const S = await sighted(finding({ severity: "P3" }));
 		const d = (await dismiss(S, finding()))!;
-		const late = await sighted(finding({ lens: "contracts", severity: "P0", why: "Worse" }), "confirmed", {
-			lens: "contracts",
-		});
-		expect(await status([...S, ...late], { naming: [d], applies: both })).toBe("success");
+		const late = async (severity: "P0" | "P3") => {
+			const made = await sighted(finding({ lens: "contracts", severity, why: "Late" }), "confirmed", {
+				lens: "contracts",
+			});
+			return (await decide([...S, ...made], { naming: [d], applies: both })).counted
+				.map(({ state }) => state)
+				.sort();
+		};
+		expect([await late("P3"), await late("P0")]).toEqual([
+			["dismissed", "dismissed"],
+			["dismissed", "verified"],
+		]);
 	});
 });
 
@@ -642,7 +653,7 @@ describe("stuck", slow, () => {
 	});
 	it("K12 a refuted finding is refused, and one refuted report beside a live one is not named", async () => {
 		const S = await sighted(finding(), "refuted");
-		await expect(dismiss(S, finding())).rejects.toThrow("refused");
+		await expect(dismiss(S, finding())).rejects.toMatchObject({ code: "refutedFinding" });
 	});
 });
 
@@ -707,7 +718,7 @@ describe("order, parallel rounds and replacement", slow, () => {
 	});
 	it("O6 a version 2 dismissal closes nothing beside a version 3 one, and is replaced by none", async () => {
 		const S = await sighted();
-		const v2 = await dismiss2(finding(), S);
+		const v2 = await dismiss2(finding());
 		expect(await status([...S, v2])).toBe("failure");
 		const d = (await dismiss(S, finding()))!;
 		expect(await status([...S, v2], { naming: [{ ...d, supersedes: [v2.id] }] })).toBe("success");
@@ -1125,10 +1136,8 @@ describe("what a second attack found in the built reader", slow, () => {
 		const d = (await dismiss([...S, ...quiet], finding()))!;
 		commit(repo, { "b.ts": thirty("b", { 9: "b nine" }) });
 		const all = [...S, ...quiet, ...(await round([await run([])]))];
-		let looks = 0;
-		await decide(all, { clock: () => looks++ });
-		// With the dismissal, the next look at the clock is for where its report's file went.
-		const next = looks;
+		// The clock is looked at as the read begins and once for each head a record names, then for where the report's file went.
+		const next = 1 + new Set(all.map(({ revision }) => Revision.parseKey(revision!)!.head)).size;
 		const spent = async (at: number) => {
 			let look = 0;
 			return status(all, { naming: [d], clock: () => (look++ === at ? 61_000 : 0) });
@@ -1251,7 +1260,8 @@ describe("what a second attack found in the built reader", slow, () => {
 		gitIn(repo, "update-index", "--add", "--cacheinfo", `160000,${head()},vendor`);
 		gitIn(repo, "commit", "--quiet", "-m", "sub");
 		const S = await sighted(finding(), "confirmed", { shown: ["a.ts", "b.ts", "vendor"] });
-		const d = (await dismiss(S, finding(), { mitigatedBy: ["vendor"] }))!;
+		await expect(dismiss(S, finding(), { mitigatedBy: ["vendor"] })).rejects.toMatchObject({ code: "noSuchFile" });
+		const d = byHand((await dismiss(S, finding(), { mitigatedBy: ["src/guard.ts"] }))!, "vendor");
 		expect(await status(S, { naming: [d] })).toBe("failure");
 	});
 	it("R17 a mitigating symlink whose target loses the guard ends the dismissal", async () => {
@@ -1259,7 +1269,8 @@ describe("what a second attack found in the built reader", slow, () => {
 		commit(repo, {});
 		const shown = ["a.ts", "b.ts", "g.ts"];
 		const S = await sighted(finding(), "confirmed", { shown });
-		const d = (await dismiss(S, finding(), { mitigatedBy: ["g.ts"] }))!;
+		await expect(dismiss(S, finding(), { mitigatedBy: ["g.ts"] })).rejects.toMatchObject({ code: "noSuchFile" });
+		const d = byHand((await dismiss(S, finding(), { mitigatedBy: ["src/guard.ts"] }))!, "g.ts");
 		commit(repo, { "src/guard.ts": "gone\n" });
 		expect(await status([...S, ...(await quiet(["src/guard.ts"]))], { naming: [d] })).toBe("failure");
 	});
@@ -1268,8 +1279,96 @@ describe("what a second attack found in the built reader", slow, () => {
 		async (path) => {
 			const S = await sighted();
 			const d = (await dismiss(S, finding(), { mitigatedBy: ["src/guard.ts"] }))!;
-			const bad: Naming = { ...d, payload: { ...d.payload, mitigatedBy: [path] } };
-			expect(await status(S, { naming: [bad] })).toBe("failure");
+			expect(await status(S, { naming: [byHand(d, path)] })).toBe("failure");
 		},
 	);
+});
+
+// The maintainer's ruling "942 louder asks again".
+describe("a report that asks for more than the ones a dismissal names", slow, () => {
+	const minor = () => finding({ severity: "P3" });
+	const worse = () => finding({ severity: "P0", why: "It loses data" });
+	const answered = async (first: ReturnType<typeof finding>[], later: ReturnType<typeof finding>) => {
+		const S = (await Promise.all(first.map((f) => sighted(f)))).flat();
+		const d = (await dismiss(S, first[0]!))!;
+		expect(await status(S, { naming: [d] })).toBe("success");
+		const all = [...S, ...(await sighted(later))];
+		const [there, back] = [await decide(all, { naming: [d] }), await decide([...all].reverse(), { naming: [d] })];
+		expect(back.status).toBe(there.status);
+		return { d, all, status: there.status, states: [...new Set(there.counted.map(({ state }) => state))] };
+	};
+
+	it("is live, on the very lines the person read", async () => {
+		expect((await answered([minor()], worse())).status).toBe("failure");
+	});
+
+	it("is live after an edit elsewhere made the dismissed report fall", async () => {
+		const S = await sighted(minor());
+		const d = (await dismiss(S, minor()))!;
+		edit({ 20: "a twenty" });
+		expect(await status([...S, ...(await sighted(worse()))], { naming: [d] })).toBe("failure");
+	});
+
+	it("is live in a round with no basis", async () => {
+		const source = minor().properties.source as { check: string; version: string };
+		const S = await fullRound([await run([minor()])], [source]);
+		const d = (await dismiss(S, minor()))!;
+		const N = await fullRound([await run([worse()])], [source]);
+		expect(await noBasis([...S, ...N], S.at(-1)!.id, [d])).toBe(true);
+		expect(await noBasis([...S, ...N], N.at(-1)!.id, [d])).toBe(false);
+	});
+
+	it("is closed once a person dismisses it too", async () => {
+		const { d, all } = await answered([minor()], worse());
+		const again = (await dismiss(all, worse(), {}, { naming: [d] }))!;
+		expect(await status(all, { naming: [d, again] })).toBe("success");
+	});
+
+	it("is not one as severe as the worst it names, or milder", async () => {
+		const middling = () => finding({ severity: "P1", why: "Middling" });
+		const again = finding({ severity: "P1", why: "Again" });
+		expect((await answered([minor(), middling()], again)).states).toEqual(["dismissed"]);
+		expect((await answered([finding({ severity: "P1" })], minor())).states).toEqual(["dismissed"]);
+	});
+
+	it("is measured against the report whose lines it is on, and no other the dismissal names", async () => {
+		const elsewhere = finding({ severity: "P0", at: 20 });
+		expect((await answered([minor(), elsewhere], worse())).status).toBe("failure");
+		expect((await answered([minor(), elsewhere], finding({ severity: "P0", at: 20, why: "Again" }))).states).toEqual([
+			"dismissed",
+		]);
+	});
+
+	it("is measured against no report that had fallen when the dismissal was made", async () => {
+		const fell = finding({ severity: "P0", cites: [["lib/x.ts", 20, 20]] });
+		const first = await sighted(fell);
+		commit(repo, { "lib/x.ts": thirty("x", { 20: "x fixed" }) });
+		const shown = { shown: ["a.ts", "b.ts", "lib/x.ts"] };
+		const S = [...first, ...(await sighted(minor(), "confirmed", shown))];
+		const d = (await dismiss(S, minor()))!;
+		expect(named(d)).toBe(2);
+		expect(await status([...S, ...(await sighted(worse(), "confirmed", shown))], { naming: [d] })).toBe("failure");
+	});
+
+	it("is answered all the same where it is planted text, which no severity ranks", async () => {
+		const met = (severity: "P0" | "P1") => finding({ rule: "melian/injection-attempt", severity });
+		const S = await sighted(met("P1"));
+		const d = (await dismiss(S, met("P1")))!;
+		// A review cut off before its round leaves a report no dismissal can name.
+		const cutOff = await run([met("P0")]);
+		expect(await status([...S, cutOff], { naming: [d] })).toBe("success");
+	});
+
+	it("asks again where planted text and a finding of another rule are merged, whichever speaks", async () => {
+		const met = (severity: "P0" | "P1") =>
+			finding({ rule: "melian/injection-attempt", severity, cites: [["a.ts", 5, 5]] });
+		const merged = (own: ReturnType<typeof finding>, other: ReturnType<typeof finding>) => {
+			const [speaker, claim] = [Finding.from(own), Finding.from(other)];
+			const properties = { ...own.properties, ...speaker.mergeClaims([speaker, claim]) };
+			return Finding.from({ ...own, properties }).toJSON();
+		};
+		expect((await answered([minor()], merged(worse(), met("P1")))).status).toBe("not-reviewed");
+		expect((await answered([met("P1")], merged(met("P0"), worse()))).status).toBe("not-reviewed");
+		expect((await answered([met("P1")], merged(met("P0"), met("P1")))).status).toBe("success");
+	});
 });

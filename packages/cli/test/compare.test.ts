@@ -514,6 +514,15 @@ describe('melian compare "#N"', { timeout: 60_000 }, () => {
 		const { repo, env } = pullRequest();
 		expect(melian(repo, args, env)).toMatchObject({ status: 64, stderr: expect.stringContaining(message) });
 	});
+	it("says how to post the new verdict once a finding of the pull request is dismissed", () => {
+		const { repo, env } = pullRequest();
+		expect(melian(repo, ["review", "#7", "--no-walkthrough"], env).status).toBe(1);
+		const { findings } = JSON.parse(melian(repo, ["findings", "#7", "--json"], env).stdout) as StoredVerdict;
+		const said = [findings.block[0]!.properties.id, "--kind", "wont-fix", "--reason", "Meant."];
+		const dismissed = melian(repo, ["dismiss", "#7", ...said], env);
+		expect(dismissed, dismissed.stderr).toMatchObject({ status: 0 });
+		expect(dismissed.stdout).toMatch(/\nRun melian publish "#7" to post the new verdict to the pull request\.\n$/);
+	});
 	it("imports CodeRabbit's threads, matches the resolved one, and counts the review body it skipped", () => {
 		const { repo, env } = pullRequest();
 		const review = melian(repo, ["review", "#7"], env);

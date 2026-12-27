@@ -51,6 +51,22 @@ describe("Finding.claimAs", () => {
 	});
 });
 
+describe("Finding.worseThan", () => {
+	const at = (severity: string, originalSeverity?: string) => {
+		const stored = Finding.create(evalInput).toJSON();
+		const reported = originalSeverity === undefined ? {} : { originalSeverity };
+		return Finding.from({ ...stored, properties: { ...stored.properties, severity, ...reported } } as never);
+	};
+
+	it("compares what each lens reported, before any lowering", () => {
+		expect(at("P0").worseThan(at("P1"))).toBe(true);
+		expect(at("P1").worseThan(at("P1"))).toBe(false);
+		expect(at("P2").worseThan(at("P1"))).toBe(false);
+		expect(at("P3", "P0").worseThan(at("P1"))).toBe(true);
+		expect(at("P1").worseThan(at("P3", "P0"))).toBe(false);
+	});
+});
+
 describe("Finding.cited", () => {
 	const at = (file: string) => ({
 		file,

@@ -4,8 +4,6 @@ import {
 	type FileEntries,
 	Finding,
 	FindingError,
-	type RecordEnvelope,
-	type RecordStore,
 	Revision,
 	type StoredFinding,
 	TreeEntries,
@@ -23,7 +21,7 @@ import {
 import { withLegacyCaveats } from "./caveats.ts";
 import { codeVersion, melianInstall } from "./code-version.ts";
 import { DismissError } from "./errors.ts";
-import { type Dismissal, dismissFinding, FindingsDocument, selected, sightingsOf, siteAt } from "./findings.ts";
+import { bump, type Dismissal, dismissFinding, FindingsDocument, selected, sightingsOf, siteAt } from "./findings.ts";
 import {
 	backgroundContext,
 	type Context,
@@ -36,9 +34,7 @@ import {
 	type TaskId,
 } from "./harness.ts";
 import { modelsOf, type ReviewModels } from "./models.ts";
-import type { UnsharedDismissal } from "./review.ts";
 import { attachable, ReviewIndex, undecided } from "./review-index.ts";
-import { ReviewRecords } from "./review-records.ts";
 import { RoundWriter } from "./rounds.ts";
 import { StaticProof } from "./static-proof.ts";
 
@@ -103,12 +99,14 @@ export interface DismissalOptions {
 	 */
 	readonly repoRoot: string;
 	/**
-	 * The record store to write each dismissal's record to, once, as it is made, and the changeset's ID there. Its record
-	 * supersedes the dismissals of the finding that stand in the store. Without it, no record is written, and a later
-	 * export leaves the dismissal unshared, as `madeWithoutStore`: only the writer, as it dismissed, can name the rounds
-	 * it held.
+	 * What the store's own records make of the dismissal, by {@link StoreFindings.dismiss}: the findings it answers, in
+	 * place of those the verdict merges, and `write`, which adds their records to the store. Without it, no record is
+	 * written.
 	 */
-	readonly records?: { readonly store: RecordStore; readonly changeset: string };
+	readonly records?: {
+		readonly findings: readonly string[];
+		readonly write: () => Promise<void>;
+	};
 	readonly context?: Context;
 }
 
@@ -131,8 +129,6 @@ export interface RecordedDismissal {
 	 * `verdict` are then the stored ones, out of date until the review runs again.
 	 */
 	readonly decided: boolean;
-	/** The dismissals given `records` could not share, each left for no review to export either. */
-	readonly unshared: readonly UnsharedDismissal[];
 }
 
 // The entries of every file a sighting at the revision cites, and of each mitigating file, read before the commit since
@@ -184,7 +180,8 @@ async function restingOn(
  *
  * Throws core's `FindingError` `invalidDismissal` for a dismissal it refuses, a file in `mitigatedBy` the head holds
  * none at included, and {@link DismissError}: `notReviewed` when no verdict is stored for the revision,
- * `unknownFinding` when the verdict holds no finding with the ID, `notOwn` when a round with a basis shows it from the
+ * `unknownFinding` when the verdict holds no finding with the ID, `refutedFinding` when it lists the finding as refuted
+ * and no store is named, `notOwn` when a round with a basis shows it from the
  * shared records alone, `notNewest` when the revision is not the newest the
  * changeset was reviewed at, or the store records no order for it, `reviewChanged` when a review changed the finding's
  * sightings while the dismissal read their files, `notInstalled` when the harness does not define the adjudication
@@ -202,23 +199,7 @@ export async function recordDismissal(options: DismissalOptions): Promise<Record
 	// host still blocks, so a reader of the record passes what the host blocks until the same dismissal again commits
 	// it; that run writes the same record.
 	// A write the store reports failed may have landed, as its port allows, so its refusal says to run dismiss again.
-	const refusing = <T>(step: () => Promise<T>, wrote = false) =>
-		step().catch((error: unknown) => {
-			const why = error instanceof Error ? error.message : String(error);
-			const again = wrote ? "; the store may hold its record, so run the command again" : "";
-			throw new DismissError(
-				"storeFailed",
-				`the dismissal is not recorded, because the record store failed: ${why}${again}`,
-				{
-					...where,
-					cause: error,
-				},
-			);
-		});
-	const { records: target } = options;
-	const listing = target && (await refusing(() => target.store.list(target.changeset)));
-	// Read before the commit: a static finding's dismissal is shared only when a stored request proves its run.
-	const proof = target && (await StaticProof.read(harness, root.id, context));
+	const { records: shared } = options;
 	const entries = await restingOn(harness, root.id, options, context);
 	const lookup =
 		entries &&
@@ -231,11 +212,11 @@ export async function recordDismissal(options: DismissalOptions): Promise<Record
 				where,
 			);
 		});
-	const unshared: UnsharedDismissal[] = [];
 	const {
 		replaced,
 		also,
 		live,
+		dismissed,
 		task,
 		verdict: standing,
 	} = await root.commit(async (tx) => {
@@ -272,6 +253,9 @@ export async function recordDismissal(options: DismissalOptions): Promise<Record
 				where,
 			);
 		}
+		// The store's own answer says which findings it lists as refuted, and refuses those before this commit.
+		if (shared === undefined && Verdict.from(stored).refuted?.some((each) => each.id === found.speaker.id))
+			throw new DismissError("refutedFinding", `a verifier refuted ${id}, so there is nothing to dismiss`, where);
 		const counts = selected(previous.producers);
 		const settled = previous.settled !== undefined;
 		// A report's site at this revision, as the snippet pass groups by, among the producers the review selected. A
@@ -284,23 +268,27 @@ export async function recordDismissal(options: DismissalOptions): Promise<Record
 		// The finding as the verdict shows it: its own report and every report the snippet pass merged into it, so
 		// dismissing one defect never leaves another check's report of the same code live, unless the caller asked for
 		// the one report alone.
-		const reports = found.dismiss(id, options.only, apart);
+		const reports = shared?.findings ?? found.dismiss(id, options.only, apart);
 		const [own] = reports;
 		// A round with a basis also shows findings only the store's records hold, and none of those is this host's yet.
 		const dismissed = [...new Set(reports)].filter(
 			(report) => sightingsOf(findings, revision, report, counts).length > 0,
 		);
-		if (settled && !dismissed.includes(id))
+		if (settled && shared === undefined && !dismissed.includes(id))
 			throw new DismissError(
 				"notOwn",
-				`${id} comes from the shared records and not from this host's latest review of ${revision}, which is all it can dismiss until issue #889 lands; run melian review without --owed-from to report it again, then dismiss it`,
+				`${id} comes from the shared records and not from this host's latest review of ${revision}; name the store with --records to dismiss it there`,
 				where,
 			);
-		// The severity the verdict showed each report at, which bounds the restatements its dismissal may carry to.
-		const shown = new Map([
-			[found.speaker.id, found.speaker.properties.severity],
-			...found.members.map((member) => [member.id, member.severity] as const),
-		]);
+		// The severity the verdict showed each report at, which bounds the restatements its dismissal may carry to. The
+		// store's merge can add one the verdict shows as a defect of its own.
+		const verdict = Verdict.from(stored);
+		const shown = new Map(
+			[found, ...dismissed.flatMap((report) => verdict.defect(report) ?? [])].flatMap(({ speaker, members }) => [
+				[speaker.id, speaker.properties.severity] as const,
+				...members.map((member) => [member.id, member.severity] as const),
+			]),
+		);
 		let replaced: Dismissal | undefined;
 		for (const report of dismissed) {
 			const before = await dismissFinding(
@@ -315,21 +303,14 @@ export async function recordDismissal(options: DismissalOptions): Promise<Record
 			);
 			if (report === own) replaced = before;
 		}
-		if (target !== undefined) {
-			const state = await tx.doc(FindingsDocument, root.id);
-			const records = ReviewRecords.of(target.changeset, options.revision);
-			const made: RecordEnvelope[] = [];
-			for (const report of dismissed) {
-				try {
-					const record = records.madeOf(state, report, listing!, proof);
-					if (record !== undefined) made.push(record.toJSON());
-				} catch (error) {
-					if (!(error instanceof DismissError) || error.code !== "unprovenRun") throw error;
-					unshared.push({ finding: report, code: error.code });
-				}
-			}
-			await refusing(() => target.store.add(made), true);
-		}
+		await shared?.write().catch((cause: unknown) => {
+			const why = cause instanceof Error ? cause.message : String(cause);
+			throw new DismissError(
+				"storeFailed",
+				`the dismissal is not recorded, because the record store failed: ${why}; the store may hold its record, so run the command again`,
+				{ ...where, cause },
+			);
+		});
 		// Copies: the stored verdict is the commit's own view, unusable once the commit settles.
 		const also = found.members
 			.filter((other) => other.id !== own && dismissed.includes(other.id))
@@ -339,7 +320,11 @@ export async function recordDismissal(options: DismissalOptions): Promise<Record
 			.map((other) => ({ ...other }));
 		// A round with a basis takes its verdict from the store it read, by the coverage reader's rule alone. Only that
 		// reader can say what a dismissal closes, so the verdict stands, out of date, until the review runs again.
-		if (settled) return { replaced, also, live, verdict: Verdict.from(JSON.parse(JSON.stringify(stored))) };
+		if (settled) {
+			// What the store now says can differ though nothing changed here, as for a finding only it holds.
+			if (shared !== undefined) bump(findings, [revision]);
+			return { replaced, also, live, dismissed, verdict: Verdict.from(JSON.parse(JSON.stringify(stored))) };
+		}
 		// The review's own input with the findings version the dismissal moved to, so a later review that computes the same
 		// input attaches to this task. The review's checkout stays while it exists, since
 		// another worktree may hold another melian.yaml.
@@ -367,14 +352,14 @@ export async function recordDismissal(options: DismissalOptions): Promise<Record
 			known.input === key &&
 			(await attachable(tx, known.task, [...undecided, "failed"]))
 		) {
-			return { replaced, also, live, task: known.task as TaskId<AdjudicationResult> };
+			return { replaced, also, live, dismissed, task: known.task as TaskId<AdjudicationResult> };
 		}
 		const task = await tx.createTask(AdjudicationTask, input, { ownership: { kind: "conversation" } });
 		await new RoundWriter(tx, root.id).keep(revision, task);
 		index.reviews = { ...index.reviews, [revision]: { ...entry, adjudication: { task, input: key } } };
-		return { replaced, also, live, task };
+		return { replaced, also, live, dismissed, task };
 	}, context);
-	const recorded = { also, live, ...(replaced === undefined ? {} : { replaced }), unshared };
+	const recorded = { also, live, ...(replaced === undefined ? {} : { replaced }) };
 	if (task === undefined)
 		return { ...recorded, finding: standing.defect(id)!.speaker, verdict: standing, decided: false };
 	harness.resume();
@@ -403,8 +388,12 @@ export async function recordDismissal(options: DismissalOptions): Promise<Record
 	if (
 		outcome.status !== "completed" ||
 		outcome.result !== "recorded" ||
-		finding?.properties.status !== "dismissed" ||
-		verdict === undefined
+		finding === undefined ||
+		verdict === undefined ||
+		// The store can dismiss others with it, or in its place, that this machine never reported.
+		![...(shared === undefined ? [id] : []), ...dismissed].every(
+			(report) => verdict.defect(report)?.speaker.properties.status === "dismissed",
+		)
 	) {
 		const why = outcome.status === "failed" ? `: ${outcome.error.message}` : "";
 		throw new DismissError(

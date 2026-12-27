@@ -17,7 +17,6 @@ import {
 	SharedRecord,
 	Standards,
 	type StoredFinding,
-	snippetHash,
 } from "@melian-agent/core";
 import { ChangeLenses, FilePolicies } from "@melian-agent/pipeline";
 import { GitRecordStore } from "@melian-agent/state-git";
@@ -27,6 +26,7 @@ import { TreePairs } from "../../pipeline/src/file-coverage.ts";
 import { diffRowsDigest, reviewFiles } from "../../pipeline/src/lens-tools.ts";
 import { ReviewRecords } from "../../pipeline/src/review-records.ts";
 import { verifierVersion } from "../../pipeline/src/verification-instructions.ts";
+import { copiedDismissal } from "../../pipeline/test/fixtures/dismissal-records.ts";
 import { commit, createRepository, gitIn, removeRepository } from "../../pipeline/test/fixtures/repo.ts";
 import type { Io } from "../src/commands.ts";
 import { main } from "../src/main.ts";
@@ -246,19 +246,11 @@ async function dismissal(found: StoredFinding, fields: { at?: string; by?: strin
 
 // The dismissal of `found` as an earlier Melian shared one, a copy of what it dismissed.
 async function copied(found: StoredFinding, reason = "Handled."): Promise<SharedRecord> {
-	return records().made(
-		{
-			finding: found.properties.id,
-			by: "maintainer",
-			reason,
-			at: "2026-12-21T00:00:00.000Z",
-			severity: "P1",
-			sighting: { revision: Revision.key(changeset.revision), finding: found },
-			rounds: [],
-			trigger: { hash: snippetHash(""), proof: [] },
-		},
-		await held(),
-	);
+	return copiedDismissal(changeset.id, found, Revision.key(changeset.revision), {
+		by: "maintainer",
+		reason,
+		at: "2026-12-21T00:00:00.000Z",
+	});
 }
 
 type Decided = {
@@ -818,11 +810,11 @@ describe("melian findings --records git:<remote>, for a round with a basis", { t
 
 		await share([await copied(found)]);
 		expect(await told()).toEqual([
-			`melian: round ${roundId(round)} was read without 1 dismissal in the older form, which closes nothing\n`,
+			`melian: round ${roundId(round)} was read without 1 dismissal in the older form, which closes nothing and must be made again\n`,
 		]);
 		await share([await copied(found, "Again.")]);
 		expect(await told()).toEqual([
-			`melian: round ${roundId(round)} was read without 2 dismissals in the older form, which close nothing\n`,
+			`melian: round ${roundId(round)} was read without 2 dismissals in the older form, which close nothing and must be made again\n`,
 		]);
 	});
 

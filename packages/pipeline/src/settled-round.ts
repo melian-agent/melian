@@ -1,5 +1,5 @@
 import { type ConfigFor, Finding, resolutionOrder, type StoredFinding } from "@melian-agent/core";
-import type { CoverageAnswer, SettledSighting } from "./coverage-reader.ts";
+import { type CoverageAnswer, type SettledSighting, waysOut } from "./coverage-reader.ts";
 import { mergeSightings, type SharedDismissal, severityRank, type VerificationClaim } from "./findings.ts";
 
 // A sighting a round at a basis counts, settled alone: a lens's as the coverage reader settled it, or one of the
@@ -29,7 +29,10 @@ const producerOf = ({ sighting }: CountedSighting) =>
 	`${sighting.properties.source.check}@${sighting.properties.source.version ?? ""}`;
 
 // Every sighting a round counts: the lens sightings `answer` settled, and the `reported` ones of its other checks.
-export function countedSightings(answer: CoverageAnswer, reported: readonly StoredFinding[]): CountedSighting[] {
+export function countedSightings(
+	answer: Pick<CoverageAnswer, "settled" | "covering">,
+	reported: readonly StoredFinding[],
+): CountedSighting[] {
 	return [
 		// A report two claims judge counts once under each, and the strictest speaks.
 		...answer.settled.flatMap(({ finding: _, claims, ...each }) =>
@@ -72,7 +75,18 @@ export const fingerprinted = (counted: readonly CountedSighting[]): Finding[] =>
 // Why no round can be decided on `answer`, or `undefined`: no review of it counts, or a file is still owed.
 export function owing(answer: CoverageAnswer): string | undefined {
 	const owed = answer.rows.find((row) => row.owed);
-	return answer.stopped() ?? (owed && `still owes ${owed.key} to lens.${owed.lens} (${owed.reasons.join(", ")})`);
+	const stopped = answer.stopped();
+	if (stopped !== undefined) return stopped;
+	if (owed === undefined) return undefined;
+	const finding = owed.reasons.includes("changedFinding")
+		? answer.findings.find(
+				({ owes, open }) =>
+					owes.includes(owed.key) && open.some(({ record }) => owed.records.changedFinding!.includes(record)),
+			)
+		: undefined;
+	return `still owes ${owed.key} to lens.${owed.lens} (${owed.reasons.join(", ")})${
+		finding?.awaits == null ? "" : `. Finding ${finding.id} is open: ${waysOut[finding.awaits]}`
+	}`;
 }
 
 // Why a round that counts `counted` decides nothing, or `undefined`: a sighting nothing settled, whichever round made it.
@@ -84,7 +98,7 @@ export function unsettledBy(counted: readonly CountedSighting[]): string | undef
 	const [first] = [...open].sort(([a], [b]) => (a < b ? -1 : 1));
 	if (first === undefined) return undefined;
 	const records = [...new Set(first[1].map(({ record }) => record))].sort().join(", ");
-	return `leaves finding ${first[0]} undecided while ${records} stays open`;
+	return `leaves finding ${first[0]} undecided while ${records} stays open: no answer settles it; melian coverage '<range or #N>' --records <store> says what it waits for`;
 }
 
 // The findings `counted` make, by the decision that the verdict of a round at a basis is the reader's answer. A
@@ -130,6 +144,10 @@ export function judged({ sighting, claim }: Pick<CountedSighting, "sighting" | "
 // A sighting as a finding with no lifecycle of its own.
 export const asNew = (sighting: StoredFinding) =>
 	Finding.from({ ...sighting, properties: { ...sighting.properties, status: "new" } });
+
+// Whether a verifier refuted a sighting and no trust floor keeps it for a person to read.
+export const refutedAway = (each: CountedSighting, configFor: ConfigFor) =>
+	each.state === "refuted" && rankOf(each, configFor)[0] === silent;
 
 // How much a sighting asks for alone: its resolution, then a refuted one after one that stands, then its severity.
 // Adjudication leaves a refuted finding out unless a trust floor asks for a person's read of it, which the resolution

@@ -1,4 +1,5 @@
 // Real git repositories, the records rounds leave of them, and the dismissals a person makes of what those report.
+
 import {
 	type AccountPayloadV4,
 	Adjudication,
@@ -19,9 +20,7 @@ import {
 	SharedRecord,
 	StandardsReading,
 	type StoredFinding,
-	snippetHash,
 	TierAccount,
-	trustFloorProtects,
 } from "@melian-agent/core";
 import { reportsOf } from "../../src/answered-reports.ts";
 import { CoverageReader, PresentChange } from "../../src/coverage-reader.ts";
@@ -30,9 +29,10 @@ import { diffRowsDigest, reviewFiles } from "../../src/lens-tools.ts";
 import { PolicyDigest } from "../../src/policy-digest.ts";
 import { type Closing, RecordedRound } from "../../src/recorded-round.ts";
 import { ReviewRecords } from "../../src/review-records.ts";
-import { countedBy, ownAccount } from "../../src/round-account.ts";
-import { countedSightings, judged, owing, settle, unsettledBy } from "../../src/settled-round.ts";
+import { countedSightings, owing, settle, unsettledBy } from "../../src/settled-round.ts";
+import { StoreFindings } from "../../src/store-findings.ts";
 import { verifierVersion } from "../../src/verification-instructions.ts";
+import { copiedDismissal } from "./dismissal-records.ts";
 import { commit, createRepository, gitIn, lines, removeRepository } from "./repo.ts";
 
 export type Named = DismissalPayloadV3["sightings"][number];
@@ -55,11 +55,6 @@ export const recordOf = ({ payload, ...fields }: Naming): SharedRecord =>
 		reviewPayloads,
 	);
 export const idOf = (d: Naming) => recordOf(d).id;
-const standing = (all: readonly Naming[]) => {
-	const replaced = new Set(all.flatMap(({ supersedes }) => supersedes ?? []));
-	return all.filter((d) => !replaced.has(idOf(d)));
-};
-
 export const thirty = (name: string, edits: Record<number, string> = {}) =>
 	lines(...Array.from({ length: 30 }, (_, i) => edits[i + 1] ?? `${name} ${i + 1}`));
 let repo: string;
@@ -258,32 +253,16 @@ export async function round(read: readonly SharedRecord[]): Promise<SharedRecord
 	const cs = await change();
 	return [...read, ReviewRecords.of(cs.id, cs.revision).round(read, undefined, [], [])];
 }
-export async function dismiss2(
-	s: StoredFinding,
-	listing: readonly SharedRecord[] = [],
-	o: { trigger?: string; at?: string } = {},
-): Promise<SharedRecord> {
+/** The dismissal of `s` as an earlier Melian shared one, which closes nothing. */
+export async function dismiss2(s: StoredFinding): Promise<SharedRecord> {
 	const cs = await change();
-	return ReviewRecords.of(cs.id, cs.revision).made(
-		{
-			finding: s.properties.id,
-			by: "maintainer",
-			reason: `Handled ${canonicalHash(s).slice(0, 8)}.`,
-			at: o.at ?? "2026-12-12T00:00:00.000Z",
-			severity: "P1",
-			sighting: { revision: Revision.key(cs.revision), finding: s },
-			rounds: [],
-			trigger: {
-				hash: o.trigger ?? s.properties.trigger?.hash ?? snippetHash(s.properties.trigger?.snippet ?? ""),
-				proof: [],
-			},
-			kind: "false-positive",
-			cited: await pairsOf(cs, Finding.from(s).cited()),
-			mitigating: [],
-		},
-		listing.map((r) => r.toJSON()),
-		{ asks: () => true } as never,
-	);
+	const said = {
+		by: "maintainer",
+		reason: "Handled.",
+		at: "2026-12-12T00:00:00.000Z",
+		kind: "false-positive" as const,
+	};
+	return copiedDismissal(cs.id, s, Revision.key(cs.revision), said);
 }
 export async function check(
 	name: string,
@@ -370,67 +349,50 @@ export async function decide(
 }
 
 export type By = { by?: string; reason?: string; at?: string; kind?: string; mitigatedBy?: string[] };
-// `melian dismiss`, steps 3 to 6: one record for `of`'s finding, or `undefined` when it writes nothing.
+// What `melian dismiss` writes for `of`'s finding, or `undefined` when it writes nothing.
 export async function dismiss(
 	records: readonly SharedRecord[],
 	of: StoredFinding,
 	how: By = {},
 	reading: Reading = {},
 ): Promise<Naming | undefined> {
-	const existing = reading.naming ?? [];
-	const { id } = of.properties;
-	const { counted, set, now } = await decide(records, reading);
-	const cs = await change();
-	const rounds = set.records().filter((r) => r.kind === "round" && r.changeset === cs.id);
-	const refuted = (each: (typeof counted)[number]) =>
-		each.state === "refuted" && !trustFloorProtects(each.sighting.properties.source.check, judged(each).ruleId);
-	const shown = counted.filter((each) => each.sighting.properties.id === id && !refuted(each));
-	const name = (report: StoredFinding, record?: string): Named[] => {
-		const hash = canonicalHash(report);
-		const holding = set
-			.records()
-			.filter(
-				(r) =>
-					(record === undefined ? r.kind === "check" && r.revision === now : r.id === record) &&
-					reportsOf(r).some((each) => canonicalHash(each) === hash),
-			);
-		return holding.flatMap((r) => {
-			const naming = rounds.filter(
-				(each) => each.revision === r.revision && each.manifest()!.read.some((named) => named.id === r.id),
-			);
-			const round = naming.find((each) => countedBy(ownAccount(set, each))(report)) ?? naming[0];
-			return round === undefined ? [] : [{ round: round.id, record: r.id, finding: hash }];
-		});
-	};
-	const sightings = shown
-		.flatMap((each) => name(each.sighting, each.record))
-		.sort((a, b) => (canonicalJson(a) < canonicalJson(b) ? -1 : 1));
-	if (sightings.length === 0) throw new Error("refused: the store reports no such finding, or it is refuted");
-	const kind = how.kind ?? (how.mitigatedBy ? "mitigated-elsewhere" : "false-positive");
-	const said = {
-		by: how.by ?? "maintainer",
-		reason: how.reason ?? "Handled.",
-		kind: kind as DismissalPayloadV3["kind"],
-		mitigatedBy: how.mitigatedBy ?? null,
-		revision: now,
-		sightings,
-	};
-	const mine = existing.filter((d) => d.key === id && d.payload.revision === now);
-	if ((await pairsOf(cs, said.mitigatedBy ?? [])).some((each) => each.head === null))
-		throw new Error("refused: no file");
-	const repeats = standing(mine).some(
-		({ payload: { v: _, at: __, ...rest } }) => canonicalJson(rest) === canonicalJson(said),
-	);
-	if (repeats) return undefined;
-	const replaced = standing(mine).filter((d) =>
-		d.payload.sightings.every((s) => sightings.some((t) => canonicalJson(s) === canonicalJson(t))),
-	);
+	const { records: written } = await dismissAll(records, of.properties.id, how, reading);
+	const own = written.find(({ key }) => key === of.properties.id);
+	if (own === undefined) return undefined;
+	const { changeset, key, supersedes, payload } = own.toJSON();
 	return {
-		changeset: cs.id,
-		key: id,
-		...(replaced.length === 0 ? {} : { supersedes: replaced.map(idOf).sort() }),
-		payload: { v: 3, ...said, at: how.at ?? "2026-12-25T00:00:00.000Z" },
+		changeset,
+		key,
+		...(supersedes === undefined ? {} : { supersedes: [...supersedes] }),
+		payload: payload as unknown as DismissalPayloadV3,
 	};
+}
+export async function dismissAll(
+	records: readonly SharedRecord[],
+	id: string,
+	how: By & { only?: boolean } = {},
+	reading: Reading = {},
+) {
+	const { answer, set } = await decide(records, reading);
+	const kind = (how.kind ??
+		(how.mitigatedBy ? "mitigated-elsewhere" : "false-positive")) as DismissalPayloadV3["kind"];
+	const found = await StoreFindings.read({
+		changeset: await change(),
+		records: set,
+		answer,
+		policy: { kind: "revision", commit: "main" },
+	});
+	return found.dismiss(
+		id,
+		{
+			by: how.by ?? "maintainer",
+			reason: how.reason ?? "Handled.",
+			at: how.at ?? "2026-12-25T00:00:00.000Z",
+			kind,
+			...(how.mitigatedBy === undefined ? {} : { mitigatedBy: how.mitigatedBy }),
+		},
+		how.only,
+	);
 }
 
 // A full round, with an account that names no basis, or with `ids` for what a quick run keeps.
