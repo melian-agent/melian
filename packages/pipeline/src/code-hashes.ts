@@ -6,7 +6,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/analyser.ts": "ff7133210e79be3fe940c0e00c6b2721da26bb3091afc35cd6e677c82d57ff70",
 
-	"packages/core/src/base-line.ts": "9c461c32fea0423c127893b46ce02a5faa2af78315d60846d7ce641489c36812",
+	"packages/core/src/base-line.ts": "7fb1ffc5141838a7689ef38f39f0f5abef6f9b4c352fd790a29bf8bb11d2264a",
 
 	"packages/core/src/cause.ts": "1e75ff44ddce3c8f244dd812c23972a993c8b7be49f51241316af2a08e858dd8",
 
@@ -42,7 +42,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/enola.ts": "1e9265cd95cdfb8909288a385e5e6868ff720ec4dd365cd61de124e2bf4e4e0e",
 
-	"packages/core/src/errors.ts": "6fb5a22b2ea705b99c24a2bbb1028f12f7b134b15fa30341afef852c3a103fd3",
+	"packages/core/src/errors.ts": "f98d2193ec505374a5bc41531c3467aec0d8f7f8305dccb5b90f445f43a09f49",
 
 	"packages/core/src/evidence.ts": "65751e0a862d45e26897ab76048736b48505b386fcd27f5c46eb0e1f2e47365b",
 
@@ -60,7 +60,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/host.ts": "7eed1ca2eddcc8d68d60c069c2b22b55e76b7966664e6b2f41d2942fc5e793a4",
 
-	"packages/core/src/index.ts": "494e32b8be9c3abb16e54f70c28ae1e24f1b840f5d3d51ec2850eb02ba05f269",
+	"packages/core/src/index.ts": "36269f881d2c3e2e96ac61bf1dc4f3679f523e66ddf51a8d958f1b2919079877",
 
 	"packages/core/src/lease.ts": "1cb397fc53982d08fad19e8ec54a8032bb30e3c7d7720e9582b0458a2f1bfa4a",
 
@@ -116,7 +116,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/source.ts": "d9686f90568590c83f4fcbf64adc7d63c36b2e22c3eab35e2abc493556d13007",
 
-	"packages/core/src/standards.ts": "e522cd6434947a189778df7a1c1091307579f83541d5f3cac83f2fdf4efccb04",
+	"packages/core/src/standards.ts": "9defb1589c1e3f05e92ff815ca2e44295783866937c1a5ba47d8d7b29b14ab89",
 
 	"packages/core/src/static.ts": "f9cc54e743fe170b7d344c5cd519bcb4b8da0850de320d00f352231fae57d587",
 
@@ -134,7 +134,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/decisions/src/decision-files.ts": "97fa3fe53228fff277cbcdd1748f208c8b2cbeeddc26c6c84cbd31415443a019",
 
-	"packages/decisions/src/design-sections.ts": "ba49a7cfc1d2c6295db1f7c5f5d5aafa13bdf139a4b86208515f9d9ccd90b0b4",
+	"packages/decisions/src/design-sections.ts": "4a913282c9b8bd264fba0bcb3638410cbf02e6f2e0dcbf66af9fa2a06e7cb66f",
 
 	"packages/decisions/src/fallback.ts": "bc89fc345182852c5a56b7706dbff3f143143afcd7dd125af5daa28030c8ddbc",
 
@@ -216,7 +216,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/installed-version.ts": "5ed4bb5a70f85509a7e5fc0c91434a1810c2139d448878caae41336152ca4b46",
 
-	"packages/pipeline/src/judging-files.ts": "ca6343c17b515c85cb0f5808f1788e082d020d43d1e5502d1650fb2fc15a5f32",
+	"packages/pipeline/src/judging-files.ts": "0d2a4e1299a7f4058bcfa3b6bda1b7716649cd2f60924dfa05243b071e0dc506",
 
 	"packages/pipeline/src/lens-request.ts": "3ff98de3c7f96ee2cd9b3e04bbb29c94c59f9d7e1238f102d9de5c8b0710bf8c",
 
@@ -232,7 +232,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/mutation-cache.ts": "c208a31f4ad499026b86c7b3a6a1d581b2b7cdee96a28c505d2cd00ccaf5e78c",
 
-	"packages/pipeline/src/mutation-enumeration.ts": "03b8f15e5c277a7ab423359e94be3eaf74407e702e2dcdaee86c567b7451b448",
+	"packages/pipeline/src/mutation-enumeration.ts": "ffe42a0192688618bb41349cad4f21971e043ce21770410c3a8d35fd3bdd42ca",
 
 	"packages/pipeline/src/mutation-paths.ts": "938332efe9dfaac3e4e4ee0fc6692129633f71a62b1f3816e00054f8e2c12874",
 
@@ -272,7 +272,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/review-records.ts": "2d8382721eb4d837424968476da7807b5f0a356fed059ff18fce256bcc8a9364",
 
-	"packages/pipeline/src/review.ts": "3a26c341b3f56c24637a8f2a0793713ceae1a2397a8b239ca5a08398ed9c25f0",
+	"packages/pipeline/src/review.ts": "7d8adcd56deb807142a4b986a02eb063fe239f1dcdc32c60e103cadca1965629",
 
 	"packages/pipeline/src/round-account.ts": "dd67eb34be2b1090b8f1aff790af93c1ddcd8a738c638d26effccccc0681066e",
 

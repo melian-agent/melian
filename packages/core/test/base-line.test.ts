@@ -804,6 +804,25 @@ describe("the base branch's own line behind a change", { timeout: 60_000 }, () =
 		expect(await line!.neverHeld(() => true)).toEqual(["code.ts", a]);
 	});
 
+	it("refuses a stored changeset whose base branch no longer holds its merge base", async () => {
+		const first = start();
+		branch("earlier");
+		const middle = commit({ [a]: "a2\n" });
+		on("main");
+		merge("earlier");
+		change(middle);
+		const stored = Changeset.from((await Changeset.resolve(repo, "main...change")).toJSON());
+		const moved = { code: "baseMoved", message: expect.stringContaining(middle.slice(0, 12)) };
+		git("branch", "--force", "main", first);
+		await expect(BaseLine.behind(stored)).rejects.toMatchObject(moved);
+		git("checkout", "--quiet", "--orphan", "elsewhere");
+		commit();
+		git("branch", "--force", "main", "elsewhere");
+		await expect(BaseLine.behind(stored)).rejects.toMatchObject(moved);
+		const direct = Changeset.from({ ...stored.toJSON(), spec: { base: "main", head: "change", mode: "twoDot" } });
+		expect(await BaseLine.behind(direct)).toBeUndefined();
+	});
+
 	it("fails when git does, and never reads that as an answer", async () => {
 		between({ [a]: "a2\n" }, { [a]: "a1\n" });
 		const changeset = await Changeset.resolve(repo, "main...change");

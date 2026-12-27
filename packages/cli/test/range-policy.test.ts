@@ -65,7 +65,24 @@ describe("a range whose merge base is a commit of its own that weakens the polic
 		expect((await Changeset.resolve(repo, "main...feature")).revision.base).toBe(weakened);
 	});
 
-	it("is never passed by melian review with no check run", () => {
+	// The base branch was at the weak policy when the change left it, and has the strict one now.
+	function grownFromOldBase() {
+		gitIn(repo, "checkout", "--quiet", "main");
+		commit(repo, { "melian.yaml": weak });
+		gitIn(repo, "checkout", "--quiet", "-B", "feature");
+		commit(repo, { "a.ts": "a2\n" });
+		gitIn(repo, "checkout", "--quiet", "main");
+		commit(repo, { "melian.yaml": strict });
+	}
+
+	it("is stopped, and told to merge its base", async () => {
+		expect(await main(["review", "main...feature", "--json"], io)).toBe(2);
+		const { error } = JSON.parse(io.stdout.mock.calls.map(([text]) => text).join("")) as { error: { merge: string } };
+		expect(error.merge).toBe(tip("main"));
+	});
+
+	it("is never passed by melian review with no check run, where its base was once at that policy", () => {
+		grownFromOldBase();
 		const { stdout } = spawnSync(process.execPath, [bin, "review", "main...feature", "--json"], {
 			cwd: repo,
 			encoding: "utf8",
@@ -129,6 +146,7 @@ describe("a range whose merge base is a commit of its own that weakens the polic
 	});
 
 	it("takes the mutation check's settings from its base when it is checked out", async () => {
+		grownFromOldBase();
 		gitIn(repo, "checkout", "--quiet", "feature");
 		writeFileSync(join(repo, "melian.yaml"), strict.replace("[guardrails]", "[static.mutation]"));
 

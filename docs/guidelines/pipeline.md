@@ -113,7 +113,7 @@ Lens selection holds each run's request key, for first and escalated runs; [Lens
 
 ### What the merge base may say
 
-A review reads some files at the merge base to judge the change. `JudgingFiles` in `src/judging-files.ts` holds them to what the base branch once had, and throws `MergeBaseFirstError` before any check or model runs, by [the decision to merge the base first](../decisions/2026-12-26-merge-the-base-first.md). New code that reads a file there to judge a change exports what it reads, as `decisionPathPattern`, `DesignSections.files`, `Standards.asksFor`, `mutationPolicyPath` and `enolaPolicyPattern` do, and `JudgingFiles` takes it from there. Never write a path into its list by hand. A read that can take the policy's commit takes that instead.
+A review reads some files at the merge base to judge the change, and the head takes others over from it. `JudgingFiles` in `src/judging-files.ts` holds them all to what the base branch once had, and throws `MergeBaseFirstError` before any check or model runs, by [the decision to merge the base first](../decisions/2026-12-26-merge-the-base-first.md). Its list is core's `isPolicyFile`, `decisionPathPattern`, `DesignSections.files` and `Standards.imports`. New code that reads a file there to judge a change is picked by one of these, or exports what it reads and joins them. Never write a path into the list by hand. A read that can take the policy's commit takes that instead.
 
 ### Lens reuse per run
 

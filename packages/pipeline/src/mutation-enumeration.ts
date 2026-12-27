@@ -431,9 +431,6 @@ const sourceExtension = /(?:^|\/)[^/]+\.[^/.]+$/;
 const dataExtension =
 	/\.(?:md|markdown|txt|rst|adoc|json|yaml|yml|toml|xml|csv|tsv|lock|lockb|map|svg|png|jpe?g|gif|webp|ico|pdf|snap|tgz|zip|gz|sum)$/i;
 
-/** The one file an enumeration reads its policy from: the mutators a repository leaves out. */
-export const mutationPolicyPath = "stryker.config.json";
-
 /** Enumerates a resolved revision under one host-selected policy source. */
 export class MutationEnumeration {
 	readonly #changeset: Changeset;
@@ -554,7 +551,7 @@ export class MutationEnumeration {
 			retained += size;
 		}
 		const policy = await openSource(repoRoot, this.#policy);
-		const text = await policy.readText(mutationPolicyPath, 1024 * 1024);
+		const text = await policy.readText("stryker.config.json", 1024 * 1024);
 		let excluded: string[] = [];
 		if (text !== undefined) {
 			try {

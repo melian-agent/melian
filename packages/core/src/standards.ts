@@ -117,6 +117,7 @@ class StandardsLoader implements Omit<SourceReader, "readBytes"> {
 	readonly rootErrors = new Map<string, StandardsError[]>();
 	readonly kinds = new Map<string, Promise<EntryKind | undefined>>();
 	readonly imported = new Set<string>();
+	ignoring = false;
 
 	private constructor(repoRoot: string, reader: SourceReader) {
 		this.repoRoot = repoRoot;
@@ -175,12 +176,9 @@ class StandardsLoader implements Omit<SourceReader, "readBytes"> {
 		return this.reader.findPaths(pattern);
 	}
 
-	// Whether loading asked for `path` as a standards file, found or not: by its name, as an import, or as one of the
-	// Markdown files of a standards folder.
-	readonly asksFor = (path: string): boolean =>
-		this.texts.has(path) ||
-		this.imported.has(path) ||
-		(path.endsWith(".md") && this.directories.has(posix.dirname(path)));
+	// Whether `path` is a file a standards file imports, read or not, or a .gitignore once one had an import refused.
+	readonly imports = (path: string): boolean =>
+		this.imported.has(path) || (this.ignoring && posix.basename(path) === ".gitignore");
 
 	async load(path: string, omitOversized = false): Promise<StandardsSection[]> {
 		const target = repoPath(this.repoRoot, path);
@@ -230,14 +228,13 @@ class StandardsLoader implements Omit<SourceReader, "readBytes"> {
 				for (const imported of found.paths) {
 					const importPath = importTarget(file, imported);
 					if (importPath === undefined || included.has(importPath)) continue;
-					if (
-						/^(?:melian\.(?:secrets|local)\.yaml|\.env[^/]*)$/i.test(posix.basename(importPath)) ||
-						(await this.isIgnored(importPath).catch(fromSource))
-					) {
+					this.imported.add(importPath);
+					const secret = /^(?:melian\.(?:secrets|local)\.yaml|\.env[^/]*)$/i.test(posix.basename(importPath));
+					if (secret || (await this.isIgnored(importPath).catch(fromSource))) {
+						this.ignoring ||= !secret;
 						refused.push(`${file} -> ${importPath}`);
 						continue;
 					}
-					this.imported.add(importPath);
 					// In running text, `@name` is often prose: a folder, a team, a package scope. Only a file is an import.
 					if ((await this.exists(importPath).catch(fromSource)) !== "file") continue;
 					const importedContent = await read(importPath, false);
@@ -368,8 +365,8 @@ export class Standards {
 	readonly #oversized: ReadonlyMap<string, readonly string[]>;
 	readonly #rootErrors: ReadonlyMap<string, readonly StandardsError[]>;
 	readonly #directories: ReadonlyMap<string, string>;
-	/** Whether loading asked its source for `path` as a standards file, whether or not one was there. */
-	readonly asksFor: (path: string) => boolean;
+	/** Whether `path` is a file a loaded standards file imports, found or not, or a `.gitignore` once one kept an import out. */
+	readonly imports: (path: string) => boolean;
 
 	private constructor(
 		repoRoot: string,
@@ -379,9 +376,9 @@ export class Standards {
 		refused: ReadonlyMap<string, readonly string[]>,
 		oversized: ReadonlyMap<string, readonly string[]>,
 		rootErrors: ReadonlyMap<string, readonly StandardsError[]>,
-		asksFor: (path: string) => boolean,
+		imports: (path: string) => boolean,
 	) {
-		this.asksFor = asksFor;
+		this.imports = imports;
 		this.#repoRoot = repoRoot;
 		this.source = Object.freeze({ ...source });
 		this.#chains = chains;
@@ -422,7 +419,7 @@ export class Standards {
 			refused,
 			oversized,
 			rootErrors,
-			loader.asksFor,
+			loader.imports,
 		);
 	}
 

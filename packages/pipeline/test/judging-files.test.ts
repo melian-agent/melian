@@ -1,23 +1,18 @@
-import { Changeset, defaultConfig, Lens, type MelianConfig, type RepositorySource } from "@melian-agent/core";
+import { Changeset, defaultConfig, Lens, visibleText } from "@melian-agent/core";
 import {
 	backgroundContext as context,
 	createMemoryStorage,
-	createReviewRegistry,
 	JudgingFiles,
 	MergeBaseFirstError,
-	openHarness,
+	openReviewHarness,
 	reviewChangeset,
 } from "@melian-agent/pipeline";
-import { createFakeModels } from "@melian-agent/pipeline/testing";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { createFakeModels, fauxAssistantMessage } from "@melian-agent/pipeline/testing";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ChecksDocument } from "../src/checks.ts";
 import { MutationEnumeration } from "../src/mutation-enumeration.ts";
-import { commit, createRepository, gitIn, removeRepository } from "./fixtures/repo.ts";
+import { commit, createRepository, gitIn, removeRepository, writeFiles } from "./fixtures/repo.ts";
 
-const worktree: RepositorySource = { kind: "worktree" };
-const enola: MelianConfig = {
-	...defaultConfig,
-	static: { ...defaultConfig.static, enola: { ...defaultConfig.static.enola, enabled: true } },
-};
 const files = {
 	"src/a.ts": "export const a = (n: number) => n;\n",
 	"docs/design.md": "# Design\n\n[Trust](design/trust.md)\n",
@@ -34,12 +29,10 @@ const files = {
 };
 
 let repo: string;
-let lenses: Lens[];
 
-beforeEach(async () => {
+beforeEach(() => {
 	repo = createRepository();
 	commit(repo, files);
-	lenses = await Lens.builtins();
 });
 
 afterEach(() => removeRepository(repo));
@@ -57,16 +50,8 @@ function grown(path: string, text: string | null): string {
 	return gitIn(repo, "rev-parse", "main");
 }
 const change = () => Changeset.resolve(repo, "main...feature");
-async function stopped(
-	review: { config?: MelianConfig; policy?: RepositorySource | undefined; lenses?: readonly Lens[] } = {},
-) {
-	const judging = new JudgingFiles(await change(), {
-		config: enola,
-		policy: worktree,
-		lenses,
-		...review,
-	});
-	return await judging.requireHeld().then(
+async function stopped() {
+	return await new JudgingFiles(await change()).requireHeld().then(
 		() => "goes on",
 		(error: unknown) => {
 			expect(error).toBeInstanceOf(MergeBaseFirstError);
@@ -77,10 +62,15 @@ async function stopped(
 
 describe("the files a review is judged by at its merge base", { timeout: 60_000 }, () => {
 	it.each([
-		...Object.keys(files).filter((path) => !["src/a.ts", "lib/AGENTS.md", "package.json"].includes(path)),
+		...Object.keys(files).filter((path) => path !== "src/a.ts"),
 		"docs/decisions/two.md",
 		"src/AGENTS.md",
 		".melian/standards/more.md",
+		".melian/lenses/own/LENS.md",
+		"melian.yaml",
+		"biome.json",
+		"tsconfig.json",
+		"lib/tsconfig.test.json",
 	])("hold %s, by the reader that reads it", async (path) => {
 		grown(path, "Another text.\n");
 		expect(await stopped()).toEqual([path]);
@@ -99,35 +89,44 @@ describe("the files a review is judged by at its merge base", { timeout: 60_000 
 		expect(await stopped()).toContain(path);
 	});
 
-	it.each(["src/a.ts", "lib/AGENTS.md", "package.json", "docs/notes.md", "docs/design/unlinked.md"])(
-		"leave out %s, which nothing reads there to judge this change",
+	it.each(["src/a.ts", "docs/notes.md", "docs/design/unlinked.md", ".gitignore"])(
+		"leave out %s, which says nothing of how a change is judged",
 		async (path) => {
 			grown(path, "Another text.\n");
 			expect(await stopped()).toBe("goes on");
 		},
 	);
 
-	it("hold Stryker's configuration only for a review with a lens that lists mutants", async () => {
-		grown("stryker.config.json", '{ "mutator": {} }\n');
-		expect(await stopped({ lenses: lenses.filter(({ name }) => name === "tests") })).toEqual(["stryker.config.json"]);
-		expect(await stopped({ lenses: lenses.filter(({ name }) => name !== "tests") })).toBe("goes on");
+	it("hold an import that .gitignore has refused, and the .gitignore", async () => {
+		const ignoring = "docs/guidelines/core.md\n";
+		grown(".gitignore", ignoring);
+		expect(await stopped()).toEqual([".gitignore"]);
+		gitIn(repo, "checkout", "--quiet", "main");
+		gitIn(repo, "checkout", "--quiet", "-b", "second");
+		writeFiles(repo, { ".gitignore": ignoring, "docs/guidelines/core.md": "Another text.\n" });
+		gitIn(repo, "add", "--all", "--force");
+		gitIn(repo, "commit", "--quiet", "-m", "both");
+		const both = gitIn(repo, "rev-parse", "HEAD");
+		commit(repo, { "docs/guidelines/core.md": files["docs/guidelines/core.md"] }, [".gitignore"]);
+		gitIn(repo, "checkout", "--quiet", "main");
+		gitIn(repo, "merge", "--quiet", "--no-ff", "--no-edit", "second");
+		gitIn(repo, "checkout", "--quiet", "-B", "feature", both);
+		commit(repo, { "src/a.ts": "changed\n" });
+		expect(await stopped()).toEqual([".gitignore", "docs/guidelines/core.md"]);
 	});
 
-	it("hold Enola's rules only where it is on and reads them there", async () => {
-		const commit = grown("enola/constraints/layers.yaml", "rules: [{ id: core }]\n");
-		const path = ["enola/constraints/layers.yaml"];
-		expect(await stopped()).toEqual(path);
-		expect(await stopped({ policy: undefined })).toEqual(path);
-		expect(await stopped({ config: defaultConfig })).toBe("goes on");
-		expect(await stopped({ policy: { kind: "revision", commit } })).toBe("goes on");
+	it.each([
+		["too large to read", "# Design\n".repeat(40_000)],
+		["too long to read", "\n".repeat(20_001)],
+	])("hold docs/design.md alone where the merge base's is %s, and say to merge", async (_, text) => {
+		grown("docs/design.md", text);
+		expect(await stopped()).toEqual(["docs/design.md"]);
 	});
 
 	it("say what to merge, and five of the files at most", async () => {
 		const commit = grown("docs/decisions/one.md", "Another text.\n");
 		const { revision } = await change();
-		await expect(
-			new JudgingFiles(await change(), { config: defaultConfig, policy: worktree, lenses }).requireHeld(),
-		).rejects.toMatchObject({
+		await expect(new JudgingFiles(await change()).requireHeld()).rejects.toMatchObject({
 			code: "mergeBaseFirst",
 			commit,
 			message: `this change starts from ${revision.base.slice(0, 12)}, a commit the base branch never was at, and the base branch never held these files, which say how a change is judged, as they are there: docs/decisions/one.md. Merge the base branch into the change, then review it again: git fetch, then git merge ${commit}`,
@@ -140,40 +139,49 @@ describe("the files a review is judged by at its merge base", { timeout: 60_000 
 			).message;
 		expect(named(5)).toContain(": f0, f1, f2, f3, f4. Merge");
 		expect(named(6)).toContain(": f0, f1, f2, f3, f4, 1 more. Merge");
+		const hostile = new MergeBaseFirstError("b".repeat(40), commit, ["docs/\u009b\u202ex.md"]);
+		expect(hostile.message).toContain(visibleText("docs/\u009b\u202ex.md"));
+		expect(hostile.message).not.toMatch(/[\u009b\u202e]/u);
+		expect(hostile.files).toEqual(["docs/\u009b\u202ex.md"]);
 	});
 
 	it("stop a review before it runs a check or asks a model, until the change merges its base", async () => {
 		grown("docs/decisions/one.md", "Another text.\n");
 		const fake = createFakeModels({ models: [{ id: "heavy" }] });
-		const asked: unknown[] = [];
-		fake.provider.setResponses([
-			(...request) => {
-				asked.push(request);
-				throw new Error("no model is asked");
-			},
-		]);
-		const harness = await openHarness(createMemoryStorage(), {
-			models: fake.models,
-			registry: createReviewRegistry(),
-		});
+		const asked = vi.fn(() => fauxAssistantMessage("No findings."));
+		fake.provider.setResponses([asked, asked, asked]);
+		const { provider, modelId } = fake.ref("heavy");
+		const own = await openReviewHarness(createMemoryStorage(), fake.review, { checkout: repo, environment: {} });
 		const review = async () =>
 			reviewChangeset({
-				harness,
+				harness: own,
 				changeset: await change(),
-				config: { ...defaultConfig, tiers: { full: [] } },
-				lenses: [],
+				config: {
+					...defaultConfig,
+					tiers: { full: ["guardrails", "lens.correctness"] },
+					models: { heavy: { model: `${provider}/${modelId}` } },
+				},
+				lenses: (await Lens.builtins()).filter(({ name }) => name === "correctness"),
 				standards: [],
 				models: fake.review,
-				checks: [],
+				policy: { kind: "worktree" },
 			});
+		// A finished task leaves the harness's own list, so this reads what each run of the checks stored.
+		const checksRun = async () => {
+			const root = await own.harness.root(context);
+			return Object.keys((await own.harness.snapshot(ChecksDocument, root.id, context))?.runs ?? {});
+		};
 		try {
 			await expect(review()).rejects.toMatchObject({ code: "mergeBaseFirst" });
-			expect((await harness.inspect(context)).tasks).toEqual([]);
-			expect(asked).toEqual([]);
+			expect(await checksRun()).toEqual([]);
+			expect(asked).not.toHaveBeenCalled();
 			gitIn(repo, "merge", "--quiet", "--no-edit", "main");
-			expect((await review()).verdict.status).toBe("passed");
+			const { verdict } = await review();
+			expect(await checksRun()).toHaveLength(1);
+			expect(verdict.ran!.map(({ name }) => name)).toEqual(["guardrails", "lens.correctness"]);
+			expect(asked).toHaveBeenCalled();
 		} finally {
-			await harness.close(context);
+			await own.close(context);
 		}
 	});
 

@@ -6,6 +6,7 @@ export type ChangesetErrorCode =
 	| "ambiguousRef"
 	| "noMergeBase"
 	| "shallowHistory"
+	| "baseMoved"
 	| "dirtyWorktree"
 	| "gitUnavailable"
 	| "gitTooOld"

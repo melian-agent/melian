@@ -3100,7 +3100,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 			{ lenses: [] },
 		);
 	}
-	await new JudgingFiles(request.changeset, request).requireHeld();
+	await new JudgingFiles(request.changeset).requireHeld();
 	// The host's open step ends before any check runs, so it never covers a check task.
 	request.spans?.end();
 	const checked = automatic

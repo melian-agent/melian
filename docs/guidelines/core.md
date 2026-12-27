@@ -56,7 +56,7 @@ Core reads repositories by running the `git` executable through `src/git.ts`. It
 
 Two-dot and three-dot ranges differ. `main..feature` diffs `main` against `feature` directly, so anything `main` gained after `feature` branched shows up reversed. `main...feature` diffs from their merge base, which is what a pull request shows. A bare ref means three dots against `HEAD`, the default for the CLI.
 
-`BaseLine.behind(changeset)` in `src/base-line.ts` answers whether a range's merge base is one of its base branch's own commits, by first parent, and gives `undefined` when it is. Otherwise it holds that branch's commits from where the earlier branch left it to where it was merged. `neverHeld(judges)` lists the picked files that none of them held as the merge base does, all together. A shallow clone that cannot tell throws `ChangesetError` `shallowHistory`. [The decision to merge the base first](../decisions/2026-12-26-merge-the-base-first.md) says why.
+`BaseLine.behind(changeset)` in `src/base-line.ts` answers whether a range's merge base is one of its base branch's own commits, by first parent, and gives `undefined` when it is. Otherwise it holds that branch's commits from where the earlier branch left it to where it was merged. `neverHeld(judges)` lists the picked files that none of them held as the merge base does, all together. A shallow clone that cannot tell throws `ChangesetError` `shallowHistory`, and a stored changeset whose base branch has left its merge base throws `baseMoved`. [The decision to merge the base first](../decisions/2026-12-26-merge-the-base-first.md) says why.
 
 ## Reading policy and standards from a source
 

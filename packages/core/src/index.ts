@@ -330,7 +330,7 @@ export {
 } from "./models.ts";
 export { resolutionOverrides } from "./overrides.ts";
 export { Owner, type Processes } from "./owner.ts";
-export { analyserConfigNames, maxPathBytes, melianPaths, pathBytes, userFiles } from "./paths.ts";
+export { analyserConfigNames, isPolicyFile, maxPathBytes, melianPaths, pathBytes, userFiles } from "./paths.ts";
 export {
 	type CatalogModel,
 	type PlanInput,

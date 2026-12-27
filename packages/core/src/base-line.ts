@@ -25,12 +25,14 @@ export class BaseLine {
 
 	/**
 	 * Reads the line for `changeset`, or gives `undefined` where its base is one of the base branch's own commits, as the
-	 * base of a two-dot range is. Throws `ChangesetError` `shallowHistory` when the base is not on the part of the line a
+	 * base of a two-dot range is. Throws `ChangesetError` `baseMoved` when a stored changeset's base branch no longer holds the
+	 * merge base, `shallowHistory` when the base is not on the part of the line a
 	 * shallow clone holds, since what is missing could say otherwise, and `gitFailed` or `gitUnavailable` when git fails.
 	 */
 	static async behind(changeset: Changeset): Promise<BaseLine | undefined> {
-		const { repoRoot, revision } = changeset;
+		const { repoRoot, revision, spec } = changeset;
 		const { base } = revision;
+		if (spec.mode === "twoDot") return undefined;
 		const tip = await changeset.namedBase();
 		if (base === tip) return undefined;
 		const read = async (...args: string[]) => {
@@ -43,7 +45,7 @@ export class BaseLine {
 		const newer = (await read("rev-list", "--first-parent", "--parents", tip, `^${base}`)).map((line) =>
 			line.split(" "),
 		);
-		const left = newer.at(-1)![1];
+		const left = newer.at(-1)?.[1];
 		if (left === base) return undefined;
 		if ((await read("rev-parse", "--is-shallow-repository"))[0] !== "false")
 			throw new ChangesetError(
@@ -53,6 +55,11 @@ export class BaseLine {
 		const after = new Set(await read("rev-list", "--ancestry-path", tip, `^${base}`));
 		const line = newer.map(([commit]) => commit!).reverse();
 		const merged = line.findIndex((commit) => after.has(commit));
+		if (merged === -1)
+			throw new ChangesetError(
+				"baseMoved",
+				`the base branch no longer holds ${base.slice(0, 12)}, the commit this change was compared with; resolve the range again`,
+			);
 		return new BaseLine(repoRoot, base, tip, [...(left === undefined ? [] : [left]), ...line.slice(0, merged + 1)]);
 	}
 
@@ -79,6 +86,7 @@ export class BaseLine {
 			"--raw",
 			"--no-abbrev",
 			"--no-renames",
+			"--ignore-submodules=none",
 			"--end-of-options",
 			this.#mergeBase,
 			commit,

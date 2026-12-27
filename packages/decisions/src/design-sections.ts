@@ -1,4 +1,4 @@
-import { openSource, visibleText } from "@melian-agent/core";
+import { openSource, SourceError, visibleText } from "@melian-agent/core";
 import { DecisionFilesError } from "./decision-files-error.ts";
 import { LocalDestination, MarkdownDocument } from "./markdown.ts";
 
@@ -33,11 +33,20 @@ export class DesignSections {
 		this.#paths = paths;
 	}
 
-	/** The files {@link load} reads at `base`, a missing docs/design.md included. */
+	/** The files {@link load} reads at `base`: docs/design.md, missing or not, and those it links to where it can be read. */
 	static async files(repoRoot: string, base: string): Promise<string[]> {
 		const source = await openSource(repoRoot, { kind: "revision", commit: base });
-		const content = await source.readText(designPath, designFileLimits.bytes);
-		return [designPath, ...(content === undefined ? [] : linkedFiles(DesignSections.parse(designPath, content)))];
+		try {
+			const content = await source.readText(designPath, designFileLimits.bytes);
+			return [designPath, ...(content === undefined ? [] : linkedFiles(DesignSections.parse(designPath, content)))];
+		} catch (error) {
+			if (
+				error instanceof DecisionFilesError ||
+				(error instanceof SourceError && ["symlink", "tooLarge"].includes(error.code))
+			)
+				return [designPath];
+			throw error;
+		}
 	}
 
 	/** Loads headings from base design text and Markdown section links. */
