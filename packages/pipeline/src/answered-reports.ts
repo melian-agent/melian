@@ -16,6 +16,8 @@ import {
 import { FindingCitation } from "./file-coverage.ts";
 import { countedBy, ownAccount } from "./round-account.ts";
 
+type Name = DismissalPayloadV3["sightings"][number];
+
 // A report a dismissal names, as the records it names hold it.
 export type AnsweredReport = {
 	// The lens or check record that holds it, and its hash there, as a coverage answer names a sighting.
@@ -89,6 +91,12 @@ export class AnsweredReports {
 		return new AnsweredReports(all, unanswered);
 	}
 
+	// Whether a dismissal of finding `key` in `changeset` that names a report would find it in `store`.
+	static finder(store: RecordSet, changeset: string): (key: string, name: Name) => boolean {
+		const byId = new Map(store.records().map((record) => [record.id, record]));
+		return (key, name) => typeof lookUp(store, byId, { changeset, key }, name) !== "string";
+	}
+
 	// The standing dismissals of `finding` that call its report no false alarm, each with the false alarm that says it
 	// replaces it, `undefined` for none. A person can correct the kind after a push, so where each was made does not matter.
 	// One that answers no report the store holds takes nothing back.
@@ -129,8 +137,8 @@ function replaces(newer: SharedRecord, older: SharedRecord): boolean {
 function lookUp(
 	store: RecordSet,
 	byId: ReadonlyMap<string, SharedRecord>,
-	dismissal: SharedRecord,
-	name: DismissalPayloadV3["sightings"][number],
+	dismissal: Pick<SharedRecord, "changeset" | "key">,
+	name: Name,
 ): AnsweredReport | UnansweredReason {
 	const round = byId.get(name.round);
 	if (round?.kind !== "round" || round.changeset !== dismissal.changeset) return "its round is not in the store";

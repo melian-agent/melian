@@ -70,7 +70,8 @@ import { crashFinding, crashRepository } from "./fixtures/review-scenario.ts";
 
 // The triage code's version and whether the install is identified, which a test moves to stand for another build.
 const build = vi.hoisted(() => ({ triage: "recorded", identified: true }));
-vi.mock("../src/code-version.ts", () => ({
+vi.mock("../src/code-version.ts", async (importOriginal) => ({
+	...(await importOriginal<object>()),
 	codeVersion: (producer: string) => (producer === "triage" ? build.triage : "recorded"),
 	melianInstall: () => ({ digest: "installed", identified: build.identified, outside: [], entries: [] }),
 }));

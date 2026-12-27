@@ -81,16 +81,18 @@ Commands:
                          It runs nothing. --json prints JSON. Exits 0, or 2 when the head shares no history with
                          its base.
   dismiss <range|#pr> <id> --kind <kind> --reason <text> [--mitigated-by <path>]... [--only]
-          [--records dir:<path>]
+          [--records dir:<path>|git:<remote>]
                          Dismiss a finding of the stored review, with a reason, and decide its verdict again. The
                          kind says why: false-positive, wont-fix, or mitigated-elsewhere, which names each file
                          that handles it with --mitigated-by. The dismissal keeps the tree entries of the files
                          the finding cites and of those, at the review's base and head. It
                          dismisses the reports merged into the finding by snippet unless --only names one report
                          alone; a report merged only through a hunk stays live, and the ID of a merged report
-                         dismisses that report alone. --records writes the dismissal's record to the store now,
-                         superseding the dismissals of the finding that stand there, when the base's policy sets
-                         trust.writers: true; without it, the dismissal is never shared.
+                         dismisses that report alone. --records reads the finding from the store's records
+                         instead, so it needs no review on this machine, and writes there which reports the
+                         dismissal answers, when the base's policy sets trust.writers: true. Every review that reads
+                         the store then counts it. A git: store is the pull request's own repository; without
+                         --records the dismissal counts on this machine alone.
                          Exits 0 when recorded, 1 when the review or the finding is not found, or when the
                          dismissal was recorded but the verdict could not be decided again.
   compare <range|#pr> [--from <source>]... [--round <id|unattributed>]
@@ -382,13 +384,13 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
 		if (!["review", "findings", "dismiss", "coverage"].includes(name) && values.records !== undefined)
 			throw new UsageError("--records is only available for review, findings, dismiss and coverage");
 		// Git decides which names a remote may have, so only an empty one is refused here.
-		const readsGit = name === "coverage" || name === "findings";
-		if (values.records !== undefined && readsGit && values.records.startsWith("git:")) {
+		const takesGit = name !== "review";
+		if (values.records !== undefined && takesGit && values.records.startsWith("git:")) {
 			if (values.records === "git:")
 				throw new UsageError(`${name} --records git: takes a remote of the clone, such as "git:origin"`);
 		} else if (values.records !== undefined && !/^dir:./.test(values.records))
 			throw new UsageError(
-				readsGit
+				takesGit
 					? '--records takes a store such as "dir:<path>" or "git:origin"'
 					: '--records takes a store such as "dir:<path>"',
 			);

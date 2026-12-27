@@ -15,6 +15,7 @@ import {
 	describeLineage,
 	EscalationRule,
 	type EscalationTrigger,
+	everyRecordCounts,
 	Finding,
 	type FindingPair,
 	type FindingSource,
@@ -40,6 +41,8 @@ import {
 	ModelRoutingError,
 	parseModelReference,
 	type RecordEnvelope,
+	RecordError,
+	RecordSet,
 	type RecordStore,
 	type RepositorySource,
 	type ReviewPlan,
@@ -78,6 +81,7 @@ import {
 	readVerdict,
 	VerdictDocument,
 } from "./adjudication.ts";
+import { AnsweredReports, type NamingDismissal } from "./answered-reports.ts";
 import { type BuiltBy, builtBy, builtHere } from "./built-by.ts";
 import { CallerContext, type CoverageSource } from "./callers.ts";
 import { CarriedFindings, type CarriedInput, CarriedVerdicts } from "./carried.ts";
@@ -2824,11 +2828,21 @@ type RoundRecords = {
 	readonly checks: readonly CheckPayload[];
 	// The checks that ran and no record holds, which leave the round decided by no reader.
 	readonly unrecorded: readonly CheckRecord[];
-	readonly dismissals: readonly SharedRecord[];
 	readonly unshared: readonly UnsharedDismissal[];
 	// Every record of the round, the round itself last.
 	under(resolutionPolicy: string | null, walkthrough?: SharedRecord): SharedRecord[];
 };
+
+// The dismissals of `changeset` that stand in `held`; none where the records fail their checks, since no reader counts any.
+function standingIn(held: readonly RecordEnvelope[], changeset: string): readonly NamingDismissal[] {
+	try {
+		return AnsweredReports.of(RecordSet.of(held, { counts: everyRecordCounts, payloads: reviewPayloads }), changeset)
+			.standing;
+	} catch (error) {
+		if (!(error instanceof RecordError)) throw error;
+		return [];
+	}
+}
 
 // The IDs of the held rounds a round of `reviewed` follows: those of `previous`, the revision this host reviewed
 // before, and every held round of another revision that no such round names, so a round keeps the store's chain,
@@ -3123,6 +3137,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 	// The one listing the review fills each dismissal's `supersedes` from, in verification and export alike; a store
 	// that cannot be listed fails the review, as a failed export does.
 	const held = request.records === undefined ? [] : await request.records.list(changeset.id);
+	const shared = standingIn(held, changeset.id);
 	// A host that keeps no spans gets a recorder nobody stores, on a clock that reads nothing.
 	const spans = options.spans ?? PrepareSpans.start("review", 0, () => 0);
 	spans.step("standards.trust");
@@ -3858,7 +3873,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 					: {
 							dismissed: restatement.dismissed.map((each) => ({
 								...each,
-								record: predecessors.recordOf(changeset.id, each.id, held),
+								record: predecessors.recordOf(changeset.id, each.id, shared),
 							})),
 							dismissals: Object.fromEntries(
 								restatement.restating.dismissed.map(({ id, dismissal }) => [id, dismissal]),
@@ -4189,20 +4204,14 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 				resolutionPolicy,
 				basis: options.owed?.basis ?? null,
 			});
-		const dismissals: SharedRecord[] = [];
-		const unsharedDismissals: UnsharedDismissal[] = [];
-		// A dismissal's record is written once: a store that holds it already gets nothing again.
-		const stored = new Set(held.map((each) => SharedRecord.parseEnvelope(each).id));
-		for (const id of state === undefined ? [] : Object.keys(state.items)) {
-			try {
-				const record = records.dismissalOf(state!, id, held, proof);
-				if (record !== undefined && !stored.has(record.id)) dismissals.push(record);
-			} catch (error) {
-				if (!(error instanceof DismissError) || (error.code !== "unprovenRun" && error.code !== "madeWithoutStore"))
-					throw error;
-				unsharedDismissals.push({ finding: id, code: error.code });
-			}
-		}
+		// Only `melian dismiss --records` shares a dismissal, since it alone reads which reports the store holds. One with no
+		// frozen sighting, which every reopen drops, dismisses nothing.
+		const unsharedDismissals = Object.entries(state?.items ?? {}).flatMap(
+			([id, { lifecycle }]): UnsharedDismissal[] =>
+				lifecycle.dismissedSighting === undefined || records.sharedDismissal(state!, id, shared) !== undefined
+					? []
+					: [{ finding: id, code: "madeWithoutStore" }],
+		);
 		const previous = state?.revisions.filter((each) => each !== reviewed).at(-1);
 		// A round replaces none: records are immutable, and a list naming rounds this writer never read would hand
 		// issue #395 data it had to distrust. `before` names only rounds of the one listing `held`, which this writer read.
@@ -4213,7 +4222,6 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 				(record) =>
 					record.name !== "verifier" && record.status !== "skipped" && !covered.has(checkIdentity(record)),
 			),
-			dismissals,
 			unshared: unsharedDismissals,
 			under: (resolutionPolicy, walkthrough) => {
 				const read = [...counted.map(({ record }) => record), ...triageRecord, account(resolutionPolicy)];
@@ -5041,7 +5049,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 						summary.walkthrough,
 					),
 		);
-		await request.records.add([...round, ...made.dismissals].map((record) => record.toJSON()));
+		await request.records.add(round.map((record) => record.toJSON()));
 		unshared = made.unshared;
 	}
 	const exhausted = settled.flatMap(({ run, outcome }) =>

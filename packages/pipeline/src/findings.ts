@@ -852,7 +852,8 @@ function affectedBy(state: FindingsState, id: string, record: Pick<FindingRecord
 	return [...new Set([...Object.keys(record.sightings), ...inheritors])];
 }
 
-function bump(state: FindingsState, revisions: readonly string[]): void {
+// Says that what a read of each of `revisions` gives has changed, so a verdict decided before is out of date.
+export function bump(state: FindingsState, revisions: readonly string[]): void {
 	state.versions = {
 		...state.versions,
 		...Object.fromEntries(revisions.map((revision) => [revision, (state.versions[revision] ?? 0) + 1])),
@@ -1343,7 +1344,7 @@ export type DismissedRoot = {
 
 // Every finding a maintainer dismissed with a recorded severity and accepted content, in ID order. An inherited
 // dismissal lives only in a revision's links, never in a lifecycle, so none of these is one. A static check's finding is
-// never one: its dismissal may be unshareable (`unprovenRun`), and a restatement's record must name a shared one.
+// never one, since a verifier judges no restatement of it.
 export function dismissedRoots(state: FindingsState): DismissedRoot[] {
 	return Object.keys(state.items)
 		.sort()

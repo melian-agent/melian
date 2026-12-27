@@ -38,7 +38,7 @@ export function contextOverflowed(text: string): boolean {
 
 /**
  * The models a review runs on: an opaque handle over pi-ai's model collection, so callers outside the pipeline never
- * hold a Pi type. `createReviewModels` builds one; so does the testing entry's `createFakeModels`.
+ * hold a Pi type. `createReviewModels` builds one; so does the testing entry's `createScriptedModels`.
  */
 export interface ReviewModels {
 	readonly kind: "melian.reviewModels";

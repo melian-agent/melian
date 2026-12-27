@@ -31,7 +31,7 @@ import {
 	upsertFinding,
 } from "@melian-agent/pipeline";
 import {
-	createFakeModels,
+	createScriptedModels,
 	fauxAssistantMessage,
 	fauxToolCall,
 	scriptConversations,
@@ -185,7 +185,10 @@ export async function runScenarioGolden(golden: ScenarioGolden, reversed = false
 	const reports = reversed ? [...scenario.reports].reverse() : scenario.reports;
 	try {
 		const source = { kind: "revision" as const, commit: base };
-		const fake = createFakeModels({ provider: "verifier-eval-finder", models: [{ id: "finder" }, { id: "judge" }] });
+		const fake = createScriptedModels({
+			provider: "verifier-eval-finder",
+			models: [{ id: "finder" }, { id: "judge" }],
+		});
 		const finder = fake.ref("finder");
 		const judge = fake.ref("judge");
 		const instructions = "Verifier scenario planted finder";
@@ -457,7 +460,7 @@ export async function runVerifierGolden(golden: VerifierGolden, mode: GoldenMode
 			instructions: "Verifier eval planted finder",
 			rules: [{ id: golden.candidate.rule, description: "The planted claim under judgement." }],
 		});
-		const fake = createFakeModels(
+		const fake = createScriptedModels(
 			{ provider: "verifier-eval-finder", models: [{ id: "finder" }, { id: "judge" }] },
 			mode.kind === "live" ? mode.models : undefined,
 		);
