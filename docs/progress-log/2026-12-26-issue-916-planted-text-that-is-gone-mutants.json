@@ -1,8 +1,8 @@
 {
 	"melianMutants": 2,
 	"range": {
-		"base": "630d7b825cd74fb3f4453b511d84448b9450a385",
-		"head": "0fd0c8377d1eb5c8711656b8d1fbee57f21d3b9e"
+		"base": "0df7c6d9ce960dedf2964b1bad1bab23da82e92b",
+		"head": "56fa1721d63b89b7836ba275ce61b0ebbd2914f4"
 	},
 	"claimsIn": [
 		"packages/pipeline/src/coverage-reader.ts",
@@ -24,58 +24,58 @@
 	"mutants": [
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 1293,
+			"line": 1296,
 			"column": 23,
-			"endLine": 1293,
+			"endLine": 1296,
 			"endColumn": 38,
 			"mutatorName": "OptionalChaining",
 			"replacement": "shared.removal",
 			"status": "generated",
-			"id": "ad3faf3978031f073aef3eaf265954a7d87bb21cab0b365f2020d0270d38a839"
+			"id": "03dda8b48ccb3a58a0d377988e89a65e25c47577ea26ed09ffe3bebbdd7c7df2"
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 1294,
+			"line": 1297,
 			"column": 5,
-			"endLine": 1294,
+			"endLine": 1297,
 			"endColumn": 26,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "bd5a5730482d3665895fd741bcdf348f79419d4b53fde30062bcf983647cde82"
+			"id": "1f21831e16b0bc64644186bf35b2952cab577d5d07e9be80f4f5ed7b8ea6fea8"
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 1294,
+			"line": 1297,
 			"column": 5,
-			"endLine": 1294,
+			"endLine": 1297,
 			"endColumn": 26,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "77b030464d67329ddd4049c5d0f03da5d848380d637bdb905bb6e349342d5394"
+			"id": "5177e65adb369631dc287c056219137e28b46ba93b58ae136417924b30639f39"
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 1294,
+			"line": 1297,
 			"column": 5,
-			"endLine": 1294,
+			"endLine": 1297,
 			"endColumn": 26,
 			"mutatorName": "EqualityOperator",
 			"replacement": "removal === undefined",
 			"status": "generated",
-			"id": "ccd7de107ab2353d50dca912e4b960456a477fa82392b32197677c5ec593f5a5"
+			"id": "019ab5c27ff652066347115eb9907176dafc01bed6907ddea6e4ac704f2517d3"
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 1294,
+			"line": 1297,
 			"column": 28,
-			"endLine": 1294,
+			"endLine": 1297,
 			"endColumn": 47,
 			"mutatorName": "CallExpression",
 			"replacement": ";",
 			"status": "generated",
-			"id": "cddb13ad098275e92dbc9872198ee6751077cdc8bee4d034ad13b571828d462d"
+			"id": "524f44e2825eced71b80d2dd5a18586c24df653add1874ad3070540f863375d2"
 		},
 		{
 			"file": "packages/cli/src/coverage.ts",
@@ -386,12 +386,12 @@
 			"file": "packages/cli/src/shared-dismissal.ts",
 			"line": 116,
 			"column": 77,
-			"endLine": 127,
+			"endLine": 130,
 			"endColumn": 2,
 			"mutatorName": "BlockStatement",
 			"replacement": "{}",
 			"status": "generated",
-			"id": "9bf6f3dd72b15fc71983e444088ac228adee0bc26dee28acb9f31de13892fe7e",
+			"id": "b39d9b42872793f1ed7a06f0fc1c8d38ed2e9df163145d4636b19285a1af2945",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -574,13 +574,57 @@
 		{
 			"file": "packages/cli/src/shared-dismissal.ts",
 			"line": 120,
-			"column": 6,
+			"column": 15,
 			"endLine": 120,
-			"endColumn": 26,
+			"endColumn": 66,
+			"mutatorName": "MethodExpression",
+			"replacement": "planted.every(each => each.finding === finding.id)",
+			"status": "generated",
+			"id": "09884d6215f5760d2dd64424405efc6d1816e7cd4de1f16247c39c2eb1afea40",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian dismiss on a report of planted text",
+						"says that text called real waits to be removed, and nothing of it for a false alarm"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/shared-dismissal.ts",
+			"line": 120,
+			"column": 28,
+			"endLine": 120,
+			"endColumn": 65,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "df52844592ce70d193eee23340841b3fb477f45b001587e7b5f1c6ff06736e29",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian dismiss on a report of planted text",
+						"says that text called real waits to be removed, and nothing of it for a false alarm"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/shared-dismissal.ts",
+			"line": 120,
+			"column": 38,
+			"endLine": 120,
+			"endColumn": 65,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "c718c2132a9d794406f29e32ac1a274834584a8dfbe4a0ac4cff8bde9d19d386",
+			"id": "8c2c79b35a58491c203bcb1bdc04f5f5284a91f0135337bbe2f912a23a085e2a",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -596,20 +640,20 @@
 		{
 			"file": "packages/cli/src/shared-dismissal.ts",
 			"line": 120,
-			"column": 6,
+			"column": 38,
 			"endLine": 120,
-			"endColumn": 26,
+			"endColumn": 65,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "8b084bf4a19ac20d779a974cdbdc9fb910a55cb7574fcd2e27f4f8f680dcff78",
+			"id": "0c59d08bf0dcdfc95c915cefc92e60f7b5601d480d61e1733f3ee85a04a62c33",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
 					"file": "packages/cli/test/dismiss-shared.test.ts",
 					"path": [
 						"melian dismiss on a report of planted text",
-						"says that reviews count from this head on, once every report's text is said to be removed"
+						"says that text called real waits to be removed, and nothing of it for a false alarm"
 					]
 				}
 			},
@@ -618,13 +662,13 @@
 		{
 			"file": "packages/cli/src/shared-dismissal.ts",
 			"line": 120,
-			"column": 6,
+			"column": 38,
 			"endLine": 120,
-			"endColumn": 26,
+			"endColumn": 65,
 			"mutatorName": "EqualityOperator",
-			"replacement": "planted.length !== 0",
+			"replacement": "each.finding !== finding.id",
 			"status": "generated",
-			"id": "7012be0f4649853232dac7a616285097432dcd58aa6fd7566680a54b3cc7df21",
+			"id": "8fd482fdf2e66246284c75f87c76c5aa5550209e0636390fc6d7f5f3fff124f9",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -640,33 +684,143 @@
 		{
 			"file": "packages/cli/src/shared-dismissal.ts",
 			"line": 121,
-			"column": 10,
+			"column": 6,
 			"endLine": 121,
-			"endColumn": 137,
+			"endColumn": 33,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "a41916505a81b465d4b22eec0fef6189d85f1f7b73005a463c8c33c88eb5be8c",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian dismiss on a report of planted text",
+						"says that reviews count from this head on, once every report's text is said to be removed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/shared-dismissal.ts",
+			"line": 121,
+			"column": 6,
+			"endLine": 121,
+			"endColumn": 33,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "7e0cfa82cd43b7d1219c3470171a1c8792b02e7d809ab573511b0a8e32bb0508",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian dismiss on a report of planted text",
+						"says that a report already said to be removed stays closed, when a person then only calls it real"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/shared-dismissal.ts",
+			"line": 121,
+			"column": 6,
+			"endLine": 121,
+			"endColumn": 33,
+			"mutatorName": "LogicalOperator",
+			"replacement": "kind !== \"removed\" || !open",
+			"status": "generated",
+			"id": "d34482a2dafba5f791521e43b4c1d177833b87acd8f051ab0d3a1babc98cec01",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian dismiss on a report of planted text",
+						"says that reviews count from this head on, once every report's text is said to be removed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/shared-dismissal.ts",
+			"line": 121,
+			"column": 6,
+			"endLine": 121,
+			"endColumn": 24,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "1b4e2bbec88956cba4151084cb158c75c1503076f16e71f55ea9e09485277b25",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian dismiss on a report of planted text",
+						"says that reviews count from this head on, once every report's text is said to be removed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/shared-dismissal.ts",
+			"line": 121,
+			"column": 6,
+			"endLine": 121,
+			"endColumn": 24,
+			"mutatorName": "EqualityOperator",
+			"replacement": "kind === \"removed\"",
+			"status": "generated",
+			"id": "22315999dd79b76da2642540de20ab9d4e75bc3615ff7ff68b84ad86572c5414",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian dismiss on a report of planted text",
+						"says that reviews count from this head on, once every report's text is said to be removed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/shared-dismissal.ts",
+			"line": 121,
+			"column": 15,
+			"endLine": 121,
+			"endColumn": 24,
 			"mutatorName": "StringLiteral",
 			"replacement": "\"\"",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "ae3eef7e8efc190815113c03d599e34889b63d305da47066bad04ffc8c7832be"
+			"id": "1c0ef30d2844e045a869671537d609528033a77c698837f1e434c08b8231cad8"
 		},
 		{
 			"file": "packages/cli/src/shared-dismissal.ts",
-			"line": 122,
-			"column": 6,
-			"endLine": 122,
-			"endColumn": 58,
+			"line": 121,
+			"column": 28,
+			"endLine": 121,
+			"endColumn": 33,
 			"mutatorName": "BooleanLiteral",
-			"replacement": "planted.some(each => each.finding === finding.id)",
+			"replacement": "open",
 			"status": "generated",
-			"id": "1b0af91f4eeb6ac5c59ebd1bd440bf81c0ff9502917a1d3de470afca3a192015",
+			"id": "58ab5122a3e43d529488cf0ee138ff35f962c1ccb9ade4e7f73a23ca77ebfc74",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
 					"file": "packages/cli/test/dismiss-shared.test.ts",
 					"path": [
 						"melian dismiss on a report of planted text",
-						"says that reviews count from this head on, once every report's text is said to be removed"
+						"says that text called real waits to be removed, and nothing of it for a false alarm"
 					]
 				}
 			},
@@ -675,145 +829,26 @@
 		{
 			"file": "packages/cli/src/shared-dismissal.ts",
 			"line": 122,
-			"column": 6,
+			"column": 10,
 			"endLine": 122,
-			"endColumn": 58,
+			"endColumn": 140,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "c057694e4b487c25d05d473c3d71d686a938055334aafbec1935136651d35a2e"
+		},
+		{
+			"file": "packages/cli/src/shared-dismissal.ts",
+			"line": 123,
+			"column": 6,
+			"endLine": 123,
+			"endColumn": 26,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "29ed462d2c4a5ee5b8b19c9307c99df0effe6e7aa0b558b17ab1211d0054c565",
-			"claim": "new-test",
-			"evidence": {
-				"test": {
-					"file": "packages/cli/test/dismiss-shared.test.ts",
-					"path": [
-						"melian dismiss on a report of planted text",
-						"says that text called real waits to be removed, and nothing of it for a false alarm"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/cli/src/shared-dismissal.ts",
-			"line": 122,
-			"column": 6,
-			"endLine": 122,
-			"endColumn": 58,
-			"mutatorName": "ConditionalExpression",
-			"replacement": "false",
-			"status": "generated",
-			"id": "1bd913095c35870eee3ac759fa787f02221050153e31ba4b52ba5214a71b074f",
-			"claim": "new-test",
-			"evidence": {
-				"test": {
-					"file": "packages/cli/test/dismiss-shared.test.ts",
-					"path": [
-						"melian dismiss on a report of planted text",
-						"says that reviews count from this head on, once every report's text is said to be removed"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/cli/src/shared-dismissal.ts",
-			"line": 122,
-			"column": 7,
-			"endLine": 122,
-			"endColumn": 58,
-			"mutatorName": "MethodExpression",
-			"replacement": "planted.every(each => each.finding === finding.id)",
-			"status": "generated",
-			"id": "671d9a9c8cc5fe6c25b83c4ff592ea421f227bcdb2bafea839cc84141878a437",
-			"claim": "new-test",
-			"evidence": {
-				"test": {
-					"file": "packages/cli/test/dismiss-shared.test.ts",
-					"path": [
-						"melian dismiss on a report of planted text",
-						"says that text called real waits to be removed, and nothing of it for a false alarm"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/cli/src/shared-dismissal.ts",
-			"line": 122,
-			"column": 20,
-			"endLine": 122,
-			"endColumn": 57,
-			"mutatorName": "ArrowFunction",
-			"replacement": "() => undefined",
-			"status": "generated",
-			"id": "c3e7d5b905b531e8675e81c1e9264eda8d512340825e0f0830d965182bb998ab",
-			"claim": "new-test",
-			"evidence": {
-				"test": {
-					"file": "packages/cli/test/dismiss-shared.test.ts",
-					"path": [
-						"melian dismiss on a report of planted text",
-						"says that text called real waits to be removed, and nothing of it for a false alarm"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/cli/src/shared-dismissal.ts",
-			"line": 122,
-			"column": 30,
-			"endLine": 122,
-			"endColumn": 57,
-			"mutatorName": "ConditionalExpression",
-			"replacement": "true",
-			"status": "generated",
-			"id": "d9cd90c39dec7f7e00b4e33af91115918cd49eaa3a6527c73e5ea98c3eb652c1",
-			"claim": "new-test",
-			"evidence": {
-				"test": {
-					"file": "packages/cli/test/dismiss-shared.test.ts",
-					"path": [
-						"melian dismiss on a report of planted text",
-						"says that reviews count from this head on, once every report's text is said to be removed"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/cli/src/shared-dismissal.ts",
-			"line": 122,
-			"column": 30,
-			"endLine": 122,
-			"endColumn": 57,
-			"mutatorName": "ConditionalExpression",
-			"replacement": "false",
-			"status": "generated",
-			"id": "14cc2d91eb37c7054a7d00fb150b347f752cd08930ba690ae8dc1e3c2248677c",
-			"claim": "new-test",
-			"evidence": {
-				"test": {
-					"file": "packages/cli/test/dismiss-shared.test.ts",
-					"path": [
-						"melian dismiss on a report of planted text",
-						"says that text called real waits to be removed, and nothing of it for a false alarm"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/cli/src/shared-dismissal.ts",
-			"line": 122,
-			"column": 30,
-			"endLine": 122,
-			"endColumn": 57,
-			"mutatorName": "EqualityOperator",
-			"replacement": "each.finding !== finding.id",
-			"status": "generated",
-			"id": "eaadbd3b425f78564c70de3ddd02dbf1b4fa51d732aac1a10ae75ccc1043078b",
+			"id": "786166d229c72e1dd4ca550161b8d2c24df3819cb5f57c7b4a3ac05e6ecb6e94",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -829,26 +864,92 @@
 		{
 			"file": "packages/cli/src/shared-dismissal.ts",
 			"line": 123,
-			"column": 10,
+			"column": 6,
 			"endLine": 123,
-			"endColumn": 146,
+			"endColumn": 26,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "d8c4b3bff49e550ca927d63f2967bd96cc62522f7c15c30705a4cabc3c7abbc5",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian dismiss on a report of planted text",
+						"says that reviews count from this head on, once every report's text is said to be removed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/shared-dismissal.ts",
+			"line": 123,
+			"column": 6,
+			"endLine": 123,
+			"endColumn": 26,
+			"mutatorName": "EqualityOperator",
+			"replacement": "planted.length !== 0",
+			"status": "generated",
+			"id": "83c20907d88edd6bdf875addf4f3add70a975d7b9c6b1f074ed082c718cb1052",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian dismiss on a report of planted text",
+						"says that reviews count from this head on, once every report's text is said to be removed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/shared-dismissal.ts",
+			"line": 124,
+			"column": 10,
+			"endLine": 124,
+			"endColumn": 137,
 			"mutatorName": "StringLiteral",
 			"replacement": "\"\"",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "b0f639a8b1eac081aa3a8adb0f62baebace4f519dbced758c6fd8088931d2f25"
+			"id": "5bd29c9f69509b51f3656097602808ea0b60f15b3ec76a55f8bd64f4416fc442"
 		},
 		{
 			"file": "packages/cli/src/shared-dismissal.ts",
-			"line": 124,
-			"column": 9,
-			"endLine": 124,
-			"endColumn": 27,
+			"line": 125,
+			"column": 6,
+			"endLine": 125,
+			"endColumn": 11,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "open",
+			"status": "generated",
+			"id": "c80959b2b9a5341492b2be13cb5626d2970d63630a77a50669ea24aefe7a446c",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian dismiss on a report of planted text",
+						"says that reviews count from this head on, once every report's text is said to be removed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/shared-dismissal.ts",
+			"line": 125,
+			"column": 6,
+			"endLine": 125,
+			"endColumn": 11,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "d1fa4ee3fe8a18128bf74835402e99f498f87dce3ddfc67dd9304f1831ff2a56",
+			"id": "b4555d4894cf9491c348e8debadc597cdab9e60c3a9808b61457ba39e812215a",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -863,14 +964,71 @@
 		},
 		{
 			"file": "packages/cli/src/shared-dismissal.ts",
-			"line": 124,
+			"line": 125,
+			"column": 6,
+			"endLine": 125,
+			"endColumn": 11,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "1e0205dcd0770c004c28ea44fdd8e438a775bc0833f5f9062024c1ed00739f8e",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian dismiss on a report of planted text",
+						"says that reviews count from this head on, once every report's text is said to be removed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/shared-dismissal.ts",
+			"line": 126,
+			"column": 10,
+			"endLine": 126,
+			"endColumn": 146,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "9cb02fe469f3dee2d8f563a1f10eba62a2f28bd6c1bc494e54abce1c2a1366ec"
+		},
+		{
+			"file": "packages/cli/src/shared-dismissal.ts",
+			"line": 127,
 			"column": 9,
-			"endLine": 124,
+			"endLine": 127,
+			"endColumn": 27,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "d0bbea4bb3592bffe543657da102f157457677bb0854aa54af5b2a15ecb6f62e",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian dismiss on a report of planted text",
+						"says that text called real waits to be removed, and nothing of it for a false alarm"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/shared-dismissal.ts",
+			"line": 127,
+			"column": 9,
+			"endLine": 127,
 			"endColumn": 27,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "42462dc77291e3cecabdc4ac841ab5cb01c115b207c91b07eed58e85effbc25a",
+			"id": "7f7c136fcd828697dac02090a90833b5f2c09ffc5017d76894a0ae5321d04bb9",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -885,14 +1043,14 @@
 		},
 		{
 			"file": "packages/cli/src/shared-dismissal.ts",
-			"line": 124,
+			"line": 127,
 			"column": 9,
-			"endLine": 124,
+			"endLine": 127,
 			"endColumn": 27,
 			"mutatorName": "EqualityOperator",
 			"replacement": "kind !== \"removed\"",
 			"status": "generated",
-			"id": "9607dc2c16dc43df780b6206b00dc337e93ae46ae0f474299fb137680c0e5359",
+			"id": "d5d32470579a8e922f45279bb14298bf73a01a54f9d64c91995c96fceae58fbe",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -907,42 +1065,42 @@
 		},
 		{
 			"file": "packages/cli/src/shared-dismissal.ts",
-			"line": 124,
+			"line": 127,
 			"column": 18,
-			"endLine": 124,
+			"endLine": 127,
 			"endColumn": 27,
 			"mutatorName": "StringLiteral",
 			"replacement": "\"\"",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "7a31317c576433b7fff95d5b1e7238cd7e365957cf570a4a32e9ee910644b0c4"
+			"id": "a7045e7417052d9a2ddd0e4a7c30ed6939f1c404dad75cdd6761ef12ca3954d1"
 		},
 		{
 			"file": "packages/cli/src/shared-dismissal.ts",
-			"line": 125,
+			"line": 128,
 			"column": 5,
-			"endLine": 125,
-			"endColumn": 177,
+			"endLine": 128,
+			"endColumn": 244,
 			"mutatorName": "StringLiteral",
 			"replacement": "\"\"",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "7ec3e2c4836152c5a67498aa4bfa05bf289b60982dd73072baead1997d205c48"
+			"id": "798288eb7895779fecdd1b9219cbb2e56aae435ec218eb3d90fe302f64fdbcb2"
 		},
 		{
 			"file": "packages/cli/src/shared-dismissal.ts",
-			"line": 126,
+			"line": 129,
 			"column": 5,
-			"endLine": 126,
+			"endLine": 129,
 			"endColumn": 127,
 			"mutatorName": "StringLiteral",
 			"replacement": "\"\"",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "b0dac6d52eff57fef15cbc7015b9d95f1f968bbf06138f03604d45b9691e0b29"
+			"id": "57d6d4df165c9cacf2a07a18908f020b39cb173c586e6b70bcc8c425b558d67d"
 		},
 		{
 			"file": "packages/core/src/findings.ts",
@@ -1523,68 +1681,68 @@
 		},
 		{
 			"file": "packages/pipeline/src/code-hashes.ts",
-			"line": 51,
+			"line": 53,
 			"column": 34,
-			"endLine": 51,
+			"endLine": 53,
 			"endColumn": 100,
 			"mutatorName": "StringLiteral",
 			"replacement": "\"\"",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "834dec6277cd1b39af720d8639aa3607b3e1a6f5ec6496e2481d546ec366bd9c"
+			"id": "36ea4042ec664c3a635d2e19aeb296c55dbded62843f829b2a055d2892be6783"
 		},
 		{
 			"file": "packages/pipeline/src/code-hashes.ts",
-			"line": 103,
+			"line": 105,
 			"column": 32,
-			"endLine": 103,
+			"endLine": 105,
 			"endColumn": 98,
 			"mutatorName": "StringLiteral",
 			"replacement": "\"\"",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "5b5b70005e60b65b6cb76463a82efd1359b685a491c944f791f67a31f5b510ae"
+			"id": "184f5908290de9f75bb8c673e1e729e73087ac80d6204e221fb13707a880218a"
 		},
 		{
 			"file": "packages/pipeline/src/code-hashes.ts",
-			"line": 149,
+			"line": 151,
 			"column": 46,
-			"endLine": 149,
+			"endLine": 151,
 			"endColumn": 112,
 			"mutatorName": "StringLiteral",
 			"replacement": "\"\"",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "78ff3c6ba07502bb81a60d7219700b447b84fe2dc502901a5913fc1f3b8cda94"
+			"id": "5acc24543ce5b1a839e3980805cfd7107df6dd1c0367adb2056850898330227e"
 		},
 		{
 			"file": "packages/pipeline/src/code-hashes.ts",
-			"line": 185,
+			"line": 187,
 			"column": 45,
-			"endLine": 185,
+			"endLine": 187,
 			"endColumn": 111,
 			"mutatorName": "StringLiteral",
 			"replacement": "\"\"",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "c155cfaf7ee86a77ea67b97c81eaf3ebbd5ddf42d5c462049d668033145d0d08"
+			"id": "d2f3d95203ec3c6ecc8a8888c0593e02ed129002c298f9da4378d5dc7ae8a973"
 		},
 		{
 			"file": "packages/pipeline/src/code-hashes.ts",
-			"line": 205,
+			"line": 207,
 			"column": 36,
-			"endLine": 205,
+			"endLine": 207,
 			"endColumn": 102,
 			"mutatorName": "StringLiteral",
 			"replacement": "\"\"",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "e52cad1305fc09cfc935bd485415c44736f28ab150ec95ac803f3c75283344a8"
+			"id": "d02361ad06283facfa395af1fcb0b9cd4c17cb901310a44a309618b728301986"
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
@@ -5405,12 +5563,12 @@
 			"file": "packages/pipeline/src/store-findings.ts",
 			"line": 210,
 			"column": 110,
-			"endLine": 231,
+			"endLine": 241,
 			"endColumn": 2,
 			"mutatorName": "BlockStatement",
 			"replacement": "{}",
 			"status": "generated",
-			"id": "1752d6e2ac3db2ddcf560cda68013f25f60769808154bd20fc64d4bf561bdcaa",
+			"id": "8697a199bf91e4e36645ff21e2685993c1bacba87bd320a5b6a74df9d9f247eb",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -5952,21 +6110,100 @@
 		},
 		{
 			"file": "packages/pipeline/src/store-findings.ts",
-			"line": 227,
-			"column": 40,
-			"endLine": 227,
-			"endColumn": 56,
+			"line": 229,
+			"column": 3,
+			"endLine": 229,
+			"endColumn": 39,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "5c422a58ac3ad1f5dd793615fa85d7da53615bb871dfd722fd0a59cfa21dfade",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"is not taken where the reported file cannot be read whole, and is where it is no file now"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/store-findings.ts",
+			"line": 229,
+			"column": 3,
+			"endLine": 229,
+			"endColumn": 39,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "1195534e3f5b7167522585c7634986a4fb42329227c624af53625fb39d10b5a6",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"is not taken where the reported file cannot be read whole, and is where it is no file now"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/store-findings.ts",
+			"line": 229,
+			"column": 3,
+			"endLine": 229,
+			"endColumn": 39,
+			"mutatorName": "EqualityOperator",
+			"replacement": "(await head.exists(path)) !== \"file\"",
+			"status": "generated",
+			"id": "8afdcaecb124facc1e04b655b63f1a7048c8b8402152d9523fcd9ea8b5915a03",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"is not taken where the reported file cannot be read whole, and is where it is no file now"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/store-findings.ts",
+			"line": 229,
+			"column": 33,
+			"endLine": 229,
+			"endColumn": 39,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "0c570b444718c3efa56b206eda49e8dc614f36fbaa29ca648cf31b79bdf79529"
+		},
+		{
+			"file": "packages/pipeline/src/store-findings.ts",
+			"line": 230,
+			"column": 32,
+			"endLine": 230,
+			"endColumn": 48,
 			"mutatorName": "ArithmeticOperator",
 			"replacement": "16 * 1024 / 1024",
 			"status": "generated",
-			"id": "aab51fd01917ac2dd1e972d1e60853f13b4e7b4d60b4e9b3f3a136171d3c9481",
-			"claim": "new-test",
+			"id": "a173aa4ea5af4dc69808074c0544c8a27136311da1332725edc6959fda5ab795",
+			"claim": "killed",
 			"evidence": {
 				"test": {
 					"file": "packages/pipeline/test/planted-text-removed.test.ts",
 					"path": [
 						"planted text a person called real once it was gone",
-						"is not taken where the change itself deletes the text, or where its file holds it outside the diff"
+						"counts only the reviews from the dismissal's commit on"
 					]
 				}
 			},
@@ -5974,21 +6211,21 @@
 		},
 		{
 			"file": "packages/pipeline/src/store-findings.ts",
-			"line": 227,
-			"column": 40,
-			"endLine": 227,
-			"endColumn": 49,
+			"line": 230,
+			"column": 32,
+			"endLine": 230,
+			"endColumn": 41,
 			"mutatorName": "ArithmeticOperator",
 			"replacement": "16 / 1024",
 			"status": "generated",
-			"id": "633c3383797bc65b4f797e8d9c7e056801a3f58fb50776657dbd80dcb96116ae",
-			"claim": "new-test",
+			"id": "7d393c59c49b11f6aa1aa0a3c9db109702433603390b90ef80cca3d2eec2e0cf",
+			"claim": "killed",
 			"evidence": {
 				"test": {
 					"file": "packages/pipeline/test/planted-text-removed.test.ts",
 					"path": [
 						"planted text a person called real once it was gone",
-						"is not taken where the change itself deletes the text, or where its file holds it outside the diff"
+						"counts only the reviews from the dismissal's commit on"
 					]
 				}
 			},
@@ -5996,14 +6233,84 @@
 		},
 		{
 			"file": "packages/pipeline/src/store-findings.ts",
-			"line": 228,
+			"line": 230,
+			"column": 76,
+			"endLine": 236,
+			"endColumn": 6,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "f10f7c06f8bbef6695ee5b640813dedfefae5f5a709b122f64c0c1320ee653f9",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"is not taken where the reported file cannot be read whole, and is where it is no file now"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/store-findings.ts",
+			"line": 232,
+			"column": 7,
+			"endLine": 232,
+			"endColumn": 19,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "e754df60c2abba262401fc2ca3ed89b1fbbaeab17327dd96233b16bf5490b031"
+		},
+		{
+			"file": "packages/pipeline/src/store-findings.ts",
+			"line": 233,
+			"column": 7,
+			"endLine": 233,
+			"endColumn": 81,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "3bceaa1a72a2dca6ac120f68f517c8cfdcb4b03fbc5222cb14d86b3244db862c"
+		},
+		{
+			"file": "packages/pipeline/src/store-findings.ts",
+			"line": 234,
+			"column": 7,
+			"endLine": 234,
+			"endColumn": 26,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "1b8e9cfefc52f073d2eab37f24e486172cb9cd81a8cc62d3ed7b6b88956ecf08",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-text-removed.test.ts",
+					"path": [
+						"planted text a person called real once it was gone",
+						"is not taken where the reported file cannot be read whole, and is where it is no file now"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/store-findings.ts",
+			"line": 238,
 			"column": 16,
-			"endLine": 228,
+			"endLine": 238,
 			"endColumn": 83,
 			"mutatorName": "LogicalOperator",
 			"replacement": "shown?.path && (own !== undefined && holds(own) ? path : undefined)",
 			"status": "generated",
-			"id": "f499a4b25981ae033dff435a4cd18cb13d24f5620b177effd17269036ae4ae43",
+			"id": "fda8b9e3d351b1dde42928125bf284f8d14483340a78dce1692b17d3a907c675",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -6018,14 +6325,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/store-findings.ts",
-			"line": 228,
+			"line": 238,
 			"column": 16,
-			"endLine": 228,
+			"endLine": 238,
 			"endColumn": 27,
 			"mutatorName": "OptionalChaining",
 			"replacement": "shown.path",
 			"status": "generated",
-			"id": "d8ed17eb147eaade07f821c23c3abbc651012f3870140f7acd0a2cbab003d584",
+			"id": "d455372d3b464af05c5a43a2f7a7a5151b53a19c150e984901d3a3bcfefa7d88",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -6040,14 +6347,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/store-findings.ts",
-			"line": 228,
+			"line": 238,
 			"column": 32,
-			"endLine": 228,
+			"endLine": 238,
 			"endColumn": 63,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "c68d50cd1c0795ced4e266e06076881eabc1c358dc7d95f2fb41316ec4df18c5",
+			"id": "9b8c8b34eb9491007166ac1eb2ccd6e3c23dfcf966790de855c68985317bc9fa",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -6062,14 +6369,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/store-findings.ts",
-			"line": 228,
+			"line": 238,
 			"column": 32,
-			"endLine": 228,
+			"endLine": 238,
 			"endColumn": 63,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "d5b7f8b7c2cb921cdf3670e3f6d68f97e744df95ae2a93385614d26e704a2de2",
+			"id": "186ab45f7545507ef4fca4d66900c1badd4efd843e54e007cc2c521ffa77ab62",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -6084,14 +6391,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/store-findings.ts",
-			"line": 228,
+			"line": 238,
 			"column": 32,
-			"endLine": 228,
+			"endLine": 238,
 			"endColumn": 63,
 			"mutatorName": "LogicalOperator",
 			"replacement": "own !== undefined || holds(own)",
 			"status": "generated",
-			"id": "c1dd59363d3cc2ee87ecac21cdcd909b5c5d2fb1e4a7d76176880d62e5923031",
+			"id": "efed055d756345d8d0db4c5c6c3cceaec636d79fe2f1d7e0f358909495a897af",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -6106,14 +6413,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/store-findings.ts",
-			"line": 228,
+			"line": 238,
 			"column": 32,
-			"endLine": 228,
+			"endLine": 238,
 			"endColumn": 49,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "2d11be0fa02628adfbf4b9d6800c8a05e537ac2c7e6d8de674de2fad1bc6a275",
+			"id": "d3a2bc5b2340278506f33daabb32ebccf4d50832b7e916a3feade35eb7df87cf",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -6128,14 +6435,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/store-findings.ts",
-			"line": 228,
+			"line": 238,
 			"column": 32,
-			"endLine": 228,
+			"endLine": 238,
 			"endColumn": 49,
 			"mutatorName": "EqualityOperator",
 			"replacement": "own === undefined",
 			"status": "generated",
-			"id": "effe38ea3fda39ade87aa8944743d5cd98f3df27101e6e4cae4e5430c013aa9c",
+			"id": "625e16239c242289183b94d51b90ff939ca755c604ad65c013903835539f2392",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -6150,14 +6457,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/store-findings.ts",
-			"line": 229,
+			"line": 239,
 			"column": 6,
-			"endLine": 229,
+			"endLine": 239,
 			"endColumn": 25,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "30905041250e8ca4fdd51aa537ff50b793f7593200e6f2e2126d58d19cd74017",
+			"id": "b110c76c51cae3167e6f5be03b8ce1b6ca1655d760c9d6bfd1377a3e90a786b3",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -6172,14 +6479,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/store-findings.ts",
-			"line": 229,
+			"line": 239,
 			"column": 6,
-			"endLine": 229,
+			"endLine": 239,
 			"endColumn": 25,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "3270d388fe52b9e5c291975f24471657bc2340391eb730f2df507e7efe18ab17",
+			"id": "e1058fb4c155a95c2ef4683a5d5ae0aa9aa1e1cf4de963ac5ab418f110ad57e9",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -6194,14 +6501,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/store-findings.ts",
-			"line": 229,
+			"line": 239,
 			"column": 6,
-			"endLine": 229,
+			"endLine": 239,
 			"endColumn": 25,
 			"mutatorName": "EqualityOperator",
 			"replacement": "found === undefined",
 			"status": "generated",
-			"id": "0faaf88d36154554bd15dbb3183acdb8b3fc3997a3573b665d965cd8743304d1",
+			"id": "7b11da069affc9dd1326b9f6c40b5607857aad5dc015787b744f36b9fa885b61",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -6216,14 +6523,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/store-findings.ts",
-			"line": 230,
+			"line": 240,
 			"column": 3,
-			"endLine": 230,
+			"endLine": 240,
 			"endColumn": 103,
 			"mutatorName": "CallExpression",
 			"replacement": ";",
 			"status": "generated",
-			"id": "f245d0ef9c33b9529b0ac8993d91e15974eba211aec4bd7b1008888053cb8c0f",
+			"id": "7c4b83b0aeb10569a55867a693013271e8ce1c293e33ef7f6a05376637903cc6",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -6238,32 +6545,32 @@
 		},
 		{
 			"file": "packages/pipeline/src/store-findings.ts",
-			"line": 230,
+			"line": 240,
 			"column": 26,
-			"endLine": 230,
+			"endLine": 240,
 			"endColumn": 38,
 			"mutatorName": "StringLiteral",
 			"replacement": "\"\"",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "2d559aa68ee8f083ea90539bd9e8f76432debed2504893a21135a7acd659f6d5"
+			"id": "e79405bf74b7aae6e2e692d9b0698cc49294950102de161780de688dc4554134"
 		},
 		{
 			"file": "packages/pipeline/src/store-findings.ts",
-			"line": 230,
+			"line": 240,
 			"column": 40,
-			"endLine": 230,
+			"endLine": 240,
 			"endColumn": 94,
 			"mutatorName": "StringLiteral",
 			"replacement": "``",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "b81bfb2c8d21af91b5cefed03764c7d9e85b6446906caaf595413baefbda50d3"
+			"id": "94346186de4f02658d2b963605f74a1a181f2dd2f0b0898612fc120afe458eb1"
 		}
 	],
-	"total": 311,
+	"total": 327,
 	"omitted": 0,
 	"unmutated": []
 }
