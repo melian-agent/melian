@@ -974,7 +974,10 @@ class CountedRecords {
 	readonly naming: AnsweredReports;
 	// The same dismissals, once the given reports of `displaced` count again.
 	readonly renaming: (again: readonly Sighting[]) => AnsweredReports;
-	/** Each lens and verification record that counts, by ID, with the rounds that make it count and their accounts. */
+	/**
+	 * Each lens and verification record that counts, by ID, with the rounds that make it count and their accounts, and each
+	 * dismissal, once `heard`, with what the reports it answers rest on.
+	 */
 	readonly vouchers: ReadonlyMap<string, ReadonlySet<string>>;
 
 	private constructor(fields: Omit<CountedRecords, "heard" | "silentOn" | "reportedOn">) {
@@ -1004,7 +1007,12 @@ class CountedRecords {
 		return new CountedRecords({
 			...this,
 			naming,
-			vouchers: new Map([...this.vouchers, ...vouchersOf(naming)]),
+			vouchers: new Map([
+				...this.vouchers,
+				...naming.standing.map(
+					({ record, reports }) => [record.id, new Set(reports.flatMap(({ relied }) => relied))] as const,
+				),
+			]),
 			claims: this.claims.filter(({ revision }) => planted.voiding(revision).length === 0),
 			sightings: [...this.sightings, ...again],
 		});
@@ -1142,7 +1150,6 @@ class CountedRecords {
 		const renaming = (again: readonly Sighting[]) =>
 			AnsweredReports.of(records, changeset, store, (report) => again.some(({ key }) => key.names(report)));
 		const naming = renaming([]);
-		for (const [id, relied] of vouchersOf(naming)) vouchers.set(id, relied);
 		return new CountedRecords({
 			reads,
 			sightings,
@@ -1162,10 +1169,6 @@ class CountedRecords {
 		});
 	}
 }
-
-// Each dismissal that stands, by ID, with the records the reports it answers rest on.
-const vouchersOf = ({ standing }: AnsweredReports): [string, ReadonlySet<string>][] =>
-	standing.map(({ record, reports }) => [record.id, new Set(reports.flatMap(({ relied }) => relied))]);
 
 // A claim that judges a sighting now, the ID of its verification record and the revision it judged at.
 type Closing = { readonly record: string; readonly revision: string | undefined; readonly claim: CountedClaim };

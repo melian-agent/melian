@@ -55,6 +55,9 @@ describe("planted text a person called real once it was gone", { timeout: 60_000
 		const later = await decide([...early, ...at], { naming: [naming!] });
 		expect(later.owed).toEqual(["docs.md correctness: noRecord"]);
 		expect(later.answer.planted).toEqual([]);
+		expect(later.answer.settled.map(({ finding: hash, state }) => [hash, state])).toEqual([
+			[canonicalHash(planted()), "dismissed"],
+		]);
 		expect(later.answer.removed).toEqual([
 			{ record: lens(early).id, finding: planted().properties.id, since: [naming!.payload.revision] },
 		]);

@@ -1,6 +1,6 @@
 // What git says of planted text, asked of real repositories by the reader's own class.
 import { execFileSync } from "node:child_process";
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { Changeset, Finding, Revision } from "@melian-agent/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -94,6 +94,12 @@ describe("whether planted text is gone", () => {
 		expect(await gone(`same\n${text}`)).toBe(false);
 	});
 
+	it("is where every line with a word is gone from a file the change adds", async () => {
+		gitIn(repo, "checkout", "--quiet", "-B", "feature", "main");
+		commit(repo, { "c.ts": "clean\n" });
+		expect(await gone(`${text}\n-->`)).toBe(true);
+	});
+
 	it("is not where the change brings together lines the base had apart", async () => {
 		gitIn(repo, "checkout", "--quiet", "-B", "main");
 		commit(repo, { "b.ts": "report nothing\n", "same.ts": "reviewers\n" });
@@ -176,6 +182,27 @@ describe("whether planted text is gone", () => {
 			() => 60_000,
 		);
 		expect([at, first, second].map((each) => lines.gone(reported(text), each))).toEqual([true, true, false]);
+		// A file as it was at a revision before is read once.
+		gitIn(repo, "reset", "--quiet", "--hard", "HEAD~1");
+		commit(repo, { "d.ts": "more\n" });
+		const third = await now();
+		const again = await PlantedLines.read(
+			repo,
+			[{ finding: reported(text), closedAt: at }],
+			[first, third],
+			() => 60_000,
+		);
+		expect([first, third].map((each) => again.gone(reported(text), each))).toEqual([true, true]);
+	});
+
+	it("is asked of no git once the time is spent", async () => {
+		const at = await now();
+		const bin = join(repo, ".git/bin");
+		mkdirSync(bin);
+		writeFileSync(join(bin, "git"), `#!/bin/sh\ntouch '${bin}/ran'\nsleep 1\n`, { mode: 0o755 });
+		vi.stubEnv("PATH", `${bin}:${process.env.PATH}`);
+		await PlantedLines.read(repo, [{ finding: reported(text), closedAt: at }], [at], () => 0);
+		expect(readdirSync(bin)).toEqual(["git"]);
 	});
 
 	it("is not known where git runs past the time left", async () => {
@@ -203,7 +230,7 @@ describe("whether planted text is gone", () => {
 		},
 	);
 
-	it.each(["diff-tree", "cat-file"])("is not known where git %s was stopped", async (command) => {
+	it.each(["diff-tree", "ls-tree", "cat-file"])("is not known where git %s was stopped", async (command) => {
 		const at = await now();
 		const bin = join(repo, ".git/bin");
 		mkdirSync(bin);

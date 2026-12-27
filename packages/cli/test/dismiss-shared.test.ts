@@ -253,7 +253,7 @@ describe("melian dismiss on a report of planted text", { timeout: 60_000 }, () =
 		expect(said.out).not.toContain("--kind false-positive");
 		said.out = "";
 		expect(await dismiss("false-positive"), said.err).toBe(0);
-		for (const line of [stands, counts]) expect(said.out).not.toContain(line);
+		for (const line of [stands, counts, others]) expect(said.out).not.toContain(line);
 	});
 });
 
