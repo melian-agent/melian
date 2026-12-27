@@ -360,7 +360,8 @@ export class CoverageAnswer {
 				lines.push(visible(`planted text: finding ${finding}, reported in ${record}`));
 			lines.push(
 				"If a report is a false alarm, melian dismiss <range|#pr> <finding> --kind false-positive --reason <text> --records <store> ends it, whether or not this machine reviewed the change.",
-				"If it was right, push a commit that removes the text, then run the same command with --kind removed. Only reviews from that commit on then count.",
+				"If it was right, push a commit that removes the text, and read that commit. Only reviews from the one you vouch for on then count.",
+				`If the text is gone at this one, this says so, and you vouch for this commit: melian dismiss <range|#pr> <finding> --kind removed --head ${Revision.parseKey(this.revision)!.head} --reason <text> --records <store>`,
 			);
 		}
 		for (const { record, finding, since } of this.removed) {

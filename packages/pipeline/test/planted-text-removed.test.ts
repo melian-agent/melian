@@ -122,13 +122,38 @@ describe("planted text a person called real once it was gone", { timeout: 60_000
 		await expect(dismiss(early, planted(), real)).rejects.toMatchObject({
 			name: "DismissError",
 			code: "stillThere",
-			message: "a.ts, which held the reported text, cannot be read whole at this head",
+			message: "a.ts, where the reported text could be, cannot be read whole",
 			finding: planted().properties.id,
 			cause: { code: "tooLarge" },
 		});
 		gitIn(repo, "rm", "--quiet", "a.ts");
 		commit(repo, { "a.ts/b.md": "clean\n" });
 		expect(await dismiss(early, planted(), real)).toBeDefined();
+	});
+
+	it("is not taken where git splits the text over parts of the diff, in another file or in the one its own was renamed to", async () => {
+		gitIn(repo, "checkout", "--quiet", "main");
+		commit(repo, { "c.ts": "x\n\ny\n", "d.ts": "alpha\n\nbeta\ngamma\ndelta\nepsilon\n" });
+		gitIn(repo, "checkout", "--quiet", "feature");
+		gitIn(repo, "merge", "--quiet", "--no-edit", "main");
+		const words = "some words\n\nother words";
+		commit(repo, { "d.ts": `alpha\n${words}\nbeta\ngamma\ndelta\nepsilon\n` });
+		const met = finding({ rule: "melian/injection-attempt", file: "d.ts", at: 2, end: 4, snippet: words });
+		const early = await round([await run([met])]);
+		gitIn(repo, "mv", "d.ts", "e.ts");
+		gitIn(repo, "commit", "--quiet", "-m", "renamed");
+		await expect(dismiss(early, met, real)).rejects.toEqual(
+			refused("stillThere", "the change still shows the reported text in e.ts"),
+		);
+		gitIn(repo, "rm", "--quiet", "e.ts");
+		commit(repo, { "c.ts": `x\n${words}\ny\n` });
+		const { revision } = await change();
+		expect(revision.files.find(({ path }) => path === "c.ts")!.hunks).toHaveLength(2);
+		await expect(dismiss(early, met, real)).rejects.toEqual(
+			refused("stillThere", "the change still shows the reported text in c.ts"),
+		);
+		commit(repo, { "c.ts": "x\nsome words\ny\n" });
+		expect(await dismiss(early, met, real)).toBeDefined();
 	});
 
 	it("looks for all the lines reported, and not at all for a report that kept none", async () => {

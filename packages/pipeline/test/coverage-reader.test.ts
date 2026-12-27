@@ -2509,7 +2509,7 @@ describe("the answer whole", () => {
 				relied: [],
 				settled: [],
 				covering: () => [],
-				revision: "r",
+				revision: Revision.key(R1),
 				mergeBases,
 				rows: [row("a.ts", []), row("b.ts", ["fileChanged", "partial"])],
 				findings: [
@@ -2550,7 +2550,8 @@ describe("the answer whole", () => {
 				"No review counts until a person answers each report of planted text, so every row is owed.",
 				"<planted text: finding F1, reported in r1>",
 				"If a report is a false alarm, melian dismiss <range|#pr> <finding> --kind false-positive --reason <text> --records <store> ends it, whether or not this machine reviewed the change.",
-				"If it was right, push a commit that removes the text, then run the same command with --kind removed. Only reviews from that commit on then count.",
+				"If it was right, push a commit that removes the text, and read that commit. Only reviews from the one you vouch for on then count.",
+				`If the text is gone at this one, this says so, and you vouch for this commit: melian dismiss <range|#pr> <finding> --kind removed --head ${R1.head} --reason <text> --records <store>`,
 				"2 covered reads came from runs their budget ended.",
 			].join("\n")}\n`,
 		);

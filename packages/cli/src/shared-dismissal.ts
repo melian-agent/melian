@@ -112,8 +112,9 @@ export class SharedDismissal {
 	}
 
 	// What a dismissal of planted text as anything but a false alarm did, for the person who made it: whether reviews
-	// count again from this head on. `undefined` for any other dismissal.
-	async removal(kind: ReasonedDismissal["kind"]): Promise<string | undefined> {
+	// count again from this head on. `removed` is the command that says the text is gone at it. `undefined` for any other
+	// dismissal.
+	async removal(kind: ReasonedDismissal["kind"], removed: string): Promise<string | undefined> {
 		const { finding } = this.told;
 		if (kind === "false-positive" || !finding.injectionAttempt()) return undefined;
 		const { planted } = await this.#owed.once(this.#made.records.map((record) => record.toJSON()));
@@ -126,7 +127,7 @@ export class SharedDismissal {
 			return "This report is closed, and no review counts yet: other reports of planted text still wait for an answer. melian coverage lists them.\n";
 		return kind === "removed"
 			? "No review counts yet. Either a review cut off before it finished reported the text too, or git could not say which reviews came after this commit. Fetch the pull request's history and run the review again, then dismiss what it reports.\n"
-			: "No review counts yet, since the text was real. Push a commit that removes it, then run this again with --kind removed.\n";
+			: `No review counts yet, since the text was real. Push a commit that removes it, and read that commit. If the text is gone at this one, say so with this command, by which you vouch for this commit:\n  ${removed}\n`;
 	}
 
 	// What this machine records of it beside its own review.

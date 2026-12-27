@@ -219,25 +219,37 @@ export class StoreFindings {
 		const report = asNew(this.#reports.find((each) => each.id === id)!.sighting);
 		const sought = normaliseSnippet(report.reportedText());
 		const holds = (text: string) => sought !== "" && normaliseSnippet(text).includes(sought);
-		// A hunk holds no line around it, and every line taken away before any added.
-		const lines = (hunk: string) => hunk.replace(/^[-+]/gm, "");
-		const shown = revision.files.find(({ hunks }) => hunks.some(({ text }) => holds(lines(text))));
-		const head = await openSource(repoRoot, { kind: "revision", commit: revision.head });
 		const { path } = report.properties;
-		// A folder or a link there now is not the file the report was of.
-		const own =
-			(await head.exists(path)) === "file"
-				? await head.readText(path, 16 * 1024 * 1024).catch((cause: unknown) => {
-						throw new DismissError(
-							"stillThere",
-							`${path}, which held the reported text, cannot be read whole at this head`,
-							{ ...where, cause },
-						);
-					})
-				: undefined;
-		const found = shown?.path ?? (own !== undefined && holds(own) ? path : undefined);
-		if (found !== undefined)
-			throw new DismissError("stillThere", `the change still shows the reported text in ${found}`, where);
+		const lines = report
+			.reportedText()
+			.split("\n")
+			.map(normaliseSnippet)
+			.filter((line) => line !== "");
+		// A hunk holds no line around it, and git can put the text's own lines in several, so a file with one is read whole.
+		const holding = revision.files.filter(
+			(file) =>
+				file.oldPath === path ||
+				file.hunks.some((hunk) => lines.some((line) => normaliseSnippet(hunk.text).includes(line))),
+		);
+		const sides = [
+			{ commit: revision.head, paths: [...holding.map((file) => file.path), path] },
+			{ commit: revision.base, paths: holding.map((file) => file.oldPath ?? file.path) },
+		];
+		for (const { commit, paths } of sides) {
+			const source = await openSource(repoRoot, { kind: "revision", commit });
+			for (const each of new Set(paths)) {
+				// A folder or a link there is no file a reviewer reads the text in.
+				if ((await source.exists(each)) !== "file") continue;
+				const text = await source.readText(each, 16 * 1024 * 1024).catch((cause: unknown) => {
+					throw new DismissError("stillThere", `${each}, where the reported text could be, cannot be read whole`, {
+						...where,
+						cause,
+					});
+				});
+				if (holds(text!))
+					throw new DismissError("stillThere", `the change still shows the reported text in ${each}`, where);
+			}
+		}
 	}
 
 	async #regular(paths: readonly string[], where: { readonly revision: string; readonly finding: string }) {
