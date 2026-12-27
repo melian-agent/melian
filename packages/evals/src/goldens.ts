@@ -47,7 +47,7 @@ import {
 	TelemetryReader,
 	type WriterTrust,
 } from "@melian-agent/pipeline";
-import { createFakeModels, scriptLenses, unconfinedSandbox } from "@melian-agent/pipeline/testing";
+import { createScriptedModels, scriptLenses, unconfinedSandbox } from "@melian-agent/pipeline/testing";
 import Type, { type Static, type TSchema } from "typebox";
 import Value from "typebox/value";
 import { parse } from "yaml";
@@ -590,7 +590,7 @@ async function reviewTarget(target: ReviewTarget, mode: GoldenMode, golden: Gold
 	let config: MelianConfig;
 	const toolMismatches: string[] = [];
 	if (mode.kind === "scripted") {
-		const fake = createFakeModels({ models: [{ id: "scripted" }] });
+		const fake = createScriptedModels({ models: [{ id: "scripted" }] });
 		const ref = fake.ref("scripted");
 		config = routeEveryTier(loaded, `${ref.provider}/${ref.modelId}`, true);
 		config = { ...config, models: { ...config.models, verifier: { model: `${ref.provider}/${ref.modelId}` } } };

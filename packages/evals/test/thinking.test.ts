@@ -421,7 +421,7 @@ it("replaces a configured tier with the scripted model and leaves live thinking 
 			}),
 		);
 	});
-	const models = vi.spyOn(pipelineTesting, "createFakeModels").mockReturnValue(fake);
+	const models = vi.spyOn(pipelineTesting, "createScriptedModels").mockReturnValue(fake);
 	try {
 		const result = await runGolden({ ...original, directory }, { kind: "scripted" });
 		expect(result.findings).toHaveLength(1);

@@ -130,24 +130,25 @@ export type DismissErrorCode =
 	| "notReviewed"
 	| "unknownFinding"
 	| "notOwn"
+	| "refutedFinding"
+	| "noSuchFile"
 	| "notInstalled"
 	| "adjudicationFailed"
-	| "unprovenRun"
 	| "madeWithoutStore"
 	| "storeFailed"
 	| "reviewChanged"
 	| "notNewest";
 
 /** Why a dismissal has no shared record: one of the {@link DismissErrorCode} values an export reports and goes on. */
-export type UnsharedCode = "unprovenRun" | "madeWithoutStore";
+export type UnsharedCode = "madeWithoutStore";
 
 /**
  * A dismissal could not be recorded: `notReviewed` when no verdict is stored for the revision, `unknownFinding` when the
- * verdict holds no finding with the ID, `notOwn` when a round with a basis shows it from the shared records alone, and
- * `notInstalled` when the harness cannot adjudicate. `adjudicationFailed`
+ * verdict, or the store, holds no finding with the ID, `notOwn` when a round with a basis shows it from the shared records
+ * alone, `refutedFinding` when a verifier refuted it, `noSuchFile` when the head holds no regular file at a mitigating
+ * path, and `notInstalled` when the harness cannot adjudicate. `adjudicationFailed`
  * means the dismissal was recorded but the verdict was not decided again; the next review of the revision decides it.
- * `unprovenRun` means a static finding's dismissal cannot be exported, since the run its sighting was stamped with has
- * no stored request that asks for check code storing none of its tool's text. `madeWithoutStore` means a dismissal was
+ * `madeWithoutStore` means a dismissal was
  * made with no record store, so no record names the rounds its host held then, and none is shared; `melian dismiss
  * --records` shares it. `storeFailed` means the record store given failed, so nothing was recorded, on the host or in
  * the store. `reviewChanged` means a review of the revision changed the finding's sightings while the dismissal read the
