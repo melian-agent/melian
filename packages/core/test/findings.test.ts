@@ -16,6 +16,7 @@ import {
 	normaliseSnippet,
 	reportFindingInputSchema,
 	snippetHash,
+	snippetLine,
 	snippetOccurrence,
 } from "@melian-agent/core";
 import Schema from "typebox/schema";
@@ -253,6 +254,19 @@ describe("findingId", () => {
 		expect(findingId({ file: "src/total.ts", rule: "prefer-const", snippet: "", discriminator: "total" })).toMatch(
 			/^[0-9a-f]{16}$/,
 		);
+	});
+});
+
+describe("snippetLine", () => {
+	it("gives the line a snippet first starts on, whatever its whitespace, and none where it is not or is empty", () => {
+		const source = "one\n\n\ttwo  words\nthree\ntwo words\n";
+		expect([
+			snippetLine(source, "one"),
+			snippetLine(source, "two\nwords three"),
+			snippetLine(source, "two words"),
+			snippetLine(source, "four"),
+			snippetLine(source, " \n"),
+		]).toEqual([1, 3, 3, undefined, undefined]);
 	});
 });
 

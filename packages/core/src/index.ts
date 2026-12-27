@@ -273,6 +273,7 @@ export {
 	sarifLevelSchema,
 	sarifSchemaUri,
 	snippetHash,
+	snippetLine,
 	snippetOccurrence,
 	withheldToolText,
 } from "./findings.ts";

@@ -311,7 +311,7 @@ describe("melian dismiss on a report of planted text", { timeout: 60_000 }, () =
 		const before = await held();
 		expect(await dismiss("removed")).toBe(1);
 		expect(said.err).toContain(
-			"the change still shows the reported text in a.ts, so it is not removed. Push a commit that removes it first.",
+			"the change still shows the reported text in a.ts line 1, so it is not removed. Push a commit that removes it first.",
 		);
 		expect(said.err).toContain("https://github.com/melian-agent/melian/issues/954");
 		expect(said.err).not.toContain("--kind false-positive");
