@@ -44,16 +44,24 @@ export class TreeEntries {
 	 * The entries `commit` holds at each of `paths`, read with `git ls-tree` in the repository at `repoRoot`. A path the
 	 * commit does not hold has no entry. Paths are matched literally, so a `*` in a name matches only itself. Throws
 	 * `ChangesetError` `gitFailed` when git fails, such as for a commit the clone lacks, or cannot be started, such as
-	 * for a path too long for a command line.
+	 * for a path too long for a command line, or when the read runs past `deadlineMs`.
 	 */
-	static async at(repoRoot: string, commit: string, paths: readonly string[]): Promise<TreeEntries> {
+	static async at(
+		repoRoot: string,
+		commit: string,
+		paths: readonly string[],
+		deadlineMs?: number,
+	): Promise<TreeEntries> {
 		const wanted = new Set(paths);
+		const end = deadlineMs === undefined ? undefined : performance.now() + deadlineMs;
 		const entries = new Map<string, TreeEntry>();
 		for (const run of batches([...wanted])) {
 			// Git walks into a directory to reach a path inside it and, without `-t`, then prints no entry for the directory.
 			const args = ["--literal-pathspecs", "ls-tree", "-z", "-t", "--full-tree", commit, "--", ...run];
+			// The deadline is the whole read's, so each batch has what the ones before it left. A millisecond ends git at once.
+			const options = end === undefined ? {} : { deadlineMs: Math.max(1, end - performance.now()) };
 			// Node throws a spawn failure such as E2BIG from `spawn` itself, so it reaches here as a plain error.
-			const output = await gitOutputBytes(repoRoot, args).catch((cause: unknown) => {
+			const output = await gitOutputBytes(repoRoot, args, options).catch((cause: unknown) => {
 				if (cause instanceof ChangesetError) throw cause;
 				throw new ChangesetError("gitFailed", "git ls-tree could not be started", { cause });
 			});

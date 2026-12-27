@@ -225,9 +225,9 @@ async function stage(
 
 describe("melian review --owed-from", { timeout: 60_000 }, () => {
 	it.each([
-		["stand, and the records that report them for its verifier", [], ["lens"]],
-		["fell and stay open, for no verifier", ["a.ts", "b.ts"], []],
-	])("hands the review the store's findings that %s", async (_, stale, kinds) => {
+		["stand", []],
+		["cite code that changed, for its verifier to be asked again", ["a.ts", "b.ts"]],
+	])("hands the review the store's findings that %s, and the records that report them", async (_, stale) => {
 		const owed = join(repo, "owed");
 		await stage(owed, ["a.ts", "b.ts"], "a", "careful", stale);
 		gitIn(repo, "checkout", "--quiet", "--detach", "main");
@@ -236,8 +236,8 @@ describe("melian review --owed-from", { timeout: 60_000 }, () => {
 		const [{ carried, reader }] = started.owed as [NonNullable<Required<Pipeline.ReviewOptions>["owed"]>];
 		const ids = [finding("a.ts").properties.id, finding("b.ts").properties.id].sort();
 		expect((reader!.answer as CoverageAnswer).findings.map(({ id }) => id).sort()).toEqual(ids);
-		expect(carried!.candidates.map(({ id }) => id).sort()).toEqual(kinds.length === 0 ? [] : ids);
-		expect(carried!.records.map((record) => SharedRecord.parseEnvelope(record).kind)).toEqual(kinds);
+		expect(carried!.candidates.map(({ id }) => id).sort()).toEqual(ids);
+		expect(carried!.records.map((record) => SharedRecord.parseEnvelope(record).kind)).toEqual(["lens"]);
 	});
 
 	it("goes on to the checks, and hands the review the answer's rows, when no finding stands", async () => {
@@ -945,7 +945,7 @@ describe("melian review --plan", { timeout: 60_000 }, () => {
 				rewritten(plan.path, (value) => Object.assign(value, { extra: true })),
 			),
 		).toBe(2);
-		expect(errors()).toContain("does not fit version 3 of its schema");
+		expect(errors()).toContain("does not fit version 4 of its schema");
 	});
 
 	it.each([
