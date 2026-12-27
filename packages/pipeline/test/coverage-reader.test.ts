@@ -4339,6 +4339,17 @@ describe("one rule for every sighting: each open sighting is closed on its own",
 				expect(said(outcome, says, { world: W1 })).toEqual(lapsed);
 			});
 
+			it("lapses where the clone lacks its revision, unless its finding cites every file its evidence names", () => {
+				const [cited] = [{ ...guard![0]!, file: "a.ts" }];
+				const lost = (evidence: Verification["evidence"]) => {
+					const seen = run({ world: guarded, sightings: [P0()] });
+					const claim = judged([seen], P0(), guarded, "refuted", { says: { evidence } });
+					worldAt.delete(Revision.key(R1));
+					return state(read(reviewed(seen, claim), { world: guarded, sides: R2 })).refuted;
+				};
+				expect([lost([cited]), lost(guard), lost([cited, ...guard!])]).toEqual([1, 0, 0]);
+			});
+
 			it("stands whatever became of that file when it says the problem is there at the lens's severity", () => {
 				expect(said("confirmed", {}, { world: edited })).toMatchObject({ verified: 1, open: [] });
 			});
