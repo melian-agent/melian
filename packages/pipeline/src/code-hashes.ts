@@ -182,7 +182,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/coverage-identity.ts": "13d999595ef1a1bf347835503f324d899ff1a12a882fe4598d341b697d20fa6c",
 
-	"packages/pipeline/src/coverage-reader.ts": "73bda2a5a93067a27e4f1c12c7552bfc50858e6ed0f3c2771773fabfe3e8125a",
+	"packages/pipeline/src/coverage-reader.ts": "b644b691324aaeec26c593326ee6a5fe849aa675676ee1378ecf8417881f75f9",
 
 	"packages/pipeline/src/credentials.ts": "6c2e84358b4f90ae4454bf819b79bf8bd4e018f894dadbc9efdb31415b0d0595",
 
@@ -246,7 +246,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/npm-source.ts": "c74fc08185c2d5c81ee2476269752eacb4685037448c7b3c52a43d32b73ab9ba",
 
-	"packages/pipeline/src/planted-lines.ts": "868772aa2597689d00e0cb305b6509c277d6943d5c19e50850da2c091cf7654f",
+	"packages/pipeline/src/planted-lines.ts": "43766dbb896236029ba8ec9911cea32bf4d18cf6401e5a53f82049fe3630ba70",
 
 	"packages/pipeline/src/policy-digest.ts": "5507406aff54cf386035e7d4716f6fbf82bc5699701b21266d4b7ff2a065b374",
 

@@ -493,7 +493,7 @@ export class PresentChange {
 	readonly wasAt: (from: string, revision: string, path: string) => string | undefined;
 	/** The IDs of the dismissals whose every mitigating file was a regular file when it was made, and is as it was then. */
 	readonly mitigated: ReadonlySet<string>;
-	/** Where the lines of each report of planted text a person called real stand. */
+	/** Where the text of each report of planted text a person called real is gone. */
 	readonly planted: PlantedLines;
 
 	private constructor(fields: {
@@ -1398,7 +1398,7 @@ class Judgements {
 				alarm === undefined &&
 				taken.reports.some((each) => sighting.key.names({ record: each.record, finding: each.hash })) &&
 				planted.follows(taken.payload.revision, now) &&
-				[taken.payload.revision, now].every((at) => planted.stand(sighting.finding, at) === false)
+				[taken.payload.revision, now].every((at) => planted.gone(sighting.finding, at))
 					? [taken]
 					: [],
 			);
@@ -1454,7 +1454,7 @@ class PlantedText {
 				({ sighting, since }) =>
 					revision === undefined ||
 					!since.some((from) => this.#lines.follows(from, revision)) ||
-					this.#lines.stand(sighting.finding, revision) !== false,
+					!this.#lines.gone(sighting.finding, revision),
 			)
 			.map(({ sighting }) => sighting.record.id);
 	}

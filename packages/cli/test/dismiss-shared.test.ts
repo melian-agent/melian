@@ -238,7 +238,8 @@ async function plantedRange(gone: boolean) {
 }
 
 describe("melian dismiss on a report of planted text", { timeout: 60_000 }, () => {
-	const stands = "No review counts yet: the reported text still stands at this head, or git could not say.";
+	const stands =
+		"No review counts yet: a file this change touches still holds the reported text, or its diff shows it, or git could not say.";
 	const counts = "Only reviews from this head on count now.";
 
 	it("says that reviews count from this head on, once the text is gone", async () => {

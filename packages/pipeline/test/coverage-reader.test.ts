@@ -5266,7 +5266,7 @@ describe("an open finding closes once a verifier says the problem is gone", () =
 			const real = dismissal(I, W2, { sides: R2, kind: "wont-fix" });
 			// The text is gone at the present head and at R3, a head that never had the dismissal's commit in its history.
 			const lines = new PlantedLines();
-			vi.spyOn(lines, "stand").mockReturnValue(false);
+			vi.spyOn(lines, "gone").mockReturnValue(true);
 			vi.spyOn(lines, "follows").mockImplementation((from, to) => from === to);
 			const openAt = (sides: Sides) => {
 				const first = report();

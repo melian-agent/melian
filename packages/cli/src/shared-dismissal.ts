@@ -114,7 +114,7 @@ export class SharedDismissal {
 		if (kind === "false-positive" || !finding.injectionAttempt()) return undefined;
 		const { planted } = await this.#owed.once(this.#made.records.map((record) => record.toJSON()));
 		return planted.some((each) => each.finding === finding.id)
-			? "No review counts yet: the reported text still stands at this head, or git could not say. Push a commit that removes it, then run this again. If this change is what deletes the text, its diff goes on showing it to every reviewer, and the pull request waits: no answer ends that yet, https://github.com/melian-agent/melian/issues/954\n"
+			? "No review counts yet: a file this change touches still holds the reported text, or its diff shows it, or git could not say. Push a commit that removes it, then run this again. If this change is what deletes the text, its diff goes on showing it to every reviewer, and the pull request waits: no answer ends that yet, https://github.com/melian-agent/melian/issues/954\n"
 			: "Only reviews from this head on count now. Melian checked that the reported lines are gone, not that no other part of the change says the same.\n";
 	}
 
