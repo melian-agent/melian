@@ -1,0 +1,59 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "bd1e286b2a60e9e8835e576e49d22c10e4bb31b7",
+		"head": "f38cf1b63abc5ca8ab8c7b30f91c183655cb1f5e"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/coverage-reader.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "889815dbc411ef48e0448956f77f1baf18c27b6d038a6145e3794865414a9654",
+	"mutants": [
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 187,
+			"column": 45,
+			"endLine": 187,
+			"endColumn": 111,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "d2f3d95203ec3c6ecc8a8888c0593e02ed129002c298f9da4378d5dc7ae8a973"
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1123,
+			"column": 18,
+			"endLine": 1123,
+			"endColumn": 75,
+			"mutatorName": "OptionalChaining",
+			"replacement": "countedVersions.get(claim.verification.version).standing",
+			"status": "generated",
+			"id": "049e3abd02f2fc5c6f1b5d88499219d489a64b0627dc85a516132a482e924deb",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one rule for every sighting: each open sighting is closed on its own",
+						"closes nothing with a claim of a verifier version nobody listed, so its finding is a candidate again: confirmed"
+					]
+				}
+			},
+			"survivorClasses": []
+		}
+	],
+	"total": 2,
+	"omitted": 0,
+	"unmutated": []
+}
