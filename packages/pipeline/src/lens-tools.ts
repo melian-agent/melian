@@ -1164,7 +1164,7 @@ function listingOf(review: ReviewState, path: string): Promise<MutantListing> {
 		// A call waits its turn inside the 120 seconds the enumerator allows it, so a long queue fails calls rather than stalls.
 		const deadline = performance.now() + 120_000;
 		// Two dots against the review's own base give its diff; the policy is that base, so the head's Stryker
-		// configuration cannot switch its own mutants off.
+		// configuration cannot switch its own mutants off, and JudgingFiles holds the base's to the base branch's.
 		const enumeration = await enumerations.get(change, () =>
 			MutationEnumeration.open(review.repoRoot, Revision.key({ base: review.base, head: review.head }), {
 				policy: { kind: "revision", commit: review.base },

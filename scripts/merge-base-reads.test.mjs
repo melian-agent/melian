@@ -89,7 +89,7 @@ describe("biome/policy-at-merge-base.grit", { timeout: 60_000 }, () => {
 		const excused = plugin.includes
 			.filter((glob) => glob.startsWith("!") && glob.endsWith(".ts"))
 			.map((glob) => glob.replace(/^!\*\*\//, ""));
-		expect(excused).toHaveLength(4);
+		expect(excused).toHaveLength(3);
 		for (const path of excused)
 			expect(lint(plugin, path, readFileSync(join(root, path), "utf8"), ["**/packages/*/src/**"]), path).not.toEqual(
 				[],

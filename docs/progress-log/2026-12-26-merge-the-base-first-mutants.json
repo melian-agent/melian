@@ -1,0 +1,5097 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "a76a290e41c6252211426586ae79ed70680cb2c1",
+		"head": "1b1dbbcb548cd56cbb9e674562af87fddd2ba9d6"
+	},
+	"claimsIn": [
+		"packages/core/src/base-line.ts",
+		"packages/core/src/standards.ts",
+		"packages/decisions/src/design-sections.ts",
+		"packages/pipeline/src/judging-files.ts",
+		"packages/pipeline/src/review.ts",
+		"packages/pipeline/src/mutation-enumeration.ts",
+		"packages/cli/src/commands.ts",
+		"packages/cli/src/main.ts",
+		"scripts/round.mjs"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "889815dbc411ef48e0448956f77f1baf18c27b6d038a6145e3794865414a9654",
+	"mutants": [
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 357,
+			"column": 35,
+			"endLine": 357,
+			"endColumn": 77,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "449252121009691c38d9a773e95bc9d2590776a5d88b0355a57ac4124f776093",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/range-policy.test.ts",
+					"path": [
+						"a range whose merge base is a commit of its own that weakens the policy",
+						"is never passed by melian review with no check run"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/cli/src/main.ts",
+			"line": 695,
+			"column": 4,
+			"endLine": 701,
+			"endColumn": 10,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "952a854c9d76fa50fab38270991618048450e95cbdcc2974105d8a120c03c05e"
+		},
+		{
+			"file": "packages/cli/src/main.ts",
+			"line": 695,
+			"column": 22,
+			"endLine": 701,
+			"endColumn": 5,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "4fd51e2567cddd23a418c698a4b0ded8a82780e0637e31b9a0b8ab5122620d7b",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/range-policy.test.ts",
+					"path": [
+						"a range whose merge base is a commit of its own that weakens the policy",
+						"is told to merge its base before a login is read, where its own commit changed what judges it, with main checked out"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/cli/src/main.ts",
+			"line": 696,
+			"column": 12,
+			"endLine": 699,
+			"endColumn": 6,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "1b7e14131094d9b33d4ace4a774b337a2a313993b8875475b8858f78cac32874",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/range-policy.test.ts",
+					"path": [
+						"a range whose merge base is a commit of its own that weakens the policy",
+						"is told to merge its base before a login is read, where its own commit changed what judges it, with main checked out"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/cli/src/main.ts",
+			"line": 698,
+			"column": 49,
+			"endLine": 698,
+			"endColumn": 72,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "a050499b45b8bcc0453507120349fa0af036c487ffc29fd6fdff496bc70c3333",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/range-policy.test.ts",
+					"path": [
+						"a range whose merge base is a commit of its own that weakens the policy",
+						"is told to merge its base before a login is read, where its own commit changed what judges it, with main checked out"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 5,
+			"column": 16,
+			"endLine": 5,
+			"endColumn": 36,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "1c6d5813db727966d40042b39aaa76b901d8c0efff2e852f8457c2892fdf58db",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/base-line.test.ts",
+					"path": [
+						"the base branch's own line behind a change",
+						"held the files as the merge base has them: a file whose executable bit alone the b…"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 5,
+			"column": 17,
+			"endLine": 5,
+			"endColumn": 25,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "f5939a8310c25e93c9f3846f5e5c42e53d842fdbdf04ecfe40c4aaabf4092eb1"
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 5,
+			"column": 27,
+			"endLine": 5,
+			"endColumn": 35,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "13199d837e94a4f89fe7184024f2c8361f75aae739c49901e481b11a343d997b"
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 19,
+			"column": 99,
+			"endLine": 24,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "677c198309a72abf4d675689477d3a91eee87cf4d524a53eaad8c295b1595aa5",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/base-line.test.ts",
+					"path": [
+						"the base branch's own line behind a change",
+						"held the files as the merge base has them: a change grown from the tip of a merged…"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 31,
+			"column": 74,
+			"endLine": 57,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "1ab5a7f2e4243a5b66a4bd833948cbbf392a9fb891b7e5777b88696a0beb7a70",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/base-line.test.ts",
+					"path": [
+						"the base branch's own line behind a change",
+						"never held them so, until the change merges it: a text the branch took back"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 35,
+			"column": 6,
+			"endLine": 35,
+			"endColumn": 18,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "0a4cb6d2a38526da2e68283373f367ef141801386819fa261c41e4ddb64dbb1a",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/base-line.test.ts",
+					"path": [
+						"the base branch's own line behind a change",
+						"never held them so, until the change merges it: a text the branch took back"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 35,
+			"column": 6,
+			"endLine": 35,
+			"endColumn": 18,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "9dfec8e1fc2cd47896b92b500ccd46e6de37cb7ce09725899a55a13999d0c7bd",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/base-line.test.ts",
+					"path": [
+						"the base branch's own line behind a change",
+						"held the files as the merge base has them: a stacked change, reviewed against its …"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 35,
+			"column": 6,
+			"endLine": 35,
+			"endColumn": 18,
+			"mutatorName": "EqualityOperator",
+			"replacement": "base !== tip",
+			"status": "generated",
+			"id": "a5bcbe1512d8c999036a1e3c4d326c72f5450abe1a9e42095af9d18f5efbd7e5",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/base-line.test.ts",
+					"path": [
+						"the base branch's own line behind a change",
+						"held the files as the merge base has them: a stacked change, reviewed against its …"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 36,
+			"column": 44,
+			"endLine": 41,
+			"endColumn": 3,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "7bf0009a477316f52fa8b4d13671acecb07f06ba9be7afbf7bc09bf9c0a110cd",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/base-line.test.ts",
+					"path": [
+						"the base branch's own line behind a change",
+						"is not asked for where the merge base is on it: a change grown from an old commit of ma…"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 38,
+			"column": 44,
+			"endLine": 38,
+			"endColumn": 89,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "d25a74bc72109306dbce701722106a5d8774152eb2ddf8e4e912f72d6f3ad59e",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/base-line.test.ts",
+					"path": [
+						"the base branch's own line behind a change",
+						"reads no graft, which would give a commit other parents"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 38,
+			"column": 51,
+			"endLine": 38,
+			"endColumn": 87,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "a36af0d003566e62bd01359e43ef43a5d351af9d113280f02825637cd9e7449f",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/base-line.test.ts",
+					"path": [
+						"the base branch's own line behind a change",
+						"reads no graft, which would give a commit other parents"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 38,
+			"column": 69,
+			"endLine": 38,
+			"endColumn": 85,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "7f3b430d616dd3d73df839d80329bfde4323ca2ce9b0c8870dd839c72603e743"
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 39,
+			"column": 7,
+			"endLine": 39,
+			"endColumn": 24,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "3ff3c77cc9a227a284756d241ef7239f40d0068aef311da73f73287ca0ada614",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/base-line.test.ts",
+					"path": [
+						"the base branch's own line behind a change",
+						"is not asked for where the merge base is on it: a change grown from an old commit of ma…"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 39,
+			"column": 7,
+			"endLine": 39,
+			"endColumn": 24,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "e52ad292540394f05e7f2210b354ef99359212aa8ba7bfd649beb5f9a03c48f7",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/base-line.test.ts",
+					"path": [
+						"the base branch's own line behind a change",
+						"fails when git does, and never reads that as an answer"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 39,
+			"column": 7,
+			"endLine": 39,
+			"endColumn": 24,
+			"mutatorName": "EqualityOperator",
+			"replacement": "result.code === 0",
+			"status": "generated",
+			"id": "fd6c60c42a5c27aa1ee066cf27ffab7649157d0685ff22c47b6c6f62e480b94b",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/base-line.test.ts",
+					"path": [
+						"the base branch's own line behind a change",
+						"is not asked for where the merge base is on it: a change grown from an old commit of ma…"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 40,
+			"column": 10,
+			"endLine": 40,
+			"endColumn": 51,
+			"mutatorName": "MethodExpression",
+			"replacement": "result.stdout.split(\"\\n\")",
+			"status": "generated",
+			"id": "02e88d0abb851f3a801f311685b199e5eda3cbc022eac81b79b5c50cfbd4accb",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/base-line.test.ts",
+					"path": [
+						"the base branch's own line behind a change",
+						"is not asked for where the merge base is on it: a change grown from an old commit of ma…"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 40,
+			"column": 30,
+			"endLine": 40,
+			"endColumn": 34,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "424f5e65758b4eaf22b859ae85fcfe08242df7a7478f048b943d23ed6d602d6a"
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 43,
+			"column": 28,
+			"endLine": 43,
+			"endColumn": 38,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "5a9013f930ef0cedbbd4439c976efb3b0babff1df724156bb8df07b99016c461"
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 43,
+			"column": 40,
+			"endLine": 43,
+			"endColumn": 56,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "02b94bad526fd5c979518ff260874d18250cd19df7e9ae3b78cc10fa387b8b7c"
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 43,
+			"column": 58,
+			"endLine": 43,
+			"endColumn": 69,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "4ff9b5f7f10b3debf3bafda62f777ac319ffa3ecae5c116a99c993bad40750db"
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 43,
+			"column": 76,
+			"endLine": 43,
+			"endColumn": 86,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "f47ebe70312960a66b811075f370233a194ab66348e0f7f1c5b3c5e05f20fa72"
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 43,
+			"column": 93,
+			"endLine": 44,
+			"endColumn": 18,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "1f87f912ee87b86b69446dbd03da260437e30e25574431c39553a73b64e7b45a",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/base-line.test.ts",
+					"path": [
+						"the base branch's own line behind a change",
+						"is not asked for where the merge base is on it: a change grown from an old commit of ma…"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 44,
+			"column": 14,
+			"endLine": 44,
+			"endColumn": 17,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "8c6777ca91545ec3253019d4c79170da423d6711182b1287cc72d36270dc54d1"
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 46,
+			"column": 24,
+			"endLine": 46,
+			"endColumn": 26,
+			"mutatorName": "UnaryOperator",
+			"replacement": "+1",
+			"status": "generated",
+			"id": "a791db73b8b9f30a23fde3e9b1ce693c1d90409eec4d7c9b4a44920c62a2de36",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/base-line.test.ts",
+					"path": [
+						"the base branch's own line behind a change",
+						"is not asked for where the merge base is on it: a change grown from an old commit of ma…"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 47,
+			"column": 6,
+			"endLine": 47,
+			"endColumn": 19,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "1a5df96752bb498d328738b62e671155e06e02026e07a0427388dc240275d0c7",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/base-line.test.ts",
+					"path": [
+						"the base branch's own line behind a change",
+						"never held them so, until the change merges it: a text the branch took back"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 47,
+			"column": 6,
+			"endLine": 47,
+			"endColumn": 19,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "6b24ea04c523307cae8a9763cf50f2a4462e6f5edaa1e955341dd6c1b7c02d47",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/base-line.test.ts",
+					"path": [
+						"the base branch's own line behind a change",
+						"is not asked for where the merge base is on it: a change grown from an old commit of ma…"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 47,
+			"column": 6,
+			"endLine": 47,
+			"endColumn": 19,
+			"mutatorName": "EqualityOperator",
+			"replacement": "left !== base",
+			"status": "generated",
+			"id": "52bd7a004e1d6215d8dc0a03f233cdf7da52bef8f384e3aa192e285365dc2902",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/base-line.test.ts",
+					"path": [
+						"the base branch's own line behind a change",
+						"is not asked for where the merge base is on it: a change grown from an old commit of ma…"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 48,
+			"column": 6,
+			"endLine": 48,
+			"endColumn": 73,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "d41615e30beaddbb53ae1690e1c860cdb04112a14063df3ca9aa22f04c0f2aa3",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/base-line.test.ts",
+					"path": [
+						"the base branch's own line behind a change",
+						"held the files as the merge base has them: a change grown from the tip of a merged…"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 48,
+			"column": 6,
+			"endLine": 48,
+			"endColumn": 73,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "8f557c424490f15a12381659718cfb0231d024f801607a67bf296095632a033a",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/base-line.test.ts",
+					"path": [
+						"the base branch's own line behind a change",
+						"in a clone that clones too little to tell, whatever its files hold"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 48,
+			"column": 6,
+			"endLine": 48,
+			"endColumn": 73,
+			"mutatorName": "EqualityOperator",
+			"replacement": "(await read(\"rev-parse\", \"--is-shallow-repository\"))[0] === \"false\"",
+			"status": "generated",
+			"id": "31c99ac1e16828cd689721fcf5289a459ddbea5f6d49a02bf31041786fb5e9fd",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/base-line.test.ts",
+					"path": [
+						"the base branch's own line behind a change",
+						"held the files as the merge base has them: a change grown from the tip of a merged…"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 48,
+			"column": 18,
+			"endLine": 48,
+			"endColumn": 29,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "bc49fe29ab13b1d5f9f87ea46df7bdf4480d2723a72261b0e99e43b1bf781e06"
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 48,
+			"column": 31,
+			"endLine": 48,
+			"endColumn": 56,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "fcee1d1e4399b7ccd91d02eaa0307b0ba0726f4ec85e546682b3ea5500e67f7c"
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 48,
+			"column": 66,
+			"endLine": 48,
+			"endColumn": 73,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "8fcefe8eaf5e2809b9518707726f17c59aee8821db7bb311d33d2706811569dd"
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 49,
+			"column": 3,
+			"endLine": 52,
+			"endColumn": 5,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "27198969b618521f31874f3b9e71016ce2c443a4fd957977c150c79ec17f72bf",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/base-line.test.ts",
+					"path": [
+						"the base branch's own line behind a change",
+						"in a clone that clones too little to tell, whatever its files hold"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 50,
+			"column": 4,
+			"endLine": 50,
+			"endColumn": 20,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "3b09230cc0f976844c9a1d345be4b452ced5bf578b594456dd526962e02a5a0c"
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 51,
+			"column": 4,
+			"endLine": 51,
+			"endColumn": 166,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "d0e5c245a202adf9563b4a7f1605bb6e133def6eab22f6cd9e9441d0ff6306ca"
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 53,
+			"column": 35,
+			"endLine": 53,
+			"endColumn": 45,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "ba4f18ac2e0903f9761731599db7a7fd813cf3deb63f5cee6513117a0109cb59"
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 53,
+			"column": 47,
+			"endLine": 53,
+			"endColumn": 64,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "daa3a662db9b758f932629279b567c0b79da9c0af15328728295b71cef160e02"
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 53,
+			"column": 71,
+			"endLine": 53,
+			"endColumn": 81,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "e7b9faf84613eaafba1562b6dd217314e511bdd0aa945ab8795feaec776bab7b"
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 54,
+			"column": 15,
+			"endLine": 54,
+			"endColumn": 57,
+			"mutatorName": "MethodExpression",
+			"replacement": "newer.map(([commit]) => commit!)",
+			"status": "generated",
+			"id": "970d8112c96c47e18621ccc1f18f44435c4019d596699a7f6f0ad720a0fbf8dd",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/base-line.test.ts",
+					"path": [
+						"the base branch's own line behind a change",
+						"held the files as the merge base has them: a branch that picked a text main has si…"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 54,
+			"column": 25,
+			"endLine": 54,
+			"endColumn": 46,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "f675cb5d7e1f5145b0797a556e405fd58347c98c3dc910c5bbd7c2e4fb635113",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/base-line.test.ts",
+					"path": [
+						"the base branch's own line behind a change",
+						"held the files as the merge base has them: a change grown from the tip of a merged…"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 55,
+			"column": 32,
+			"endLine": 55,
+			"endColumn": 61,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "1587d5142709413e069d54f714a2d1c2da43c06df9ab3ea63d17ab7856edeb84",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/base-line.test.ts",
+					"path": [
+						"the base branch's own line behind a change",
+						"held the files as the merge base has them: a change grown from the tip of a merged…"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 56,
+			"column": 43,
+			"endLine": 56,
+			"endColumn": 112,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "985271af3c204b016b5035636992dab9ed8d7d0543b0f5d5f8da0d23930cf239",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/base-line.test.ts",
+					"path": [
+						"the base branch's own line behind a change",
+						"never held them so, until the change merges it: a text the branch took back"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 56,
+			"column": 48,
+			"endLine": 56,
+			"endColumn": 66,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "0501fb7f741330c20b45975bea0a928d4b5e606fe2b8fc60c6bb44e164dc372b",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/base-line.test.ts",
+					"path": [
+						"the base branch's own line behind a change",
+						"held the files as the merge base has them: a branch that merged main twice, at its…"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 56,
+			"column": 48,
+			"endLine": 56,
+			"endColumn": 66,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "d9430d5a388f46d243feb211e1f78253bf682cbf91d8f44dd28116bb9252709c",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/base-line.test.ts",
+					"path": [
+						"the base branch's own line behind a change",
+						"never held them so, until the change merges it: a history main took in whole"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 56,
+			"column": 48,
+			"endLine": 56,
+			"endColumn": 66,
+			"mutatorName": "EqualityOperator",
+			"replacement": "left !== undefined",
+			"status": "generated",
+			"id": "6e5fb6f77a0f101ea8a610816d34f8b6822f699b2fd51fd484c9bce8fe5bf28c",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/base-line.test.ts",
+					"path": [
+						"the base branch's own line behind a change",
+						"held the files as the merge base has them: a branch that merged main twice, at its…"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 56,
+			"column": 69,
+			"endLine": 56,
+			"endColumn": 71,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "ed473e44a8b07ea58cbe8b2ff647743e30d297be541a6a7dd1e40a7b8d748323",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/base-line.test.ts",
+					"path": [
+						"the base branch's own line behind a change",
+						"never held them so, until the change merges it: a history main took in whole"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 56,
+			"column": 74,
+			"endLine": 56,
+			"endColumn": 80,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "6c8ca2879f03a715299577330ef148e94ef6d35cc44090825d708dd5e578bddc",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/base-line.test.ts",
+					"path": [
+						"the base branch's own line behind a change",
+						"held the files as the merge base has them: a branch that merged main twice, at its…"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 56,
+			"column": 86,
+			"endLine": 56,
+			"endColumn": 111,
+			"mutatorName": "MethodExpression",
+			"replacement": "line",
+			"status": "generated",
+			"id": "d952c4c545e47dd0d0850176b406a224300b3148ac04ad37552102bf191d6bcb",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/base-line.test.ts",
+					"path": [
+						"the base branch's own line behind a change",
+						"never held them so, until the change merges it: a text main took up only after it merge…"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 56,
+			"column": 100,
+			"endLine": 56,
+			"endColumn": 110,
+			"mutatorName": "ArithmeticOperator",
+			"replacement": "merged - 1",
+			"status": "generated",
+			"id": "54bc9bf46b29602a23516a57a3b85c196b70915df30d1f45bb4ea825c7dd3227",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/base-line.test.ts",
+					"path": [
+						"the base branch's own line behind a change",
+						"held the files as the merge base has them: a change grown from the tip of a merged…"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 64,
+			"column": 71,
+			"endLine": 71,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "a940af506fcc12d3243270ea694d668ed4da172b2e3cf1566f7c1e18f24a18c8",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/base-line.test.ts",
+					"path": [
+						"the base branch's own line behind a change",
+						"never held them so, until the change merges it: a text the branch took back"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 65,
+			"column": 28,
+			"endLine": 65,
+			"endColumn": 30,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "815d1c20c43af44c7133f902522ddd1cb554fa622f73e873e95c0b35dcf4ae5a",
+			"survivorClasses": [
+				"seeded-default"
+			],
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "The line always holds at least one commit, the one that merged the earlier branch, so the loop sets the value before it is returned."
+			}
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 66,
+			"column": 37,
+			"endLine": 69,
+			"endColumn": 3,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "2754fe2254f8e093c262ce5a3896c9e4956ec52fa7aca8230ab9fbaac6ccb350",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/base-line.test.ts",
+					"path": [
+						"the base branch's own line behind a change",
+						"never held them so, until the change merges it: a text the branch took back"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 67,
+			"column": 15,
+			"endLine": 67,
+			"endColumn": 59,
+			"mutatorName": "MethodExpression",
+			"replacement": "await this.#changed(commit)",
+			"status": "generated",
+			"id": "761b0f850f1d724aa770e3e9b4e4e42cb3b0f826fb22b50b75fd0ae316315307",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/base-line.test.ts",
+					"path": [
+						"the base branch's own line behind a change",
+						"held the files as the merge base has them: a change grown from the tip of a merged…"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 68,
+			"column": 7,
+			"endLine": 68,
+			"endColumn": 29,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "af076af1f9413d9d7be626409cc527f9efa5245e0b0941715f78b05fc8489b86",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/base-line.test.ts",
+					"path": [
+						"the base branch's own line behind a change",
+						"never held them so, until the change merges it: a text the branch took back"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 68,
+			"column": 7,
+			"endLine": 68,
+			"endColumn": 29,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "33966e31945a8de62643de3dc2fd58725868ab7eeaa7c6b3bf998c833a375f9d",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/base-line.test.ts",
+					"path": [
+						"the base branch's own line behind a change",
+						"held the files as the merge base has them: a branch that picked a text main has si…"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 68,
+			"column": 7,
+			"endLine": 68,
+			"endColumn": 29,
+			"mutatorName": "EqualityOperator",
+			"replacement": "differing.length !== 0",
+			"status": "generated",
+			"id": "bedee357c2c62670272ff72d974eb7ee9fbc690c15c9b0cc07aa9be5c872cebb",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/base-line.test.ts",
+					"path": [
+						"the base branch's own line behind a change",
+						"never held them so, until the change merges it: a text the branch took back"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 68,
+			"column": 38,
+			"endLine": 68,
+			"endColumn": 40,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "7748a1b4a646c4509cbba8e91f2ed673152f4a78b38dee8171194421f55098fe",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/base-line.test.ts",
+					"path": [
+						"the base branch's own line behind a change",
+						"held the files as the merge base has them: a change grown from the tip of a merged…"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 73,
+			"column": 51,
+			"endLine": 95,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "0216966e1ada86f530ae24586d95dfc298b152c9c6be44c64ae4e4b7215ab87d",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/base-line.test.ts",
+					"path": [
+						"the base branch's own line behind a change",
+						"held the files as the merge base has them: a change grown from the tip of a merged…"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 74,
+			"column": 15,
+			"endLine": 85,
+			"endColumn": 3,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "42da6b430abf7f07f8d0d6904715f612d942c1c2c6794f7191739aa20ee05412",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/base-line.test.ts",
+					"path": [
+						"the base branch's own line behind a change",
+						"held the files as the merge base has them: a change grown from the tip of a merged…"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 76,
+			"column": 3,
+			"endLine": 76,
+			"endColumn": 14,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "680188797056fcd94ce1b637fb274349290645ffdffa4322ed63fe6762940d28"
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 77,
+			"column": 3,
+			"endLine": 77,
+			"endColumn": 7,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "463b2fa44438f418788e240197d5b6595ea37255b8466448e9f7a04fd4f3c9f2"
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 78,
+			"column": 3,
+			"endLine": 78,
+			"endColumn": 7,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "3733e2c104f687dc57bbaaf915d1e5d01af79d26821210d9381664520f66d94a"
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 79,
+			"column": 3,
+			"endLine": 79,
+			"endColumn": 10,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "d9d65f629c7d7ecdc6bb0e10bfd193301162553d825b6f05c0a65aa27b7be63d"
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 80,
+			"column": 3,
+			"endLine": 80,
+			"endColumn": 16,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "a6dbba08af7c5984cb1567c27c80a9790f5c444fc419c20375459f6cbf5fe427"
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 81,
+			"column": 3,
+			"endLine": 81,
+			"endColumn": 17,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "73226d93eacc5800288a15f768b8f269af4b339817750c39519acc5fd8b4b599"
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 82,
+			"column": 3,
+			"endLine": 82,
+			"endColumn": 21,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "4f7158182884e41d48c70f5e6be3e73b433e243fa55cf4724fde04716c41850d"
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 87,
+			"column": 6,
+			"endLine": 87,
+			"endColumn": 23,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "c3f54472a8eba274b9942509ac83bf7849cc90bb281a6e7513099e705d2ec1cd",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/base-line.test.ts",
+					"path": [
+						"the base branch's own line behind a change",
+						"held the files as the merge base has them: a change grown from the tip of a merged…"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 87,
+			"column": 6,
+			"endLine": 87,
+			"endColumn": 23,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "3c9bf08e36f2afb96b3389c19f2af08131f57d5c90bfee25a29690101e49889b",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/base-line.test.ts",
+					"path": [
+						"the base branch's own line behind a change",
+						"fails when git does, and never reads that as an answer"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 87,
+			"column": 6,
+			"endLine": 87,
+			"endColumn": 23,
+			"mutatorName": "EqualityOperator",
+			"replacement": "result.code === 0",
+			"status": "generated",
+			"id": "9b28f53d8453b9055c92a0c1d47a487248119a44fe55efa09f74d0de681c59b8",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/base-line.test.ts",
+					"path": [
+						"the base branch's own line behind a change",
+						"held the files as the merge base has them: a change grown from the tip of a merged…"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 88,
+			"column": 37,
+			"endLine": 88,
+			"endColumn": 41,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "40c8d690f9b079a3af39bd18444b37e610c6d1c3b03cbc2b0ce66220d34ccdd9"
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 89,
+			"column": 26,
+			"endLine": 89,
+			"endColumn": 28,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "8a4982d305363d9ad884c75a69f61e08920040804fe4e8f86076bb91ab46ac33",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/base-line.test.ts",
+					"path": [
+						"the base branch's own line behind a change",
+						"lists every file that differs from main's last moment, where all of them judge"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 90,
+			"column": 22,
+			"endLine": 90,
+			"endColumn": 47,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "056dffb8d15d711f68bf04b50730e88e39a89392978fdc19a5bb034bb9f9e00f",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/base-line.test.ts",
+					"path": [
+						"the base branch's own line behind a change",
+						"never held them so, until the change merges it: a text the branch took back"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 90,
+			"column": 22,
+			"endLine": 90,
+			"endColumn": 47,
+			"mutatorName": "EqualityOperator",
+			"replacement": "index + 1 <= fields.length",
+			"status": "generated",
+			"id": "88ef1cedc76833db21375faa621cd3cbd94a25a84bcdd642d454b632ddd167d6",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/base-line.test.ts",
+					"path": [
+						"the base branch's own line behind a change",
+						"held the files as the merge base has them: a change grown from the tip of a merged…"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 90,
+			"column": 22,
+			"endLine": 90,
+			"endColumn": 47,
+			"mutatorName": "EqualityOperator",
+			"replacement": "index + 1 >= fields.length",
+			"status": "generated",
+			"id": "7772c3782b2418bc30d1dea67ef57cbb5c6d9aae45e7ec43cab91caf8fa1239a",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/base-line.test.ts",
+					"path": [
+						"the base branch's own line behind a change",
+						"never held them so, until the change merges it: a text the branch took back"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 90,
+			"column": 22,
+			"endLine": 90,
+			"endColumn": 31,
+			"mutatorName": "ArithmeticOperator",
+			"replacement": "index - 1",
+			"status": "generated",
+			"id": "cd9ee0804aca713ddbb08a8b2f754ecf8a4e66d959bbebb5e121b86618501cf5",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/base-line.test.ts",
+					"path": [
+						"the base branch's own line behind a change",
+						"held the files as the merge base has them: a change grown from the tip of a merged…"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 90,
+			"column": 49,
+			"endLine": 90,
+			"endColumn": 59,
+			"mutatorName": "AssignmentOperator",
+			"replacement": "index -= 2",
+			"status": "generated",
+			"id": "7c6959bb723705c602cb86295be9ff72543187073b7bb80fe36c4a77ae4f597d",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/base-line.test.ts",
+					"path": [
+						"the base branch's own line behind a change",
+						"held the files as the merge base has them: a change grown from the tip of a merged…"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 90,
+			"column": 61,
+			"endLine": 93,
+			"endColumn": 3,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "dd1e31a4630d3d3b223108dac79220f46921408c66912e3d21bbd188c806e373",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/base-line.test.ts",
+					"path": [
+						"the base branch's own line behind a change",
+						"never held them so, until the change merges it: a text the branch took back"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 92,
+			"column": 7,
+			"endLine": 92,
+			"endColumn": 76,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "18c3d4786b503825b4c854987f2371a6bc84acabe353da9aeb67ba69e67cf175",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/base-line.test.ts",
+					"path": [
+						"the base branch's own line behind a change",
+						"held the files as the merge base has them: a file whose executable bit alone the b…"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 92,
+			"column": 7,
+			"endLine": 92,
+			"endColumn": 76,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "5ff9a50db3986ff0517f1e61e8af8f0483a52dfac23e02578ea949486bdee2ad",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/base-line.test.ts",
+					"path": [
+						"the base branch's own line behind a change",
+						"never held them so, until the change merges it: a text the branch took back"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 92,
+			"column": 7,
+			"endLine": 92,
+			"endColumn": 76,
+			"mutatorName": "LogicalOperator",
+			"replacement": "from !== to && !(regular.includes(before) && regular.includes(after))",
+			"status": "generated",
+			"id": "7ae47e6e63bfe9c4795e5364c473a8728925813beb761407f851801d56d03969",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/base-line.test.ts",
+					"path": [
+						"the base branch's own line behind a change",
+						"never held them so, until the change merges it: a text the branch took back"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 92,
+			"column": 7,
+			"endLine": 92,
+			"endColumn": 18,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "2fa2f54904b4c58bf76477916982641b538db128cd9e52fb01a639a75c5e3958",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/base-line.test.ts",
+					"path": [
+						"the base branch's own line behind a change",
+						"never held them so, until the change merges it: a text the branch took back"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 92,
+			"column": 7,
+			"endLine": 92,
+			"endColumn": 18,
+			"mutatorName": "EqualityOperator",
+			"replacement": "from === to",
+			"status": "generated",
+			"id": "9db743319a41eaf35d5dcaa1106a180a7cae28f5092d75e505caf35012a5062a",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/base-line.test.ts",
+					"path": [
+						"the base branch's own line behind a change",
+						"held the files as the merge base has them: a file whose executable bit alone the b…"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 92,
+			"column": 22,
+			"endLine": 92,
+			"endColumn": 76,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "regular.includes(before) && regular.includes(after)",
+			"status": "generated",
+			"id": "a08e5fae319768a3529471e23023ef4e20ac3bd7d1aaea704037ba0342d3972f",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/base-line.test.ts",
+					"path": [
+						"the base branch's own line behind a change",
+						"held the files as the merge base has them: a file whose executable bit alone the b…"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 92,
+			"column": 24,
+			"endLine": 92,
+			"endColumn": 75,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "7e1c1ee0438be877f367fe8738c161f5912b1cf384893727fcce49f128fd1954",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/base-line.test.ts",
+					"path": [
+						"the base branch's own line behind a change",
+						"never held them so, until the change merges it: a file the branch swapped for a link th…"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 92,
+			"column": 24,
+			"endLine": 92,
+			"endColumn": 75,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "c75b9a672452ba23fbe645b68a4451b149b221bbc27db85875a0fae65b5f08b9",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/base-line.test.ts",
+					"path": [
+						"the base branch's own line behind a change",
+						"held the files as the merge base has them: a file whose executable bit alone the b…"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 92,
+			"column": 24,
+			"endLine": 92,
+			"endColumn": 75,
+			"mutatorName": "LogicalOperator",
+			"replacement": "regular.includes(before) || regular.includes(after)",
+			"status": "generated",
+			"id": "ee9a308ec48ed1ef69a9b55b0f721dd2283116f55dc2a0ae0fb85e89956c707b",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/base-line.test.ts",
+					"path": [
+						"the base branch's own line behind a change",
+						"never held them so, until the change merges it: a file the branch swapped for a link th…"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/base-line.ts",
+			"line": 92,
+			"column": 96,
+			"endLine": 92,
+			"endColumn": 105,
+			"mutatorName": "ArithmeticOperator",
+			"replacement": "index - 1",
+			"status": "generated",
+			"id": "396207c90ec9d6ba27475925d905d3fd64d423b3c1d05ce3b5d53237237ecfbb",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/base-line.test.ts",
+					"path": [
+						"the base branch's own line behind a change",
+						"held the files as the merge base has them: a change grown from the tip of a merged…"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/standards.ts",
+			"line": 180,
+			"column": 20,
+			"endLine": 183,
+			"endColumn": 69,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "77a764bfa67098c2355a20a5951920e47d540239b0f6f40374ee4f6dfbcd6d69",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/judging-files.test.ts",
+					"path": [
+						"the files a review is judged by at its merge base",
+						"hold AGENTS.md, by the reader that reads it"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/standards.ts",
+			"line": 181,
+			"column": 2,
+			"endLine": 183,
+			"endColumn": 69,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "01c5c7c943a64d91d892828cc44684fda1439d15f9c4d8a044f31e23335a84eb",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/judging-files.test.ts",
+					"path": [
+						"the files a review is judged by at its merge base",
+						"leave out src/a.ts, which nothing reads there to judge this change"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/standards.ts",
+			"line": 181,
+			"column": 2,
+			"endLine": 183,
+			"endColumn": 69,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "3128e8bbf3a85824f1b4455da9315134bb9d4a0204f48dd43395315de51e7e99",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/judging-files.test.ts",
+					"path": [
+						"the files a review is judged by at its merge base",
+						"hold AGENTS.md, by the reader that reads it"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/standards.ts",
+			"line": 181,
+			"column": 2,
+			"endLine": 183,
+			"endColumn": 69,
+			"mutatorName": "LogicalOperator",
+			"replacement": "(this.texts.has(path) || this.imported.has(path)) && path.endsWith(\".md\") && this.directories.has(posix.dirname(path))",
+			"status": "generated",
+			"id": "e3ba49f43a06a5b7171f90f08307c3e45c7b0a8b6110e1dbe98f4747a29e32c1",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/judging-files.test.ts",
+					"path": [
+						"the files a review is judged by at its merge base",
+						"hold AGENTS.md, by the reader that reads it"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/standards.ts",
+			"line": 181,
+			"column": 2,
+			"endLine": 182,
+			"endColumn": 25,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "a46c3cc8bb25dc9813c1563c1269f68c91ee9f92aa87316c55407e2f79991bfd",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/judging-files.test.ts",
+					"path": [
+						"the files a review is judged by at its merge base",
+						"hold AGENTS.md, by the reader that reads it"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/standards.ts",
+			"line": 181,
+			"column": 2,
+			"endLine": 182,
+			"endColumn": 25,
+			"mutatorName": "LogicalOperator",
+			"replacement": "this.texts.has(path) && this.imported.has(path)",
+			"status": "generated",
+			"id": "ae457644020bdb5f57fa2873319f4fb30fd3017b9ede13743f75f31c1c034ec7",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/judging-files.test.ts",
+					"path": [
+						"the files a review is judged by at its merge base",
+						"hold AGENTS.md, by the reader that reads it"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/standards.ts",
+			"line": 183,
+			"column": 3,
+			"endLine": 183,
+			"endColumn": 68,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "405a4a1c1eb6e2154c95da9832f2e6e5c2307bb193fea2e40897daf21bd38665",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/judging-files.test.ts",
+					"path": [
+						"the files a review is judged by at its merge base",
+						"hold .melian/standards/style.md where the merge base lacks it"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/standards.ts",
+			"line": 183,
+			"column": 3,
+			"endLine": 183,
+			"endColumn": 68,
+			"mutatorName": "LogicalOperator",
+			"replacement": "path.endsWith(\".md\") || this.directories.has(posix.dirname(path))",
+			"status": "generated",
+			"id": "51aabdcea2d6645b84cff150e142560ef3ab567058f214fe4320418c60864f5f",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/judging-files.test.ts",
+					"path": [
+						"the files a review is judged by at its merge base",
+						"leave out lib/AGENTS.md, which nothing reads there to judge this change"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/standards.ts",
+			"line": 183,
+			"column": 3,
+			"endLine": 183,
+			"endColumn": 23,
+			"mutatorName": "MethodExpression",
+			"replacement": "path.startsWith(\".md\")",
+			"status": "generated",
+			"id": "6cc3a4cc17f89046cbfa064aaea7fdb7c0396a77bee9ea158922649ff2682040",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/judging-files.test.ts",
+					"path": [
+						"the files a review is judged by at its merge base",
+						"hold .melian/standards/style.md where the merge base lacks it"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/core/src/standards.ts",
+			"line": 183,
+			"column": 17,
+			"endLine": 183,
+			"endColumn": 22,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "51c71e690cae8de484b60bb7858270ceb264a1a8e50396fada9cda1fd1053a06"
+		},
+		{
+			"file": "packages/core/src/standards.ts",
+			"line": 240,
+			"column": 5,
+			"endLine": 240,
+			"endColumn": 35,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "7439fc2900be1e74592739d9c86bdf6dd042c8c1679fdcb0ef4c71086e4c486e",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/judging-files.test.ts",
+					"path": [
+						"the files a review is judged by at its merge base",
+						"hold docs/guidelines/core.md where the merge base lacks it"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/decisions/src/design-sections.ts",
+			"line": 11,
+			"column": 19,
+			"endLine": 11,
+			"endColumn": 35,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "74d38181af3125efb9abf97e4e474c34c0cfe36f1c864dbe598c9c1d65c0138b"
+		},
+		{
+			"file": "packages/decisions/src/design-sections.ts",
+			"line": 14,
+			"column": 57,
+			"endLine": 24,
+			"endColumn": 1,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "7803fcf728c49ea6da79943eefcabab8652168865d2ece75082ccb51de2bc54b",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/decisions/test/design-sections.test.ts",
+					"path": [
+						"destination forms",
+						"split file"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/decisions/src/design-sections.ts",
+			"line": 16,
+			"column": 43,
+			"endLine": 21,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "91d6aaf987dcaf343697f4d2ddd2f7c1407a9330ef55bcfdb4d58de3cea9ed5c",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/decisions/test/design-sections.test.ts",
+					"path": [
+						"destination forms",
+						"split file"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/decisions/src/design-sections.ts",
+			"line": 18,
+			"column": 6,
+			"endLine": 18,
+			"endColumn": 58,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "6d11a4a9e2f0614ed492d40fbb16ff1d9288f9caf5ac79720d8cbfec215b4d8c",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/decisions/test/design-sections.test.ts",
+					"path": [
+						"destination forms",
+						"split file"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/decisions/src/design-sections.ts",
+			"line": 18,
+			"column": 6,
+			"endLine": 18,
+			"endColumn": 58,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "faf80b2a3dad2621fb9097d51629cc24355f87ffdeb48aded1d4489faef3da13",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/decisions/test/design-sections.test.ts",
+					"path": [
+						"destination forms",
+						"ignored destination: https://example.com/design/missing.md#policy"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/decisions/src/design-sections.ts",
+			"line": 18,
+			"column": 6,
+			"endLine": 18,
+			"endColumn": 58,
+			"mutatorName": "LogicalOperator",
+			"replacement": "target === undefined && !target.path.endsWith(\".md\")",
+			"status": "generated",
+			"id": "2ee65eee9fe8d28d738f19b1d715b5973fd44b8abeb96e00a5724c3654f92c3b",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/decisions/test/design-sections.test.ts",
+					"path": [
+						"destination forms",
+						"ignored destination: https://example.com/design/missing.md#policy"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/decisions/src/design-sections.ts",
+			"line": 18,
+			"column": 6,
+			"endLine": 18,
+			"endColumn": 26,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "8aa75ce1ee715a6353a2aed2756d1dee65b42d8f038cd324f0de14b319f31212",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/decisions/test/design-sections.test.ts",
+					"path": [
+						"destination forms",
+						"ignored destination: https://example.com/design/missing.md#policy"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/decisions/src/design-sections.ts",
+			"line": 18,
+			"column": 6,
+			"endLine": 18,
+			"endColumn": 26,
+			"mutatorName": "EqualityOperator",
+			"replacement": "target !== undefined",
+			"status": "generated",
+			"id": "f09b6e8f279e1b148677393ed9da7598951db3b9f9577e6ef4f96f69218f9029",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/decisions/test/design-sections.test.ts",
+					"path": [
+						"destination forms",
+						"split file"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/decisions/src/design-sections.ts",
+			"line": 18,
+			"column": 30,
+			"endLine": 18,
+			"endColumn": 58,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "target.path.endsWith(\".md\")",
+			"status": "generated",
+			"id": "18809214a73adb4be91b1a8faaca9efde6e3b4083382d4cb64e56d6da78849ee",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/decisions/test/design-sections.test.ts",
+					"path": [
+						"destination forms",
+						"split file"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/decisions/src/design-sections.ts",
+			"line": 18,
+			"column": 31,
+			"endLine": 18,
+			"endColumn": 58,
+			"mutatorName": "MethodExpression",
+			"replacement": "target.path.startsWith(\".md\")",
+			"status": "generated",
+			"id": "d84c9fed7ec4a2b699c05e3b10c8745206746488528ab107e24c8fa8c7a15ccc",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/decisions/test/design-sections.test.ts",
+					"path": [
+						"destination forms",
+						"split file"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/decisions/src/design-sections.ts",
+			"line": 18,
+			"column": 52,
+			"endLine": 18,
+			"endColumn": 57,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "ff3f73b5498523d680ebee208ea87dbef2210b05d830f357552294f70e76fb8a"
+		},
+		{
+			"file": "packages/decisions/src/design-sections.ts",
+			"line": 19,
+			"column": 6,
+			"endLine": 19,
+			"endColumn": 71,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "c0a6d8dc26fc566eae8c26da8a3dbca05dbd114a1a4253a44777a845477a3848",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/decisions/test/design-sections.test.ts",
+					"path": [
+						"destination forms",
+						"split file"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/decisions/src/design-sections.ts",
+			"line": 19,
+			"column": 6,
+			"endLine": 19,
+			"endColumn": 71,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "49282541e0ea7b9058813022fc001cf1fd2a9b15c78d49dd695b976ad5fefa4d",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/decisions/test/design-sections.test.ts",
+					"path": [
+						"destination forms",
+						"ignored destination: missing.md"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/decisions/src/design-sections.ts",
+			"line": 19,
+			"column": 6,
+			"endLine": 19,
+			"endColumn": 71,
+			"mutatorName": "LogicalOperator",
+			"replacement": "target.fragment === \"\" || !target.path.startsWith(\"docs/design/\")",
+			"status": "generated",
+			"id": "84e734b05f813473cd45fcb87a20c4c285a5ec6ab69f33b16d899e403e597e3b",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/decisions/test/design-sections.test.ts",
+					"path": [
+						"destination forms",
+						"split file"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/decisions/src/design-sections.ts",
+			"line": 19,
+			"column": 6,
+			"endLine": 19,
+			"endColumn": 28,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "a7a568d6a435180a5a8f28239a470f828e02498ef3140dc201db3d4b275d9898",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/decisions/test/design-sections.test.ts",
+					"path": [
+						"destination forms",
+						"relative package"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/decisions/src/design-sections.ts",
+			"line": 19,
+			"column": 6,
+			"endLine": 19,
+			"endColumn": 28,
+			"mutatorName": "EqualityOperator",
+			"replacement": "target.fragment !== \"\"",
+			"status": "generated",
+			"id": "963fc6f7f0d206895319be2c14467350dc92c71b5f3a77892cda37150cf79469",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/decisions/test/design-sections.test.ts",
+					"path": [
+						"destination forms",
+						"relative package"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/decisions/src/design-sections.ts",
+			"line": 19,
+			"column": 26,
+			"endLine": 19,
+			"endColumn": 28,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"Stryker was here!\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "a36e7755e1e4a126bc63c68392fd23a62c6da76837028d91aa63283b9f61769d"
+		},
+		{
+			"file": "packages/decisions/src/design-sections.ts",
+			"line": 19,
+			"column": 32,
+			"endLine": 19,
+			"endColumn": 71,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "target.path.startsWith(\"docs/design/\")",
+			"status": "generated",
+			"id": "e8e6f5aa1579c93a6f90053df669ff0906e7bf6b462780ee8e3fd1d6f24aa515",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/decisions/test/design-sections.test.ts",
+					"path": [
+						"destination forms",
+						"split file"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/decisions/src/design-sections.ts",
+			"line": 19,
+			"column": 33,
+			"endLine": 19,
+			"endColumn": 71,
+			"mutatorName": "MethodExpression",
+			"replacement": "target.path.endsWith(\"docs/design/\")",
+			"status": "generated",
+			"id": "dc2c8cbb7d0660b7ccf562bd13fbb428c6fb61e6b15360b79edb6572fdd1f73b",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/decisions/test/design-sections.test.ts",
+					"path": [
+						"destination forms",
+						"split file"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/decisions/src/design-sections.ts",
+			"line": 19,
+			"column": 56,
+			"endLine": 19,
+			"endColumn": 70,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "b616abfccd9ee328413fa2817dcc783187eebb7ca31ab9a9c9c6e2dd8dfa9bf7"
+		},
+		{
+			"file": "packages/decisions/src/design-sections.ts",
+			"line": 20,
+			"column": 2,
+			"endLine": 20,
+			"endColumn": 25,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "22b75c73ef58c35bc57e388d6b181edec934c5d0f484f229ab6809dcb6ee0bb0",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/decisions/test/design-sections.test.ts",
+					"path": [
+						"destination forms",
+						"split file"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/decisions/src/design-sections.ts",
+			"line": 22,
+			"column": 1,
+			"endLine": 22,
+			"endColumn": 26,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "062e5e493de64920f87978c45cc85e8fc3e8b343147bf6e687a6d26f259bcdff",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/decisions/test/design-sections.test.ts",
+					"path": [
+						"destination forms",
+						"ignored destination: #writer-trust"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/decisions/src/design-sections.ts",
+			"line": 23,
+			"column": 8,
+			"endLine": 23,
+			"endColumn": 25,
+			"mutatorName": "MethodExpression",
+			"replacement": "[...paths]",
+			"status": "generated",
+			"id": "37d76a0d623d3daf768d0efa3e3d7f303ec781a03a7beff1870b2d640fba6145",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/decisions/test/design-sections.test.ts",
+					"path": [
+						"revision and boundary cases",
+						"duplicate links sorted once"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/decisions/src/design-sections.ts",
+			"line": 23,
+			"column": 8,
+			"endLine": 23,
+			"endColumn": 18,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "8df97cd4667270e0202509ded332898c5057254cc81eff1c5c14f4bf0158e745",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/decisions/test/design-sections.test.ts",
+					"path": [
+						"destination forms",
+						"split file"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/decisions/src/design-sections.ts",
+			"line": 37,
+			"column": 71,
+			"endLine": 41,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "04c7c8b9ff9df157c867c3c1fffb51ae1d025d6f0cb3ead35b654e5830dc1efe",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/decisions/test/design-sections.test.ts",
+					"path": [
+						"names each file it reads at a commit, and docs/design.md where that commit has none"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/decisions/src/design-sections.ts",
+			"line": 38,
+			"column": 44,
+			"endLine": 38,
+			"endColumn": 78,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "b5fdd864743d26a1eb6652a39f6a1d6d1a0b7dbbe154315bb744d6ac6208c24a",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/decisions/test/design-sections.test.ts",
+					"path": [
+						"names each file it reads at a commit, and docs/design.md where that commit has none"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/decisions/src/design-sections.ts",
+			"line": 38,
+			"column": 52,
+			"endLine": 38,
+			"endColumn": 62,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "6c72f856f46a0a304c58bcbc17663a9068081a350bfe91f9e14d6e86fe72f4c1"
+		},
+		{
+			"file": "packages/decisions/src/design-sections.ts",
+			"line": 40,
+			"column": 9,
+			"endLine": 40,
+			"endColumn": 111,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "4a71dda100c1e22136eac68c39bf088b3959baffc5c744d9b84245963b0e890e",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/decisions/test/design-sections.test.ts",
+					"path": [
+						"names each file it reads at a commit, and docs/design.md where that commit has none"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/decisions/src/design-sections.ts",
+			"line": 40,
+			"column": 26,
+			"endLine": 40,
+			"endColumn": 47,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "89308b408a33b3492cca9b60888ad46b3a0475b500d6bc024b9ec90226c2f01e",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/decisions/test/design-sections.test.ts",
+					"path": [
+						"names each file it reads at a commit, and docs/design.md where that commit has none"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/decisions/src/design-sections.ts",
+			"line": 40,
+			"column": 26,
+			"endLine": 40,
+			"endColumn": 47,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "03e224d2bdfcc2255de2b54766ce3b7f10462f7b3cb2f70a0760452e70ec2633",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/decisions/test/design-sections.test.ts",
+					"path": [
+						"names each file it reads at a commit, and docs/design.md where that commit has none"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/decisions/src/design-sections.ts",
+			"line": 40,
+			"column": 26,
+			"endLine": 40,
+			"endColumn": 47,
+			"mutatorName": "EqualityOperator",
+			"replacement": "content !== undefined",
+			"status": "generated",
+			"id": "bafa9d854832ecdf9485747e581babea6cd5966109016bf726a0f7d985abb2ed",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/decisions/test/design-sections.test.ts",
+					"path": [
+						"names each file it reads at a commit, and docs/design.md where that commit has none"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/decisions/src/design-sections.ts",
+			"line": 40,
+			"column": 50,
+			"endLine": 40,
+			"endColumn": 52,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "92d3d4083d1f5839bdb1e25426afd0fe80c8d3a470476bd72faa1c625304fcb5",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/decisions/test/design-sections.test.ts",
+					"path": [
+						"names each file it reads at a commit, and docs/design.md where that commit has none"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/decisions/src/design-sections.ts",
+			"line": 49,
+			"column": 20,
+			"endLine": 49,
+			"endColumn": 60,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "32afd2ff6340ea7282e7942177886455b54ecd433444e7882ddbe53a002da6bf",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/decisions/test/design-sections.test.ts",
+					"path": [
+						"destination forms",
+						"split file"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/decisions/src/design-sections.ts",
+			"line": 49,
+			"column": 21,
+			"endLine": 49,
+			"endColumn": 59,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "be94ea513d61d9ba782787120a8c2e09db00817c80c950d43c1edf9d29ba83aa",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/decisions/test/design-sections.test.ts",
+					"path": [
+						"destination forms",
+						"split file"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/decisions/src/design-sections.ts",
+			"line": 52,
+			"column": 6,
+			"endLine": 52,
+			"endColumn": 49,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "f94d7f5a401b9895e4c2e42737c450f816fd7ee52dcb6c920e6e998085bfc13e",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/decisions/test/design-sections.test.ts",
+					"path": [
+						"destination forms",
+						"split file"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/decisions/src/design-sections.ts",
+			"line": 52,
+			"column": 6,
+			"endLine": 52,
+			"endColumn": 49,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "1d0f0e268655795536fdd3bbbe4f704389ca2fe7dabfc36c74436be3c1e3bf30",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/decisions/test/design-sections.test.ts",
+					"path": [
+						"revision and boundary cases",
+						"linked files: 64"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/decisions/src/design-sections.ts",
+			"line": 52,
+			"column": 6,
+			"endLine": 52,
+			"endColumn": 49,
+			"mutatorName": "EqualityOperator",
+			"replacement": "paths.length >= designFileLimits.linkedFiles",
+			"status": "generated",
+			"id": "9e94b21ba3efa13d4d831d50aad552adc3d3fe0022a3e90ecf8bcbded7bac790",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/decisions/test/design-sections.test.ts",
+					"path": [
+						"revision and boundary cases",
+						"linked files: 64"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/decisions/src/design-sections.ts",
+			"line": 52,
+			"column": 6,
+			"endLine": 52,
+			"endColumn": 49,
+			"mutatorName": "EqualityOperator",
+			"replacement": "paths.length <= designFileLimits.linkedFiles",
+			"status": "generated",
+			"id": "5ed487676c3178c9971f037db48707c97de6571ed41bd018a7b6449e23287c58",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/decisions/test/design-sections.test.ts",
+					"path": [
+						"destination forms",
+						"split file"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/decisions/src/design-sections.ts",
+			"line": 55,
+			"column": 4,
+			"endLine": 55,
+			"endColumn": 110,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "9e4fed27429694f40a772c87f31bf285f74a104f082514de432dd9d77d9d9df6"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 9,
+			"column": 35,
+			"endLine": 9,
+			"endColumn": 101,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "55c54c473920a0eb4ad95268bf3ff903c2923f09cda989efae1abf491707684d"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 45,
+			"column": 32,
+			"endLine": 45,
+			"endColumn": 98,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "f16e43d196bb48697a2c226e1d78cdb6f350d23216d28b35753e0f7632e8102e"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 63,
+			"column": 31,
+			"endLine": 63,
+			"endColumn": 97,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "7e0464de993ea967ed2f703a712bb9b4f88c5abd2f4293dee1634e372c474e4f"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 119,
+			"column": 35,
+			"endLine": 119,
+			"endColumn": 101,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "09e295a4bb9ba0056d3d1e54964c58da5887640707f435ed7aad5a8320825127"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 137,
+			"column": 46,
+			"endLine": 137,
+			"endColumn": 112,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "ad57f081e6fdea9ba5634f7f6d69da64ae5b66789fdf14f50add39b88061360d"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 219,
+			"column": 43,
+			"endLine": 219,
+			"endColumn": 109,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "725ec932ccc01ac7f471989fea762e0688b98eaf53609e43c7806e54ab7955ac"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 225,
+			"column": 40,
+			"endLine": 225,
+			"endColumn": 106,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "5dc4009168380668a189cd1bf47a88ec2ae305155fff1922c48ac49d9c730d01"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 235,
+			"column": 50,
+			"endLine": 235,
+			"endColumn": 116,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "eb5117f5320fe7a22d743d6155e53bf1209b886f7fce26f45f9bf7e3235b66e2"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 275,
+			"column": 36,
+			"endLine": 275,
+			"endColumn": 102,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "a680f6e662c3263cc5b1d1878d6359d0dd8c7f06577923d19e4fd172b25056fe"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 327,
+			"column": 2,
+			"endLine": 327,
+			"endColumn": 34,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "381bbbb453cefa27de08a795f656405410bbd252d97ec3b126981076723d213b"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 605,
+			"column": 2,
+			"endLine": 605,
+			"endColumn": 34,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "d6ea8cf4b09f2ea4838f25e200bb1bc0d9c3b3783651ee5665fd0f00164a9779"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 883,
+			"column": 2,
+			"endLine": 883,
+			"endColumn": 34,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "668e05770e48add6fd48973308a30e734a1b072902dbd568da4aa3a0049d1872"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 1085,
+			"column": 2,
+			"endLine": 1085,
+			"endColumn": 42,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "a976833b67932b152416d0b677a12d8fd7632f90624261178046c4127bb7ffd7"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 1183,
+			"column": 2,
+			"endLine": 1183,
+			"endColumn": 34,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "b55bfa55c1b99ac239c78b535579558853fbfe5a1884fea6ec7117a7553b703a"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 1463,
+			"column": 2,
+			"endLine": 1463,
+			"endColumn": 34,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "3f44f79e5c24558f77bae2f9911b9de0cf1302ccd88309a286e78a2123c3a296"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 1665,
+			"column": 2,
+			"endLine": 1665,
+			"endColumn": 42,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "1ca5a84597efc0261ee2a6f81ef36063682a6bca32d06ebef88b1c5c7304f36b"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 1763,
+			"column": 2,
+			"endLine": 1763,
+			"endColumn": 34,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "ad3e5dd2cdefb407ebb7c11b624f3240f8a9028d5a6433f92798070a716527d2"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 2041,
+			"column": 2,
+			"endLine": 2041,
+			"endColumn": 34,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "ebd2fafe1abc47d10f4d9ae189cf6b0adb5fa6d0e43d21c434527a4237afa73a"
+		},
+		{
+			"file": "packages/pipeline/src/judging-files.ts",
+			"line": 18,
+			"column": 17,
+			"endLine": 18,
+			"endColumn": 33,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "3ac8d8946ede64ff9fbfebad4c5bd7978d7b87960b0d3e757d160a58ce9033a6"
+		},
+		{
+			"file": "packages/pipeline/src/judging-files.ts",
+			"line": 23,
+			"column": 16,
+			"endLine": 23,
+			"endColumn": 32,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "f724ecd7daf1938f6d1721864ba7b3d752e66459ae0f6317f9f7dc9f5ebb645a",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/judging-files.test.ts",
+					"path": [
+						"the files a review is judged by at its merge base",
+						"say what to merge, and five of the files at most"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/judging-files.ts",
+			"line": 23,
+			"column": 16,
+			"endLine": 23,
+			"endColumn": 32,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "871e061dadac875074779d994c467227bb60ac5b259cb9b8efec4459ffd7def9",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/judging-files.test.ts",
+					"path": [
+						"the files a review is judged by at its merge base",
+						"say what to merge, and five of the files at most"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/judging-files.ts",
+			"line": 23,
+			"column": 16,
+			"endLine": 23,
+			"endColumn": 32,
+			"mutatorName": "EqualityOperator",
+			"replacement": "files.length >= 5",
+			"status": "generated",
+			"id": "13efff2e943160d70bc1af5eaeaf1453e4e538af81af4e2ae6a2b069c20e247d",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/judging-files.test.ts",
+					"path": [
+						"the files a review is judged by at its merge base",
+						"say what to merge, and five of the files at most"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/judging-files.ts",
+			"line": 23,
+			"column": 16,
+			"endLine": 23,
+			"endColumn": 32,
+			"mutatorName": "EqualityOperator",
+			"replacement": "files.length <= 5",
+			"status": "generated",
+			"id": "50b6c0652924f9155837676ab587e008e9cea450fb360935c7ba320b7871b20f",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/judging-files.test.ts",
+					"path": [
+						"the files a review is judged by at its merge base",
+						"say what to merge, and five of the files at most"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/judging-files.ts",
+			"line": 23,
+			"column": 35,
+			"endLine": 23,
+			"endColumn": 85,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "53b3c90f49987ae72123001387da126aa36f7d5e3b42a0ee51c201521512dc23",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/judging-files.test.ts",
+					"path": [
+						"the files a review is judged by at its merge base",
+						"say what to merge, and five of the files at most"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/judging-files.ts",
+			"line": 23,
+			"column": 39,
+			"endLine": 23,
+			"endColumn": 56,
+			"mutatorName": "MethodExpression",
+			"replacement": "files",
+			"status": "generated",
+			"id": "092249d77a8d98a282a61bada055b2cec428f03b0cf0805847f5f50d4b17363b",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/judging-files.test.ts",
+					"path": [
+						"the files a review is judged by at its merge base",
+						"say what to merge, and five of the files at most"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/judging-files.ts",
+			"line": 23,
+			"column": 58,
+			"endLine": 23,
+			"endColumn": 84,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "d50e404f2b2d655f56d52d46c4fbbc7b0686fa2f77b881406e601b6442c0aea4"
+		},
+		{
+			"file": "packages/pipeline/src/judging-files.ts",
+			"line": 23,
+			"column": 61,
+			"endLine": 23,
+			"endColumn": 77,
+			"mutatorName": "ArithmeticOperator",
+			"replacement": "files.length + 5",
+			"status": "generated",
+			"id": "565a2a80d313f7a3361fdea3e74107d7a1f135a653d278b966dd3c843e54dc23",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/judging-files.test.ts",
+					"path": [
+						"the files a review is judged by at its merge base",
+						"say what to merge, and five of the files at most"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/judging-files.ts",
+			"line": 25,
+			"column": 3,
+			"endLine": 25,
+			"endColumn": 304,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "6240355c5887177d35aaa2df8eaae52fc509219497de30dd223a19d19d22f0a2"
+		},
+		{
+			"file": "packages/pipeline/src/judging-files.ts",
+			"line": 25,
+			"column": 30,
+			"endLine": 25,
+			"endColumn": 47,
+			"mutatorName": "MethodExpression",
+			"replacement": "base",
+			"status": "generated",
+			"id": "067956fa1e5c03176d5e2db534898eaa54217ea9ba133d19c0f66aabca19731b",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/judging-files.test.ts",
+					"path": [
+						"the files a review is judged by at its merge base",
+						"say what to merge, and five of the files at most"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/judging-files.ts",
+			"line": 25,
+			"column": 199,
+			"endLine": 25,
+			"endColumn": 203,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "37718b9653b5610373c5666339d31e1f361c79144d1b0d3b6c004e146b641111"
+		},
+		{
+			"file": "packages/pipeline/src/judging-files.ts",
+			"line": 27,
+			"column": 14,
+			"endLine": 27,
+			"endColumn": 35,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "5ea6c5113647eb8d2261b9e9f248061aa833dc8b9c6807878a4932c5905c71f4"
+		},
+		{
+			"file": "packages/pipeline/src/judging-files.ts",
+			"line": 46,
+			"column": 3,
+			"endLine": 51,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "bd2286ff5d10af72dfa9e995c80697f28d0f41907c6757d34404f53b3509b1d0",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/judging-files.test.ts",
+					"path": [
+						"the files a review is judged by at its merge base",
+						"hold docs/design.md, by the reader that reads it"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/judging-files.ts",
+			"line": 48,
+			"column": 18,
+			"endLine": 48,
+			"endColumn": 83,
+			"mutatorName": "MethodExpression",
+			"replacement": "review.lenses.every(({\n  tools\n}) => tools.includes(\"list_mutants\"))",
+			"status": "generated",
+			"id": "26947e56ef2608ccce7d0fa25b7388cf4023d7c101fc732350bc65098b4d386a",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/judging-files.test.ts",
+					"path": [
+						"the files a review is judged by at its merge base",
+						"hold stryker.config.json, by the reader that reads it"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/judging-files.ts",
+			"line": 48,
+			"column": 37,
+			"endLine": 48,
+			"endColumn": 82,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "3d6af3fa81cfab32e800225b980f08f1e0ed26b5e0f6ea22632a07b2c028984c",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/judging-files.test.ts",
+					"path": [
+						"the files a review is judged by at its merge base",
+						"hold stryker.config.json, by the reader that reads it"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/judging-files.ts",
+			"line": 48,
+			"column": 67,
+			"endLine": 48,
+			"endColumn": 81,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "6205b150253c011b0246f77917e9a259a7e30aef64f9ba707fbecb94fe166bfe"
+		},
+		{
+			"file": "packages/pipeline/src/judging-files.ts",
+			"line": 50,
+			"column": 16,
+			"endLine": 50,
+			"endColumn": 88,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "f9356fa17c795f020394623a98eff68fd0d71cfea1a72a85ff48bd5b0d1af881",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/judging-files.test.ts",
+					"path": [
+						"the files a review is judged by at its merge base",
+						"hold Enola's rules only where it is on and reads them there"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/judging-files.ts",
+			"line": 50,
+			"column": 16,
+			"endLine": 50,
+			"endColumn": 88,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "36e2ee14b9f9337cb7e5e144b270ff65687685b7a33d41f304a71ce42d68698f",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/judging-files.test.ts",
+					"path": [
+						"the files a review is judged by at its merge base",
+						"hold enola/constraints/layers.yaml, by the reader that reads it"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/judging-files.ts",
+			"line": 50,
+			"column": 16,
+			"endLine": 50,
+			"endColumn": 88,
+			"mutatorName": "LogicalOperator",
+			"replacement": "review.config.static.enola.enabled || review.policy?.kind !== \"revision\"",
+			"status": "generated",
+			"id": "d574933cc401f1069fc3511fea5210b0639dc39cabc66f23eaa13175975f63dc",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/judging-files.test.ts",
+					"path": [
+						"the files a review is judged by at its merge base",
+						"hold Enola's rules only where it is on and reads them there"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/judging-files.ts",
+			"line": 50,
+			"column": 54,
+			"endLine": 50,
+			"endColumn": 88,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "e949f35b073cd4995e4eab2fc2dae1c8dc5fcccf58d469d82a39d5504e3d5aee",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/judging-files.test.ts",
+					"path": [
+						"the files a review is judged by at its merge base",
+						"hold Enola's rules only where it is on and reads them there"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/judging-files.ts",
+			"line": 50,
+			"column": 54,
+			"endLine": 50,
+			"endColumn": 88,
+			"mutatorName": "EqualityOperator",
+			"replacement": "review.policy?.kind === \"revision\"",
+			"status": "generated",
+			"id": "c7e377e9fb4d0c0047b6852f765e4e6ba3b9922fc459d89025650623ac27849c",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/judging-files.test.ts",
+					"path": [
+						"the files a review is judged by at its merge base",
+						"hold enola/constraints/layers.yaml, by the reader that reads it"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/judging-files.ts",
+			"line": 50,
+			"column": 54,
+			"endLine": 50,
+			"endColumn": 73,
+			"mutatorName": "OptionalChaining",
+			"replacement": "review.policy.kind",
+			"status": "generated",
+			"id": "14ddeb2528355db051025b578706cd45b890649c24869c492cb8458444ee0e56",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/judging-files.test.ts",
+					"path": [
+						"the files a review is judged by at its merge base",
+						"hold Enola's rules only where it is on and reads them there"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/judging-files.ts",
+			"line": 50,
+			"column": 78,
+			"endLine": 50,
+			"endColumn": 88,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "f377589b34d9082a9bd2d2217bcf141cab547e0e7b0e6354d5994bb2e836118c"
+		},
+		{
+			"file": "packages/pipeline/src/judging-files.ts",
+			"line": 58,
+			"column": 36,
+			"endLine": 77,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "834787fb7d341f2af1bf732c81ce2ce9ee63313c60fefba044379e5d9cb940e7",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/judging-files.test.ts",
+					"path": [
+						"the files a review is judged by at its merge base",
+						"hold docs/design.md, by the reader that reads it"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/judging-files.ts",
+			"line": 60,
+			"column": 6,
+			"endLine": 60,
+			"endColumn": 24,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "71d9e566c6abe9037aaa79dce24d679351c8022cef8e54016db7486e2518fc56",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/judging-files.test.ts",
+					"path": [
+						"the files a review is judged by at its merge base",
+						"hold docs/design.md, by the reader that reads it"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/judging-files.ts",
+			"line": 60,
+			"column": 6,
+			"endLine": 60,
+			"endColumn": 24,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "78133cb8e75a829a1f907bcabff08e0122073ca2187ae485fc7c1749a029561d",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/judging-files.test.ts",
+					"path": [
+						"the files a review is judged by at its merge base",
+						"stop a review before it runs a check or asks a model, until the change merges its base"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/judging-files.ts",
+			"line": 60,
+			"column": 6,
+			"endLine": 60,
+			"endColumn": 24,
+			"mutatorName": "EqualityOperator",
+			"replacement": "line !== undefined",
+			"status": "generated",
+			"id": "ec266101652b23affcca94edb2a3a8e4e5b9e587ade37866e19a737614cb4546",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/judging-files.test.ts",
+					"path": [
+						"the files a review is judged by at its merge base",
+						"hold docs/design.md, by the reader that reads it"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/judging-files.ts",
+			"line": 69,
+			"column": 3,
+			"endLine": 74,
+			"endColumn": 50,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "f15f9820b70b598f2629db3a0e6fe86342539d910c52385a9f587f8d069dfd46",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/judging-files.test.ts",
+					"path": [
+						"the files a review is judged by at its merge base",
+						"hold docs/design.md, by the reader that reads it"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/judging-files.ts",
+			"line": 70,
+			"column": 4,
+			"endLine": 74,
+			"endColumn": 50,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "395165355a4c45f5176c4f6200b7128953b21cc35782d3691e94613e995500fb",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/judging-files.test.ts",
+					"path": [
+						"the files a review is judged by at its merge base",
+						"leave out src/a.ts, which nothing reads there to judge this change"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/judging-files.ts",
+			"line": 70,
+			"column": 4,
+			"endLine": 74,
+			"endColumn": 50,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "84f3b9e1079529513838fc80fe48b6a14ca34ca942e0eb393a6d8fbeeff65ea2",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/judging-files.test.ts",
+					"path": [
+						"the files a review is judged by at its merge base",
+						"hold docs/design.md, by the reader that reads it"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/judging-files.ts",
+			"line": 70,
+			"column": 4,
+			"endLine": 74,
+			"endColumn": 50,
+			"mutatorName": "LogicalOperator",
+			"replacement": "(decisionPathPattern.test(path) || design.has(path) || standards.asksFor(path) || this.#mutants && path === mutationPolicyPath) && this.#enola && enolaPolicyPattern.test(path)",
+			"status": "generated",
+			"id": "cfe991772d476463a7953bc3d0459c48480379e6fce0e37165c9363b4cb85298",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/judging-files.test.ts",
+					"path": [
+						"the files a review is judged by at its merge base",
+						"hold docs/design.md, by the reader that reads it"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/judging-files.ts",
+			"line": 70,
+			"column": 4,
+			"endLine": 73,
+			"endColumn": 50,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "4e330161e2ebec8f04671c49f6c3c66828180241caf55fd7adf4e2fa79c79a16",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/judging-files.test.ts",
+					"path": [
+						"the files a review is judged by at its merge base",
+						"hold docs/design.md, by the reader that reads it"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/judging-files.ts",
+			"line": 70,
+			"column": 4,
+			"endLine": 73,
+			"endColumn": 50,
+			"mutatorName": "LogicalOperator",
+			"replacement": "(decisionPathPattern.test(path) || design.has(path) || standards.asksFor(path)) && this.#mutants && path === mutationPolicyPath",
+			"status": "generated",
+			"id": "115afed7abfdefc2dceb45f8527c0c2cc1b0e8dd4fe850e6c457b08576d8dbf3",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/judging-files.test.ts",
+					"path": [
+						"the files a review is judged by at its merge base",
+						"hold docs/design.md, by the reader that reads it"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/judging-files.ts",
+			"line": 70,
+			"column": 4,
+			"endLine": 72,
+			"endColumn": 27,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "a1cdb61fce9e21f8df515e7e51c3b34df9c40647ff1daa436c37e0399496b3be",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/judging-files.test.ts",
+					"path": [
+						"the files a review is judged by at its merge base",
+						"hold docs/design.md, by the reader that reads it"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/judging-files.ts",
+			"line": 70,
+			"column": 4,
+			"endLine": 72,
+			"endColumn": 27,
+			"mutatorName": "LogicalOperator",
+			"replacement": "(decisionPathPattern.test(path) || design.has(path)) && standards.asksFor(path)",
+			"status": "generated",
+			"id": "a6fb19b17c234f9d5739af65af4199a9aa8d93f9b2545013bfb51368f79a26a8",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/judging-files.test.ts",
+					"path": [
+						"the files a review is judged by at its merge base",
+						"hold docs/design.md, by the reader that reads it"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/judging-files.ts",
+			"line": 70,
+			"column": 4,
+			"endLine": 71,
+			"endColumn": 20,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "b1194c901d27107eca92aac3df6c19cba72cc849b0bf9e31e269ff5958af6fd6",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/judging-files.test.ts",
+					"path": [
+						"the files a review is judged by at its merge base",
+						"hold docs/design.md, by the reader that reads it"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/judging-files.ts",
+			"line": 70,
+			"column": 4,
+			"endLine": 71,
+			"endColumn": 20,
+			"mutatorName": "LogicalOperator",
+			"replacement": "decisionPathPattern.test(path) && design.has(path)",
+			"status": "generated",
+			"id": "b4efd053fafe521f1b4070407c1d4199776116805d08e0713a98fae34faaf10e",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/judging-files.test.ts",
+					"path": [
+						"the files a review is judged by at its merge base",
+						"hold docs/design.md, by the reader that reads it"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/judging-files.ts",
+			"line": 73,
+			"column": 5,
+			"endLine": 73,
+			"endColumn": 49,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "95777a27251a0dd86fc915999cb193eb5fe1a0cb9ef9e67417c27c733ff47413",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/judging-files.test.ts",
+					"path": [
+						"the files a review is judged by at its merge base",
+						"hold stryker.config.json, by the reader that reads it"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/judging-files.ts",
+			"line": 73,
+			"column": 5,
+			"endLine": 73,
+			"endColumn": 49,
+			"mutatorName": "LogicalOperator",
+			"replacement": "this.#mutants || path === mutationPolicyPath",
+			"status": "generated",
+			"id": "cacd472fe99a90b4248d05a2ec076376d2cde83b4735aefc9de9c8a176c0301b",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/judging-files.test.ts",
+					"path": [
+						"the files a review is judged by at its merge base",
+						"leave out src/a.ts, which nothing reads there to judge this change"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/judging-files.ts",
+			"line": 73,
+			"column": 22,
+			"endLine": 73,
+			"endColumn": 49,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "8223ea4d47bc8aba1ce338c183c8a77cdcc1b77302168c03811ae6ba5abca317",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/judging-files.test.ts",
+					"path": [
+						"the files a review is judged by at its merge base",
+						"leave out src/a.ts, which nothing reads there to judge this change"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/judging-files.ts",
+			"line": 73,
+			"column": 22,
+			"endLine": 73,
+			"endColumn": 49,
+			"mutatorName": "EqualityOperator",
+			"replacement": "path !== mutationPolicyPath",
+			"status": "generated",
+			"id": "342b4a60abda4943d631ab6c9b82e2e24d2a58fc39b55003f727d75947fc5246",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/judging-files.test.ts",
+					"path": [
+						"the files a review is judged by at its merge base",
+						"hold stryker.config.json, by the reader that reads it"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/judging-files.ts",
+			"line": 74,
+			"column": 5,
+			"endLine": 74,
+			"endColumn": 49,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "bf098141e392f9af1ec10acabbefcac1bc61f0b438ecb1f61a3dc86e75540f1f",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/judging-files.test.ts",
+					"path": [
+						"the files a review is judged by at its merge base",
+						"hold enola/constraints/layers.yaml, by the reader that reads it"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/judging-files.ts",
+			"line": 74,
+			"column": 5,
+			"endLine": 74,
+			"endColumn": 49,
+			"mutatorName": "LogicalOperator",
+			"replacement": "this.#enola || enolaPolicyPattern.test(path)",
+			"status": "generated",
+			"id": "e818706bdc548d0170f59b9f5b6b767183e50300b9636aed7d04a5169d5f0b26",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/judging-files.test.ts",
+					"path": [
+						"the files a review is judged by at its merge base",
+						"leave out src/a.ts, which nothing reads there to judge this change"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/judging-files.ts",
+			"line": 76,
+			"column": 6,
+			"endLine": 76,
+			"endColumn": 22,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "60c5d9fca444b12295991fb6308632e9640bfbb27866efd1b2575830b46e0f95",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/judging-files.test.ts",
+					"path": [
+						"the files a review is judged by at its merge base",
+						"leave out src/a.ts, which nothing reads there to judge this change"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/judging-files.ts",
+			"line": 76,
+			"column": 6,
+			"endLine": 76,
+			"endColumn": 22,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "123640fb35964988f643f0932b5e183487a61987a9557b75243914a31807dcf9",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/judging-files.test.ts",
+					"path": [
+						"the files a review is judged by at its merge base",
+						"hold docs/design.md, by the reader that reads it"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/judging-files.ts",
+			"line": 76,
+			"column": 6,
+			"endLine": 76,
+			"endColumn": 22,
+			"mutatorName": "EqualityOperator",
+			"replacement": "files.length >= 0",
+			"status": "generated",
+			"id": "d14f13a2636a90d1a51b19b8341f0da198fb0f9fca0c5ec763b0397257c26f88",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/judging-files.test.ts",
+					"path": [
+						"the files a review is judged by at its merge base",
+						"leave out src/a.ts, which nothing reads there to judge this change"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/judging-files.ts",
+			"line": 76,
+			"column": 6,
+			"endLine": 76,
+			"endColumn": 22,
+			"mutatorName": "EqualityOperator",
+			"replacement": "files.length <= 0",
+			"status": "generated",
+			"id": "fd4703a96ad403ca82bd62febc1dcbdbd0a1b44294099bddd61918ddea176bc7",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/judging-files.test.ts",
+					"path": [
+						"the files a review is judged by at its merge base",
+						"hold docs/design.md, by the reader that reads it"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/judging-files.ts",
+			"line": 76,
+			"column": 24,
+			"endLine": 76,
+			"endColumn": 86,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "e23a4d98f30fbd7cd13f4771410710f2896126c664e30404db3ad028680fddb5",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/judging-files.test.ts",
+					"path": [
+						"the files a review is judged by at its merge base",
+						"hold docs/design.md, by the reader that reads it"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/mutation-enumeration.ts",
+			"line": 435,
+			"column": 34,
+			"endLine": 435,
+			"endColumn": 55,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "d7d4be3ed681f9856efad563e9a31ece49279f9aa35bf5dda9a447c6b8d5fc49"
+		},
+		{
+			"file": "packages/pipeline/src/mutation-enumeration.ts",
+			"line": 456,
+			"column": 3,
+			"endLine": 456,
+			"endColumn": 78,
+			"mutatorName": "LogicalOperator",
+			"replacement": "options.policy && {\n  kind: \"revision\",\n  commit: await changeset.namedBase()\n}",
+			"status": "generated",
+			"id": "4cad7f1a1d500fe6fb1cf659b47753be4f5a2f910f97a14050aa0617d2d8be9c",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/judging-files.test.ts",
+					"path": [
+						"the files a review is judged by at its merge base",
+						"leave out Stryker's for a listing of a range's mutants, which reads the named base"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/mutation-enumeration.ts",
+			"line": 456,
+			"column": 21,
+			"endLine": 456,
+			"endColumn": 78,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "74254dcb113d9fee538065f2612b15426e363b1afad54e68c14ce922613a4a8a",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/judging-files.test.ts",
+					"path": [
+						"the files a review is judged by at its merge base",
+						"leave out Stryker's for a listing of a range's mutants, which reads the named base"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/mutation-enumeration.ts",
+			"line": 456,
+			"column": 29,
+			"endLine": 456,
+			"endColumn": 39,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "b39e98f4d3fd4de82e78aef0dc56f4d1ee02db77b67cf553b4272dcb4294d135"
+		},
+		{
+			"file": "packages/pipeline/src/mutation-enumeration.ts",
+			"line": 557,
+			"column": 57,
+			"endLine": 557,
+			"endColumn": 68,
+			"mutatorName": "ArithmeticOperator",
+			"replacement": "1024 / 1024",
+			"status": "generated",
+			"id": "d83df6e00656bf1fdbb0b6dc35cf20b2c55b97c1f04dab9c0b59951d817b07b2",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/judging-files.test.ts",
+					"path": [
+						"the files a review is judged by at its merge base",
+						"leave out Stryker's for a listing of a range's mutants, which reads the named base"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3150,
+			"column": 15,
+			"endLine": 3150,
+			"endColumn": 50,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "e49374bfc85404ee8463195d6ea9159c247db504545408c9f03de405d4ae9987",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/judging-files.test.ts",
+					"path": [
+						"the files a review is judged by at its merge base",
+						"stop a review before it runs a check or asks a model, until the change merges its base"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3150,
+			"column": 15,
+			"endLine": 3150,
+			"endColumn": 50,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "317736252225c0fb17cfd3b462fdca4955338875350374aba82a9f41b975549c",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reads probe trust from the revision the host names, though the range's base has moved past it"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3150,
+			"column": 15,
+			"endLine": 3150,
+			"endColumn": 50,
+			"mutatorName": "EqualityOperator",
+			"replacement": "options.policy?.kind !== \"revision\"",
+			"status": "generated",
+			"id": "9aaf60ca0255b2ad5fd3e5f6567ad8d72f6c68693fdbb3425e34a50d5b69e7e3",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/judging-files.test.ts",
+					"path": [
+						"the files a review is judged by at its merge base",
+						"stop a review before it runs a check or asks a model, until the change merges its base"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3150,
+			"column": 15,
+			"endLine": 3150,
+			"endColumn": 35,
+			"mutatorName": "OptionalChaining",
+			"replacement": "options.policy.kind",
+			"status": "generated",
+			"id": "0c64755c582d8040cc4ae9fab1cedc6a88d5a726cf2b335e7eb0fe257ac4242d",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/judging-files.test.ts",
+					"path": [
+						"the files a review is judged by at its merge base",
+						"stop a review before it runs a check or asks a model, until the change merges its base"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3150,
+			"column": 40,
+			"endLine": 3150,
+			"endColumn": 50,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "d9f814d41acef2c1e75028f4cc573db997ee3f974b63005e63be84f1a1f9faf3"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3153,
+			"column": 3,
+			"endLine": 3158,
+			"endColumn": 6,
+			"mutatorName": "AssignmentOperator",
+			"replacement": "basePolicy &&= (async () => {\n  const commit = named ?? (await changeset.namedBase());\n  const {\n    config: policy\n  } = await loadConfig(repoRoot, {\n    kind: \"revision\",\n    commit\n  }, \".\");\n  await checkProbeToolNames(request, policy, commit);\n  return policy;\n})()",
+			"status": "generated",
+			"id": "1a0665ec90d3142501d36fab2f76f663ff4a4e1206b71aa25879cd9229892b98",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reports a finding only with a probe that failed, and the verifier judges the probe it ran again"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3153,
+			"column": 31,
+			"endLine": 3158,
+			"endColumn": 3,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "0e6ac222c43b4fa58fca961758bf2d21f19cb20182023d451baa0545177f3fa9",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reports a finding only with a probe that failed, and the verifier judges the probe it ran again"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3154,
+			"column": 18,
+			"endLine": 3154,
+			"endColumn": 56,
+			"mutatorName": "LogicalOperator",
+			"replacement": "named && (await changeset.namedBase())",
+			"status": "generated",
+			"id": "d9e6a2b684630a24d3e15998abc0870e31aa460917095d089881455ce65542bc",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reports a finding only with a probe that failed, and the verifier judges the probe it ran again"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3155,
+			"column": 57,
+			"endLine": 3155,
+			"endColumn": 85,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "8d771260cae8426f7bc50c585bfa2db9ce3d8b0e03c1bbc2b726e4e978c04aa2",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"reports a finding only with a probe that failed, and the verifier judges the probe it ran again"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3155,
+			"column": 65,
+			"endLine": 3155,
+			"endColumn": 75,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "40fbaa78f03250738b0c3d99b414b1748c7b528c959ebd9c0c6bea1ddf23286a"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3155,
+			"column": 87,
+			"endLine": 3155,
+			"endColumn": 90,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "ea02be26817d37515cf177cc1da55c26f63b587036cd9506c5622ff39d4465ce"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3160,
+			"column": 5,
+			"endLine": 3160,
+			"endColumn": 24,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "8e30b310023b2a9527c02d2a1d840e232a5d663246bf73ad62668c00acd5344f",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"pinned tools the base policy names",
+						"checks no name of the review's own configuration when the host names no policy revision"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3160,
+			"column": 5,
+			"endLine": 3160,
+			"endColumn": 24,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "c11219b0d1de1d52ce531ff1eb85e0fe96f4f600e2e470e2523050307554426f",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"pinned tools the base policy names",
+						"fails the review on a tool the manifest does not pin under a policy revision, when triage runs no level that probes"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 3160,
+			"column": 5,
+			"endLine": 3160,
+			"endColumn": 24,
+			"mutatorName": "EqualityOperator",
+			"replacement": "named === undefined",
+			"status": "generated",
+			"id": "3adcd63a2780eee51c31a37e96299ef41413bcf7c0c89c54018d0e7cea302cf6",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probing-level.test.ts",
+					"path": [
+						"a level that probes",
+						"pinned tools the base policy names",
+						"fails the review on a tool the manifest does not pin under a policy revision, when triage runs no level that probes"
+					]
+				}
+			}
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 253,
+			"column": 16,
+			"endLine": 253,
+			"endColumn": 53,
+			"mutatorName": "LogicalOperator",
+			"replacement": "verdict.error?.merge && verdict.merge",
+			"status": "generated",
+			"id": "be424b6f7f8ceac8d46d1177ce864d0f7035da2e9bd7b6971faaeb5d4ed831c6",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "scripts/round-public.test.mjs",
+					"path": [
+						"what of a round leaves the job",
+						"keeps the commit to merge from a round that stopped for it, and nothing else such a round says"
+					]
+				}
+			}
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 253,
+			"column": 16,
+			"endLine": 253,
+			"endColumn": 36,
+			"mutatorName": "OptionalChaining",
+			"replacement": "verdict.error.merge",
+			"status": "generated",
+			"id": "b5ab2411a7fc12e72363e4d30a580d4ed58bc728fa6a91c980738d0a8c1efe3e",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/round-public.test.mjs",
+					"path": [
+						"what of a round leaves the job",
+						"keeps the text a static tool printed out of the public verdict"
+					]
+				}
+			}
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 254,
+			"column": 6,
+			"endLine": 254,
+			"endColumn": 63,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "73b049db99acb0637c7c9af012f93898d7072e775926a091131abe1e0941ba19",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/round-public.test.mjs",
+					"path": [
+						"what of a round leaves the job",
+						"keeps the text a static tool printed out of the public verdict"
+					]
+				}
+			}
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 254,
+			"column": 6,
+			"endLine": 254,
+			"endColumn": 63,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "86719b16cc3fcc305d95b3203e44b18b19c33035692eb672fd0c0dbea3201922",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "scripts/round-public.test.mjs",
+					"path": [
+						"what of a round leaves the job",
+						"keeps the commit to merge from a round that stopped for it, and nothing else such a round says"
+					]
+				}
+			}
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 254,
+			"column": 6,
+			"endLine": 254,
+			"endColumn": 63,
+			"mutatorName": "LogicalOperator",
+			"replacement": "typeof merge === \"string\" || /^[0-9a-f]{40}$/.test(merge)",
+			"status": "generated",
+			"id": "115d99af52e49945d40e1684990c35d73f9c51784c7c6860fdd53f57c21aaf93",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "scripts/round-public.test.mjs",
+					"path": [
+						"what of a round leaves the job",
+						"keeps the commit to merge from a round that stopped for it, and nothing else such a round says"
+					]
+				}
+			}
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 254,
+			"column": 6,
+			"endLine": 254,
+			"endColumn": 31,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "02d66a332550ef1c37834208e182598d6640a150ee9c62d7cd7169f3da3570b0",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "scripts/round-public.test.mjs",
+					"path": [
+						"what of a round leaves the job",
+						"keeps the commit to merge from a round that stopped for it, and nothing else such a round says"
+					]
+				}
+			}
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 254,
+			"column": 6,
+			"endLine": 254,
+			"endColumn": 31,
+			"mutatorName": "EqualityOperator",
+			"replacement": "typeof merge !== \"string\"",
+			"status": "generated",
+			"id": "266c96c3a36bbd3b81a1610190fb3c8cfd9c3e73e8cc377938106c76b5a5d424",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "scripts/round-public.test.mjs",
+					"path": [
+						"what of a round leaves the job",
+						"keeps the commit to merge from a round that stopped for it, and nothing else such a round says"
+					]
+				}
+			}
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 254,
+			"column": 23,
+			"endLine": 254,
+			"endColumn": 31,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "7fa5ff839b5ce2bcb858c3c38b2642720bbdb11ee5d738d4f791bf46ec364a71"
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 254,
+			"column": 35,
+			"endLine": 254,
+			"endColumn": 51,
+			"mutatorName": "Regex",
+			"replacement": "/[0-9a-f]{40}$/",
+			"status": "generated",
+			"id": "1b395c2f959e7e6a86d557fe00aa032357ea0a7f4e5947195d9c597a8880281d",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "scripts/round-public.test.mjs",
+					"path": [
+						"what of a round leaves the job",
+						"keeps the commit to merge from a round that stopped for it, and nothing else such a round says"
+					]
+				}
+			}
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 254,
+			"column": 35,
+			"endLine": 254,
+			"endColumn": 51,
+			"mutatorName": "Regex",
+			"replacement": "/^[0-9a-f]{40}/",
+			"status": "generated",
+			"id": "6f63d2120e1ea7868dc9673a14a701e23bc63f3857dd188b1dd100e5da6d9a6d",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "scripts/round-public.test.mjs",
+					"path": [
+						"what of a round leaves the job",
+						"keeps the commit to merge from a round that stopped for it, and nothing else such a round says"
+					]
+				}
+			}
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 254,
+			"column": 35,
+			"endLine": 254,
+			"endColumn": 51,
+			"mutatorName": "Regex",
+			"replacement": "/^[0-9a-f]$/",
+			"status": "generated",
+			"id": "dd041d4a3b5e5b1c963e7ec7638e5f57895f36d20c523aaeb636a648ce511c52",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "scripts/round-public.test.mjs",
+					"path": [
+						"what of a round leaves the job",
+						"keeps the commit to merge from a round that stopped for it, and nothing else such a round says"
+					]
+				}
+			}
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 254,
+			"column": 35,
+			"endLine": 254,
+			"endColumn": 51,
+			"mutatorName": "Regex",
+			"replacement": "/^[^0-9a-f]{40}$/",
+			"status": "generated",
+			"id": "b285e27f951f135853371ddfdba4093cf1513967dd29379004e72b6b60d9b039",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "scripts/round-public.test.mjs",
+					"path": [
+						"what of a round leaves the job",
+						"keeps the commit to merge from a round that stopped for it, and nothing else such a round says"
+					]
+				}
+			}
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 254,
+			"column": 72,
+			"endLine": 254,
+			"endColumn": 81,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "779fd7d909a27a04890a1e0edb447edefa183e1c60803243a42f80e2121bcc53",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "scripts/round-public.test.mjs",
+					"path": [
+						"what of a round leaves the job",
+						"keeps the commit to merge from a round that stopped for it, and nothing else such a round says"
+					]
+				}
+			}
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 419,
+			"column": 14,
+			"endLine": 421,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "c9f146ed52047b413129b63d0d2c8cc2bc3fd9f9b74fcb668163d7439915c1d9",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "scripts/round-comment.test.mjs",
+					"path": [
+						"RoundComment",
+						"says which commit to merge when Melian stopped for it, though the round recorded no review"
+					]
+				}
+			}
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 420,
+			"column": 9,
+			"endLine": 420,
+			"endColumn": 78,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "1d02a61e81843e8580045604192be6dd07bb778f9bc613fcca05adbb687ee417",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/round-public.test.mjs",
+					"path": [
+						"what of a round leaves the job",
+						"keeps a lens finding's explanation, failure scenario and fix, and withholds a static finding's"
+					]
+				}
+			}
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 420,
+			"column": 9,
+			"endLine": 420,
+			"endColumn": 78,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "22e24eb35333fcdcd2d496f31f873d9f7454ceba0c83983992001b58131575df",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "scripts/round-comment.test.mjs",
+					"path": [
+						"RoundComment",
+						"says which commit to merge when Melian stopped for it, though the round recorded no review"
+					]
+				}
+			}
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 420,
+			"column": 9,
+			"endLine": 420,
+			"endColumn": 78,
+			"mutatorName": "LogicalOperator",
+			"replacement": "this.verdict?.merge !== undefined || this.verdict.merge === this.base",
+			"status": "generated",
+			"id": "bdbb8703c7cd51a392f3c690459462edcb0561d33f1675076117906717902063",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "scripts/round-comment.test.mjs",
+					"path": [
+						"RoundComment",
+						"says which commit to merge when Melian stopped for it, though the round recorded no review"
+					]
+				}
+			}
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 420,
+			"column": 9,
+			"endLine": 420,
+			"endColumn": 42,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "085756e988fd7e60f0b45cad44c20145e289802d736ba5e8409dfe92fec12903",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "scripts/round-comment.test.mjs",
+					"path": [
+						"RoundComment",
+						"says which commit to merge when Melian stopped for it, though the round recorded no review"
+					]
+				}
+			}
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 420,
+			"column": 9,
+			"endLine": 420,
+			"endColumn": 42,
+			"mutatorName": "EqualityOperator",
+			"replacement": "this.verdict?.merge === undefined",
+			"status": "generated",
+			"id": "b47fe3c3d9a29b4cff0d23857fe4aeaeeb45bb76df13aa32c720e0c1bb59f45c",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "scripts/round-comment.test.mjs",
+					"path": [
+						"RoundComment",
+						"says which commit to merge when Melian stopped for it, though the round recorded no review"
+					]
+				}
+			}
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 420,
+			"column": 9,
+			"endLine": 420,
+			"endColumn": 28,
+			"mutatorName": "OptionalChaining",
+			"replacement": "this.verdict.merge",
+			"status": "generated",
+			"id": "03af6046fa89105768dd5ad8db86586844a9bc418c6e50702605e6fb1867486a",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "scripts/round-comment.test.mjs",
+					"path": [
+						"RoundComment",
+						"says which commit to merge when Melian stopped for it, though the round recorded no review"
+					]
+				}
+			}
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 420,
+			"column": 46,
+			"endLine": 420,
+			"endColumn": 78,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "0d9493d65cc081722e47ea9f3440129a76e38455e148f6999545add23e044ed5",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "scripts/round-comment.test.mjs",
+					"path": [
+						"RoundComment",
+						"says which commit to merge when Melian stopped for it, though the round recorded no review"
+					]
+				}
+			}
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 420,
+			"column": 46,
+			"endLine": 420,
+			"endColumn": 78,
+			"mutatorName": "EqualityOperator",
+			"replacement": "this.verdict.merge !== this.base",
+			"status": "generated",
+			"id": "166e68622a872f1f1e3311d39dac20dd93f6713a87aae2418074b2d11874f1a6",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "scripts/round-comment.test.mjs",
+					"path": [
+						"RoundComment",
+						"says which commit to merge when Melian stopped for it, though the round recorded no review"
+					]
+				}
+			}
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 440,
+			"column": 6,
+			"endLine": 440,
+			"endColumn": 23,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "11b6fb40503dbe15824a3d415f17186615d5b02c0481e5e7c208d0125b08f1ac",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/round-public.test.mjs",
+					"path": [
+						"what of a round leaves the job",
+						"keeps a lens finding's explanation, failure scenario and fix, and withholds a static finding's"
+					]
+				}
+			}
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 440,
+			"column": 6,
+			"endLine": 440,
+			"endColumn": 23,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "2467209c88e192ec2a22ecb35b8e53ccb98d21b1a48a8db8667f17c4b64f6bbd",
+			"survivorClasses": [],
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "scripts/round-comment.test.mjs",
+					"path": [
+						"RoundComment",
+						"says which commit to merge when Melian stopped for it, though the round recorded no review"
+					]
+				}
+			}
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 442,
+			"column": 4,
+			"endLine": 442,
+			"endColumn": 296,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "08031522205e2f0693339c72d1a54648cda46c613638ee3985468fb88c094840"
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 543,
+			"column": 6,
+			"endLine": 543,
+			"endColumn": 23,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "1210bc82a700eebc97d1312ce69e136a580f89e16f15b55868f4267e4d269095",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/melian-round-workflow.test.mjs",
+					"path": [
+						"the melian round workflow",
+						"sets melian/review on the head the gate approved and the round reviewed, from the round's verdict"
+					]
+				}
+			}
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 543,
+			"column": 6,
+			"endLine": 543,
+			"endColumn": 23,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "7e4f50494459f83447ef04ed2951419e771b007758d8b946f96ebd6bddf3a23d",
+			"survivorClasses": [],
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/melian-round-workflow.test.mjs",
+					"path": [
+						"the melian round workflow",
+						"sets melian/review on the head the gate approved and the round reviewed, from the round's verdict"
+					]
+				}
+			}
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 543,
+			"column": 36,
+			"endLine": 543,
+			"endColumn": 43,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "52bd50a37552c29b6a6446634a8435873a7c06cfdb5e58969e0e219a3aa8b17c"
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 543,
+			"column": 45,
+			"endLine": 543,
+			"endColumn": 96,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "76c97922382eea8458ce3260a09af5ec2e3658833806c983b3eade834d6a10e4"
+		}
+	],
+	"total": 258,
+	"omitted": 0,
+	"unmutated": []
+}

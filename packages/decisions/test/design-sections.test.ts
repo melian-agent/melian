@@ -1723,3 +1723,37 @@ async function checkCase(row: SectionCase): Promise<void> {
 		removeDirectory(repo);
 	}
 }
+
+it("names each file it reads at a commit, and docs/design.md where that commit has none", async () => {
+	const repo = temporaryDirectory();
+	const made = (files: Record<string, string>) => {
+		writeFiles(repo, files);
+		gitIn(repo, "add", "--all");
+		gitIn(repo, "commit", "--quiet", "--message=commit");
+		return gitIn(repo, "rev-parse", "HEAD");
+	};
+	try {
+		gitIn(repo, "init", "--quiet");
+		expect(await DesignSections.files(repo, made({ "a.md": "a\n" }))).toEqual(["docs/design.md"]);
+		const design = "# D\n[b](design/b.md) [a](design/a.md) [notes](notes.md) [part](notes.md#part) [code](a.ts)\n";
+		expect(await DesignSections.files(repo, made({ "docs/design.md": design }))).toEqual([
+			"docs/design.md",
+			"docs/design/a.md",
+			"docs/design/b.md",
+			"docs/notes.md",
+		]);
+		rmSync(join(repo, "docs/design.md"));
+		symlinkSync("notes.md", join(repo, "docs/design.md"));
+		expect(await DesignSections.files(repo, made({}))).toEqual(["docs/design.md"]);
+		rmSync(join(repo, "docs/design.md"));
+		const broken = made({ "docs/design.md": "# Lost\n" });
+		const blob = gitIn(repo, "rev-parse", `${broken}:docs/design.md`);
+		rmSync(join(repo, ".git/objects", blob.slice(0, 2), blob.slice(2)));
+		await expect(DesignSections.files(repo, broken)).rejects.toMatchObject({
+			name: "SourceError",
+			code: "unreadable",
+		});
+	} finally {
+		removeDirectory(repo);
+	}
+});
