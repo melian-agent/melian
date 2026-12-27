@@ -2610,8 +2610,8 @@ describe("rule 9: with several merge bases, or one that is not the revision's ba
 	});
 });
 
-describe("a file under a nested level band (issue #772's round, comment 7648401834)", () => {
-	it("owes `digest` for a file the review never stamps", () => {
+describe("a file whose read stated no policy, as an earlier Melian wrote for a folder with its own level", () => {
+	it("owes `digest` for it", () => {
 		const world: World = { ...W1, "lib/b.ts": ["3", "4"] };
 		const records = reviewed(
 			run({
@@ -3763,6 +3763,48 @@ describe("variants of one lens name each keep their own sightings", () => {
 		const B = variant("b", "b");
 		const a1 = by(A1, [Fy]);
 		expect(owing(readAt(reviewed(a1, by(B, [])), now, [A2, B], [A1, A2, B]))).toEqual([changed(A2, a1), covered(B)]);
+	});
+
+	it("tells an edited variant's earlier brief by the level it ran at, above the folder's highest", () => {
+		const A1 = variant("a", "a");
+		const A2 = variant("a", "c");
+		const B = variant("b", "b");
+		const capped = (lens: Lens) =>
+			PolicyDigest.of({
+				lens,
+				band: LevelBand.of({ ceiling: "careful" }),
+				applying: ["correctness"],
+				standards: StandardsReading.from([]),
+				lensRoute: route,
+				models: {},
+			});
+		const deep = (lens: Lens, sightings: readonly StoredFinding[]) =>
+			run({
+				world: then,
+				shown: ["b/x.ts"],
+				version: lens.version,
+				level: "deep",
+				policy: () => capped(lens).under("deep"),
+				sightings,
+			});
+		const a = deep(A1, [finding("b/x.ts", { version: A1.version, level: "deep", evidence: ["b/y.ts"] })]);
+		const records = RecordSet.of(reviewed(a, deep(A2, []), deep(B, [])), {
+			counts: everyRecordCounts,
+			payloads: reviewPayloads,
+		});
+		const answer = CoverageReader.of(records, changeset).read(present(now), {
+			lenses: () => [A2, B],
+			digest: (_key: string, lens: Pick<Lens, "name" | "version">) =>
+				capped([A2, B].find((each) => each.version === lens.version)!),
+			unchanged: () => [],
+			removed: () => false,
+			verifierAccepts: () => true,
+		});
+		expect(capped(A2).under("deep")).not.toBe(capped(A2).value);
+		expect(owing(answer).map(({ version, reasons }) => [version, reasons])).toEqual([
+			[A2.version, ["changedFinding"]],
+			[B.version, []],
+		]);
 	});
 
 	it("owes the file to the present variant when an absent variant's sighting fell", () => {
