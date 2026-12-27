@@ -58,6 +58,7 @@ import { main } from "../src/main.ts";
 import { OwedAnswer } from "../src/owed-answer.ts";
 import { RecordSource } from "../src/record-source.ts";
 import { openStorage, pullRequestRefs, storagePath } from "../src/repository.ts";
+import { pooled } from "../src/review-status.ts";
 import { SharedDismissal } from "../src/shared-dismissal.ts";
 import { pullRequestChangeset } from "../src/target.ts";
 
@@ -1340,6 +1341,17 @@ describe("the status every record of the store decides together", { timeout: 60_
 		await (await review({ owedFrom: null })).relay();
 		await (await review({ owedFrom: null, reports: [report], verifier: false })).relay();
 		expect(await states()).toEqual(["error", "error"]);
+	});
+
+	// GitHub shows 140 characters of a status, 47 of them the reviewed base.
+	it("says in what GitHub shows of a status that a finding waits for an answer", async () => {
+		await (await review({ owedFrom: null, reports: [{ ...report, severity: "P2" }], verifier: false })).relay();
+		const rounds = await together();
+		const { revision } = await Changeset.resolve(repo, "main...feature");
+		const { description } = pooled({ rounds, records: [] }, revision);
+		expect(description.slice(0, 93)).toMatch(
+			/^Not reviewed: leaves finding [0-9a-f]{16} undecided: no answer settles it; melian coverage /,
+		);
 	});
 
 	it("passes once two reviews together read every file", async () => {

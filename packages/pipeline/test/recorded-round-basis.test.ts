@@ -533,7 +533,7 @@ describe("RecordedRound.read at a round's basis", () => {
 			const { verdict } = await read(round, stateOf(held).state);
 			expect([verdict.status, reasonOf(verdict)]).toEqual([
 				"not-reviewed",
-				`round ${roundOf(round)} at its basis ${basisCommit} leaves finding ${found.properties.id} undecided while ${stays.join(", ")} stays open: no answer settles it; melian coverage '<range or #N>' --records <store> says what it waits for`,
+				`round ${roundOf(round)} at its basis ${basisCommit} leaves finding ${found.properties.id} undecided: no answer settles it; melian coverage '<range or #N>' --records <store> says what it waits for, as ${stays.join(", ")} holds it`,
 			]);
 			// What nothing judged is still shown, for a person to act on.
 			expect(verdict.findings.block.map(({ properties }) => properties.id)).toEqual([found.properties.id]);
@@ -820,7 +820,7 @@ describe("a dismissal at a round's basis", () => {
 			undecided
 				? [
 						"not-reviewed",
-						`round ${roundOf(written)} at its basis ${basisCommit} leaves finding ${found.properties.id} undecided while ${run.id} stays open: no answer settles it; melian coverage '<range or #N>' --records <store> says what it waits for`,
+						`round ${roundOf(written)} at its basis ${basisCommit} leaves finding ${found.properties.id} undecided: no answer settles it; melian coverage '<range or #N>' --records <store> says what it waits for, as ${run.id} holds it`,
 						[],
 					]
 				: ["passed", undefined, [made.at(-1)!.id]],
@@ -843,7 +843,7 @@ describe("a dismissal at a round's basis", () => {
 
 		expect([undecided.verdict.status, reasonOf(undecided.verdict)]).toEqual([
 			"not-reviewed",
-			`round ${roundOf(written)} at its basis ${basisCommit} leaves finding ${other.properties.id} undecided while ${run.id} stays open: no answer settles it; melian coverage '<range or #N>' --records <store> says what it waits for`,
+			`round ${roundOf(written)} at its basis ${basisCommit} leaves finding ${other.properties.id} undecided: no answer settles it; melian coverage '<range or #N>' --records <store> says what it waits for, as ${run.id} holds it`,
 		]);
 	});
 
