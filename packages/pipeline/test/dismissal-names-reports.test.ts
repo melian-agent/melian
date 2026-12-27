@@ -1136,10 +1136,8 @@ describe("what a second attack found in the built reader", slow, () => {
 		const d = (await dismiss([...S, ...quiet], finding()))!;
 		commit(repo, { "b.ts": thirty("b", { 9: "b nine" }) });
 		const all = [...S, ...quiet, ...(await round([await run([])]))];
-		let looks = 0;
-		await decide(all, { clock: () => looks++ });
-		// With the dismissal, the next look at the clock is for where its report's file went.
-		const next = looks;
+		// The clock is looked at as the read begins and once for each head a record names, then for where the report's file went.
+		const next = 1 + new Set(all.map(({ revision }) => Revision.parseKey(revision!)!.head)).size;
 		const spent = async (at: number) => {
 			let look = 0;
 			return status(all, { naming: [d], clock: () => (look++ === at ? 61_000 : 0) });
