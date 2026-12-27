@@ -43,10 +43,16 @@ export class TreePairs {
 	}
 
 	/** Each of `paths`, at `base` and at `head`, keyed by the path. */
-	static async ofPaths(repoRoot: string, base: string, head: string, paths: readonly string[]): Promise<TreePairs> {
+	static async ofPaths(
+		repoRoot: string,
+		base: string,
+		head: string,
+		paths: readonly string[],
+		deadlineMs?: number,
+	): Promise<TreePairs> {
 		const [atBase, atHead] = await Promise.all([
-			TreeEntries.at(repoRoot, base, paths),
-			TreeEntries.at(repoRoot, head, paths),
+			TreeEntries.at(repoRoot, base, paths, deadlineMs),
+			TreeEntries.at(repoRoot, head, paths, deadlineMs),
 		]);
 		return new TreePairs(new Map(paths.map((path) => [path, { base: atBase.get(path), head: atHead.get(path) }])));
 	}

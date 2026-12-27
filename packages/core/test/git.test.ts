@@ -588,6 +588,17 @@ describe("withoutGitVariables", () => {
 	});
 });
 
+describe("gitEnvironment and GIT_DIFF_OPTS", () => {
+	it("leaves it out, since git reads a count of context lines from it over the one a command names", () => {
+		vi.stubEnv("GIT_DIFF_OPTS", "--unified=3");
+		try {
+			expect(gitEnvironment()).not.toHaveProperty("GIT_DIFF_OPTS");
+		} finally {
+			vi.unstubAllEnvs();
+		}
+	});
+});
+
 describe("gitEnvironment and GIT_CONFIG_NOSYSTEM", () => {
 	it("keeps the caller's GIT_CONFIG_NOSYSTEM, so git under it reads no system configuration", async () => {
 		const before = process.env.GIT_CONFIG_NOSYSTEM;

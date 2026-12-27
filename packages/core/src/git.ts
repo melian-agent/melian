@@ -70,6 +70,8 @@ const repositoryLocalVariables = [
 export function gitEnvironment(): NodeJS.ProcessEnv {
 	const env: NodeJS.ProcessEnv = { ...process.env, GIT_OPTIONAL_LOCKS: "0" };
 	for (const name of repositoryLocalVariables) delete env[name];
+	// Git reads a count of context lines from it over the one a command names, which the parsers of a diff rely on.
+	delete env.GIT_DIFF_OPTS;
 	return withoutReplacements(env);
 }
 
