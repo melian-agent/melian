@@ -175,7 +175,8 @@ describe("the lens reports again", slow, () => {
 	it.each([
 		["at other lines", () => finding({ at: 20, why: "The guard" }), "failure"],
 		["under another ID", () => finding({ rule: "missing-guard", at: 20 }), "failure"],
-		["on the lines the person read, more severely", () => finding({ severity: "P0", why: "No guard" }), "success"],
+		["on the lines the person read, more severely", () => finding({ severity: "P0", why: "No guard" }), "failure"],
+		["on the lines the person read, as severely", () => finding({ why: "No guard" }), "success"],
 		["on the lines the person read, more mildly", () => finding({ severity: "P3", why: "Milder" }), "not-reviewed"],
 	])("%s", async (_, again, status) => {
 		expect((await after({ push: elsewhere, later: () => sighted(again()) })).status).toBe(status);
