@@ -19,7 +19,7 @@ import {
 	RouteTextModel,
 	unlockCredentials,
 } from "@melian-agent/pipeline";
-import { createFakeModels, type LensScript, scriptLenses } from "@melian-agent/pipeline/testing";
+import { createScriptedModels, type LensScript, scriptLenses } from "@melian-agent/pipeline/testing";
 import { CliError } from "./repository.ts";
 
 /**
@@ -174,7 +174,7 @@ export async function reviewModels(
 	let models: ReviewModels;
 	let model = options.model;
 	if (scripted) {
-		const fake = createFakeModels({ models: [{ id: "scripted" }] });
+		const fake = createScriptedModels({ models: [{ id: "scripted" }] });
 		scriptLenses(fake, lenses, await readScript(scriptPath));
 		const ref = fake.ref("scripted");
 		models = fake.review;
@@ -202,5 +202,5 @@ export function isScripted(env: NodeJS.ProcessEnv): boolean {
 
 // For a harness that only reads or publishes, which never asks a model.
 export function idleModels(env: NodeJS.ProcessEnv): ReviewModels {
-	return isScripted(env) ? createFakeModels().review : createReviewModels();
+	return isScripted(env) ? createScriptedModels().review : createReviewModels();
 }

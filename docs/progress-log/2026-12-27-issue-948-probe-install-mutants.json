@@ -1,0 +1,479 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "f3116a51cc3562dd71ee4e7b9ecc877cab3aeecc",
+		"head": "d271271283377715d2605973d78b288dc18a4868"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/code-version.ts",
+		"packages/pipeline/src/testing.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "889815dbc411ef48e0448956f77f1baf18c27b6d038a6145e3794865414a9654",
+	"mutants": [
+		{
+			"file": "packages/cli/src/models.ts",
+			"line": 177,
+			"column": 36,
+			"endLine": 177,
+			"endColumn": 68,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "8d50189a9b76767993b9857e6b31fa978290da017825498e13adda980cf05cb8"
+		},
+		{
+			"file": "packages/cli/src/models.ts",
+			"line": 177,
+			"column": 46,
+			"endLine": 177,
+			"endColumn": 66,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "fe3f0e2c138d1cb6cb34ce8fee228e1ba38974805de9cfb79a93f844be223d62"
+		},
+		{
+			"file": "packages/cli/src/models.ts",
+			"line": 177,
+			"column": 47,
+			"endLine": 177,
+			"endColumn": 65,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "7b844e2b551e533110ae5e4832666ecee6391984f3b0c307cd11beff23d4ed43"
+		},
+		{
+			"file": "packages/cli/src/models.ts",
+			"line": 177,
+			"column": 53,
+			"endLine": 177,
+			"endColumn": 63,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "b32ab83b67fcd2e31cf1f0ae90022946a61239eafcb4a56c5b13f6e2ad0f3782"
+		},
+		{
+			"file": "packages/evals/src/goldens.ts",
+			"line": 593,
+			"column": 36,
+			"endLine": 593,
+			"endColumn": 68,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "9b94fe6d2c21adf917d9d6e9f710a35e79ad416acb99d1d216ddc7b3cbcca760"
+		},
+		{
+			"file": "packages/evals/src/goldens.ts",
+			"line": 593,
+			"column": 46,
+			"endLine": 593,
+			"endColumn": 66,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "70ab018b5b6d9735a014acfb8d46abcdf1145a125d40944d11d8f2bf84cd75a3"
+		},
+		{
+			"file": "packages/evals/src/goldens.ts",
+			"line": 593,
+			"column": 47,
+			"endLine": 593,
+			"endColumn": 65,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "b73e8cbfb187ea4367068a6a3839302d34d877d9ab08b5a055680b9820dd0be1"
+		},
+		{
+			"file": "packages/evals/src/goldens.ts",
+			"line": 593,
+			"column": 53,
+			"endLine": 593,
+			"endColumn": 63,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "b7fd38cc09e171e6992b1be49844fdf30948b3983c268e6fb711dc69790951d7"
+		},
+		{
+			"file": "packages/evals/src/triage.ts",
+			"line": 155,
+			"column": 37,
+			"endLine": 155,
+			"endColumn": 90,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "b713be096fe8f22269946632f19aadcb2ed77f1b98bbf220bd9883c1ca1d3bae"
+		},
+		{
+			"file": "packages/evals/src/triage.ts",
+			"line": 155,
+			"column": 49,
+			"endLine": 155,
+			"endColumn": 62,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "edbe104e64c4940dd3bda7108a636456fb2da70bb62809e02cd175dcc345dd2b"
+		},
+		{
+			"file": "packages/evals/src/triage.ts",
+			"line": 155,
+			"column": 72,
+			"endLine": 155,
+			"endColumn": 88,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "04e63adcad647ac9530a7bd5159ddd751965b13b34e5ebe7daee04000c8ad234"
+		},
+		{
+			"file": "packages/evals/src/triage.ts",
+			"line": 155,
+			"column": 73,
+			"endLine": 155,
+			"endColumn": 87,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "760117ed18d9dfcea32a59291598b3fbe168b36e7bbd4bf67228a3f4a817ecb6"
+		},
+		{
+			"file": "packages/evals/src/triage.ts",
+			"line": 155,
+			"column": 79,
+			"endLine": 155,
+			"endColumn": 85,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "d464dbadbbb59ed262e605d3c454aff76453e52f7ecaef19e1c925578d575d83"
+		},
+		{
+			"file": "packages/evals/src/verifier.ts",
+			"line": 188,
+			"column": 36,
+			"endLine": 191,
+			"endColumn": 3,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "97901262fc9c8c56515ff59d7ff69cea612a07a55b2af2e437582a541d5376e0"
+		},
+		{
+			"file": "packages/evals/src/verifier.ts",
+			"line": 189,
+			"column": 13,
+			"endLine": 189,
+			"endColumn": 35,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "2d437f7392a384f4783dbc83b0feaf42a66df90ebab9a356746ca09878cc6fc0"
+		},
+		{
+			"file": "packages/evals/src/verifier.ts",
+			"line": 190,
+			"column": 11,
+			"endLine": 190,
+			"endColumn": 46,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "1f780097dc84309eb4498259e3b23b731da8bef48c9bd127ae41362947c5f1b7"
+		},
+		{
+			"file": "packages/evals/src/verifier.ts",
+			"line": 190,
+			"column": 12,
+			"endLine": 190,
+			"endColumn": 28,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "ad8e35749e2584f6d8f7abc5911f976e8b733c77b9cbbede3fc869fae1c40e1c"
+		},
+		{
+			"file": "packages/evals/src/verifier.ts",
+			"line": 190,
+			"column": 18,
+			"endLine": 190,
+			"endColumn": 26,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "f342c895e06cc3867bf52461f8e8ef16d1cbface4be97164c4e89ffef5afab8e"
+		},
+		{
+			"file": "packages/evals/src/verifier.ts",
+			"line": 190,
+			"column": 30,
+			"endLine": 190,
+			"endColumn": 45,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "04302d7448385999b10ab329fb18fbdb6fe6b059125bc90de0b89804b99a62d9"
+		},
+		{
+			"file": "packages/evals/src/verifier.ts",
+			"line": 190,
+			"column": 36,
+			"endLine": 190,
+			"endColumn": 43,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "897e0b10e1fe34b5b89f486125679220cd0fb6ac22519133f99219a358bd5cb9"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 165,
+			"column": 42,
+			"endLine": 165,
+			"endColumn": 108,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "16fd1548fa0328fc89ddff3f403e0b44e703cb69a3e8ab6ea7051cc777fe6b23"
+		},
+		{
+			"file": "packages/pipeline/src/code-version.ts",
+			"line": 24,
+			"column": 14,
+			"endLine": 24,
+			"endColumn": 19,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "true",
+			"status": "generated",
+			"id": "ace9319746d166cc610fba10d8010ebb1f775b9e3378bd721328d62c9527b9eb",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/code-version.test.ts",
+					"path": [
+						"melianInstall",
+						"on an install that links out of itself, as a probe's does",
+						"reads as unidentified in a process that loads the public entry alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/code-version.ts",
+			"line": 29,
+			"column": 48,
+			"endLine": 31,
+			"endColumn": 1,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "5af2704eb2b638c52695d82fc15c995ab447c9e373e76fb0ec5f1e61f86238ca",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/code-version.test.ts",
+					"path": [
+						"melianInstall",
+						"on an install that links out of itself, as a probe's does",
+						"reads as identified once a process makes a fake model, and still lists what links out"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/code-version.ts",
+			"line": 30,
+			"column": 11,
+			"endLine": 30,
+			"endColumn": 15,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "false",
+			"status": "generated",
+			"id": "1a7bb402ed0780460bb64ceb1e3401974cbfb647ef2b027a8b740266754640cf",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/code-version.test.ts",
+					"path": [
+						"melianInstall",
+						"on an install that links out of itself, as a probe's does",
+						"reads as identified once a process makes a fake model, and still lists what links out"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/code-version.ts",
+			"line": 42,
+			"column": 5,
+			"endLine": 42,
+			"endColumn": 13,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "assumed",
+			"status": "generated",
+			"id": "72f50fb8c3362554e36a6fd2876780e1df6cfc5fa56552198572f5acb2447f68",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/code-version.test.ts",
+					"path": [
+						"melianInstall",
+						"on an install that links out of itself, as a probe's does",
+						"reads as unidentified in a process that loads the public entry alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/code-version.ts",
+			"line": 42,
+			"column": 5,
+			"endLine": 42,
+			"endColumn": 13,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "fc0ff10ddb9959e46cce62a2b45ed7a0d7a28faff96bca9fe35e031d222ce556",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/code-version.test.ts",
+					"path": [
+						"melianInstall",
+						"on an install that links out of itself, as a probe's does",
+						"reads as identified once a process makes a fake model, and still lists what links out"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/code-version.ts",
+			"line": 42,
+			"column": 5,
+			"endLine": 42,
+			"endColumn": 13,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "bcfaf02512209fcc28ae1ee9698f812fb63d4cc870f7d913079790d8cc2cf23c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/code-version.test.ts",
+					"path": [
+						"melianInstall",
+						"on an install that links out of itself, as a probe's does",
+						"reads as unidentified in a process that loads the public entry alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/code-version.ts",
+			"line": 43,
+			"column": 1,
+			"endLine": 43,
+			"endColumn": 82,
+			"mutatorName": "AssignmentOperator",
+			"replacement": "identified &&= Object.create(install, {\n  identified: {\n    value: true\n  }\n}) as Install",
+			"status": "generated",
+			"id": "3967ac863202e25b47b7c8875fd9af21bfaab0a8cdacb7a7af63974181fd53c9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/code-version.test.ts",
+					"path": [
+						"melianInstall",
+						"on an install that links out of itself, as a probe's does",
+						"reads as identified once a process makes a fake model, and still lists what links out"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/testing.ts",
+			"line": 48,
+			"column": 100,
+			"endLine": 51,
+			"endColumn": 1,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "25ac2309ca9e398e4ac531cbce06fd01a083dc0c285607a4e4e56c125b0a1d40",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/code-version.test.ts",
+					"path": [
+						"melianInstall",
+						"on an install that links out of itself, as a probe's does",
+						"reads as identified once a process makes a fake model, and still lists what links out"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/testing.ts",
+			"line": 49,
+			"column": 1,
+			"endLine": 49,
+			"endColumn": 27,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "ad6d08f40c74cb7712e7a9c130ec6edf66e3731a850c00063640832b1d33148a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/code-version.test.ts",
+					"path": [
+						"melianInstall",
+						"on an install that links out of itself, as a probe's does",
+						"reads as identified once a process makes a fake model, and still lists what links out"
+					]
+				}
+			},
+			"survivorClasses": []
+		}
+	],
+	"total": 30,
+	"omitted": 0,
+	"unmutated": []
+}
