@@ -3,7 +3,8 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
-import { internalTsdoc, listName, tsdocProblems } from "./check-tsdoc.mjs";
+import { onMain } from "./check-inventories.mjs";
+import { addedEntries, internalTsdoc, listName, tsdocProblems } from "./check-tsdoc.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url)).replace(/\/$/, "");
 const trees = [];
@@ -86,7 +87,7 @@ export const helper = 1;`,
 	it("reads a member as its owner is, unless the member is private", () => {
 		expect(
 			found({
-				"src/index.ts": `export { Shown, settings, type Shape } from "./a.ts";`,
+				"src/index.ts": `export { make, Shown, settings, type Shape } from "./a.ts";`,
 				"src/a.ts": `
 export class Shown {
 	/** Public. */
@@ -112,13 +113,73 @@ export const settings = {
 	/** A setting. */
 	limit: 1,
 };
+export const make = () => ({
+	/** Inside a function with no braces. */
+	made: 1,
+});
 export class Unshown {
 	/** A member of a class no package exports. */
 	open = 1;
 }`,
 			}),
 		).toEqual({
-			"packages/a/src/a.ts": ["Shown.#hidden", "Shown.read.inner", "Shown.shut", "Unshown.open"],
+			"packages/a/src/a.ts": ["Shown.#hidden", "Shown.read.inner", "Shown.shut", "Unshown.open", "make.made"],
+		});
+	});
+
+	it("passes a member an exported type takes from one no package exports, and still reports that type", () => {
+		expect(
+			found({
+				"src/index.ts": `export type { Child, Heir, Joined, Either } from "./a.ts";`,
+				"src/a.ts": `
+/** Not exported itself. */
+class Base<T> {
+	/** Inherited. */
+	read(value: T) { return value; }
+	/** Private, so not inherited. */
+	private shut = 1;
+}
+export class Child extends Base<string> {}
+interface Parent {
+	/** Inherited. */
+	side: number;
+}
+export interface Heir extends Parent {}
+type Part = {
+	/** A field of a joined type. */
+	part: 1;
+};
+export type Joined = Part & { own: 2 };
+type Left = {
+	/** A field one side alone has. */
+	left: 1;
+};
+export type Either = Left | { right: 2 };`,
+			}),
+		).toEqual({ "packages/a/src/a.ts": ["Base", "Base.shut"] });
+	});
+
+	it("passes a namespace export, a destructured one and a default with no name", () => {
+		expect(
+			found({
+				"src/index.ts": `
+export * as inner from "./a.ts";
+export { default as nameless } from "./b.ts";
+/** Destructured. */
+export const { a, b: [c] } = { a: 1, b: [2] };`,
+				"src/a.ts": `
+/** Exported in a namespace. */
+export function f() {}`,
+				"src/b.ts": `
+/** Has no name of its own. */
+export default function () {}`,
+			}),
+		).toEqual({});
+	});
+
+	it("names a member that shares its owner's name in full", () => {
+		expect(found({ "src/index.ts": "export {};\nclass x {\n\t/** A field. */\n\tx = 1;\n}\nvoid x;" })).toEqual({
+			"packages/a/src/index.ts": ["x.x"],
 		});
 	});
 
@@ -145,6 +206,20 @@ export class Unshown {
 			"b.ts: added has a TSDoc comment, and no package exports it. Delete the comment, or make it a // comment if it says what the code cannot.",
 			`c.ts: gone breaks the rule no longer. Take it off ${listName}.`,
 		]);
+	});
+
+	it("refuses an entry main's list lacks, in its own file, and takes a list main has not got yet", () => {
+		const listed = { "a.ts": ["kept", "twice", "twice"], "b.ts": ["moved"] };
+		expect(addedEntries(listed, { "a.ts": ["kept", "twice", "fixed"], "c.ts": ["moved"] })).toEqual([
+			`a.ts: twice is on ${listName} and not on main's, which only shrinks. Fix the breach instead.`,
+			`b.ts: moved is on ${listName} and not on main's, which only shrinks. Fix the breach instead.`,
+		]);
+		expect(addedEntries(listed, listed)).toEqual([]);
+		expect(addedEntries(listed, undefined)).toEqual([]);
+	});
+
+	it("adds nothing to main's list", () => {
+		expect(addedEntries(JSON.parse(readFileSync(join(root, listName), "utf8")), onMain(listName))).toEqual([]);
 	});
 
 	it("finds this repository's breaches to be the listed ones exactly", () => {
