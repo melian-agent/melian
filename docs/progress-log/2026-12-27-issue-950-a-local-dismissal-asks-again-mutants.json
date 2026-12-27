@@ -1,0 +1,581 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "da2179d677719577a03141c7011a58813857f78f",
+		"head": "ece33048f6367707e6b618cc9f9f3df31b971f77"
+	},
+	"claimsIn": [
+		"packages/core/src/findings.ts",
+		"packages/pipeline/src/coverage-reader.ts",
+		"packages/pipeline/src/dismissed-code.ts",
+		"packages/pipeline/src/findings.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "889815dbc411ef48e0448956f77f1baf18c27b6d038a6145e3794865414a9654",
+	"mutants": [
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 1415,
+			"column": 17,
+			"endLine": 1415,
+			"endColumn": 63,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "bb0ac200f8dd2e963b6bab48796e010c0c675ed7b7dd4b9ba2fd511e9698130f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/findings.test.ts",
+					"path": [
+						"Finding.worseThan",
+						"compares what each lens reported, before any lowering"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 1415,
+			"column": 28,
+			"endLine": 1415,
+			"endColumn": 61,
+			"mutatorName": "LogicalOperator",
+			"replacement": "this.properties.otherClaims && []",
+			"status": "generated",
+			"id": "71e44c5346c740457ff0046147e43af0fb1be9114063b54c08acfccbd1add726",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/findings.test.ts",
+					"path": [
+						"Finding.worseThan",
+						"compares what each lens reported, before any lowering"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 1415,
+			"column": 59,
+			"endLine": 1415,
+			"endColumn": 61,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "46b7233f4a7ed9cb701b49bc82bd7845fdcc03a2c2967919b46bb2ced4d53bd4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/findings.test.ts",
+					"path": [
+						"Finding.worseThan",
+						"ranks planted text only where it is merged with a claim of another rule"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 1416,
+			"column": 6,
+			"endLine": 1416,
+			"endColumn": 69,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "8759495128f99f9f47728e9699ec9ec2345e75b589f135e42ce00997427aca70",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/findings.test.ts",
+					"path": [
+						"Finding.worseThan",
+						"compares what each lens reported, before any lowering"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 1416,
+			"column": 6,
+			"endLine": 1416,
+			"endColumn": 69,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "c17e2e57b83ef7f93f89f81207e44a32e9ea42e60c2ba7cc5ff11c7c7205c954",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/findings.test.ts",
+					"path": [
+						"Finding.worseThan",
+						"ranks planted text only where it is merged with a claim of another rule"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 1416,
+			"column": 6,
+			"endLine": 1416,
+			"endColumn": 69,
+			"mutatorName": "MethodExpression",
+			"replacement": "claims.some(({\n  ruleId\n}) => ruleId === injectionAttemptRuleId)",
+			"status": "generated",
+			"id": "b0cf575f54d890e949eb03146a398b59ac1bf1c066bccaeb31654e82a05b3925",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/findings.test.ts",
+					"path": [
+						"Finding.worseThan",
+						"ranks planted text only where it is merged with a claim of another rule"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 1416,
+			"column": 19,
+			"endLine": 1416,
+			"endColumn": 68,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "14ac45e2abb6e39564ee32d799fa537768df187cec9c703c0da7f59a9a30372c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/findings.test.ts",
+					"path": [
+						"Finding.worseThan",
+						"ranks planted text only where it is merged with a claim of another rule"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 1416,
+			"column": 35,
+			"endLine": 1416,
+			"endColumn": 68,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "66628df129f10ed2ddddd2536e1561542dd9f0a9c9f443b1759909259c25fdcf",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/findings.test.ts",
+					"path": [
+						"Finding.worseThan",
+						"compares what each lens reported, before any lowering"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 1416,
+			"column": 35,
+			"endLine": 1416,
+			"endColumn": 68,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "7ce50675e5add4a6684d88b65ed1574c1be615dc12f7e2f8728bebdbf80c4e5d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/findings.test.ts",
+					"path": [
+						"Finding.worseThan",
+						"ranks planted text only where it is merged with a claim of another rule"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 1416,
+			"column": 35,
+			"endLine": 1416,
+			"endColumn": 68,
+			"mutatorName": "EqualityOperator",
+			"replacement": "ruleId !== injectionAttemptRuleId",
+			"status": "generated",
+			"id": "771fcd1e6f842a916264a17b726d73164ae6bf88922a2a748575cad0499a3c12",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/findings.test.ts",
+					"path": [
+						"Finding.worseThan",
+						"compares what each lens reported, before any lowering"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 1416,
+			"column": 78,
+			"endLine": 1416,
+			"endColumn": 83,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "true",
+			"status": "generated",
+			"id": "cd51f69d80f9e0b06c1906788879f8092eec43209bdfbdd2ba22768b4e9cf9c8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/findings.test.ts",
+					"path": [
+						"Finding.worseThan",
+						"ranks planted text only where it is merged with a claim of another rule"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 49,
+			"column": 34,
+			"endLine": 49,
+			"endColumn": 100,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "4fe1f92087160a4e1a5a497328dda6bd930be281b75eb83efd946c7cf4d5ec4f"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 181,
+			"column": 45,
+			"endLine": 181,
+			"endColumn": 111,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "413dc8e64edbe2070268dea53a9dc17255d10730eb020d31cc0ead99e7ca32d6"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 191,
+			"column": 44,
+			"endLine": 191,
+			"endColumn": 110,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "8d86e10d407945d17b8f55e6d2db5f55f77f96b4dd250b2c3329fde3046a0e33"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 205,
+			"column": 38,
+			"endLine": 205,
+			"endColumn": 104,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "9ac47b028e77bb0061e4a7bee5e0067f63963a65985b999a427aa5648eba04d1"
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1035,
+			"column": 5,
+			"endLine": 1035,
+			"endColumn": 37,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "finding.worseThan(each.finding)",
+			"status": "generated",
+			"id": "a204db93015760c29c6df51f495321f464b88ebf99d11f20f7c09855dc052f7b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissal-names-reports.test.ts",
+					"path": [
+						"fail-open",
+						"F2 a report that spans the lines of two answered ones stays live"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismissed-code.ts",
+			"line": 211,
+			"column": 20,
+			"endLine": 211,
+			"endColumn": 40,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "50027938cc8a2dca745d0514fc32ca5c21c47ec7e551640be707cc74e849cd56",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissed-code.test.ts",
+					"path": [
+						"DismissedFindings, by the entries and modes it compares",
+						"ends a dismissal when only the present base's entry of a mitigating file changes"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismissed-code.ts",
+			"line": 211,
+			"column": 20,
+			"endLine": 211,
+			"endColumn": 40,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "90d5574c5eab43075447365cb34a99adc0630fd8679c53eecc07308e024481cf",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissed-code.test.ts",
+					"path": [
+						"DismissedCode",
+						"holds nowhere for a dismissal stored with a kind and no frozen sighting"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismissed-code.ts",
+			"line": 211,
+			"column": 20,
+			"endLine": 211,
+			"endColumn": 40,
+			"mutatorName": "EqualityOperator",
+			"replacement": "frozen !== undefined",
+			"status": "generated",
+			"id": "b20c7481af75bf242119c59f9fec202069d0d6502a9c0c405bb1a4885a1539c4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissed-code.test.ts",
+					"path": [
+						"DismissedCode",
+						"holds nowhere for a dismissal stored with a kind and no frozen sighting"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismissed-code.ts",
+			"line": 211,
+			"column": 43,
+			"endLine": 211,
+			"endColumn": 45,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "1f1d0fd0714f37bbee108fbbf8f9544564605141efbe1f79cf21b375efd1147e",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "With no frozen sighting the code is read at no regions, so nothing reads this array."
+			},
+			"survivorClasses": [
+				"seeded-default"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 470,
+			"column": 6,
+			"endLine": 471,
+			"endColumn": 89,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "a92870b45d1624af55faa0c7d625cd797205011fd224b455932765a10c088c30",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissal-regions.test.ts",
+					"path": [
+						"a review's reopen commit, by the code a dismissal cites",
+						"reopens a dismissal when a change touches the lines a finding cites in another file"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 470,
+			"column": 6,
+			"endLine": 471,
+			"endColumn": 89,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "a6f664e9d1636bd8f5f32cd107d7616e14031f88037ed677b883160c85486e28",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissal-regions.test.ts",
+					"path": [
+						"a review's reopen commit, by the code a dismissal cites",
+						"keeps a dismissal when a cited file changes outside the lines the finding cites"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 470,
+			"column": 6,
+			"endLine": 471,
+			"endColumn": 89,
+			"mutatorName": "LogicalOperator",
+			"replacement": "dismissed.holds(id, lifecycle, report.regions()) || !report.worseThan(DismissedFindings.reported(lifecycle.dismissedSighting!.sighting))",
+			"status": "generated",
+			"id": "9ee09057f5079b7ea024f9e8fc5541fc1b353cec6cd917a08ce1f0f28224b0de",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissal-regions.test.ts",
+					"path": [
+						"a review's reopen commit, by the code a dismissal cites",
+						"reopens a dismissal when a change touches the lines a finding cites in another file"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 471,
+			"column": 5,
+			"endLine": 471,
+			"endColumn": 89,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "report.worseThan(DismissedFindings.reported(lifecycle.dismissedSighting!.sighting))",
+			"status": "generated",
+			"id": "c0aea223285f06c2a481f7b30c04b269f821cd8e00639a3618183afd442d24f1",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissal-regions.test.ts",
+					"path": [
+						"a review's reopen commit, by the code a dismissal cites",
+						"keeps a dismissal when a cited file changes outside the lines the finding cites"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 472,
+			"column": 6,
+			"endLine": 472,
+			"endColumn": 47,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "3a9f5095d13a7480d749308cdf2e83d0f0266c56e424c8ac5c206e0c12de780c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissal-regions.test.ts",
+					"path": [
+						"a review's reopen commit, by the code a dismissal cites",
+						"leaves a dismissal made after its read as it is, and names it, when only an uncounted producer sights it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 472,
+			"column": 6,
+			"endLine": 472,
+			"endColumn": 47,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "d45173a4abcc2aa478831ecc75661438ac7640368264ef71f6b8bb0ba56c2152",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissal-regions.test.ts",
+					"path": [
+						"a review's reopen commit, by the code a dismissal cites",
+						"reopens a dismissal whose regions hold when a sighting stored before it carries another trigger, whatever produced it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 472,
+			"column": 6,
+			"endLine": 472,
+			"endColumn": 47,
+			"mutatorName": "LogicalOperator",
+			"replacement": "dismissed.saw(id, lifecycle) && undefined",
+			"status": "generated",
+			"id": "fa57dfe3cc43deaddc296ebcf07d4520e8b859bee37666760c9c37f1a0577cd0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissal-regions.test.ts",
+					"path": [
+						"a review's reopen commit, by the code a dismissal cites",
+						"reopens a dismissal whose regions hold when a sighting stored before it carries another trigger, whatever produced it"
+					]
+				}
+			},
+			"survivorClasses": []
+		}
+	],
+	"total": 27,
+	"omitted": 0,
+	"unmutated": []
+}
