@@ -4274,9 +4274,6 @@ describe("one rule for every sighting: each open sighting is closed on its own",
 	describe("an answer given under earlier instructions", () => {
 		const earlier = "b6e9bef5c5d8c3b4";
 		const lowered = { from: "P1", to: "P2", reason: "One caller." } as const;
-		const at5: Verification["evidence"] = [
-			{ file: "a.ts", startLine: 1, role: "cause", revision: "head", snippet: "x" },
-		];
 		const strictly = <T>(use: () => T): T => {
 			const versions = countedVersions as Map<string, { standing: "counts" | "strict" }>;
 			const kept = versions.get(earlier)!;
@@ -4347,28 +4344,38 @@ describe("one rule for every sighting: each open sighting is closed on its own",
 			});
 		});
 
-		it("closes nothing with a refutation of a strict version, so its finding is a candidate again", () => {
-			expect(state(strictly(() => read(reviewed(first, answered("refuted")), { world: W1 })))).toEqual(open());
-		});
+		it.each([
+			["a refutation", "refuted", {}],
+			["a lowering", "confirmed", { lowered, choice: "lowered" }],
+		] as const)(
+			"closes nothing with a strict version's mild answer, so its finding is a candidate again: %s",
+			(_, outcome, says) => {
+				expect(state(strictly(() => read(reviewed(first, answered(outcome, says)), { world: W1 })))).toEqual(
+					open(),
+				);
+			},
+		);
 
 		it.each(["confirmed", "plausible"] as const)(
 			"counts a strict version's %s answer at the lens's severity",
 			(outcome) => {
-				const records = reviewed(first, answered(outcome, { lowered, choice: "lowered", evidence: at5 }));
+				const records = reviewed(first, answered(outcome, { choice: "none" }));
 				const answer = strictly(() => read(records, { world: W1 }));
 				expect(state(answer)).toEqual({ ...open(), verified: 1, candidate: false, open: [] });
-				expect(verifications(answer)).toEqual([
-					{
-						verdict: outcome,
-						reason: "Read it.",
-						executor: "llm",
-						model: "fake/heavy",
-						version: earlier,
-						evidence: at5,
-					},
-				]);
 			},
 		);
+
+		it("takes a present lowering beside a strict version's, and the strictest of two that count", () => {
+			const says = { lowered, choice: "lowered" as const };
+			const present = judged([first], P0(), W1, "confirmed", { says });
+			const kept = (answer: CoverageAnswer) => verifications(answer).map((each) => each.lowered?.to);
+			const both = reviewed(first, answered("confirmed", says), present);
+			expect(kept(strictly(() => read(both, { world: W1 })))).toEqual(["P2"]);
+			expect(kept(read(reviewed(first, answered("confirmed"), present), { world: W1 })).sort()).toEqual([
+				"P2",
+				undefined,
+			]);
+		});
 
 		it("lets a strict version's refutation outweigh no answer of the version in use", () => {
 			const records = reviewed(first, answered("refuted"), judged([first], P0(), W1, "refuted"));

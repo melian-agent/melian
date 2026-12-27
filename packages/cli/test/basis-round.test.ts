@@ -426,6 +426,25 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 		expect(await agreed(round)).toBe(expected);
 	});
 
+	it("settles its own round under instructions nobody has listed yet, which no other build counts", async () => {
+		const unjudged = await review({ reports: [report], verifier: false, owedFrom: null });
+		await unjudged.relay();
+		const id = shown(unjudged.verdict)[0]!;
+		const refuted = { verdict: "refuted", evidence: [{ file: "a.ts", line: 5, role: "cause" }] } as const;
+		build.verifier = "0123456789abcdef";
+		onTestFinished(() => {
+			build.verifier = undefined;
+		});
+		const own = await review({ verifier: { [id]: refuted } });
+		await own.relay();
+		expect([own.asked > 0, state(own.verdict)]).toEqual([true, "success"]);
+		build.verifier = undefined;
+
+		const other = await review({ verifier: false });
+
+		expect([other.asked > 0, state(other.verdict)]).toEqual([true, "error"]);
+	});
+
 	it("asks again about a refuted finding once a file outside the change, which the refutation rests on, changes", async () => {
 		const onMain = (files: Record<string, string>) => {
 			gitIn(repo, "checkout", "--quiet", "main");

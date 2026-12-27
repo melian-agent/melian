@@ -42,7 +42,7 @@ import { coverageVersion, FindingCitation, TreePairs } from "./file-coverage.ts"
 import { acceptedTrigger, sharedDismissalHolds, type VerificationClaim } from "./findings.ts";
 import { diffRowsDigest, hunksOf, reviewFiles } from "./lens-tools.ts";
 import type { FilePolicies } from "./policy-digest.ts";
-import { countedVersions } from "./verification-instructions.ts";
+import { countedVersions, verifierVersion } from "./verification-instructions.ts";
 
 /** Why a lens still owes a changed file a read, by the records alone. */
 export type ReadReason =
@@ -1115,21 +1115,16 @@ type Closing = { readonly record: string; readonly revision: string | undefined;
 
 const refutes = ({ claim }: Pick<Closing, "claim">) => claim.verification.verdict === "refuted";
 
-const answerCounts = ({ verification: { version, verdict } }: CountedClaim): boolean => {
-	const standing = countedVersions.get(version)?.standing;
-	return standing === "counts" || (standing === "strict" && verdict !== "refuted");
-};
-
 // A mild answer also rests on each file its evidence names, such as the one that holds a guard. A claim on a report no
 // earlier answer judged does not cite those, so they are compared with the revision it was made at.
 const mild = ({ verification: { verdict, lowered } }: CountedClaim) => verdict === "refuted" || lowered !== undefined;
 
-// A strict version's lowering is dropped, so its answer stands at the lens's severity.
-function asCounted(claim: CountedClaim): CountedClaim {
-	if (countedVersions.get(claim.verification.version)?.standing !== "strict") return claim;
-	const { lowered: _lowered, choice: _choice, ...verification } = claim.verification;
-	return { ...claim, verification };
-}
+// The version in use counts before anyone has listed it, so a build that edits the instructions settles its own round.
+const answerCounts = (claim: CountedClaim): boolean => {
+	const { version } = claim.verification;
+	const standing = countedVersions.get(version)?.standing ?? (version === verifierVersion ? "counts" : undefined);
+	return standing === "counts" || (standing === "strict" && !mild(claim));
+};
 
 // The lines of the head a claim's evidence names, as the verifier read them.
 const namedLines = ({ verification }: CountedClaim): CitedRegion[] =>
@@ -1267,7 +1262,7 @@ class Judgements {
 			(each) => refutes(each) && doubts.every((doubt) => this.#settles(each.claim, doubt, sighting)),
 		);
 		return (refuting.length > 0 ? refuting : claims.filter((each) => !refutes(each))).map(
-			({ id, revision, claim }) => ({ record: id, revision, claim: asCounted(claim) }),
+			({ id, revision, claim }) => ({ record: id, revision, claim }),
 		);
 	}
 
@@ -1454,7 +1449,8 @@ export class CoverageReader {
 		// A removed lens's report advises too, by the maintainer's ruling "Removed lens advises", unless it is an injection
 		// attempt, which waits for a person. A lens that only left the file never makes advice of a report a verifier judged,
 		// whatever has changed since, or a push that moved the file would drop it. Where the lens still covers the file, the
-		// settings `advises` reads decide, judged or not: a claim made beside a deeper report lapses with each verifier version.
+		// settings `advises` reads decide, judged or not: a claim made beside a deeper report lapses once a file it rests on
+		// changes.
 		const advises = new Set(
 			counted.sightings.filter(
 				(sighting) =>
