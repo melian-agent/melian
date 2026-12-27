@@ -1,4 +1,4 @@
-A verifier's answer from the shared records now stands when only the verifier's instructions change, for [issue #963](https://github.com/melian-agent/melian/issues/963). [The decision](../decisions/2026-12-27-a-verifiers-answer-outlives-its-instructions.md) says why. It was built before the maintainer had answered.
+A verifier's answer from the shared records now stands when only the verifier's instructions change, for [issue #963](https://github.com/melian-agent/melian/issues/963). [The decision](../decisions/2026-12-27-a-verifiers-answer-outlives-its-instructions.md) says why. It was built before the maintainer had answered, and pushed once he had ruled "Answers stand".
 
 `countedVersions`, beside the instructions, lists the versions whose answers count. `Judgements` in `coverage-reader.ts` looks a claim's version up there, where it compared it with the version in use. Under a `strict` version it leaves out a refutation, and takes the lowering off any other answer before anything downstream sees it.
 

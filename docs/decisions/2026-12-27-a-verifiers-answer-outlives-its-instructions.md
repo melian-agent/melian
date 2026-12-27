@@ -5,7 +5,7 @@ Choice: a verifier's answer counts when the version of the instructions it was g
 Amends: [a round acts on the answer it rebuilt](2026-12-19-a-round-acts-on-the-answer-it-rebuilt.md), that a judgement applies only under the present verifier version, and that a new version asks every standing finding again
 Amends: [a verifier and a second read check a fix](2026-12-26-a-verifier-and-a-second-read-check-a-fix.md), what a new verifier version ends
 
-Status: built for [issue #963](https://github.com/melian-agent/melian/issues/963), and waiting for the maintainer's answer. It would change his answer of 2026-12-21, "805 judgement by version": an old judgement stays valid while the verifier's version and accepted model hold. It serves promise 4 of [what Melian promises](../promises.md).
+The maintainer ruled "Answers stand" on 28 December 2026, in the coordinator's session, [recorded on issue #963](https://github.com/melian-agent/melian/issues/963#issuecomment-8126498419). It amends his own answer of 21 December, "805 judgement by version": an old judgement stays valid while the verifier's version and accepted model hold. He was told what the last section gives up. It serves promise 4 of [what Melian promises](../promises.md).
 
 ## Problem
 
