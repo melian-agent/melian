@@ -1,4 +1,12 @@
-import { BaseLine, type Changeset, isPolicyFile, Standards, visibleText } from "@melian-agent/core";
+import {
+	BaseLine,
+	type Changeset,
+	configLookup,
+	isPolicyFile,
+	matchesGlobs,
+	Standards,
+	visibleText,
+} from "@melian-agent/core";
 import { DesignSections, decisionPathPattern } from "@melian-agent/decisions";
 
 /**
@@ -48,8 +56,17 @@ export class JudgingFiles {
 		// The files design.md links to are looked for as the merge base names them: a commit that names others holds another
 		// design.md, and so differs already.
 		const design = new Set(await DesignSections.files(repoRoot, revision.base));
+		const policy = configLookup(repoRoot, { kind: "revision", commit: line.tip });
+		// The files a team adds to the policy notice, by the base branch's own word, since the change can write the merge base's.
+		const added = async (path: string) =>
+			matchesGlobs((await policy(path)).guardrails["policy-change-review"].files, path);
 		const files = await line.neverHeld(
-			(path) => isPolicyFile(path) || decisionPathPattern.test(path) || design.has(path) || standards.imports(path),
+			(path) =>
+				isPolicyFile(path) ||
+				decisionPathPattern.test(path) ||
+				design.has(path) ||
+				standards.imports(path) ||
+				added(path),
 		);
 		if (files.length > 0) throw new MergeBaseFirstError(revision.base, line.tip, files);
 	}

@@ -18,7 +18,7 @@ The rule applies where the merge base is not one of the base branch's own commit
 
 - **The base branch's own commits** are its first parents. The moments run from the newest one the merge base holds to the one that merged the earlier branch.
 - **All together**, because a rule can move from one file to another in two commits. Each file is then as `main` had it, and the rule is in neither.
-- **The list comes from the code that reads them.** It holds every file the policy notice reports an edit to, by that notice's own `isPolicyFile`: `melian.yaml`, lenses, standards, and each static tool's configuration, `package.json` included. It adds the files that other code reads at the merge base, by that code's own pattern or links, and what the standards for the changed files import. `JudgingFiles` in `packages/pipeline/src/judging-files.ts` joins them, and nothing there is a path written by hand. A file is looked for by name or pattern, so one that the merge base lacks counts.
+- **The list comes from the code that reads them.** It holds every file the policy notice reports an edit to, by that notice's own `isPolicyFile`: `melian.yaml`, lenses, standards, and each static tool's configuration, `package.json` included. It adds the files a team lists under `guardrails.policy-change-review.files`, by the base branch's present policy, the files that other code reads at the merge base, by that code's own pattern or links, and what the standards for the changed files import. `JudgingFiles` in `packages/pipeline/src/judging-files.ts` joins them, and nothing there is a path written by hand. A file is looked for by name or pattern, so one that the merge base lacks counts.
 - **A `.gitignore`** counts once it has kept an import out of the standards.
 - **A stored changeset** whose base branch no longer holds the merge base is refused, with advice to resolve the range again.
 - **A shallow clone that cannot tell** is refused, with advice to fetch the whole history. It can tell where it sees that the merge base is the base branch's own.
@@ -33,6 +33,7 @@ Nothing new is stored and no key changes.
 
 - **A base branch moved by rebase or fast-forward.** Each commit it took is then its own, and git cannot say that it was never at one. [Issue #911](https://github.com/melian-agent/melian/issues/911) tracks that limit. A merge queue that makes merge commits, as this repository's does, has no such commit.
 - **A file a model opens on its own.** A lens can read any file at the base. Only those on the list above are held.
+- **A tool's configuration under a name of its own**, such as a file that `tsconfig.json` extends. The policy notice does not know it either. A team that lists it under `guardrails.policy-change-review.files` has both.
 - **A stacked change** is compared with its parent's branch, whose own commits it may start from. It is held to `main` once it targets `main`, where a new review is due.
 - **An honest author is stopped** when an earlier branch and `main` both changed such files while it was open, and when `main` took a text up only later.
 

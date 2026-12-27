@@ -119,6 +119,33 @@ describe("the files a review is judged by at its merge base", { timeout: 60_000 
 		expect(await stopped()).toEqual([".gitignore", "docs/guidelines/core.md"]);
 	});
 
+	it("hold a .gitignore in a folder that has refused an import, and none for an import refused by its name", async () => {
+		grown("docs/.gitignore", "guidelines/core.md\n");
+		expect(await stopped()).toEqual(["docs/.gitignore"]);
+		gitIn(repo, "checkout", "--quiet", "main");
+		commit(repo, { "AGENTS.md": "@melian.secrets.yaml\n" });
+		gitIn(repo, "branch", "--quiet", "--delete", "--force", "earlier", "feature");
+		grown("docs/.gitignore", "other.md\n");
+		expect(await stopped()).toBe("goes on");
+	});
+
+	it("hold a file the base branch's own policy adds to the notice, and not one the merge base's does", async () => {
+		const review = (path: string) => `guardrails:\n  policy-change-review:\n    files: [${path}]\n`;
+		commit(repo, {
+			"melian.yaml": review("tools/strict.json"),
+			"tools/strict.json": "{}\n",
+			"tools/free.json": "{}\n",
+		});
+		gitIn(repo, "checkout", "--quiet", "-b", "earlier");
+		const between = commit(repo, { "tools/strict.json": "1\n", "tools/free.json": "1\n" });
+		commit(repo, { "tools/strict.json": "{}\n", "tools/free.json": "{}\n" });
+		gitIn(repo, "checkout", "--quiet", "main");
+		gitIn(repo, "merge", "--quiet", "--no-ff", "--no-edit", "earlier");
+		gitIn(repo, "checkout", "--quiet", "-b", "feature", between);
+		commit(repo, { "src/a.ts": "changed\n" });
+		expect(await stopped()).toEqual(["tools/strict.json"]);
+	});
+
 	it.each([
 		["too large to read", "# Design\n".repeat(40_000)],
 		["too long to read", "\n".repeat(20_001)],

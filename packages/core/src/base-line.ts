@@ -1,4 +1,5 @@
 import type { Changeset } from "./changeset.ts";
+import { paths as pathsOf, splitNul } from "./diff.ts";
 import { ChangesetError } from "./errors.ts";
 import { git, gitFailure, withoutAttributes } from "./git.ts";
 
@@ -68,10 +69,12 @@ export class BaseLine {
 	 * difference from the line's newest commit; empty when one commit held every one so. A file's executable bit is not
 	 * compared.
 	 */
-	async neverHeld(judges: (path: string) => boolean): Promise<string[]> {
+	async neverHeld(judges: (path: string) => boolean | Promise<boolean>): Promise<string[]> {
 		let differing: string[] = [];
 		for (const commit of this.commits) {
-			differing = (await this.#changed(commit)).filter(judges);
+			const changed = await this.#changed(commit);
+			const picked = await Promise.all(changed.map(judges));
+			differing = changed.filter((_, index) => picked[index]);
 			if (differing.length === 0) return [];
 		}
 		return differing;
@@ -93,11 +96,13 @@ export class BaseLine {
 		];
 		const result = await git(this.#repoRoot, args);
 		if (result.code !== 0) throw gitFailure(args, result);
-		const fields = result.stdout.split("\0");
+		const fields = splitNul(result.stdoutBytes);
 		const paths: string[] = [];
 		for (let index = 0; index + 1 < fields.length; index += 2) {
-			const [before, after, from, to] = fields[index]!.slice(1).split(" ") as [string, string, string, string];
-			if (from !== to || !(regular.includes(before) && regular.includes(after))) paths.push(fields[index + 1]!);
+			const header = fields[index]!.toString("latin1").slice(1);
+			const [before, after, from, to] = header.split(" ") as [string, string, string, string];
+			if (from !== to || !(regular.includes(before) && regular.includes(after)))
+				paths.push(pathsOf([fields[index + 1]!]).path);
 		}
 		return paths;
 	}

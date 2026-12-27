@@ -331,6 +331,7 @@ export {
 export { resolutionOverrides } from "./overrides.ts";
 export { Owner, type Processes } from "./owner.ts";
 export { analyserConfigNames, isPolicyFile, maxPathBytes, melianPaths, pathBytes, userFiles } from "./paths.ts";
+export { matchesGlobs } from "./pattern.ts";
 export {
 	type CatalogModel,
 	type PlanInput,

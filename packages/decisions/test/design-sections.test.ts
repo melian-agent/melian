@@ -1742,6 +1742,10 @@ it("names each file it reads at a commit, and docs/design.md where that commit h
 			"docs/design/b.md",
 			"docs/notes.md",
 		]);
+		rmSync(join(repo, "docs/design.md"));
+		symlinkSync("notes.md", join(repo, "docs/design.md"));
+		expect(await DesignSections.files(repo, made({}))).toEqual(["docs/design.md"]);
+		rmSync(join(repo, "docs/design.md"));
 		const broken = made({ "docs/design.md": "# Lost\n" });
 		const blob = gitIn(repo, "rev-parse", `${broken}:docs/design.md`);
 		rmSync(join(repo, ".git/objects", blob.slice(0, 2), blob.slice(2)));

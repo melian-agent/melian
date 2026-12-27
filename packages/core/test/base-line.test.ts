@@ -1,8 +1,8 @@
-import { chmodSync, rmSync, symlinkSync } from "node:fs";
+import { chmodSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { BaseLine, Changeset } from "@melian-agent/core";
+import { BaseLine, Changeset, ChangesetError } from "@melian-agent/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { gitIn, isolatedGitEnv, removeDirectory, temporaryDirectory, writeFiles } from "./fixtures/repo.ts";
+import { gitIn, isolatedGitEnv, rejection, removeDirectory, temporaryDirectory, writeFiles } from "./fixtures/repo.ts";
 
 const a = "rules/a.md";
 const b = "rules/b.md";
@@ -812,16 +812,18 @@ describe("the base branch's own line behind a change", { timeout: 60_000 }, () =
 		merge("earlier");
 		change(middle);
 		const stored = Changeset.from((await Changeset.resolve(repo, "main...change")).toJSON());
+		const movedBase = async (changeset: Changeset) =>
+			expect(await rejection(BaseLine.behind(changeset), ChangesetError)).toMatchObject(moved);
 		const moved = {
 			code: "baseMoved",
 			message: `the base branch no longer holds ${middle.slice(0, 12)}, the commit this change was compared with; resolve the range again`,
 		};
 		git("branch", "--force", "main", first);
-		await expect(BaseLine.behind(stored)).rejects.toMatchObject(moved);
+		await movedBase(stored);
 		git("checkout", "--quiet", "--orphan", "elsewhere");
 		commit();
 		git("branch", "--force", "main", "elsewhere");
-		await expect(BaseLine.behind(stored)).rejects.toMatchObject(moved);
+		await movedBase(stored);
 		const direct = Changeset.from({ ...stored.toJSON(), spec: { base: "main", head: "change", mode: "twoDot" } });
 		expect(await BaseLine.behind(direct)).toBeUndefined();
 	});
@@ -833,6 +835,39 @@ describe("the base branch's own line behind a change", { timeout: 60_000 }, () =
 		rmSync(join(repo, ".git"), { recursive: true });
 		await expect(BaseLine.behind(changeset)).rejects.toMatchObject({ code: "gitFailed" });
 		await expect(line!.neverHeld(judges)).rejects.toMatchObject({ code: "gitFailed" });
+	});
+
+	it.each(["the repository's settings", ".gitmodules"])("holds a submodule that %s would ignore", async (where) => {
+		const submodule = (digit: string) => {
+			git("update-index", "--add", "--cacheinfo", `160000,${digit.repeat(40)},rules/sub`);
+			git("commit", "--quiet", "--message=submodule");
+			return at();
+		};
+		start({ ".gitmodules": '[submodule "sub"]\n\tpath = rules/sub\n\turl = ./sub\n\tignore = all\n' });
+		if (where !== ".gitmodules") git("config", "diff.ignoreSubmodules", "all");
+		submodule("1");
+		branch("earlier");
+		const middle = submodule("2");
+		submodule("1");
+		on("main");
+		merge("earlier");
+		branch("change", middle);
+		git("commit", "--quiet", "--allow-empty", "--message=change");
+		expect(await stopping()).toEqual(["rules/sub"]);
+	});
+
+	it("names a file whose name is not UTF-8 as a diff does", async () => {
+		start();
+		const name = Buffer.concat([Buffer.from(`${repo}/rules/`), Buffer.from([0xff]), Buffer.from(".md")]);
+		branch("earlier");
+		writeFileSync(name, "1\n");
+		const middle = commit();
+		rmSync(name);
+		commit();
+		on("main");
+		merge("earlier");
+		change(middle);
+		expect(await stopping()).toEqual(["rules/%FF.md"]);
 	});
 
 	it("reads no graft, which would give a commit other parents", async () => {
