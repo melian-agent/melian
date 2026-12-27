@@ -159,6 +159,55 @@ export type Either = Left | { right: 2 };`,
 		).toEqual({ "packages/a/src/a.ts": ["Base", "Base.shut"] });
 	});
 
+	it("passes a static member an exported class inherits", () => {
+		expect(
+			found({
+				"src/index.ts": `export { Child } from "./a.ts";`,
+				"src/a.ts": `
+class Base {
+	/** Inherited by the class itself. */
+	static read() {}
+}
+export class Child extends Base {}`,
+			}),
+		).toEqual({});
+	});
+
+	it("reports what is inside a function, though an exported type is made from it", () => {
+		expect(
+			found({
+				"src/index.ts": `
+export const make = () => ({
+	/** In what a function returns. */
+	made: 1,
+});
+export type Made = ReturnType<typeof make>;
+function base() {
+	return class {
+		/** In a class a function makes. */
+		field = 1;
+	};
+}
+export class Child extends base() {}`,
+			}),
+		).toEqual({ "packages/a/src/index.ts": ["base.field", "make.made"] });
+	});
+
+	it("reads two modules that export each other once", () => {
+		expect(
+			found({
+				"src/index.ts": `export * as inner from "./a.ts";`,
+				"src/a.ts": `
+export * as outer from "./index.ts";
+/** Exported. */
+export function f() {}
+/** Not exported. */
+function g() {}
+g();`,
+			}),
+		).toEqual({ "packages/a/src/a.ts": ["g"] });
+	});
+
 	it("passes a namespace export, a destructured one and a default with no name", () => {
 		expect(
 			found({
@@ -213,6 +262,9 @@ export default function () {}`,
 		expect(addedEntries(listed, { "a.ts": ["kept", "twice", "fixed"], "c.ts": ["moved"] })).toEqual([
 			`a.ts: twice is on ${listName} and not on main's, which only shrinks. Fix the breach instead.`,
 			`b.ts: moved is on ${listName} and not on main's, which only shrinks. Fix the breach instead.`,
+		]);
+		expect(addedEntries({ "a\u001b.ts": ["b\u202e"] }, {})).toEqual([
+			`a\\u001b.ts: b\\u202e is on ${listName} and not on main's, which only shrinks. Fix the breach instead.`,
 		]);
 		expect(addedEntries(listed, listed)).toEqual([]);
 		expect(addedEntries(listed, undefined)).toEqual([]);

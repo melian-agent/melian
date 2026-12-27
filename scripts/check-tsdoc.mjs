@@ -87,13 +87,14 @@ function exportedDeclarations(root, program, checker) {
 
 // Whether a declaration, or the one it is a part of, is exported. Nothing private is, nor anything inside a function.
 function isExported(node, exported) {
+	let shown = false;
 	for (let each = node; each.kind !== SyntaxKind.SourceFile; each = each.parent) {
 		if (each.parent.body === each) return false;
 		if (each.modifiers?.some(({ kind }) => kind === SyntaxKind.PrivateKeyword)) return false;
 		if (each.name !== undefined && isPrivateIdentifier(each.name)) return false;
-		if (declaredBy(each).some((declaration) => exported.has(declaration))) return true;
+		shown ||= declaredBy(each).some((declaration) => exported.has(declaration));
 	}
-	return false;
+	return shown;
 }
 
 // A comment on `const { a, b } = c` sits on the statement, and the compiler declares `a` and `b` inside it.
