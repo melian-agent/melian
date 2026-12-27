@@ -1375,6 +1375,33 @@ describe("the status every record of the store decides together", { timeout: 60_
 		expect(read!.owed).toEqual([]);
 	});
 
+	// The whole path of a fix: found by one review, pushed, then read by a review of what is owed alone.
+	it.each<[string, string, Pick<Round, "reports" | "verifier" | "reads">, string, number]>([
+		[
+			"passes once a verifier says a fix worked and the lens reads it and is silent",
+			"a five, checked",
+			{},
+			"passed",
+			0,
+		],
+		["still fails on a fix the verifier says did not work", "a five, almost", { verifier: {} }, "findings", 1],
+		["still fails on a fix the lens reports again", "a five, almost", { reports: [report] }, "findings", 1],
+		["does not pass on a fix no lens has read", "a five, checked", { reads: ["b.ts"] }, "not-reviewed", 1],
+	])("%s", async (_, line, round, verdict, blocks) => {
+		const first = await review({ owedFrom: null, reports: [report] });
+		await first.relay();
+		expect(await states()).toEqual(["failure"]);
+		const id = shown(first.verdict)[0]!;
+		push({ "a.ts": thirty("a", { 5: line }) });
+		const gone: VerifierScript = {
+			[id]: { verdict: "refuted", evidence: [{ file: "a.ts", line: 5, role: "cause" }] },
+		};
+		await (await review({ verifier: gone, ...round })).relay();
+		expect((await status()).map(({ verdict }) => [verdict.status, verdict.findings.block.length])).toEqual([
+			[verdict, blocks],
+		]);
+	});
+
 	// No review of the pull request brings a lost record back, so none decides, and what the records left show still blocks.
 	it("lets no review decide once a record is lost, a full one after it included", async () => {
 		const first = await review({ owedFrom: null, reports: [report] });
