@@ -440,12 +440,12 @@ export function reopens(
 		: hash !== trigger;
 }
 
-// Reopens each dismissal a sighting at `revision`, of the producers `producers` selects, no
-// longer meets: by the trigger the dismissal accepted, or, as `dismissed` read it before this commit, by the code it
-// cites, by the decision that a dismissal holds only while the code it cites is untouched. Returns the IDs of the
-// dismissed findings `dismissed` did not read, which this commit leaves as they are. When a review of another revision
-// started after this one, it reopens nothing and returns that revision as `newer`, since this review's code is older
-// than the dismissals that review may have let through.
+// Reopens each dismissal a sighting at `revision`, of the producers `producers` selects, no longer meets: by the trigger
+// the dismissal accepted; as `dismissed` read it before this commit, by the code it cites, by the decision that a
+// dismissal holds only while the code it cites is untouched; or since it is worse than the finding dismissed. Returns the
+// IDs of the dismissed findings `dismissed` did not read, which this commit leaves as they are. When a review of another
+// revision started after this one, it reopens nothing and returns that revision as `newer`, since this review's code is
+// older than the dismissals that review may have let through.
 export async function reopenDismissals(
 	tx: Tx,
 	root: ConversationId,
@@ -463,9 +463,13 @@ export async function reopenDismissals(
 		if (record.lifecycle.status !== "dismissed") continue;
 		for (const [key, sighting] of Object.entries(record.sightings[revision] ?? {})) {
 			// Any producer's trigger reopens, as upsertFinding does; only the counted producers' cited regions are tested.
+			const { lifecycle } = record;
+			const report = DismissedFindings.reported(sighting);
+			// A dismissal that holds has the sighting it froze.
 			const holds = wanted(key, sighting)
-				? dismissed.holds(id, record.lifecycle, DismissedFindings.regionsOf(sighting))
-				: dismissed.saw(id, record.lifecycle) || undefined;
+				? dismissed.holds(id, lifecycle, report.regions()) &&
+					!report.worseThan(DismissedFindings.reported(lifecycle.dismissedSighting!.sighting))
+				: dismissed.saw(id, lifecycle) || undefined;
 			if (holds === undefined) {
 				unread.push(id);
 				break;

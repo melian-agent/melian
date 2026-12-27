@@ -1,4 +1,4 @@
-import { Finding, Revision, snippetHash } from "@melian-agent/core";
+import { Finding, Revision, type Severity, snippetHash } from "@melian-agent/core";
 import {
 	backgroundContext as context,
 	createMemoryStorage,
@@ -21,7 +21,7 @@ const edited = (name: string, line: number) =>
 const source = { check: "lens.security", version: "1" };
 
 // A finding on `a.ts` line 5 that cites `lib/x.ts` 10 to 14, or the lines `cites` names, and, when asked, `c.ts` too.
-function report(also: string[] = [], cites: [number, number] = [10, 14]): Finding {
+function report(also: string[] = [], cites: [number, number] = [10, 14], severity: Severity = "P1"): Finding {
 	const at = (file: string, startLine: number, endLine = startLine) => ({
 		file,
 		startLine,
@@ -36,7 +36,7 @@ function report(also: string[] = [], cites: [number, number] = [10, 14]): Findin
 		startLine: 5,
 		snippet: "a 5",
 		occurrence: 0,
-		severity: "P1",
+		severity,
 		cause: "introduced",
 		message: "Unsafe input",
 		source,
@@ -71,6 +71,7 @@ async function review(options: {
 	files: Record<string, string>;
 	dismissed?: Finding;
 	sighted?: Finding;
+	frozen?: Finding;
 	producers?: { check: string; version?: string }[];
 	between?: (harness: Awaited<ReturnType<typeof openHarness>>, id: string, present: string) => Promise<void>;
 }): Promise<{ status: string; unread: string[] }> {
@@ -93,6 +94,10 @@ async function review(options: {
 			await dismissFinding(tx, root.id, finding.id, answer, dismissedAt, "P1", undefined, (path) =>
 				pairs.entries(path),
 			);
+			const { frozen } = options;
+			if (frozen === undefined) return;
+			const state = await tx.doc(FindingsDocument, root.id);
+			state.items[finding.id]!.lifecycle.dismissedSighting!.sighting = frozen.toJSON();
 		}, context);
 		const head = commit(repo, options.files);
 		const present = Revision.key({ base, head });
@@ -280,6 +285,33 @@ describe("a review's reopen commit, by the code a dismissal cites", { timeout: 6
 		} finally {
 			await harness.close(context);
 		}
+	});
+
+	it("reopens a dismissal when a selected producer reports it as more severe, and keeps it when as severe or less", async () => {
+		const files = { "c.ts": edited("c", 19) };
+		const again = async (severity: Severity, producers?: { check: string }[]) =>
+			(
+				await review({
+					files: { ...files, "m.ts": lines(severity) },
+					sighted: report([], [10, 14], severity),
+					...(producers && { producers }),
+				})
+			).status;
+		expect(await again("P0")).toBe("new");
+		expect(await again("P1")).toBe("dismissed");
+		expect(await again("P2")).toBe("dismissed");
+		expect(await again("P0", [{ check: "lens.other" }])).toBe("dismissed");
+	});
+
+	it("compares with the severity the dismissed finding was reported at, not the one a verifier lowered it to", async () => {
+		const { properties, ...rest } = report([], [10, 14], "P3").toJSON();
+		const lowered = Finding.from({ ...rest, properties: { ...properties, originalSeverity: "P1" } });
+		const files = { "c.ts": edited("c", 19) };
+		expect((await review({ files, frozen: lowered, sighted: report() })).status).toBe("dismissed");
+		expect(
+			(await review({ files: { "c.ts": edited("c", 18) }, frozen: lowered, sighted: report([], [10, 14], "P0") }))
+				.status,
+		).toBe("new");
 	});
 
 	it("tests only the sightings of the producers the review selected", async () => {

@@ -1409,9 +1409,11 @@ export class Finding {
 
 	/**
 	 * Whether the lens reported it as more severe than `answered`, so an answer to that one is none to it: the maintainer's
-	 * ruling "942 louder asks again".
+	 * ruling "942 louder asks again". Planted text alone never is: it waits for a false alarm whatever its severity.
 	 */
 	worseThan(answered: Finding): boolean {
+		const claims = [this, ...(this.properties.otherClaims ?? [])];
+		if (claims.every(({ ruleId }) => ruleId === injectionAttemptRuleId)) return false;
 		return stricter(answered.original(), this.original()) !== answered.original();
 	}
 

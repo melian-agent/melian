@@ -46,7 +46,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/finding-key.ts": "97480a5c062d4abf4b89cd8d8dd8c105e97edad644304cb155f36cb798a1a0db",
 
-	"packages/core/src/findings.ts": "f8c158eb84f04b63e3520816464dc69e85180bd24050309492b1d05963d39bed",
+	"packages/core/src/findings.ts": "f7793df509c5c06dffaba12b96c78b1290fc087005465cc669db9dc344593ec5",
 
 	"packages/core/src/git.ts": "6b60353d718853ca40bead7a4903dac54793ff5d893f1e69ce89c5825530c12d",
 
@@ -178,7 +178,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/coverage-identity.ts": "13d999595ef1a1bf347835503f324d899ff1a12a882fe4598d341b697d20fa6c",
 
-	"packages/pipeline/src/coverage-reader.ts": "dbcca400b7f8ce06ff70f2f66d30312d4ebb1eafa972cbe9c3b7820b160792c4",
+	"packages/pipeline/src/coverage-reader.ts": "3780fc9937a8bd9c5c1e44141d03f96e137eef55e5788ed63ce0fb4c0a3be17e",
 
 	"packages/pipeline/src/credentials.ts": "6c2e84358b4f90ae4454bf819b79bf8bd4e018f894dadbc9efdb31415b0d0595",
 
@@ -188,7 +188,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/diff-reads.ts": "e600f367f049cc27587925cc5db4505ba0ae341b92ed18417a41eca2c2265b16",
 
-	"packages/pipeline/src/dismissed-code.ts": "85482f02df9bc40b507d106a7b0d6b17c2c434d5fb78dd96d2bb6d2cd9010986",
+	"packages/pipeline/src/dismissed-code.ts": "1cd64d4d08398407031788e9f97ebf3bc586aff6a76f89d71563bc0ecd790518",
 
 	"packages/pipeline/src/docker-runsc.ts": "d409807dedcf34e0a66e3ab574b338862c31bfbcbef59e1b29b042b922efd07e",
 
@@ -202,7 +202,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/file-coverage.ts": "1554f8df7529867da5452bf65769cab30bf53894420aff06d7d187c6b3307a78",
 
-	"packages/pipeline/src/findings.ts": "c9bd40132894b2d26a58f4f4ba775c8ce77235a1cddc93063deb8d3d281d99f2",
+	"packages/pipeline/src/findings.ts": "ff0fd7c7b377d4c27ffcf1439595db99327f293074f92bf81d54c525f66cf823",
 
 	"packages/pipeline/src/graph-cache.ts": "e1e730c5a1f86852d9159f67664b36abc5fc69fad4c9bf56595e99289d194039",
 

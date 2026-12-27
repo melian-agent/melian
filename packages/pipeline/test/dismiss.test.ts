@@ -145,10 +145,10 @@ const report = (args: Parameters<typeof fauxToolCall>[1]) =>
 
 // The lenses' replies for one review: correctness reports the null dereference, and contracts nothing or, with
 // `merged`, the same line under a rule of its own, which adjudication merges into the dereference as one defect.
-function scriptFinding(merged = false): void {
+function scriptFinding(merged = false, severity = nullDeref.severity): void {
 	const changedReturn = { ...nullDeref, rule: "changed-return", severity: "P2" };
 	scriptConversations(fake, [
-		{ match: correctness, replies: [report(nullDeref), fauxAssistantMessage("Done.")] },
+		{ match: correctness, replies: [report({ ...nullDeref, severity }), fauxAssistantMessage("Done.")] },
 		{ match: contracts, replies: [...(merged ? [report(changedReturn)] : []), fauxAssistantMessage("Done.")] },
 	]);
 }
@@ -402,6 +402,27 @@ describe("recording a dismissal", () => {
 
 		expect(verdict).toMatchObject({ status: "passed", blocking: false });
 		expect(verdict.dismissed.map((each) => each.properties.dismissal)).toEqual([dismissal]);
+	});
+
+	it("opens a dismissed finding a later review reports as more severe, for a person to dismiss as well", async () => {
+		const path = join(dir, "state.sqlite");
+		const harness = await reviewHarness(await openSqliteStorage(path));
+		scriptFinding(false, "P2");
+		const { id } = (await reviewed(harness, true)).findings[0]!.properties;
+		await dismiss(harness, id);
+		push("boss", unsafe, { "src/other.ts": "export const other = 1;\n" });
+		scriptFinding(false, "P0");
+
+		const { verdict } = await reviewed(harness, true);
+
+		expect(verdict).toMatchObject({ blocking: true, dismissed: [] });
+		expect(verdict.findings.block.map((each) => each.properties.id)).toEqual([id]);
+		await opened.pop()!.close(context);
+		const { publish, statuses } = await publisher(path);
+		await publish();
+		expect(statuses.map((each) => each.state)).toEqual(["failure", "failure"]);
+		const again = await dismiss(await reviewHarness(await openSqliteStorage(path)), id);
+		expect(again.verdict).toMatchObject({ status: "passed", blocking: false });
 	});
 
 	it("refuses a dismissal at a revision older than the newest reviewed, and takes one at the newest", async () => {
