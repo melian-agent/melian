@@ -17,6 +17,7 @@ import {
 	type PullRequest,
 	type RecordEnvelope,
 	RecordSet,
+	type RecordStore,
 	Rendering,
 	type RepositoryPermission,
 	type RepositorySource,
@@ -81,6 +82,7 @@ import {
 	type WriterTrust,
 } from "@melian-agent/pipeline";
 import { DecisionIndexWarning } from "./decision-index.ts";
+import { CopiedRecords, LocalRecords, PlantedWait } from "./local-records.ts";
 import {
 	decisionProviderRefusal,
 	type fallbackDecider,
@@ -294,6 +296,7 @@ export async function review(
 	let owedAnswer: ReviewOptions["owed"];
 	// The store commit a review with no plan read from a git: store, kept as working state until the review decides.
 	let owedCommit: string | undefined;
+	let owedRecords: readonly RecordEnvelope[] = [];
 	if (options.owedFrom !== undefined) {
 		spans.step("owed");
 		if (!(await ReviewSource.of(changeset, source).trustsWriters()))
@@ -348,6 +351,7 @@ export async function review(
 					`the owed answer owes ${unselected.lens} a read of ${unselected.key}, which no lens this review selects covers; review without --owed-from`,
 				);
 			owedAnswer = owed.owed();
+			owedRecords = owed.read.records;
 			if (keeps && owed.read.commit !== null) owedCommit = owed.read.commit;
 		}
 	}
@@ -425,12 +429,17 @@ export async function review(
 	});
 	const { harness } = reviewHarness;
 	let walkthrough: Promise<void> | undefined;
-	let records: DirectoryRecordStore | undefined;
+	const local = await LocalRecords.of(repoRoot, io.env);
+	const shares = options.records !== undefined && trustsWriters;
+	let records: RecordStore | undefined;
 	try {
-		if (options.records !== undefined && trustsWriters)
-			records = await DirectoryRecordStore.open(
-				resolve(io.cwd, options.records.slice("dir:".length)),
-				reviewPayloads,
+		const own = await local.open();
+		records = own;
+		await own.add([...owedRecords]);
+		if (shares)
+			records = new CopiedRecords(
+				await DirectoryRecordStore.open(resolve(io.cwd, options.records!.slice("dir:".length)), reviewPayloads),
+				own,
 			);
 		// Every review that decides drops the kept commit, one without --owed-from included, so no later resume reads it.
 		const owedRead = OwedRead.of(harness, Revision.key(changeset.revision));
@@ -548,7 +557,7 @@ export async function review(
 				lensesStarted: summarize,
 				walkthroughKey: () => walkthroughKey,
 				...(options.requireProbes === true ? { requireProbes: true, probeGap: (gap) => gaps.push(gap) } : {}),
-				...(records === undefined ? {} : { records }),
+				records,
 				...(owedAnswer === undefined ? {} : { owed: owedAnswer }),
 			}));
 		} catch (error) {
@@ -565,12 +574,18 @@ export async function review(
 		await walkthrough;
 		const indexWarning = DecisionIndexWarning.from(decisionIndexWarning, [...(verdict.ran ?? []), ...verdict.notRun]);
 		spans.step("output");
+		// Read once every record of the review is written, so a report of planted text it made, or one it missed, holds it.
+		const waiting = await local.waiting(changeset);
+		verdict = waiting.over(verdict);
 		const outcome = new ReviewOutcome(verdict, argument);
 		const timings = await reviewTimings(reviewHarness, storage, spans, Revision.key(changeset.revision), beganAt, io);
 		io.stderr(timings.slowest());
 		const texts = [
 			...(indexWarning === undefined ? [] : [indexWarning.text]),
-			...unshared.map(({ finding, code }) => `the dismissal of ${finding} is not shared with the records (${code})`),
+			...waiting.lines(argument),
+			...(shares ? unshared : []).map(
+				({ finding, code }) => `the dismissal of ${finding} is not shared with the records (${code})`,
+			),
 		];
 		for (const text of texts) io.stderr(`melian: ${text}\n`);
 		const warnings = texts.length === 0 ? {} : { warnings: texts };
@@ -702,6 +717,14 @@ export async function publish(
 	const { config } = await loadConfig(changeset.repoRoot, { kind: "revision", commit: pullRequest.base.sha }, ".");
 	// `publish.emoji` is the base's to say, and the base is known only once the pull request is read.
 	const provider = config.publish.emoji === "on" ? reader : await gitHubFor(io.cwd, io.env, { emoji: false });
+	const { head } = changeset.revision;
+	const waiting = await (await LocalRecords.of(changeset.repoRoot, io.env)).waiting(changeset);
+	// A head that moved has a review of its own to make, which publishReview says.
+	if (waiting.open && pullRequest.head.sha === head) {
+		const description = "Not reviewed: planted text waits for a person";
+		await provider.setStatus(head, { state: "error", description }, pullRequest.url, changeset.revision.base);
+		throw new CliError(`nothing is published, and melian/review says so: ${waiting.lines(argument).join("\n")}`);
+	}
 	const path = await storagePath(changeset.repoRoot, changeset.id, io.env, false);
 	const storage = await openStorage(path);
 	// Only the publish task: a review a crash interrupted must not resume here and spend tokens on real models.
@@ -988,8 +1011,11 @@ export async function findings(
 	try {
 		const root = (await harness.root(context)).id;
 		const revision = Revision.key(changeset.revision);
-		const verdict = await readVerdict(harness, root, revision, context);
-		if (verdict === undefined) throw missing;
+		const stands = await readVerdict(harness, root, revision, context);
+		if (stands === undefined) throw missing;
+		const waiting = await (await LocalRecords.of(changeset.repoRoot, io.env)).waiting(changeset);
+		const verdict = waiting.over(stands);
+		for (const line of waiting.lines(argument)) io.stderr(`melian: ${line}\n`);
 		// The plan the review ran under, as stored with its verdict, never one resolved now: routes or credentials may have
 		// changed since, and a review a crash interrupted is summarised as it ran.
 		const stored = (await readProvenance(harness, root, revision, context))?.plan;
@@ -1074,6 +1100,8 @@ export async function decideRecords(
 		closing ??= reviewed.naming(given);
 		return closing;
 	};
+	const waiting = await PlantedWait.in(changeset, records);
+	if (!pooled) for (const line of waiting.lines(argument, store)) io.stderr(`melian: ${line}\n`);
 	const decided: { round: string; read: RecordedRead }[] = [];
 	for (const { id } of rounds) {
 		const round = RecordedRound.of(records, id, () => true);
@@ -1095,7 +1123,8 @@ export async function decideRecords(
 			io.stderr(
 				`melian: round ${id} was read without the dismissal ${record} of ${finding}, which applies to nothing: ${reasons.join("; ")}\n`,
 			);
-		decided.push({ round: id, read });
+		// A round decided on every record there is answers for planted text itself.
+		decided.push({ round: id, read: pooled ? read : { ...read, verdict: waiting.over(read.verdict) } });
 	}
 	return { repoRoot, repository: read?.repository ?? null, records, rounds: decided };
 }
@@ -1255,7 +1284,7 @@ export async function dismiss(
 	const stored = await StoredReview.open(io, argument);
 	const { changeset } = stored;
 	const { head } = changeset.revision;
-	const removed = `melian dismiss ${shellQuote(argument)} ${id} --kind removed --head ${head} --reason ${shellQuote(reason)} --records ${shellQuote(options.records ?? "")}`;
+	const removed = `melian dismiss ${shellQuote(argument)} ${id} --kind removed --head ${head} --reason ${shellQuote(reason)}${options.records === undefined ? "" : ` --records ${shellQuote(options.records)}`}`;
 	if (options.head !== undefined && options.head !== head)
 		throw new CliError(
 			`the head is now ${head}, not ${options.head}, the commit you read. Read it. If the text is gone there too, say so with this command, by which you vouch for that commit: ${removed}`,
@@ -1269,10 +1298,13 @@ export async function dismiss(
 		kind: options.kind,
 		...(options.mitigatedBy === undefined ? {} : { mitigatedBy: [...options.mitigatedBy] }),
 	};
+	// With no store named, the records this machine keeps answer, where they report the finding.
 	const shared =
 		options.records === undefined
-			? undefined
+			? await SharedDismissal.here(io, stored, id, dismissal, options.only)
 			: await SharedDismissal.of(io, stored, options.records, id, dismissal, options.only);
+	if (options.kind === "removed" && shared === undefined)
+		throw new CliError(`the records on this machine report no planted text as finding ${id}`);
 	const by = shared?.by ?? (await gitAuthor(changeset.repoRoot));
 	const recorded = !reviewed
 		? undefined
@@ -1281,7 +1313,7 @@ export async function dismiss(
 				if (shared !== undefined && error instanceof DismissError && notHere.has(error.code)) return undefined;
 				if (!(error instanceof DismissError)) throw error;
 				if (error.code === "notReviewed") throw stored.missing();
-				if (error.code === "storeFailed") throw storeFailed(options.records!, error.cause);
+				if (error.code === "storeFailed") throw storeFailed(options.records, error.cause);
 				if (error.code === "unknownFinding") {
 					throw new CliError(
 						`the review of ${short(changeset.revision.head)} has no finding ${id}; melian findings ${shellQuote(argument)} --all lists them`,
@@ -1291,7 +1323,7 @@ export async function dismiss(
 			});
 	if (recorded === undefined)
 		await shared!.write().catch((error: unknown) => {
-			throw storeFailed(options.records!, error);
+			throw storeFailed(options.records, error);
 		});
 	// The store's own merge decides what is dismissed with a finding, whatever this machine's verdict merged.
 	const { finding, also, live } = shared?.told ?? recorded!;
@@ -1316,7 +1348,7 @@ export async function dismiss(
 		io.stdout(`To dismiss one report alone, run melian dismiss with --only.\n`);
 	}
 	if (live.length > 0) io.stdout(`Still live, merged with it before:\n${listed(live)}`);
-	if (shared?.repeated)
+	if (options.records !== undefined && shared?.repeated)
 		io.stdout("The record store already holds this dismissal in the same words, so nothing was added to it.\n");
 	const removal = await shared?.removal(options.kind, removed);
 	if (removal !== undefined) io.stdout(removal);
@@ -1333,11 +1365,11 @@ export async function dismiss(
 	}
 	if (recorded === undefined) {
 		io.stdout(
-			`This machine holds no verdict of ${short(changeset.revision.head)} with the finding that it can decide again, so it decided none. The next review that reads the store counts the dismissal.\n`,
+			`This machine holds no verdict of ${short(changeset.revision.head)} with the finding that it can decide again, so it decided none. The next review that reads ${options.records === undefined ? "this machine's records" : "the store"} counts the dismissal.\n`,
 		);
 		return 0;
 	}
-	const { verdict, decided } = recorded;
+	const { decided } = recorded;
 	if (!decided) {
 		// The store the review read is the one that decides it, which this machine's review does not name.
 		io.stdout(
@@ -1349,8 +1381,11 @@ export async function dismiss(
 		);
 		return 0;
 	}
+	const verdict = (await (await LocalRecords.of(changeset.repoRoot, io.env)).waiting(changeset)).over(
+		recorded.verdict,
+	);
 	io.stdout(`Verdict now: ${verdictWords[verdict.status]}${verdict.blocking ? ", blocking" : ""}.\n`);
-	if (shared === undefined)
+	if (options.records === undefined)
 		io.stdout(
 			"The dismissal is not shared, so it counts on this machine alone. Dismiss it again with --records to share it.\n",
 		);
@@ -1360,10 +1395,10 @@ export async function dismiss(
 }
 
 // A write a store reports failed may have landed, as its port allows; the same command again writes the same record.
-function storeFailed(store: string, cause: unknown): CliError {
+function storeFailed(store: string | undefined, cause: unknown): CliError {
 	const why = cause instanceof Error ? cause.message : String(cause);
 	return new CliError(
-		`the dismissal is not recorded, because the record store ${visibleText(store)} failed: ${visibleText(why)}; the store may hold its record, so run the command again`,
+		`the dismissal is not recorded, because ${store === undefined ? "this machine's record store" : `the record store ${visibleText(store)}`} failed: ${visibleText(why)}; the store may hold its record, so run the command again`,
 	);
 }
 

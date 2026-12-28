@@ -65,7 +65,7 @@ afterEach(() => {
 const warning = "the dismissal of f-static-1 is not shared with the records (madeWithoutStore)";
 
 it.each([false, true])("warns of each dismissal the review left unshared (json=%s)", async (json) => {
-	expect(await main(["review", "main...HEAD", ...(json ? ["--json"] : [])], io)).toBe(0);
+	expect(await main(["review", "main...HEAD", "--records", "dir:records", ...(json ? ["--json"] : [])], io)).toBe(0);
 	expect(io.stderr).toHaveBeenCalledWith(`melian: ${warning}\n`);
 	const printed = io.stdout.mock.calls[0]![0];
 	if (json) expect(JSON.parse(printed)).toMatchObject({ status: "passed", warnings: [warning] });
@@ -74,7 +74,7 @@ it.each([false, true])("warns of each dismissal the review left unshared (json=%
 
 it("warns of an unshared dismissal when the review failed after its export", async () => {
 	failWith.fail = true;
-	await main(["review", "main...HEAD", "--json"], io);
+	await main(["review", "main...HEAD", "--records", "dir:records", "--json"], io);
 	expect(io.stderr).toHaveBeenCalledWith("melian: the review failed after its export\n");
 	expect(io.stderr).toHaveBeenCalledWith(`melian: ${warning}\n`);
 	expect(JSON.parse(io.stdout.mock.calls[0]![0])).toMatchObject({ warnings: [warning] });
@@ -82,7 +82,7 @@ it("warns of an unshared dismissal when the review failed after its export", asy
 
 it("warns of nothing, and prints no warnings, when the review left every dismissal shared", async () => {
 	failWith.bare = true;
-	expect(await main(["review", "main...HEAD", "--json"], io)).toBe(0);
+	expect(await main(["review", "main...HEAD", "--records", "dir:records", "--json"], io)).toBe(0);
 	expect(io.stderr.mock.calls.flat().join("")).not.toContain("not shared");
 	expect(JSON.parse(io.stdout.mock.calls[0]![0])).not.toHaveProperty("warnings");
 });
@@ -90,7 +90,7 @@ it("warns of nothing, and prints no warnings, when the review left every dismiss
 it("warns of no unshared dismissal when a failed review names none", async () => {
 	failWith.fail = true;
 	failWith.bare = true;
-	await main(["review", "main...HEAD", "--json"], io);
+	await main(["review", "main...HEAD", "--records", "dir:records", "--json"], io);
 	expect(io.stderr).toHaveBeenCalledWith("melian: the review failed after its export\n");
 	expect(io.stderr.mock.calls.flat().join("")).not.toContain("not shared");
 	expect(JSON.parse(io.stdout.mock.calls[0]![0])).not.toHaveProperty("warnings");
@@ -98,9 +98,15 @@ it("warns of no unshared dismissal when a failed review names none", async () =>
 
 it("gives the decision index warning before each unshared dismissal", async () => {
 	failWith.index = "The decision log is long.";
-	expect(await main(["review", "main...HEAD", "--json"], io)).toBe(0);
+	expect(await main(["review", "main...HEAD", "--records", "dir:records", "--json"], io)).toBe(0);
 	expect(io.stderr).toHaveBeenCalledWith("melian: The decision log is long.\n");
 	expect(JSON.parse(io.stdout.mock.calls[0]![0])).toMatchObject({
 		warnings: ["The decision log is long.", warning],
 	});
+});
+
+it("says nothing of sharing when the review named no store", async () => {
+	expect(await main(["review", "main...HEAD", "--json"], io)).toBe(0);
+	expect(io.stderr.mock.calls.flat().join("")).not.toContain("not shared");
+	expect(JSON.parse(io.stdout.mock.calls[0]![0])).not.toHaveProperty("warnings");
 });

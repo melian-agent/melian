@@ -5049,6 +5049,8 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 			]));
 		// The round waits for the walkthrough for what is left of the wait, and a walkthrough that has not settled by then,
 		// or that failed or is not the one publication posts, leaves it with none.
+		// That wait is no part of the review's own work.
+		if (walkthrough !== undefined) spans.end();
 		const written =
 			walkthrough === undefined
 				? undefined

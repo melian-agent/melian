@@ -388,10 +388,10 @@ describe("melian dismiss on a report of planted text", { timeout: 60_000 }, () =
 		expect(words.split("\n")).toEqual(expect.arrayContaining(["It's real; $HOME, gone.", `dir:${spaced}`]));
 	});
 
-	it("takes removed with a store alone", async () => {
+	it("takes removed with no store named only where this machine reviewed the change", async () => {
 		const { said, dismiss } = await plantedRange(true);
-		expect(await dismiss("removed", undefined, [])).toBe(64);
-		expect(said.err).toContain("dismiss takes --kind removed with --records <store>, and only then");
+		expect(await dismiss("removed", undefined, [])).toBe(1);
+		expect(said.err).toContain("Melian has no review of");
 	});
 
 	it("says that a report of a review cut off before it finished cannot be answered", async () => {

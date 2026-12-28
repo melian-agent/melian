@@ -41,6 +41,7 @@ export {
 	type ReadFinding,
 	type ReadReason,
 	type ReadRow,
+	type WaitingReport,
 } from "./coverage-reader.ts";
 export {
 	createReviewModels,

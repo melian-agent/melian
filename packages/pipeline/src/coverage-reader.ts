@@ -394,6 +394,9 @@ export class CoverageAnswer {
 /** A report of planted text no person has answered: the lens record that holds it, and its finding's ID. */
 export type PlantedReport = { readonly record: string; readonly finding: string };
 
+/** One of those, and where it was reported when its record says so. */
+export type WaitingReport = PlantedReport & { readonly at?: { readonly path: string; readonly line: number } };
+
 /** A report of planted text a person said was real and is removed, and the revisions they said so at, sorted. */
 export type RemovedReport = PlantedReport & { readonly since: readonly string[] };
 
@@ -1551,6 +1554,26 @@ export class CoverageReader {
 		// No claim closes a report here, so no verifier is asked about.
 		const judgements = new Judgements(this.#counted, present, () => false);
 		return (report) => judgements.covering(report, report.regions());
+	}
+
+	/**
+	 * The reports of planted text no person has answered, by the answer's own rule, for a caller that decides a review no
+	 * coverage answer speaks for. A dismissal alone answers one, so no policy is asked.
+	 */
+	waiting(present: PresentChange): WaitingReport[] {
+		const planted = new PlantedText(
+			this.#counted,
+			new Judgements(this.#counted, present, () => false),
+			present.follows,
+		);
+		return planted.open.map((report) => {
+			const sighting = planted.sightings.find(
+				({ record, finding }) => record.id === report.record && finding.id === report.finding,
+			);
+			if (sighting === undefined) return report;
+			const { properties, locations } = sighting.finding;
+			return { ...report, at: { path: properties.path, line: locations[0]!.physicalLocation.region.startLine } };
+		});
 	}
 
 	/** The files outside the change that sightings sit in now, whose lenses {@link CoverageReader.read} asks the policy for. */

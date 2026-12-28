@@ -7,10 +7,19 @@ import {
 	StoreFindings,
 } from "@melian-agent/pipeline";
 import { gitAuthor, type Io, ReviewSource, type StoredReview } from "./commands.ts";
+import { LocalRecords } from "./local-records.ts";
 import { OwedAnswer } from "./owed-answer.ts";
 import { RecordSource } from "./record-source.ts";
 import { CliError } from "./repository.ts";
 import { parseTarget } from "./target.ts";
+
+// `error`, or what to do where the text a person called removed is still there.
+function stillThere(error: unknown): unknown {
+	if (!(error instanceof DismissError && error.code === "stillThere")) return error;
+	return new CliError(
+		`${visibleText(error.message)}, so it is not removed. Push a commit that removes it first. If this change is what deletes the text from the base, its diff goes on showing it to every reviewer, and the pull request waits: no answer ends that yet, https://github.com/melian-agent/melian/issues/954`,
+	);
+}
 
 // A dismissal as a record store's own records make it: which reports it answers, and the records that say so.
 export class SharedDismissal {
@@ -71,20 +80,42 @@ export class SharedDismissal {
 			);
 		const by = await gitAuthor(repoRoot);
 		const { store } = await RecordSource.ofTarget(text, argument, io, repoRoot);
-		return SharedDismissal.in(store, reviewed, io.env, id, { ...dismissal, by }, only).catch((error: unknown) => {
-			if (error instanceof DismissError && error.code === "unknownFinding")
-				throw new CliError(
-					`the records in ${visibleText(text)} report no finding ${id} that still counts; if only this machine's review found it, share that review first, with melian review --records or melian records relay`,
-				);
-			if (error instanceof DismissError && error.code === "stillThere")
-				throw new CliError(
-					`${visibleText(error.message)}, so it is not removed. Push a commit that removes it first. If this change is what deletes the text from the base, its diff goes on showing it to every reviewer, and the pull request waits: no answer ends that yet, https://github.com/melian-agent/melian/issues/954`,
-				);
-			throw error;
-		});
+		const copy = await (await LocalRecords.of(repoRoot, io.env)).source(repoRoot);
+		return SharedDismissal.in(store, reviewed, io.env, id, { ...dismissal, by }, only, copy).catch(
+			(error: unknown) => {
+				if (error instanceof DismissError && error.code === "unknownFinding")
+					throw new CliError(
+						`the records in ${visibleText(text)} report no finding ${id} that still counts; if only this machine's review found it, share that review first, with melian review --records or melian records relay`,
+					);
+				throw stillThere(error);
+			},
+		);
 	}
 
-	// The dismissal of finding `id` that `store`'s records give under `reviewed`'s policy. It writes nothing yet.
+	// The dismissal of finding `id` in the records this machine keeps, which are its own whatever the base says of a
+	// store's writers, or `undefined` when they report no such finding, as for a static check's.
+	static async here(
+		io: Io,
+		stored: StoredReview,
+		id: string,
+		dismissal: Omit<ReasonedDismissal, "by">,
+		only: boolean,
+	): Promise<SharedDismissal | undefined> {
+		const { repoRoot } = stored.changeset;
+		const local = await LocalRecords.of(repoRoot, io.env);
+		if (!local.kept()) return undefined;
+		const by = await gitAuthor(repoRoot);
+		const reviewed = await ReviewSource.ofStored(stored, io.env);
+		return SharedDismissal.in(await local.source(repoRoot), reviewed, io.env, id, { ...dismissal, by }, only).catch(
+			(error: unknown) => {
+				if (error instanceof DismissError && error.code === "unknownFinding") return undefined;
+				throw stillThere(error);
+			},
+		);
+	}
+
+	// The dismissal of finding `id` that `store`'s records give under `reviewed`'s policy. It writes nothing yet, and then
+	// to `copy` too, with the records it was made from, which it names.
 	static async in(
 		store: RecordSource,
 		{ changeset, source }: ReviewSource,
@@ -92,6 +123,7 @@ export class SharedDismissal {
 		id: string,
 		dismissal: ReasonedDismissal,
 		only: boolean,
+		copy?: RecordSource,
 	): Promise<SharedDismissal> {
 		const owed = await OwedAnswer.read({ changeset, source, store, env });
 		const { records, answer, policy } = owed;
@@ -103,6 +135,7 @@ export class SharedDismissal {
 		const envelopes = made.records.map((record) => record.toJSON());
 		return new SharedDismissal(dismissal.by, owed, made, async () => {
 			if (envelopes.length > 0) await store.add(envelopes, changeset.repoRoot, env);
+			await copy?.add([...owed.read.records, ...envelopes], changeset.repoRoot, env);
 		});
 	}
 

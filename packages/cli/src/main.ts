@@ -92,7 +92,7 @@ Commands:
                          Dismiss a finding of the stored review, with a reason, and decide its verdict again. The
                          kind says why: false-positive, wont-fix, or mitigated-elsewhere, which names each file
                          that handles it with --mitigated-by. A fourth, removed, is for planted text alone, with
-                         --records and --head: it was real, and is gone at that commit, so reviews count from
+                         --head: it was real, and is gone at that commit, so reviews count from
                          there on. The dismissal keeps the tree entries of the files
                          the finding cites and of those, at the review's base and head. It
                          dismisses the reports merged into the finding by snippet unless --only names one report
@@ -145,7 +145,7 @@ Commands:
                          Node and the system alone. Exits 0 when it exits 0, 1 when it fails, times out or floods its output,
                          2 when it cannot run here.
   store prune [--apply]  Print the rebuildable cache Melian's state directory holds past its retention, and the space
-                         removing it frees; --apply removes it. Changeset files are never removed. It lists each
+                         removing it frees; --apply removes it. Changeset files and records/ are never removed. It lists each
                          round's evidence nothing wrote for more than 90 days; the maintainer agreed on 2026-11-21
                          to its removal under --apply, which waits for an exclusion, issue #633. Exits 0, or 1
                          when a static check is running, which stops prune removing anything, or when the state
@@ -563,8 +563,6 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
 					throw new UsageError(
 						"dismiss takes --mitigated-by <path> with --kind mitigated-elsewhere, and only then",
 					);
-				if (kind === "removed" && values.records === undefined)
-					throw new UsageError("dismiss takes --kind removed with --records <store>, and only then");
 				// A short ID would do for an author, who can make a commit that shares it.
 				if (kind === "removed" ? !isCommitId(values.head ?? "") : values.head !== undefined)
 					throw new UsageError(
