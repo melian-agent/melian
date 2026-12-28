@@ -255,6 +255,85 @@ async function round(store: MemoryRecordStore, { proves = [], verifier = {}, car
 
 const confined = 'if (path.includes("..")) throw new Error("outside");\n\treturn `read ${path}`;';
 
+describe("the runs a review may spend on earlier reports' probes", () => {
+	// `count` reports of one finding, each proved by a probe of its own, as records an answer carries.
+	async function carrying(count: number, script = (index: number) => `process.exit(${index} + 1);\n`) {
+		const store = new MemoryRecordStore({ payloads: reviewPayloads });
+		const first = await round(store, { proves: ["../secret"] });
+		commit(repo, { "src/load.mjs": load(confined) });
+		const { candidates, records, relied } = await carry(first.stored);
+		const [lens] = records.filter(({ kind }) => kind === "lens");
+		const { sightings } = lens!.payload as LensPayload;
+		const made = Array.from({ length: count }, (_, index) =>
+			SharedRecord.parse(
+				{
+					...lens!,
+					key: index.toString(16).padStart(64, "0"),
+					payload: {
+						...(lens!.payload as LensPayload),
+						sightings: [{ ...sightings[0]!, probes: [{ ...sightings[0]!.probes![0]!, script: script(index) }] }],
+					} as never,
+				},
+				reviewPayloads,
+			),
+		);
+		const finding = candidates[0]!.sightings[0]!;
+		const input: CarriedInput = {
+			candidates: [{ ...candidates[0]!, sightings: made.map(({ id }) => ({ ...finding, record: id })) }],
+			records: made.map((record) => record.toJSON()),
+			relied,
+		};
+		const { harness } = first.harness;
+		const at = (await Changeset.resolve(repo, "main...feature")).revision;
+		const calls: string[] = [];
+		const of = (run: (head: string) => ProbeRun) =>
+			RerunReports.of(
+				harness,
+				ROOT_CONVERSATION_ID,
+				at,
+				input,
+				async () => async (_, head) => {
+					calls.push(head === at.head ? "here" : "found");
+					return run(head);
+				},
+				context,
+			);
+		const ended = (exitCode: number): ProbeRun => ({
+			result: { exitCode, signal: null, output: "", truncated: false, timedOut: false },
+			milliseconds: 1,
+		});
+		return { input, of, at, calls, ended, made };
+	}
+
+	it("are 48, four to a probe, and the reports past them wait", { timeout: 60_000 }, async () => {
+		const { input, of, at, calls, ended, made } = await carrying(13);
+		const reruns = await of((head) => ended(head === at.head ? 0 : 1));
+		expect(calls).toHaveLength(48);
+		expect(reruns.shown.map(({ report }) => report.record)).toEqual(made.slice(0, 12).map(({ id }) => id));
+		expect([...reruns.waiting.values()]).toEqual(["this review already ran the 48 probes it may"]);
+		expect(reruns.asked(input)!.candidates[0]!.sightings).toHaveLength(12);
+	});
+
+	it("are none again for a script two reports share", { timeout: 60_000 }, async () => {
+		const { of, at, calls, ended } = await carrying(2, () => "process.exit(1);\n");
+		const { shown } = await of((head) => ended(head === at.head ? 0 : 1));
+		expect([shown.length, calls.length]).toEqual([2, 4]);
+	});
+
+	it("give no answer when one is refused, which a repeat then tries again", { timeout: 60_000 }, async () => {
+		const { input, of, at, calls, ended } = await carrying(1);
+		const here = await of(() => ({ refused: "/home/someone/secret" }));
+		expect([...here.waiting.values()]).toEqual(["its probe could not run at this commit"]);
+		expect(here.asked(input)!.candidates).toEqual([]);
+		const found = await of((head) => (head === at.head ? ended(0) : { refused: "no such commit" }));
+		expect([...found.waiting.values()]).toEqual([
+			expect.stringMatching(/^its probe could not run at [0-9a-f]{12}, where it was found$/),
+		]);
+		expect(calls).toEqual(["here", "here", "here", "here", "found"]);
+		expect((await of(() => ended(1))).shown).toHaveLength(1);
+	});
+});
+
 describe("a finding a probe proved, once its code changes", { timeout: 60_000 }, () => {
 	// A round that proves the finding with a probe of each path, and the push that may fix it.
 	async function proved(paths: readonly string[], fix: string) {
@@ -393,84 +472,5 @@ describe("a finding a probe proved, once its code changes", { timeout: 60_000 },
 		gitIn(repo, "commit", "--quiet", "-m", "squashed");
 		expect((await answerOf(first.stored)).findings).toMatchObject([{ id, candidate: false, awaits: "undo" }]);
 		void store;
-	});
-});
-
-describe("the runs a review may spend on earlier reports' probes", () => {
-	// `count` reports of one finding, each proved by a probe of its own, as records an answer carries.
-	async function carrying(count: number, script = (index: number) => `process.exit(${index} + 1);\n`) {
-		const store = new MemoryRecordStore({ payloads: reviewPayloads });
-		const first = await round(store, { proves: ["../secret"] });
-		commit(repo, { "src/load.mjs": load(confined) });
-		const { candidates, records, relied } = await carry(first.stored);
-		const [lens] = records.filter(({ kind }) => kind === "lens");
-		const { sightings } = lens!.payload as LensPayload;
-		const made = Array.from({ length: count }, (_, index) =>
-			SharedRecord.parse(
-				{
-					...lens!,
-					key: index.toString(16).padStart(64, "0"),
-					payload: {
-						...(lens!.payload as LensPayload),
-						sightings: [{ ...sightings[0]!, probes: [{ ...sightings[0]!.probes![0]!, script: script(index) }] }],
-					} as never,
-				},
-				reviewPayloads,
-			),
-		);
-		const finding = candidates[0]!.sightings[0]!;
-		const input: CarriedInput = {
-			candidates: [{ ...candidates[0]!, sightings: made.map(({ id }) => ({ ...finding, record: id })) }],
-			records: made.map((record) => record.toJSON()),
-			relied,
-		};
-		const { harness } = first.harness;
-		const at = (await Changeset.resolve(repo, "main...feature")).revision;
-		const calls: string[] = [];
-		const of = (run: (head: string) => ProbeRun) =>
-			RerunReports.of(
-				harness,
-				ROOT_CONVERSATION_ID,
-				at,
-				input,
-				async () => async (_, head) => {
-					calls.push(head === at.head ? "here" : "found");
-					return run(head);
-				},
-				context,
-			);
-		const ended = (exitCode: number): ProbeRun => ({
-			result: { exitCode, signal: null, output: "", truncated: false, timedOut: false },
-			milliseconds: 1,
-		});
-		return { input, of, at, calls, ended, made };
-	}
-
-	it("are 48, four to a probe, and the reports past them wait", { timeout: 60_000 }, async () => {
-		const { input, of, at, calls, ended, made } = await carrying(13);
-		const reruns = await of((head) => ended(head === at.head ? 0 : 1));
-		expect(calls).toHaveLength(48);
-		expect(reruns.shown.map(({ report }) => report.record)).toEqual(made.slice(0, 12).map(({ id }) => id));
-		expect([...reruns.waiting.values()]).toEqual(["this review already ran the 48 probes it may"]);
-		expect(reruns.asked(input)!.candidates[0]!.sightings).toHaveLength(12);
-	});
-
-	it("are none again for a script two reports share", { timeout: 60_000 }, async () => {
-		const { of, at, calls, ended } = await carrying(2, () => "process.exit(1);\n");
-		const { shown } = await of((head) => ended(head === at.head ? 0 : 1));
-		expect([shown.length, calls.length]).toEqual([2, 4]);
-	});
-
-	it("give no answer when one is refused, which a repeat then tries again", { timeout: 60_000 }, async () => {
-		const { input, of, at, calls, ended } = await carrying(1);
-		const here = await of(() => ({ refused: "/home/someone/secret" }));
-		expect([...here.waiting.values()]).toEqual(["its probe could not run at this commit"]);
-		expect(here.asked(input)!.candidates).toEqual([]);
-		const found = await of((head) => (head === at.head ? ended(0) : { refused: "no such commit" }));
-		expect([...found.waiting.values()]).toEqual([
-			expect.stringMatching(/^its probe could not run at [0-9a-f]{12}, where it was found$/),
-		]);
-		expect(calls).toEqual(["here", "here", "here", "here", "found"]);
-		expect((await of(() => ended(1))).shown).toHaveLength(1);
 	});
 });
