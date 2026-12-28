@@ -419,6 +419,7 @@ export { openSource, type RepositorySource, SourceError, type SourceReader } fro
 export {
 	loadStandards,
 	type NamedStandard,
+	readNamedStandard,
 	Standards,
 	type StandardsEntry,
 	StandardsInventory,

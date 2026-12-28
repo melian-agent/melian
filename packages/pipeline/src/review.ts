@@ -172,10 +172,12 @@ import {
 	lensPolicyHook,
 	lensReadToolsFor,
 	lensSources,
+	type NamedStandards,
 	noChangedLines,
 	provingHunk,
 	type ReviewState,
 	readDiff,
+	readStandards,
 	recordPlan,
 	reportFinding,
 	reportsOversized,
@@ -280,6 +282,8 @@ interface LensRun {
 	readonly request?: string;
 	readonly standardsOmitted?: boolean;
 	readonly standards?: readonly string[];
+	// The standards the run looks up with `read_standards`; absent from a lens that names none and from an older task's.
+	readonly named?: NamedStandards;
 	readonly tools: readonly LensToolName[];
 	readonly severities: readonly Severity[];
 	readonly rules: readonly LensRule[];
@@ -575,6 +579,7 @@ async function spawnLens(tx: Tx, taskId: TaskId, input: StoredLensTaskInput, len
 	const tools = [
 		...lens.tools.map((tool) => lensListedTools[tool]),
 		...(lens.tools.length === 0 ? [] : [readDiff]),
+		...(lens.named === undefined ? [] : [readStandards]),
 		reportFinding,
 		...(lens.probe === undefined ? [] : [recordPlan]),
 	];
@@ -629,6 +634,7 @@ function lensPolicy(
 			: { graph: { root: input.callers.coverage.root, parts: structuredClone(input.callers.coverage.parts) } }),
 		// The prober reads the plan alone, never the change's prompt.
 		...(role === "prober" || lens.shown === undefined ? {} : { shown: [...lens.shown] }),
+		...(role === "prober" || lens.named === undefined ? {} : { named: structuredClone(lens.named) }),
 	};
 }
 
@@ -1283,6 +1289,7 @@ export function createLensExtension(
 		tools: [
 			...Object.values(listed),
 			readDiff,
+			readStandards,
 			reportFinding,
 			reportVerdict,
 			recordPlan,
@@ -3423,7 +3430,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		];
 		const reading = lens.standards
 			? standards instanceof Standards
-				? standards.forFiles(standardsFiles)
+				? standards.forFiles(standardsFiles, lens.standardNames())
 				: StandardsReading.from(standards)
 			: StandardsReading.from([]);
 		// The standards as their source gave them, for the lens's key. A preference file's path names the host, and its
@@ -3433,6 +3440,18 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 			source: standards instanceof Standards ? { ...standards.source, preferences: undefined } : null,
 			trusted: standardsSource,
 		};
+		// Standards given as bare sections have no source to read one from again, so a lens carries them all.
+		const named: NamedStandards | undefined =
+			reading.named.length === 0 || !(standards instanceof Standards)
+				? undefined
+				: {
+						source:
+							standards.source.kind === "revision"
+								? { kind: "revision", commit: standards.source.commit }
+								: { kind: "worktree" },
+						trusted: standardsSource === "revision",
+						files: reading.named.map(({ name, path, title, digest }) => ({ name, path, title, digest })),
+					};
 
 		const noted: string[] = [...(unrunnable.get(lens) ?? [])];
 		if (config.static.enola.enabled)
@@ -3556,10 +3575,12 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 							standardsSource,
 							callers ? options.callers?.render(covers, boundary) : undefined,
 							skipped === undefined,
+							reading.named,
 						) +
 						baseline(boundary) +
 						planning(boundary),
 					standards: reading.paths(),
+					...(named === undefined ? {} : { named }),
 					standardsOmitted: reading.omitted.length > 0,
 					tools: lens.tools,
 					severities: lens.severities,

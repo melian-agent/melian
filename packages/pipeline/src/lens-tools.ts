@@ -30,10 +30,12 @@ import {
 	type ProvingHunk,
 	pathBytes,
 	type ReportFindingInput,
+	type RepositorySource,
 	Revision,
 	type RevisionEntry,
 	RevisionError,
 	type RevisionSearch,
+	readNamedStandard,
 	readRevisionFile,
 	reportFindingInputSchema,
 	repositoryPath,
@@ -147,6 +149,14 @@ type ReviewFile = {
 	hunks: ReviewHunk[];
 };
 
+// What `read_standards` serves a lens: each standard it names, by the text its review took, and the source that text is
+// read from again. `trusted` says whether that source is the policy's own revision, whose text is no author's data.
+export type NamedStandards = {
+	source: RepositorySource;
+	trusted: boolean;
+	files: { name: string; path: string; title: string; digest: string }[];
+};
+
 // The revision a lens reviews, fixed when its lens task creates it.
 export type ReviewState = {
 	repoRoot: string;
@@ -251,6 +261,9 @@ export type LensPolicy = {
 	// The head path of each file whose diff the lens's prompt carried whole; absent from a prober, which reads the plan
 	// alone, and from a lens an older Melian created.
 	shown?: string[];
+	// The standards it looks up instead of carrying, and where they are read; absent from a lens that names none, from a
+	// prober, and from a lens an older Melian created.
+	named?: NamedStandards;
 	// The cache root and key of the head's verified Enola snapshot, which the graph tools read; absent when the review
 	// had none, and from a lens an older Melian created.
 	graph?: { root: string; parts: GraphKeyParts };
@@ -419,6 +432,7 @@ function roundOf(
 	const reads: readonly string[] = [
 		...lens.tools,
 		...(readsDiff(lens) ? ["read_diff"] : []),
+		...(lens.named === undefined ? [] : ["read_standards"]),
 		...(lens.role === "prober" ? ["run_probe"] : []),
 	];
 	const reports = ["report_finding", "report_verdict", "record_plan", "skip_attack"];
@@ -575,6 +589,7 @@ function refusal(lens: LensPolicy, call: { name: string; arguments: unknown }): 
 	const allowed: readonly string[] = [
 		...lens.tools,
 		...(readsDiff(lens) ? ["read_diff"] : []),
+		...(lens.named === undefined ? [] : ["read_standards"]),
 		...roleTools[lens.role ?? "lens"],
 	];
 	if (!allowed.includes(call.name)) return `lens ${lens.name} may call only ${allowed.join(", ")}`;
@@ -607,7 +622,7 @@ function refusal(lens: LensPolicy, call: { name: string; arguments: unknown }): 
 async function budgeted(
 	api: ToolExecutionApi,
 	context: Context,
-	name: LensToolName | "run_probe" | "read_diff",
+	name: LensToolName | "run_probe" | "read_diff" | "read_standards",
 	read: (review: ReviewState, lens: LensPolicy) => Promise<ToolResult>,
 ) {
 	const lens = await lensOf(api, api.conversationId, context);
@@ -1486,6 +1501,65 @@ export const readDiff = defineLensTool(
 	diffArgumentBytes,
 );
 
+/**
+ * Returns the text of a standard the lens was told of and does not carry, or its lines that hold `find`, as the review's
+ * own standards source gives it, never as the change has it. It says so when it cannot give one.
+ */
+export const readStandards = defineLensTool({
+	name: "read_standards",
+	description: `Read a standard listed under "Standards to look up", by its name there: up to maxLines lines, at most ${maxReadLines}, from startLine. With find, return only its lines that contain that text, in any letter case, each with its line number, to read around next. The text is the one the change is held to, whatever the change does to the file.`,
+	parameters: Type.Object({
+		name: Type.String({
+			minLength: 1,
+			description: "The name as listed, such as docs/guide.md or AGENTS.md#Heading",
+		}),
+		find: Type.Optional(Type.String({ minLength: 1, description: "Return only the lines that contain this text" })),
+		startLine: Type.Optional(Type.Integer({ minimum: 1, description: "First line to read; 1 when absent" })),
+		maxLines: Type.Optional(
+			Type.Integer({ minimum: 1, maximum: maxReadLines, description: `At most ${maxReadLines}` }),
+		),
+	}),
+	replay: "safe",
+	outputLimits,
+	execute: (args, api, context) =>
+		budgeted(api, context, "read_standards", async (review, lens) => {
+			const { source, trusted, files } = lens.named!;
+			const quote = (body: string) => (trusted ? body : quoteUntrusted("standards", body, review.nonce));
+			const standard =
+				files.find(({ name }) => name === args.name) ?? files.find(({ name }) => visibleText(name) === args.name);
+			if (standard === undefined)
+				return text(
+					files.map(({ name }) => visibleText(name)),
+					(body) => `[no standard is listed under that name; these are]\n${quote(body)}`,
+				);
+			const content = await readNamedStandard(review.repoRoot, source, standard);
+			if (content === undefined)
+				return text(
+					"[that standard could not be read, so nothing here says what rules it holds. Do not take this for no rule: say in your last line that you could not read it]",
+				);
+			const lines = content.split("\n");
+			if (lines.at(-1) === "") lines.pop();
+			const width = String(lines.length).length;
+			const rows = lines.map((line, index) => `${String(index + 1).padStart(width)}\t${line}`);
+			if (args.find !== undefined) {
+				const wanted = args.find.toLowerCase();
+				const found = rows.filter((_, index) => lines[index]!.toLowerCase().includes(wanted));
+				if (found.length === 0) return text(`[none of its ${lines.length} lines contains that]`);
+				return text(found, (body) => quote(body));
+			}
+			const start = args.startLine ?? 1;
+			if (start > lines.length) return text(`[it has ${lines.length} lines]`);
+			return text(rows.slice(start - 1, start - 1 + (args.maxLines ?? maxReadLines)), (body, count) =>
+				[
+					quote(body),
+					...(start - 1 + count < lines.length
+						? [`[lines ${start + count} onward not shown; read again with startLine ${start + count}]`]
+						: []),
+				].join("\n"),
+			);
+		}),
+});
+
 // The read-only tools a lens may be offered, by the names `LENS.md` lists them under.
 export const lensReadTools = lensReadToolsFor(new DependencyReads(defaultDependencySources));
 
@@ -2188,6 +2262,7 @@ export const runProbe = runProbeTool();
 const lensTools: readonly ToolRegistration[] = [
 	...Object.values(lensListedTools),
 	readDiff,
+	readStandards,
 	reportFinding,
 	reportVerdict,
 	recordPlan,

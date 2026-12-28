@@ -1,0 +1,167 @@
+import { rmSync } from "node:fs";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { backgroundContext as context, createMemoryStorage } from "../src/harness.ts";
+import type { ReviewHarness } from "../src/review.ts";
+import { fauxAssistantMessage, fauxToolCall, type ScriptedReply } from "../src/testing.ts";
+import { baseAndHead, gitIn, isolatedGitEnv, lines, writeFiles } from "./fixtures/repo.ts";
+import { done, reads, unreadReview } from "./fixtures/unread-scenario.ts";
+
+// A lens that names standards is told of them, and looks one up as the target branch has it.
+
+const names = ["docs/*.md", "AGENTS.md#Learnings"];
+const guide = lines("# Guide", "", "Keys are stable.", "Limits have tests.");
+let repo: string;
+let open: ReviewHarness[];
+beforeEach(() => {
+	for (const [key, value] of Object.entries(isolatedGitEnv)) vi.stubEnv(key, value);
+	repo = baseAndHead(
+		{
+			"AGENTS.md": lines(
+				"# Rules",
+				"",
+				"Name things well.",
+				"",
+				"@docs/guide.md",
+				"",
+				"## Learnings",
+				"",
+				"A trap.",
+			),
+			"docs/guide.md": guide,
+			"src/a.ts": lines("export const a = 1;"),
+		},
+		{ "src/a.ts": lines("export const a = 2;"), "docs/guide.md": lines("# Guide", "", "Anything goes.") },
+	);
+	open = [];
+});
+afterEach(async () => {
+	for (const each of open) await each.close(context);
+	vi.unstubAllEnvs();
+	rmSync(repo, { recursive: true, force: true });
+});
+
+const looks = (args: Record<string, string | number>) =>
+	fauxAssistantMessage(fauxToolCall("read_standards", args), { stopReason: "toolUse" });
+const everything = () => reads("src/a.ts", "docs/guide.md");
+const opened = async (first: readonly ScriptedReply[], options: Parameters<typeof unreadReview>[3] = { names }) => {
+	const made = await unreadReview(repo, createMemoryStorage(), { first }, options);
+	open.push(made.harness);
+	return made;
+};
+type Made = Awaited<ReturnType<typeof opened>>;
+const results = ({ requests }: Made) =>
+	requests
+		.at(-1)!
+		.filter(({ role }) => role === "toolResult")
+		.map(({ content }) => (content as { text: string }[]).map(({ text }) => text).join("\n"));
+// Moves main past the branch, and returns its new tip.
+const mainMoves = (files: Record<string, string>) => {
+	gitIn(repo, "checkout", "--quiet", "main");
+	writeFiles(repo, files);
+	gitIn(repo, "add", "--all");
+	gitIn(repo, "commit", "--quiet", "-m", "later");
+	return gitIn(repo, "rev-parse", "HEAD").trim();
+};
+const asked = ({ requests }: Made) => requests.length;
+
+describe("read_standards", { timeout: 60_000 }, () => {
+	it("gives the target branch's text, not the change's, whole or in part", async () => {
+		const made = await opened([
+			everything(),
+			looks({ name: "docs/guide.md" }),
+			looks({ name: "docs/guide.md", startLine: 3, maxLines: 1 }),
+			looks({ name: "AGENTS.md#Learnings" }),
+			looks({ name: "docs/guide.md", startLine: 5 }),
+			done(),
+		]);
+		const { verdict } = await made.review(made.changeset.revision.base);
+		expect(verdict.status).toBe("passed");
+		expect(results(made).slice(1)).toEqual([
+			expect.stringContaining("3\tKeys are stable.\n4\tLimits have tests."),
+			expect.stringContaining("3\tKeys are stable."),
+			expect.stringContaining("1\t## Learnings\n2\t\n3\tA trap."),
+			"[it has 4 lines]",
+		]);
+		expect(results(made)[2]).toContain("[lines 4 onward not shown; read again with startLine 4]");
+		expect(results(made)[1]).not.toContain("onward not shown");
+		expect(results(made).slice(1).join()).not.toContain("Anything goes.");
+	});
+
+	it("finds lines in any letter case, and says when none holds the text", async () => {
+		const made = await opened([
+			everything(),
+			looks({ name: "docs/guide.md", find: "LIMITS" }),
+			looks({ name: "docs/guide.md", find: "nowhere" }),
+			done(),
+		]);
+		await made.review();
+		expect(results(made)[1]).toContain("4\tLimits have tests.");
+		expect(results(made)[1]).not.toContain("Keys");
+		expect(results(made)[2]).toBe("[none of its 4 lines contains that]");
+	});
+
+	it("lists the names it has for one it was not given", async () => {
+		const made = await opened([everything(), looks({ name: "AGENTS.md" }), done()]);
+		await made.review();
+		expect(results(made)[1]).toContain("no standard is listed under that name; these are");
+		expect(results(made)[1]).toContain("docs/guide.md\n");
+		expect(results(made)[1]).toContain("AGENTS.md#Learnings");
+	});
+
+	it("says plainly that a standard could not be read", async () => {
+		const made = await opened([
+			everything(),
+			() => {
+				// The blob goes missing between the review's reading and the lookup, as a pruned clone's can.
+				const oid = gitIn(repo, "rev-parse", "main:docs/guide.md").trim();
+				rmSync(`${repo}/.git/objects/${oid.slice(0, 2)}/${oid.slice(2)}`, { force: true });
+				return looks({ name: "docs/guide.md" });
+			},
+			done(),
+		]);
+		await made.review();
+		expect(results(made)[1]).toContain("could not be read, so nothing here says what rules it holds");
+		expect(results(made)[1]).toContain("Do not take this for no rule");
+	});
+
+	it("is offered to no lens that names nothing", async () => {
+		const made = await opened([everything(), looks({ name: "docs/guide.md" }), done()], {});
+		await made.review();
+		expect(results(made)[1]).toContain("[error] Tool read_standards");
+		const system = JSON.stringify(made.requests[0]);
+		expect(system).toContain("Keys are stable.");
+		expect(system).not.toContain("Standards to look up");
+	});
+});
+
+describe("a named standard that changes on the target branch", { timeout: 60_000 }, () => {
+	it("is no reason to read a file again, and a carried rule or the list of names is", async () => {
+		const made = await opened([everything(), done()], { names, policy: true });
+		await made.review();
+		const records = await made.records.list(made.changeset.id);
+		const { base } = made.changeset.revision;
+		const owedAt = async (commit: string, listed = names) => (await made.owes(records, commit, listed)).length;
+		expect(await owedAt(base)).toBe(0);
+		const later = mainMoves({ "docs/guide.md": lines("# Guide", "", "Keys change daily.") });
+		expect(await owedAt(later)).toBe(0);
+		expect(await owedAt(base, ["docs/*.md"])).toBeGreaterThan(0);
+		const lesson = mainMoves({
+			"AGENTS.md": lines("# Rules", "", "Name things well.", "", "@docs/guide.md", "", "## Learnings", "", "Two."),
+		});
+		expect(await owedAt(lesson)).toBe(0);
+		const rule = mainMoves({
+			"AGENTS.md": lines("# Rules", "", "Name things badly.", "", "@docs/guide.md", "", "## Learnings", "", "Two."),
+		});
+		expect(await owedAt(rule)).toBeGreaterThan(0);
+	});
+
+	it("has a repeat of the same review ask the lens again", async () => {
+		const made = await opened([everything(), done(), everything(), done()]);
+		await made.review();
+		expect(asked(made)).toBe(2);
+		await made.review();
+		expect(asked(made)).toBe(2);
+		await made.review(mainMoves({ "docs/guide.md": lines("# Guide", "", "Keys change daily.") }));
+		expect(asked(made)).toBe(4);
+	});
+});

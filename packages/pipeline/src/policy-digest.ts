@@ -61,7 +61,7 @@ export class PolicyDigest {
 	/**
 	 * The digest of what `lens` reviews `file` under: the lens's name and scope, which name its variant; the file's band
 	 * for the lens; the lenses that apply to the file, by
-	 * name; the standards the lens reads for it; the lens's committed route at each level the band holds, its fallbacks
+	 * name; the standards the lens carries for it, and the names of those it looks up; the lens's committed route at each level the band holds, its fallbacks
 	 * as a set; the route of each held level's prober tier, its fallbacks as a set; and each model tier's accepted models,
 	 * `acceptOverridden` and thinking. The decision index is not hashed, by the maintainer's ruling of 2026-12-07 in the
 	 * coordinator's session.
@@ -98,6 +98,8 @@ export class PolicyDigest {
 				omitted: [...standards.omitted].sort(),
 				refused: [...standards.refused].sort(),
 				oversized: [...standards.oversized].sort(),
+				// The names alone: a named standard's text decides nothing here, by the ruling of 2026-12-28.
+				...(standards.named.length === 0 ? {} : { named: standards.named.map(({ name }) => name).sort() }),
 			},
 			routes: levels.map((level) => ({ level, route: routeInput(routes.get(level)) })),
 			...(probers.length === 0 ? {} : { probers }),
@@ -283,7 +285,7 @@ function selection(options: {
 				),
 			),
 			applying: lenses.map(({ name }) => name),
-			standards: lens.standards ? standards.forFiles(paths) : StandardsReading.from([]),
+			standards: lens.standards ? standards.forFiles(paths, lens.standardNames()) : StandardsReading.from([]),
 			lensRoute: Object.hasOwn(config.lenses, lens.name) ? config.lenses[lens.name]!.route : undefined,
 			models: config.models,
 		}),

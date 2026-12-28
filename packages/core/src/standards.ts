@@ -342,6 +342,30 @@ export function splitStandard(
 	};
 }
 
+/**
+ * The text of a named standard as `source` holds it, or `undefined` when it cannot be read or is no longer the text
+ * `digest` was taken of.
+ */
+export async function readNamedStandard(
+	repoRoot: string,
+	source: RepositorySource,
+	{ name, path, digest }: Pick<NamedStandard, "name" | "path" | "digest">,
+): Promise<string | undefined> {
+	const content = await openSource(repoRoot, source)
+		.then((reader) => reader.readText(path, standardsLimits.fileBytes))
+		.catch((error: unknown) => {
+			if (error instanceof SourceError) return undefined;
+			throw error;
+		});
+	if (content === undefined) return undefined;
+	const heading = name.slice(path.length + 1);
+	const texts =
+		name === path
+			? [content]
+			: headings(content).flatMap(({ title, start, end }) => (title === heading ? [content.slice(start, end)] : []));
+	return texts.find((text) => createHash("sha256").update(text).digest("hex") === digest);
+}
+
 /** The bounded standards a lens reads, with whole sections omitted to keep its prompt within the total limit. */
 export class StandardsReading {
 	readonly sections: readonly StandardsSection[];
