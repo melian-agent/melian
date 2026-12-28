@@ -1,0 +1,485 @@
+[
+	{
+		"id": "F-0d224fee",
+		"verdict": "real",
+		"severity": "minor",
+		"same": null,
+		"reason": "I ran it: Vitest 5's rejects.toThrow passes for a rejection with undefined, and the learning this change adds says to assert the error where its value matters, as it does here"
+	},
+	{
+		"id": "F-125c2b36",
+		"verdict": "real",
+		"severity": "minor",
+		"same": null,
+		"reason": "TSDoc on DockerCause, which no package entry exports, breaks the written rule that internals carry none"
+	},
+	{
+		"id": "F-1d53904b",
+		"verdict": "real",
+		"severity": "minor",
+		"same": null,
+		"reason": "TSDoc on DockerAdapterOptions' fields, which no package entry exports, breaks the written rule that internals carry none"
+	},
+	{
+		"id": "F-20a7d3c7",
+		"verdict": "real",
+		"severity": "minor",
+		"same": null,
+		"reason": "The same trap at another test: a rejection with undefined would pass, though the test is named for what the message says"
+	},
+	{
+		"id": "F-273acd12",
+		"verdict": "arguable",
+		"severity": null,
+		"same": null,
+		"reason": "The heading names issue 836 with no link, but the next line links it, so no reader is stuck"
+	},
+	{
+		"id": "F-72a71d87",
+		"verdict": "real",
+		"severity": "minor",
+		"same": null,
+		"reason": "TSDoc on ContainerEnding and its fields, which no package entry exports, breaks the written rule that internals carry none"
+	},
+	{
+		"id": "F-865da0b9",
+		"verdict": "real",
+		"severity": "minor",
+		"same": null,
+		"reason": "The same trap at a third test: a rejection with undefined would pass, though the test is named for what the message says"
+	},
+	{
+		"id": "F-a5f199c3",
+		"verdict": "real",
+		"severity": "minor",
+		"same": null,
+		"reason": "TSDoc on ContainerSlots and its members, which no package entry exports, breaks the written rule that internals carry none"
+	},
+	{
+		"id": "F-a826d909",
+		"verdict": "real",
+		"severity": "serious",
+		"same": null,
+		"reason": "The adapter's kind, a key input, holds runsc's absolute path, which identity rule 6 forbids, and the row this change edited describes only sandbox-runtime's version. No effect until Docker runs prepare commands"
+	},
+	{
+		"id": "F-a9f139a5",
+		"verdict": "real",
+		"severity": "minor",
+		"same": null,
+		"reason": "TSDoc on giveAway, which no package entry exports, breaks the written rule that internals carry none"
+	},
+	{
+		"id": "F-b0f94b4b",
+		"verdict": "real",
+		"severity": "minor",
+		"same": null,
+		"reason": "TSDoc on configRefusal, which no package entry exports, breaks the written rule that internals carry none"
+	},
+	{
+		"id": "F-b74009de",
+		"verdict": "real",
+		"severity": "minor",
+		"same": null,
+		"reason": "TSDoc on dockerSettings and its fields, which no package entry exports, breaks the written rule that internals carry none"
+	},
+	{
+		"id": "F-bd680315",
+		"verdict": "real",
+		"severity": "minor",
+		"same": null,
+		"reason": "The fake answers any unknown docker command with success, against the written rule. Four assertions compare the exact calls, so the main requests are still held"
+	},
+	{
+		"id": "F-cd96c411",
+		"verdict": "real",
+		"severity": "minor",
+		"same": null,
+		"reason": "TSDoc on DockerAdapter and its members, which no package entry exports, breaks the written rule that internals carry none"
+	},
+	{
+		"id": "F-db35daab",
+		"verdict": "real",
+		"severity": "minor",
+		"same": null,
+		"reason": "The constructor claims a slot and starts the container, and the rule asks for a private constructor and a named factory when construction does I/O"
+	},
+	{
+		"id": "F-e68ff69b",
+		"verdict": "real",
+		"severity": "minor",
+		"same": null,
+		"reason": "TSDoc on DockerRefusal, which no package entry exports, breaks the written rule that internals carry none"
+	},
+	{
+		"id": "F-3f66f97b",
+		"verdict": "real",
+		"severity": "serious",
+		"same": null,
+		"reason": "The checklist a builder follows to queue still gives the old answer to who may read a macOS test list notice and a fix round's finding, against two decisions in the same change"
+	},
+	{
+		"id": "F-900981cc",
+		"verdict": "real",
+		"severity": "serious",
+		"same": "F-3f66f97b",
+		"reason": "The same paragraph and the same two contradictions"
+	},
+	{
+		"id": "F-a62043dd",
+		"verdict": "arguable",
+		"severity": null,
+		"same": null,
+		"reason": "The sentence has 43 words and splits easily, but the rule says about 25 as a guide, and its meaning is plain"
+	},
+	{
+		"id": "F-e099a095",
+		"verdict": "real",
+		"severity": "serious",
+		"same": null,
+		"reason": "The template every new brief is written from still states the rule this change retired, and asks for one Closes line"
+	},
+	{
+		"id": "F-eb7b0096",
+		"verdict": "real",
+		"severity": "serious",
+		"same": "F-e099a095",
+		"reason": "The same line of the same template"
+	},
+	{
+		"id": "F-194b1dcc",
+		"verdict": "real",
+		"severity": "minor",
+		"same": null,
+		"reason": "TSDoc on replacedReason, which no package entry exports, breaks the written rule that internals carry none"
+	},
+	{
+		"id": "F-2e70a090",
+		"verdict": "real",
+		"severity": "minor",
+		"same": null,
+		"reason": "#579 is a bare number and the file never links it, against the written rule"
+	},
+	{
+		"id": "F-60c87a8b",
+		"verdict": "real",
+		"severity": "minor",
+		"same": null,
+		"reason": "TSDoc on StaticProof.covers, which no package entry exports, breaks the written rule that internals carry none"
+	},
+	{
+		"id": "F-6cc056b6",
+		"verdict": "real",
+		"severity": "minor",
+		"same": null,
+		"reason": "TSDoc on StaticProof.replaced, which no package entry exports, breaks the written rule that internals carry none"
+	},
+	{
+		"id": "F-78601537",
+		"verdict": "real",
+		"severity": "serious",
+		"same": null,
+		"reason": "The guideline still says a second runChecks with the same identity waits for the first task, and the code now starts a new one when another run replaced its findings"
+	},
+	{
+		"id": "F-8f52461c",
+		"verdict": "real",
+		"severity": "minor",
+		"same": null,
+		"reason": "TSDoc on StaticProof.inCommit, which no package entry exports, breaks the written rule that internals carry none"
+	},
+	{
+		"id": "F-aaf47255",
+		"verdict": "real",
+		"severity": "minor",
+		"same": "F-2e70a090",
+		"reason": "#579 is a bare number and the file never links it, against the written rule"
+	},
+	{
+		"id": "F-b741fffa",
+		"verdict": "arguable",
+		"severity": null,
+		"same": null,
+		"reason": "True that the script would write a path without .txt, so the label was edited after the capture, but only that label differs and the README says how it was made"
+	},
+	{
+		"id": "F-c61dae07",
+		"verdict": "real",
+		"severity": "minor",
+		"same": "F-6cc056b6",
+		"reason": "TSDoc on StaticProof.replaced, which no package entry exports, breaks the written rule that internals carry none"
+	},
+	{
+		"id": "F-ddf66377",
+		"verdict": "real",
+		"severity": "minor",
+		"same": "F-194b1dcc",
+		"reason": "TSDoc on replacedReason, which no package entry exports, breaks the written rule that internals carry none"
+	},
+	{
+		"id": "F-f7e41c28",
+		"verdict": "real",
+		"severity": "minor",
+		"same": "F-60c87a8b",
+		"reason": "TSDoc on StaticProof.covers, which no package entry exports, breaks the written rule that internals carry none"
+	},
+	{
+		"id": "F-f8a5f57d",
+		"verdict": "real",
+		"severity": "minor",
+		"same": "F-8f52461c",
+		"reason": "TSDoc on StaticProof.inCommit, which no package entry exports, breaks the written rule that internals carry none"
+	},
+	{
+		"id": "F-34061d17",
+		"verdict": "real",
+		"severity": "minor",
+		"same": null,
+		"reason": "TSDoc on RecordSource.ofPullRequest, which no package entry exports, breaks the written rule that internals carry none"
+	},
+	{
+		"id": "F-52e384c9",
+		"verdict": "real",
+		"severity": "minor",
+		"same": null,
+		"reason": "TSDoc on RecordSource.open, which no package entry exports, breaks the written rule that internals carry none"
+	},
+	{
+		"id": "F-5e25bf33",
+		"verdict": "real",
+		"severity": "minor",
+		"same": null,
+		"reason": "TSDoc on the test fixture's ownRemote, which no package entry exports, breaks the written rule that internals carry none"
+	},
+	{
+		"id": "F-6489463c",
+		"verdict": "real",
+		"severity": "minor",
+		"same": null,
+		"reason": "TSDoc on RecordSource.ofRepository, which no package entry exports, breaks the written rule that internals carry none"
+	},
+	{
+		"id": "F-7ca82e28",
+		"verdict": "real",
+		"severity": "minor",
+		"same": "F-52e384c9",
+		"reason": "TSDoc on RecordSource.open, which no package entry exports, breaks the written rule that internals carry none"
+	},
+	{
+		"id": "F-936c9446",
+		"verdict": "real",
+		"severity": "minor",
+		"same": null,
+		"reason": "TSDoc on the test fixture's sshServing, which no package entry exports, breaks the written rule that internals carry none"
+	},
+	{
+		"id": "F-9b2f8de2",
+		"verdict": "real",
+		"severity": "minor",
+		"same": "F-34061d17",
+		"reason": "TSDoc on RecordSource.ofPullRequest, which no package entry exports, breaks the written rule that internals carry none"
+	},
+	{
+		"id": "F-a290464b",
+		"verdict": "real",
+		"severity": "minor",
+		"same": "F-6489463c",
+		"reason": "TSDoc on RecordSource.ofRepository, which no package entry exports, breaks the written rule that internals carry none"
+	},
+	{
+		"id": "F-aab27484",
+		"verdict": "real",
+		"severity": "minor",
+		"same": "F-936c9446",
+		"reason": "TSDoc on the test fixture's sshServing, and on ownRemote beside it"
+	},
+	{
+		"id": "F-db8cb030",
+		"verdict": "real",
+		"severity": "minor",
+		"same": null,
+		"reason": "The comment says the command reads the records and the policy alone, and it now asks GitHub too. The CLI guideline has it right, so only a reader of the source is misled"
+	},
+	{
+		"id": "F-75921c14",
+		"verdict": "real",
+		"severity": "serious",
+		"same": null,
+		"reason": "The spread keeps the first stored severity, so a finding lowered, raised to P0 and lowered again loses the P0 from the note the decision promises. No test raises between two corrections"
+	},
+	{
+		"id": "F-788eb435",
+		"verdict": "real",
+		"severity": "minor",
+		"same": null,
+		"reason": "The fake's doc returns the lens document for any kind and conversation, so a write to the wrong one would pass, against the written rule"
+	},
+	{
+		"id": "F-8772b12c",
+		"verdict": "real",
+		"severity": "minor",
+		"same": null,
+		"reason": "#564 is a bare number and the file never links it, against the written rule"
+	},
+	{
+		"id": "F-93909812",
+		"verdict": "real",
+		"severity": "serious",
+		"same": "F-75921c14",
+		"reason": "The same line: the note names a lower starting severity than the finding had"
+	},
+	{
+		"id": "F-a124194b",
+		"verdict": "real",
+		"severity": "minor",
+		"same": "F-8772b12c",
+		"reason": "#564 is a bare number and the file never links it, against the written rule"
+	},
+	{
+		"id": "F-bcc135a8",
+		"verdict": "real",
+		"severity": "minor",
+		"same": null,
+		"reason": "The guideline still gives the lens task as version 11 and its document as 2, and this change makes them 12 and 3. Both are asides, and the code states its own versions"
+	},
+	{
+		"id": "F-ca11d23d",
+		"verdict": "real",
+		"severity": "serious",
+		"same": null,
+		"reason": "The guideline says the schema holds exactly a list of fields and refuses others, and the list lacks corrects, which a lower report now needs"
+	},
+	{
+		"id": "F-078284d9",
+		"verdict": "arguable",
+		"severity": null,
+		"same": null,
+		"reason": "It has one call site, but it is a nested conditional over two lines, and naming it helps the reader there"
+	},
+	{
+		"id": "F-2c775a2c",
+		"verdict": "real",
+		"severity": "minor",
+		"same": null,
+		"reason": "TSDoc on citesEntries, which no package entry exports, breaks the written rule that internals carry none"
+	},
+	{
+		"id": "F-390ef02f",
+		"verdict": "real",
+		"severity": "minor",
+		"same": null,
+		"reason": "TSDoc on flaggedBy, which no package entry exports, breaks the written rule that internals carry none"
+	},
+	{
+		"id": "F-3b8e445e",
+		"verdict": "real",
+		"severity": "minor",
+		"same": null,
+		"reason": "TSDoc on namingDismissal, which no package entry exports, breaks the written rule that internals carry none"
+	},
+	{
+		"id": "F-5a90588f",
+		"verdict": "real",
+		"severity": "minor",
+		"same": null,
+		"reason": "TSDoc on latest, which no package entry exports, breaks the written rule that internals carry none"
+	},
+	{
+		"id": "F-5fdeef19",
+		"verdict": "real",
+		"severity": "minor",
+		"same": null,
+		"reason": "TSDoc on keptBy, which no package entry exports, breaks the written rule that internals carry none"
+	},
+	{
+		"id": "F-737619de",
+		"verdict": "real",
+		"severity": "minor",
+		"same": null,
+		"reason": "TSDoc on four members of two module-private classes, which no package entry exports, breaks the written rule that internals carry none"
+	},
+	{
+		"id": "F-9c245c89",
+		"verdict": "real",
+		"severity": "minor",
+		"same": null,
+		"reason": "TSDoc on names, which no package entry exports, breaks the written rule that internals carry none"
+	},
+	{
+		"id": "F-e2ef3cb3",
+		"verdict": "real",
+		"severity": "minor",
+		"same": null,
+		"reason": "TSDoc on reportsOf, which no package entry exports, breaks the written rule that internals carry none"
+	},
+	{
+		"id": "F-e8d4b74b",
+		"verdict": "arguable",
+		"severity": null,
+		"same": null,
+		"reason": "It takes a Finding first, but it is a local arrow over the claims in scope, so making it a method would only move the claims into an argument"
+	},
+	{
+		"id": "F-f2b5f38c",
+		"verdict": "real",
+		"severity": "minor",
+		"same": "F-2c775a2c",
+		"reason": "TSDoc on citesEntries, turned from a // comment by the move, and on the file's other internals"
+	},
+	{
+		"id": "F-f6399cb2",
+		"verdict": "real",
+		"severity": "serious",
+		"same": null,
+		"reason": "The command's reference still promises a line on standard error that this change deleted, so a reader waits for one that never prints"
+	},
+	{
+		"id": "F-31e90158",
+		"verdict": "real",
+		"severity": "minor",
+		"same": null,
+		"reason": "The move dropped the type from the package's exports though exported classes still return it. Nothing in the repository imported it and the package is unpublished"
+	},
+	{
+		"id": "F-68298611",
+		"verdict": "real",
+		"severity": "minor",
+		"same": null,
+		"reason": "SharedDismissalRecord, SettledSighting and SightingState carry TSDoc and the package exports none of them, against the written rule"
+	},
+	{
+		"id": "F-727fd2f0",
+		"verdict": "real",
+		"severity": "minor",
+		"same": null,
+		"reason": "closedAt is exported and transforms a Finding, which the rule says belongs on the object"
+	},
+	{
+		"id": "F-89894ec0",
+		"verdict": "real",
+		"severity": "minor",
+		"same": null,
+		"reason": "dismissedAs is exported and transforms a Finding, which the rule says belongs on the object"
+	},
+	{
+		"id": "F-c3f6332e",
+		"verdict": "arguable",
+		"severity": null,
+		"same": null,
+		"reason": "The plan is out of date as it says, but AGENTS.md lets the plan catch up after every two or three landings and leaves status to the issues"
+	},
+	{
+		"id": "F-e957be36",
+		"verdict": "real",
+		"severity": "minor",
+		"same": null,
+		"reason": "asNew is exported and builds a Finding, which the rule says is a static factory"
+	},
+	{
+		"id": "F-eba50ff1",
+		"verdict": "real",
+		"severity": "minor",
+		"same": null,
+		"reason": "owing is exported and asks a CoverageAnswer about itself alone, beside that class's own stopped()"
+	}
+]
