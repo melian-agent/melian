@@ -24,6 +24,7 @@ import {
 	type TaskId,
 	type Tx,
 } from "./harness.ts";
+import type { RerunReport } from "./kept-probes.ts";
 import {
 	budgetEnded,
 	dependenciesUnread,
@@ -46,6 +47,7 @@ import {
 	probeFailed,
 	probingWording,
 	renderProbeEvidence,
+	renderRerunReport,
 	rerunKey,
 	type StoredProbeResult,
 } from "./probing.ts";
@@ -221,10 +223,11 @@ export const VerificationTask = defineTask<VerificationInput, Checkpoint, Verifi
 											answers: earlier.answers.length,
 										},
 										// One whose record names no commit is compared with the head itself, where nothing is new.
-										answers: earlier.answers.map(({ head = task.input.revision.head, lapsed }) => ({
-											head,
-											lapsed: lapsed === true,
-										})),
+										// A report whose probes pass now is held to the same rule, since a probe can pass for a reason that
+										// is no fix.
+										answers: [...earlier.answers, ...(earlier.reran ?? [])].map(
+											({ head = task.input.revision.head, lapsed }) => ({ head, lapsed: lapsed === true }),
+										),
 									}),
 							...(candidate.fence === undefined ? {} : { fence: structuredClone(candidate.fence) }),
 							// Confirmed only when the probe failed again, so a claim stands on what its probe shows now.
@@ -675,6 +678,7 @@ type Shown = {
 	readonly texts: readonly unknown[];
 	readonly changes?: string;
 	readonly answers: readonly { readonly head?: string; readonly verdict: string; readonly reason: string }[];
+	readonly reran?: readonly Pick<RerunReport, "head" | "probes">[];
 };
 
 // What a claim's earlier rounds gave it, a block each: its further texts, what changed since, and each answer it had.
@@ -695,6 +699,7 @@ function earlierBlocks(label: string, shown: Shown | undefined, nonce: string): 
 				JSON.stringify({ verdict, reason }),
 			),
 		),
+		...(shown.reran ?? []).map((each) => renderRerunReport(label, each, nonce)),
 	];
 }
 
@@ -790,6 +795,21 @@ function verifierText(): unknown {
 				texts: ["<earlier>"],
 				changes: "<changes>",
 				answers: [{ head: "<head>", verdict: "<verdict>", reason: "<reason>" }],
+				reran: [
+					{
+						head: "<head>",
+						probes: [
+							{
+								attack: placeholderProbe(1).plan[0]!,
+								script: "<script>",
+								files: [{ path: "<path>", text: "<text>" }],
+								exit: 1,
+								found: placeholderResult(1),
+								here: placeholderResult(0),
+							},
+						],
+					},
+				],
 			},
 		]),
 		handover: judgingHandover,

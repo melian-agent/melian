@@ -96,11 +96,17 @@ export async function withChangesSince(
 			return { ...answer, lapsed: !lapsed.includes(false) };
 		}),
 	);
+	const reran = await Promise.all(
+		(claim.reran ?? []).map(async (each) => ({
+			...each,
+			lapsed: await lostSince(compare, { reported: each.head, answered: each.head, now: at.head }, each.regions),
+		})),
+	);
 	const heads = new Set([...cited.heads, ...answers.map(({ head }) => head)]);
 	heads.delete(at.head);
 	heads.delete(undefined);
 	const changes = await changesSince(repoRoot, at, [...heads].sort() as string[], cited.paths);
-	return { ...claim, answers, ...(changes === "" ? {} : { changes }) };
+	return { ...claim, answers, ...(reran.length === 0 ? {} : { reran }), ...(changes === "" ? {} : { changes }) };
 }
 
 async function changesSince(

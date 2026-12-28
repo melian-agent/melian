@@ -11,6 +11,7 @@ import {
 import type { WriterTrust } from "./checks.ts";
 import { defineDoc } from "./harness.ts";
 import { installedVersion } from "./installed-version.ts";
+import type { RerunReport } from "./kept-probes.ts";
 import {
 	type CleanupOutcome,
 	Probe,
@@ -837,6 +838,39 @@ function renderedEvidence(
 		quoteUntrusted(wording.planLabel, plan, nonce),
 		quoteUntrusted(wording.probeLabel, shown, nonce),
 	].join("\n\n");
+}
+
+// The most bytes a verifier is shown of what one run of an earlier report's probe printed.
+const rerunOutputBytes = 4 * 1024;
+
+/**
+ * What a verifier reads of the probes an earlier report rests on, each of which failed again where it was found and
+ * passes now. Everything a model or the head's code wrote is inside the review's boundary.
+ */
+export function renderRerunReport(
+	label: string,
+	{ head, probes }: Pick<RerunReport, "head" | "probes">,
+	nonce: string,
+): string {
+	const shown = (text: string) => printed(text, (body) => keepEnds(body, rerunOutputBytes).text);
+	return [
+		`Claim ${label}, its probes run again. The lens proved this claim at ${head} with ${probes.length === 1 ? "the probe" : `the ${probes.length} probes`} below. Melian ran ${probes.length === 1 ? "it" : "each"} again: at ${head} it failed with the exit code it had then, and at the present head it passed three times. Its passing is no proof of a fix. Check in the code and in what it printed that the script still reaches the code the claim is about with the same input, and that this input is now handled. A pass from an unrelated error the script takes for a refusal, a missing file, a changed signature, or a race it lost shows nothing: then answer plausible. To refute the claim, name with the role cause a line at the head that is new since ${head} and ends the failure, unless a line the claim cites was deleted since.`,
+		...probes.map((probe) =>
+			quoteUntrusted(
+				"probe",
+				[
+					renderedPlan([probe.attack]),
+					fill(sharedEvidenceWording.script, { script: probe.script }),
+					...probe.files.map(({ path, text }) =>
+						fill(sharedEvidenceWording.file, { path: visibleText(path), text }),
+					),
+					`at ${head} it ${outcome(probe.found)} and printed:\n${shown(probe.found.output)}`,
+					`at the present head it ${outcome(probe.here)} and printed:\n${shown(probe.here.output)}`,
+				].join("\n\n"),
+				nonce,
+			),
+		),
+	].join("\n");
 }
 
 /** The probe evidence of one claim a verifier judges, as {@link boundProbeEvidence} takes it. */

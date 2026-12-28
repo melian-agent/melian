@@ -109,7 +109,12 @@ export type VerificationFacts = {
 	// The `probeClaimKey` of each claim whose verifier was shown its probe; none when absent.
 	readonly probed?: ReadonlySet<string>;
 	// The earlier rounds' lens records a carried report is in, and the reports of theirs the verifier was shown.
-	readonly carried?: { readonly records: readonly SharedRecord[]; readonly sightings: readonly FindingPair[] };
+	// Those whose own probes it was shown run again are in `reran`.
+	readonly carried?: {
+		readonly records: readonly SharedRecord[];
+		readonly sightings: readonly FindingPair[];
+		readonly reran?: readonly FindingPair[];
+	};
 };
 
 const micros = (dollars: number): number => Math.round(dollars * 1_000_000);
@@ -255,9 +260,10 @@ export class ReviewRecords {
 				finding: FindingKey.of(record, finding).finding,
 			}));
 		};
+		const reran = new Set((facts.carried?.reran ?? []).map((pair) => FindingKey.from(pair).text));
 		const texts = [
 			...facts.shown.flatMap(textsOf).map((text) => ({ ...text, earlier: false })),
-			// Of an earlier round's record a verifier is shown the carried reports alone, and never its probe.
+			// Of an earlier round's record a verifier is shown the carried reports alone, and never what its probe printed then.
 			...(facts.carried?.records ?? [])
 				.flatMap(textsOf)
 				.filter((text) => carried.has(FindingKey.from(text).text))
@@ -279,20 +285,21 @@ export class ReviewRecords {
 					// A claim with no text closes nothing, so a lens finding's claim without one would be a judgement lost unseen.
 					if (own.length === 0 && source.check.startsWith("lens."))
 						throw new TypeError(`the claim on lens finding ${id} names no text its verifier was shown`);
+					const from = [
+						...new Map(own.map(({ record, finding }) => [`${record} ${finding}`, { record, finding }])).values(),
+					].sort((a, b) => compare(a.record, b.record) || compare(a.finding, b.finding));
+					const again = from.filter((pair) => reran.has(FindingKey.from(pair).text));
 					return {
 						id,
 						source: { check: source.check, version: sharedVersion(source) },
 						verification,
 						cited: cited.map(entriesOf),
-						from: [
-							...new Map(
-								own.map(({ record, finding }) => [`${record} ${finding}`, { record, finding }]),
-							).values(),
-						].sort((a, b) => compare(a.record, b.record) || compare(a.finding, b.finding)),
+						from,
 						probed: facts.probed?.has(probeClaimKey({ id, source }))
 							? [...new Set(own.filter(({ probe }) => probe).map(({ record }) => record))].sort(compare)
 							: [],
 						...(doubts.length === 0 ? {} : { doubts: [...doubts] }),
+						...(again.length === 0 ? {} : { reran: again }),
 					};
 				}),
 			dismissals: [...facts.dismissals].sort((a, b) => compare(a.finding, b.finding)),

@@ -20,6 +20,7 @@ import {
 } from "@melian-agent/core";
 import type { ReadCandidate } from "./coverage-reader.ts";
 import { type Context, type ConversationId, type DocumentReader, defineDoc, type Tx } from "./harness.ts";
+import type { RerunReport } from "./kept-probes.ts";
 import { claimKey } from "./verification-waves.ts";
 
 /** What a review that acts on a coverage answer carries from earlier rounds. */
@@ -50,6 +51,12 @@ export type CarriedClaim = {
 	answers: EarlierAnswer[];
 	// What git says changed since the commits those reports and answers were made at; absent when none is another commit.
 	changes?: string;
+	// The reports whose own probes this review ran again, which the verifier is shown; absent when there is none.
+	reran?: (RerunReport & {
+		// The lines the report cites, and whether git alone shows one was deleted since. Set once the present head is read.
+		regions: CitedRegion[];
+		lapsed?: boolean;
+	})[];
 };
 
 // What a verifier said of a carried report before: that the problem was there, or could be. `head` is what it read, and
@@ -120,11 +127,17 @@ function answersTo(name: FindingPair, record: SharedRecord): Earlier["answers"] 
 export class CarriedFindings {
 	// The lens records those reports are in.
 	readonly records: readonly SharedRecord[];
+	readonly #reran: readonly RerunReport[];
 	// By claim key, each claim's reports from the strictest down, then by record and hash, so no arrival order shows.
 	readonly #claims: ReadonlyMap<string, readonly Earlier[]>;
 
-	private constructor(records: readonly SharedRecord[], claims: ReadonlyMap<string, readonly Earlier[]>) {
+	private constructor(
+		records: readonly SharedRecord[],
+		claims: ReadonlyMap<string, readonly Earlier[]>,
+		reran: readonly RerunReport[] = [],
+	) {
 		this.records = records;
+		this.#reran = reran;
 		this.#claims = claims;
 	}
 
@@ -132,7 +145,11 @@ export class CarriedFindings {
 
 	// The reports `input` carries into a review of `changeset`. Throws for a record of another changeset, and for a report
 	// no record of `input` holds, since no claim could then name it.
-	static from(input: CarriedInput | undefined, changeset: string): CarriedFindings {
+	static from(
+		input: CarriedInput | undefined,
+		changeset: string,
+		reran: readonly RerunReport[] = [],
+	): CarriedFindings {
 		if (input === undefined) return CarriedFindings.none;
 		const records = input.records.map((each) => SharedRecord.parseEnvelope(each));
 		const foreign = records.find((record) => record.changeset !== changeset);
@@ -179,6 +196,7 @@ export class CarriedFindings {
 		return new CarriedFindings(
 			records.filter(({ kind }) => kind === "lens"),
 			claims,
+			reran,
 		);
 	}
 
@@ -205,6 +223,11 @@ export class CarriedFindings {
 		if (reports === undefined) return undefined;
 		const texts = new Map(reports.map(({ text }) => [canonicalJson(text), text]));
 		texts.delete(canonicalJson(claim));
+		const reran = reports.flatMap(({ name, finding }) =>
+			this.#reran
+				.filter(({ report }) => report.record === name.record && report.finding === name.finding)
+				.map((each) => ({ ...structuredClone(each), regions: finding.regions() })),
+		);
 		return {
 			alone: reported === undefined,
 			ruleId: reports[0]!.finding.ruleId,
@@ -215,6 +238,7 @@ export class CarriedFindings {
 			sightings: reports.map(({ name }) => ({ ...name })),
 			texts: [...texts.values()],
 			answers: answersOf(reports),
+			...(reran.length === 0 ? {} : { reran }),
 		};
 	}
 

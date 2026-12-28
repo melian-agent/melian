@@ -158,6 +158,7 @@ import {
 	UsageDoc,
 } from "./harness.ts";
 import { JudgingFiles } from "./judging-files.ts";
+import { RerunReports, type RunAt } from "./kept-probes.ts";
 import { handoverWording, lensRequest, type MutantLister } from "./lens-request.ts";
 import { type LensCopy, lensCopies } from "./lens-reuse.ts";
 import {
@@ -2131,6 +2132,29 @@ function keptProbes(
 	return probes.length === 0 || probes.length < proofs.length ? {} : { probes };
 }
 
+// Runs a kept probe at a commit under the policy of now, as this review's own probes run, whatever ran it first.
+async function headProbes(
+	request: ReviewOptions,
+	repoRoot: string,
+	config: MelianConfig,
+	found: { readonly tools: ProbeTool[] },
+): Promise<RunAt> {
+	const sandbox = probeSandboxOf(request);
+	const environment: ProbingEnvironment = {
+		writer: request.writer!,
+		trustWriters: config.trust.writers,
+		read: [...config.probe.read],
+		...probeConditionsOf(config),
+		...probeToolsOf(found),
+		host: await probingHost(sandbox),
+	};
+	const source =
+		found.tools.length > 0 && request.harness instanceof ReviewHarness
+			? await request.harness.probeToolSource(repoRoot)
+			: undefined;
+	return (probe, head) => runHeadProbe(probe, { repoRoot, head }, environment, sandbox, undefined, source);
+}
+
 type ProbeRerunInput = {
 	root: ConversationId;
 	revision: ReviewState;
@@ -3707,7 +3731,18 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		);
 	};
 	// `dismissed` is what the review read before its reopen commit; an earlier wave reads its own.
-	const earlier = CarriedFindings.from(options.owed?.carried, changeset.id);
+	const rerun = await RerunReports.of(
+		harness,
+		root,
+		{ base, head },
+		options.owed?.carried,
+		async () => {
+			const found = await probeRefused();
+			return "tools" in found ? await headProbes(options, repoRoot, await baseConfig(), found) : found.cause;
+		},
+		context,
+	);
+	const earlier = CarriedFindings.from(rerun.asked(options.owed?.carried), changeset.id, rerun.shown);
 	const basisReader = options.owed?.basis == null ? undefined : options.owed.reader;
 	if (options.owed?.basis != null && basisReader === undefined)
 		throw new TypeError("a round that names a basis needs the reader of the store there, which decides it");
@@ -4906,7 +4941,11 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 							check: verificationCheck,
 							shown,
 							probed: verified.probed,
-							carried: { records: earlier.records, sightings: verified.sightings },
+							carried: {
+								records: earlier.records,
+								sightings: verified.sightings,
+								reran: rerun.shown.map(({ report }) => report),
+							},
 						});
 		return await roundRecords(
 			run,
@@ -4945,7 +4984,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		);
 		const policies =
 			options.policy === undefined ? undefined : await configsFor(repoRoot, options.policy, fingerprinted(counted));
-		const gap = owing(answer);
+		const gap = owing(answer, rerun.waiting);
 		return {
 			made,
 			counted,

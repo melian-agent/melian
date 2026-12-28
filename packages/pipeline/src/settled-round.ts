@@ -72,8 +72,9 @@ export const fingerprinted = (counted: readonly CountedSighting[]): Finding[] =>
 	).values(),
 ];
 
-// Why no round can be decided on `answer`, or `undefined`: no review of it counts, or a file is still owed.
-export function owing(answer: CoverageAnswer): string | undefined {
+// Why no round can be decided on `answer`, or `undefined`: no review of it counts, or a file is still owed. `waiting`
+// says why no verifier was asked about each finding whose own probes the review ran again.
+export function owing(answer: CoverageAnswer, waiting: ReadonlyMap<string, string> = new Map()): string | undefined {
 	const owed = answer.rows.find((row) => row.owed);
 	const stopped = answer.stopped();
 	if (stopped !== undefined) return stopped;
@@ -86,7 +87,11 @@ export function owing(answer: CoverageAnswer): string | undefined {
 		: undefined;
 	return `still owes ${owed.key} to lens.${owed.lens} (${owed.reasons.join(", ")})${
 		finding?.awaits == null ? "" : `. Finding ${finding.id} is open: ${waysOut[finding.awaits]}`
-	}`;
+	}${answer.findings
+		.flatMap(({ id, awaits }) =>
+			awaits === "probes" && waiting.has(id) ? [`. Finding ${id}: ${waiting.get(id)}`] : [],
+		)
+		.join("")}`;
 }
 
 // Why a round that counts `counted` decides nothing, or `undefined`: a sighting nothing settled, whichever round made it.
