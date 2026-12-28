@@ -1566,7 +1566,7 @@ export class CoverageReader {
 			new Judgements(this.#counted, present, () => false),
 			present.follows,
 		);
-		const reports = [
+		return [
 			...this.#counted.unanswerable,
 			...planted.sightings.map(({ record, finding }) => ({
 				record: record.id,
@@ -1574,7 +1574,6 @@ export class CoverageReader {
 				at: { path: finding.properties.path, line: finding.locations[0]!.physicalLocation.region.startLine },
 			})),
 		];
-		return reports.sort((a, b) => (canonicalJson(a) < canonicalJson(b) ? -1 : 1));
 	}
 
 	/** The files outside the change that sightings sit in now, whose lenses {@link CoverageReader.read} asks the policy for. */

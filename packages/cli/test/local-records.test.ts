@@ -251,6 +251,25 @@ it("says a dismissal is not recorded when this machine's store fails", { timeout
 	expect(await status()).toBe("not-reviewed");
 });
 
+it("says why when this machine's store cannot be opened", { timeout: 60_000 }, async () => {
+	vi.spyOn(DirectoryRecordStore, "open").mockRejectedValue(new Error("the disk is gone"));
+
+	expect(await melian(["review", range])).toMatchObject({
+		code: 2,
+		stderr: expect.stringContaining("melian: the disk is gone"),
+	});
+});
+
+it("says a version has no review, though this machine keeps records of another", { timeout: 60_000 }, async () => {
+	await review([planted]);
+	push({ "b.ts": thirty("b", { 5: "b five" }) });
+
+	expect(await melian(["findings", range])).toMatchObject({
+		code: 1,
+		stderr: `melian: Melian has no review of ${head().slice(0, 12)}; run melian review ${range}\n`,
+	});
+});
+
 it("writes a dismissal in the same words once, and says nothing of a store", { timeout: 60_000 }, async () => {
 	const { id } = await review([planted]);
 	await dismiss(id!, "false-positive");
