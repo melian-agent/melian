@@ -840,6 +840,14 @@ export function snippetOccurrence(source: string, snippet: string, region: Snipp
 	});
 }
 
+/** The 1-based line `snippet` first starts on in `source`, whatever its whitespace, or `undefined` where it is not or is empty. */
+export function snippetLine(source: string, snippet: string): number | undefined {
+	const target = normaliseSnippet(snippet);
+	const { text, offsets } = normaliseWithOffsets(source);
+	const match = target === "" ? -1 : text.indexOf(target);
+	return match === -1 ? undefined : source.slice(0, offsets[match]).split("\n").length;
+}
+
 const levels: Readonly<Record<Severity, SarifLevel>> = {
 	P0: "error",
 	P1: "error",

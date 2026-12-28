@@ -8,15 +8,15 @@ import {
 	type Finding,
 	FindingKey,
 	type FindingPair,
+	git,
 	Merge,
-	normaliseSnippet,
-	openSource,
 	type RecordJson,
 	type RecordSet,
 	type RepositorySource,
 	Revision,
 	reviewPayloads,
 	SharedRecord,
+	snippetLine,
 	TreeEntries,
 } from "@melian-agent/core";
 import { AnsweredReports, type NamingDismissal, reportsOf } from "./answered-reports.ts";
@@ -217,37 +217,30 @@ export class StoreFindings {
 		const { repoRoot, revision } = this.#changeset;
 		// Every report of one finding is of the same text.
 		const report = asNew(this.#reports.find((each) => each.id === id)!.sighting);
-		const sought = normaliseSnippet(report.reportedText());
-		const holds = (text: string) => sought !== "" && normaliseSnippet(text).includes(sought);
-		const { path } = report.properties;
-		const lines = report
-			.reportedText()
-			.split("\n")
-			.map(normaliseSnippet)
-			.filter((line) => line !== "");
-		// A hunk holds no line around it, and git can put the text's own lines in several, so a file with one is read whole.
-		const holding = revision.files.filter(
-			(file) =>
-				file.oldPath === path ||
-				file.hunks.some((hunk) => lines.some((line) => normaliseSnippet(hunk.text).includes(line))),
-		);
-		const sides = [
-			{ commit: revision.head, paths: [...holding.map((file) => file.path), path] },
-			{ commit: revision.base, paths: holding.map((file) => file.oldPath ?? file.path) },
+		// Each file the change touches, before it and after it, and the file reported. All of each is read, since the parts of
+		// a diff can split a text, or put a deleted line beside an added one.
+		const { files, base, head } = revision;
+		const touched = [
+			{ commit: head, paths: files.filter(({ status }) => status !== "deleted").map((file) => file.path) },
+			{
+				commit: base,
+				paths: files.filter(({ status }) => status !== "added").map((file) => file.oldPath ?? file.path),
+			},
 		];
-		for (const { commit, paths } of sides) {
-			const source = await openSource(repoRoot, { kind: "revision", commit });
-			for (const each of new Set(paths)) {
-				// A folder or a link there is no file a reviewer reads the text in.
-				if ((await source.exists(each)) !== "file") continue;
-				const text = await source.readText(each, 16 * 1024 * 1024).catch((cause: unknown) => {
-					throw new DismissError("stillThere", `${each}, where the reported text could be, cannot be read whole`, {
-						...where,
-						cause,
-					});
-				});
-				if (holds(text!))
-					throw new DismissError("stillThere", `the change still shows the reported text in ${each}`, where);
+		const refuse = (why: string) => {
+			throw new DismissError("stillThere", why, where);
+		};
+		for (const { commit, paths } of touched) {
+			const entries = await TreeEntries.at(repoRoot, commit, [...paths, report.properties.path]);
+			for (const path of new Set([...paths, report.properties.path])) {
+				const entry = entries.get(path);
+				// The reported file can be gone, and a folder or a submodule holds no text of its own.
+				if (entry === null || ["040000", "160000"].includes(entry.mode)) continue;
+				const read = await git(repoRoot, ["cat-file", "blob", entry.oid], { maxBytes: 16 * 1024 * 1024 });
+				if (read.code !== 0) refuse(`${path}, where the reported text could be, cannot be read whole`);
+				const line = snippetLine(read.stdout, report.reportedText());
+				const side = commit === head ? "" : ", as the base has it";
+				if (line !== undefined) refuse(`the change still shows the reported text in ${path} line ${line}${side}`);
 			}
 		}
 	}

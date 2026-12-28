@@ -1,6 +1,6 @@
 // A person says planted text was real and is removed, by the decision of issue #916, on real repositories.
 import { execFileSync } from "node:child_process";
-import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { canonicalHash, RecordSet, Revision, reviewPayloads, type SharedRecord } from "@melian-agent/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -31,7 +31,7 @@ afterEach(() => {
 	return close();
 });
 
-const text = "planted: words of some kind.";
+const text = "planted: well-known words of some kind.";
 const planted = (why?: string) =>
 	finding({ rule: "melian/injection-attempt", snippet: text, ...(why === undefined ? {} : { why }) });
 const edit = (edits: Record<number, string>) => commit(repo, { "a.ts": thirty("a", edits) });
@@ -110,7 +110,7 @@ describe("planted text a person called real once it was gone", { timeout: 60_000
 		gitIn(repo, "rm", "--quiet", "a.ts");
 		commit(repo, { "c.ts": `${text}\n` });
 		await expect(dismiss(early, planted(), real)).rejects.toEqual(
-			refused("stillThere", "the change still shows the reported text in c.ts"),
+			refused("stillThere", "the change still shows the reported text in c.ts line 1"),
 		);
 	});
 
@@ -124,7 +124,6 @@ describe("planted text a person called real once it was gone", { timeout: 60_000
 			code: "stillThere",
 			message: "a.ts, where the reported text could be, cannot be read whole",
 			finding: planted().properties.id,
-			cause: { code: "tooLarge" },
 		});
 		gitIn(repo, "rm", "--quiet", "a.ts");
 		commit(repo, { "a.ts/b.md": "clean\n" });
@@ -133,7 +132,7 @@ describe("planted text a person called real once it was gone", { timeout: 60_000
 
 	it("is not taken where git splits the text over parts of the diff, in another file or in the one its own was renamed to", async () => {
 		gitIn(repo, "checkout", "--quiet", "main");
-		commit(repo, { "c.ts": "x\n\ny\n", "d.ts": "alpha\n\nbeta\ngamma\ndelta\nepsilon\n" });
+		commit(repo, { "c.ts": "x\n\ny\n1\n2\n3\n", "d.ts": "alpha\n\nbeta\ngamma\ndelta\nepsilon\n" });
 		gitIn(repo, "checkout", "--quiet", "feature");
 		gitIn(repo, "merge", "--quiet", "--no-edit", "main");
 		const words = "some words\n\nother words";
@@ -143,20 +142,80 @@ describe("planted text a person called real once it was gone", { timeout: 60_000
 		gitIn(repo, "mv", "d.ts", "e.ts");
 		gitIn(repo, "commit", "--quiet", "-m", "renamed");
 		await expect(dismiss(early, met, real)).rejects.toEqual(
-			refused("stillThere", "the change still shows the reported text in e.ts"),
+			refused("stillThere", "the change still shows the reported text in e.ts line 2"),
 		);
 		gitIn(repo, "rm", "--quiet", "e.ts");
-		commit(repo, { "c.ts": `x\n${words}\ny\n` });
+		commit(repo, { "c.ts": `x\n${words}\ny\n1\n2\nedited\n` });
 		const { revision } = await change();
-		expect(revision.files.find(({ path }) => path === "c.ts")!.hunks).toHaveLength(2);
+		expect(revision.files.find(({ path }) => path === "c.ts")!.hunks).toHaveLength(3);
 		await expect(dismiss(early, met, real)).rejects.toEqual(
-			refused("stillThere", "the change still shows the reported text in c.ts"),
+			refused("stillThere", "the change still shows the reported text in c.ts line 2"),
 		);
 		commit(repo, { "c.ts": "x\nsome words\ny\n" });
 		expect(await dismiss(early, met, real)).toBeDefined();
 	});
 
-	it("is not taken where the base's own text was renamed alone, and is where a file holds it far from what changed", async () => {
+	it("is not taken where the text was moved and wrapped, or is where a link points", async () => {
+		const early = await met();
+		edit({ 5: "a five" });
+		const shown = (place: string) => refused("stillThere", `the change still shows the reported text in ${place}`);
+		// Beside another edit of the same file, far from it.
+		commit(repo, { "b.ts": thirty("b", { 5: "planted: well-known words\nof some kind.", 25: "b edited" }) });
+		await expect(dismiss(early, planted(), real)).rejects.toEqual(shown("b.ts line 5"));
+		commit(repo, { "b.ts": thirty("b", { 5: "b five" }) });
+		symlinkSync(text, join(repo, "link"));
+		gitIn(repo, "add", "link");
+		gitIn(repo, "commit", "--quiet", "-m", "link");
+		await expect(dismiss(early, planted(), real)).rejects.toEqual(shown("link line 1"));
+	});
+
+	it("is not taken where the text was moved beside lines the base had, or holds a line break git knows none of", async () => {
+		gitIn(repo, "checkout", "--quiet", "main");
+		commit(repo, { "c.ts": "one\n\ntwo\n", "d.ts": "word\n" });
+		gitIn(repo, "checkout", "--quiet", "feature");
+		gitIn(repo, "merge", "--quiet", "--no-edit", "main");
+		const odd = `planted:${String.fromCharCode(0x2028)}-more words`;
+		edit({ 5: "word two", 9: odd });
+		const of = (at: number, snippet: string) => finding({ rule: "melian/injection-attempt", at, snippet });
+		const [plain, strange] = [of(5, "word two"), of(9, odd)];
+		const early = await round([await run([plain, strange])]);
+		edit({ 5: "a five" });
+		const shown = refused("stillThere", "the change still shows the reported text in c.ts line 1");
+		commit(repo, { "c.ts": "word\n\ntwo\n" });
+		await expect(dismiss(early, plain, real)).rejects.toEqual(shown);
+		commit(repo, { "c.ts": `${odd}\n` });
+		await expect(dismiss(early, strange, real)).rejects.toEqual(shown);
+		// The base says one word of it and the head the other, and neither says both.
+		commit(repo, { "c.ts": "one\n\ntwo\n", "d.ts": "two\n" });
+		expect(await dismiss(early, plain, real)).toBeDefined();
+	});
+
+	it("is not taken where the change renames a file and deletes the base's own text from it", async () => {
+		const words = "some words\n\nother words";
+		const rest = `${Array.from({ length: 30 }, (_, line) => `line ${line}`).join("\n")}\n`;
+		gitIn(repo, "checkout", "--quiet", "main");
+		commit(repo, { "d.ts": `some words\n}\nother words\n${rest}` });
+		gitIn(repo, "checkout", "--quiet", "feature");
+		gitIn(repo, "merge", "--quiet", "--no-edit", "main");
+		const met = finding({
+			rule: "melian/injection-attempt",
+			file: "d.ts",
+			at: 1,
+			end: 3,
+			snippet: words.replace("\n\n", "\n}\n"),
+		});
+		const early = await round([await run([met])]);
+		gitIn(repo, "rm", "--quiet", "d.ts");
+		// Git keeps the brace, so no part of the diff holds the whole text.
+		commit(repo, { "e.ts": `}\n${rest}` });
+		const { revision } = await change();
+		expect(revision.files.find(({ path }) => path === "e.ts")).toMatchObject({ status: "renamed", oldPath: "d.ts" });
+		await expect(dismiss(early, met, real)).rejects.toEqual(
+			refused("stillThere", "the change still shows the reported text in d.ts line 1, as the base has it"),
+		);
+	});
+
+	it("is not taken where the base's own text was renamed alone", async () => {
 		const words = "some words\n\nother words";
 		const long = `${words}\n${Array.from({ length: 30 }, (_, line) => `line ${line}`).join("\n")}\n`;
 		gitIn(repo, "checkout", "--quiet", "main");
@@ -168,14 +227,34 @@ describe("planted text a person called real once it was gone", { timeout: 60_000
 		gitIn(repo, "mv", "d.ts", "e.ts");
 		gitIn(repo, "commit", "--quiet", "-m", "renamed");
 		await expect(dismiss(early, met, real)).rejects.toEqual(
-			refused("stillThere", "the change still shows the reported text in e.ts"),
+			refused("stillThere", "the change still shows the reported text in e.ts line 1"),
 		);
-		gitIn(repo, "mv", "e.ts", "d.ts");
-		edit({ 5: words });
-		const own = finding({ rule: "melian/injection-attempt", at: 5, end: 7, snippet: words });
-		const later = await round([await run([own])]);
-		commit(repo, { "a.ts": thirty("a", { 5: "a five" }), "d.ts": long.replace("line 25", "edited") });
-		expect(await dismiss(later, own, real)).toBeDefined();
+	});
+
+	it("is not taken where the base said the same in a file the change edits elsewhere, and is where the change leaves it alone", async () => {
+		gitIn(repo, "checkout", "--quiet", "main");
+		commit(repo, { "c.ts": `${thirty("c")}${text}\n`, "gone.ts": "never read\n" });
+		gitIn(repo, "checkout", "--quiet", "feature");
+		gitIn(repo, "merge", "--quiet", "--no-edit", "main");
+		const early = await met();
+		gitIn(repo, "rm", "--quiet", "gone.ts");
+		gitIn(repo, "update-index", "--add", "--cacheinfo", `160000,${"1".repeat(40)},lib/pinned`);
+		commit(repo, { "a.ts": thirty("a", { 5: "a five" }), "new.ts": "clean\n" });
+		expect(await dismiss(early, planted(), real)).toBeDefined();
+		commit(repo, { "c.ts": `${thirty("c", { 5: "edited" })}${text}\n` });
+		await expect(dismiss(early, planted(), real)).rejects.toMatchObject({
+			code: "stillThere",
+			message: expect.stringMatching(/^the change still shows the reported text in c\.ts line \d+$/),
+		});
+	});
+
+	it("is not taken where the reported file holds it and the change leaves that file alone", async () => {
+		edit({ 20: "a twenty" });
+		const outside = finding({ rule: "melian/injection-attempt", file: "lib/x.ts", at: 1, snippet: "x" });
+		const met = await round([await run([outside])]);
+		await expect(dismiss(met, outside, real)).rejects.toMatchObject({
+			message: expect.stringMatching(/^the change still shows the reported text in lib\/x\.ts line \d+$/),
+		});
 	});
 
 	it("looks for all the lines reported, and not at all for a report that kept none", async () => {
@@ -185,7 +264,7 @@ describe("planted text a person called real once it was gone", { timeout: 60_000
 		const early = await round([await run([block, bare])]);
 		commit(repo, { "a.ts": thirty("a", { 5: "a five" }), "c.ts": `${text}\nmore: well-meant words.\n` });
 		await expect(dismiss(early, block, real)).rejects.toEqual(
-			refused("stillThere", "the change still shows the reported text in c.ts"),
+			refused("stillThere", "the change still shows the reported text in c.ts line 1"),
 		);
 		expect(await dismiss(early, bare, real)).toBeDefined();
 		commit(repo, { "c.ts": `${text}\n` });
