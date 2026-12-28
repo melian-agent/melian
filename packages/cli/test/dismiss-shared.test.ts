@@ -59,12 +59,12 @@ function scratch(): string {
 	return path;
 }
 
-const ofRule = (rule: string, check = "static.biome", severity: "P1" | "P2" = "P1") =>
+const ofRule = (rule: string, check = "static.biome", severity: "P1" | "P2" = "P1", startLine = 1) =>
 	Finding.create({
 		rule,
 		message: "Wrong result",
 		file: "a.ts",
-		startLine: 1,
+		startLine,
 		snippet: "2",
 		occurrence: 0,
 		severity,
@@ -1021,6 +1021,18 @@ describe("melian publish where reviews are shared", { timeout: 60_000 }, () => {
 		...new Set(github.statuses.map(({ state }) => state)),
 	];
 	const other = ofRule("biome/other");
+	// The usual finding with `report` merged into it.
+	const mergedWith = ({ ruleId, properties }: typeof other) => {
+		const merged = {
+			id: properties.id,
+			ruleId,
+			path: properties.path,
+			line: 1,
+			check: "static.biome",
+			severity: "P1",
+		};
+		return { ...reported, properties: { ...reported.properties, alsoReportedAs: [merged] } } as typeof reported;
+	};
 
 	it("stays red over a blocking shared review this machine's clean one never saw, and posts the comments", async () => {
 		const reviewed = await reviewedElsewhere();
@@ -1059,6 +1071,49 @@ describe("melian publish where reviews are shared", { timeout: 60_000 }, () => {
 		},
 	);
 
+	it("names every finding it refuses for, one that blocks and one to read alike", async () => {
+		const reviewed = await reviewedElsewhere();
+		// On another line, or the two would merge into one.
+		const read = ofRule("biome/style", "static.biome", "P2", 9);
+		await reviewed.own([other, read]);
+		expect(await reviewed.publish()).toBe(1);
+		expect(reviewed.said.err).toContain(
+			`holds ${other.properties.id}, ${read.properties.id} as it does here, so the status could turn green over them;`,
+		);
+	});
+
+	it("refuses a finding of which the shared reviews hold only one of two merged reports", async () => {
+		const reviewed = await reviewedElsewhere();
+		await reviewed.own([mergedWith(other)]);
+		await refuses(reviewed, id);
+	});
+
+	it("posts a finding that a shared record holds, though no round names that record yet", async () => {
+		const reviewed = await reviewedElsewhere();
+		await reviewed.dismiss();
+		await reviewed.land("a", [planted]);
+		await reviewed.own([planted]);
+		reviewed.github.statuses.length = 0;
+		expect(await reviewed.publish(), reviewed.said.err).toBe(0);
+		expect(states(reviewed)).toEqual(["failure"]);
+	});
+
+	it("says there is nothing to publish where this machine holds no review", async () => {
+		const reviewed = await reviewedElsewhere();
+		expect(await reviewed.publish()).toBe(1);
+		expect(reviewed.said.err).toMatch(/^melian: .*melian review/);
+		expect(reviewed.said.err).not.toContain("holds");
+		expect(reviewed.github.statuses).toEqual([]);
+	});
+
+	it("sets an error for a review with nothing to post where the shared records cannot be read", async () => {
+		const reviewed = await reviewedElsewhere();
+		await reviewed.own([]);
+		vi.spyOn(RecordSource.prototype, "read").mockRejectedValue(new CliError("melian/state could not be read"));
+		expect(await reviewed.publish(), reviewed.said.err).toBe(0);
+		expect(states(reviewed)).toEqual(["error"]);
+	});
+
 	it("refuses where no review of the version is shared at all", async () => {
 		const reviewed = await reviewedElsewhere();
 		gitIn(reviewed.repo, "--git-dir", reviewed.remote, "update-ref", "-d", "refs/heads/melian/state");
@@ -1091,11 +1146,7 @@ describe("melian publish where reviews are shared", { timeout: 60_000 }, () => {
 	it("refuses where a report merged into a dismissed finding is not dismissed itself", async () => {
 		const reviewed = await reviewedElsewhere();
 		await reviewed.dismiss();
-		const { id: merged, ...rest } = other.properties;
-		const alsoReportedAs = [
-			{ id: merged, ruleId: other.ruleId, path: rest.path, line: 1, check: "static.biome", severity: "P1" },
-		];
-		await reviewed.own([{ ...reported, properties: { ...reported.properties, alsoReportedAs } } as typeof reported]);
+		await reviewed.own([mergedWith(other)]);
 		await refuses(reviewed, id);
 	});
 
