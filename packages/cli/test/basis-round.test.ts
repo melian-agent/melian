@@ -1538,6 +1538,11 @@ describe("the status every record of the store decides together", { timeout: 60_
 		await skipping.relay();
 		rule("lenses:\n  correctness:\n    level: { floor: deep }\n");
 		expect(await states()).toEqual(["error", "error"]);
+		// The owed files speak first, though the skip no longer agrees with them either.
+		for (const { verdict } of await status())
+			expect(verdict.notRun.filter(({ name }) => name === "records").map(({ reason }) => reason)).toEqual([
+				expect.stringContaining("still owes a.ts to lens."),
+			]);
 		await (await review({ owedFrom: null, now: true })).relay();
 		const reads = await together();
 		expect(reads.find(({ round }) => round === skipping.id)!.read.verdict.status).toBe("passed");
