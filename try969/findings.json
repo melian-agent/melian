@@ -1,0 +1,2516 @@
+[
+	{
+		"id": "F-0d224fee",
+		"pull": 878,
+		"base": "1d0c19342a16c98aebaeaef2b50291d4acbff998",
+		"head": "559f4c7883121cab8b3af3a281448132f91c2027",
+		"file": "packages/pipeline/test/docker-workspace.test.ts",
+		"line": 721,
+		"rule": "quoted-rule-violation",
+		"severity": "P3",
+		"finding": "The test \"reads a command that never printed its marker as one that never started, with Docker's words\" asserts the rejection with `rejects.toThrow(\"the command never started: ...\")`. The learning this same change adds to AGENTS.md says: \"Where a rejection's value matters, take the error with `promise.then(() => undefined, (error) => error)` and assert its class and message, as the `refusedWith` helper in `packages/pipeline/test/docker-workspace.test.ts` does.\" This test is about the value: its title names Docker's words. It still uses the form the learning warns against. This is one of a class of three instances reported (lines 710, 721 and 762). Further `rejects.toThrow` uses at lines 519, 1250, 1328, 1353 and 1378, and at line 190 of docker-workspace-client.test.ts, are named here.",
+		"why": "The learning says Vitest 5's `rejects.toThrow` passes for a promise that rejects with `undefined`, whatever message it names. If a mutant or a regression replaced the `WorkspaceError` in `ContainerCommand`'s close handler with `undefined`, this test would still pass. That is the trap the change records, in the same file whose `refusedWith` helper avoids it.",
+		"fix": "Assert through `refusedWith(started.wait(), \"the command never started: docker: Error response from daemon: unknown or invalid runtime name: runsc\")`, which checks the `WorkspaceError` class and the message. Do the same at lines 710 and 762, with an `Error` class check there, and at the other listed sites where the message matters.",
+		"failureScenario": "In `packages/pipeline/src/container-command.ts`, change the close handler's `reject(new WorkspaceError(\"unavailable\", ...))` to `reject(undefined)`. By the learning added at AGENTS.md line 450, `await expect(started.wait()).rejects.toThrow(\"the command never started: ...\")` still passes. The test then proves nothing about the words it is named for. A contributor who follows the new learning expects every message-asserting rejection in this file to go through `refusedWith`, and this one does not.",
+		"evidence": [
+			{
+				"file": "packages/pipeline/test/docker-workspace.test.ts",
+				"line": 721,
+				"revision": "head",
+				"role": "cause"
+			},
+			{
+				"file": "AGENTS.md",
+				"line": 450,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": "packages/pipeline/test/docker-workspace.test.ts",
+				"line": 152,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": "packages/pipeline/test/docker-workspace.test.ts",
+				"line": 710,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": "packages/pipeline/test/docker-workspace.test.ts",
+				"line": 762,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": "packages/pipeline/test/docker-workspace.test.ts",
+				"line": 1250,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": "packages/pipeline/test/docker-workspace-client.test.ts",
+				"line": 190,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": "packages/pipeline/src/container-command.ts",
+				"line": 85,
+				"revision": "head",
+				"role": "context"
+			}
+		]
+	},
+	{
+		"id": "F-125c2b36",
+		"pull": 878,
+		"base": "1d0c19342a16c98aebaeaef2b50291d4acbff998",
+		"head": "559f4c7883121cab8b3af3a281448132f91c2027",
+		"file": "packages/pipeline/src/docker-workspace.ts",
+		"line": 55,
+		"rule": "quoted-rule-violation",
+		"severity": "P3",
+		"finding": "The internal type `DockerCause` has a TSDoc comment. AGENTS.md says: \"TSDoc only on exported package API. Nothing on internals.\" No entry point of `@melian-agent/pipeline` exports it (inferred: `src/index.ts`, `testing.ts` and `coverage.ts` name no workspace module). This is one of nine instances in this change, with `dockerSettings` (23), `DockerRefusal` (73), `configRefusal` (124), `ContainerSlots` (147), `DockerAdapterOptions` (197–215), `giveAway` (249), `DockerAdapter` (313) and `ContainerEnding` (container-command.ts 19).",
+		"why": "TSDoc is for package API only, by the written rule.",
+		"fix": "Use a `//` comment, or none, since the union's name and members say what it is.",
+		"failureScenario": "`/** The closed causes for which no Docker workspace opens, or a command never starts. */` documents a type that no other package can import. That is a breach of the written rule on a line this change adds.",
+		"evidence": [
+			{
+				"file": "packages/pipeline/src/docker-workspace.ts",
+				"line": 55,
+				"revision": "head",
+				"role": "cause"
+			},
+			{
+				"file": "packages/pipeline/package.json",
+				"line": 15,
+				"revision": "head",
+				"role": "context"
+			}
+		]
+	},
+	{
+		"id": "F-1d53904b",
+		"pull": 878,
+		"base": "1d0c19342a16c98aebaeaef2b50291d4acbff998",
+		"head": "559f4c7883121cab8b3af3a281448132f91c2027",
+		"file": "packages/pipeline/src/docker-workspace.ts",
+		"line": 197,
+		"rule": "quoted-rule-violation",
+		"severity": "P3",
+		"finding": "The fields of the internal interface `DockerAdapterOptions` carry eight TSDoc comments, at lines 197, 200, 203, 205, 207, 209, 213 and 215. AGENTS.md says: \"TSDoc only on exported package API. Nothing on internals.\" The interface is not exported from any entry point of the package (inferred from a search of `src/index.ts`, `testing.ts` and `coverage.ts`). This is one of nine instances; the others are `dockerSettings` (23), `DockerCause` (55), `DockerRefusal` (73), `configRefusal` (124), `ContainerSlots` (147), `giveAway` (249), `DockerAdapter` (313) and `ContainerEnding` (container-command.ts 19).",
+		"why": "The written rule keeps TSDoc off internals.",
+		"fix": "Drop the TSDoc. Keep as a `//` comment only the non-obvious one, that a uid of 0 means Melian runs as root.",
+		"failureScenario": "Eight `/** ... */` comments document the option fields of an internal interface as package API, which breaches the written rule on lines this change adds.",
+		"evidence": [
+			{
+				"file": "packages/pipeline/src/docker-workspace.ts",
+				"line": 197,
+				"revision": "head",
+				"role": "cause"
+			}
+		]
+	},
+	{
+		"id": "F-20a7d3c7",
+		"pull": 878,
+		"base": "1d0c19342a16c98aebaeaef2b50291d4acbff998",
+		"head": "559f4c7883121cab8b3af3a281448132f91c2027",
+		"file": "packages/pipeline/test/docker-workspace.test.ts",
+		"line": 710,
+		"rule": "quoted-rule-violation",
+		"severity": "P3",
+		"finding": "The test \"says a container that outlives every kill did not stop, after its grace\" asserts what it says with `rejects.toThrow(\"the container melian-ws-test0 did not stop after 5 kills\")`. The learning this change adds to AGENTS.md says: \"Where a rejection's value matters, take the error with `promise.then(() => undefined, (error) => error)` and assert its class and message\". This is one of a class of three instances reported (lines 710, 721 and 762), with more uses at lines 519, 1250, 1328, 1353 and 1378, and at docker-workspace-client.test.ts line 190.",
+		"why": "The test is about the message: its title says the adapter \"says\" the container did not stop. By the new learning, a rejection with `undefined` passes this assertion, so the test would not catch a lost error.",
+		"fix": "Take the error through a helper like `refusedWith`, adapted for a plain `Error`. Assert its class and its message.",
+		"failureScenario": "In `ContainerCommand.#end`, replace `throw new Error(\\`the ${noun} ${this.#name} did not stop after ${kills} kills...\\`)` with `throw undefined`. By the learning at AGENTS.md line 450, `await expect(started.end()).rejects.toThrow(\"... did not stop after 5 kills\")` still passes. A caller then gets no message saying a container may still be running, and no test fails.",
+		"evidence": [
+			{
+				"file": "packages/pipeline/test/docker-workspace.test.ts",
+				"line": 710,
+				"revision": "head",
+				"role": "cause"
+			},
+			{
+				"file": "AGENTS.md",
+				"line": 450,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": "packages/pipeline/src/container-command.ts",
+				"line": 130,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": "packages/pipeline/test/docker-workspace.test.ts",
+				"line": 721,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": "packages/pipeline/test/docker-workspace.test.ts",
+				"line": 762,
+				"revision": "head",
+				"role": "context"
+			}
+		]
+	},
+	{
+		"id": "F-273acd12",
+		"pull": 878,
+		"base": "1d0c19342a16c98aebaeaef2b50291d4acbff998",
+		"head": "559f4c7883121cab8b3af3a281448132f91c2027",
+		"file": "docs/progress-log/2026-12-21-issue-836-maintainer-answers.md",
+		"line": 1,
+		"rule": "quoted-rule-violation",
+		"severity": "P3",
+		"finding": "The heading `# Issue 836: the maintainer's answers in the as-built amendment` names issue 836 with no link. AGENTS.md (Writing rules) says: \"Link every GitHub issue and pull request you mention, in chat and docs. Only GitHub's own UI turns a bare number into a link.\"",
+		"why": "A progress-log entry is a doc, and this rule covers every mention in it. A rendered heading shows a bare number that does not link.",
+		"fix": "Link the issue in the heading, as in `# [Issue #836](https://github.com/melian-agent/melian/issues/836): the maintainer's answers in the as-built amendment`. Or reword the heading so it names no issue.",
+		"failureScenario": "A reader skims the progress log on GitHub, or in a file list of headings, and sees 'Issue 836' as plain text with no link. They must search for the issue by hand, which is the case the rule's 'Only GitHub's own UI turns a bare number into a link' warns of.",
+		"evidence": [
+			{
+				"file": "docs/progress-log/2026-12-21-issue-836-maintainer-answers.md",
+				"line": 1,
+				"revision": "head",
+				"role": "cause"
+			}
+		]
+	},
+	{
+		"id": "F-72a71d87",
+		"pull": 878,
+		"base": "1d0c19342a16c98aebaeaef2b50291d4acbff998",
+		"head": "559f4c7883121cab8b3af3a281448132f91c2027",
+		"file": "packages/pipeline/src/container-command.ts",
+		"line": 19,
+		"rule": "quoted-rule-violation",
+		"severity": "P3",
+		"finding": "The new internal interface `ContainerEnding` has a TSDoc comment, and so does each of its seven fields (lines 21–33). AGENTS.md says: \"TSDoc only on exported package API. Nothing on internals.\" `container-command.ts` is not reached from any entry point of `@melian-agent/pipeline` (inferred: `src/index.ts`, `testing.ts` and `coverage.ts` name no workspace or container module). `ToolResult` and `ToolProcess` moved here with TSDoc the base already had, so they are not counted. This is one of nine instances; the others are in docker-workspace.ts: `dockerSettings` (23), `DockerCause` (55), `DockerRefusal` (73), `configRefusal` (124), `ContainerSlots` (147), `DockerAdapterOptions` (197–215), `giveAway` (249) and `DockerAdapter` (313).",
+		"why": "The written rule keeps TSDoc off internals.",
+		"fix": "Drop the TSDoc on `ContainerEnding` and its fields. Keep a `//` comment only where a field's meaning is not obvious, such as `gone` treating \"not found\" as success.",
+		"failureScenario": "Eight `/** ... */` comments document a module-internal interface that no other package can import, which breaches the written rule on lines this change adds.",
+		"evidence": [
+			{
+				"file": "packages/pipeline/src/container-command.ts",
+				"line": 19,
+				"revision": "head",
+				"role": "cause"
+			}
+		]
+	},
+	{
+		"id": "F-865da0b9",
+		"pull": 878,
+		"base": "1d0c19342a16c98aebaeaef2b50291d4acbff998",
+		"head": "559f4c7883121cab8b3af3a281448132f91c2027",
+		"file": "packages/pipeline/test/docker-workspace.test.ts",
+		"line": 762,
+		"rule": "quoted-rule-violation",
+		"severity": "P3",
+		"finding": "The test \"says a container it could not remove may still run\" asserts the message with `rejects.toThrow(\"the container melian-ws-test0 could not be deleted: daemon gone\")`. The learning this change adds to AGENTS.md says: \"Where a rejection's value matters, take the error with `promise.then(() => undefined, (error) => error)` and assert its class and message\". This is one of a class of three instances reported (lines 710, 721 and 762), with further uses at lines 519, 1250, 1328, 1353 and 1378, and at docker-workspace-client.test.ts line 190.",
+		"why": "The message is the test's subject. By the new learning, a rejection with `undefined` passes this assertion.",
+		"fix": "Take the error with `promise.then(() => undefined, (error) => error)`, or a helper like `refusedWith`. Assert that it is an `Error` and that its message names the container and the daemon's words.",
+		"failureScenario": "In `ContainerCommand.#end`, change `throw new Error(\\`the ${noun} ${this.#name} could not be deleted: ...\\`)` to `throw undefined`. By the learning at AGENTS.md line 450, `await expect(runOnce(adapter, docker)).rejects.toThrow(\"... could not be deleted: daemon gone\")` still passes. The lost message, which tells an operator a container may still run, goes unnoticed.",
+		"evidence": [
+			{
+				"file": "packages/pipeline/test/docker-workspace.test.ts",
+				"line": 762,
+				"revision": "head",
+				"role": "cause"
+			},
+			{
+				"file": "AGENTS.md",
+				"line": 450,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": "packages/pipeline/src/container-command.ts",
+				"line": 124,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": "packages/pipeline/test/docker-workspace.test.ts",
+				"line": 1250,
+				"revision": "head",
+				"role": "context"
+			}
+		]
+	},
+	{
+		"id": "F-a5f199c3",
+		"pull": 878,
+		"base": "1d0c19342a16c98aebaeaef2b50291d4acbff998",
+		"head": "559f4c7883121cab8b3af3a281448132f91c2027",
+		"file": "packages/pipeline/src/docker-workspace.ts",
+		"line": 147,
+		"rule": "quoted-rule-violation",
+		"severity": "P3",
+		"finding": "The internal class `ContainerSlots` has a TSDoc block, and so do its members `count` (line 159) and `claim` (line 164). AGENTS.md says: \"TSDoc only on exported package API. Nothing on internals.\" No entry point of `@melian-agent/pipeline` exports it (inferred from a search of the three entry modules). This is one of nine instances; the others are `dockerSettings` (23), `DockerCause` (55), `DockerRefusal` (73), `configRefusal` (124), `DockerAdapterOptions` (197–215), `giveAway` (249), `DockerAdapter` (313) and `ContainerEnding` (container-command.ts 19).",
+		"why": "The written rule keeps TSDoc off internals.",
+		"fix": "Keep the queue-order why as a `//` comment and drop the TSDoc on the members.",
+		"failureScenario": "The TSDoc on `ContainerSlots`, `count` and `claim` documents an internal class as package API, which the rule forbids, on lines this change adds.",
+		"evidence": [
+			{
+				"file": "packages/pipeline/src/docker-workspace.ts",
+				"line": 147,
+				"revision": "head",
+				"role": "cause"
+			},
+			{
+				"file": "packages/pipeline/src/docker-workspace.ts",
+				"line": 159,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": "packages/pipeline/src/docker-workspace.ts",
+				"line": 164,
+				"revision": "head",
+				"role": "context"
+			}
+		]
+	},
+	{
+		"id": "F-a826d909",
+		"pull": 878,
+		"base": "1d0c19342a16c98aebaeaef2b50291d4acbff998",
+		"head": "559f4c7883121cab8b3af3a281448132f91c2027",
+		"file": "packages/pipeline/src/docker-workspace.ts",
+		"line": 428,
+		"rule": "quoted-rule-violation",
+		"severity": "P3",
+		"finding": "`DockerAdapter.kind` holds `runsc ${runsc.path}`, the absolute path of the host's runsc binary, plus the host facts `cpus ${share}`, `seccomp ${seccomp}` and `user ${uid}:${gid}`. `Workspace.#prepared` passes `kind` into the prepare key as `adapter: options.adapter.kind` (workspace.ts:358). The decision for this change says outright that the kind keys runs (\"so a run on a 2-CPU host keys apart from one on an 8-CPU host\"). docs/guidelines/identity.md, rule 6, says: \"Nothing random, and nothing that names the host. No nonce, time, absolute path, process ID or credential. ... Where a host fact must enter, such as a tool's version or a platform, name it as an input and say so in the table.\" The kind puts in an absolute path. The edited 'Kept prepare result' row still says the adapter's version \"on Linux names sandbox-runtime's release and the base's opened directories\". It names none of the Docker kind's host facts. AGENTS.md also asks a change to a key to \"write each exclusion down with its reason, and update the key's row in the guideline's table\".",
+		"why": "The kind is a key input under identity rule 6, yet it carries an absolute host path, and the table's row hides which host facts it holds. A reviewer who reads the row against the code, as the guideline asks, cannot see that Docker's key holds the runsc path, uid, seccomp profile and CPU share.",
+		"fix": "Take the runsc path out of the kind, or justify it as a named input. Then extend the identity row with the Docker kind's fields: client and server versions, platform, runsc release, seccomp profile, CPU share and command user. Give each host fact its reason, and name the tests that cover them.",
+		"failureScenario": "Two hosts have identical Docker, runsc release, image and head, but one has runsc at /usr/local/bin/runsc and the other at /usr/bin/runsc. Each builds a different `kind`, so each gets a different prepare key, and the absolute host path decides reuse, which rule 6 forbids. A contributor checks the identity table's 'Kept prepare result' row, which this change edited. It still says the Linux adapter version names sandbox-runtime's release and opened directories. So the contributor misses that the key now holds a host path, uid, seccomp profile and CPU count. Today Docker refuses recipes with prepare commands, which limits the effect. Once issue #800 lets prepare run, this kind keys kept results directly.",
+		"evidence": [
+			{
+				"file": "packages/pipeline/src/docker-workspace.ts",
+				"line": 427,
+				"revision": "head",
+				"role": "cause"
+			},
+			{
+				"file": "packages/pipeline/src/workspace.ts",
+				"line": 355,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": "docs/guidelines/identity.md",
+				"line": 112,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": "docs/decisions/2026-12-20-the-docker-adapter-as-built.md",
+				"line": 47,
+				"revision": "head",
+				"role": "context"
+			}
+		]
+	},
+	{
+		"id": "F-a9f139a5",
+		"pull": 878,
+		"base": "1d0c19342a16c98aebaeaef2b50291d4acbff998",
+		"head": "559f4c7883121cab8b3af3a281448132f91c2027",
+		"file": "packages/pipeline/src/docker-workspace.ts",
+		"line": 249,
+		"rule": "quoted-rule-violation",
+		"severity": "P3",
+		"finding": "The internal function `giveAway` has a TSDoc block. AGENTS.md says: \"TSDoc only on exported package API. Nothing on internals.\" It is exported from its module only, not from the package (inferred: no entry point names `docker-workspace`). This is one of nine instances; the others are `dockerSettings` (23), `DockerCause` (55), `DockerRefusal` (73), `configRefusal` (124), `ContainerSlots` (147), `DockerAdapterOptions` (197–215), `DockerAdapter` (313) and `ContainerEnding` (container-command.ts 19).",
+		"why": "The written rule keeps TSDoc off internals.",
+		"fix": "Keep the why, that a directory changes owner only after everything in it, as a `//` comment.",
+		"failureScenario": "The TSDoc block on `giveAway` documents an internal helper as package API, which breaches the written rule on lines this change adds.",
+		"evidence": [
+			{
+				"file": "packages/pipeline/src/docker-workspace.ts",
+				"line": 249,
+				"revision": "head",
+				"role": "cause"
+			}
+		]
+	},
+	{
+		"id": "F-b0f94b4b",
+		"pull": 878,
+		"base": "1d0c19342a16c98aebaeaef2b50291d4acbff998",
+		"head": "559f4c7883121cab8b3af3a281448132f91c2027",
+		"file": "packages/pipeline/src/docker-workspace.ts",
+		"line": 124,
+		"rule": "quoted-rule-violation",
+		"severity": "P3",
+		"finding": "The internal function `configRefusal` has a TSDoc comment. AGENTS.md says: \"TSDoc only on exported package API. Nothing on internals.\" It is exported from its module for tests, not from the package (inferred: no entry point names `docker-workspace`). This is one of nine instances; the others are `dockerSettings` (23), `DockerCause` (55), `DockerRefusal` (73), `ContainerSlots` (147), `DockerAdapterOptions` (197–215), `giveAway` (249), `DockerAdapter` (313) and `ContainerEnding` (container-command.ts 19).",
+		"why": "The written rule keeps TSDoc off internals.",
+		"fix": "Make it a `//` comment, or delete it.",
+		"failureScenario": "`/** What an image's Config ... would run or add that no flag turns off. */` documents a module-internal helper as if it were package API. That breaches the written rule on a line this change adds.",
+		"evidence": [
+			{
+				"file": "packages/pipeline/src/docker-workspace.ts",
+				"line": 124,
+				"revision": "head",
+				"role": "cause"
+			},
+			{
+				"file": "packages/pipeline/package.json",
+				"line": 15,
+				"revision": "head",
+				"role": "context"
+			}
+		]
+	},
+	{
+		"id": "F-b74009de",
+		"pull": 878,
+		"base": "1d0c19342a16c98aebaeaef2b50291d4acbff998",
+		"head": "559f4c7883121cab8b3af3a281448132f91c2027",
+		"file": "packages/pipeline/src/docker-workspace.ts",
+		"line": 23,
+		"rule": "quoted-rule-violation",
+		"severity": "P3",
+		"finding": "`dockerSettings` has a TSDoc block, and so do its fields at lines 28, 30–33, 35, 39, 41, 46 and 48. AGENTS.md says: \"TSDoc only on exported package API. Nothing on internals.\" `dockerSettings` is internal. The package's entry points, `src/index.ts`, `src/testing.ts` and `src/coverage.ts`, export nothing from `docker-workspace.ts` (inferred from a search that found no match). This is one of nine instances of one class in this change. The others: `DockerCause` (55), `DockerRefusal` (73), `configRefusal` (124), `ContainerSlots` (147), `DockerAdapterOptions` (197–215), `giveAway` (249), `DockerAdapter` (313) and `ContainerEnding` in container-command.ts (19).",
+		"why": "The rule reserves TSDoc for package API. Internals carry a one-line `//` comment only where it holds a why the code cannot.",
+		"fix": "Turn the blocks into `//` comments where they carry a non-obvious why. Examples: the client paths are a fixed list, never `PATH`, and the check image is pinned by the maintainer's choice. Delete those that restate the field.",
+		"failureScenario": "`/** The user a root Melian gives the copy to ... */` and the eight other blocks in `dockerSettings` make an internal constant read as documented package API. No package outside `pipeline` can import it, so the TSDoc serves nothing the rule allows. It also sets a pattern the next adapter will copy.",
+		"evidence": [
+			{
+				"file": "packages/pipeline/src/docker-workspace.ts",
+				"line": 23,
+				"revision": "head",
+				"role": "cause"
+			},
+			{
+				"file": "packages/pipeline/src/docker-workspace.ts",
+				"line": 28,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": "packages/pipeline/package.json",
+				"line": 15,
+				"revision": "head",
+				"role": "context"
+			}
+		]
+	},
+	{
+		"id": "F-bd680315",
+		"pull": 878,
+		"base": "1d0c19342a16c98aebaeaef2b50291d4acbff998",
+		"head": "559f4c7883121cab8b3af3a281448132f91c2027",
+		"file": "packages/pipeline/test/docker-workspace.test.ts",
+		"line": 94,
+		"rule": "quoted-rule-violation",
+		"severity": "P3",
+		"finding": "`FakeDocker`'s `call` decides most answers by the first argument alone. Any runsc invocation gets a release string, whatever its arguments. Any `version …` or `info …` call gets the JSON, whatever its `--format`. Any other request, a mistyped `kill`, a wrong `rm`, or a call the adapter should never make, falls through to `return ok`, which is success. The stand-in in `docker-workspace-client.test.ts` (lines 84–90) does the same: it answers every `image …` call with one config, whatever the image, and every other call with code 0. AGENTS.md (Validation) lists this as a recurring instance for code that guards trust: \"A fake answers only what the request asks. A fake that returns a canned reply to every call hides a request that asks the wrong question.\" The Docker adapter is trust code: the progress log says \"The adapter and the shared command guard trust\".",
+		"why": "These two fakes are the only answerers for most of the adapter's tests. A wrong request is answered as if right, so a regression in what the adapter asks the daemon passes every test that does not also assert the exact call list.",
+		"fix": "Make each fake match the full argument list it expects, such as `version --format {{json .}}`, `info --format {{json .}}`, `--version` for runsc, and `kill <name>` / `rm -f <name>` for a container this fake started. Have it throw, or return a failure, on any other request. In the client test, answer `image inspect` only for the images the test names.",
+		"failureScenario": "Suppose a later edit makes `ContainerEnding.kill` send `docker rm <name>` without `-f`, or `docker stop` in place of `docker kill`. `FakeDocker.call` reaches `return ok` and reports success. Every test that runs a command and ends it, `runOnce` and the slot tests among them, still passes. Only 'ends a command by killing its container by name, then removing it' would catch it, because it checks the exact calls. Likewise, a `docker info` asked with another `--format` still gets the full JSON, so a broken format string passes everywhere but the one call-list test. A contributor who relies on the rule expects each fake to refuse a wrong question. These fakes answer it.",
+		"evidence": [
+			{
+				"file": "packages/pipeline/test/docker-workspace.test.ts",
+				"line": 90,
+				"revision": "head",
+				"role": "cause"
+			},
+			{
+				"file": "packages/pipeline/test/docker-workspace-client.test.ts",
+				"line": 84,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": "docs/progress-log/2026-12-20-issue-836-docker-adapter.md",
+				"line": 10,
+				"revision": "head",
+				"role": "context"
+			}
+		]
+	},
+	{
+		"id": "F-cd96c411",
+		"pull": 878,
+		"base": "1d0c19342a16c98aebaeaef2b50291d4acbff998",
+		"head": "559f4c7883121cab8b3af3a281448132f91c2027",
+		"file": "packages/pipeline/src/docker-workspace.ts",
+		"line": 313,
+		"rule": "quoted-rule-violation",
+		"severity": "P3",
+		"finding": "`DockerAdapter` has a TSDoc block, and so do its members `reach` (line 322), `find` (line 365) and `refusal` (line 432). AGENTS.md's Code section says: \"TSDoc only on exported package API. Nothing on internals.\" `DockerAdapter` is not package API. `@melian-agent/pipeline` exports `.`, `./testing` and `./coverage`. None of `src/index.ts`, `src/testing.ts` or `src/coverage.ts` names `docker-workspace`, `DockerAdapter` or any workspace module (inferred from a search of those three files, which found no match). This is one instance of a class: the change adds TSDoc to nine internal declarations across `docker-workspace.ts` and `container-command.ts`. Each top-level declaration is reported as its own finding: `dockerSettings` (23), `DockerCause` (55), `DockerRefusal` (73), `configRefusal` (124), `ContainerSlots` (147), `DockerAdapterOptions` (197–215), `giveAway` (249), `DockerAdapter` (313) and `ContainerEnding` in container-command.ts (19).",
+		"why": "The rule keeps TSDoc for API another package consumes. A plain one-line `//` comment carries a non-obvious why on internals, or nothing does.",
+		"fix": "Turn the `/** ... */` blocks on `DockerAdapter` and its members into `//` comments where they carry a why the code cannot, such as why the kernel check takes a slot. Delete the rest.",
+		"failureScenario": "A contributor reading `packages/pipeline/src/docker-workspace.ts` sees TSDoc on `DockerAdapter`, `find` and `refusal` and takes the class for exported package API. It is not: `src/index.ts`, `testing.ts` and `coverage.ts` export no workspace module. The next adapter copies the pattern, and the line between public API and internals that the rule draws erodes further.",
+		"evidence": [
+			{
+				"file": "packages/pipeline/src/docker-workspace.ts",
+				"line": 313,
+				"revision": "head",
+				"role": "cause"
+			},
+			{
+				"file": "packages/pipeline/src/docker-workspace.ts",
+				"line": 322,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": "packages/pipeline/src/docker-workspace.ts",
+				"line": 365,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": "packages/pipeline/src/docker-workspace.ts",
+				"line": 432,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": "packages/pipeline/package.json",
+				"line": 15,
+				"revision": "head",
+				"role": "context"
+			}
+		]
+	},
+	{
+		"id": "F-db35daab",
+		"pull": 878,
+		"base": "1d0c19342a16c98aebaeaef2b50291d4acbff998",
+		"head": "559f4c7883121cab8b3af3a281448132f91c2027",
+		"file": "packages/pipeline/src/docker-workspace.ts",
+		"line": 675,
+		"rule": "quoted-rule-violation",
+		"severity": "P3",
+		"finding": "`DockerCommand` has a public constructor that claims a container slot and chains `launch(...)` on the grant. `launch` walks the copy with `lchown`, runs `docker image inspect` and spawns `docker run`. So constructing the object starts I/O. AGENTS.md (Code) says: \"A class whose construction does I/O or validates input has a private constructor and a static factory, `open` for something that is later closed, as Pi's `SqliteStorage` does, and otherwise a named factory\".",
+		"why": "`DockerAdapter.start` writes `new DockerCommand(...)`, which reads as plain construction. It actually claims a shared slot and launches a container whose lifecycle `end()` must close. The rule exists so a call site's name shows when I/O starts.",
+		"fix": "Make the constructor private and add a static factory, such as `DockerCommand.open(slots, launch)`, that claims the slot and starts the launch. Call it from `DockerAdapter.start`.",
+		"failureScenario": "`adapter.start(request, output)` runs `new DockerCommand(this.#slots, async (...) => ...)` (line 479). Once the slot is granted, that plain `new` runs `this.#walk(request.directory)`, `this.#inspect(tool, request.image)` and `this.#launch(...)`, which spawns `docker run --runtime=runsc ...`. A contributor who trusts the rule reads `new DockerCommand` as an in-memory object. They expect no I/O without `open`, and won't see that dropping the object without `end()` leaks a held slot and a running container.",
+		"evidence": [
+			{
+				"file": "packages/pipeline/src/docker-workspace.ts",
+				"line": 675,
+				"revision": "head",
+				"role": "cause"
+			},
+			{
+				"file": "packages/pipeline/src/docker-workspace.ts",
+				"line": 479,
+				"revision": "head",
+				"role": "context"
+			}
+		]
+	},
+	{
+		"id": "F-e68ff69b",
+		"pull": 878,
+		"base": "1d0c19342a16c98aebaeaef2b50291d4acbff998",
+		"head": "559f4c7883121cab8b3af3a281448132f91c2027",
+		"file": "packages/pipeline/src/docker-workspace.ts",
+		"line": 73,
+		"rule": "quoted-rule-violation",
+		"severity": "P3",
+		"finding": "The internal interface `DockerRefusal` has a TSDoc block. AGENTS.md says: \"TSDoc only on exported package API. Nothing on internals.\" No entry point of the package exports it (inferred from a search of `src/index.ts`, `testing.ts` and `coverage.ts`, which found no workspace module). This is one of nine instances; the others are `dockerSettings` (23), `DockerCause` (55), `configRefusal` (124), `ContainerSlots` (147), `DockerAdapterOptions` (197–215), `giveAway` (249), `DockerAdapter` (313) and `ContainerEnding` (container-command.ts 19).",
+		"why": "The written rule keeps TSDoc off internals.",
+		"fix": "Keep the why, that `reason` holds no publisher text and `detail` is for the local terminal alone, as a one-line `//` comment.",
+		"failureScenario": "The TSDoc on `DockerRefusal` makes an internal type look like published API, though no package outside `pipeline` can import it. That breaches the written rule on lines this change adds.",
+		"evidence": [
+			{
+				"file": "packages/pipeline/src/docker-workspace.ts",
+				"line": 73,
+				"revision": "head",
+				"role": "cause"
+			},
+			{
+				"file": "packages/pipeline/package.json",
+				"line": 15,
+				"revision": "head",
+				"role": "context"
+			}
+		]
+	},
+	{
+		"id": "F-3f66f97b",
+		"pull": 900,
+		"base": "b986d08d930dc5dabf63421437249e94cfc02a62",
+		"head": "86cb757cca4d65409ac128c6df4b4abdf1dbd053",
+		"file": "AGENTS.md",
+		"line": 268,
+		"rule": "missing-doc-update",
+		"severity": "P2",
+		"finding": "The Ready and queued condition on acknowledge findings still states the old rules, and the change left it alone. In two places it now contradicts what the change made true. (1) It says \"The coordinator's read of a policy notice stands in for the maintainer's only on lines that carry out an instruction or ruling he gave ... for any other, the builder asks through the coordinator, who takes the changed lines to him.\" The change's new sentence at line 165, and docs/decisions/2026-12-24-the-coordinator-reads-the-macos-test-list.md, now let the coordinator read a policy notice on `scripts/macos-tests.json` with no ruling behind the lines. (2) It says that if \"the full round or a fix round\" raised acknowledge findings, the coordinator may record the read itself under the decision of 2026-12-12. Condition 6 of the new docs/decisions/2026-12-24-what-the-one-full-review-rule-also-asks.md says a fix round's finding is the maintainer's to read, because that delegation needs a round that set the status and a fix round sets none.",
+		"why": "AGENTS.md (Commits and pull requests) says: \"Update documentation in the same change whenever behaviour diverges from what is documented.\" The decision rule at the top of AGENTS.md also says: \"If you change a decision, change the document in the same commit\". The change edited the coordinator list at line 165 and the fix-round paragraph at line 212. It did not edit the paragraph builders actually follow when they queue, so that paragraph now disagrees with the delegation list and with the new decision.",
+		"fix": "Edit line 268 so the coordinator's read of a policy notice also stands in on `scripts/macos-tests.json`, by the 2026-12-24 ruling. Limit the 2026-12-12 read to a round that set `melian/review`, and say that a fix round's acknowledge finding goes to the maintainer unless a delegation covers it by its own conditions, as condition 6 says.",
+		"failureScenario": "A builder's pull request adds a test to `scripts/macos-tests.json`, and the round raises a policy notice on it. The builder follows Ready and queued at line 268. No ruling stands behind those lines, so it falls under \\\"for any other\\\", and the builder asks the coordinator to take the notice to the maintainer. That is the exact wait the 2026-12-24 delegation removed, as happened on PRs #874 and #878. In the other direction, a fix round raises an acknowledge finding on a gap the maintainer ruled on. Line 268 tells the builder the coordinator can record that read under the 2026-12-12 decision. Condition 6 of the new decision forbids this, so a coordinator or builder who trusts line 268 gets a fix-round finding read without the maintainer.",
+		"evidence": [
+			{
+				"file": "AGENTS.md",
+				"line": 268,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": "AGENTS.md",
+				"line": 165,
+				"revision": "head",
+				"role": "cause"
+			},
+			{
+				"file": "docs/decisions/2026-12-24-the-coordinator-reads-the-macos-test-list.md",
+				"line": 9,
+				"revision": "head",
+				"role": "cause"
+			},
+			{
+				"file": "docs/decisions/2026-12-24-what-the-one-full-review-rule-also-asks.md",
+				"line": 19,
+				"revision": "head",
+				"role": "cause"
+			},
+			{
+				"file": "AGENTS.md",
+				"line": 212,
+				"revision": "head",
+				"role": "context"
+			}
+		]
+	},
+	{
+		"id": "F-900981cc",
+		"pull": 900,
+		"base": "b986d08d930dc5dabf63421437249e94cfc02a62",
+		"head": "86cb757cca4d65409ac128c6df4b4abdf1dbd053",
+		"file": "AGENTS.md",
+		"line": 268,
+		"rule": "missing-doc-update",
+		"severity": "P2",
+		"finding": "The \"Ready and queued\" condition at line 268 still describes the old rules in two places this change altered. (a) It says \"The coordinator's read of a policy notice stands in for the maintainer's only on lines that carry out an instruction or ruling he gave ... for any other, the builder asks through the coordinator, who takes the changed lines to him.\" The change's new delegation at line 165 and docs/decisions/2026-12-24-the-coordinator-reads-the-macos-test-list.md now lets the coordinator read any policy notice on `scripts/macos-tests.json` itself. (b) It says that for findings from \"the full round or a fix round\" the coordinator may \"record the read itself for a finding that is a gap the maintainer already ruled on ... as the decision of 2026-12-12 allows\". Condition 6 of docs/decisions/2026-12-24-what-the-one-full-review-rule-also-asks.md now says a fix round's finding \"is the maintainer's to read or dismiss\", because the 2026-12-12 delegation \"asks for a round that set the status, and a fix round sets none\".",
+		"why": "AGENTS.md says, under Commits and pull requests: \"Update documentation in the same change whenever behaviour diverges from what is documented.\" This change edited AGENTS.md lines 165 and 212 for both rules but left the Ready and queued paragraph alone. That paragraph is the checklist a builder reads before it queues a pull request, so it now gives the old answer on both points.",
+		"fix": "In line 268, add the `scripts/macos-tests.json` delegation as a further case where the coordinator's read of a policy notice stands, with a link to its decision. Limit the 2026-12-12 read to findings of a round that set the status, and say that a fix round's findings go to the maintainer unless a delegation covers them by its own conditions, linking condition 6.",
+		"failureScenario": "Case (a): a builder's pull request changes only `scripts/macos-tests.json` and draws a policy notice. The builder follows line 268: the coordinator's read stands only on lines that carry out a ruling, \\\"for any other, the builder asks through the coordinator, who takes the changed lines to him\\\". So the notice goes to the maintainer, which is the wait the new decision was written to remove. Case (b): a fix round raises an acknowledge finding on a gap the maintainer ruled on. Line 268 tells the builder the coordinator may record the read under the 2026-12-12 decision. Condition 6 forbids that for a fix round, so the builder queues on a read the rules no longer allow.",
+		"evidence": [
+			{
+				"file": "AGENTS.md",
+				"line": 268,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": "AGENTS.md",
+				"line": 165,
+				"revision": "head",
+				"role": "cause"
+			},
+			{
+				"file": "docs/decisions/2026-12-24-what-the-one-full-review-rule-also-asks.md",
+				"line": 19,
+				"revision": "head",
+				"role": "cause"
+			},
+			{
+				"file": "docs/decisions/2026-12-24-the-coordinator-reads-the-macos-test-list.md",
+				"line": 9,
+				"revision": "head",
+				"role": "cause"
+			}
+		]
+	},
+	{
+		"id": "F-a62043dd",
+		"pull": 900,
+		"base": "b986d08d930dc5dabf63421437249e94cfc02a62",
+		"head": "86cb757cca4d65409ac128c6df4b4abdf1dbd053",
+		"file": "AGENTS.md",
+		"line": 192,
+		"rule": "quoted-rule-violation",
+		"severity": "P3",
+		"finding": "The added sentence \"An issue joins only when it touches the same code or the same rule settles it, it waits on no ruling, nobody has claimed it, it is in no other group, and it doesn't hold up a hub that other work waits on.\" runs to 43 words and strings five conditions together with commas.",
+		"why": "AGENTS.md's Writing rules say: \"Prefer short words and short sentences. If a sentence runs past about 25 words, find the seam.\" This sentence is far past 25 words, and its seams are obvious: the decision file lists the same conditions as a numbered list. Of the sentences this change added, this is the clearest case; the others are near the limit or were already long in the base.",
+		"fix": "Split it at its seams, for example: \"An issue joins only when it touches the same code, or the same rule settles it. It waits on no ruling, nobody has claimed it, and it is in no other group. It doesn't hold up a hub that other work waits on.\"",
+		"failureScenario": "A builder checking whether an issue may join a group has to parse a 43-word sentence whose five comma-joined clauses mix a disjunction (\\\"or the same rule settles it\\\") with conjunctions. It is easy to read \\\"or\\\" as covering the later clauses too, and to treat an issue that is already claimed but that the same rule settles as eligible. That goes against the writing rule the repository set for this file.",
+		"evidence": [
+			{
+				"file": "AGENTS.md",
+				"line": 192,
+				"revision": "head",
+				"role": "cause"
+			},
+			{
+				"file": "docs/decisions/2026-12-24-one-pull-request-may-close-a-group-of-issues.md",
+				"line": 21,
+				"revision": "head",
+				"role": "context"
+			}
+		]
+	},
+	{
+		"id": "F-e099a095",
+		"pull": 900,
+		"base": "b986d08d930dc5dabf63421437249e94cfc02a62",
+		"head": "86cb757cca4d65409ac128c6df4b4abdf1dbd053",
+		"file": ".github/ISSUE_TEMPLATE/plan-step.md",
+		"line": 9,
+		"rule": "missing-doc-update",
+		"severity": "P3",
+		"finding": "The plan-step issue template still says \"one issue is one pull request\". The new decision docs/decisions/2026-12-24-one-pull-request-may-close-a-group-of-issues.md amends exactly that clause (`Amends: ... that one issue is one pull request`). The change also removed the same sentence from AGENTS.md's Work from issues (old line 189, \"One issue is one pull request.\") and replaced it with the hub-and-group rule. The template's agent section (line 25) also still tells a builder to write a single `Closes #N`. AGENTS.md now says to add `Closes #<n>` once for each issue the pull request closes.",
+		"why": "AGENTS.md (Commits and pull requests) says: \"Update documentation in the same change whenever behaviour diverges from what is documented.\" AGENTS.md's Work from issues sends every new brief through this template (\"Write a new one from `.github/ISSUE_TEMPLATE/plan-step.md`\"). So the template is the brief text that writers and builders read, and it still states the rule this change retired.",
+		"fix": "Rewrite the line 9 comment to match the new rule, for example: \"a step too large for one pull request is split into an issue per pull request; related issues may share one pull request through a hub, as AGENTS.md's Work from issues says\". Then update line 25 to say `Closes #N` once for each issue the pull request closes.",
+		"failureScenario": "The coordinator writes a new plan-step issue from the template. The text it copies tells the issue writer and the builder that one issue is one pull request, and the agent instructions say to write a single `Closes #N`. A builder who claims that issue as a hub and follows the brief writes one `Closes` line. The grouped member issues stay open after the merge, while AGENTS.md says the draft carries `Closes #<n>` for each issue it closes. A writer reading the template also gets the retired rule, not the grouping step the coordinator now owes before marking an issue `status: ready`.",
+		"evidence": [
+			{
+				"file": ".github/ISSUE_TEMPLATE/plan-step.md",
+				"line": 9,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": ".github/ISSUE_TEMPLATE/plan-step.md",
+				"line": 25,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": "AGENTS.md",
+				"line": 189,
+				"revision": "head",
+				"role": "cause"
+			},
+			{
+				"file": "AGENTS.md",
+				"line": 189,
+				"revision": "base",
+				"role": "cause"
+			},
+			{
+				"file": "docs/decisions/2026-12-24-one-pull-request-may-close-a-group-of-issues.md",
+				"line": 5,
+				"revision": "head",
+				"role": "cause"
+			}
+		]
+	},
+	{
+		"id": "F-eb7b0096",
+		"pull": 900,
+		"base": "b986d08d930dc5dabf63421437249e94cfc02a62",
+		"head": "86cb757cca4d65409ac128c6df4b4abdf1dbd053",
+		"file": ".github/ISSUE_TEMPLATE/plan-step.md",
+		"line": 9,
+		"rule": "missing-doc-update",
+		"severity": "P3",
+		"finding": "The plan-step issue template still says \"one issue is one pull request\". This change replaced that rule in AGENTS.md line 189 and in CONTRIBUTING.md with \"One pull request closes one issue, or one group of related issues\". The decision 2026-12-24-one-pull-request-may-close-a-group-of-issues.md amends plan-as-issues on exactly that clause.",
+		"why": "AGENTS.md, under Commits and pull requests, says: \"Update documentation in the same change whenever behaviour diverges from what is documented.\" AGENTS.md line 180 tells writers to \"Write a new one from `.github/ISSUE_TEMPLATE/plan-step.md`\", so every new brief starts from the old rule.",
+		"fix": "Reword the comment to the new rule, for example \"a pull request closes one issue or one group, so split a step too large for one pull request into an issue per pull request\".",
+		"failureScenario": "The coordinator writes a new plan-step issue from the template. The comment tells it \\\"one issue is one pull request\\\", so it sizes and writes the brief as a lone unit. It does not consider grouping the issue under a hub, although AGENTS.md line 189 now asks the coordinator to look for a group before it marks an issue `status: ready`. The template and AGENTS.md now disagree, and a contributor who reads only the template gets the retired rule.",
+		"evidence": [
+			{
+				"file": ".github/ISSUE_TEMPLATE/plan-step.md",
+				"line": 9,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": "AGENTS.md",
+				"line": 189,
+				"revision": "head",
+				"role": "cause"
+			},
+			{
+				"file": "CONTRIBUTING.md",
+				"line": 15,
+				"revision": "head",
+				"role": "cause"
+			}
+		]
+	},
+	{
+		"id": "F-194b1dcc",
+		"pull": 904,
+		"base": "53a424251bc60b77357159cfad6584bf76de71fb",
+		"head": "ab88145b67239f4449e4dfba0353fff628f925c1",
+		"file": "packages/pipeline/src/adjudication.ts",
+		"line": 271,
+		"rule": "quoted-rule-violation",
+		"severity": "P3",
+		"finding": "The new constant `replacedReason` carries a TSDoc block (`/** The reason a verdict gives a static check ... */`). It is internal: `packages/pipeline/src/index.ts` re-exports only `ReviewOrigin`, `readProvenance`, `readVerdict` and `VerdictProvenance` from `adjudication.ts`, and the package's `exports` map exposes only `index.ts`, `testing.ts` and `coverage.ts`. The only importer outside the module is a test. AGENTS.md, section Code, says: \"TSDoc only on exported package API. Nothing on internals.\" This is one of four TSDoc blocks this change adds to internals. The other three are on `StaticProof.inCommit` (static-proof.ts 55-58), `StaticProof.covers` (76) and `StaticProof.replaced` (81-84), each reported separately.",
+		"why": "The rule keeps TSDoc as a signal of public API. A TSDoc block on an internal constant tells a reader it is a supported entry point of `@melian-agent/pipeline` when it is not.",
+		"fix": "Delete the TSDoc. If the reason text needs explaining, use a one-line `//` comment, or let the name and the string say it.",
+		"failureScenario": "A contributor reading `adjudication.ts` sees `/** ... */` on `replacedReason` and treats it as package API, because AGENTS.md reserves TSDoc for exported package API. It is not reachable through `@melian-agent/pipeline`: neither `src/index.ts` nor the package `exports` map exposes it. So the doc marks an internal constant as public, which is the exact signal the rule exists to keep accurate.",
+		"evidence": [
+			{
+				"file": "packages/pipeline/src/adjudication.ts",
+				"line": 271,
+				"revision": "head",
+				"role": "cause"
+			},
+			{
+				"file": "packages/pipeline/src/index.ts",
+				"line": 1,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": "packages/pipeline/package.json",
+				"line": 15,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": "packages/pipeline/src/static-proof.ts",
+				"line": 55,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": "packages/pipeline/src/static-proof.ts",
+				"line": 76,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": "packages/pipeline/src/static-proof.ts",
+				"line": 81,
+				"revision": "head",
+				"role": "context"
+			}
+		]
+	},
+	{
+		"id": "F-2e70a090",
+		"pull": 904,
+		"base": "53a424251bc60b77357159cfad6584bf76de71fb",
+		"head": "ab88145b67239f4449e4dfba0353fff628f925c1",
+		"file": "docs/progress-log/2026-11-18-issue-562-a-review-counts-only-its-own-run.md",
+		"line": 5,
+		"rule": "quoted-rule-violation",
+		"severity": "P3",
+		"finding": "The progress-log entry says \"The adjudication task, now version 9 after #579 took version 8\". It names pull request #579 as a bare number, and nowhere in this file is #579 linked. AGENTS.md, Writing rules, says: \"Link every GitHub issue and pull request you mention, in chat and docs. Only GitHub's own UI turns a bare number into a link.\"",
+		"why": "A progress-log file is a doc, read in the repository and on GitHub's file view, where a bare `#579` renders as plain text. A reader cannot follow it to the change that took version 8.",
+		"fix": "Write `[pull request #579](https://github.com/melian-agent/melian/pull/579)`, as the decision file of this change already does.",
+		"failureScenario": "A reader opens `docs/progress-log/2026-11-18-issue-562-a-review-counts-only-its-own-run.md` on GitHub or locally and wants to know why the adjudication task skipped from 7 to 9. `#579` shows as plain text with no link, so they have to search for it by hand. The rule exists to prevent exactly that.",
+		"evidence": [
+			{
+				"file": "docs/progress-log/2026-11-18-issue-562-a-review-counts-only-its-own-run.md",
+				"line": 5,
+				"revision": "head",
+				"role": "cause"
+			},
+			{
+				"file": "docs/decisions/2026-11-18-a-review-counts-only-its-own-runs-findings.md",
+				"line": 21,
+				"revision": "head",
+				"role": "context"
+			}
+		]
+	},
+	{
+		"id": "F-60c87a8b",
+		"pull": 904,
+		"base": "53a424251bc60b77357159cfad6584bf76de71fb",
+		"head": "ab88145b67239f4449e4dfba0353fff628f925c1",
+		"file": "packages/pipeline/src/static-proof.ts",
+		"line": 76,
+		"rule": "quoted-rule-violation",
+		"severity": "P3",
+		"finding": "The change adds TSDoc to the new internal static method `StaticProof.covers`. No package entry exports `StaticProof`. AGENTS.md (Code) says: \"TSDoc only on exported package API. Nothing on internals.\"",
+		"why": "This is one of 4 instances in this change. The others are adjudication.ts line 271, and static-proof.ts lines 55-58 and 81-84.",
+		"fix": "Remove the TSDoc. The method's name and its one-line body already say what it does.",
+		"failureScenario": "`StaticProof.covers` carries TSDoc as if it were public API, though nothing outside the package can import it. That breaks the repository's rule that internals carry no TSDoc.",
+		"evidence": [
+			{
+				"file": "packages/pipeline/src/static-proof.ts",
+				"line": 76,
+				"revision": "head",
+				"role": "cause"
+			},
+			{
+				"file": "packages/pipeline/src/index.ts",
+				"line": 1,
+				"revision": "head",
+				"role": "context"
+			}
+		]
+	},
+	{
+		"id": "F-6cc056b6",
+		"pull": 904,
+		"base": "53a424251bc60b77357159cfad6584bf76de71fb",
+		"head": "ab88145b67239f4449e4dfba0353fff628f925c1",
+		"file": "packages/pipeline/src/static-proof.ts",
+		"line": 81,
+		"rule": "quoted-rule-violation",
+		"severity": "P3",
+		"finding": "The new method `StaticProof.replaced` has a four-line TSDoc block. `StaticProof` is internal to the pipeline package and is not re-exported from `src/index.ts`. AGENTS.md, section Code, says: \"TSDoc only on exported package API. Nothing on internals.\" This is one of four TSDoc blocks this change adds to internals. The others are on `replacedReason` (adjudication.ts 271), `StaticProof.inCommit` (55-58) and `StaticProof.covers` (76).",
+		"why": "It is new TSDoc on an internal method, which the written rule forbids.",
+		"fix": "Remove the TSDoc. If the `ran`/`provisional` filter needs a reason, a one-line `//` comment at the filter can carry it.",
+		"failureScenario": "`StaticProof.replaced` is called from `adjudication.ts` and `checks.ts` inside the package, and never through `@melian-agent/pipeline`. Its `/** ... */` block marks it as exported package API under AGENTS.md's TSDoc rule, which misleads a reader about what the package exposes.",
+		"evidence": [
+			{
+				"file": "packages/pipeline/src/static-proof.ts",
+				"line": 81,
+				"revision": "head",
+				"role": "cause"
+			},
+			{
+				"file": "packages/pipeline/src/index.ts",
+				"line": 1,
+				"revision": "head",
+				"role": "context"
+			}
+		]
+	},
+	{
+		"id": "F-78601537",
+		"pull": 904,
+		"base": "53a424251bc60b77357159cfad6584bf76de71fb",
+		"head": "ab88145b67239f4449e4dfba0353fff628f925c1",
+		"file": "docs/guidelines/pipeline.md",
+		"line": 301,
+		"rule": "missing-doc-update",
+		"severity": "P2",
+		"finding": "The pipeline guideline's \"Asking twice runs once\" bullet still says: \"A second `runChecks` with the same identity, from this process or a new one, waits for the first task instead of starting another.\" The change makes `runChecks` start a new checks task when the finished run's identity matches but `StaticProof.replaced` finds that run's static or guardrails sightings replaced (checks.ts lines 881-889). AGENTS.md says: \"Update documentation in the same change whenever behaviour diverges from what is documented.\"",
+		"why": "The bullet now describes reuse as unconditional, and the code no longer does that. The stamp bullet at line 298 mentions that `runChecks` asks `StaticProof.replaced`, but the bullet that defines when a matching identity is reused was left alone. The identity guideline's Check request row, at identity.md line 101, says the same thing in its \"When it matches\" column: \"reuses a completed or running check run of the tier and starts none\".",
+		"fix": "Amend the bullet: a second `runChecks` with the same identity waits for or reuses the first task only while the store still proves each of its static checks and guardrails to be that run's. Otherwise it starts a new run, by the own-run decision. Qualify the identity row's \"When it matches\" column the same way.",
+		"failureScenario": "Run A of `static.tsc` finishes with one finding. A stale run then calls `replaceCheckFindings` with another task's stamp, as `stale-check-run.test.ts` does. A second `runChecks` with A's identity now creates a new checks task, `rerun.identity.task !== first.identity.task`. A contributor who reads pipeline.md expects the same task back, so they could write code or tests that assume attachment, or debug a rerun as a key defect.",
+		"evidence": [
+			{
+				"file": "packages/pipeline/src/checks.ts",
+				"line": 881,
+				"revision": "head",
+				"role": "cause"
+			},
+			{
+				"file": "docs/guidelines/pipeline.md",
+				"line": 301,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": "docs/guidelines/identity.md",
+				"line": 101,
+				"revision": "head",
+				"role": "context"
+			}
+		]
+	},
+	{
+		"id": "F-8f52461c",
+		"pull": 904,
+		"base": "53a424251bc60b77357159cfad6584bf76de71fb",
+		"head": "ab88145b67239f4449e4dfba0353fff628f925c1",
+		"file": "packages/pipeline/src/static-proof.ts",
+		"line": 55,
+		"rule": "quoted-rule-violation",
+		"severity": "P3",
+		"finding": "The new static method `StaticProof.inCommit` has a four-line TSDoc block. `StaticProof` is internal to `packages/pipeline`: `src/index.ts` does not re-export it, and the package `exports` map exposes only `index.ts`, `testing.ts` and `coverage.ts`. AGENTS.md, section Code, says: \"TSDoc only on exported package API. Nothing on internals.\" This is one of four TSDoc blocks this change adds to internals. The others are on `replacedReason` (adjudication.ts 271), `StaticProof.covers` (76) and `StaticProof.replaced` (81-84).",
+		"why": "The change adds new TSDoc to an internal class, against a written rule. The class's older TSDoc predates this change and is out of scope; these lines are new.",
+		"fix": "Remove the TSDoc. If the JSON-copy constraint needs a note, keep the existing one-line `//` comment inside the method, which already explains it.",
+		"failureScenario": "`StaticProof.inCommit` is called only from `adjudication.ts`, `checks.ts` and tests, and `@melian-agent/pipeline` never exports it. Its `/** ... */` block marks it as package API under the AGENTS.md convention. A contributor relying on that convention would treat its signature as public API and avoid changing it, or would copy the pattern onto other internals.",
+		"evidence": [
+			{
+				"file": "packages/pipeline/src/static-proof.ts",
+				"line": 55,
+				"revision": "head",
+				"role": "cause"
+			},
+			{
+				"file": "packages/pipeline/src/index.ts",
+				"line": 1,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": "packages/pipeline/package.json",
+				"line": 15,
+				"revision": "head",
+				"role": "context"
+			}
+		]
+	},
+	{
+		"id": "F-aaf47255",
+		"pull": 904,
+		"base": "53a424251bc60b77357159cfad6584bf76de71fb",
+		"head": "ab88145b67239f4449e4dfba0353fff628f925c1",
+		"file": "docs/progress-log/2026-11-18-issue-562-a-review-counts-only-its-own-run.md",
+		"line": 5,
+		"rule": "quoted-rule-violation",
+		"severity": "P3",
+		"finding": "The new progress-log entry mentions pull request 579 as a bare \"#579\": \"now version 9 after #579 took version 8\". Nowhere in this entry is it linked. AGENTS.md (Writing rules) says: \"Link every GitHub issue and pull request you mention, in chat and docs. Only GitHub's own UI turns a bare number into a link.\"",
+		"why": "In a rendered Markdown file in the repository, \"#579\" is not a link. A reader cannot follow it to the pull request that took version 8. Two weaker mentions of the same kind are also in this change: \"issue #562's own sequence\" at line 9 of the entry (linked once at line 3), and \"on pull request #579 asked\" in the new decision file, item 7 (linked earlier in that item).",
+		"fix": "Write it as `[pull request #579](https://github.com/melian-agent/melian/pull/579)`. Consider linking the other bare mentions too.",
+		"failureScenario": "A reader opens the progress-log entry on GitHub or in an editor. They see \\\"#579\\\" as plain text with no link to the pull request it names, against the rule that every issue and pull request mentioned in docs is linked.",
+		"evidence": [
+			{
+				"file": "docs/progress-log/2026-11-18-issue-562-a-review-counts-only-its-own-run.md",
+				"line": 5,
+				"revision": "head",
+				"role": "cause"
+			},
+			{
+				"file": "docs/progress-log/2026-11-18-issue-562-a-review-counts-only-its-own-run.md",
+				"line": 9,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": "docs/decisions/2026-11-18-a-review-counts-only-its-own-runs-findings.md",
+				"line": 21,
+				"revision": "head",
+				"role": "context"
+			}
+		]
+	},
+	{
+		"id": "F-b741fffa",
+		"pull": 904,
+		"base": "53a424251bc60b77357159cfad6584bf76de71fb",
+		"head": "ab88145b67239f4449e4dfba0353fff628f925c1",
+		"file": "packages/pipeline/test/fixtures/adjudication-v7-static/recorded.json",
+		"line": 2,
+		"rule": "quoted-rule-violation",
+		"severity": "P3",
+		"finding": "The fixture's `recordedBy` reads `.../adjudication-v7-static/capture.test.ts.txt at e421b5541`. The capture script it claims as its writer, `capture.test.ts.txt` in the same directory (line 54), writes the literal `.../adjudication-v7-static/capture.test.ts at e421b5541`, with no `.txt`. The version 8 fixture's `recordedBy` matches its own script exactly. So the v7 file is not byte for byte what the script wrote: someone edited it by hand after capture. AGENTS.md, Validation, says: \"A stored-shape fixture is written by the version it claims, and every version bump ships a reopen test. A hand-built fixture of an old shape drifts from what that version wrote.\"",
+		"why": "This fixture backs the adjudication v9 reopen test, which counts as durability code. The rule requires the version's own code to write the fixture. A hand edit, even to metadata, means the file no longer proves that, and a reviewer cannot tell which other fields were touched. The task input looks consistent with main's v7 shape; only `recordedBy` shows the edit.",
+		"fix": "Run `capture.test.ts.txt` again at e421b5541 and commit its output unchanged. If the `.txt` name matters, change the script's literal before capturing, not the output.",
+		"failureScenario": "Copy `capture.test.ts.txt` into `packages/pipeline/test/` at e421b5541 and run it with FIXTURE_OUT set. Its output's `recordedBy` is `packages/pipeline/test/fixtures/adjudication-v7-static/capture.test.ts at e421b5541`. The committed `recorded.json` says `...capture.test.ts.txt at e421b5541`. So the committed fixture differs from what the claimed writer produces, and the file's provenance claim, \"written by the version it claims\", is false. A later contributor who re-records it to check drift gets a diff they cannot attribute. A reviewer trusting the fixture as untouched main output is wrong about it.",
+		"evidence": [
+			{
+				"file": "packages/pipeline/test/fixtures/adjudication-v7-static/recorded.json",
+				"line": 2,
+				"revision": "head",
+				"role": "cause"
+			},
+			{
+				"file": "packages/pipeline/test/fixtures/adjudication-v7-static/capture.test.ts.txt",
+				"line": 54,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": "packages/pipeline/test/fixtures/adjudication-v8-static/recorded.json",
+				"line": 2,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": "packages/pipeline/test/fixtures/adjudication-v8-static/capture.test.ts.txt",
+				"line": 54,
+				"revision": "head",
+				"role": "context"
+			}
+		]
+	},
+	{
+		"id": "F-c61dae07",
+		"pull": 904,
+		"base": "53a424251bc60b77357159cfad6584bf76de71fb",
+		"head": "ab88145b67239f4449e4dfba0353fff628f925c1",
+		"file": "packages/pipeline/src/static-proof.ts",
+		"line": 81,
+		"rule": "quoted-rule-violation",
+		"severity": "P3",
+		"finding": "The change adds a TSDoc block to the new instance method `StaticProof.replaced`. That method belongs to a class no package entry exports. AGENTS.md (Code) says: \"TSDoc only on exported package API. Nothing on internals.\"",
+		"why": "This is one of 4 instances in this change. The others are adjudication.ts line 271, and static-proof.ts lines 55-58 and 76.",
+		"fix": "Remove the TSDoc, or keep at most one `//` line for the part the code cannot say.",
+		"failureScenario": "An internal method gets TSDoc, so it reads as public package API. That is against the written rule \\\"Nothing on internals\\\".",
+		"evidence": [
+			{
+				"file": "packages/pipeline/src/static-proof.ts",
+				"line": 81,
+				"revision": "head",
+				"role": "cause"
+			},
+			{
+				"file": "packages/pipeline/src/index.ts",
+				"line": 1,
+				"revision": "head",
+				"role": "context"
+			}
+		]
+	},
+	{
+		"id": "F-ddf66377",
+		"pull": 904,
+		"base": "53a424251bc60b77357159cfad6584bf76de71fb",
+		"head": "ab88145b67239f4449e4dfba0353fff628f925c1",
+		"file": "packages/pipeline/src/adjudication.ts",
+		"line": 271,
+		"rule": "quoted-rule-violation",
+		"severity": "P3",
+		"finding": "The change adds a TSDoc block (`/** ... */`) to `replacedReason`. That constant is exported from `adjudication.ts`, but `packages/pipeline/src/index.ts` does not re-export it, and neither do the `./testing` or `./coverage` entries, so it is an internal. AGENTS.md (Code) says: \"TSDoc only on exported package API. Nothing on internals.\"",
+		"why": "The rule keeps TSDoc for the package's public surface. This is one of 4 instances in this change. The other 3 are the new TSDoc blocks on `StaticProof.inCommit`, `StaticProof.covers` and `StaticProof.replaced` in `packages/pipeline/src/static-proof.ts`, lines 55-58, 76 and 81-84. `StaticProof` is not exported from any package entry either. In the same file, `adjudicationKey`, also internal, uses a `//` comment as the rule asks.",
+		"fix": "Remove the TSDoc, or change it to a one-line `//` comment if the why is not obvious from the code. Do the same for the three `StaticProof` members.",
+		"failureScenario": "A contributor reads `/** ... */` on `replacedReason` and takes it as public package API. It is not: `@melian-agent/pipeline`'s index does not export it. A later change that follows this example adds more TSDoc to internals, against AGENTS.md's \\\"Nothing on internals\\\".",
+		"evidence": [
+			{
+				"file": "packages/pipeline/src/adjudication.ts",
+				"line": 271,
+				"revision": "head",
+				"role": "cause"
+			},
+			{
+				"file": "packages/pipeline/src/index.ts",
+				"line": 1,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": "packages/pipeline/src/static-proof.ts",
+				"line": 55,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": "packages/pipeline/src/static-proof.ts",
+				"line": 76,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": "packages/pipeline/src/static-proof.ts",
+				"line": 81,
+				"revision": "head",
+				"role": "context"
+			}
+		]
+	},
+	{
+		"id": "F-f7e41c28",
+		"pull": 904,
+		"base": "53a424251bc60b77357159cfad6584bf76de71fb",
+		"head": "ab88145b67239f4449e4dfba0353fff628f925c1",
+		"file": "packages/pipeline/src/static-proof.ts",
+		"line": 76,
+		"rule": "quoted-rule-violation",
+		"severity": "P3",
+		"finding": "The new static method `StaticProof.covers` has a TSDoc comment (`/** Whether `check`'s findings count ... */`). `StaticProof` is not part of `@melian-agent/pipeline`'s exported API: `src/index.ts` does not re-export it. AGENTS.md, section Code, says: \"TSDoc only on exported package API. Nothing on internals.\" This is one of four TSDoc blocks this change adds to internals. The others are on `replacedReason` (adjudication.ts 271), `StaticProof.inCommit` (55-58) and `StaticProof.replaced` (81-84).",
+		"why": "New TSDoc on an internal method breaks the written rule. The method's name and one-line body already say what it does.",
+		"fix": "Delete the TSDoc line.",
+		"failureScenario": "`StaticProof.covers` is used only inside `packages/pipeline` (review.ts, the static-proof.ts `replaced` filter) and in a test fixture. Its `/** ... */` comment marks it as exported package API under AGENTS.md's TSDoc rule, so a reader takes an internal helper for public surface.",
+		"evidence": [
+			{
+				"file": "packages/pipeline/src/static-proof.ts",
+				"line": 76,
+				"revision": "head",
+				"role": "cause"
+			},
+			{
+				"file": "packages/pipeline/src/index.ts",
+				"line": 1,
+				"revision": "head",
+				"role": "context"
+			}
+		]
+	},
+	{
+		"id": "F-f8a5f57d",
+		"pull": 904,
+		"base": "53a424251bc60b77357159cfad6584bf76de71fb",
+		"head": "ab88145b67239f4449e4dfba0353fff628f925c1",
+		"file": "packages/pipeline/src/static-proof.ts",
+		"line": 55,
+		"rule": "quoted-rule-violation",
+		"severity": "P3",
+		"finding": "The change adds a TSDoc block to the new static method `StaticProof.inCommit`. `StaticProof` is not exported from `@melian-agent/pipeline`'s index, `./testing` or `./coverage` entries, so the method is internal. AGENTS.md (Code) says: \"TSDoc only on exported package API. Nothing on internals.\"",
+		"why": "This is one of 4 instances in this change. The others are `replacedReason` in adjudication.ts line 271, `StaticProof.covers` at line 76 and `StaticProof.replaced` at lines 81-84.",
+		"fix": "Remove the TSDoc block, or keep a single `//` line if the constraint, one read inside the deciding commit, is not obvious from the code.",
+		"failureScenario": "The new TSDoc on an internal method makes `StaticProof` look like public package API. A contributor following it keeps adding TSDoc to internals, which AGENTS.md forbids.",
+		"evidence": [
+			{
+				"file": "packages/pipeline/src/static-proof.ts",
+				"line": 55,
+				"revision": "head",
+				"role": "cause"
+			},
+			{
+				"file": "packages/pipeline/src/index.ts",
+				"line": 1,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": "packages/pipeline/src/adjudication.ts",
+				"line": 271,
+				"revision": "head",
+				"role": "context"
+			}
+		]
+	},
+	{
+		"id": "F-34061d17",
+		"pull": 906,
+		"base": "94e97e4ea1296b87e0cfb8b71bf7b103115b9427",
+		"head": "4b479a568eb250105d00cb3cfcc2c3c1f734d334",
+		"file": "packages/cli/src/record-source.ts",
+		"line": 104,
+		"rule": "quoted-rule-violation",
+		"severity": "P3",
+		"finding": "The change adds a TSDoc block (`/** ... */`) to the new method `RecordSource.ofPullRequest`. `RecordSource` is internal to the CLI package: `packages/cli/src/index.ts` exports only `Io`, `ReviewOutcome`, `reviewExitCodes`, `main`, `usage`, `usageExitCode`, `scriptVariable` and `packageName`. AGENTS.md, under Code, says: \"TSDoc only on exported package API. Nothing on internals.\" This is one of 5 new TSDoc blocks the change adds to internals. The others are `RecordSource.ofRepository` (record-source.ts 123-127), `RecordSource.open` (record-source.ts 151), and `ownRemote` and `sshServing` in the test fixture `packages/cli/test/fixtures/github-remote.ts` (lines 4 and 7-10).",
+		"why": "The written rule leaves TSDoc to the package's public surface. Each new internal method that gets a TSDoc block makes it harder for a reader to tell the public API from internals by its comment form.",
+		"fix": "Turn the block into a `//` comment, as the file already does for `StaleRead` and `PullRequestRepositories`, or delete it if the name and signature already carry its point. Do the same for the other four blocks.",
+		"failureScenario": "Someone reading record-source.ts sees `/** ... */` on `ofPullRequest` and, trusting AGENTS.md's rule \"TSDoc only on exported package API\", concludes that `RecordSource.ofPullRequest` is part of `@melian-agent/cli`'s exported API. It is not: `packages/cli/src/index.ts` does not export `RecordSource`. Inferred: nothing outside the cli package imports record-source.ts.",
+		"evidence": [
+			{
+				"file": "packages/cli/src/record-source.ts",
+				"line": 104,
+				"revision": "head",
+				"role": "cause"
+			},
+			{
+				"file": "packages/cli/src/index.ts",
+				"line": 1,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": "packages/cli/src/record-source.ts",
+				"line": 123,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": "packages/cli/src/record-source.ts",
+				"line": 151,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": "packages/cli/test/fixtures/github-remote.ts",
+				"line": 4,
+				"revision": "head",
+				"role": "context"
+			}
+		]
+	},
+	{
+		"id": "F-52e384c9",
+		"pull": 906,
+		"base": "94e97e4ea1296b87e0cfb8b71bf7b103115b9427",
+		"head": "4b479a568eb250105d00cb3cfcc2c3c1f734d334",
+		"file": "packages/cli/src/record-source.ts",
+		"line": 151,
+		"rule": "quoted-rule-violation",
+		"severity": "P3",
+		"finding": "The new instance method `RecordSource.open` gets a TSDoc line, though `RecordSource` is internal to `@melian-agent/cli` and absent from `packages/cli/src/index.ts`. AGENTS.md, section Code, says: \"TSDoc only on exported package API. Nothing on internals.\" This is one of five TSDoc blocks the change adds to internals. The others are record-source.ts:104-108 and 123-127 and github-remote.ts:4 and 7-10.",
+		"why": "The change adds this line. It documents an internal method in the form the rule reserves for exported API.",
+		"fix": "Make it a `//` comment, or drop it. The note that the caller closes the store may be worth keeping as a line comment.",
+		"failureScenario": "`open` is used only by relay.ts and `RecordSource.read` inside the CLI package. Its `/** ... */` comment documents it as API, which the package does not export. The added line breaks the rule a contributor is told to follow.",
+		"evidence": [
+			{
+				"file": "packages/cli/src/record-source.ts",
+				"line": 151,
+				"revision": "head",
+				"role": "cause"
+			},
+			{
+				"file": "packages/cli/src/index.ts",
+				"line": 1,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": "packages/cli/src/record-source.ts",
+				"line": 104,
+				"revision": "head",
+				"role": "context"
+			}
+		]
+	},
+	{
+		"id": "F-5e25bf33",
+		"pull": 906,
+		"base": "94e97e4ea1296b87e0cfb8b71bf7b103115b9427",
+		"head": "4b479a568eb250105d00cb3cfcc2c3c1f734d334",
+		"file": "packages/cli/test/fixtures/github-remote.ts",
+		"line": 4,
+		"rule": "quoted-rule-violation",
+		"severity": "P3",
+		"finding": "The new test fixture puts a TSDoc block (`/** ... */`) on `ownRemote`. That constant is test-only and is no part of any package's exported API. AGENTS.md, section Code, says: \"TSDoc only on exported package API. Nothing on internals.\" This is one of five TSDoc blocks this change adds to internals. The others are at github-remote.ts:7-10 and record-source.ts:104-108, 123-127 and 151. Each is reported on its own.",
+		"why": "No other file under packages/cli/test opens a comment with `/**`. The CLI's test fixtures use `//` comments, so this one sets a new precedent that breaks the rule.",
+		"fix": "Turn it into a `//` line comment, or delete it if the name already says enough.",
+		"failureScenario": "`/** The GitHub address of the repository the fake GitHub's pull request is in. */` is TSDoc on an export of a test fixture. That export is internal to the test suite and never reaches `packages/cli/src/index.ts` or the package's `exports`. A contributor who reads TSDoc as a sign of package API, as the rule intends, will take this fixture constant for something published. The next fixture will copy the style and break the rule again.",
+		"evidence": [
+			{
+				"file": "packages/cli/test/fixtures/github-remote.ts",
+				"line": 4,
+				"revision": "head",
+				"role": "cause"
+			},
+			{
+				"file": "packages/cli/test/fixtures/github-remote.ts",
+				"line": 7,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": "packages/cli/src/index.ts",
+				"line": 1,
+				"revision": "head",
+				"role": "context"
+			}
+		]
+	},
+	{
+		"id": "F-6489463c",
+		"pull": 906,
+		"base": "94e97e4ea1296b87e0cfb8b71bf7b103115b9427",
+		"head": "4b479a568eb250105d00cb3cfcc2c3c1f734d334",
+		"file": "packages/cli/src/record-source.ts",
+		"line": 123,
+		"rule": "quoted-rule-violation",
+		"severity": "P3",
+		"finding": "The change adds a TSDoc block to the new internal method `RecordSource.ofRepository`. `RecordSource` is not exported from `packages/cli/src/index.ts`. AGENTS.md, under Code, says: \"TSDoc only on exported package API. Nothing on internals.\" This is one of 5 such blocks the change adds. The others are `ofPullRequest` (104-108), `open` (151) and the two fixture exports in `packages/cli/test/fixtures/github-remote.ts` (4, 7-10).",
+		"why": "The rule keeps TSDoc for the package's public surface, and this method is internal.",
+		"fix": "Make it a `//` comment, or cut it.",
+		"failureScenario": "A reader who relies on AGENTS.md's rule takes `/** ... */` on `RecordSource.ofRepository` to mean it is exported package API of `@melian-agent/cli`. It is internal: `index.ts` does not export `RecordSource`.",
+		"evidence": [
+			{
+				"file": "packages/cli/src/record-source.ts",
+				"line": 123,
+				"revision": "head",
+				"role": "cause"
+			},
+			{
+				"file": "packages/cli/src/index.ts",
+				"line": 1,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": "packages/cli/src/record-source.ts",
+				"line": 104,
+				"revision": "head",
+				"role": "context"
+			}
+		]
+	},
+	{
+		"id": "F-7ca82e28",
+		"pull": 906,
+		"base": "94e97e4ea1296b87e0cfb8b71bf7b103115b9427",
+		"head": "4b479a568eb250105d00cb3cfcc2c3c1f734d334",
+		"file": "packages/cli/src/record-source.ts",
+		"line": 151,
+		"rule": "quoted-rule-violation",
+		"severity": "P3",
+		"finding": "The change adds a TSDoc comment to the new internal method `RecordSource.open`. AGENTS.md, under Code, says: \"TSDoc only on exported package API. Nothing on internals.\" `RecordSource` is not exported from `packages/cli/src/index.ts`. This is one of 5 such blocks the change adds. The others are record-source.ts 104-108 and 123-127, and github-remote.ts 4 and 7-10.",
+		"why": "The rule keeps TSDoc for exported package API, and this method is internal.",
+		"fix": "Make it a `//` comment or cut it.",
+		"failureScenario": "Going by AGENTS.md's rule, a reader takes `/** ... */` on `open` to mark it as exported package API. It is an internal method of a class the cli package does not export.",
+		"evidence": [
+			{
+				"file": "packages/cli/src/record-source.ts",
+				"line": 151,
+				"revision": "head",
+				"role": "cause"
+			},
+			{
+				"file": "packages/cli/src/index.ts",
+				"line": 1,
+				"revision": "head",
+				"role": "context"
+			}
+		]
+	},
+	{
+		"id": "F-936c9446",
+		"pull": 906,
+		"base": "94e97e4ea1296b87e0cfb8b71bf7b103115b9427",
+		"head": "4b479a568eb250105d00cb3cfcc2c3c1f734d334",
+		"file": "packages/cli/test/fixtures/github-remote.ts",
+		"line": 7,
+		"rule": "quoted-rule-violation",
+		"severity": "P3",
+		"finding": "The test-only helper `sshServing` gets a four-line TSDoc block. AGENTS.md, section Code, says: \"TSDoc only on exported package API. Nothing on internals.\" It also says \"Assume one line is enough.\" This is one of five TSDoc blocks this change adds to internals. The others are at github-remote.ts:4 and record-source.ts:104-108, 123-127 and 151.",
+		"why": "A test fixture is internal. No other CLI test file uses TSDoc.",
+		"fix": "Use `//` comments. Keep the one non-obvious reason, why an `insteadOf` rewrite would not do, on a line or two.",
+		"failureScenario": "`sshServing` is exported only for the CLI's own tests: coverage.test.ts, relay.test.ts and relay-covered.test.ts. It is not in `packages/cli/src/index.ts`, yet it carries a `/** ... */` TSDoc block. That is the documentation form the rule reserves for exported package API, so the fixture reads as public API when it is not.",
+		"evidence": [
+			{
+				"file": "packages/cli/test/fixtures/github-remote.ts",
+				"line": 7,
+				"revision": "head",
+				"role": "cause"
+			},
+			{
+				"file": "packages/cli/test/fixtures/github-remote.ts",
+				"line": 4,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": "packages/cli/src/index.ts",
+				"line": 1,
+				"revision": "head",
+				"role": "context"
+			}
+		]
+	},
+	{
+		"id": "F-9b2f8de2",
+		"pull": 906,
+		"base": "94e97e4ea1296b87e0cfb8b71bf7b103115b9427",
+		"head": "4b479a568eb250105d00cb3cfcc2c3c1f734d334",
+		"file": "packages/cli/src/record-source.ts",
+		"line": 104,
+		"rule": "quoted-rule-violation",
+		"severity": "P3",
+		"finding": "The new static method `RecordSource.ofPullRequest` gets a five-line TSDoc block. `RecordSource` is internal to `@melian-agent/cli`: `packages/cli/src/index.ts` exports only `Io`, `ReviewOutcome`, `reviewExitCodes`, `main`, `usage`, `usageExitCode`, `scriptVariable` and `packageName`. AGENTS.md, section Code, says: \"TSDoc only on exported package API. Nothing on internals.\" This is one of five TSDoc blocks the change adds to internals. The others are record-source.ts:123-127 and 151 and github-remote.ts:4 and 7-10.",
+		"why": "This change adds the lines. That the file already had TSDoc on other internal members does not exempt new ones.",
+		"fix": "Use a `//` comment that keeps only the non-obvious why: a fork's records count only once a trusted host signs them. Or drop it.",
+		"failureScenario": "`ofPullRequest` is reachable only from inside the CLI package, through coverage.ts and `owedBy`. Its `/** ... */` block marks it as documented package API when the package exports nothing of `RecordSource`. A contributor following the written rule, and a reviewer enforcing it, would see this added block break it.",
+		"evidence": [
+			{
+				"file": "packages/cli/src/record-source.ts",
+				"line": 104,
+				"revision": "head",
+				"role": "cause"
+			},
+			{
+				"file": "packages/cli/src/index.ts",
+				"line": 1,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": "packages/cli/src/record-source.ts",
+				"line": 123,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": "packages/cli/src/record-source.ts",
+				"line": 151,
+				"revision": "head",
+				"role": "context"
+			}
+		]
+	},
+	{
+		"id": "F-a290464b",
+		"pull": 906,
+		"base": "94e97e4ea1296b87e0cfb8b71bf7b103115b9427",
+		"head": "4b479a568eb250105d00cb3cfcc2c3c1f734d334",
+		"file": "packages/cli/src/record-source.ts",
+		"line": 123,
+		"rule": "quoted-rule-violation",
+		"severity": "P3",
+		"finding": "The new static method `RecordSource.ofRepository` gets a five-line TSDoc block, though `RecordSource` is not exported from `packages/cli/src/index.ts`. AGENTS.md, section Code, says: \"TSDoc only on exported package API. Nothing on internals.\" This is one of five TSDoc blocks the change adds to internals. The others are record-source.ts:104-108 and 151 and github-remote.ts:4 and 7-10.",
+		"why": "These lines are new in this change, and they document a package-internal method in the form the rule reserves for exported API.",
+		"fix": "Use a `//` comment for the constraint the code cannot carry: `repository` comes from the provider's answer and never from the clone. Or drop it.",
+		"failureScenario": "`ofRepository` is called from relay.ts and `ofPullRequest`, both inside the CLI package. Nothing outside the package can import it, because the package's `exports` map has only `.`, which resolves to index.ts. Its added TSDoc block breaks the written rule against TSDoc on internals.",
+		"evidence": [
+			{
+				"file": "packages/cli/src/record-source.ts",
+				"line": 123,
+				"revision": "head",
+				"role": "cause"
+			},
+			{
+				"file": "packages/cli/src/index.ts",
+				"line": 1,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": "packages/cli/src/record-source.ts",
+				"line": 104,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": "packages/cli/src/record-source.ts",
+				"line": 151,
+				"revision": "head",
+				"role": "context"
+			}
+		]
+	},
+	{
+		"id": "F-aab27484",
+		"pull": 906,
+		"base": "94e97e4ea1296b87e0cfb8b71bf7b103115b9427",
+		"head": "4b479a568eb250105d00cb3cfcc2c3c1f734d334",
+		"file": "packages/cli/test/fixtures/github-remote.ts",
+		"line": 7,
+		"rule": "quoted-rule-violation",
+		"severity": "P3",
+		"finding": "The new test fixture puts TSDoc on `sshServing` (lines 7-10) and on `ownRemote` (line 4). A test fixture is not exported package API: the cli package's `files` and `exports` ship no `test/`. AGENTS.md, under Code, says: \"TSDoc only on exported package API. Nothing on internals.\" These are two of the 5 such blocks the change adds. The others are record-source.ts 104-108, 123-127 and 151.",
+		"why": "The written rule bars TSDoc on internals, and test helpers are internals.",
+		"fix": "Turn both blocks into `//` comments. The point about `insteadOf` and `git remote get-url` is a real why, so keep it as a line comment.",
+		"failureScenario": "Going by AGENTS.md's rule, a reader takes the `/** ... */` blocks on `ownRemote` and `sshServing` to mark them as exported package API. They are test helpers that the package never exports or ships.",
+		"evidence": [
+			{
+				"file": "packages/cli/test/fixtures/github-remote.ts",
+				"line": 4,
+				"revision": "head",
+				"role": "cause"
+			},
+			{
+				"file": "packages/cli/package.json",
+				"line": 18,
+				"revision": "head",
+				"role": "context"
+			}
+		]
+	},
+	{
+		"id": "F-db8cb030",
+		"pull": 906,
+		"base": "94e97e4ea1296b87e0cfb8b71bf7b103115b9427",
+		"head": "4b479a568eb250105d00cb3cfcc2c3c1f734d334",
+		"file": "packages/cli/src/coverage.ts",
+		"line": 14,
+		"rule": "missing-doc-update",
+		"severity": "P3",
+		"finding": "The `coverage` function's TSDoc still says \"It reads the records and the committed policy alone, and runs nothing.\" The change makes `coverage \"#N\" --records` also ask GitHub for the pull request, through `gitHubFor(...).pullRequest(...)`, and refuse on GitHub's answer. AGENTS.md, under Commits and pull requests, says: \"Update documentation in the same change whenever behaviour diverges from what is documented.\" The change updated cli.md (\"so `coverage \\\"#N\\\" --records` alone needs a token and a network\") but left this comment alone.",
+		"why": "The comment now claims the command reads nothing but records and policy. In fact it needs a GitHub token and the network for a pull request with `--records`.",
+		"fix": "Amend the sentence: for a pull request with a store, it also asks GitHub which repository the head is in.",
+		"failureScenario": "A contributor reads the TSDoc and calls `coverage(io, \\\"#7\\\", { records: \\\"dir:s\\\" })` offline, or in a test with no GitHub fake. They expect it to read only the records and the policy. Instead it calls `gitHubFor` and `pullRequest(7)` and fails on the missing token or network, as cli.md now says it will.",
+		"evidence": [
+			{
+				"file": "packages/cli/src/coverage.ts",
+				"line": 50,
+				"revision": "head",
+				"role": "cause"
+			},
+			{
+				"file": "packages/cli/src/coverage.ts",
+				"line": 11,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": "docs/guidelines/cli.md",
+				"line": 14,
+				"revision": "head",
+				"role": "context"
+			}
+		]
+	},
+	{
+		"id": "F-75921c14",
+		"pull": 912,
+		"base": "303d9761199671a3a39d15099d9207b69215ce6e",
+		"head": "6462ea8967d5f7a2d9db79ad4000fb9a9ae4f530",
+		"file": "packages/pipeline/src/lens-tools.ts",
+		"line": 2191,
+		"rule": "melian/other-defect:conventions",
+		"severity": "P3",
+		"finding": "`document.spend.lowered = { [id]: held, ...document.spend.lowered }` keeps the first severity ever recorded for a finding: the spread puts the stored value after the new one, so the stored value wins. It does not keep the highest severity the finding had. After one lowering, a later raise and a second lowering leave the stale value in place. review.ts:1034-1038 then compares the final severity with that stale value and can drop the note entirely.",
+		"why": "The decision of 2026-12-25 says the run's note \"says 'corrected finding <ID> down from P1 to P2', with the highest severity the finding had\". docs/guidelines/pipeline.md now says `spend.lowered` \"keeps the highest severity a corrected finding had\". The decision's limits section depends on that note: \"A lens can say it corrects a finding when it does not. The note then names the finding and both severities, for the person who reads the round.\" A P0 that a lens lowers with `corrects: true` can leave no trace in the note.",
+		"fix": "Store the highest of the stored value and `held`. For example, take the existing value when it sorts before `held`, and `held` otherwise. Add a test: report P2, correct to P3, report P0, then correct to P2. Assert that the note says \"down from P0 to P2\".",
+		"failureScenario": "A lens makes four reports of one finding ID F at one head:\n1. P2.\n2. P3 with `corrects: true`. Now held=P2, so `lowered[F]=P2`.\n3. P0. It is not lower, so it replaces the sighting at P0, and `lowered` stays P2.\n4. P2 with `corrects: true`. Now held=P0 and lowers=true, but `{ [F]: \"P0\", ...{ F: \"P2\" } }` leaves `lowered[F]=\"P2\"`.\n\nEach report after the first counts as a correction, so report 4 is the third of three; it is within `maxCorrections` and it stores. At settle, review.ts reads `from[F]=\"P2\"` and the sighting's severity P2. `\"P2\" > \"P2\"` is false, so `lowered` gets no entry for F. The run's note never says that F came down from P0. A P0 replaced by a P2 report under a false `corrects: true` reaches the round with no note, which is the one safeguard the decision names for false corrections. The existing test \\\"names the highest severity it held after two corrections\\\" passes only because its raise to P0 comes before the first lowering.",
+		"evidence": [
+			{
+				"file": "packages/pipeline/src/lens-tools.ts",
+				"line": 2191,
+				"revision": "head",
+				"role": "cause"
+			},
+			{
+				"file": "packages/pipeline/src/lens-tools.ts",
+				"line": 2164,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": "packages/pipeline/src/review.ts",
+				"line": 1029,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": "docs/decisions/2026-12-25-what-one-finding-may-hold.md",
+				"line": 33,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": "docs/decisions/2026-12-25-what-one-finding-may-hold.md",
+				"line": 52,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": "packages/pipeline/test/review.test.ts",
+				"line": 1374,
+				"revision": "head",
+				"role": "context"
+			}
+		]
+	},
+	{
+		"id": "F-788eb435",
+		"pull": 912,
+		"base": "303d9761199671a3a39d15099d9207b69215ce6e",
+		"head": "6462ea8967d5f7a2d9db79ad4000fb9a9ae4f530",
+		"file": "packages/pipeline/test/report-finding-size.test.ts",
+		"line": 44,
+		"rule": "quoted-rule-violation",
+		"severity": "P3",
+		"finding": "The fake `commit` passes a transaction whose `doc` is `async () => document`. It returns the lens document for any document kind and conversation the code asks for. The fake `snapshot` on line 43 does check the kind, but this one answers every call with the same canned value.",
+		"why": "AGENTS.md, Validation: \"A fake answers only what the request asks. A fake that returns a canned reply to every call hides a request that asks the wrong question.\" The test exists to prove that an oversized report is counted in `LensDocument.spend.oversized` exactly once. With this fake, the test also passes if the commit wrote to another document or another conversation.",
+		"fix": "Make `doc` check its arguments, as `snapshot` does. Return `document` only for `LensDocument` and conversation 1, and throw for any other kind or ID. Then a commit that asks the wrong question fails the test.",
+		"failureScenario": "Say a later edit to `reportFinding.execute` records the refusal through `tx.doc(FindingsDocument, lens.review)` or `tx.doc(LensDocument, someOtherConversation)` instead of `tx.doc(LensDocument, api.conversationId)`. The fake still hands back the same `document`. `document.spend` ends as `{ calls: [], oversized: [7] }`, and all three assertions pass. At run time the count goes to the wrong document, so `reportsOversized` reads 0 and the run's note never says a report was refused for its size. The test cannot catch that.",
+		"evidence": [
+			{
+				"file": "packages/pipeline/test/report-finding-size.test.ts",
+				"line": 39,
+				"revision": "head",
+				"role": "cause"
+			},
+			{
+				"file": "packages/pipeline/src/lens-tools.ts",
+				"line": 2105,
+				"revision": "head",
+				"role": "context"
+			}
+		]
+	},
+	{
+		"id": "F-8772b12c",
+		"pull": 912,
+		"base": "303d9761199671a3a39d15099d9207b69215ce6e",
+		"head": "6462ea8967d5f7a2d9db79ad4000fb9a9ae4f530",
+		"file": "packages/pipeline/test/fixtures/lens-v2/README.md",
+		"line": 1,
+		"rule": "quoted-rule-violation",
+		"severity": "P3",
+		"finding": "The README's heading, \"# Version 2 of the lens document, from main's code before issue #564\", mentions issue #564 as a bare number with no link. The body of the file links issue #635, but never links #564.",
+		"why": "AGENTS.md, Writing rules: \"Link every GitHub issue and pull request you mention, in chat and docs. Only GitHub's own UI turns a bare number into a link.\" The root `melian.yaml` guardrail `bare-issue-reference` also reads every Markdown file outside `.github/` and the goldens for a `#` and digits after a space, and this heading has one.",
+		"fix": "Link the issue in the heading, as `[issue #564](https://github.com/melian-agent/melian/issues/564)`. Or name it in the body with a link and drop the bare number from the heading.",
+		"failureScenario": "A reader who opens `packages/pipeline/test/fixtures/lens-v2/README.md` in an editor or on a branch view sees \\\"issue #564\\\" as plain text. They cannot follow it to learn what that issue changed about the lens document. A round over this change also raises `guardrail/bare-issue-reference` at P3 on line 1.",
+		"evidence": [
+			{
+				"file": "packages/pipeline/test/fixtures/lens-v2/README.md",
+				"line": 1,
+				"revision": "head",
+				"role": "cause"
+			}
+		]
+	},
+	{
+		"id": "F-93909812",
+		"pull": 912,
+		"base": "303d9761199671a3a39d15099d9207b69215ce6e",
+		"head": "6462ea8967d5f7a2d9db79ad4000fb9a9ae4f530",
+		"file": "packages/pipeline/src/lens-tools.ts",
+		"line": 2191,
+		"rule": "melian/other-defect:conventions",
+		"severity": "P3",
+		"finding": "`document.spend.lowered = { [id]: held, ...document.spend.lowered }` lets the entry already stored win the spread, so `lowered[id]` stays at the severity of the first lowering. A raise after that first lowering never shows up in it. The `LensSpend` comment, the pipeline guideline (\"`spend.lowered` keeps the highest severity a corrected finding had\") and the decision (\"with the highest severity the finding had\") all promise the highest severity.",
+		"why": "The run's note in review.ts builds \"corrected finding <ID> down from <from> to <to>\" from this value. If the lens raised the finding between two corrections, the note names a lower starting severity than the finding really had. That hides how far a blocking finding came down from the person reading the round, and showing that is the reason the note exists.",
+		"fix": "Store the higher of the existing entry and `held`, for example `const prior = document.spend.lowered?.[id]; document.spend.lowered = { ...document.spend.lowered, [id]: prior !== undefined && prior < held ? prior : held };`. Add a test that lowers, raises and lowers again.",
+		"failureScenario": "One lens conversation reports the same finding four times. (1) P1, stored. (2) P2 with `corrects: true`: held=P1 and lowers, so `lowered = {id: \"P1\"}`. This is correction 1. (3) P0: an equal-or-higher report replaces the finding, now P0. This is correction 2. (4) P3 with `corrects: true`: held=P0 and lowers, but `{ [id]: \"P0\", ...{ id: \"P1\" } }` keeps `\"P1\"`. Before report 4, `calls.slice(1)` has length 2, under `maxCorrections` (3), so the report is accepted. review.ts then reads `from[id] = \"P1\"` against the stored P3 and writes \"corrected finding <id> down from P1 to P3\", although the finding stood at P0. The existing test \"names the highest severity it held after two corrections\" only lowers steadily (P0→P1→P2), so it passes either way.",
+		"evidence": [
+			{
+				"file": "packages/pipeline/src/lens-tools.ts",
+				"line": 2191,
+				"revision": "head",
+				"role": "cause"
+			},
+			{
+				"file": "packages/pipeline/src/lens-tools.ts",
+				"line": 268,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": "packages/pipeline/src/lens-tools.ts",
+				"line": 2163,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": "packages/pipeline/src/review.ts",
+				"line": 1033,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": "docs/guidelines/pipeline.md",
+				"line": 294,
+				"revision": "head",
+				"role": "context"
+			}
+		]
+	},
+	{
+		"id": "F-a124194b",
+		"pull": 912,
+		"base": "303d9761199671a3a39d15099d9207b69215ce6e",
+		"head": "6462ea8967d5f7a2d9db79ad4000fb9a9ae4f530",
+		"file": "packages/pipeline/test/fixtures/lens-v2/README.md",
+		"line": 1,
+		"rule": "quoted-rule-violation",
+		"severity": "P3",
+		"finding": "The fixture README's heading mentions \"issue #564\" as bare text. The body below it links issue #635, but #564 is never linked.",
+		"why": "AGENTS.md, Writing rules: \"Link every GitHub issue and pull request you mention, in chat and docs. Only GitHub's own UI turns a bare number into a link.\" This README is a Markdown document that the change added.",
+		"fix": "Link it: `# Version 2 of the lens document, from main's code before [issue #564](https://github.com/melian-agent/melian/issues/564)`, or name the issue with a link in the body and drop the number from the heading.",
+		"failureScenario": "Someone reads the README in a checkout or an editor and sees \"issue #564\" as plain text. Outside GitHub's own UI nothing makes it a link, so they cannot follow it to the issue that explains why the fixture captures the store before #564's change. The rule exists to prevent exactly that.",
+		"evidence": [
+			{
+				"file": "packages/pipeline/test/fixtures/lens-v2/README.md",
+				"line": 1,
+				"revision": "head",
+				"role": "cause"
+			},
+			{
+				"file": "packages/pipeline/test/fixtures/lens-v2/README.md",
+				"line": 3,
+				"revision": "head",
+				"role": "context"
+			}
+		]
+	},
+	{
+		"id": "F-bcc135a8",
+		"pull": 912,
+		"base": "303d9761199671a3a39d15099d9207b69215ce6e",
+		"head": "6462ea8967d5f7a2d9db79ad4000fb9a9ae4f530",
+		"file": "docs/guidelines/pipeline.md",
+		"line": 136,
+		"rule": "missing-doc-update",
+		"severity": "P2",
+		"finding": "The probing-level paragraph of the pipeline guideline still gives the lens task as \"now 11\" and the lens document as \"now 2\". This change bumps the lens task to version 12 (review.ts:719) and `LensDocument` to version 3 (lens-tools.ts:288), and leaves that paragraph alone. The change does edit other lines of the same file.",
+		"why": "AGENTS.md says: \"Update documentation in the same change whenever behaviour diverges from what is documented.\" The guideline now states stored versions the code no longer has. Stored-shape versions decide reopen and migration, so a contributor who reads them gets the shape wrong.",
+		"fix": "In docs/guidelines/pipeline.md line 136, change \"bumped no version of the lens task, now 11\" to say the task is now 12, and \"bumped no version of the document, now 2\" to say the document is now 3. Name what versions 12 and 3 added (`oversized`, `lowered`, `answers`).",
+		"failureScenario": "Say a contributor writes a reopen test or a migration for the lens task or `LensDocument` from the guideline. Line 136 tells them the current versions are 11 and 2. They record a fixture or write a `migrate` branch for the wrong version. At head, Pi Durable reads the lens task at 12 and the document at 3, so the test targets a version the code no longer writes. A reader also learns nothing of the `answers`, `oversized` and `lowered` fields that versions 3 and 12 brought in.",
+		"evidence": [
+			{
+				"file": "packages/pipeline/src/review.ts",
+				"line": 717,
+				"revision": "head",
+				"role": "cause"
+			},
+			{
+				"file": "packages/pipeline/src/lens-tools.ts",
+				"line": 280,
+				"revision": "head",
+				"role": "cause"
+			},
+			{
+				"file": "docs/guidelines/pipeline.md",
+				"line": 136,
+				"revision": "head",
+				"role": "context"
+			}
+		]
+	},
+	{
+		"id": "F-ca11d23d",
+		"pull": 912,
+		"base": "303d9761199671a3a39d15099d9207b69215ce6e",
+		"head": "6462ea8967d5f7a2d9db79ad4000fb9a9ae4f530",
+		"file": "docs/guidelines/core.md",
+		"line": 311,
+		"rule": "missing-doc-update",
+		"severity": "P2",
+		"finding": "This change adds an optional `corrects` field to `reportFindingInputSchema` (findings.ts:443-448). The core guideline still says the schema \"holds exactly `file`, `line`, an optional `endLine`, `rule`, `severity`, `explanation` (`what`, `why`, `fix`), `failureScenario`, `evidence`, and an optional `refuted`\". It does not name `corrects`, and \"Every object in it rejects other keys\" now reads as if `corrects` were refused. The change edited core.md elsewhere and left this sentence alone.",
+		"why": "AGENTS.md says: \"Update documentation in the same change whenever behaviour diverges from what is documented.\" The sentence lists the schema's fields exactly, so it now describes a schema the code no longer has. `corrects` also changes behaviour: a lower-severity report is now refused unless it sets `corrects`.",
+		"fix": "Add an optional `corrects` to the list at docs/guidelines/core.md:311. Say what it does: a report at a lower severity than the finding the lens holds is refused unless it sets `corrects: true`. Link the decision of 2026-12-25. While there, add the optional `probe` field, which the list also misses.",
+		"failureScenario": "A contributor reads core.md:311 to learn what `report_finding` accepts, for example to write a scripted lens reply or a schema test. They take \\\"exactly\\\" literally and build calls without `corrects`. They expect a lower-severity correction to replace the finding, as the guideline describes. At head, `report_finding` refuses that report with \\\"not recorded: you already reported finding ... If it corrects that finding, report it again with corrects: true\\\". The documented contract no longer matches the code.",
+		"evidence": [
+			{
+				"file": "packages/core/src/findings.ts",
+				"line": 443,
+				"revision": "head",
+				"role": "cause"
+			},
+			{
+				"file": "packages/pipeline/src/lens-tools.ts",
+				"line": 2165,
+				"revision": "head",
+				"role": "cause"
+			},
+			{
+				"file": "docs/guidelines/core.md",
+				"line": 311,
+				"revision": "head",
+				"role": "context"
+			}
+		]
+	},
+	{
+		"id": "F-078284d9",
+		"pull": 929,
+		"base": "216c30b5160ffe3df0d02f836c5574afc8d87ad8",
+		"head": "59a63f1f58a1ea495abebdc71c3c50b71a8707ad",
+		"file": "packages/pipeline/src/coverage-reader.ts",
+		"line": 369,
+		"rule": "quoted-rule-violation",
+		"severity": "P3",
+		"finding": "The change adds `waived`, a module-private helper whose body is a single conditional expression. It has one call site, at line 1428, inside the same file. A repository-wide search for `waived(` finds no other caller.",
+		"why": "Root AGENTS.md, Code section: \"Inline single-line helpers that have one call site.\"",
+		"fix": "Inline the expression at line 1428, e.g. bind `const by = waiving(sighting)` and return `by.length === 0 ? unsettled(sighting) : { ...unsettled(sighting), state: \"dismissed\", dismissals: by }`. Then delete `waived` and its comment.",
+		"failureScenario": "`waived(sighting, dismissals)` is defined at line 370 and called only at line 1428 (`: waived(sighting, waiving(sighting))`). A reader at the call site has to jump about 1,060 lines to see a one-expression ternary. That is exactly the indirection this rule exists to remove.",
+		"evidence": [
+			{
+				"file": "packages/pipeline/src/coverage-reader.ts",
+				"line": 369,
+				"revision": "head",
+				"role": "cause"
+			},
+			{
+				"file": "packages/pipeline/src/coverage-reader.ts",
+				"line": 1424,
+				"revision": "head",
+				"role": "context"
+			}
+		]
+	},
+	{
+		"id": "F-2c775a2c",
+		"pull": 929,
+		"base": "216c30b5160ffe3df0d02f836c5574afc8d87ad8",
+		"head": "59a63f1f58a1ea495abebdc71c3c50b71a8707ad",
+		"file": "packages/pipeline/src/answered-reports.ts",
+		"line": 211,
+		"rule": "quoted-rule-violation",
+		"severity": "P3",
+		"finding": "AGENTS.md requires: \"TSDoc only on exported package API. Nothing on internals.\" The new `citesEntries` helper has TSDoc despite no package entry exporting it. One of five helper instances: names, reportsOf, keptBy, citesEntries and flaggedBy.",
+		"why": "This is a package-internal version query, not public package API.",
+		"fix": "Change the constraint comment to an ordinary comment.",
+		"failureScenario": "A contributor relying on the TSDoc/API convention treats citesEntries as supported package API, but none of the declared entries exposes it; the other four listed helpers repeat this distinction incorrectly.",
+		"evidence": [
+			{
+				"file": "packages/pipeline/src/answered-reports.ts",
+				"line": 211,
+				"revision": "head",
+				"role": "cause"
+			},
+			{
+				"file": "packages/pipeline/package.json",
+				"line": 15,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": "packages/pipeline/src/answered-reports.ts",
+				"line": 115,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": "packages/pipeline/src/answered-reports.ts",
+				"line": 166,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": "packages/pipeline/src/answered-reports.ts",
+				"line": 196,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": "packages/pipeline/src/answered-reports.ts",
+				"line": 217,
+				"revision": "head",
+				"role": "context"
+			}
+		]
+	},
+	{
+		"id": "F-390ef02f",
+		"pull": 929,
+		"base": "216c30b5160ffe3df0d02f836c5574afc8d87ad8",
+		"head": "59a63f1f58a1ea495abebdc71c3c50b71a8707ad",
+		"file": "packages/pipeline/src/answered-reports.ts",
+		"line": 217,
+		"rule": "quoted-rule-violation",
+		"severity": "P3",
+		"finding": "AGENTS.md says: \"TSDoc only on exported package API. Nothing on internals.\" `flaggedBy` adds TSDoc although it is not exported from a package entry. One of five helper instances here: names, reportsOf, keptBy, citesEntries and flaggedBy.",
+		"why": "Its source-module export serves internal callers only; index, testing and coverage expose none of these helpers.",
+		"fix": "Use an ordinary comment for the cited-files constraint instead of TSDoc.",
+		"failureScenario": "A contributor looking for the documented package API sees flaggedBy marked with TSDoc but cannot import it through a declared package entry. The other four listed helpers repeat the same breach.",
+		"evidence": [
+			{
+				"file": "packages/pipeline/src/answered-reports.ts",
+				"line": 217,
+				"revision": "head",
+				"role": "cause"
+			},
+			{
+				"file": "packages/pipeline/package.json",
+				"line": 15,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": "packages/pipeline/src/answered-reports.ts",
+				"line": 115,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": "packages/pipeline/src/answered-reports.ts",
+				"line": 166,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": "packages/pipeline/src/answered-reports.ts",
+				"line": 196,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": "packages/pipeline/src/answered-reports.ts",
+				"line": 211,
+				"revision": "head",
+				"role": "context"
+			}
+		]
+	},
+	{
+		"id": "F-3b8e445e",
+		"pull": 929,
+		"base": "216c30b5160ffe3df0d02f836c5574afc8d87ad8",
+		"head": "59a63f1f58a1ea495abebdc71c3c50b71a8707ad",
+		"file": "packages/pipeline/src/dismissed-code.ts",
+		"line": 152,
+		"rule": "quoted-rule-violation",
+		"severity": "P3",
+		"finding": "`namingDismissal` replaces `sharedDismissal`. Base documented `sharedDismissal` with a `//` comment (base line 157). The new function carries TSDoc, but `packages/pipeline/src/index.ts` exports only the `SharedDismissalRecord` type from this module, not `namingDismissal`. Its callers are all in `coverage-reader.ts`, inside the package. This is one instance of the TSDoc-on-internals class also reported in `coverage-reader.ts`, `answered-reports.ts` and `settled-round.ts`. `acceptedTrigger` in `findings.ts` (line 1018) is a further instance of the same shape.",
+		"why": "Root AGENTS.md, Code section: \"TSDoc only on exported package API. Nothing on internals.\"",
+		"fix": "Make the comment a `//` line, as the function it replaced had. Do the same for `acceptedTrigger` in `findings.ts`.",
+		"failureScenario": "Base: `// The dismissal a version 2 \\`payload\\` holds...` on the internal `sharedDismissal`. Head: `/** The dismissal a version 3 \\`payload\\` holds... */` on the equally internal `namingDismissal`. The change turns a correctly marked internal into one that presents itself as package API.",
+		"evidence": [
+			{
+				"file": "packages/pipeline/src/dismissed-code.ts",
+				"line": 152,
+				"revision": "head",
+				"role": "cause"
+			},
+			{
+				"file": "packages/pipeline/src/dismissed-code.ts",
+				"line": 157,
+				"revision": "base",
+				"role": "context"
+			},
+			{
+				"file": "packages/pipeline/src/findings.ts",
+				"line": 1018,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": "packages/pipeline/src/index.ts",
+				"line": 65,
+				"revision": "head",
+				"role": "context"
+			}
+		]
+	},
+	{
+		"id": "F-5a90588f",
+		"pull": 929,
+		"base": "216c30b5160ffe3df0d02f836c5574afc8d87ad8",
+		"head": "59a63f1f58a1ea495abebdc71c3c50b71a8707ad",
+		"file": "packages/pipeline/src/settled-round.ts",
+		"line": 174,
+		"rule": "quoted-rule-violation",
+		"severity": "P3",
+		"finding": "The change exported `latest` from the module so `recorded-round.ts` can use it, and gave it TSDoc. `packages/pipeline/src/index.ts` does not export it, so it is internal to the package. The function beside it, `dismissedAs` on line 178, is also module-exported and uses a `//` comment. This is one instance of the TSDoc-on-internals class also reported in `coverage-reader.ts`, `answered-reports.ts` and `dismissed-code.ts`.",
+		"why": "Root AGENTS.md, Code section: \"TSDoc only on exported package API. Nothing on internals.\"",
+		"fix": "Write `// The dismissal of \\`dismissals\\` whose reason a finding shows.` in place of the `/** ... */` block, as `dismissedAs` does.",
+		"failureScenario": "`latest` is imported only inside the package, by `recorded-round.ts`, yet it carries TSDoc while its sibling `dismissedAs` carries `//`. A contributor who goes by the repository's rule takes `latest` for package API. Another who copies the file takes the inconsistency as permission to TSDoc any helper.",
+		"evidence": [
+			{
+				"file": "packages/pipeline/src/settled-round.ts",
+				"line": 174,
+				"revision": "head",
+				"role": "cause"
+			},
+			{
+				"file": "packages/pipeline/src/settled-round.ts",
+				"line": 178,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": "packages/pipeline/src/recorded-round.ts",
+				"line": 52,
+				"revision": "head",
+				"role": "context"
+			}
+		]
+	},
+	{
+		"id": "F-5fdeef19",
+		"pull": 929,
+		"base": "216c30b5160ffe3df0d02f836c5574afc8d87ad8",
+		"head": "59a63f1f58a1ea495abebdc71c3c50b71a8707ad",
+		"file": "packages/pipeline/src/answered-reports.ts",
+		"line": 196,
+		"rule": "quoted-rule-violation",
+		"severity": "P3",
+		"finding": "AGENTS.md says: \"TSDoc only on exported package API. Nothing on internals.\" `keptBy` is an internal helper, not exposed through a package entry, but adds TSDoc. One of five helper instances here: names, reportsOf, keptBy, citesEntries and flaggedBy.",
+		"why": "Exporting a helper between source modules does not make it exported package API.",
+		"fix": "Use an ordinary comment for the escalation constraint instead of TSDoc.",
+		"failureScenario": "A contributor consulting the package's TSDoc sees keptBy presented like supported API although imports through the declared package entries cannot reach it. names, reportsOf, citesEntries and flaggedBy repeat the same breach.",
+		"evidence": [
+			{
+				"file": "packages/pipeline/src/answered-reports.ts",
+				"line": 196,
+				"revision": "head",
+				"role": "cause"
+			},
+			{
+				"file": "packages/pipeline/package.json",
+				"line": 15,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": "packages/pipeline/src/answered-reports.ts",
+				"line": 115,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": "packages/pipeline/src/answered-reports.ts",
+				"line": 166,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": "packages/pipeline/src/answered-reports.ts",
+				"line": 211,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": "packages/pipeline/src/answered-reports.ts",
+				"line": 217,
+				"revision": "head",
+				"role": "context"
+			}
+		]
+	},
+	{
+		"id": "F-737619de",
+		"pull": 929,
+		"base": "216c30b5160ffe3df0d02f836c5574afc8d87ad8",
+		"head": "59a63f1f58a1ea495abebdc71c3c50b71a8707ad",
+		"file": "packages/pipeline/src/coverage-reader.ts",
+		"line": 1101,
+		"rule": "quoted-rule-violation",
+		"severity": "P3",
+		"finding": "The change turned the `//` comment on `Judgements.dismissed` into TSDoc (`/** ... */`). It also added TSDoc to `Judgements.waiving` (line 993), `CountedRecords.silentOn` (line 824) and the `CountedRecords.naming` field (line 805). `Judgements` and `CountedRecords` are module-private classes, and `packages/pipeline/src/index.ts` does not export them. Their neighbours `closing`, `everJudged`, `#applies` and `settle`, and the `doubts` field at 802, all keep `//`. This is one instance of a class. I found four comments in this file, plus the TSDoc on internals in `answered-reports.ts`, `settled-round.ts` (`latest`), `dismissed-code.ts` (`namingDismissal`) and `findings.ts` (`acceptedTrigger`), each reported or cited separately.",
+		"why": "Root AGENTS.md, Code section: \"TSDoc only on exported package API. Nothing on internals.\" TSDoc marks a symbol as package API. Putting it on private methods blurs which surface other packages may rely on.",
+		"fix": "Turn these four comments back into `//` line comments: lines 805, 824-829, 993-996 and 1101. Keep their wording, or shorten it.",
+		"failureScenario": "Base had `// The IDs of the dismissals that apply to \\`sighting\\`.` on this method. Head has `/** ... */`. A contributor or doc tool treats TSDoc as the marker of exported package API. They read `Judgements.dismissed`, `Judgements.waiving` and `CountedRecords.silentOn` as public, though `index.ts` exports neither class. The rule that tells API from internals now fails within a single class, where `closing` and `settle` still use `//`.",
+		"evidence": [
+			{
+				"file": "packages/pipeline/src/coverage-reader.ts",
+				"line": 1101,
+				"revision": "head",
+				"role": "cause"
+			},
+			{
+				"file": "packages/pipeline/src/coverage-reader.ts",
+				"line": 993,
+				"revision": "head",
+				"role": "cause"
+			},
+			{
+				"file": "packages/pipeline/src/coverage-reader.ts",
+				"line": 824,
+				"revision": "head",
+				"role": "cause"
+			},
+			{
+				"file": "packages/pipeline/src/coverage-reader.ts",
+				"line": 805,
+				"revision": "head",
+				"role": "cause"
+			},
+			{
+				"file": "packages/pipeline/src/coverage-reader.ts",
+				"line": 883,
+				"revision": "base",
+				"role": "context"
+			},
+			{
+				"file": "packages/pipeline/src/index.ts",
+				"line": 33,
+				"revision": "head",
+				"role": "context"
+			}
+		]
+	},
+	{
+		"id": "F-9c245c89",
+		"pull": 929,
+		"base": "216c30b5160ffe3df0d02f836c5574afc8d87ad8",
+		"head": "59a63f1f58a1ea495abebdc71c3c50b71a8707ad",
+		"file": "packages/pipeline/src/answered-reports.ts",
+		"line": 115,
+		"rule": "quoted-rule-violation",
+		"severity": "P3",
+		"finding": "AGENTS.md requires: \"TSDoc only on exported package API. Nothing on internals.\" `names` has TSDoc but is not exported by any package entry point. This is one of five new helper-function instances in this file (names, reportsOf, keptBy, citesEntries, flaggedBy).",
+		"why": "A module export used inside the pipeline is not an exported package API; package.json exposes only index, testing and coverage, none of which exports this helper.",
+		"fix": "Remove this TSDoc, or use an ordinary comment only if it conveys a constraint the code cannot.",
+		"failureScenario": "A contributor relying on TSDoc to identify supported package API sees names documented as API although no exported package entry exposes it. The same applies to reportsOf, keptBy, citesEntries and flaggedBy.",
+		"evidence": [
+			{
+				"file": "packages/pipeline/src/answered-reports.ts",
+				"line": 115,
+				"revision": "head",
+				"role": "cause"
+			},
+			{
+				"file": "packages/pipeline/package.json",
+				"line": 15,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": "packages/pipeline/src/answered-reports.ts",
+				"line": 166,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": "packages/pipeline/src/answered-reports.ts",
+				"line": 196,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": "packages/pipeline/src/answered-reports.ts",
+				"line": 211,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": "packages/pipeline/src/answered-reports.ts",
+				"line": 217,
+				"revision": "head",
+				"role": "context"
+			}
+		]
+	},
+	{
+		"id": "F-e2ef3cb3",
+		"pull": 929,
+		"base": "216c30b5160ffe3df0d02f836c5574afc8d87ad8",
+		"head": "59a63f1f58a1ea495abebdc71c3c50b71a8707ad",
+		"file": "packages/pipeline/src/answered-reports.ts",
+		"line": 166,
+		"rule": "quoted-rule-violation",
+		"severity": "P3",
+		"finding": "AGENTS.md says: \"TSDoc only on exported package API. Nothing on internals.\" The new `reportsOf` helper has TSDoc but no package entry exports it. One of five helper instances here: names, reportsOf, keptBy, citesEntries and flaggedBy.",
+		"why": "The function is exported only from its internal module, not from index, testing or coverage.",
+		"fix": "Remove the TSDoc; keep an ordinary comment only for information the implementation cannot convey.",
+		"failureScenario": "A contributor using TSDoc as the repository's marker of supported package API finds reportsOf documented even though no package entry exports it. The four other helper instances listed above create the same false distinction.",
+		"evidence": [
+			{
+				"file": "packages/pipeline/src/answered-reports.ts",
+				"line": 166,
+				"revision": "head",
+				"role": "cause"
+			},
+			{
+				"file": "packages/pipeline/package.json",
+				"line": 15,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": "packages/pipeline/src/answered-reports.ts",
+				"line": 115,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": "packages/pipeline/src/answered-reports.ts",
+				"line": 196,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": "packages/pipeline/src/answered-reports.ts",
+				"line": 211,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": "packages/pipeline/src/answered-reports.ts",
+				"line": 217,
+				"revision": "head",
+				"role": "context"
+			}
+		]
+	},
+	{
+		"id": "F-e8d4b74b",
+		"pull": 929,
+		"base": "216c30b5160ffe3df0d02f836c5574afc8d87ad8",
+		"head": "59a63f1f58a1ea495abebdc71c3c50b71a8707ad",
+		"file": "packages/pipeline/src/recorded-round.ts",
+		"line": 647,
+		"rule": "quoted-rule-violation",
+		"severity": "P3",
+		"finding": "The new `refuted(report: Finding)` arrow is a free function over a domain object. AGENTS.md says: \"A function whose first parameter is a `Finding`, `Defect`, `Verdict`, `Manifest`, `Lens`, `Revision`, `Changeset`, `Comparison`, or `ExternalFinding`, or an array of one, is a method.\"",
+		"why": "The rule explicitly covers queries as well as transforms; nesting this query inside another function does not make it a method.",
+		"fix": "Put this query on the relevant domain object or a pipeline adapter class, rather than a free arrow taking a Finding.",
+		"failureScenario": "When adding or locating the refutation query for a Finding, contributors find it implemented as a local free function in closedByName rather than an object method, contrary to the repository's explicit domain-behaviour rule.",
+		"evidence": [
+			{
+				"file": "packages/pipeline/src/recorded-round.ts",
+				"line": 647,
+				"revision": "head",
+				"role": "cause"
+			}
+		]
+	},
+	{
+		"id": "F-f2b5f38c",
+		"pull": 929,
+		"base": "216c30b5160ffe3df0d02f836c5574afc8d87ad8",
+		"head": "59a63f1f58a1ea495abebdc71c3c50b71a8707ad",
+		"file": "packages/pipeline/src/answered-reports.ts",
+		"line": 211,
+		"rule": "quoted-rule-violation",
+		"severity": "P3",
+		"finding": "`citesEntries` moved here from `coverage-reader.ts`, where base gave it a `//` comment (base lines 571-574). The move turned that comment into TSDoc. The new module also puts TSDoc on other symbols that `packages/pipeline/src/index.ts` does not export: `AnsweredReport` (18), `NamingDismissal` (48), the `AnsweredReports` class and its methods (55, 69, 92), `names` (115), `reportsOf` (166), `keptBy` (196) and `flaggedBy` (217). Every caller is inside the pipeline package (`coverage-reader.ts`, `recorded-round.ts`). This is one instance of a class shared with `coverage-reader.ts`, `settled-round.ts`, `dismissed-code.ts` and `findings.ts`. The module's own private helpers (`replaces`, `citedBy`, `counted`) use `//`, and so does the sibling new file `round-account.ts`.",
+		"why": "Root AGENTS.md, Code section: \"TSDoc only on exported package API. Nothing on internals.\" An `export` inside a module does not make a symbol package API. Only `index.ts` does that.",
+		"fix": "Turn the TSDoc blocks on these internal symbols into `//` comments, or delete the ones that restate the name. This file's `UnansweredDismissal` and `TakenBack` are arguably API, because `CoverageAnswer` exposes them; if so, export them from `index.ts`.",
+		"failureScenario": "Base `coverage-reader.ts` documented `citesEntries` with `// Whether a lens record's payload is of a version...`. After the move it carries `/** ... */`, as do `names`, `reportsOf`, `keptBy`, `flaggedBy` and the `AnsweredReports` class. `index.ts` re-exports none of them. A reader using TSDoc to spot the pipeline's API takes these package-internal helpers for supported API.",
+		"evidence": [
+			{
+				"file": "packages/pipeline/src/answered-reports.ts",
+				"line": 211,
+				"revision": "head",
+				"role": "cause"
+			},
+			{
+				"file": "packages/pipeline/src/answered-reports.ts",
+				"line": 55,
+				"revision": "head",
+				"role": "cause"
+			},
+			{
+				"file": "packages/pipeline/src/answered-reports.ts",
+				"line": 115,
+				"revision": "head",
+				"role": "cause"
+			},
+			{
+				"file": "packages/pipeline/src/answered-reports.ts",
+				"line": 166,
+				"revision": "head",
+				"role": "cause"
+			},
+			{
+				"file": "packages/pipeline/src/answered-reports.ts",
+				"line": 196,
+				"revision": "head",
+				"role": "cause"
+			},
+			{
+				"file": "packages/pipeline/src/answered-reports.ts",
+				"line": 217,
+				"revision": "head",
+				"role": "cause"
+			},
+			{
+				"file": "packages/pipeline/src/coverage-reader.ts",
+				"line": 571,
+				"revision": "base",
+				"role": "context"
+			},
+			{
+				"file": "packages/pipeline/src/round-account.ts",
+				"line": 14,
+				"revision": "head",
+				"role": "context"
+			}
+		]
+	},
+	{
+		"id": "F-f6399cb2",
+		"pull": 929,
+		"base": "216c30b5160ffe3df0d02f836c5574afc8d87ad8",
+		"head": "59a63f1f58a1ea495abebdc71c3c50b71a8707ad",
+		"file": "docs/guidelines/cli.md",
+		"line": 20,
+		"rule": "missing-doc-update",
+		"severity": "P2",
+		"finding": "The `melian findings` row still says: \"A line on standard error counts the dismissal records it skipped because each was filed under another finding.\" This change deleted that line from `packages/cli/src/commands.ts`. `RecordedRead.misfiled` is gone. The command now prints a count of older-form dismissals (`legacyDismissals`) and one line for each unanswered dismissal. The change rewrote other sentences in this same row and left this one alone.",
+		"why": "Root AGENTS.md (Commits and pull requests) says: \"Update documentation in the same change whenever behaviour diverges from what is documented.\" The CLI guideline is the command's reference table. It now describes stderr output that the command can no longer produce.",
+		"fix": "Delete the sentence about records \"filed under another finding\" from the `findings` row. If it needs a replacement, say that a v3 dismissal naming a report of another finding shows up as an unanswered line with the reason \"it is a report of another finding\". The row already describes the older-form count elsewhere.",
+		"failureScenario": "Take a store holding a dismissal record filed under a finding other than its sighting's (the issue #794 case). Before this change, `melian findings <range> --records dir:<path>` printed `round <id> was read without 1 dismissal record filed under another finding than its own`. After it, `commands.ts` prints no such line. A v2 record is counted as `round <id> was read without 1 dismissal in the older form...`, and a v3 record naming another finding's report prints `...applies to nothing: it is a report of another finding`. Someone writes a script, or reads the output, expecting the documented \"filed under another finding\" line. They never see it, and they misread how many dismissals were skipped and why.",
+		"evidence": [
+			{
+				"file": "packages/cli/src/commands.ts",
+				"line": 1121,
+				"revision": "head",
+				"role": "cause"
+			},
+			{
+				"file": "packages/cli/src/commands.ts",
+				"line": 1113,
+				"revision": "base",
+				"role": "cause"
+			},
+			{
+				"file": "packages/pipeline/src/recorded-round.ts",
+				"line": 130,
+				"revision": "head",
+				"role": "cause"
+			},
+			{
+				"file": "docs/guidelines/cli.md",
+				"line": 20,
+				"revision": "head",
+				"role": "context"
+			}
+		]
+	},
+	{
+		"id": "F-31e90158",
+		"pull": 937,
+		"base": "8a30567917f88ae90957a997fa9de055ca1ed031",
+		"head": "81b4cd9798994ab59478b0855e10a6581cc0445d",
+		"file": "packages/pipeline/src/index.ts",
+		"line": 144,
+		"rule": "melian/other-defect:conventions",
+		"severity": "P2",
+		"finding": "The move of SharedDismissalRecord removes its public package export.",
+		"why": "It was exported from @melian-agent/pipeline before this change. The type still exists in dismissed-code.ts, but the entry point no longer re-exports it, so existing consumers fail type checking.",
+		"fix": "Re-export SharedDismissalRecord from dismissed-code.ts in the package entry point.",
+		"failureScenario": "A consumer with `import type { SharedDismissalRecord } from \"@melian-agent/pipeline\"` compiles against the base, but after this update TypeScript reports that the package has no exported member SharedDismissalRecord.",
+		"evidence": [
+			{
+				"file": "packages/pipeline/src/index.ts",
+				"line": 139,
+				"revision": "base",
+				"role": "cause"
+			},
+			{
+				"file": "packages/pipeline/src/index.ts",
+				"line": 140,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": "packages/pipeline/src/dismissed-code.ts",
+				"line": 145,
+				"revision": "head",
+				"role": "context"
+			}
+		]
+	},
+	{
+		"id": "F-68298611",
+		"pull": 937,
+		"base": "8a30567917f88ae90957a997fa9de055ca1ed031",
+		"head": "81b4cd9798994ab59478b0855e10a6581cc0445d",
+		"file": "packages/pipeline/src/dismissed-code.ts",
+		"line": 145,
+		"rule": "quoted-rule-violation",
+		"severity": "P3",
+		"finding": "The change removes `type SharedDismissalRecord` from `packages/pipeline/src/index.ts`'s exports. It moves the type into `dismissed-code.ts`, and the added lines there carry TSDoc on the type and on each field. The type is no longer package API, but it keeps TSDoc. The same applies to the new `SightingState` and `SettledSighting` types in `coverage-reader.ts` (lines 85-97), which carry TSDoc and are not exported from `src/index.ts` either.",
+		"why": "Root AGENTS.md, under Code, says: \"TSDoc only on exported package API. Nothing on internals.\" `packages/core/AGENTS.md` defines the API as \"`src/index.ts` is the package's API, and only what it exports carries TSDoc.\"",
+		"fix": "Either keep exporting `SharedDismissalRecord` (and export `SettledSighting` and `SightingState`) from `src/index.ts`, since they appear in the public `CoverageAnswer` fields, or turn their `/** */` blocks into plain `//` comments or drop them.",
+		"failureScenario": "After this change, `SharedDismissalRecord` cannot be imported from `@melian-agent/pipeline`, because `index.ts` line 139 at base exported it and the change deleted that export. The added lines still mark it and its fields with TSDoc, which in this repository marks exported API. A reader or doc tool treats an internal type as public. `SettledSighting` and `SightingState` in `coverage-reader.ts` add two more TSDoc'd types that are not exported.",
+		"evidence": [
+			{
+				"file": "packages/pipeline/src/dismissed-code.ts",
+				"line": 145,
+				"revision": "head",
+				"role": "cause"
+			},
+			{
+				"file": "packages/pipeline/src/index.ts",
+				"line": 139,
+				"revision": "base",
+				"role": "context"
+			},
+			{
+				"file": "packages/pipeline/src/coverage-reader.ts",
+				"line": 85,
+				"revision": "head",
+				"role": "context"
+			}
+		]
+	},
+	{
+		"id": "F-727fd2f0",
+		"pull": 937,
+		"base": "8a30567917f88ae90957a997fa9de055ca1ed031",
+		"head": "81b4cd9798994ab59478b0855e10a6581cc0445d",
+		"file": "packages/pipeline/src/settled-round.ts",
+		"line": 51,
+		"rule": "quoted-rule-violation",
+		"severity": "P3",
+		"finding": "`closedAt(answer, finding: Finding, sightings): Finding` is a new exported free function that returns a transformed `Finding`: either dismissed, or with its lifecycle stripped.",
+		"why": "Root AGENTS.md, under Code, says: \"Behaviour belongs to the object it is about.\" It also says: \"That holds for a query, a change, or a transform\", and \"Free functions stay for definitions that return data, as Pi's `defineTool` and `defineTask` are, and for module-private helpers that touch no domain object.\" `review.ts` imports this function, so it is not module-private, and it transforms a `Finding`. This is one of a class of four instances in `settled-round.ts`. The others are `dismissedAs` (line 182), `asNew` (line 133) and `owing` (line 75).",
+		"fix": "Move it onto `Finding`, for example `finding.closedAt(answer, sightings)`, or onto the answer it reads.",
+		"failureScenario": "`review.ts` calls `closedAt(basisReader.answer, finding, sightingsOf(...))` for each stored finding. The `Finding` lifecycle transform therefore lives in a free function in another module, which contradicts the written rule. The guardrail does not catch it because `Finding` is not the first parameter. A contributor following AGENTS.md looks for this logic on `Finding` and does not find it.",
+		"evidence": [
+			{
+				"file": "packages/pipeline/src/settled-round.ts",
+				"line": 51,
+				"revision": "head",
+				"role": "cause"
+			},
+			{
+				"file": "packages/pipeline/src/settled-round.ts",
+				"line": 182,
+				"revision": "head",
+				"role": "context"
+			}
+		]
+	},
+	{
+		"id": "F-89894ec0",
+		"pull": 937,
+		"base": "8a30567917f88ae90957a997fa9de055ca1ed031",
+		"head": "81b4cd9798994ab59478b0855e10a6581cc0445d",
+		"file": "packages/pipeline/src/settled-round.ts",
+		"line": 182,
+		"rule": "quoted-rule-violation",
+		"severity": "P3",
+		"finding": "`dismissedAs(dismissal, finding: Finding): Finding` is a new exported free function that transforms a `Finding` into a dismissed `Finding`. It is neither a data definition nor a module-private helper, and it touches a domain object. Putting `Finding` second rather than first is the only reason the `free-domain-function` guardrail misses it.",
+		"why": "Root AGENTS.md, under Code, says: \"Behaviour belongs to the object it is about.\" It also says: \"That holds for a query, a change, or a transform\", and \"Free functions stay for definitions that return data, as Pi's `defineTool` and `defineTask` are, and for module-private helpers that touch no domain object.\" This function is an exported transform of a `Finding`, which the rule names as a domain class. This is one of a class of four exported free functions in the new `settled-round.ts`. The others are `closedAt` (line 51, a transform of a `Finding`), `asNew` (line 133, which builds a `Finding` and is not a static factory) and `owing` (line 75, a query on the `CoverageAnswer` class).",
+		"fix": "Make it a method on `Finding`, such as `finding.dismissedAs(dismissal)`. Alternatively, keep it module-private if no other module needs it. Move the other three instances the same way: `closedAt` and `owing` become methods on `Finding` and `CoverageAnswer`, and `asNew` becomes a static factory or a call to `Finding.from`.",
+		"failureScenario": "`review.ts`, `recorded-round.ts` and `adjudication.ts` import the new module. A contributor who wants to know how a `Finding` becomes dismissed will look on `Finding`, where AGENTS.md promises behaviour lives. It is not there: it is a free function in `settled-round.ts`. Because `Finding` is the second parameter, the guardrail stays silent, so the evasion sets a pattern for later code. The same holds for `closedAt(answer, finding, sightings)`, for `asNew(sighting)`, which builds a `Finding`, and for `owing(answer)`, which queries a `CoverageAnswer`.",
+		"evidence": [
+			{
+				"file": "packages/pipeline/src/settled-round.ts",
+				"line": 182,
+				"revision": "head",
+				"role": "cause"
+			},
+			{
+				"file": "packages/pipeline/src/settled-round.ts",
+				"line": 51,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": "packages/pipeline/src/settled-round.ts",
+				"line": 133,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": "packages/pipeline/src/settled-round.ts",
+				"line": 75,
+				"revision": "head",
+				"role": "context"
+			}
+		]
+	},
+	{
+		"id": "F-c3f6332e",
+		"pull": 937,
+		"base": "8a30567917f88ae90957a997fa9de055ca1ed031",
+		"head": "81b4cd9798994ab59478b0855e10a6581cc0445d",
+		"file": "docs/design-implementation-plan.md",
+		"line": 151,
+		"rule": "missing-doc-update",
+		"severity": "P3",
+		"finding": "This change builds the review-flow part of step 24 (4), issue #861. It removes the `--owed-from` refusal of a store holding standing or open findings, and `melian findings --records` now decides a round with a basis by the shared settled-round rule. Yet `docs/design-implementation-plan.md` is untouched. Step 24's item (4) never mentions issue #861. It still says \"`melian findings --records` reads such a round as not reviewed until issue #877\", the same sentence this change corrected in `docs/guidelines/cli.md`.",
+		"why": "Root AGENTS.md says: \"docs/design-implementation-plan.md tracks what is built and what is deferred; update its status, and add an entry file to docs/progress-log/, in the same commit as the work.\" It also says: \"Update documentation in the same change whenever behaviour diverges from what is documented.\" The change added the progress-log entry but skipped the plan's status.",
+		"fix": "In step 24 (4) of `docs/design-implementation-plan.md`, record that issue #861 lands: `--owed-from` carries earlier findings into the verdict, and `melian findings --records` decides such a round by the same rule. Also replace the stale \"as not reviewed until issue #877\" clause.",
+		"failureScenario": "A contributor reads the plan to learn what is built for delta review. They see no mention of issue #861, and a statement that `melian findings --records` reads a round with a basis as not reviewed. After this change, that command decides such a round from the coverage answer: `findings-basis.test.ts` and `basis-round.test.ts` assert it, and `cli.md` now says so. The plan therefore tells them the work is still to do and describes behaviour the code no longer has.",
+		"evidence": [
+			{
+				"file": "packages/cli/src/commands.ts",
+				"line": 341,
+				"revision": "base",
+				"role": "cause"
+			},
+			{
+				"file": "packages/pipeline/src/recorded-round.ts",
+				"line": 380,
+				"revision": "head",
+				"role": "cause"
+			},
+			{
+				"file": "docs/design-implementation-plan.md",
+				"line": 151,
+				"revision": "head",
+				"role": "context"
+			},
+			{
+				"file": "docs/progress-log/2026-12-25-issue-861-review-on-the-stores-answer.md",
+				"line": 1,
+				"revision": "head",
+				"role": "context"
+			}
+		]
+	},
+	{
+		"id": "F-e957be36",
+		"pull": 937,
+		"base": "8a30567917f88ae90957a997fa9de055ca1ed031",
+		"head": "81b4cd9798994ab59478b0855e10a6581cc0445d",
+		"file": "packages/pipeline/src/settled-round.ts",
+		"line": 133,
+		"rule": "quoted-rule-violation",
+		"severity": "P3",
+		"finding": "`asNew(sighting: StoredFinding)` is an exported free function that builds a `Finding`.",
+		"why": "Root AGENTS.md, under Code, says: \"A construction into an object is a static factory, such as `Finding.from(stored)` or `Diff.parse(text)`.\" It also says: \"Free functions stay for definitions that return data ... and for module-private helpers that touch no domain object.\" `asNew` is exported and used by `review.ts`, through `closedAt` and `judged`, and by `recorded-round.ts`. It is a construction into a `Finding` outside a static factory. This is one of a class of four instances in `settled-round.ts`, with `dismissedAs` (line 182), `closedAt` (line 51) and `owing` (line 75).",
+		"fix": "Express it through a static factory on `Finding`. Alternatively, inline `Finding.from({...sighting, properties: {...sighting.properties, status: \"new\"}})` where it is needed.",
+		"failureScenario": "Several modules build a `Finding` through `asNew(sighting)` instead of a `Finding` static factory. The repository's convention that a construction into a domain object is `Finding.from` or a similar factory is broken by a new exported helper. Later code copies that helper rather than the factory pattern.",
+		"evidence": [
+			{
+				"file": "packages/pipeline/src/settled-round.ts",
+				"line": 133,
+				"revision": "head",
+				"role": "cause"
+			},
+			{
+				"file": "packages/pipeline/src/settled-round.ts",
+				"line": 182,
+				"revision": "head",
+				"role": "context"
+			}
+		]
+	},
+	{
+		"id": "F-eba50ff1",
+		"pull": 937,
+		"base": "8a30567917f88ae90957a997fa9de055ca1ed031",
+		"head": "81b4cd9798994ab59478b0855e10a6581cc0445d",
+		"file": "packages/pipeline/src/settled-round.ts",
+		"line": 75,
+		"rule": "quoted-rule-violation",
+		"severity": "P3",
+		"finding": "`owing(answer: CoverageAnswer)` is a new exported free function that queries the `CoverageAnswer` class: its `rows` and `stopped()`. It replaces the module-private `answerGap` in `recorded-round.ts`, and `review.ts` and `recorded-round.ts` now import it.",
+		"why": "Root AGENTS.md, under Code, says: \"Behaviour belongs to the object it is about.\" It also says: \"That holds for a query, a change, or a transform\", and \"Free functions stay for definitions that return data, as Pi's `defineTool` and `defineTask` are, and for module-private helpers that touch no domain object.\" `CoverageAnswer` is an exported class, and this exported query is about it alone. This is one of a class of four instances in `settled-round.ts`, with `dismissedAs` (line 182), `closedAt` (line 51) and `asNew` (line 133).",
+		"fix": "Make it a method of `CoverageAnswer`, such as `answer.owing()`, next to `answer.stopped()`, which it already calls.",
+		"failureScenario": "`review.ts` calls `owing(answer)` and `recorded-round.ts` stores `owing: owing(answer)`. The question \"why does this answer decide no round?\" is a query on `CoverageAnswer`, but it now lives as an exported free function in another module, beside the class's own `stopped()` method. Contributors find the answer's behaviour split across two places, against the written rule.",
+		"evidence": [
+			{
+				"file": "packages/pipeline/src/settled-round.ts",
+				"line": 75,
+				"revision": "head",
+				"role": "cause"
+			},
+			{
+				"file": "packages/pipeline/src/settled-round.ts",
+				"line": 182,
+				"revision": "head",
+				"role": "context"
+			}
+		]
+	}
+]
