@@ -424,7 +424,8 @@ export class RecordedRound {
 			return notReviewed(this.id, "is read with no resolution policy to decide under", context);
 		const policies = await configsFor(repoRoot, policy, findings);
 		const { fingerprint } = decidedOn === findings ? policies : await configsFor(repoRoot, policy, decidedOn);
-		if (decidedUnder !== fingerprint)
+		// A status resolves every finding again by the present table, so the one the round ran under says nothing of it.
+		if (context.pooled !== true && decidedUnder !== fingerprint)
 			return notReviewed(
 				this.id,
 				`was decided under resolution policy ${decidedUnder}, and this checkout's reads ${fingerprint}`,
@@ -433,15 +434,14 @@ export class RecordedRound {
 		// The account says which skips its tier allows, and only the reader's own tier account may decide that.
 		const differs = context.tier.refusal(pieces.account, pieces.facts, covered);
 		// A basis that owes a file backs no skip of its lens either, and the file is what to act on.
-		if (differs !== undefined && pieces.refusal === undefined) {
+		let { refusal } = pieces;
+		if (differs !== undefined && refusal === undefined) {
 			const under = policy.kind === "revision" ? `the policy at ${policy.commit}` : "this checkout's policy";
-			return notReviewed(
-				this.id,
-				`has an account that differs from what the tier of ${under} and the round's own records give (${differs})`,
-				context,
-			);
+			const reason = `has an account that differs from what the tier of ${under} and the round's own records give (${differs})`;
+			if (context.pooled !== true) return notReviewed(this.id, reason, context);
+			// Only its own round reports a finding of a check that is not a lens, so a status still counts what it found.
+			refusal = { name: "records", status: "failed", reason: `round ${this.id} ${reason}` };
 		}
-		const { refusal } = pieces;
 		return new Adjudication({
 			findings,
 			manifest: pieces.account.checks,

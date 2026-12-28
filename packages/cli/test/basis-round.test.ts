@@ -1543,20 +1543,35 @@ describe("the status every record of the store decides together", { timeout: 60_
 		expect(reads.find(({ round }) => round === skipping.id)!.read.verdict.status).toBe("passed");
 	});
 
-	it("lets no review of what was owed decide under a resolution main has changed, until one is made under it", async () => {
-		const decided = async () =>
-			(await status()).map(({ verdict }) => [verdict.status, verdict.findings.block.length]);
-		rule("resolution:\n  P2: acknowledge\n");
-		on("feature", merge("main"));
-		await (await review({ owedFrom: null })).relay();
-		push({ "b.ts": thirty("b", { 5: "b five", 20: "b twenty" }) });
-		await (await review({ reports: [{ ...second, severity: "P2" }] })).relay();
-		expect(await decided()).toEqual([["findings", 0]]);
-		rule("resolution:\n  P2: block\n");
-		expect(await decided()).toEqual([["not-reviewed", 0]]);
-		on("feature", merge("main"));
-		await (await review()).relay();
-		expect(await decided()).toEqual([["findings", 1]]);
+	const words = ["block", "acknowledge", "advisory"] as const;
+	it.each(words.flatMap((then) => words.map((now) => [then, now] as const)))(
+		"resolves a finding made under %s by main's table as it is now, %s, as a new review would",
+		async (then, now) => {
+			const counted = async () =>
+				(await status()).map(({ verdict: { findings } }) =>
+					[findings.block, findings.acknowledge, findings.advisory].map((each) => each.length),
+				);
+			const table = (word: string) => rule(`resolution:\n  P2: ${word}\n`);
+			table(then);
+			on("feature", merge("main"));
+			await (await review({ owedFrom: null })).relay();
+			push({ "b.ts": thirty("b", { 5: "b five", 20: "b twenty" }) });
+			await (await review({ reports: [{ ...second, severity: "P2" }] })).relay();
+			const one = (word: string) => words.map((each) => (each === word ? 1 : 0));
+			expect(await counted()).toEqual([one(then)]);
+			if (now !== then) table(now);
+			expect(await counted()).toEqual([one(now)]);
+			await (await review({ now: true })).relay();
+			expect(await counted()).toEqual([one(now), one(now)]);
+		},
+	);
+
+	it("leaves a finding no verifier judged undecided, whatever main's table becomes", async () => {
+		await (await review({ reports: [{ ...second, severity: "P2" }], verifier: false, owedFrom: null })).relay();
+		for (const word of ["advisory", "block"]) {
+			rule(`resolution:\n  P2: ${word}\n`);
+			expect((await status()).map(({ verdict }) => verdict.status)).toEqual(["not-reviewed"]);
+		}
 	});
 
 	it("lets no review decide while the change has several merge bases, and one decide once main is merged in", async () => {

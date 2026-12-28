@@ -150,10 +150,28 @@ async function reviewedElsewhere(fork = false, sightings = [reported]) {
 		},
 		color: false,
 	};
+	// Another round of the version, whose run of the check found nothing.
+	const clean = async () => {
+		const check = records.check(
+			"c".repeat(64),
+			{ name: "static.biome", status: "ran" as const, version: "2.0.0", findings: 0, notes: [] },
+			[],
+		);
+		const { fingerprint } = await configsFor(repo, { kind: "revision", commit: changeset.revision.base }, []);
+		const account = records.account({
+			...{ basis: null, checks: names, records: [check], filled: [], allowSkip: [] },
+			producers: [{ check: "static.biome", version: "2.0.0" }],
+			resolutionPolicy: fingerprint,
+		});
+		await withState((store) =>
+			store.add([check, account, records.round([check, account], undefined, [], [])].map((each) => each.toJSON())),
+		);
+	};
 	return {
 		repo,
 		said,
 		remote,
+		clean,
 		github: state,
 		provider,
 		land,
@@ -610,6 +628,50 @@ describe("melian status review", { timeout: 60_000 }, () => {
 		]);
 	});
 
+	it.each([
+		["leaves it blocking", "nit: silent", { state: "failure", description: "Blocked by 1 finding" }],
+		[
+			"asks for a read of it",
+			"P1: acknowledge",
+			{ state: "success", description: "Passed; 1 finding to acknowledge" },
+		],
+	])(
+		"resolves a check's finding by a table changed since its round, beside a round that lacks it: %s",
+		async (_, table, expected) => {
+			const { said, repo, status, clean, changeset } = await reviewedElsewhere();
+			await clean();
+			gitIn(repo, "checkout", "--quiet", "main");
+			commit(repo, {
+				"melian.yaml": `trust:\n  writers: true\ntiers:\n  full: [static.biome]\nresolution: { ${table} }\n`,
+			});
+			const moved = gitIn(repo, "rev-parse", "main");
+			gitIn(repo, "checkout", "--quiet", "feature");
+			const { pullRequest } = await targets.fetchedPullRequest("", {} as never, 7);
+			vi.spyOn(targets, "fetchedPullRequest").mockImplementation(async () => {
+				gitIn(repo, "update-ref", "refs/melian/pull/7/base", moved);
+				return { pullRequest, changeset };
+			});
+			expect(await status(...shared), said.err).toBe(0);
+			expect(JSON.parse(said.out)).toMatchObject(expected);
+		},
+	);
+
+	it("still counts what blocks in a round whose checks main has added to since", async () => {
+		const { said, repo, status, clean, changeset } = await reviewedElsewhere();
+		await clean();
+		gitIn(repo, "checkout", "--quiet", "main");
+		commit(repo, { "melian.yaml": "trust:\n  writers: true\ntiers:\n  full: [static.biome, static.tsc]\n" });
+		const moved = gitIn(repo, "rev-parse", "main");
+		gitIn(repo, "checkout", "--quiet", "feature");
+		const { pullRequest } = await targets.fetchedPullRequest("", {} as never, 7);
+		vi.spyOn(targets, "fetchedPullRequest").mockImplementation(async () => {
+			gitIn(repo, "update-ref", "refs/melian/pull/7/base", moved);
+			return { pullRequest, changeset };
+		});
+		expect(await status(...shared), said.err).toBe(0);
+		expect(JSON.parse(said.out)).toMatchObject({ state: "failure", description: "Blocked by 1 finding" });
+	});
+
 	it("keeps the dismissal, and says what sets the status, where the login may not", async () => {
 		const { said, provider, dismissals, dismiss } = await reviewedElsewhere();
 		vi.spyOn(provider, "setStatus").mockRejectedValue(new Error("Resource not accessible"));
@@ -645,7 +707,9 @@ describe("melian status review", { timeout: 60_000 }, () => {
 		["no longer loads", { "melian.yaml": "tiers: [" }, "the base's policy does not load (invalidYaml)"],
 		["holds a lens that does not load", { ".melian/lenses/x/LENS.md": "none" }, "the base's policy does not load ("],
 	])("sets the status again when the base's policy %s while it sets it", async (_, change, why) => {
-		const { said, github, provider, repo, round, status } = await reviewedElsewhere();
+		const { said, github, provider, repo, round, status } = await reviewedElsewhere(false, [
+			ofRule("biome/lint", "static.biome", "P2"),
+		]);
 		const set = provider.setStatus.bind(provider);
 		const { pullRequest, changeset } = await targets.fetchedPullRequest("", {} as never, 7);
 		vi.spyOn(provider, "setStatus").mockImplementation(async (...given) => {
@@ -662,7 +726,7 @@ describe("melian status review", { timeout: 60_000 }, () => {
 		// As the workflow asks, naming a round the records hold, which says nothing of the policy.
 		expect(await status(...shared, "--post", "--round", round.id), said.err).toBe(0);
 		expect(github.statuses).toMatchObject([
-			{ state: "failure" },
+			{ state: "success" },
 			{ state: "error", description: expect.stringContaining(why) },
 		]);
 	});
