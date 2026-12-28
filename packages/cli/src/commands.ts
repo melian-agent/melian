@@ -47,6 +47,7 @@ import {
 	DismissError,
 	DismissHarness,
 	FilePolicies,
+	interruptedVerdict,
 	JudgingFiles,
 	lensesByPath,
 	NpmSource,
@@ -703,35 +704,53 @@ export async function publish(
 	const { config } = await loadConfig(changeset.repoRoot, { kind: "revision", commit: pullRequest.base.sha }, ".");
 	// `publish.emoji` is the base's to say, and the base is known only once the pull request is read.
 	const posting = config.publish.emoji === "on" ? reader : await gitHubFor(io.cwd, io.env, { emoji: false });
-	const { repository, head } = pullRequest;
-	// Shared reviews count only where the base writes that they do, and never for a fork's head. There this machine's own
-	// review is all there is, and sets the status.
+	// Shared reviews count only where the base writes that they do, never for a fork's head, and `melian records relay` takes
+	// none of a pull request into another branch than the default one. There this machine's own review is all there is, and
+	// sets the status.
+	const { repository, head: from } = pullRequest;
 	const shares =
+		pullRequest.base.ref === pullRequest.base.defaultBranch &&
 		(await writesWriterTrust(changeset.repoRoot, pullRequest.base.sha)) &&
-		`${head.repository?.owner}/${head.repository?.name}`.toLowerCase() ===
+		`${from.repository?.owner}/${from.repository?.name}`.toLowerCase() ===
 			`${repository.owner}/${repository.name}`.toLowerCase();
 	const shared = shares ? PullRequestStatus.of(io, target.number, "git:origin") : undefined;
+	let own: Verdict | undefined;
 	let decided: ReviewStatus | undefined;
 	const provider =
-		shared?.over(posting, (status) => {
-			decided = status;
-		}) ?? posting;
+		shared?.over(
+			posting,
+			() => own?.publishable().reviewStatus(),
+			(status) => {
+				decided = status;
+			},
+		) ?? posting;
 	const path = await storagePath(changeset.repoRoot, changeset.id, io.env, false);
 	const storage = await openStorage(path);
 	// Only the publish task: a review a crash interrupted must not resume here and spend tokens on real models.
 	const publishHarness = await openPublishHarness(storage, idleModels(io.env), provider);
 	const { harness } = publishHarness;
 	try {
-		const own = await readVerdict(
-			harness,
-			(await harness.root(context)).id,
-			Revision.key(changeset.revision),
-			context,
-		);
-		const alone = own === undefined ? [] : ((await shared?.unshared(changeset, own)) ?? []);
-		if (alone.length > 0)
+		const root = (await harness.root(context)).id;
+		const { head } = changeset.revision;
+		own = await readVerdict(harness, root, Revision.key(changeset.revision), context);
+		const interrupted = await interruptedVerdict(harness, root, head, Revision.key(changeset.revision), context);
+		const lacking = async (verdict: Verdict | undefined) =>
+			verdict === undefined ? [] : ((await shared?.unshared(changeset, verdict)) ?? []);
+		const alone = await lacking(own);
+		if (alone.length > 0) {
+			const writer = await writerTrust(reader, pullRequest);
 			throw new CliError(
-				`this review is not published, since no review this repository shares holds ${alone.map(({ id }) => id).join(", ")} as it does here, so the status could turn green over ${alone.length === 1 ? "it" : "them"}; share this review first, then publish: melian review "${argument}" --records dir:<folder>, then melian records relay "${argument}" --from dir:<folder> --expect-base ${pullRequest.base.sha} --expect-head ${changeset.revision.head}`,
+				`this review is not published, since no review this repository shares holds ${alone.map(({ id }) => id).join(", ")} as it does here, so the status could turn green over ${alone.length === 1 ? "it" : "them"}; ${
+					writer.trusted
+						? `share this review first, then publish: melian review "${argument}" --no-walkthrough --records dir:<folder>, then melian records relay "${argument}" --from dir:<folder> --expect-base ${pullRequest.base.sha} --expect-head ${head}`
+						: `it cannot be shared while ${writer.detail}: have someone with write permission push the head, then review it again`
+				}`,
+			);
+		}
+		const left = await lacking(interrupted);
+		if (left.length > 0)
+			throw new CliError(
+				`this review is not published, since an earlier publication of this head was cut off and would now post ${left.map(({ id }) => id).join(", ")}, which no review this repository shares holds; share a review that finds ${left.length === 1 ? "it" : "them"}, or publish once the pull request has a new head`,
 			);
 		// A head that moved has no merge base here, and publishReview refuses it for the head before it reads this.
 		const published = await publishReview({

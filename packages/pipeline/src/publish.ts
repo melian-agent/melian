@@ -223,6 +223,21 @@ class PublishedState {
 	}
 }
 
+/**
+ * The verdict whose review an interrupted publication of `head` still holds, and which the next publication of `revision`
+ * posts before its own. `undefined` when none is left.
+ */
+export async function interruptedVerdict(
+	reader: Pick<DocumentReader, "snapshot">,
+	rootConversationId: ConversationId,
+	head: string,
+	revision: string,
+	context: Context,
+): Promise<Verdict | undefined> {
+	const pending = (await reader.snapshot(PublishedDocument, rootConversationId, context))?.revisions[head]?.pending;
+	return pending?.revision === revision ? Verdict.from(structuredClone(pending.verdict)) : undefined;
+}
+
 // Keeps its latest value and forks as it stands: a post is a fact about the pull request, and a fork that forgot one
 // would post it twice.
 export const PublishedDocument = defineDoc<StoredPublishedState>({

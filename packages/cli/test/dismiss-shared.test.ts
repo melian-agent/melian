@@ -33,12 +33,14 @@ import { VerdictDocument } from "../../pipeline/src/adjudication.ts";
 import { configsFor } from "../../pipeline/src/configurations.ts";
 import { TreePairs } from "../../pipeline/src/file-coverage.ts";
 import { ReviewRecords } from "../../pipeline/src/review-records.ts";
+import { RoundWriter } from "../../pipeline/src/rounds.ts";
 import { RecordedReview, recordedReviewTask } from "../../pipeline/test/fixtures/recorded-review.ts";
 import { baseAndHead, commit, gitIn, isolatedGitEnv } from "../../pipeline/test/fixtures/repo.ts";
 import { decideRecords } from "../src/commands.ts";
 import { main } from "../src/main.ts";
 import { RecordSource } from "../src/record-source.ts";
 import { CliError, openStorage, storagePath } from "../src/repository.ts";
+import { PullRequestStatus } from "../src/review-status.ts";
 import * as targets from "../src/target.ts";
 import { ownRemote, sshServing } from "./fixtures/github-remote.ts";
 
@@ -106,6 +108,9 @@ async function reviewedElsewhere(fork = false, sightings = [reported], trust = "
 	const state = pullRequestState();
 	moveTo(state, changeset);
 	if (fork) state.headRepository = { owner: "someone", name: "example" };
+	const { base: before, head: after } = changeset.revision;
+	const ref = `refs/heads/${state.pull.head.ref}`;
+	state.activity = [{ activity_type: "push", actor: { login: state.login }, before, after, ref }];
 	const { owner, repo: name } = state;
 	const provider = createGitHubProvider({ owner, repo: name, token: "test-token", fetch: fakeGitHub(state) });
 	vi.spyOn(targets, "gitHubFor").mockResolvedValue(provider);
@@ -215,8 +220,8 @@ async function reviewedElsewhere(fork = false, sightings = [reported], trust = "
 					.map((each) => SharedRecord.parseEnvelope(each))
 					.filter(({ kind }) => kind === "dismissal"),
 			),
-		dismiss: (records: readonly string[] = ["--records", "git:origin"]) =>
-			main(["dismiss", "#7", id, "--kind", "wont-fix", "--reason", "Meant.", ...records], io),
+		dismiss: (records: readonly string[] = ["--records", "git:origin"], answered = id) =>
+			main(["dismiss", "#7", answered, "--kind", "wont-fix", "--reason", "Meant.", ...records], io),
 		mitigated: (path: string) =>
 			main(
 				[
@@ -237,6 +242,10 @@ async function reviewedElsewhere(fork = false, sightings = [reported], trust = "
 				const key = Revision.key(changeset.revision);
 				await root.commit(async (tx) => {
 					const doc = await tx.doc(VerdictDocument, root.id);
+					const rounds = new RoundWriter(tx, root.id);
+					// A second review of this head is a round of its own, as `melian review` starts one.
+					const again = Object.hasOwn(doc.verdicts, key);
+					if (again) await rounds.mint(key, 1, "2026-12-28T00:00:00.000Z");
 					const manifest = complete ? [] : ["static.biome"];
 					doc.verdicts[key] = new Adjudication({
 						...{
@@ -255,6 +264,7 @@ async function reviewedElsewhere(fork = false, sightings = [reported], trust = "
 							policy: `revision:${changeset.revision.base}`,
 						},
 					};
+					if (again) await rounds.record(key, 1, doc.verdicts[key]!, doc.provenance[key]!);
 				}, context);
 				await new RecordedReview(harness).record(key);
 			} finally {
@@ -1052,7 +1062,7 @@ describe("melian publish where reviews are shared", { timeout: 60_000 }, () => {
 		expect([reviewed.github.statuses, reviewed.github.reviews]).toEqual([[], []]);
 		const { base, head } = reviewed.changeset.revision;
 		expect(reviewed.said.err).toBe(
-			`melian: this review is not published, since no review this repository shares holds ${id} as it does here, so the status could turn green over it; share this review first, then publish: melian review "#7" --records dir:<folder>, then melian records relay "#7" --from dir:<folder> --expect-base ${base} --expect-head ${head}\n`,
+			`melian: this review is not published, since no review this repository shares holds ${id} as it does here, so the status could turn green over it; share this review first, then publish: melian review "#7" --no-walkthrough --records dir:<folder>, then melian records relay "#7" --from dir:<folder> --expect-base ${base} --expect-head ${head}\n`,
 		);
 	};
 
@@ -1112,6 +1122,97 @@ describe("melian publish where reviews are shared", { timeout: 60_000 }, () => {
 		vi.spyOn(RecordSource.prototype, "read").mockRejectedValue(new CliError("melian/state could not be read"));
 		expect(await reviewed.publish(), reviewed.said.err).toBe(0);
 		expect(states(reviewed)).toEqual(["error"]);
+	});
+
+	it("lets a merged report through only by a dismissal of one no milder", async () => {
+		for (const [answered, code] of [
+			["P1", 0],
+			["P2", 1],
+		] as const) {
+			const reviewed = await reviewedElsewhere();
+			await reviewed.dismiss();
+			// On another line, so the two are dismissed apart, as two rounds that each held one would have them.
+			const shared = ofRule("biome/other", "static.biome", answered, 9);
+			await reviewed.share([shared]);
+			expect(await reviewed.dismiss(undefined, shared.properties.id), reviewed.said.err).toBe(0);
+			await reviewed.own([mergedWith(shared)]);
+			expect([answered, await reviewed.publish()]).toEqual([answered, code]);
+		}
+	});
+
+	it("refuses a finding that an earlier publication, cut off before it posted, still holds", async () => {
+		const reviewed = await reviewedElsewhere();
+		await reviewed.dismiss();
+		await reviewed.own([other]);
+		const unshared = vi.spyOn(PullRequestStatus.prototype, "unshared").mockResolvedValueOnce([]);
+		const post = vi.spyOn(reviewed.provider, "postReview").mockRejectedValueOnce(new Error("socket hang up"));
+		expect(await reviewed.publish()).toBe(1);
+		unshared.mockRestore();
+		post.mockRestore();
+		await reviewed.own([]);
+		reviewed.said.err = "";
+		expect(await reviewed.publish()).toBe(1);
+		expect(reviewed.said.err).toContain(
+			`an earlier publication of this head was cut off and would now post ${other.properties.id}, which no review this repository shares holds`,
+		);
+		expect(reviewed.github.reviews).toHaveLength(0);
+	});
+
+	it("shows the error a publication ends in, over what the shared reviews decide", async () => {
+		const reviewed = await reviewedElsewhere();
+		await reviewed.dismiss();
+		await reviewed.own([]);
+		vi.spyOn(reviewed.provider, "postReview").mockRejectedValue(new Error("Unprocessable Entity (422)"));
+		for (let turn = 0; turn < 3; turn++) expect(await reviewed.publish()).toBe(1);
+		expect(reviewed.said.err).toContain("set the status to error");
+		expect(reviewed.github.statuses.at(-1)).toMatchObject({
+			state: "error",
+			description: expect.stringContaining("Melian could not post its review"),
+		});
+	});
+
+	it("links the status to the ledger, as a publication of a repository that shares nothing does", async () => {
+		const reviewed = await reviewedElsewhere();
+		await reviewed.own([]);
+		expect(await reviewed.publish(), reviewed.said.err).toBe(0);
+		expect(reviewed.github.statuses.at(-1)!.target_url).toMatch(/\/pull\/7#issuecomment-\d+$/);
+	});
+
+	it("decides the status again when it publishes the same review again", async () => {
+		const reviewed = await reviewedElsewhere();
+		await reviewed.dismiss();
+		await reviewed.own([]);
+		expect(await reviewed.publish(), reviewed.said.err).toBe(0);
+		expect(reviewed.github.statuses.at(-1)).toMatchObject({ state: "success" });
+		await reviewed.share([other]);
+		expect(await reviewed.publish(), reviewed.said.err).toBe(0);
+		expect(reviewed.github.statuses.at(-1)).toMatchObject({ state: "failure" });
+	});
+
+	it("refuses a finding to read here that is only advice in the shared reviews", async () => {
+		const reviewed = await reviewedElsewhere(false, [ofRule("biome/lint", "static.biome", "P3")]);
+		await reviewed.own([ofRule("biome/lint", "static.biome", "P2")]);
+		await refuses(reviewed, id);
+	});
+
+	it("says why a review cannot be shared, where no writer is known to have pushed the head", async () => {
+		const reviewed = await reviewedElsewhere();
+		reviewed.github.permissions = { [reviewed.github.login]: "read" };
+		await reviewed.own([other]);
+		expect(await reviewed.publish()).toBe(1);
+		expect(reviewed.said.err).toContain(
+			`the status could turn green over it; it cannot be shared while ${reviewed.github.login} has read permission on the repository: have someone with write permission push the head, then review it again`,
+		);
+		expect(reviewed.github.statuses).toEqual([]);
+	});
+
+	it("sets the status from this machine's review alone for a pull request into another branch", async () => {
+		const reviewed = await reviewedElsewhere();
+		reviewed.github.defaultBranch = "trunk";
+		await reviewed.own([other]);
+		expect(await reviewed.publish(), reviewed.said.err).toBe(0);
+		expect(states(reviewed)).toEqual(["failure"]);
+		expect(reviewed.said.out).not.toContain("shares decides it together");
 	});
 
 	it("refuses where no review of the version is shared at all", async () => {

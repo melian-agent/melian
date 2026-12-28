@@ -209,6 +209,10 @@ describe("the status several rounds give together", () => {
 
 it("hands on what a provider holds that is no method", () => {
 	const provider = { name: "github", login: () => "ana" } as never;
-	const over = PullRequestStatus.of({} as never, 7, "git:origin").over(provider, () => {});
+	const over = PullRequestStatus.of({} as never, 7, "git:origin").over(
+		provider,
+		() => undefined,
+		() => {},
+	);
 	expect([Reflect.get(over, "name"), Reflect.get(over, "absent")]).toEqual(["github", undefined]);
 });

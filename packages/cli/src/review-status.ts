@@ -9,8 +9,10 @@ import {
 	type ReviewProvider,
 	type ReviewStatus,
 	Revision,
+	type Severity,
 	SharedRecord,
 	StandardsError,
+	stricter,
 	type Verdict,
 	visibleText,
 } from "@melian-agent/core";
@@ -74,13 +76,19 @@ export class PullRequestStatus {
 	// Decides the status and sets it on the head, then decides again and sets it again while the answer moved, with the
 	// records or with the base's policy. So of two writers, the last to write says what both say. With `decided` it throws
 	// where the records give no status and sets none for it, naming the one it had set, if any.
-	async post({ decided = false }: { readonly decided?: boolean } = {}): Promise<DecidedStatus> {
-		let { status, set } = await this.#read();
+	async post({
+		decided = false,
+		url,
+	}: {
+		readonly decided?: boolean;
+		readonly url?: string | undefined;
+	} = {}): Promise<DecidedStatus> {
+		let { status, set } = await this.#read(url);
 		let was = "";
 		for (let turn = 0; ; turn += 1) {
 			if (decided && status.repository === null) throw new CliError(`${was}${status.description}`);
 			await set();
-			const after = await this.#read();
+			const after = await this.#read(url);
 			if (after.status.head !== status.head || isDeepStrictEqual(after.status, status)) return status;
 			if (turn === settling) throw new CliError("the pull request's records keep moving; decide its status again");
 			was = `it was set to ${status.state}, and then could not be decided again: `;
@@ -88,13 +96,15 @@ export class PullRequestStatus {
 		}
 	}
 
-	/**
-	 * `provider` for publishing a review of the pull request, with each status it would set decided by every review the
-	 * repository shares instead. `told` is handed each status set.
-	 */
-	over(provider: ReviewProvider, told: (status: DecidedStatus) => void): ReviewProvider {
+	// `provider` for publishing a review whose own status is `own`. Every review the repository shares decides that one
+	// instead, linked where the publication links it. A status of the publication's own, such as an error that it could not
+	// post, is set as it is. `told` is handed each status the shared reviews decided.
+	over(provider: ReviewProvider, own: () => ReviewStatus | undefined, told: (status: DecidedStatus) => void) {
 		const instead: Partial<ReviewProvider> = {
-			setStatus: async () => told(await this.post()),
+			setStatus: async (revision, given, url, ...rest) => {
+				if (!isDeepStrictEqual(given, own())) return provider.setStatus(revision, given, url, ...rest);
+				told(await this.post({ url }));
+			},
 			// The status that stands may have been decided before a record landed, so none is taken as set already.
 			getStatus: async () => undefined,
 		};
@@ -108,10 +118,8 @@ export class PullRequestStatus {
 		});
 	}
 
-	/**
-	 * The findings `own`, a review of `changeset` this machine holds, would post and that the shared reviews do not hold as
-	 * strictly, nor a shared dismissal closes. The status could turn green over one that blocks.
-	 */
+	// The findings `own`, a review of `changeset` this machine holds, would post and that the shared reviews do not hold as
+	// strictly, nor a shared dismissal that applies closes. The status could turn green over one that blocks.
 	async unshared(changeset: Changeset, own: Verdict): Promise<readonly Finding[]> {
 		const strictest = ["block", "acknowledge", "advisory"] as const;
 		if (strictest.every((resolution) => own.findings[resolution].length === 0)) return [];
@@ -123,28 +131,31 @@ export class PullRequestStatus {
 		);
 		const source = { kind: "revision", commit: await changeset.namedBase() } as const;
 		const closing = await ReviewSource.of(changeset, source).naming(decided.records);
-		const dismissed = new Set(
-			decided.records
-				.map((each) => SharedRecord.parseEnvelope(each))
-				.filter(({ kind }) => kind === "dismissal")
-				.map(({ key }) => key),
-		);
+		const verdicts = decided.rounds.map(({ read }) => read.verdict);
+		// The severity of each report that the shared reviews hold dismissed, the worst where they hold it twice.
+		const dismissed = new Map<string, Severity>();
+		for (const { id, severity } of verdicts.flatMap((verdict) => verdict.dismissed.flatMap(reportsOf)))
+			if (severity !== undefined) dismissed.set(id, stricter(severity, dismissed.get(id) ?? severity));
 		// The reports the shared reviews hold at each resolution so far, or at a stricter one.
 		const held = new Set<string>();
 		return strictest.flatMap((resolution) => {
-			for (const { read } of decided.rounds)
-				for (const finding of read.verdict.findings[resolution]) for (const id of finding.reportIds()) held.add(id);
-			// A finding can hold several merged reports, and each must be held, or each dismissed.
+			for (const { findings } of verdicts)
+				for (const { id } of findings[resolution].flatMap(reportsOf)) held.add(id);
+			// The finding itself is compared by its lines too, which it does not keep of a report merged into it.
 			return own.findings[resolution].filter(
 				(finding) =>
-					!finding.reportIds().every((id) => held.has(id)) &&
-					(closing(finding).length === 0 || !finding.reportIds().every((id) => dismissed.has(id))),
+					!reportsOf(finding).every(({ id, severity }) => {
+						if (held.has(id)) return true;
+						if (id === finding.id) return closing(finding).length > 0;
+						const answered = dismissed.get(id);
+						return answered !== undefined && severity !== undefined && stricter(answered, severity) === answered;
+					}),
 			);
 		});
 	}
 
 	// The status the records give now, and what sets it.
-	async #read(): Promise<{
+	async #read(link?: string): Promise<{
 		readonly status: DecidedStatus;
 		readonly set: () => Promise<void>;
 	}> {
@@ -157,7 +168,7 @@ export class PullRequestStatus {
 		const { repository, head } = pullRequest;
 		const repositories = { repository, head: head.repository };
 		await RecordSource.ofPullRequest(this.#store, repositories, "--records", changeset.repoRoot, this.#io.cwd);
-		const url = `https://github.com/${repository.owner}/${repository.name}/pull/${this.#number}`;
+		const url = link ?? `https://github.com/${repository.owner}/${repository.name}/pull/${this.#number}`;
 		const given = (status: DecidedStatus) => ({
 			status,
 			set: () => provider.setStatus(at.head, { state: status.state, description: status.description }, url, at.base),
@@ -175,6 +186,12 @@ export class PullRequestStatus {
 		return given({ ...pooled(decided, changeset.revision), repository: decided.repository, ...at });
 	}
 }
+
+// Each live report `finding` holds, its own first. It also lists, for context, dismissed reports it never absorbed.
+const reportsOf = (finding: Finding): { readonly id: string; readonly severity?: Severity | undefined }[] => [
+	{ id: finding.id, severity: finding.original() },
+	...(finding.properties.alsoReportedAs ?? []).filter((other) => other.dismissed !== true),
+];
 
 // Why the records decide nothing, from what reading them threw. A policy that does not load is named by its code alone,
 // since the message quotes the file, and a status is public. Any other error is Melian's own fault, and decides nothing.
