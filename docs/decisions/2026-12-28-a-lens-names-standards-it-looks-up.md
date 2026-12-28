@@ -1,0 +1,34 @@
+# A lens names the standards it looks up, and a changed one reopens no file
+
+Amends: [A file's policy digest names the standards that apply to that file](2026-12-12-a-file-digest-names-its-own-standards.md), "A file's policy digest hashes, for each lens, the standards that apply to that file alone"
+Amends: [the chain decision](2026-12-06-delta-review-is-a-chain-of-reviewed-ranges.md), rule 5's "the standards each read"
+Amends: [An account names its resolution policy](2026-11-16-account-names-its-resolution-policy.md), what an account names
+
+Status: the maintainer ruled "Fewer rules, once" and "Guidelines don't reopen" on 28 December 2026 (his time), in the coordinator's session, [the second recorded on issue #969](https://github.com/melian-agent/melian/issues/969#issuecomment-8136749552). The rest is the builder's, which the coordinator agreed. It serves promises 1, 7 and 13 of [what Melian promises](../promises.md).
+
+## Problem
+
+A lens got all the standards of the files it covers, or none. Our conventions lens got about 160,000 tokens of them for an average change, before it saw any code, and two thirds of its past findings quoted 5% of that. Over ten past changes it cost a third as much with that 5% alone. It found as many serious problems and about a third fewer minor ones, and read every file, by [the test](https://github.com/melian-agent/melian/issues/957#issuecomment-8136217425).
+
+The size had a second cost. A file counts as read only while the standards its lens read for it are unchanged. Of the 60 merges to `main` before this decision, 46 changed one. Each would have made the lens read files again on every open pull request.
+
+## Choice
+
+- **A lens's file may list what it looks up:** `standards: { name: [...] }`. A name is a path glob from the repository's root, with `#` and a heading for one section of a file. What no name matches is carried, as before. `true` stays the default.
+- **The Markdown parser finds a section.** It runs to the next heading of its depth or less, and a heading inside a code block is none. A heading the file no longer has names nothing, so the text is carried: that costs more and hides nothing. `melian doctor` warns of it.
+- **The lens is told each name and title, and reads one with `read_standards`.** The text comes from the source the review's policy comes from, never from the change, which could otherwise edit the rule it is judged by. The tool checks the text against the hash the review took. When it cannot give the text, it says so, and says not to take that for "no rule".
+- **A named standard that changes reopens no file.** The policy digest holds what the lens carries and the names of the rest, and not their text. A change to a rule it carries, or to the list, still makes it read the files again.
+- **A repeat of the same review does ask the lens again,** since the run could have read any of them. The lens request holds each name with the hash of its text.
+- **The round's account names the commit its policy came from,** as `policy`, from payload version 5. So a reader can see what text a named standard had when a review ran.
+
+## What it gives up
+
+- A pull request reviewed before a guideline changed is not checked against the new text. Of 868 past findings, 28 quoted a rule in a guideline, and one of those was serious. The maintainer was told so.
+- A lens can miss a rule it does not think to look up.
+- Standards a caller hands `reviewChangeset` as bare sections have no source to read again, so a lens carries them all.
+- A probing lens's prober is offered no lookup. It reads the plan, and its planner has looked.
+
+## The other ways
+
+- **Reopen a file only when the run had opened the changed standard.** In the test, every run on a change that touched a package opened some of them, most of them all, so it would save almost nothing.
+- **Move the sections to files of their own.** Then going back is a second move. A list in the lens's file goes back with one edit.

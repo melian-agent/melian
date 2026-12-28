@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import {
 	type AccountPayloadV4,
+	type AccountPayloadV5,
 	type CheckRecord,
 	DirectoryRecordStore,
 	defaultConfig,
@@ -486,7 +487,7 @@ describe("RelayBatch", () => {
 
 			it("refuses a version 3 account's skip, which names no basis", async () => {
 				const made = account([check(), triaged(false)], backed);
-				const { basis: _, ...stored } = made.payload as AccountPayloadV4;
+				const { basis: _, policy: __, ...stored } = made.payload as AccountPayloadV5;
 				const key = accountKey(made.revision ?? null, stored);
 				const v3 = SharedRecord.parse({ ...made.toJSON(), key, payload: { ...stored, v: 3 } }, reviewPayloads);
 				const counted = [check(), triaged(false)];
