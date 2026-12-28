@@ -1017,7 +1017,7 @@ const LensTask = defineTask<StoredLensTaskInput, LensCheckpoint, LensResult>({
 				let { told } = document;
 				if (told === undefined) {
 					const plan = (await runtime.snapshot(ProbingDocument, id, context))?.plan;
-					// A planner with no plan fails its level whatever it reads; a lens at its findings budget could report nothing.
+					// A planner with no plan fails its level whatever it reads; a lens at its findings budget could report no defect.
 					if (planner && plan === undefined) return { answered };
 					if ((await sighted(lens)).length >= lens.budget.findings) return { answered };
 					const files = await unreadDiffs(runtime, id, lens.given ?? [], context);
