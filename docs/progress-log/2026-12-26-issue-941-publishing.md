@@ -27,6 +27,7 @@ The four first reviews read `d12e0d62f`. None found a block on GitHub's side; th
 - **A dismissal elsewhere in the file let a blocking comment through under green.** A merged report now counts as dismissed only within the same merged finding, and as no milder. My first fix compared the severity alone, and its own test took the wrong outcome as right. The review of record's probe showed it, before anything was pushed.
 - **An abandoned publication, or a refused ledger, left green and said it had set an error.** The provider now replaces the review's own status alone.
 - **An earlier publication that was cut off could still post a finding nobody shared.** It is checked as the current one is.
-- **A pull request into another branch could publish no finding, and the way out always failed.** It keeps the older way. A head no writer is known to have pushed is still refused, and told why.
+- **A pull request into another branch could publish no finding, and the way out always failed.** It keeps the older way. The coordinator asked what a move to `main` then does. A test showed a red status turning green there, with the finding never shared, so the decision names that gap. A head no writer is known to have pushed is still refused, and told why.
 - **The status no longer linked to the ledger.** It does again.
+- **The comment of a `melian round` said that earlier reviews cover files no review reads.** It now says that such a file may be kept from every reviewer.
 - **A finding a later shared review refuted is refused with advice that did not help.** The message says that the later review answered it.

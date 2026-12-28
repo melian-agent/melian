@@ -217,7 +217,7 @@ function decidedLines(text) {
 		changed === undefined || read === undefined
 			? []
 			: [
-					`Read ${read} of ${plural(changed, "changed file")} at this version.${read < changed && status.state === "success" ? " Earlier reviews cover the rest." : ""}`,
+					`Read ${read} of ${plural(changed, "changed file")} at this version.${read < changed && status.state === "success" ? " Each other one was read by an earlier review, or is kept from every reviewer." : ""}`,
 				];
 	const owed = Array.isArray(status.owed) ? status.owed.filter((each) => typeof each === "string") : [];
 	const left =

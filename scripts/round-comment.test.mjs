@@ -373,7 +373,7 @@ describe("RoundComment", () => {
 		expect(opening(passed)).toEqual([
 			"```text",
 			"Decided: success. Passed",
-			"Read 4 of 31 changed files at this version. Earlier reviews cover the rest.",
+			"Read 4 of 31 changed files at this version. Each other one was read by an earlier review, or is kept from every reviewer.",
 			...rest.slice(0, 2),
 		]);
 		expect(opening({ ...passed, files: { changed: 1, read: 1 } })[2]).toBe(

@@ -20,13 +20,13 @@ Where a repository shares its reviews, every shared review decides the status, a
 1. **The shared records decide the status,** by `PullRequestStatus`, whatever this machine's own review concluded. An error of the publication's own, that it could not post its review or write its ledger, is set as it is, since a person must act on it. The next publication decides the status again.
 2. **`melian publish` refuses a review the shared ones do not back.** Each finding it would post must be in them, and as strictly: one that blocks must block there, and one that asks for a person's read must do so there, or block. A finding that a shared dismissal closes is let through. Each report merged into it must be in the shared ones too, or dismissed there within the same merged finding, as one no milder. A merged report keeps no lines, so a dismissal of the same report elsewhere in the file proves nothing about it. The same holds for a review that an earlier publication planned and never posted, which the next one posts first. On a refusal nothing is posted and no status is set. The message names the findings and the two commands that share the review.
 
-So no comment that blocks sits under a green status, now or after any later review. Only a fix, a verifier's answer that every reader has, or a person's dismissal clears it.
+So no comment that blocks sits under a green status, now or after any later review, but for the one case under "What this gives up". Only a fix, a verifier's answer that every reader has, or a person's dismissal clears it.
 
 Sharing a review later asks no model. `melian review "#N" --no-walkthrough --records dir:<folder>` finds the finished review in this machine's storage and writes its records.
 
 **A repository shares its reviews when the pull request's base writes `trust.writers: true` out.** No record counts without that line, so it is the fact itself and not a sign of it. Without the line the machine's own review is all there is and sets the status as before. With `false` the status is `error`, as before.
 
-The older way also holds for a fork's head, whose records never count, and for a pull request into another branch than the default one, which `melian records relay` refuses. Neither can have a shared review.
+The older way also holds for a fork's head, whose records never count, and for a pull request into another branch than the default one, which `melian records relay` refuses. Neither can have a shared review. Refusing would stop a team that shares its reviews from publishing any finding on a release branch or a stacked pull request.
 
 A head in the repository itself that no writer is known to have pushed, such as a bot's, cannot have one either. It is still refused, since "not known" can only mean that GitHub would not say. The message gives the reason, and says to have a writer push the head.
 
@@ -47,6 +47,7 @@ The task stores which status it set. A flag beside it would be a new stored shap
 ## What this gives up
 
 - A review made without `--records` cannot be published from such a repository until it is shared, which takes two commands.
+- A pull request into another branch can be published red from one machine and then move to the default branch. The first shared review there reads everything, but if it misses the finding, the status turns green under a comment that blocks, and the finding was never shared.
 - A publication cut off before this change, holding a finding nobody shared, blocks publishing at that head until a shared review finds it or the pull request has a new head.
 - A review whose finding a later shared review refuted stays unpublished, though it was shared. The later one is the answer.
 - A review that did not finish no longer makes the status `error`, where the shared ones pass. It says so of itself in its own comment.
