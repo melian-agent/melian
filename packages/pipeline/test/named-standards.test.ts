@@ -172,6 +172,12 @@ describe("what read_standards serves", { timeout: 60_000 }, () => {
 		expect(results(made).slice(1)).toEqual(["2\ttwo", "[it has 2 lines]", "1\tone\n2\ttwo", "[it has 2 lines]"]);
 	});
 
+	it("is refused to a lens that names none", async () => {
+		const made = await opened([everything(), looks({ name: "docs/guide.md" }), done()], { policy: true });
+		await made.review();
+		expect(results(made)[1]).toBe("<harness>\n[error] Tool read_standards is not available\n</harness>");
+	});
+
 	it("counts against the tools budget as any read does", async () => {
 		const made = await opened(
 			[everything(), looks({ name: "docs/guide.md" }), looks({ name: "docs/guide.md" }), done()],
