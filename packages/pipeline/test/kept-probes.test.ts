@@ -290,7 +290,7 @@ describe("a finding a probe proved, once its code changes", { timeout: 60_000 },
 		expect(shown).toContain(`at ${first.head} it failed, exiting 1 and printed:\nESCAPED read ../secret`);
 		expect(shown).toContain("at the present head it passed, exiting 0 and printed:\nheld outside");
 		expect(shown).toContain("load refuses the path and the probe prints held");
-		expect(shown).toContain("Its passing is no proof of a fix.");
+		expect(shown).toContain("A pass is no proof of a fix.");
 	});
 
 	it("asks no verifier while its probe still fails, and says so", async () => {

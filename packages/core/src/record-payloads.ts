@@ -818,16 +818,15 @@ function sightingsOf(
 	check: string,
 	versions: readonly (string | undefined)[] | undefined,
 	field = "",
-	list = "/sightings",
 ): string | undefined {
 	for (const [index, value] of values.entries()) {
-		const parsed = finding(value, `${list}/${index}${field}`);
+		const parsed = finding(value, `/sightings/${index}${field}`);
 		if (typeof parsed === "string") return parsed;
 		const { source } = parsed.properties;
 		const { version } = source;
 		const written = versions?.includes(version) ?? (version === undefined || checkVersion(check, version));
 		if (source.check !== check || !written)
-			return `holds a sighting at ${list}/${index} from another producer than the record's`;
+			return `holds a sighting at /sightings/${index} from another producer than the record's`;
 	}
 	return undefined;
 }

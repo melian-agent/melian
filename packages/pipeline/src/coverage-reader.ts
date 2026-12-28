@@ -993,7 +993,7 @@ class CountedRecords {
 	// The reports a quick run made that its deeper run settled. An injection attempt is held in `planted` whatever followed.
 	readonly displaced: readonly Sighting[];
 	readonly reporting: readonly Reporting[];
-	// Every report of planted text in a lens record of the changeset, whether or not a round names the record, an
+	// Every report of planted text in a lens record of the changeset, whether or not a round names the record, or an
 	// escalation settled the report: a run that met such text met it whatever followed. One in
 	// both copies of a run is listed once, from the final copy.
 	readonly planted: readonly Sighting[];
