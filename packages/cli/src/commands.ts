@@ -713,7 +713,8 @@ export async function publish(
 		(await writesWriterTrust(changeset.repoRoot, pullRequest.base.sha)) &&
 		`${from.repository?.owner}/${from.repository?.name}`.toLowerCase() ===
 			`${repository.owner}/${repository.name}`.toLowerCase();
-	const shared = shares ? PullRequestStatus.of(io, target.number, "git:origin") : undefined;
+	const at = { base: pullRequest.base.sha, head: pullRequest.head.sha };
+	const shared = shares ? PullRequestStatus.of(io, target.number, "git:origin", { at }) : undefined;
 	let own: Verdict | undefined;
 	let decided: ReviewStatus | undefined;
 	const provider =
@@ -760,6 +761,7 @@ export async function publish(
 			pullRequest,
 			base: base ?? pullRequest.base.sha,
 			trustedWriters: config.trust.writers,
+			...(shared && { checked: { verdict: own } }),
 			walkthrough: {
 				...config.publish.walkthrough,
 				enabled: options.walkthrough !== false && config.publish.walkthrough.enabled,

@@ -7,6 +7,7 @@ import {
 	Finding,
 	Revision,
 	replyKey,
+	Verdict,
 } from "@melian-agent/core";
 import { createGitHubProvider, marker, parseMarker } from "@melian-agent/github";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -170,6 +171,18 @@ describe("publication planning recovery", () => {
 			await publishReview(options);
 			expect(state.ledgers[0]!.body).toContain("Run details: 142 s");
 		}
+	});
+
+	it("publishes the verdict its host checked, and refuses any other", async () => {
+		const { verdicts } = (await harness!.snapshot(VerdictDocument, root.id, context))!;
+		const verdict = Verdict.from(structuredClone(verdicts[revision]!));
+		const manifest = ["static.tsc"];
+		const other = new Adjudication({ findings: [], manifest, checks: [], config: defaultConfig }).adjudicate();
+		for (const checked of [{ verdict: other }, { verdict: undefined }])
+			await expect(publishReview({ ...options, checked })).rejects.toMatchObject({ code: "notReviewed" });
+		expect([state.ledgers, state.reviews, state.statuses]).toEqual([[], [], []]);
+		await publishReview({ ...options, checked: { verdict } });
+		expect(state.reviews).toHaveLength(1);
 	});
 
 	it("refuses a round that advances while its bound run is being read", async () => {

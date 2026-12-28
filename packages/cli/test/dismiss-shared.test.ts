@@ -15,6 +15,7 @@ import {
 	Revision,
 	reviewPayloads,
 	SharedRecord,
+	type Verdict,
 } from "@melian-agent/core";
 import { createGitHubProvider } from "@melian-agent/github";
 import {
@@ -271,7 +272,17 @@ async function reviewedElsewhere(fork = false, sightings = [reported], trust = "
 				await harness.close(context);
 			}
 		},
-		publish: async () => {
+		// Runs `meanwhile` once the review this machine holds has been checked, before anything is posted.
+		publish: async (meanwhile: (checked: Verdict) => Promise<void> = async () => {}) => {
+			const { unshared } = PullRequestStatus.prototype;
+			vi.spyOn(PullRequestStatus.prototype, "unshared").mockImplementationOnce(async function (
+				this: PullRequestStatus,
+				...given
+			) {
+				const alone = await unshared.apply(this, given);
+				await meanwhile(given[1]);
+				return alone;
+			});
 			await targets.fetchedPullRequest("", {} as never, 7);
 			vi.spyOn(targets, "currentBase").mockResolvedValue(changeset.revision.base);
 			return main(["publish", "#7", "--no-walkthrough"], io);
@@ -1155,6 +1166,35 @@ describe("melian publish where reviews are shared", { timeout: 60_000 }, () => {
 		own.properties.alsoReportedAs![0]!.dismissed = true;
 		await reviewed.own([own]);
 		expect(await reviewed.publish(), reviewed.said.err).toBe(0);
+	});
+
+	it("publishes only the review it checked", async () => {
+		const reviewed = await reviewedElsewhere();
+		await reviewed.own([]);
+		// Another process finished a review once this one was checked, so what is stored is no longer what was checked.
+		const code = await reviewed.publish(async (checked) => {
+			Object.assign(checked, { findings: { ...checked.findings, advisory: [Finding.from(other)] } });
+		});
+		expect(code).toBe(1);
+		expect(reviewed.said.err).toContain("a newer round exists or its verdict changed; run melian publish");
+		expect([reviewed.github.statuses, reviewed.github.reviews]).toEqual([[], []]);
+	});
+
+	it("sets no status on a head pushed while it publishes", async () => {
+		const reviewed = await reviewedElsewhere();
+		await reviewed.own([]);
+		const pushed = commit(reviewed.repo, { "a.ts": "3\n" });
+		const moved = await Changeset.resolve(reviewed.repo, `main...${pushed}`);
+		const fetched = targets.fetchedPullRequest;
+		const answered = await fetched("", {} as never, 7);
+		const code = await reviewed.publish(async () => {
+			vi.spyOn(targets, "fetchedPullRequest").mockResolvedValue({
+				pullRequest: { ...answered.pullRequest, head: { ...answered.pullRequest.head, sha: pushed } },
+				changeset: moved.withId(answered.changeset.id),
+			});
+		});
+		expect([code, reviewed.github.statuses]).toEqual([1, []]);
+		expect(reviewed.said.err).toContain("its status was not decided");
 	});
 
 	it("refuses a finding that an earlier publication, cut off before it posted, still holds", async () => {

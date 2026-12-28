@@ -33,4 +33,10 @@ The four first reviews read `d12e0d62f`. None found a block on GitHub's side; th
 - **That comment also told people to start a round that could not help.** A finding can stay open whatever is read, until a person answers it or its code changes. On [pull request #968](https://github.com/melian-agent/melian/pull/968) the comment asked for another round all the same, which cost $10.21. `melian status review` now lists such findings as `waits`, apart from the files a review can still read, and the comment gives the command that answers them. Read on that pull request's records, it lists three findings and no file.
 - **A finding a later shared review refuted is refused with advice that did not help.** The message says that the later review answered it.
 
+The second round read the fixes at `88d1ede5f`, and nothing blocked. It found three things more:
+
+- **A review that changed while `melian publish` ran could be posted unchecked,** and set its own status. Publication is now handed the verdict that was checked, and refuses another.
+- **A push during a publication could put the status on the new commit.** The status is now decided for the commit being published alone.
+- **Two older decisions fail the status `melian publish` sets while a finding to acknowledge is open.** The decision now names both.
+
 [The inventory](2026-12-28-issue-941-first-reviews-mutants.json) covers `d12e0d62f` to `d090d2292`: 141 mutants, all killed. A first run at `0a20278c7` left 10. Four fell with simpler code, and the others showed gaps: no test had a report merged in without a severity, a dismissed report that a finding only lists, or a machine that had published nothing. The last run left one, a finding with two open reports of which one holds the file. That test came after it, and the mutant then failed three tests.
