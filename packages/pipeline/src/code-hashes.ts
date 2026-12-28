@@ -118,7 +118,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/source.ts": "d9686f90568590c83f4fcbf64adc7d63c36b2e22c3eab35e2abc493556d13007",
 
-	"packages/core/src/standards.ts": "2b8b985320767fd078b297e7b34af737d25ebc7a183a75cf09a65c84f70f32dd",
+	"packages/core/src/standards.ts": "db6829124e489c8b1f14def68336e8ea1203faeeab6ccfb62b22dfc240e191e8",
 
 	"packages/core/src/static.ts": "f9cc54e743fe170b7d344c5cd519bcb4b8da0850de320d00f352231fae57d587",
 
@@ -250,7 +250,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/npm-source.ts": "c74fc08185c2d5c81ee2476269752eacb4685037448c7b3c52a43d32b73ab9ba",
 
-	"packages/pipeline/src/policy-digest.ts": "28e20d69467e730d643a5bd49761636c8168c6bba1034631f78d9d8f030bff98",
+	"packages/pipeline/src/policy-digest.ts": "1bc92286df2d5aec7c3edb49f39292e4d090073959fb81555f6619d74464f8ea",
 
 	"packages/pipeline/src/probe-git.ts": "d1bdb143eaf51f53f5cdf0a4e7d56c7e8187faabd7f2800dbf94a8128227c2b5",
 

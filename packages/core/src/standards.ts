@@ -286,9 +286,7 @@ function listedPaths(paths: readonly string[]): string {
 // The root headings of a Markdown text, each with the span of its section: up to the next heading of its depth or less.
 function headings(content: string): { depth: number; title: string; start: number; end: number }[] {
 	const found = fromMarkdown(content).children.flatMap((node) =>
-		node.type === "heading"
-			? [{ depth: node.depth, title: textOf(node).trim(), start: node.position!.start.offset! }]
-			: [],
+		node.type === "heading" ? [{ depth: node.depth, title: textOf(node), start: node.position!.start.offset! }] : [],
 	);
 	return found.map((heading, index) => ({
 		...heading,
@@ -326,8 +324,7 @@ export function splitStandard(
 	const wanted = new Set(asked.map(({ heading }) => heading));
 	const taken: typeof found = [];
 	for (const each of found)
-		if (wanted.has(each.title) && !taken.some(({ start, end }) => start <= each.start && each.start < end))
-			taken.push(each);
+		if (wanted.has(each.title) && taken.every(({ end }) => end <= each.start)) taken.push(each);
 	let kept = "";
 	let from = 0;
 	for (const { start, end } of taken) {
@@ -349,21 +346,15 @@ export function splitStandard(
 export async function readNamedStandard(
 	repoRoot: string,
 	source: RepositorySource,
-	{ name, path, digest }: Pick<NamedStandard, "name" | "path" | "digest">,
+	{ path, digest }: Pick<NamedStandard, "path" | "digest">,
 ): Promise<string | undefined> {
 	const content = await openSource(repoRoot, source)
 		.then((reader) => reader.readText(path, standardsLimits.fileBytes))
-		.catch((error: unknown) => {
-			if (error instanceof SourceError) return undefined;
-			throw error;
-		});
+		.catch(() => undefined);
 	if (content === undefined) return undefined;
-	const heading = name.slice(path.length + 1);
-	const texts =
-		name === path
-			? [content]
-			: headings(content).flatMap(({ title, start, end }) => (title === heading ? [content.slice(start, end)] : []));
-	return texts.find((text) => createHash("sha256").update(text).digest("hex") === digest);
+	return [content, ...headings(content).map(({ start, end }) => content.slice(start, end))].find(
+		(text) => createHash("sha256").update(text).digest("hex") === digest,
+	);
 }
 
 /** The bounded standards a lens reads, with whole sections omitted to keep its prompt within the total limit. */

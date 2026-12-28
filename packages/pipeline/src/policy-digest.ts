@@ -99,7 +99,7 @@ export class PolicyDigest {
 				refused: [...standards.refused].sort(),
 				oversized: [...standards.oversized].sort(),
 				// The names alone: a named standard's text decides nothing here, by the ruling of 2026-12-28.
-				...(standards.named.length === 0 ? {} : { named: standards.named.map(({ name }) => name).sort() }),
+				...(standards.named.length === 0 ? {} : { named: standards.named.map(({ name }) => name) }),
 			},
 			routes: levels.map((level) => ({ level, route: routeInput(routes.get(level)) })),
 			...(probers.length === 0 ? {} : { probers }),

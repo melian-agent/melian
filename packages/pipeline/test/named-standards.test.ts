@@ -136,6 +136,80 @@ describe("read_standards", { timeout: 60_000 }, () => {
 	});
 });
 
+describe("what read_standards serves", { timeout: 60_000 }, () => {
+	it("is plain from the policy's own commit, and marked as data from any other source", async () => {
+		const trusted = await opened([everything(), looks({ name: "docs/guide.md" }), done()], { names, policy: true });
+		await trusted.review();
+		expect(results(trusted)[1]).toBe("1\t# Guide\n2\t\n3\tKeys are stable.\n4\tLimits have tests.");
+		expect(JSON.stringify(trusted.requests[0])).not.toContain('label=\\"standards\\"');
+		const other = await opened([everything(), looks({ name: "docs/guide.md" }), done()]);
+		await other.review();
+		expect(results(other)[1]).toMatch(/^<untrusted-\w+ label="standards">\n1\t# Guide\n[^]*\n<\/untrusted-\w+>$/);
+	});
+
+	it("reads the last line, a file with no last newline, and a name as it is printed", async () => {
+		gitIn(repo, "checkout", "--quiet", "main");
+		writeFiles(repo, { "docs/b\u202e.md": "one\ntwo", "AGENTS.md": lines("# Rules", "@docs/b\u202e.md") });
+		gitIn(repo, "add", "--all");
+		gitIn(repo, "commit", "--quiet", "-m", "odd");
+		const tip = gitIn(repo, "rev-parse", "HEAD").trim();
+		const made = await opened(
+			[
+				everything(),
+				looks({ name: "docs/b\\u202e.md", startLine: 2 }),
+				looks({ name: "docs/b\u202e.md", startLine: 3 }),
+				looks({ name: "docs/b\u202e.md", maxLines: 2 }),
+				done(),
+			],
+			{ names, policy: true },
+		);
+		await made.review(tip);
+		expect(results(made).slice(1)).toEqual(["2\ttwo", "[it has 2 lines]", "1\tone\n2\ttwo"]);
+	});
+
+	it("counts against the tools budget as any read does", async () => {
+		const made = await opened(
+			[everything(), looks({ name: "docs/guide.md" }), looks({ name: "docs/guide.md" }), done()],
+			{
+				names,
+				policy: true,
+				budget: { tools: 2 },
+			},
+		);
+		await made.review();
+		expect(results(made)[1]).toContain("that was the last of this lens's 2 tool calls");
+		expect(made.requests).toHaveLength(3);
+	});
+
+	it.each([
+		[{ name: "" }, "name"],
+		[{ name: "docs/guide.md", find: "" }, "find"],
+		[{ name: "docs/guide.md", startLine: 0 }, "startLine"],
+		[{ name: "docs/guide.md", maxLines: 0 }, "maxLines"],
+		[{ name: "docs/guide.md", maxLines: 2001 }, "maxLines"],
+	])("refuses the arguments %j", async (args, field) => {
+		const made = await opened([everything(), looks(args), done()], { names, policy: true });
+		await made.review();
+		expect(results(made)[1]).toContain(`${field}: `);
+	});
+
+	it("says a working-tree standard cannot be read once someone has edited it", async () => {
+		gitIn(repo, "checkout", "--quiet", "main");
+		const made = await opened([
+			everything(),
+			looks({ name: "docs/guide.md", startLine: 3 }),
+			() => {
+				writeFiles(repo, { "docs/guide.md": lines("# Guide", "", "Edited.") });
+				return looks({ name: "docs/guide.md" });
+			},
+			done(),
+		]);
+		await made.review("worktree");
+		expect(results(made)[1]).toContain("3\tKeys are stable.");
+		expect(results(made)[2]).toContain("could not be read");
+	});
+});
+
 describe("a named standard that changes on the target branch", { timeout: 60_000 }, () => {
 	it("is no reason to read a file again, and a carried rule or the list of names is", async () => {
 		const made = await opened([everything(), done()], { names, policy: true });
@@ -156,6 +230,27 @@ describe("a named standard that changes on the target branch", { timeout: 60_000
 			"AGENTS.md": lines("# Rules", "", "Name things badly.", "", "@docs/guide.md", "", "## Learnings", "", "Two."),
 		});
 		expect(await owedAt(rule)).toBeGreaterThan(0);
+		// The same carried text, and one more standard to look up.
+		const listed = ["docs/*.md", "AGENTS.md#Learnings", ".melian/standards/*.md"];
+		const wider = await opened([everything(), done()], { names: listed, policy: true });
+		await wider.review();
+		const read = await wider.records.list(wider.changeset.id);
+		mainMoves({
+			"AGENTS.md": lines(
+				"# Rules",
+				"",
+				"Name things well.",
+				"",
+				"@docs/guide.md",
+				"",
+				"## Learnings",
+				"",
+				"A trap.",
+			),
+		});
+		const added = mainMoves({ ".melian/standards/new.md": lines("# New") });
+		const owed = async (commit: string) => (await wider.owes(read, commit)).filter((row) => row.owed).length;
+		expect([await owed(base), (await owed(added)) > 0]).toEqual([0, true]);
 	});
 
 	it("is found by the commit the review's account names, and by none under a policy no commit holds", async () => {

@@ -1,6 +1,14 @@
 import { createHash } from "node:crypto";
 import { join } from "node:path";
-import { Lens, LensError, Standards, StandardsReading, splitStandard, standardsLimits } from "@melian-agent/core";
+import {
+	Lens,
+	LensError,
+	readNamedStandard,
+	Standards,
+	StandardsReading,
+	splitStandard,
+	standardsLimits,
+} from "@melian-agent/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
 	gitIn,
@@ -77,6 +85,10 @@ describe("splitStandard", () => {
 			"## A\n\ntwo",
 		]);
 		expect(carried!.content).toBe("");
+	});
+
+	it("names a whole file once when the list also names a section of it", () => {
+		expect(splitStandard(section, ["AGENTS.md#Code", "AGENTS.md"])).toEqual(splitStandard(section, ["AGENTS.md"]));
 	});
 
 	it("carries the text of a heading the file does not have", () => {
@@ -156,6 +168,18 @@ describe.each(sourceKinds)("a lens that names standards, from the %s", (kind) =>
 		expect(told).not.toContain("A lesson");
 	});
 
+	it("reads one again by its text, and gives none once the text has moved or gone", async () => {
+		const [named] = splitStandard({ path: "AGENTS.md", content: rules }, ["AGENTS.md#Learnings"]).named;
+		const read = () => readNamedStandard(repo, sourceFor(repo, kind), named!);
+		expect(await read()).toBe(learnings);
+		const [whole] = splitStandard({ path: "AGENTS.md", content: rules }, ["AGENTS.md"]).named;
+		expect(await readNamedStandard(repo, sourceFor(repo, kind), whole!)).toBe(rules);
+		writeFiles(repo, { "AGENTS.md": rules.replace("Two.", "Three.") });
+		expect(await read()).toBeUndefined();
+		expect(await readNamedStandard(repo, sourceFor(repo, kind), { ...named!, path: "gone.md" })).toBeUndefined();
+		expect(await readNamedStandard(join(repo, "gone"), sourceFor(repo, kind), named!)).toBeUndefined();
+	});
+
 	it("is told of them though it carries none, and of nothing when it names none", async () => {
 		const lens = await lensWith("standards:", "  name: ['**']");
 		const reading = (await Standards.load(repo, sourceFor(repo, kind), ["a.ts"])).forFiles(
@@ -173,12 +197,18 @@ describe.each(sourceKinds)("a lens that names standards, from the %s", (kind) =>
 		expect(plain.renderInstructions([section])).not.toContain("Standards to look up");
 	});
 
+	it("refuses an empty list", async () => {
+		await expect(lensWith("standards:", "  name: []")).rejects.toThrow(LensError);
+	});
+
 	it.each([
 		["", "standards"],
 		["#Code", "names no file"],
 		["AGENTS.md#", "names no heading after its #"],
 		["AGENTS.md# ", "names no heading after its #"],
 		["!docs/a.md", "a name cannot leave files out"],
+		["docs/{a}.md", "globs do not support braces"],
+		[`docs/${"a".repeat(2_000)}`, "which is not a safe glob: the pattern compiles to more than"],
 		["/docs/a.md", "no path from the repository's root"],
 		["docs/../../a.md", "no path from the repository's root"],
 	])("refuses the name %j", async (name, problem) => {

@@ -71,9 +71,9 @@ export async function unreadReview(
 		tiers: { full: ["lens.correctness" as const] },
 		models: { heavy: { model: "first/a", fallbacks: ["second/b"] } },
 	};
-	// `at` is the commit the standards and policy are read from, the base unless a later one is given.
+	// `at` is the commit the standards and policy are read from, the base unless a later one is given, or `worktree`.
 	const review = async (at: string = changeset.revision.base) => {
-		const source = { kind: "revision", commit: at } as const;
+		const source = at === "worktree" ? ({ kind: "worktree" } as const) : ({ kind: "revision", commit: at } as const);
 		return reviewChangeset({
 			harness,
 			changeset,
