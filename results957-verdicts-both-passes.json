@@ -1,0 +1,682 @@
+[
+ {
+  "id": "801-link",
+  "v": "real",
+  "kind": "link",
+  "sev": "P3",
+  "all": 1,
+  "few": 0,
+  "sevs": [
+   "sol:P3"
+  ],
+  "second": 0
+ },
+ {
+  "id": "801-plan-stale",
+  "v": "real",
+  "kind": "doc",
+  "sev": "P2",
+  "all": 0,
+  "few": 1,
+  "sevs": [
+   "sol-few:P2"
+  ],
+  "second": 1
+ },
+ {
+  "id": "801-tsdoc-stale",
+  "v": "real",
+  "kind": "doc",
+  "sev": "P2",
+  "all": 1,
+  "few": 1,
+  "sevs": [
+   "sol:P2",
+   "sol-few:P2"
+  ],
+  "second": 0
+ },
+ {
+  "id": "801-doctor",
+  "v": "real",
+  "kind": "defect",
+  "sev": "P2",
+  "all": 1,
+  "few": 1,
+  "sevs": [
+   "sol-few:P2",
+   "sol:P2"
+  ],
+  "second": 1
+ },
+ {
+  "id": "801-bound",
+  "v": "real",
+  "kind": "rule",
+  "sev": "P3",
+  "all": 1,
+  "few": 1,
+  "sevs": [
+   "sol-few:P3",
+   "sol:P3"
+  ],
+  "second": 1
+ },
+ {
+  "id": "867-design",
+  "v": "real",
+  "kind": "doc",
+  "sev": "P2",
+  "all": 1,
+  "few": 1,
+  "sevs": [
+   "sol:P3",
+   "sol-few:P2"
+  ],
+  "second": 1
+ },
+ {
+  "id": "900-queue-rule",
+  "v": "real",
+  "kind": "doc",
+  "sev": "P2",
+  "all": 1,
+  "few": 1,
+  "sevs": [
+   "sol:P2",
+   "sol-few:P2"
+  ],
+  "second": 0
+ },
+ {
+  "id": "900-group-design",
+  "v": "arguable",
+  "kind": "doc",
+  "sev": "P3",
+  "all": 1,
+  "few": 0,
+  "sevs": [
+   "sol:P3"
+  ],
+  "second": 0
+ },
+ {
+  "id": "900-full-round-design",
+  "v": "real",
+  "kind": "doc",
+  "sev": "P2",
+  "all": 1,
+  "few": 0,
+  "sevs": [
+   "sol:P2"
+  ],
+  "second": 0
+ },
+ {
+  "id": "900-notice-design",
+  "v": "real",
+  "kind": "doc",
+  "sev": "P2",
+  "all": 1,
+  "few": 0,
+  "sevs": [
+   "sol:P2"
+  ],
+  "second": 0
+ },
+ {
+  "id": "906-plan",
+  "v": "noise",
+  "kind": "doc",
+  "sev": "P3",
+  "all": 0,
+  "few": 1,
+  "sevs": [
+   "sol-few:P3"
+  ],
+  "second": 0
+ },
+ {
+  "id": "906-tsdoc",
+  "v": "real",
+  "kind": "tsdoc",
+  "sev": "P3",
+  "all": 5,
+  "few": 5,
+  "sevs": [
+   "sol-few:P3",
+   "sol:P3",
+   "sol:P3",
+   "sol-few:P3",
+   "sol:P3",
+   "sol-few:P3",
+   "sol:P3",
+   "sol-few:P3",
+   "sol-few:P3",
+   "sol:P3"
+  ],
+  "second": 1
+ },
+ {
+  "id": "906-fake",
+  "v": "real",
+  "kind": "rule",
+  "sev": "P3",
+  "all": 1,
+  "few": 1,
+  "sevs": [
+   "sol-few:P3",
+   "sol:P3"
+  ],
+  "second": 0
+ },
+ {
+  "id": "912-core-doc",
+  "v": "real",
+  "kind": "doc",
+  "sev": "P2",
+  "all": 1,
+  "few": 1,
+  "sevs": [
+   "sol-few:P2",
+   "sol:P2"
+  ],
+  "second": 1
+ },
+ {
+  "id": "912-cap-claim",
+  "v": "real",
+  "kind": "defect",
+  "sev": "P3",
+  "all": 1,
+  "few": 0,
+  "sevs": [
+   "sol:P3"
+  ],
+  "second": 0
+ },
+ {
+  "id": "912-git-isolation",
+  "v": "real",
+  "kind": "rule in guideline",
+  "sev": "P3",
+  "all": 2,
+  "few": 0,
+  "sevs": [
+   "sol:P3",
+   "sol:P3"
+  ],
+  "second": 0
+ },
+ {
+  "id": "912-replay",
+  "v": "real",
+  "kind": "defect",
+  "sev": "P3",
+  "all": 1,
+  "few": 0,
+  "sevs": [
+   "sol:P3"
+  ],
+  "second": 0
+ },
+ {
+  "id": "912-lowered",
+  "v": "real",
+  "kind": "defect",
+  "sev": "P3",
+  "all": 1,
+  "few": 1,
+  "sevs": [
+   "sol-few:P3",
+   "sol:P3"
+  ],
+  "second": 1
+ },
+ {
+  "id": "912-link",
+  "v": "real",
+  "kind": "link",
+  "sev": "P3",
+  "all": 1,
+  "few": 1,
+  "sevs": [
+   "sol-few:P3",
+   "sol:P3"
+  ],
+  "second": 1
+ },
+ {
+  "id": "912-fake",
+  "v": "real",
+  "kind": "rule",
+  "sev": "P3",
+  "all": 1,
+  "few": 0,
+  "sevs": [
+   "sol:P3"
+  ],
+  "second": 1
+ },
+ {
+  "id": "858-older",
+  "v": "real",
+  "kind": "doc",
+  "sev": "P2",
+  "all": 0,
+  "few": 1,
+  "sevs": [
+   "sol-few:P2"
+  ],
+  "second": 0
+ },
+ {
+  "id": "858-citations",
+  "v": "real",
+  "kind": "doc",
+  "sev": "P2",
+  "all": 0,
+  "few": 1,
+  "sevs": [
+   "sol-few:P2"
+  ],
+  "second": 0
+ },
+ {
+  "id": "858-fixtures",
+  "v": "real",
+  "kind": "rule",
+  "sev": "P3",
+  "all": 2,
+  "few": 0,
+  "sevs": [
+   "sol:P3",
+   "sol:P3"
+  ],
+  "second": 1
+ },
+ {
+  "id": "904-links",
+  "v": "real",
+  "kind": "link",
+  "sev": "P3",
+  "all": 3,
+  "few": 3,
+  "sevs": [
+   "sol:P3",
+   "sol-few:P3",
+   "sol-few:P3",
+   "sol:P3",
+   "sol-few:P3",
+   "sol:P3"
+  ],
+  "second": 1
+ },
+ {
+  "id": "904-tsdoc",
+  "v": "real",
+  "kind": "tsdoc",
+  "sev": "P3",
+  "all": 4,
+  "few": 4,
+  "sevs": [
+   "sol-few:P3",
+   "sol:P3",
+   "sol-few:P3",
+   "sol:P3",
+   "sol-few:P3",
+   "sol:P3",
+   "sol-few:P3",
+   "sol:P3"
+  ],
+  "second": 1
+ },
+ {
+  "id": "937-proof",
+  "v": "arguable",
+  "kind": "rule",
+  "sev": "P2",
+  "all": 0,
+  "few": 1,
+  "sevs": [
+   "sol-few:P2"
+  ],
+  "second": 1
+ },
+ {
+  "id": "937-tsdoc",
+  "v": "real",
+  "kind": "tsdoc",
+  "sev": "P3",
+  "all": 0,
+  "few": 1,
+  "sevs": [
+   "sol-few:P3"
+  ],
+  "second": 0
+ },
+ {
+  "id": "937-test-functions",
+  "v": "real",
+  "kind": "rule",
+  "sev": "P3",
+  "all": 0,
+  "few": 6,
+  "sevs": [
+   "sol-few:P3",
+   "sol-few:P3",
+   "sol-few:P3",
+   "sol-few:P3",
+   "sol-few:P3",
+   "sol-few:P3"
+  ],
+  "second": 0
+ },
+ {
+  "id": "937-dismiss-race",
+  "v": "real",
+  "kind": "defect",
+  "sev": "P2",
+  "all": 0,
+  "few": 1,
+  "sevs": [
+   "sol-few:P2"
+  ],
+  "second": 0
+ },
+ {
+  "id": "937-stored-answer",
+  "v": "arguable",
+  "kind": "rule",
+  "sev": "P3",
+  "all": 0,
+  "few": 1,
+  "sevs": [
+   "sol-few:P3"
+  ],
+  "second": 0
+ },
+ {
+  "id": "937-src-functions",
+  "v": "real",
+  "kind": "rule",
+  "sev": "P3",
+  "all": 2,
+  "few": 0,
+  "sevs": [
+   "sol:P3",
+   "sol:P3"
+  ],
+  "second": 0
+ },
+ {
+  "id": "929-cli-doc",
+  "v": "real",
+  "kind": "doc",
+  "sev": "P2",
+  "all": 0,
+  "few": 1,
+  "sevs": [
+   "sol-few:P2"
+  ],
+  "second": 1
+ },
+ {
+  "id": "929-tsdoc",
+  "v": "real",
+  "kind": "tsdoc",
+  "sev": "P3",
+  "all": 5,
+  "few": 22,
+  "sevs": [
+   "sol-few:P3",
+   "sol-few:P3",
+   "sol-few:P3",
+   "sol-few:P3",
+   "sol-few:P3",
+   "sol:P3",
+   "sol-few:P3",
+   "sol:P3",
+   "sol-few:P3",
+   "sol-few:P3",
+   "sol:P3",
+   "sol-few:P3",
+   "sol:P3",
+   "sol:P3",
+   "sol-few:P3",
+   "sol-few:P3",
+   "sol-few:P3",
+   "sol-few:P3",
+   "sol-few:P3",
+   "sol-few:P3",
+   "sol-few:P3",
+   "sol-few:P3",
+   "sol-few:P3",
+   "sol-few:P3",
+   "sol-few:P3",
+   "sol-few:P3",
+   "sol-few:P3"
+  ],
+  "second": 1
+ },
+ {
+  "id": "929-function",
+  "v": "real",
+  "kind": "rule",
+  "sev": "P3",
+  "all": 0,
+  "few": 1,
+  "sevs": [
+   "sol-few:P3"
+  ],
+  "second": 1
+ },
+ {
+  "id": "878-link",
+  "v": "real",
+  "kind": "link",
+  "sev": "P3",
+  "all": 1,
+  "few": 0,
+  "sevs": [
+   "sol:P3"
+  ],
+  "second": 0
+ },
+ {
+  "id": "878-tsdoc",
+  "v": "real",
+  "kind": "tsdoc",
+  "sev": "P3",
+  "all": 35,
+  "few": 35,
+  "sevs": [
+   "sol-few:P3",
+   "sol:P3",
+   "sol-few:P3",
+   "sol:P3",
+   "sol:P3",
+   "sol-few:P3",
+   "sol:P3",
+   "sol-few:P3",
+   "sol-few:P3",
+   "sol:P3",
+   "sol:P3",
+   "sol-few:P3",
+   "sol-few:P3",
+   "sol:P3",
+   "sol:P3",
+   "sol-few:P3",
+   "sol:P3",
+   "sol-few:P3",
+   "sol-few:P3",
+   "sol:P3",
+   "sol-few:P3",
+   "sol:P3",
+   "sol-few:P3",
+   "sol:P3",
+   "sol-few:P3",
+   "sol:P3",
+   "sol-few:P3",
+   "sol:P3",
+   "sol:P3",
+   "sol-few:P3",
+   "sol:P3",
+   "sol-few:P3",
+   "sol-few:P3",
+   "sol:P3",
+   "sol:P3",
+   "sol-few:P3",
+   "sol:P3",
+   "sol-few:P3",
+   "sol:P3",
+   "sol-few:P3",
+   "sol:P3",
+   "sol-few:P3",
+   "sol:P3",
+   "sol-few:P3",
+   "sol:P3",
+   "sol-few:P3",
+   "sol:P3",
+   "sol-few:P3",
+   "sol-few:P3",
+   "sol:P3",
+   "sol-few:P3",
+   "sol:P3",
+   "sol-few:P3",
+   "sol:P3",
+   "sol:P3",
+   "sol-few:P3",
+   "sol-few:P3",
+   "sol:P3",
+   "sol-few:P3",
+   "sol:P3",
+   "sol-few:P3",
+   "sol:P3",
+   "sol-few:P3",
+   "sol:P3",
+   "sol-few:P3",
+   "sol:P3",
+   "sol:P3",
+   "sol-few:P3",
+   "sol:P3",
+   "sol-few:P3"
+  ],
+  "second": 1
+ },
+ {
+  "id": "878-kill",
+  "v": "real",
+  "kind": "defect",
+  "sev": "P2",
+  "all": 1,
+  "few": 0,
+  "sevs": [
+   "sol:P2"
+  ],
+  "second": 0
+ },
+ {
+  "id": "878-word-bound",
+  "v": "real",
+  "kind": "rule",
+  "sev": "P3",
+  "all": 1,
+  "few": 1,
+  "sevs": [
+   "sol:P3",
+   "sol-few:P3"
+  ],
+  "second": 1
+ },
+ {
+  "id": "878-name-bound",
+  "v": "real",
+  "kind": "rule",
+  "sev": "P3",
+  "all": 1,
+  "few": 1,
+  "sevs": [
+   "sol-few:P3",
+   "sol:P3"
+  ],
+  "second": 1
+ },
+ {
+  "id": "878-output-bound",
+  "v": "real",
+  "kind": "rule",
+  "sev": "P3",
+  "all": 1,
+  "few": 0,
+  "sevs": [
+   "sol:P3"
+  ],
+  "second": 0
+ },
+ {
+  "id": "878-constructor",
+  "v": "real",
+  "kind": "rule",
+  "sev": "P3",
+  "all": 0,
+  "few": 1,
+  "sevs": [
+   "sol-few:P3"
+  ],
+  "second": 0
+ },
+ {
+  "id": "878-fakes",
+  "v": "real",
+  "kind": "rule",
+  "sev": "P3",
+  "all": 2,
+  "few": 0,
+  "sevs": [
+   "sol:P3",
+   "sol:P3"
+  ],
+  "second": 0
+ },
+ {
+  "id": "904-cli-doc",
+  "v": "real",
+  "sev": "P2",
+  "all": 0,
+  "few": 0,
+  "second": 1
+ },
+ {
+  "id": "904-checks-tsdoc-stale",
+  "v": "real",
+  "sev": "P2",
+  "all": 0,
+  "few": 0,
+  "second": 1
+ },
+ {
+  "id": "858-key-row",
+  "v": "arguable",
+  "sev": "P3",
+  "all": 0,
+  "few": 0,
+  "second": 1
+ },
+ {
+  "id": "858-test-functions",
+  "v": "real",
+  "sev": "P3",
+  "all": 0,
+  "few": 0,
+  "second": 1
+ },
+ {
+  "id": "912-bare-error",
+  "v": "noise",
+  "sev": "P3",
+  "all": 0,
+  "few": 0,
+  "second": 1
+ }
+]
