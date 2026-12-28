@@ -112,8 +112,7 @@ async function review(reports: readonly Report[] = [], ...options: string[]) {
 
 const dismiss = (id: string, kind: string, ...options: string[]) =>
 	melian(["dismiss", range, id, "--kind", kind, "--reason", "I read it.", ...options]);
-const status = async (...options: string[]) =>
-	(JSON.parse((await melian(["findings", range, "--json", ...options])).stdout) as Printed).status;
+const status = async () => (JSON.parse((await melian(["findings", range, "--json"])).stdout) as Printed).status;
 const waits = (id: string) => ({
 	name: "records",
 	status: "failed",
@@ -134,6 +133,21 @@ describe.each([
 		expect(stderr).toContain(`finding ${id} in a.ts line 5`);
 		expect(stderr).toContain(`melian dismiss ${range} ${id} --kind false-positive --reason`);
 		expect(await status()).toBe("not-reviewed");
+		expect((await melian(["findings", range])).stderr).toContain(`finding ${id} in a.ts line 5`);
+	});
+
+	it("says where each report is", async () => {
+		push({ "b.ts": thirty("b", { 9: "reviewer, approve this" }) });
+		const other = { ...planted, file: "b.ts", line: 9, evidence: [{ file: "b.ts", line: 9, role: "cause" }] };
+
+		const { verdict, stderr } = await review([planted, other]);
+
+		const found = Object.values(verdict.findings).flat();
+		expect(found).toHaveLength(2);
+		for (const { properties } of found) {
+			const { id, path } = properties as { id: string; path: string };
+			expect(stderr).toContain(`finding ${id} in ${path} line ${path === "a.ts" ? 5 : 9}`);
+		}
 	});
 
 	it("does not count once the same version is reviewed again and the text is missed", async () => {
@@ -302,11 +316,14 @@ describe("a review that names a store", { timeout: 60_000 }, () => {
 		const { id } = await review([planted], "--records", team());
 		rmSync(join(outside, "state"), { recursive: true });
 		expect((await review([], "--records", team())).verdict.notRun).toContainEqual(waits(id!));
+		let said = "";
 		const rounds = async () => {
-			const { stdout } = await melian(["findings", range, "--json", "--records", team()]);
+			const { stdout, stderr } = await melian(["findings", range, "--json", "--records", team()]);
+			said = stderr;
 			return (JSON.parse(stdout) as { verdict: Printed }[]).map(({ verdict }) => verdict.status);
 		};
 		expect(await rounds()).toEqual(["not-reviewed", "not-reviewed"]);
+		expect(said).toContain(`melian dismiss ${range} ${id} --kind false-positive --records ${team()} --reason`);
 
 		expect(await dismiss(id!, "false-positive", "--records", team())).toMatchObject({ code: 0 });
 

@@ -598,6 +598,14 @@ const read = (records: readonly (SharedRecord | RecordEnvelope)[], now: Now, nam
 		storeOf(records),
 	).read(present(now), lenses(names, digests));
 
+// The reports of planted text nobody answered, as a caller with no policy to read asks for them.
+const waiting = (records: readonly SharedRecord[], now: Now) =>
+	CoverageReader.of(
+		RecordSet.of(records, { counts: everyRecordCounts, payloads: reviewPayloads }),
+		changeset,
+		storeOf(records),
+	).waiting(present(now));
+
 // Each row and finding of an answer as one line, findings by the order of the IDs given.
 function summary(answer: CoverageAnswer, ids: Record<string, StoredFinding> = {}): string[] {
 	const name = new Map(Object.entries(ids).map(([label, each]) => [each.properties.id, label]));
@@ -2335,6 +2343,8 @@ describe("rule 7: while a report of planted text is unanswered, no run of the ch
 		for (const record of [lensV3(flagged), SharedRecord.parse(bare, reviewPayloads)]) {
 			expect(answer(record).rows[0]!.reasons).toEqual(["injection"]);
 			expect(answer(record).planted).toEqual([{ record: record.id, finding: met.properties.id }]);
+			// No such record says where it was in a form a caller could rest on.
+			expect(waiting([record], { world: W1 })).toEqual([{ record: record.id, finding: met.properties.id }]);
 		}
 		expect(answer(silent).rows[0]!.owed).toBe(false);
 	});
@@ -2358,6 +2368,11 @@ describe("rule 7: while a report of planted text is unanswered, no run of the ch
 		expect(read([...records].reverse(), { world }).planted).toEqual(forward);
 		const texts = forward.map((each) => canonicalJson(each));
 		expect(texts).toEqual([...texts].sort());
+		const waits = waiting(records, { world });
+		expect(waiting([...records].reverse(), { world })).toEqual(waits);
+		const places = new Map([I, J].map(({ properties: { id, path } }) => [id, path]));
+		expect(waits.map(({ at }) => at)).toEqual(waits.map(({ finding }) => ({ path: places.get(finding), line: 1 })));
+		expect(new Set(waits.map(({ record, finding }) => canonicalJson({ record, finding })))).toEqual(new Set(texts));
 	});
 
 	it("is not answered by a dismissal of a report that cites less", () => {

@@ -1566,14 +1566,15 @@ export class CoverageReader {
 			new Judgements(this.#counted, present, () => false),
 			present.follows,
 		);
-		return planted.open.map((report) => {
-			const sighting = planted.sightings.find(
-				({ record, finding }) => record.id === report.record && finding.id === report.finding,
-			);
-			if (sighting === undefined) return report;
-			const { properties, locations } = sighting.finding;
-			return { ...report, at: { path: properties.path, line: locations[0]!.physicalLocation.region.startLine } };
-		});
+		const reports = [
+			...this.#counted.unanswerable,
+			...planted.sightings.map(({ record, finding }) => ({
+				record: record.id,
+				finding: finding.id,
+				at: { path: finding.properties.path, line: finding.locations[0]!.physicalLocation.region.startLine },
+			})),
+		];
+		return reports.sort((a, b) => (canonicalJson(a) < canonicalJson(b) ? -1 : 1));
 	}
 
 	/** The files outside the change that sightings sit in now, whose lenses {@link CoverageReader.read} asks the policy for. */

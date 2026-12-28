@@ -430,13 +430,12 @@ export async function review(
 	const { harness } = reviewHarness;
 	let walkthrough: Promise<void> | undefined;
 	const local = await LocalRecords.of(repoRoot, io.env);
-	const shares = options.records !== undefined && trustsWriters;
 	let records: RecordStore | undefined;
 	try {
 		const own = await local.open();
 		records = own;
 		await own.add([...owedRecords]);
-		if (shares)
+		if (trustsWriters)
 			records = new CopiedRecords(
 				await DirectoryRecordStore.open(resolve(io.cwd, options.records!.slice("dir:".length)), reviewPayloads),
 				own,
@@ -583,7 +582,7 @@ export async function review(
 		const texts = [
 			...(indexWarning === undefined ? [] : [indexWarning.text]),
 			...waiting.lines(argument),
-			...(shares ? unshared : []).map(
+			...(trustsWriters ? unshared : []).map(
 				({ finding, code }) => `the dismissal of ${finding} is not shared with the records (${code})`,
 			),
 		];
