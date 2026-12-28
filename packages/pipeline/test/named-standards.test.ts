@@ -140,7 +140,7 @@ describe("a named standard that changes on the target branch", { timeout: 60_000
 		await made.review();
 		const records = await made.records.list(made.changeset.id);
 		const { base } = made.changeset.revision;
-		const owedAt = async (commit: string, listed = names) => (await made.owes(records, commit, listed)).length;
+		const owedAt = async (commit: string, listed = names) => (await made.owes(records, commit, listed)).filter(({ owed }) => owed).length;
 		expect(await owedAt(base)).toBe(0);
 		const later = mainMoves({ "docs/guide.md": lines("# Guide", "", "Keys change daily.") });
 		expect(await owedAt(later)).toBe(0);

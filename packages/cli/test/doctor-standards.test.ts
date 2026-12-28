@@ -86,4 +86,28 @@ describe("doctor standards branches", { timeout: 60_000 }, () => {
 		expect(output).toMatch(/^warn\s+standards\s+0 files, 0 bytes; .*2 more skipped symlinks; 12 symlinks skipped$/m);
 		expect(output).not.toContain("and 0 more");
 	});
+
+	it("says which standards a lens looks up, and warns of a name that no standard has", async () => {
+		const names = (...list: string[]) => {
+			mkdirSync(join(repo, ".melian/lenses/conventions"), { recursive: true });
+			writeFileSync(
+				join(repo, ".melian/lenses/conventions/LENS.md"),
+				`---\nname: conventions\nextends: conventions\nstandards: { name: ${JSON.stringify(list)} }\n---\n`,
+			);
+		};
+		writeFileSync(join(repo, "AGENTS.md"), "# Rules\n\n@guide.md\n\n## Learnings\n\nOne.\n");
+		writeFileSync(join(repo, "guide.md"), "# Guide\n");
+		await doctor(io);
+		expect(output).not.toMatch(/^\w+\s+lookups\s/m);
+		names("guide.md", "AGENTS.md#Learnings");
+		output = "";
+		await doctor(io);
+		expect(output).toMatch(/^ok\s+lookups\s+lens\.conventions looks up 2$/m);
+		names("guide.md", "AGENTS.md#Lessons", "docs/\u001b*.md");
+		output = "";
+		await doctor(io);
+		expect(output).toMatch(
+			/^warn\s+lookups\s+lens\.conventions names AGENTS\.md#Lessons, which no standard has; lens\.conventions names docs\/\\u001b\*\.md, which no standard has; its text is carried until the name is right$/m,
+		);
+	});
 });

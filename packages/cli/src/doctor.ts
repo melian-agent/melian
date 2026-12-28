@@ -12,6 +12,7 @@ import {
 	melianPaths,
 	nodeSupported,
 	resolutionOverrides,
+	Standards,
 	StandardsInventory,
 	type StaticTool,
 	standardsLimits,
@@ -331,6 +332,41 @@ async function standardsCheck(cwd: string): Promise<Check | undefined> {
 	} catch (error) {
 		return {
 			name: "standards",
+			state: "warn",
+			detail: visibleText(error instanceof Error ? error.message : String(error)),
+		};
+	}
+}
+
+// The names a lens lists in `standards` that name nothing the repository has. A name can go stale as a heading is
+// reworded, and its text is then carried again, which costs more and hides nothing, so this warns.
+async function namedStandardsCheck(cwd: string): Promise<Check | undefined> {
+	const root = await git(cwd, ["rev-parse", "--show-toplevel"]).catch(() => undefined);
+	if (root === undefined) return undefined;
+	try {
+		const source = { kind: "worktree" } as const;
+		const inventory = await StandardsInventory.inspect(root, source);
+		const paths = inventory.entries.map(({ path }) => path);
+		const lenses = (await Lens.load(root, source, paths)).filter((lens) => lens.standardNames().length > 0);
+		if (lenses.length === 0) return undefined;
+		const loaded = await Standards.load(root, source, paths);
+		const stale = lenses.flatMap((lens) =>
+			lens
+				.standardNames()
+				.filter((name) => loaded.forFiles(paths, [name]).named.length === 0)
+				.map((name) => `lens.${lens.name} names ${visibleText(name)}, which no standard has`),
+		);
+		return {
+			name: "lookups",
+			state: stale.length === 0 ? "ok" : "warn",
+			detail:
+				stale.length === 0
+					? lenses.map((lens) => `lens.${lens.name} looks up ${lens.standardNames().length}`).join("; ")
+					: `${stale.join("; ")}; its text is carried until the name is right`,
+		};
+	} catch (error) {
+		return {
+			name: "lookups",
 			state: "warn",
 			detail: visibleText(error instanceof Error ? error.message : String(error)),
 		};
@@ -896,6 +932,7 @@ export async function doctor(
 			await workspaceCheck(io.cwd, container, options.workspace),
 			...(await leftoverCheck(container)),
 			await standardsCheck(io.cwd),
+			await namedStandardsCheck(io.cwd),
 			await decisionIndexCheck(io.cwd),
 		].filter((check) => check !== undefined),
 		...(await resolutionChecks(io.cwd, io.env)),
