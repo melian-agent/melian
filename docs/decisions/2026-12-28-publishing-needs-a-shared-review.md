@@ -18,7 +18,7 @@ The maintainer ruled "945 refuses" on 28 December 2026, his time, in the coordin
 Where a repository shares its reviews, every shared review decides the status, and `melian publish` posts only what they hold too.
 
 1. **The shared records decide the status,** by `PullRequestStatus`, whatever this machine's own review concluded. An error of the publication's own, that it could not post its review or write its ledger, is set as it is, since a person must act on it. The next publication decides the status again.
-2. **`melian publish` refuses a review the shared ones do not back.** Each finding it would post must be in them, and as strictly: one that blocks must block there, and one that asks for a person's read must do so there, or block. A finding that a shared dismissal closes is let through. Each report merged into it must be in the shared ones too, or closed there by a dismissal that applies and answered one no milder. The same holds for a review that an earlier publication planned and never posted, which the next one posts first. On a refusal nothing is posted and no status is set. The message names the findings and the two commands that share the review.
+2. **`melian publish` refuses a review the shared ones do not back.** Each finding it would post must be in them, and as strictly: one that blocks must block there, and one that asks for a person's read must do so there, or block. A finding that a shared dismissal closes is let through. Each report merged into it must be in the shared ones too, or dismissed there within the same merged finding, as one no milder. A merged report keeps no lines, so a dismissal of the same report elsewhere in the file proves nothing about it. The same holds for a review that an earlier publication planned and never posted, which the next one posts first. On a refusal nothing is posted and no status is set. The message names the findings and the two commands that share the review.
 
 So no comment that blocks sits under a green status, now or after any later review. Only a fix, a verifier's answer that every reader has, or a person's dismissal clears it.
 
@@ -48,6 +48,7 @@ The task stores which status it set. A flag beside it would be a new stored shap
 
 - A review made without `--records` cannot be published from such a repository until it is shared, which takes two commands.
 - A publication cut off before this change, holding a finding nobody shared, blocks publishing at that head until a shared review finds it or the pull request has a new head.
+- A review whose finding a later shared review refuted stays unpublished, though it was shared. The later one is the answer.
 - A review that did not finish no longer makes the status `error`, where the shared ones pass. It says so of itself in its own comment.
 - A clean review is published whether or not it was shared, since it posts no finding. The shared ones still decide the status.
 - Two machines of a repository that shares nothing can still overwrite each other.

@@ -1062,7 +1062,7 @@ describe("melian publish where reviews are shared", { timeout: 60_000 }, () => {
 		expect([reviewed.github.statuses, reviewed.github.reviews]).toEqual([[], []]);
 		const { base, head } = reviewed.changeset.revision;
 		expect(reviewed.said.err).toBe(
-			`melian: this review is not published, since no review this repository shares holds ${id} as it does here, so the status could turn green over it; share this review first, then publish: melian review "#7" --no-walkthrough --records dir:<folder>, then melian records relay "#7" --from dir:<folder> --expect-base ${base} --expect-head ${head}\n`,
+			`melian: this review is not published, since no review this repository shares holds ${id} as it does here, so the status could turn green over it; share this review first, then publish: melian review "#7" --no-walkthrough --records dir:<folder>, then melian records relay "#7" --from dir:<folder> --expect-base ${base} --expect-head ${head}; if it is shared already, a later shared review answered what it found, and this one stays unpublished\n`,
 		);
 	};
 
@@ -1124,20 +1124,18 @@ describe("melian publish where reviews are shared", { timeout: 60_000 }, () => {
 		expect(states(reviewed)).toEqual(["error"]);
 	});
 
-	it("lets a merged report through only by a dismissal of one no milder", async () => {
-		for (const [answered, code] of [
-			["P1", 0],
-			["P2", 1],
-		] as const) {
-			const reviewed = await reviewedElsewhere();
-			await reviewed.dismiss();
-			// On another line, so the two are dismissed apart, as two rounds that each held one would have them.
-			const shared = ofRule("biome/other", "static.biome", answered, 9);
-			await reviewed.share([shared]);
-			expect(await reviewed.dismiss(undefined, shared.properties.id), reviewed.said.err).toBe(0);
-			await reviewed.own([mergedWith(shared)]);
-			expect([answered, await reviewed.publish()]).toEqual([answered, code]);
-		}
+	it.each([
+		["dismissed with it, and no milder", "P1", 1, 0],
+		["dismissed with it as a milder one", "P2", 1, 1],
+		["dismissed apart from it, on other lines", "P1", 9, 1],
+	] as const)("weighs a report merged into a dismissed finding: %s", async (_, severity, line, code) => {
+		const answered = ofRule("tsc/ts2322", "static.tsc", severity, line);
+		const reviewed = await reviewedElsewhere(false, [reported, answered]);
+		expect(await reviewed.dismiss(), reviewed.said.err).toBe(0);
+		expect(await reviewed.dismiss(undefined, answered.properties.id), reviewed.said.err).toBe(0);
+		await reviewed.own([mergedWith(answered)]);
+		expect(await reviewed.publish(), reviewed.said.err).toBe(code);
+		if (code === 1) expect(reviewed.github.reviews).toEqual([]);
 	});
 
 	it("refuses a finding that an earlier publication, cut off before it posted, still holds", async () => {

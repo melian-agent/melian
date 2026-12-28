@@ -742,7 +742,7 @@ export async function publish(
 			throw new CliError(
 				`this review is not published, since no review this repository shares holds ${alone.map(({ id }) => id).join(", ")} as it does here, so the status could turn green over ${alone.length === 1 ? "it" : "them"}; ${
 					writer.trusted
-						? `share this review first, then publish: melian review "${argument}" --no-walkthrough --records dir:<folder>, then melian records relay "${argument}" --from dir:<folder> --expect-base ${pullRequest.base.sha} --expect-head ${head}`
+						? `share this review first, then publish: melian review "${argument}" --no-walkthrough --records dir:<folder>, then melian records relay "${argument}" --from dir:<folder> --expect-base ${pullRequest.base.sha} --expect-head ${head}; if it is shared already, a later shared review answered what it found, and this one stays unpublished`
 						: `it cannot be shared while ${writer.detail}: have someone with write permission push the head, then review it again`
 				}`,
 			);

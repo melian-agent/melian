@@ -132,23 +132,26 @@ export class PullRequestStatus {
 		const source = { kind: "revision", commit: await changeset.namedBase() } as const;
 		const closing = await ReviewSource.of(changeset, source).naming(decided.records);
 		const verdicts = decided.rounds.map(({ read }) => read.verdict);
-		// The severity of each report that the shared reviews hold dismissed, the worst where they hold it twice.
-		const dismissed = new Map<string, Severity>();
-		for (const { id, severity } of verdicts.flatMap((verdict) => verdict.dismissed.flatMap(reportsOf)))
-			if (severity !== undefined) dismissed.set(id, stricter(severity, dismissed.get(id) ?? severity));
+		const dismissed = verdicts.flatMap((verdict) => verdict.dismissed);
 		// The reports the shared reviews hold at each resolution so far, or at a stricter one.
 		const held = new Set<string>();
 		return strictest.flatMap((resolution) => {
 			for (const { findings } of verdicts)
 				for (const { id } of findings[resolution].flatMap(reportsOf)) held.add(id);
-			// The finding itself is compared by its lines too, which it does not keep of a report merged into it.
+			// A dismissal is compared with the finding by the lines each cites. A report merged into it keeps none, so that one
+			// must be dismissed in the same merged finding, as no milder.
 			return own.findings[resolution].filter(
 				(finding) =>
 					!reportsOf(finding).every(({ id, severity }) => {
 						if (held.has(id)) return true;
 						if (id === finding.id) return closing(finding).length > 0;
-						const answered = dismissed.get(id);
-						return answered !== undefined && severity !== undefined && stricter(answered, severity) === answered;
+						return dismissed
+							.filter((each) => each.reportIds().includes(finding.id))
+							.flatMap(reportsOf)
+							.some((each) => {
+								if (each.id !== id || each.severity === undefined || severity === undefined) return false;
+								return stricter(each.severity, severity) === each.severity;
+							});
 					}),
 			);
 		});

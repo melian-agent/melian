@@ -19,3 +19,14 @@ The test of the issue's own example failed on the old code first: `expected [ 's
 [The inventory](2026-12-28-issue-941-shared-review-mutants.json) covers `d232d08c8` to `ba2b20921`: 88 mutants, 86 killed and 2 equivalent. A first run left 15. Two were the equivalent ones, five needed the test file of the line they sit on, and eight showed gaps. No test had a machine with no review, two findings refused at once, a merged finding of which the shared reviews hold one report, a finding that only a record no round names holds, or a clean review where the shared records cannot be read. Each has one now.
 
 The maintainer then ruled that every published finding must be in the shared records, and this form had let an advisory one through. The test failed first, with exit code 0 where 1 was due. That change has [an inventory of its own](2026-12-28-issue-941-every-finding-mutants.json), `a45236e7b` to `cbd3f5365`: 25 mutants, all killed.
+
+## The fixes after the first reviews
+
+The four first reviews read `d12e0d62f`. None found a block on GitHub's side; the review of record would have blocked. Each problem below had a test that failed on that head first, but for the documents.
+
+- **A dismissal elsewhere in the file let a blocking comment through under green.** A merged report now counts as dismissed only within the same merged finding, and as no milder. My first fix compared the severity alone, and its own test took the wrong outcome as right. The review of record's probe showed it, before anything was pushed.
+- **An abandoned publication, or a refused ledger, left green and said it had set an error.** The provider now replaces the review's own status alone.
+- **An earlier publication that was cut off could still post a finding nobody shared.** It is checked as the current one is.
+- **A pull request into another branch could publish no finding, and the way out always failed.** It keeps the older way. A head no writer is known to have pushed is still refused, and told why.
+- **The status no longer linked to the ledger.** It does again.
+- **A finding a later shared review refuted is refused with advice that did not help.** The message says that the later review answered it.
