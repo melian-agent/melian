@@ -40,3 +40,5 @@ The second round read the fixes at `88d1ede5f`, and nothing blocked. It found th
 - **Two older decisions fail the status `melian publish` sets while a finding to acknowledge is open.** The decision now names both.
 
 [The inventory](2026-12-28-issue-941-first-reviews-mutants.json) covers `d12e0d62f` to `d090d2292`: 141 mutants, all killed. A first run at `0a20278c7` left 10. Four fell with simpler code, and the others showed gaps: no test had a report merged in without a severity, a dismissed report that a finding only lists, or a machine that had published nothing. The last run left one, a finding with two open reports of which one holds the file. That test came after it, and the mutant then failed three tests.
+
+[The inventory of the second round's fixes](2026-12-28-issue-941-second-round-mutants.json) covers `88d1ede5f` to `f87698a28`: 16 mutants, all killed.
