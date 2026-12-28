@@ -9,6 +9,7 @@ import {
 	SharedRecord,
 	StandardsError,
 	type Verdict,
+	visibleText,
 } from "@melian-agent/core";
 import { type DecidedRounds, decideRecords, type Io, NoRoundError } from "./commands.ts";
 import { RecordSource } from "./record-source.ts";
@@ -126,7 +127,8 @@ function unreadable(error: unknown): string {
 	throw error;
 }
 
-const unread = (why: string): ReviewStatus => ({ state: "error", description: `Not reviewed: ${why}` });
+// The reason can quote a file's name or a record, which whoever wrote it picked.
+const unread = (why: string): ReviewStatus => ({ state: "error", description: `Not reviewed: ${visibleText(why)}` });
 
 // What a person does where no further review of the pull request can count. GitHub shows 140 characters, base included.
 const waysOut = {
@@ -147,7 +149,7 @@ export function pooled(
 			// Only a lens record states a delivery.
 			.flatMap(({ payload }) => (payload as Partial<LensPayload>).delivery?.shown.map(({ path }) => path) ?? []),
 	);
-	const files = { changed: revision.paths().length, read: read.size };
+	const files = { changed: revision.paths().length, read: revision.paths().filter((path) => read.has(path)).length };
 	const verdicts = rounds.map((round) => round.read.verdict);
 	// A check that is not a lens reports in its own round alone, so each count is of every round's, once.
 	const distinct = (each: (verdict: Verdict) => readonly string[]) => new Set(verdicts.flatMap(each)).size;

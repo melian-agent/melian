@@ -122,6 +122,12 @@ describe("the status several rounds give together", () => {
 			"error",
 			`Not reviewed: lacks record 1, which round ${"a".repeat(64)} names`,
 		],
+		[
+			"a file name's hidden characters, spelt out",
+			[{ ...unread, notRun: [records("still owes \u202egnp.\u009b.ts")] }],
+			"error",
+			"Not reviewed: still owes \\u202egnp.\\u009b.ts",
+		],
 	])("reads %s", (_, rounds, state, description) => {
 		expect(of(rounds)).toEqual({ state, description, files });
 	});
@@ -158,7 +164,7 @@ describe("the status several rounds give together", () => {
 			expect(of(rounds)).toMatchObject({ description: "Not reviewed: still owes b.ts", owed: ["b.ts"] });
 	});
 
-	it("counts each file a lens of this version was shown once, and none of another version's or with no delivery", async () => {
+	it("counts each changed file a lens of this version was shown once, and none of another version's or with no delivery", async () => {
 		const shown = (path: string) => ({
 			path,
 			base: null,
@@ -184,7 +190,7 @@ describe("the status several rounds give together", () => {
 		const other = (await Changeset.resolve(repo, "main...main")).revision;
 		const held = [
 			lens(["a.ts"], "a"),
-			lens(["a.ts", "b.ts"], "b"),
+			lens(["a.ts", "b.ts", "outside.ts"], "b"),
 			lens(undefined, "c"),
 			lens(["c.ts"], "d", other),
 			ReviewRecords.of(changeset.id, changeset.revision).check(
