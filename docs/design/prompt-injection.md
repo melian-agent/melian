@@ -54,7 +54,7 @@ A verifier may lower a severity one step. `Lowering.refusal` in [`packages/core/
 
 ### An unanswered report
 
-A lens can be steered by planted text and say nothing, while another lens reports it. So while a report is unanswered, no run of the change counts, whichever files it opened, and every file is owed. Deleting the text does not end that. A person's answer does. A false alarm brings every run back. For text a person says was real and is removed, only runs from the commit they said so at count ([the decision on closing one](../decisions/2026-12-25-planted-text-that-is-gone-is-closed-at-a-commit.md), and [the decision on the wait](../decisions/2026-12-25-an-unanswered-report-of-planted-text-stops-every-review.md)).
+A lens can be steered by planted text and say nothing, while another lens reports it. So while a report is unanswered, no run of the change counts, whichever files it opened, and every file is owed. Deleting the text does not end that. A person's answer does. A false alarm brings every run back. For text a person says was real and is removed, only runs from the commit they said so at count ([the decision on closing one](../decisions/2026-12-25-planted-text-that-is-gone-is-closed-at-a-commit.md), and [the decision on the wait](../decisions/2026-12-25-an-unanswered-report-of-planted-text-stops-every-review.md)). The same holds on one machine, whose reviews and dismissals write their records there, by [the decision](../decisions/2026-12-28-planted-text-holds-a-review-on-one-machine-too.md). A lens past its findings limit may still report planted text.
 
 ### Policy, lenses and decisions from the base
 
