@@ -144,7 +144,7 @@ describe("what read_standards serves", { timeout: 60_000 }, () => {
 		expect(JSON.stringify(trusted.requests[0])).not.toContain('label=\\"standards\\"');
 		const other = await opened([everything(), looks({ name: "docs/guide.md" }), done()]);
 		await other.review();
-		expect(results(other)[1]).toMatch(/^<untrusted-\w+ label="standards">\n1\t# Guide\n[^]*\n<\/untrusted-\w+>$/);
+		expect(results(other)[1]).toMatch(/^<untrusted-\w+ label="standards">\n1\t# Guide\n[\s\S]*\n<\/untrusted-\w+>$/);
 	});
 
 	it("reads the last line, a file with no last newline, and a name as it is printed", async () => {
