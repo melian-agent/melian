@@ -163,7 +163,6 @@ describe.each(sourceKinds)("a lens that names standards, from the %s", (kind) =>
 		const list = "- `docs/app.md`: App guide\n- `AGENTS.md#Learnings`: Learnings";
 		expect(told.endsWith(kind === "worktree" ? `<standards>${list}</standards>` : list)).toBe(true);
 		expect(told).toContain("## Standards to look up\n\n");
-		expect(told).toContain("Find each sentence the change made wrong.");
 		expect(told).toContain("Run the gate.");
 		expect(told).not.toContain("The table.");
 		expect(told).not.toContain("A lesson");

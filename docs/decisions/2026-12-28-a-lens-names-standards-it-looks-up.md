@@ -17,14 +17,13 @@ The size had a second cost. A file counts as read only while the standards its l
 - **A lens's file may list what it looks up:** `standards: { name: [...] }`. A name is a path glob from the repository's root, with `#` and a heading for one section of a file. What no name matches is carried, as before. `true` stays the default.
 - **The Markdown parser finds a section.** It runs to the next heading of its depth or less, and a heading inside a code block is none. A heading the file no longer has names nothing, so the text is carried: that costs more and hides nothing. `melian doctor` warns of it.
 - **The lens is told each name and title, and reads one with `read_standards`.** The text comes from the source the review's policy comes from, never from the change, which could otherwise edit the rule it is judged by. The tool checks the text against the hash the review took. When it cannot give the text, it says so, and says not to take that for "no rule".
-- **The lens is told to search for what the change altered.** In [the try on Opus](https://github.com/melian-agent/melian/issues/969#issuecomment-8139857140) it missed two serious problems, both sentences in a guideline that the change had made wrong. It had searched for issue numbers and versions, and never for the names of the functions that changed. So its first step is now to list those names and search the documents for them.
 - **A named standard that changes reopens no file.** The policy digest holds what the lens carries and the names of the rest, and not their text. A change to a rule it carries, or to the list, still makes it read the files again.
 - **A repeat of the same review does ask the lens again,** since the run could have read any of them. The lens request holds each name with the hash of its text.
 - **The round's account names the commit its policy came from,** as `policy`, from payload version 5. So a reader can see what text a named standard had when a review ran.
 
 ## Our own reviewer
 
-`.melian/lenses/conventions/LENS.md` names the guidelines and the four sections of `AGENTS.md` about process. On seven past changes it found 3 of the 5 serious problems the original reviews found, and 2 they missed, for $12.09 against $28.58. Someone who did not build it judges its first ten pull requests, and counts apart each guideline a change left out of date.
+`.melian/lenses/conventions/LENS.md` names the guidelines and the four sections of `AGENTS.md` about process. On seven past changes it found 3 of the 5 serious problems the original reviews found, and 2 they missed, for $12.09 against $28.58. Both it missed were sentences in a guideline that the change had made wrong. A sharper instruction was tried on one of them and did not help, so the wording that was judged ships, as [the issue records](https://github.com/melian-agent/melian/issues/969#issuecomment-8140050284). Someone who did not build it judges its first ten pull requests, and counts apart each guideline a change left out of date.
 
 **To go back,** delete `standards` from that file.
 
