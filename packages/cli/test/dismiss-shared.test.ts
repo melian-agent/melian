@@ -59,7 +59,7 @@ function scratch(): string {
 	return path;
 }
 
-const ofRule = (rule: string, check = "static.biome", severity: "P1" | "P2" = "P1", startLine = 1) =>
+const ofRule = (rule: string, check = "static.biome", severity: "P1" | "P2" | "P3" = "P1", startLine = 1) =>
 	Finding.create({
 		rule,
 		message: "Wrong result",
@@ -1056,7 +1056,7 @@ describe("melian publish where reviews are shared", { timeout: 60_000 }, () => {
 		);
 	};
 
-	it.each(["P1", "P2"] as const)(
+	it.each(["P1", "P2", "P3"] as const)(
 		"refuses a %s finding no shared review holds, and posts it once one does",
 		async (severity) => {
 			const reviewed = await reviewedElsewhere();

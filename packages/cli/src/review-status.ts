@@ -109,11 +109,12 @@ export class PullRequestStatus {
 	}
 
 	/**
-	 * The findings of `own`, a review of `changeset` this machine holds, that block or ask for a person's read and that the
-	 * shared reviews do not hold open as strictly, nor a shared dismissal closes. The status could turn green over them.
+	 * The findings `own`, a review of `changeset` this machine holds, would post and that the shared reviews do not hold as
+	 * strictly, nor a shared dismissal closes. The status could turn green over one that blocks.
 	 */
 	async unshared(changeset: Changeset, own: Verdict): Promise<readonly Finding[]> {
-		if (own.findings.block.length + own.findings.acknowledge.length === 0) return [];
+		const strictest = ["block", "acknowledge", "advisory"] as const;
+		if (strictest.every((resolution) => own.findings[resolution].length === 0)) return [];
 		const decided = await decideRecords(this.#io, `#${this.#number}`, this.#store, { pooled: true }).catch(
 			(error) => {
 				if (error instanceof NoRoundError) return { rounds: [], records: [] };
@@ -128,15 +129,18 @@ export class PullRequestStatus {
 				.filter(({ kind }) => kind === "dismissal")
 				.map(({ key }) => key),
 		);
-		const held = decided.rounds.map(({ read }) => read.verdict.findings);
-		const reports = (findings: readonly Finding[]) => findings.flatMap((finding) => finding.reportIds());
-		const blocking = reports(held.flatMap(({ block }) => block));
-		const open = [...blocking, ...reports(held.flatMap(({ acknowledge }) => acknowledge))];
-		// A finding can hold several merged reports, and each must be held, or each dismissed.
-		const lacking = (shared: readonly string[]) => (finding: Finding) =>
-			!finding.reportIds().every((id) => shared.includes(id)) &&
-			(closing(finding).length === 0 || !finding.reportIds().every((id) => dismissed.has(id)));
-		return [...own.findings.block.filter(lacking(blocking)), ...own.findings.acknowledge.filter(lacking(open))];
+		// The reports the shared reviews hold at each resolution so far, or at a stricter one.
+		const held = new Set<string>();
+		return strictest.flatMap((resolution) => {
+			for (const { read } of decided.rounds)
+				for (const finding of read.verdict.findings[resolution]) for (const id of finding.reportIds()) held.add(id);
+			// A finding can hold several merged reports, and each must be held, or each dismissed.
+			return own.findings[resolution].filter(
+				(finding) =>
+					!finding.reportIds().every((id) => held.has(id)) &&
+					(closing(finding).length === 0 || !finding.reportIds().every((id) => dismissed.has(id))),
+			);
+		});
 	}
 
 	// The status the records give now, and what sets it.

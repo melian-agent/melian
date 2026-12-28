@@ -3,7 +3,7 @@
 Amends: [The status pools what every review recorded](2026-12-26-the-status-pools-what-every-review-recorded.md), that `melian publish` can put green over red, and that the status can go green over a red one published from findings nobody shared
 Amends: [Repeating the first status after a crash](2026-10-06-first-status-replay.md), what sets the status of a publication where the base writes `trust.writers: true` out
 
-Status: for [issue #941](https://github.com/melian-agent/melian/issues/941). It serves promise 13 of [what Melian promises](../promises.md). A first form let a published review add a block of its own to the status, by [a plan](https://github.com/melian-agent/melian/issues/941#issuecomment-8087371583) of 26 December 2026. This one replaced it before anything merged.
+The maintainer ruled "945 refuses" on 28 December 2026, his time, in the coordinator's session, [recorded on pull request #945](https://github.com/melian-agent/melian/pull/945#issuecomment-8142473940): where a repository shares its reviews, `melian publish` refuses a review that is not in the shared records, and says how to share it. It is for [issue #941](https://github.com/melian-agent/melian/issues/941), and serves promise 13 of [what Melian promises](../promises.md). A first form let a published review add a block of its own to the status, by [a plan](https://github.com/melian-agent/melian/issues/941#issuecomment-8087371583) of 26 December. This one replaced it before anything merged.
 
 ## Problem
 
@@ -17,7 +17,7 @@ Status: for [issue #941](https://github.com/melian-agent/melian/issues/941). It 
 Where a repository shares its reviews, every shared review decides the status, and `melian publish` posts only what they hold too.
 
 1. **The shared records decide the status,** by `PullRequestStatus`, whatever this machine's own review concluded.
-2. **`melian publish` refuses a review the shared ones do not back.** Each finding it would post that blocks must block in them. Each one that asks for a person's read must do so in them, or block. A finding that a shared dismissal closes is let through, with each report merged into it. On a refusal nothing is posted and no status is set. The message names the findings and the two commands that share the review.
+2. **`melian publish` refuses a review the shared ones do not back.** Each finding it would post must be in them, and as strictly: one that blocks must block there, and one that asks for a person's read must do so there, or block. A finding that a shared dismissal closes is let through, with each report merged into it. On a refusal nothing is posted and no status is set. The message names the findings and the two commands that share the review.
 
 So no comment that blocks sits under a green status, now or after any later review. Only a fix, a verifier's answer that every reader has, or a person's dismissal clears it.
 
@@ -43,6 +43,6 @@ The task stores which status it set. A flag beside it would be a new stored shap
 
 - A review made without `--records` cannot be published from such a repository until it is shared, which takes two commands.
 - A review that did not finish no longer makes the status `error`, where the shared ones pass. It says so of itself in its own comment.
-- An advisory finding is posted though nobody shared it. It decides nothing.
+- A clean review is published whether or not it was shared, since it posts no finding. The shared ones still decide the status.
 - Two machines of a repository that shares nothing can still overwrite each other.
 - An older Melian sets the status its own way.
