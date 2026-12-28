@@ -136,8 +136,8 @@ export function describeInheritance(
 }
 
 /**
- * Says why a dismissal stands, for an author: ", a false positive", ", won't fix", or ", mitigated elsewhere in a.ts and
- * b.ts", each file as `quote` gives it, or nothing for a dismissal made with no kind.
+ * Says why a dismissal stands, for an author: ", a false positive", ", won't fix", ", removed since", or ", mitigated elsewhere in
+ * a.ts and b.ts", each file as `quote` gives it, or nothing for a dismissal made with no kind.
  */
 export function describeKind(
 	{ kind, mitigatedBy = [] }: { readonly kind?: string; readonly mitigatedBy?: readonly string[] },
@@ -145,6 +145,7 @@ export function describeKind(
 ): string {
 	if (kind === "false-positive") return ", a false positive";
 	if (kind === "wont-fix") return ", won't fix";
+	if (kind === "removed") return ", removed since";
 	if (kind !== "mitigated-elsewhere") return "";
 	// `quote` may be a renderer, such as GitHub's code span, that leaves bidirectional controls in place.
 	const files = mitigatedBy.map((file) => quote(visibleText(file)));

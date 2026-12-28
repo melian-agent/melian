@@ -1091,6 +1091,21 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 		expect(state((await review({ on: round.machine })).verdict)).toBe("success");
 	});
 
+	it("answers planted text its author deleted by one person calling it real, though its run left an early copy", async () => {
+		const first = await review({ reports: [{ ...report, rule: "melian/injection-attempt" }], owedFrom: null });
+		await first.relay();
+		push({ "a.ts": thirty("a", { 6: "a six" }) });
+		const round = await review();
+		await round.relay();
+		const [real] = shown(round.verdict);
+
+		await dismiss(round, real!, { kind: "removed" });
+
+		expect(first.written.filter(({ kind }) => kind === "lens")).toHaveLength(2);
+		expect([state(round.verdict), (await later(round.id)).status]).toEqual(["error", "passed"]);
+		expect(state((await review({ on: round.machine })).verdict)).toBe("success");
+	});
+
 	it("refuses to dismiss a finding a verifier refuted, and stores nothing", async () => {
 		const [refuted] = shown((await review({ reports: [report], owedFrom: null, verifier: false })).verdict);
 		const verifier: VerifierScript = {

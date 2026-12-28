@@ -23,11 +23,12 @@ export class SharedDismissal {
 		// What each standing dismissal it replaces or takes back said, and whose it was.
 		readonly replaced: readonly (Pick<DismissalPayloadV3, "by" | "kind" | "reason"> & { readonly finding: string })[];
 	};
+	readonly #owed: OwedAnswer;
 	readonly #made: AnsweringDismissal;
 	// Adds the records the store lacks to it, and nothing when it lacks none.
 	readonly write: () => Promise<void>;
 
-	private constructor(by: string, made: AnsweringDismissal, write: () => Promise<void>) {
+	private constructor(by: string, owed: OwedAnswer, made: AnsweringDismissal, write: () => Promise<void>) {
 		const reports = [made.defect.speaker.report(), ...made.defect.members];
 		const [own] = made.findings;
 		this.by = by;
@@ -42,6 +43,7 @@ export class SharedDismissal {
 				reason,
 			})),
 		};
+		this.#owed = owed;
 		this.#made = made;
 		this.write = write;
 	}
@@ -74,6 +76,10 @@ export class SharedDismissal {
 				throw new CliError(
 					`the records in ${visibleText(text)} report no finding ${id} that still counts; if only this machine's review found it, share that review first, with melian review --records or melian records relay`,
 				);
+			if (error instanceof DismissError && error.code === "stillThere")
+				throw new CliError(
+					`${visibleText(error.message)}, so it is not removed. Push a commit that removes it first. If this change is what deletes the text from the base, its diff goes on showing it to every reviewer, and the pull request waits: no answer ends that yet, https://github.com/melian-agent/melian/issues/954`,
+				);
 			throw error;
 		});
 	}
@@ -95,7 +101,7 @@ export class SharedDismissal {
 			only,
 		);
 		const envelopes = made.records.map((record) => record.toJSON());
-		return new SharedDismissal(dismissal.by, made, async () => {
+		return new SharedDismissal(dismissal.by, owed, made, async () => {
 			if (envelopes.length > 0) await store.add(envelopes, changeset.repoRoot, env);
 		});
 	}
@@ -103,6 +109,25 @@ export class SharedDismissal {
 	// Whether the store holds the dismissal already, in the same words.
 	get repeated(): boolean {
 		return this.#made.records.length === 0;
+	}
+
+	// What a dismissal of planted text as anything but a false alarm did, for the person who made it: whether reviews
+	// count again from this head on. `removed` is the command that says the text is gone at it. `undefined` for any other
+	// dismissal.
+	async removal(kind: ReasonedDismissal["kind"], removed: string): Promise<string | undefined> {
+		const { finding } = this.told;
+		if (kind === "false-positive" || !finding.injectionAttempt()) return undefined;
+		const { planted } = await this.#owed.once(this.#made.records.map((record) => record.toJSON()));
+		const open = planted.some((each) => each.finding === finding.id);
+		if (kind !== "removed" && !open)
+			return "This report stays closed: a person said the text was removed, and that still stands. melian coverage says which reviews count.\n";
+		if (planted.length === 0)
+			return "Only reviews from this head on count now, on your word that the text is gone. Melian looked for it only as it was reported.\n";
+		if (!open)
+			return "This report is closed, and no review counts yet: other reports of planted text still wait for an answer. melian coverage lists them.\n";
+		return kind === "removed"
+			? "No review counts yet. Either a review cut off before it finished reported the text too, or git could not say which reviews came after this commit. Fetch the pull request's history and run the review again, then dismiss what it reports.\n"
+			: `No review counts yet, since the text was real. Push a commit that removes it, and read that commit. If the text is gone at this one, say so with this command, by which you vouch for this commit:\n  ${removed}\n`;
 	}
 
 	// What this machine records of it beside its own review.

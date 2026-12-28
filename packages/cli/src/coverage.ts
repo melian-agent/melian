@@ -43,6 +43,7 @@ export async function coverage(
 				checks: [],
 				missing: [],
 				planted: [],
+				removed: [],
 			}),
 		);
 	const { changeset } = stored;

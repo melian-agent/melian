@@ -1218,6 +1218,8 @@ type DismissOptions = {
 	readonly mitigatedBy?: readonly string[];
 	readonly only: boolean;
 	readonly records?: string;
+	// The commit the person read, for the one kind that vouches for it.
+	readonly head?: string;
 };
 
 // Dismisses a finding. With `--records` it answers every report the store holds of it, and needs no review here. It then
@@ -1235,6 +1237,12 @@ export async function dismiss(
 		await fetchedPullRequest(io.cwd, await gitHubFor(io.cwd, io.env), target.number);
 	const stored = await StoredReview.open(io, argument);
 	const { changeset } = stored;
+	const { head } = changeset.revision;
+	const removed = `melian dismiss ${shellQuote(argument)} ${id} --kind removed --head ${head} --reason ${shellQuote(reason)} --records ${shellQuote(options.records ?? "")}`;
+	if (options.head !== undefined && options.head !== head)
+		throw new CliError(
+			`the head is now ${head}, not ${options.head}, the commit you read. Read it. If the text is gone there too, say so with this command, by which you vouch for that commit: ${removed}`,
+		);
 	const path = await storagePath(changeset.repoRoot, changeset.id, io.env, isScripted(io.env));
 	const reviewed = existsSync(path);
 	if (options.records === undefined && !reviewed) throw stored.missing();
@@ -1293,6 +1301,8 @@ export async function dismiss(
 	if (live.length > 0) io.stdout(`Still live, merged with it before:\n${listed(live)}`);
 	if (shared?.repeated)
 		io.stdout("The record store already holds this dismissal in the same words, so nothing was added to it.\n");
+	const removal = await shared?.removal(options.kind, removed);
+	if (removal !== undefined) io.stdout(removal);
 	if (recorded === undefined) {
 		io.stdout(
 			`This machine holds no verdict of ${short(changeset.revision.head)} with the finding that it can decide again, so it decided none. The next review that reads the store counts the dismissal.\n`,

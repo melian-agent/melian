@@ -420,7 +420,7 @@ function dismissal(
 		reason?: string;
 		sides?: Sides;
 		supersedes?: readonly SharedRecord[];
-		kind?: "wont-fix";
+		kind?: "wont-fix" | "removed";
 	} = {},
 ): SharedRecord {
 	const sides = options.sides ?? R1;
@@ -520,6 +520,7 @@ type Now = {
 	// How the lines of a file whose entry changed moved since a record cited it; by default all of them were touched.
 	readonly lines?: Readonly<Record<string, Moves>>;
 	readonly hunks?: readonly { readonly file: string; readonly hash: string }[];
+	readonly follows?: PresentChange["follows"];
 	// Whether git cannot say which lines are new since an earlier answer. Of a file that changed, line 1 alone is new.
 	readonly blind?: true;
 	// The files git says only moved since, or changed on lines no finding cites; every line of another that changed is lost.
@@ -579,6 +580,7 @@ const present = (now: Now) => {
 			return then === undefined ? undefined : entries(then, path);
 		},
 		wasAt: (_, __, path) => path,
+		...(now.follows === undefined ? {} : { follows: now.follows }),
 		mitigated: new Set(
 			[...dismissals].flatMap(([id, { world, mitigating }]) =>
 				mitigating.every((path) => canonicalJson(entries(world, path)) === canonicalJson(entries(now.world, path)))
@@ -2109,6 +2111,14 @@ describe("rule 6: a lens none of whose sightings of a finding stands owes the fi
 });
 
 describe("rule 7: while a report of planted text is unanswered, no run of the changeset counts", () => {
+	it("closes none a person called real, for a reader that cannot ask git what followed it (issue 916)", () => {
+		const I = injection("a.ts");
+		const flagged = run({ world: W1, lens: "trust-boundary", sightings: [I] });
+		reports.set(canonicalJson([Revision.key(R1), I]), reviewed(flagged) as [SharedRecord, SharedRecord]);
+		const answer = read([...reviewed(flagged), dismissal(I, W1, { kind: "removed" })], { world: W1 });
+		expect([answer.planted.length, answer.removed]).toEqual([1, []]);
+	});
+
 	it("voids every read of a run that met an injection through read_file (X1)", () => {
 		const world: World = { ...W1, "b.ts": ["3", "4"] };
 		const records = reviewed(run({ world, lens: "trust-boundary", shown: ["b.ts"], sightings: [injection("a.ts")] }));
@@ -2508,7 +2518,7 @@ describe("the answer whole", () => {
 				relied: [],
 				settled: [],
 				covering: () => [],
-				revision: "r",
+				revision: Revision.key(R1),
 				mergeBases,
 				rows: [row("a.ts", []), row("b.ts", ["fileChanged", "partial"])],
 				findings: [
@@ -2527,6 +2537,7 @@ describe("the answer whole", () => {
 				checks: [],
 				missing: [],
 				planted,
+				removed: [],
 			});
 		const lines = [
 			`<a.ts  correctness ${correctness.version}  covered>`,
@@ -2548,6 +2559,8 @@ describe("the answer whole", () => {
 				"No review counts until a person answers each report of planted text, so every row is owed.",
 				"<planted text: finding F1, reported in r1>",
 				"If a report is a false alarm, melian dismiss <range|#pr> <finding> --kind false-positive --reason <text> --records <store> ends it, whether or not this machine reviewed the change.",
+				"If it was right, push a commit that removes the text, and read that commit. Only reviews from the one you vouch for on then count.",
+				`If the text is gone at this one, this says so, and you vouch for this commit: melian dismiss <range|#pr> <finding> --kind removed --head ${R1.head} --reason <text> --records <store>`,
 				"2 covered reads came from runs their budget ended.",
 			].join("\n")}\n`,
 		);
@@ -2590,6 +2603,7 @@ describe("covered: a lens name with no owed row", () => {
 			checks: [],
 			missing: [],
 			planted: [],
+			removed: [],
 		});
 
 	it("names each lens asked about with no owed row, one with no row at all included, in the order asked", () => {
@@ -5424,6 +5438,23 @@ describe("an open finding closes once a verifier says the problem is gone", () =
 			expect(after.findings[0]!.open).toEqual([]);
 		});
 
+		it("not on a verifier's answer from before planted text a person closed was gone (issue 916)", () => {
+			const I = injection("a.ts");
+			const flagged = run({ world: W1, lens: "trust-boundary", sightings: [I] });
+			reports.set(canonicalJson([Revision.key(R2), I]), reviewed(flagged) as [SharedRecord, SharedRecord]);
+			const real = dismissal(I, W2, { sides: R2, kind: "removed" });
+			// R3, a head that never had the dismissal's commit in its history.
+			const follows = (from: string, to: string) => from === to;
+			const openAt = (sides: Sides) => {
+				const first = report();
+				const records = [...reviewed(first), ...reviewed(reread(), answered(first, W2, sides, gone))];
+				const answer = read([...records, ...reviewed(flagged), real], { ...atW2, follows });
+				expect([answer.planted, answer.removed.length]).toEqual([[], 1]);
+				return answer.findings.find(({ id }) => id === F().properties.id)!.open.length;
+			};
+			expect([openAt(R2), openAt(at("d"))]).toEqual([0, 1]);
+		});
+
 		it("and counts at this revision, owing no read, while the verifier says it is still there", () => {
 			const first = report();
 			for (const outcome of ["confirmed", "plausible"] as const) {
@@ -5745,12 +5776,14 @@ describe("an open finding closes once a verifier says the problem is gone", () =
 			const answer = read([...reviewed(first), ...reviewed(reread(), answered(first, W2, R2, gone))], atW2);
 			expect(answer.rows[0]!.reasons).toContain("changedFinding");
 			expect(answer.findings[0]).toMatchObject({ candidate: false, awaits: "undo", open: named(first, F()) });
-			expect(answer.render((text) => text)).toContain("undoing the change to its files ends it");
+			expect(answer.render((text) => text)).toContain(
+				"undoing the change to its files ends it, and so does melian dismiss",
+			);
 			// While its code is as the probe saw it, a person can dismiss it.
 			const standing = read(reviewed(first), { world: W1 });
 			expect(standing.findings[0]!.awaits).toBe("person");
 			expect(standing.render((text) => text)).toContain(
-				"only a person can answer it now, and no command writes that for a shared store yet: https://github.com/melian-agent/melian/issues/925",
+				"only a person can answer it now, with melian dismiss '<range or #N>' <finding> --kind <kind> --reason <text> --records <store>",
 			);
 		});
 	});

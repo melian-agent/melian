@@ -6,6 +6,9 @@ import {
 	type DismissalKind,
 	type DismissalPayloadV3,
 	type Finding,
+	FindingKey,
+	type FindingPair,
+	git,
 	Merge,
 	type RecordJson,
 	type RecordSet,
@@ -13,6 +16,7 @@ import {
 	Revision,
 	reviewPayloads,
 	SharedRecord,
+	snippetLine,
 	TreeEntries,
 } from "@melian-agent/core";
 import { AnsweredReports, type NamingDismissal, reportsOf } from "./answered-reports.ts";
@@ -90,7 +94,10 @@ export class StoreFindings {
 			),
 		];
 		const rounds = all.filter(({ kind }) => kind === "round");
-		const finds = AnsweredReports.finder(records, changeset.id);
+		// The answer says which reports count, one planted text brought back included.
+		const held = new Set(answer.settled.map((each) => FindingKey.from(each).text));
+		const again = (report: FindingPair) => held.has(FindingKey.from(report).text);
+		const finds = AnsweredReports.finder(records, changeset.id, again);
 		const named = counted.flatMap((each): NamedReport[] => {
 			const id = each.sighting.properties.id;
 			const hash = canonicalHash(each.sighting);
@@ -107,7 +114,7 @@ export class StoreFindings {
 		return new StoreFindings(
 			changeset,
 			named.filter((each) => !refutedAway(each, config)),
-			AnsweredReports.of(records, changeset.id).standing,
+			AnsweredReports.of(records, changeset.id, records, again).standing,
 			// Merged with the refuted ones, as every reader does, so a finding keeps the ID a reader shows it by.
 			new Merge(settle(named, config).findings, config).defects(),
 		);
@@ -117,6 +124,8 @@ export class StoreFindings {
 	 * The records that dismiss finding `id`, with the findings its snippet merged into it unless `only`. A report of
 	 * planted text is dismissed by its own ID alone. Throws `DismissError` `unknownFinding` for a finding the store does
 	 * not report, `refutedFinding` for one refuted, and `noSuchFile` for a mitigating path that is no regular file at the head.
+	 * One called `removed` must be planted text, or it throws `notPlanted`, and `stillThere` where the change still shows
+	 * the text as it was reported. That catches a mistake, not text written another way.
 	 */
 	async dismiss(id: string, dismissal: ReasonedDismissal, only = false): Promise<AnsweringDismissal> {
 		const { revision } = this.#changeset;
@@ -130,6 +139,7 @@ export class StoreFindings {
 		const planted = new Set(
 			this.#reports.filter(({ sighting }) => asNew(sighting).injectionAttempt()).map((each) => each.id),
 		);
+		if (dismissal.kind === "removed") await this.#removed(id, planted.has(id), where);
 		const open = new Set(this.#reports.map((each) => each.id));
 		const findings = [...new Set(defect.dismiss(id, only || planted.has(id), planted))].filter((each) =>
 			open.has(each),
@@ -195,6 +205,44 @@ export class StoreFindings {
 			},
 			reviewPayloads,
 		);
+	}
+
+	async #removed(id: string, planted: boolean, where: { readonly revision: string; readonly finding: string }) {
+		if (!planted)
+			throw new DismissError(
+				"notPlanted",
+				`${id} is no report of planted text, so it cannot be called removed`,
+				where,
+			);
+		const { repoRoot, revision } = this.#changeset;
+		// Every report of one finding is of the same text.
+		const report = asNew(this.#reports.find((each) => each.id === id)!.sighting);
+		// Each file the change touches, before it and after it, and the file reported. All of each is read, since the parts of
+		// a diff can split a text, or put a deleted line beside an added one.
+		const { files, base, head } = revision;
+		const touched = [
+			{ commit: head, paths: files.filter(({ status }) => status !== "deleted").map((file) => file.path) },
+			{
+				commit: base,
+				paths: files.filter(({ status }) => status !== "added").map((file) => file.oldPath ?? file.path),
+			},
+		];
+		const refuse = (why: string) => {
+			throw new DismissError("stillThere", why, where);
+		};
+		for (const { commit, paths } of touched) {
+			const entries = await TreeEntries.at(repoRoot, commit, [...paths, report.properties.path]);
+			for (const path of new Set([...paths, report.properties.path])) {
+				const entry = entries.get(path);
+				// The reported file can be gone, and a folder or a submodule holds no text of its own.
+				if (entry === null || ["040000", "160000"].includes(entry.mode)) continue;
+				const read = await git(repoRoot, ["cat-file", "blob", entry.oid], { maxBytes: 16 * 1024 * 1024 });
+				if (read.code !== 0) refuse(`${path}, where the reported text could be, cannot be read whole`);
+				const line = snippetLine(read.stdout, report.reportedText());
+				const side = commit === head ? "" : ", as the base has it";
+				if (line !== undefined) refuse(`the change still shows the reported text in ${path} line ${line}${side}`);
+			}
+		}
 	}
 
 	async #regular(paths: readonly string[], where: { readonly revision: string; readonly finding: string }) {

@@ -132,6 +132,8 @@ export type DismissErrorCode =
 	| "notOwn"
 	| "refutedFinding"
 	| "noSuchFile"
+	| "notPlanted"
+	| "stillThere"
 	| "notInstalled"
 	| "adjudicationFailed"
 	| "madeWithoutStore"
@@ -146,7 +148,8 @@ export type UnsharedCode = "madeWithoutStore";
  * A dismissal could not be recorded: `notReviewed` when no verdict is stored for the revision, `unknownFinding` when the
  * verdict, or the store, holds no finding with the ID, `notOwn` when a round with a basis shows it from the shared records
  * alone, `refutedFinding` when a verifier refuted it, `noSuchFile` when the head holds no regular file at a mitigating
- * path, and `notInstalled` when the harness cannot adjudicate. `adjudicationFailed`
+ * path, `notPlanted` when a finding other than planted text is called removed, `stillThere` when planted text called
+ * removed is in the change as it was reported, and `notInstalled` when the harness cannot adjudicate. `adjudicationFailed`
  * means the dismissal was recorded but the verdict was not decided again; the next review of the revision decides it.
  * `madeWithoutStore` means a dismissal was
  * made with no record store, so no record names the rounds its host held then, and none is shared; `melian dismiss
