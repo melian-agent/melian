@@ -1,0 +1,930 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "6edf4c374a1791a592f2cdd0562b9166dd3feac3",
+		"head": "3037b3c7535536a2c3d83d706a6d92113f2ea4f6"
+	},
+	"claimsIn": [
+		"packages/core/src/record-payloads.ts",
+		"packages/pipeline/src/answered-reports.ts",
+		"packages/pipeline/src/coverage-reader.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "889815dbc411ef48e0448956f77f1baf18c27b6d038a6145e3794865414a9654",
+	"mutants": [
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 684,
+			"column": 8,
+			"endLine": 684,
+			"endColumn": 23,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "885e67ce04c665e392fda2c424499100287a0cd1473cb0b681bcb557d479bc84",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/lens-payload-versions.test.ts",
+					"path": [
+						"a lens record's payload",
+						"is taken at version 3, and gives the findings its sightings hold"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 684,
+			"column": 8,
+			"endLine": 684,
+			"endColumn": 23,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "1653177a1be5e649c40eeffd4ca991c96dd8582810060144829a0cce221c68c5",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/lens-payload-versions.test.ts",
+					"path": [
+						"a lens record's payload",
+						"is taken at version 4, and gives the findings its sightings hold"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 684,
+			"column": 8,
+			"endLine": 684,
+			"endColumn": 23,
+			"mutatorName": "EqualityOperator",
+			"replacement": "payload.v !== 4",
+			"status": "generated",
+			"id": "c2d9f4446983c9c35d299d61bd6c18ff364d8f7316ce24c6c8b562c5996f500a",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/lens-payload-versions.test.ts",
+					"path": [
+						"a lens record's payload",
+						"is taken at version 4, and gives the findings its sightings hold"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 684,
+			"column": 48,
+			"endLine": 684,
+			"endColumn": 72,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "066467b7c003f2a0016a4b51763aaf062409325c80536c9848c0175dc47104d3",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/lens-payload-versions.test.ts",
+					"path": [
+						"a lens record's payload",
+						"is taken at version 4, and gives the findings its sightings hold"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 711,
+			"column": 33,
+			"endLine": 711,
+			"endColumn": 35,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "9fed8b2d2d883f80ab9e773fc35053e3f4ec6e69f3c20aebf5c953511a660013",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/records-named.test.ts",
+					"path": [
+						"recordsNamed",
+						"reads verification claims[].probed[] as counted"
+					]
+				}
+			},
+			"survivorClasses": [
+				"seeded-default"
+			]
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 711,
+			"column": 46,
+			"endLine": 711,
+			"endColumn": 48,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "22cede8855c090e15d866b960c38f16c1ed0a821ab9675e5a244f7c05184967b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/records-named.test.ts",
+					"path": [
+						"recordsNamed",
+						"reads verification claims[].from[].record as counted"
+					]
+				}
+			},
+			"survivorClasses": [
+				"seeded-default"
+			]
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 711,
+			"column": 59,
+			"endLine": 711,
+			"endColumn": 61,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "7d76b884fbb31299d67250d62a4b674372fc797033da1f665760aec0a3773fa3",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/records-named.test.ts",
+					"path": [
+						"recordsNamed",
+						"reads verification claims[].from[].record as counted"
+					]
+				}
+			},
+			"survivorClasses": [
+				"seeded-default"
+			]
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 853,
+			"column": 7,
+			"endLine": 853,
+			"endColumn": 93,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "a6f8168b3a29930f6a4133ecd201e47656656f94655b7d8f31c03ad2d856471e",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/lens-payload-versions.test.ts",
+					"path": [
+						"a lens record's payload",
+						"is taken at version 4, and gives the findings its sightings hold"
+					]
+				}
+			},
+			"survivorClasses": [
+				"seeded-default"
+			]
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 910,
+			"column": 6,
+			"endLine": 910,
+			"endColumn": 17,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "f544ce0a2608ac901215d799162617e9e42539118f4e60fbce4a3543ad1ef2b4",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/lens-payload-versions.test.ts",
+					"path": [
+						"a lens record's payload",
+						"is taken at version 4, and gives the findings its sightings hold"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 910,
+			"column": 6,
+			"endLine": 910,
+			"endColumn": 17,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "3e26aa15e1f1e9561e1512f1a69b16663a0df34758134749a2fcbc025a493910",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/lens-payload-versions.test.ts",
+					"path": [
+						"a lens record's payload",
+						"is taken at version 3, and gives the findings its sightings hold"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 910,
+			"column": 6,
+			"endLine": 910,
+			"endColumn": 17,
+			"mutatorName": "EqualityOperator",
+			"replacement": "named === 4",
+			"status": "generated",
+			"id": "ecd6f7fb65b7e2774f39897ec938c85c327fe92af8d0aef31603c0f49c43f9cc",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/lens-payload-versions.test.ts",
+					"path": [
+						"a lens record's payload",
+						"is taken at version 4, and gives the findings its sightings hold"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 910,
+			"column": 49,
+			"endLine": 910,
+			"endColumn": 63,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "0d3346c01351750f3c715f8da942ca136d4bc2ff4b2ab734237f6d1a23f53ffe"
+		},
+		{
+			"file": "packages/core/src/record-payloads.ts",
+			"line": 963,
+			"column": 34,
+			"endLine": 963,
+			"endColumn": 55,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "58883ca136f0551012c26e1bc17b843047c34e6825634cef20410e3b58352656",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/review-payloads.test.ts",
+					"path": [
+						"a version 6 verification",
+						"takes a claim naming the texts and the probes its verifier was shown"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/answered-reports.ts",
+			"line": 193,
+			"column": 44,
+			"endLine": 193,
+			"endColumn": 92,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "48f9d32549f2d8596c03bda0cb161c244072c3c18d55b97e67da60054e3c5c67",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader-dismissals.test.ts",
+					"path": [
+						"the five cases moved from issue #757: the host's answer is the reader's",
+						"1: a mitigating file deleted ends the dismissal"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/answered-reports.ts",
+			"line": 193,
+			"column": 61,
+			"endLine": 193,
+			"endColumn": 92,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "6e0b22b71bddd6b339b7a0cadc03d6b272bf54a3101834c65a51cb9b19e7fdd6",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissal-names-reports.test.ts",
+					"path": [
+						"fail-open",
+						"the report a dismissal names",
+						"rests on its record, its round and that round's account, and states the entries of its own files"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/answered-reports.ts",
+			"line": 193,
+			"column": 61,
+			"endLine": 193,
+			"endColumn": 92,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "957e815acc48b0a9c68ffd881a4dd4fe1582cfbec335cb89f6b5ff5078ef782c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader-dismissals.test.ts",
+					"path": [
+						"the five cases moved from issue #757: the host's answer is the reader's",
+						"1: a mitigating file deleted ends the dismissal"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/answered-reports.ts",
+			"line": 193,
+			"column": 61,
+			"endLine": 193,
+			"endColumn": 92,
+			"mutatorName": "EqualityOperator",
+			"replacement": "canonicalHash(finding) !== hash",
+			"status": "generated",
+			"id": "57595d991509e61886b0e98a8e2fb54faf305b04721d88daacf8eb208f7d478b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader-dismissals.test.ts",
+					"path": [
+						"the five cases moved from issue #757: the host's answer is the reader's",
+						"1: a mitigating file deleted ends the dismissal"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/answered-reports.ts",
+			"line": 226,
+			"column": 28,
+			"endLine": 226,
+			"endColumn": 73,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "0ce02dffdb4d6b62aade61a57a54284e5ff66149aef50959423f7f4d6bf43550",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader-dismissals.test.ts",
+					"path": [
+						"the five cases moved from issue #757: the host's answer is the reader's",
+						"1: a mitigating file deleted ends the dismissal"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/answered-reports.ts",
+			"line": 226,
+			"column": 58,
+			"endLine": 226,
+			"endColumn": 73,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "c39b0d0272401568ed5b8373ca0ea792ef380f0f02ee013301a58c3e421afb50",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 7: while a report of planted text is unanswered, no run of the changeset counts",
+						"counts a report no version 2 dismissal can match, in a record of an earlier version or with no revision"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/answered-reports.ts",
+			"line": 226,
+			"column": 58,
+			"endLine": 226,
+			"endColumn": 73,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "78df070821aaace4b61b93f7d84c596876ba331b8087666b96f481de9c4693f2",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader-dismissals.test.ts",
+					"path": [
+						"the five cases moved from issue #757: the host's answer is the reader's",
+						"1: a mitigating file deleted ends the dismissal"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/answered-reports.ts",
+			"line": 226,
+			"column": 58,
+			"endLine": 226,
+			"endColumn": 73,
+			"mutatorName": "EqualityOperator",
+			"replacement": "payload.v !== 4",
+			"status": "generated",
+			"id": "b5d8c41e10bc8489699be2e6739e7b72a714980abb45148770c90a8cfb085ea1",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader-dismissals.test.ts",
+					"path": [
+						"the five cases moved from issue #757: the host's answer is the reader's",
+						"1: a mitigating file deleted ends the dismissal"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 51,
+			"column": 37,
+			"endLine": 51,
+			"endColumn": 103,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "3c4d2ed895161a9268d10c32efb65c7f7a758261b56c1b1e4021d178ac0885eb"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 65,
+			"column": 31,
+			"endLine": 65,
+			"endColumn": 97,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "8778476b729363c99f09bcd352db895b4c0261f87627c1f33bb01c636e42f3d2"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 99,
+			"column": 41,
+			"endLine": 99,
+			"endColumn": 107,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "958f5c704433e0ff0e31d6815c36ce61a9a70d235cea452e561ce700c5623393"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 151,
+			"column": 46,
+			"endLine": 151,
+			"endColumn": 112,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "5acc24543ce5b1a839e3980805cfd7107df6dd1c0367adb2056850898330227e"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 187,
+			"column": 45,
+			"endLine": 187,
+			"endColumn": 111,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "d2f3d95203ec3c6ecc8a8888c0593e02ed129002c298f9da4378d5dc7ae8a973"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 287,
+			"column": 43,
+			"endLine": 287,
+			"endColumn": 109,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "9bda6c55dc88a0896fc10d44ba881c078d34ffb0c571b286438eb7c504f3e3d9"
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1063,
+			"column": 3,
+			"endLine": 1064,
+			"endColumn": 95,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "e9330f9a77140ef3121b258cbfbdcb8fd7300afdc38e181ddee70430195ae597",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"a run that reported a finding, for a dismissal that waits on its lens's silence",
+						"is no silence a dismissal can rest on",
+						"while an older Melian's run reported the finding on it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1064,
+			"column": 4,
+			"endLine": 1064,
+			"endColumn": 95,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "57367c2fc5c1030a5fafa4bb18e096f81ed6ed4f3a37e93bba47bb6998aa7bc3",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 5: judgements of this changeset apply to the standing sightings they cite",
+						"leaves a report open until its lens has read again each file its debt falls on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1064,
+			"column": 4,
+			"endLine": 1064,
+			"endColumn": 95,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "57d498d7d973f6bef3d42753a48c6c1721dc81ff64a5722bc5fdac72ce424eff",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"a run that reported a finding, for a dismissal that waits on its lens's silence",
+						"is no silence a dismissal can rest on",
+						"while an older Melian's run reported the finding on it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1064,
+			"column": 4,
+			"endLine": 1064,
+			"endColumn": 95,
+			"mutatorName": "LogicalOperator",
+			"replacement": "speaks(run) && findings.has(sighting.finding.id) || !run.readOther(sighting.cited, present)",
+			"status": "generated",
+			"id": "97a6ad3950397b728e8952153ca25ce189c36cb2a74dc68583fd7a18cdf510f3",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 5: judgements of this changeset apply to the standing sightings they cite",
+						"leaves a report open until its lens has read again each file its debt falls on"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1064,
+			"column": 4,
+			"endLine": 1064,
+			"endColumn": 52,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "7656c128983f533e83fb1181c6b85f6570cde0d66408a8b89cd8de1efc0899a7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 5: judgements of this changeset apply to the standing sightings they cite",
+						"leaves a report open until its lens has read again each file its debt falls on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1064,
+			"column": 4,
+			"endLine": 1064,
+			"endColumn": 52,
+			"mutatorName": "LogicalOperator",
+			"replacement": "speaks(run) || findings.has(sighting.finding.id)",
+			"status": "generated",
+			"id": "8fda879e7ad1a2e9186f62b2eeca8c024a602a5d724ae47b2dbf3f3100cfc69c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 5: judgements of this changeset apply to the standing sightings they cite",
+						"leaves a report open until its lens has read again each file its debt falls on"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1064,
+			"column": 56,
+			"endLine": 1064,
+			"endColumn": 95,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "run.readOther(sighting.cited, present)",
+			"status": "generated",
+			"id": "dd70a8fa2f18d95d6ba57733fa4bf7f304247b58d340f8ac6671cb277706a0ca",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 5: judgements of this changeset apply to the standing sightings they cite",
+						"leaves a report open until its lens has read again each file its debt falls on"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1147,
+			"column": 20,
+			"endLine": 1147,
+			"endColumn": 81,
+			"mutatorName": "MethodExpression",
+			"replacement": "each.filter(({\n  citation\n}) => citation.injection)",
+			"status": "generated",
+			"id": "c14f0d721d1eeedfe177fea4c6cf7f5336850ae8e28ba9fda8c0f7e834ce11ee",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismissal-names-reports.test.ts",
+					"path": [
+						"a planted text's report in the early copy of a run",
+						"is answered with the final copy's"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1147,
+			"column": 20,
+			"endLine": 1147,
+			"endColumn": 69,
+			"mutatorName": "MethodExpression",
+			"replacement": "each",
+			"status": "generated",
+			"id": "34868b19be4dda8f9a1bf9aa49f78776a9cb23b72c9fa5bdd522a0db016159ad",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 1: a lens record counts when a round of its own revision names it",
+						"keeps the sightings of a v4 record with no delivery, though it has no read to cover from"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1147,
+			"column": 32,
+			"endLine": 1147,
+			"endColumn": 68,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "38cec9bbf98410bb69198680c4a9c380f12fd0c16998ec44ed5a12baae51c4df",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader-dismissals.test.ts",
+					"path": [
+						"a dismissal's lift of an injection attempt, whose file changed since (issue 859)",
+						"ends after an edit inside them"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1343,
+			"column": 9,
+			"endLine": 1343,
+			"endColumn": 110,
+			"mutatorName": "MethodExpression",
+			"replacement": "this.#records.claims.every(({\n  claim\n}) => (claim.from ?? []).some(pair => sighting.key.names(pair)))",
+			"status": "generated",
+			"id": "1cf2b919ab2f01acbcae93452f2ca98d71beaad97554acfec2987fee90b24885",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"a report from a level no verifier follows is advice, which no later round's verifier is asked about",
+						"leaves nothing to check once its file changes, and once its lens leaves the policy"
+					]
+				}
+			},
+			"survivorClasses": [
+				"some-every"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1343,
+			"column": 35,
+			"endLine": 1343,
+			"endColumn": 109,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "5d6c6e83d1086e3b4a3abf263298b3a8eef6c933c42e069bed52b88e1b0d1fa7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"a report from a level no verifier follows is advice, which no later round's verifier is asked about",
+						"once its file moves out of its lens's reach, whatever another changed file's variant asks",
+						"keeps a quick report a verifier confirmed open, once its lines change too"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1343,
+			"column": 50,
+			"endLine": 1343,
+			"endColumn": 109,
+			"mutatorName": "MethodExpression",
+			"replacement": "(claim.from ?? []).every(pair => sighting.key.names(pair))",
+			"status": "generated",
+			"id": "330e813fd33129ee169a8f7db81a38aeb1617540665cc1c37b2d7e5db37889d9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"a report from a level no verifier follows is advice, which no later round's verifier is asked about",
+						"once its file moves out of its lens's reach, whatever another changed file's variant asks",
+						"keeps each quick report one claim named open"
+					]
+				}
+			},
+			"survivorClasses": [
+				"some-every"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1343,
+			"column": 51,
+			"endLine": 1343,
+			"endColumn": 67,
+			"mutatorName": "LogicalOperator",
+			"replacement": "claim.from && []",
+			"status": "generated",
+			"id": "17098f87d6a0690956affcaa5ab417638aacf26c02736556609776a5934e694f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"a report from a level no verifier follows is advice, which no later round's verifier is asked about",
+						"once its file moves out of its lens's reach, whatever another changed file's variant asks",
+						"keeps a quick report a verifier confirmed open, once its lines change too"
+					]
+				}
+			},
+			"survivorClasses": [
+				"nullish-logical"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1343,
+			"column": 65,
+			"endLine": 1343,
+			"endColumn": 67,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "21dcebcfd68e2239465a60202825e3f876e0b0e389cc1b79145350f58a34adea",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "A claim with no from then holds one string, which has no record or finding, so it names no sighting, as an empty list names none."
+			},
+			"survivorClasses": [
+				"seeded-default"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1343,
+			"column": 74,
+			"endLine": 1343,
+			"endColumn": 108,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "8a568133c123ca941d51da89d6e41b054cf9def908d96a1252a023885da434f1",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"a report from a level no verifier follows is advice, which no later round's verifier is asked about",
+						"once its file moves out of its lens's reach, whatever another changed file's variant asks",
+						"keeps a quick report a verifier confirmed open, once its lines change too"
+					]
+				}
+			},
+			"survivorClasses": []
+		}
+	],
+	"total": 43,
+	"omitted": 0,
+	"unmutated": []
+}
