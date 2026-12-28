@@ -10,6 +10,7 @@ import {
 	type FindingPair,
 	git,
 	injectionAttemptRuleId,
+	type KeptProbe,
 	type Lens,
 	type LensPayload,
 	lensFindings,
@@ -101,15 +102,17 @@ export interface ReadFinding {
 }
 
 /**
- * What an open finding waits for: a verifier's answer at this revision; its lens to read the file again now that a
+ * What an open finding waits for: a verifier's answer at this revision; its own probes to be run again first; its lens to read the file again now that a
  * verifier said the problem is gone; its code to change, while its lens reports what a verifier refuted; a person's
  * dismissal; or its change to be undone, or dismissed.
  */
-export type Awaited = "verifier" | "read" | "planted" | "change" | "person" | "undo";
+export type Awaited = "verifier" | "probes" | "read" | "planted" | "change" | "person" | "undo";
 
 // What an open finding waits for, and the command that ends it.
 export const waysOut: Readonly<Record<Awaited, string>> = {
 	verifier: "no verifier has answered it at this revision; melian review '<range or #N>' --owed-from <store> asks one",
+	probes:
+		"its own probes must fail at the commit it was reported on and pass at this one before a verifier is asked; melian review '<range or #N>' --owed-from <store> runs them, and melian dismiss '<range or #N>' <finding> --kind <kind> --reason <text> --records <store> ends it without",
 	read: "a verifier said it is gone, and its lens has not read the file again since; melian review '<range or #N>' --owed-from <store> has it read",
 	planted:
 		"a verifier said it is gone, which counts for nothing while a report of planted text is unanswered; answering that report frees it",
@@ -399,7 +402,7 @@ export type RemovedReport = PlantedReport & { readonly since: readonly string[] 
 type Shown = NonNullable<LensPayload["delivery"]>["shown"][number];
 type Lenses = Pick<FilePolicies, "lenses" | "digest" | "unchanged" | "removed" | "verifierAccepts">;
 type CountedClaim = VerificationPayload["claims"][number] &
-	Partial<Pick<VerificationPayloadV6["claims"][number], "from" | "probed" | "doubts">>;
+	Partial<Pick<VerificationPayloadV6["claims"][number], "from" | "probed" | "doubts" | "reran">>;
 type Variant = {
 	readonly name: string;
 	readonly version: string;
@@ -561,6 +564,8 @@ export class PresentChange {
 			const regions = finding.regions();
 			seen.set(canonicalJson([at, regions]), [at, regions]);
 		};
+		// The revisions of the reports whose records keep their probes, which run again only from the present history.
+		const provedAt = new Set<string>();
 		// Each earlier answer's revision, with the reports a refutation that names it judges.
 		const answeredAt = new Map<string, (readonly [string, readonly CitedRegion[]])[]>();
 		const byId = new Map(records.records().map((record) => [record.id, record]));
@@ -577,8 +582,9 @@ export class PresentChange {
 			};
 			if (record.kind === "lens" && citesEntries(payload)) {
 				const lens = payload as LensPayload;
-				for (const { finding, cited } of lens.sightings) {
+				for (const { finding, cited, probes } of lens.sightings) {
 					add(cited);
+					if (probes !== undefined && record.revision !== undefined) provedAt.add(record.revision);
 					// A lift of an injection attempt holds past the change that moved its lines, so they are followed too.
 					const sighted = Finding.parse(finding);
 					if (record.revision !== undefined && sighted.injectionAttempt()) locate(record.revision, sighted);
@@ -604,6 +610,11 @@ export class PresentChange {
 					if (stored !== undefined) judged.push([held.revision, Finding.parse(stored.finding).regions()]);
 				}
 				if (claim.verification.verdict !== "refuted") continue;
+				// Each report is compared from its own commit too, when its probes were run again.
+				for (const { record: reported } of claim.reran ?? []) {
+					const at = byId.get(reported)?.revision;
+					if (at !== undefined) answeredAt.set(at, [...(answeredAt.get(at) ?? []), ...judged]);
+				}
 				for (const doubt of claim.doubts ?? []) {
 					const at = byId.get(doubt)?.revision;
 					if (at !== undefined) answeredAt.set(at, [...(answeredAt.get(at) ?? []), ...judged]);
@@ -690,8 +701,9 @@ export class PresentChange {
 		const removedAt = new Set(
 			standing.filter(({ payload }) => payload.kind === "removed").map(({ payload }) => payload.revision),
 		);
-		for (const from of removedAt)
-			for (const to of new Set([Revision.key(revision), ...readAt])) {
+		const now = Revision.key(revision);
+		for (const from of new Set([...removedAt, ...provedAt]))
+			for (const to of new Set([now, ...(removedAt.has(from) ? readAt : [])])) {
 				const [older, newer] = [from, to].map((key) => Revision.parseKey(key)!.head) as [string, string];
 				const deadlineMs = left();
 				if (deadlineMs <= 0) continue;
@@ -874,8 +886,12 @@ class Sighting {
 	// The report as its record holds it, by which a claim's `from` names it.
 	readonly key: FindingKey;
 
-	constructor(record: CountedRead, stored: unknown, cited: readonly FileEntries[]) {
+	// The probes that proved it, where its record keeps them.
+	readonly proofs: readonly KeptProbe[] | undefined;
+
+	constructor(record: CountedRead, stored: unknown, cited: readonly FileEntries[], proofs?: readonly KeptProbe[]) {
 		this.record = record;
+		this.proofs = proofs;
 		this.stored = stored;
 		const finding = Finding.parse(stored);
 		this.finding = finding;
@@ -902,6 +918,14 @@ class Sighting {
 		const own = settings(this.paths(present));
 		if (own.length === 0 && level !== "quick") return false;
 		return ![...own, ...settings(present.keys)].some(({ verify }) => verify);
+	}
+
+	// Whether its own probes can say if a fix worked: its record keeps them, and the code it cites changed since a commit
+	// the present one has in its history. While that code is as it was no lens reads it again, so a person answers.
+	rerunnable(present: PresentChange): boolean {
+		return (
+			this.proofs !== undefined && !this.stands(present) && present.follows(this.record.revision, present.revision)
+		);
 	}
 
 	/** Rule 4: each file it cites is at its entries now; the record's validation holds that it cites every file its finding does (1d). */
@@ -1143,7 +1167,7 @@ class CountedRecords {
 				// A lens record of an earlier payload version has no delivery, and its sightings cite nothing.
 				if (!cites) barsChecks = true;
 				if (!cites || record.revision === undefined) continue;
-				const each = lens.sightings.map(({ finding, cited }) => new Sighting(read, finding, cited));
+				const each = lens.sightings.map(({ finding, cited, probes }) => new Sighting(read, finding, cited, probes));
 				planted.push(...each.filter(({ citation }) => citation.injection).filter(own));
 				if (named === undefined) continue;
 				if (lens.delivery !== null) reads.push(read);
@@ -1331,7 +1355,11 @@ class Judgements {
 		const doubts = this.doubts(sighting);
 		const claims = this.#records.claims.filter((each) => this.#applies(each, sighting));
 		const refuting = claims.filter(
-			(each) => refutes(each) && doubts.every((doubt) => this.#settles(each.claim, doubt, sighting)),
+			(each) =>
+				refutes(each) &&
+				doubts.every((doubt) => this.#settles(each.claim, doubt, sighting)) &&
+				// A probe can pass for a reason that is no fix, so such an answer names what changed since the report.
+				(!this.#reran(each.claim, sighting) || this.#changed(sighting.record.revision, each.claim, sighting)),
 		);
 		return (refuting.length > 0 ? refuting : claims.filter((each) => !refutes(each))).map(
 			({ id, revision, claim }) => ({ record: id, revision, claim }),
@@ -1362,14 +1390,27 @@ class Judgements {
 							sighting.cited.some(({ path }) => path === entry.path) &&
 							editedInPlace(entry, this.#present.cited(entry.path)),
 					)
-				: this.#present.newSince(doubt.revision, namedLines(claim)) ||
-					this.#present.lostSince(doubt.revision, sighting.record.revision, sighting.finding.regions()))
+				: this.#changed(doubt.revision, claim, sighting))
 		);
 	}
 
+	// Whether `claim` names a line new since `at`, or a line `sighting` cites was deleted since.
+	#changed(at: string, claim: CountedClaim, sighting: Sighting): boolean {
+		return (
+			this.#present.newSince(at, namedLines(claim)) ||
+			this.#present.lostSince(at, sighting.record.revision, sighting.finding.regions())
+		);
+	}
+
+	// Whether `claim`'s verifier was shown `sighting`'s own probes, run again after the code it cites changed.
+	#reran(claim: CountedClaim, sighting: Sighting): boolean {
+		return (claim.reran ?? []).some((pair) => sighting.key.names(pair)) && sighting.rerunnable(this.#present);
+	}
+
 	// A claim judges a sighting its `from` names, by record and hash, under the sighting's own source, when it cites every
-	// path the sighting does and every entry it cites is the present one. A probing sighting also needs its record in
-	// `probed`, and in `named`, the records named beside the claim's by the rounds that count it. One the committed
+	// path the sighting does and every entry it cites is the present one. A probing sighting also needs a verifier shown
+	// its probes: in its own round, its record in `probed` and in `named`, the records named beside the claim's by the
+	// rounds that count it; in a later one, itself in `reran`. One the committed
 	// verifier route would not run, or whose version does not count, judges nothing.
 	#applies({ revision, claim, named }: Judged, sighting: Sighting): boolean {
 		const { source } = sighting.finding.properties;
@@ -1377,7 +1418,8 @@ class Judgements {
 			claim.id === sighting.finding.id &&
 			(claim.from ?? []).some((pair) => sighting.key.names(pair)) &&
 			(!sighting.probing() ||
-				((claim.probed ?? []).includes(sighting.record.id) && named.has(sighting.record.id))) &&
+				((claim.probed ?? []).includes(sighting.record.id) && named.has(sighting.record.id)) ||
+				this.#reran(claim, sighting)) &&
 			claim.source.check === source.check &&
 			(claim.source.version ?? null) === (source.version ?? null) &&
 			sighting.cited.every(({ path }) => claim.cited.some((each) => each.path === path)) &&
@@ -1658,15 +1700,15 @@ export class CoverageReader {
 				]),
 				...[...standing, ...fallen].flatMap((sighting) => dismissing(sighting).map(({ record }) => record)),
 			);
-			// A verifier may judge an open sighting, but no reader can show it a probing sighting's probes, which only its own
-			// round holds, nor the evidence of a lens that no longer covers the finding's file, removed or not. That lens will
+			// A verifier may judge an open sighting, a probing one once a review has run its own probes again. No reader can
+			// show it probes no record keeps, nor the evidence of a lens that no longer covers the finding's file, removed or not. That lens will
 			// never look there again to notice a verifier's error, so a person answers, and either keeps the finding undecided.
 			// An answer that the problem is still there is asked for again at each new revision, since the fix can be in a file
 			// the finding does not cite. A report of planted text whose lines changed is a person's to answer.
 			const asked = [...standing, ...fallen].filter((sighting) => {
 				const claims = judgements.closing(sighting);
 				return (
-					!sighting.probing() &&
+					(!sighting.probing() || sighting.rerunnable(present)) &&
 					!left(sighting) &&
 					(sighting.stands(present) || !sighting.citation.injection) &&
 					!claims.some((each) => refutes(each) || each.revision === present.revision) &&
@@ -1709,7 +1751,7 @@ export class CoverageReader {
 			const open = [...standing, ...fallen].filter((each) => state.open.some((pair) => each.key.names(pair)));
 			const gone = open.filter((each) => owed(each) && judgements.closing(each).some(refutes));
 			const awaited = (): Awaited => {
-				if (candidate) return "verifier";
+				if (candidate) return asked.every((sighting) => sighting.probing()) ? "probes" : "verifier";
 				// Barred by planted text alone: answering that lets the refutation count.
 				const held = open.every((each) => barred(each) && !left(each) && judgements.closing(each).some(refutes));
 				if (held && !counted.barsChecks) return "planted";

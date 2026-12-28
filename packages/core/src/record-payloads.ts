@@ -445,6 +445,7 @@ export const verificationPayloadV6Schema = Type.Object(
 					from: Type.Array(Type.Object({ record: recordId, finding: hash }, strict)),
 					probed: Type.Array(recordId),
 					doubts: Type.Optional(Type.Array(recordId)),
+					reran: Type.Optional(Type.Array(Type.Object({ record: recordId, finding: hash }, strict))),
 				},
 				strict,
 			),
@@ -996,12 +997,16 @@ export const reviewPayloads: PayloadChecks = {
 		);
 		if (unordered !== -1) return `lists the members at /outcomes/${unordered}/members out of order, or one twice`;
 		for (const [index, claim] of (claims as readonly Partial<VerificationClaimV6>[]).entries()) {
-			const { from, probed, doubts } = claim;
+			const { from, probed, doubts, reran = [] } = claim;
 			if (from === undefined || probed === undefined) continue;
 			if (!ordered(doubts ?? [], byText))
 				return `lists the doubts at /claims/${index}/doubts out of order, or one twice`;
-			if (!ordered(from, (a, b) => byText(a.record, b.record) || byText(a.finding, b.finding)))
-				return `lists the texts at /claims/${index}/from out of order, or one twice`;
+			const byPair = (a: (typeof from)[number], b: (typeof from)[number]) =>
+				byText(a.record, b.record) || byText(a.finding, b.finding);
+			if (!ordered(from, byPair)) return `lists the texts at /claims/${index}/from out of order, or one twice`;
+			if (!ordered(reran, byPair)) return `lists the reports at /claims/${index}/reran out of order, or one twice`;
+			if (!reran.every((pair) => from.some((each) => byPair(pair, each) === 0)))
+				return `names a report at /claims/${index}/reran that its texts at /claims/${index}/from do not`;
 			if (!ordered(probed, byText))
 				return `lists the probed records at /claims/${index}/probed out of order, or one twice`;
 			const shown = new Set(from.map((each) => each.record));

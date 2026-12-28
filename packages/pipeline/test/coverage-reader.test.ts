@@ -13,6 +13,8 @@ import {
 	everyRecordCounts,
 	type FileEntries,
 	Finding,
+	type FindingPair,
+	type KeptProbe,
 	Lens,
 	type LensPayload,
 	LevelBand,
@@ -217,6 +219,8 @@ type Run = {
 	readonly budgetEnded?: boolean | "outcome" | "check";
 	readonly changeset?: string;
 	readonly probe?: boolean;
+	// The probes the record keeps of each of its sightings, which its prober proved.
+	readonly proofs?: readonly KeptProbe[];
 };
 
 // A lens run's record as the review writes it, its sightings citing their files at the run's world.
@@ -241,6 +245,7 @@ function run(fields: Run): SharedRecord {
 			cited: Finding.from(each)
 				.cited()
 				.map((path) => entries(fields.world, path)),
+			...(fields.proofs === undefined ? {} : { probes: fields.proofs }),
 		})),
 		fields.check === null
 			? undefined
@@ -5090,6 +5095,8 @@ describe("an open finding closes once a verifier says the problem is gone", () =
 		outcome: "confirmed" | "plausible" | "refuted",
 		fields: {
 			doubts?: readonly SharedRecord[];
+			// The reports whose own probes the verifier was shown run again.
+			reran?: readonly FindingPair[];
 			named?: string;
 			cited?: readonly string[];
 			report?: StoredFinding;
@@ -5109,6 +5116,7 @@ describe("an open finding closes once a verifier says the problem is gone", () =
 			claims: (stored.claims as Record<string, unknown>[]).map((claim) => ({
 				...claim,
 				...(fields.doubts === undefined ? {} : { doubts: fields.doubts.map(({ id }) => id).sort() }),
+				...(fields.reran === undefined ? {} : { reran: [...fields.reran] }),
 				verification: {
 					...(claim.verification as object),
 					evidence: [
@@ -5129,6 +5137,83 @@ describe("an open finding closes once a verifier says the problem is gone", () =
 	const reread = (fields: Partial<Run> = {}) => run({ world: W2, sides: R2, ...fields });
 	const closed = ["a.ts correctness: covered", "F: "];
 	const lines = (records: readonly SharedRecord[], now: Now = atW2) => summary(read(records, now), { F: F() });
+
+	describe("that a probe proved, whose code changed", () => {
+		const attack = { target: "a.ts", reason: "an author's path", passing: "held", failing: "LEAK" };
+		const proofs = [{ attack, script: "process.exit(1);\n", files: [], exit: 1 }];
+		const proved = (fields: Partial<Run> = {}) => {
+			answeredIn.set(Revision.key(R1), W1);
+			return run({ world: W1, sightings: [F()], probe: true, proofs, ...fields });
+		};
+		const look = () => reread({ probe: true });
+		// The report's commit is in the present one's history.
+		const follows = (from: string, to: string) => from === Revision.key(R1) && to === Revision.key(R2);
+		const now: Now = { ...atW2, follows };
+		const of = (records: readonly SharedRecord[], at: Now = now) => read(records, at).findings[0]!;
+
+		it("once its own probes were run again too, and its lens read the file again", () => {
+			const first = proved();
+			const claim = answered(first, W2, R2, gone, { reran: named(first, F()) });
+			expect(of([...reviewed(first), ...reviewed(look(), claim)])).toMatchObject({ open: [], candidate: false });
+			const told = of([...reviewed(first), ...reviewed(claim)]);
+			expect(told).toMatchObject({ open: named(first, F()), awaits: "read" });
+		});
+
+		it("and is a verifier's to answer only after its probes, which it says", () => {
+			const answer = read(reviewed(proved()), now);
+			expect(answer.findings[0]).toMatchObject({ candidate: true, awaits: "probes" });
+			expect(answer.candidates.map(({ id }) => id)).toEqual([F().properties.id]);
+			expect(answer.render((text) => text)).toContain(
+				"its own probes must fail at the commit it was reported on and pass at this one before a verifier is asked",
+			);
+		});
+
+		it.each<{ name: string; first: () => SharedRecord; at?: Now }>([
+			{ name: "whose record keeps no probe", first: () => proved({ proofs: undefined }) },
+			{ name: "made at a commit this one's history lacks", first: proved, at: { ...now, follows: () => false } },
+		])("and waits for a person when it is one $name", ({ first, at }) => {
+			const report = first();
+			expect(of(reviewed(report), at)).toMatchObject({ candidate: false, awaits: "undo" });
+			const claim = answered(report, W2, R2, gone, { reran: named(report, F()) });
+			expect(of([...reviewed(report), ...reviewed(look(), claim)], at).open).toEqual(named(report, F()));
+		});
+
+		it("and not while its code is as it was, which no lens reads again", () => {
+			const first = proved();
+			const at: Now = { world: W1, sides: R2, follows };
+			expect(of(reviewed(first), at)).toMatchObject({ candidate: false, awaits: "person" });
+			const claim = answered(first, W1, R2, gone, { reran: named(first, F()) });
+			expect(of([...reviewed(first), ...reviewed(claim)], at).open).toEqual(named(first, F()));
+		});
+
+		it("and not on an answer that names no report whose probes ran, or another report of its record", () => {
+			const other = finding("a.ts", { why: "Another way in", severity: "P3" });
+			expect(other.properties.id).toBe(F().properties.id);
+			const first = proved({ sightings: [F(), other] });
+			const rerun = (reran?: readonly FindingPair[]) => {
+				const claim = answered(first, W2, R2, gone, reran === undefined ? {} : { reran });
+				return of([...reviewed(first), ...reviewed(look(), claim)]).open;
+			};
+			const both = [...named(first, F()), ...named(first, other)];
+			expect(new Set(rerun())).toEqual(new Set(both));
+			expect(rerun(named(first, F()))).toEqual(named(first, other));
+			expect(rerun(named(first, other))).toEqual(named(first, F()));
+		});
+
+		it("and not on an answer that names no line new since it was reported, unless a line it cites is gone", () => {
+			const first = proved();
+			const claim = answered(first, W2, R2, gone, { reran: named(first, F()), lines: [2, 2] });
+			const records = [...reviewed(first), ...reviewed(look(), claim)];
+			expect(of(records, { ...now, kept: ["a.ts"] }).open).toEqual(named(first, F()));
+			expect(of(records).open).toEqual([]);
+		});
+
+		it("and counts while a verifier shown its probes says it is still there", () => {
+			const first = proved();
+			const claim = answered(first, W2, R2, "confirmed", { reran: named(first, F()) });
+			expect(of([...reviewed(first), ...reviewed(look(), claim)])).toMatchObject({ verified: [claim.id], open: [] });
+		});
+	});
 
 	describe("whose code changed", () => {
 		it("on that answer and a finished read of the file at the same revision that did not report it", () => {

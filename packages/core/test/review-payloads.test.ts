@@ -1320,6 +1320,19 @@ describe("a version 6 claim that names the doubts it answers", () => {
 		expect(doubts(["x"])).toMatch(/schema at \/claims\/0\/doubts\/0/);
 	});
 
+	it("takes the reports whose own probes its verifier was shown run again, in order and among its texts", () => {
+		const two = [...one, { record: lensRecord("2"), finding: hash("8") }];
+		const reran = (named: RecordJson) => check("verification", payload({ from: two, probed: [], reran: named }));
+		expect(reran(two)).toBeUndefined();
+		expect(reran([two[1]!])).toBeUndefined();
+		const unordered = "lists the reports at /claims/0/reran out of order, or one twice";
+		expect(reran([two[1]!, two[0]!])).toBe(unordered);
+		expect(reran([two[0]!, two[0]!])).toBe(unordered);
+		const unshown = "names a report at /claims/0/reran that its texts at /claims/0/from do not";
+		expect(reran([{ record: lensRecord("1"), finding: hash("8") }])).toBe(unshown);
+		expect(reran([{ record: lensRecord("3"), finding: hash("7") }])).toBe(unshown);
+	});
+
 	it("refuses a claim that names a check, which only the first fix-check design had", () => {
 		expect(check("verification", payload({ from: one, probed: [] }))).toBeUndefined();
 		expect(check("verification", payload({ from: one, probed: [], checks: lensRecord("5") }))).toMatch(
