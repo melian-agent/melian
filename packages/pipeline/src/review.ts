@@ -634,7 +634,7 @@ function lensPolicy(
 			: { graph: { root: input.callers.coverage.root, parts: structuredClone(input.callers.coverage.parts) } }),
 		// The prober reads the plan alone, never the change's prompt.
 		...(role === "prober" || lens.shown === undefined ? {} : { shown: [...lens.shown] }),
-		...(role === "prober" || lens.named === undefined ? {} : { named: structuredClone(lens.named) }),
+		...(lens.named === undefined ? {} : { named: structuredClone(lens.named) }),
 	};
 }
 

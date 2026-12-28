@@ -195,6 +195,7 @@ describe.each(sourceKinds)("a lens that names standards, from the %s", (kind) =>
 		expect(plain.standards).toBe(true);
 		expect(plain.standardNames()).toEqual([]);
 		expect(plain.renderInstructions([section])).not.toContain("Standards to look up");
+		expect(plain.renderInstructions([section]).endsWith("Run the gate.")).toBe(true);
 	});
 
 	it("refuses an empty list", async () => {
@@ -218,5 +219,6 @@ describe.each(sourceKinds)("a lens that names standards, from the %s", (kind) =>
 		);
 		expect(refused).toBeInstanceOf(LensError);
 		expect((refused as LensError).message).toContain(problem);
+		expect((refused as LensError).field).toBe("standards");
 	});
 });

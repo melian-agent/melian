@@ -261,8 +261,8 @@ export type LensPolicy = {
 	// The head path of each file whose diff the lens's prompt carried whole; absent from a prober, which reads the plan
 	// alone, and from a lens an older Melian created.
 	shown?: string[];
-	// The standards it looks up instead of carrying, and where they are read; absent from a lens that names none, from a
-	// prober, and from a lens an older Melian created.
+	// The standards it looks up instead of carrying, and where they are read; absent from a lens that names none, and from
+	// a lens an older Melian created.
 	named?: NamedStandards;
 	// The cache root and key of the head's verified Enola snapshot, which the graph tools read; absent when the review
 	// had none, and from a lens an older Melian created.

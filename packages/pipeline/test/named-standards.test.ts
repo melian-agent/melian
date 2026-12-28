@@ -149,7 +149,11 @@ describe("what read_standards serves", { timeout: 60_000 }, () => {
 
 	it("reads the last line, a file with no last newline, and a name as it is printed", async () => {
 		gitIn(repo, "checkout", "--quiet", "main");
-		writeFiles(repo, { "docs/b\u202e.md": "one\ntwo", "AGENTS.md": lines("# Rules", "@docs/b\u202e.md") });
+		writeFiles(repo, {
+			"docs/b\u202e.md": "one\ntwo",
+			"docs/c.md": "one\ntwo\n",
+			"AGENTS.md": lines("# Rules", "@docs/b\u202e.md @docs/c.md"),
+		});
 		gitIn(repo, "add", "--all");
 		gitIn(repo, "commit", "--quiet", "-m", "odd");
 		const tip = gitIn(repo, "rev-parse", "HEAD").trim();
@@ -159,12 +163,13 @@ describe("what read_standards serves", { timeout: 60_000 }, () => {
 				looks({ name: "docs/b\\u202e.md", startLine: 2 }),
 				looks({ name: "docs/b\u202e.md", startLine: 3 }),
 				looks({ name: "docs/b\u202e.md", maxLines: 2 }),
+				looks({ name: "docs/c.md", startLine: 3 }),
 				done(),
 			],
 			{ names, policy: true },
 		);
 		await made.review(tip);
-		expect(results(made).slice(1)).toEqual(["2\ttwo", "[it has 2 lines]", "1\tone\n2\ttwo"]);
+		expect(results(made).slice(1)).toEqual(["2\ttwo", "[it has 2 lines]", "1\tone\n2\ttwo", "[it has 2 lines]"]);
 	});
 
 	it("counts against the tools budget as any read does", async () => {
@@ -232,7 +237,7 @@ describe("a named standard that changes on the target branch", { timeout: 60_000
 		expect(await owedAt(rule)).toBeGreaterThan(0);
 		// The same carried text, and one more standard to look up.
 		const listed = ["docs/*.md", "AGENTS.md#Learnings", ".melian/standards/*.md"];
-		const wider = await opened([everything(), done()], { names: listed, policy: true });
+		const wider = await opened([everything(), done(), everything(), done()], { names: listed, policy: true });
 		await wider.review();
 		const read = await wider.records.list(wider.changeset.id);
 		mainMoves({
@@ -251,6 +256,13 @@ describe("a named standard that changes on the target branch", { timeout: 60_000
 		const added = mainMoves({ ".melian/standards/new.md": lines("# New") });
 		const owed = async (commit: string) => (await wider.owes(read, commit)).filter((row) => row.owed).length;
 		expect([await owed(base), (await owed(added)) > 0]).toEqual([0, true]);
+		// As many to look up, and one of them another.
+		await wider.review(added);
+		const both = await wider.records.list(wider.changeset.id);
+		gitIn(repo, "mv", ".melian/standards/new.md", ".melian/standards/other.md");
+		const renamed = mainMoves({});
+		const left = async (commit: string) => (await wider.owes(both, commit)).filter((row) => row.owed).length;
+		expect([await left(added), (await left(renamed)) > 0]).toEqual([0, true]);
 	});
 
 	it("is found by the commit the review's account names, and by none under a policy no commit holds", async () => {
