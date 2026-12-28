@@ -194,7 +194,7 @@ describe("the status several rounds give together", () => {
 		const other = (await Changeset.resolve(repo, "main...main")).revision;
 		const held = [
 			lens(["a.ts"], "a"),
-			lens(["a.ts", "b.ts", "outside.ts"], "b"),
+			lens(["a.ts", "old.ts", "b.ts", "outside.ts"], "b"),
 			lens(undefined, "c"),
 			lens(["c.ts"], "d", other),
 			ReviewRecords.of(changeset.id, changeset.revision).check(

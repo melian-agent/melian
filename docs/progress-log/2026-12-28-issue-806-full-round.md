@@ -30,3 +30,5 @@ It read `7352f29ca` to `92e13d5e0` and blocked nothing.
 - **`b813bafd6a5ce497`: a renamed file counted as two,** by its old name and its new one. So a review that read all of it said "Read 1 of 2 changed files". It counts as one now. The test failed first with 4 changed files where 3 changed. [Its mutants](2026-12-28-issue-806-renamed-file-mutants.json) are killed.
 - **`dcf7d898815440a1`: two renames could count one path twice.** The verifier refuted it, since git pairs no such renames without a flag Melian does not pass. The same line settles it, since each file now counts once.
 - **`1f1aae755df208dc`: the status no longer follows the decision that a round reads not reviewed under another table.** It follows "944 current rules". The decision had left out that it amends the older one, and now says so.
+
+A second range round read that fix, `92e13d5e0` to `656972190`. It found no fault in the code, and one gap in the test, `3deb69e354ff1684`: no review in it had been shown the renamed file's old name. One has now, and the test fails with the old count of files read.
