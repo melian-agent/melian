@@ -1,0 +1,653 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "7352f29ca1cbf640575bb8de08378af8cdc22cd4",
+		"head": "bd57f1a781a68f999b4088ec58a0bdf9863bb9c4"
+	},
+	"claimsIn": [
+		"packages/cli/src/review-status.ts",
+		"packages/pipeline/src/recorded-round.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "889815dbc411ef48e0448956f77f1baf18c27b6d038a6145e3794865414a9654",
+	"mutants": [
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 131,
+			"column": 15,
+			"endLine": 131,
+			"endColumn": 116,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "6fa9a41b1e5d693df2d7cdaff20de8a9b3403d482e916796b7268f0524a3d3e0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/review-status.test.ts",
+					"path": [
+						"the status several rounds give together",
+						"reads a check that did not run, by name alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 131,
+			"column": 47,
+			"endLine": 131,
+			"endColumn": 115,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "2a774533e3225b0598779f1af234639693252831aa97cc406c020e8738828659",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/review-status.test.ts",
+					"path": [
+						"the status several rounds give together",
+						"reads a check that did not run, by name alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 131,
+			"column": 56,
+			"endLine": 131,
+			"endColumn": 63,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "5315a6826a1b4814182e512b8f539da10420916ce9f5449fa45e8f6a4211348d"
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 131,
+			"column": 78,
+			"endLine": 131,
+			"endColumn": 113,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "9a4449d1f3efa837504757484eb4bc092541d3fa672e04a7cbbdb770247bfc54"
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 152,
+			"column": 15,
+			"endLine": 152,
+			"endColumn": 115,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "d89f676b7e46ee06648d9758e6de0fb89b6fbab39100a260e47caeae2ad2d7a4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/review-status.test.ts",
+					"path": [
+						"the status several rounds give together",
+						"reads one that passed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 152,
+			"column": 57,
+			"endLine": 152,
+			"endColumn": 106,
+			"mutatorName": "MethodExpression",
+			"replacement": "revision.paths()",
+			"status": "generated",
+			"id": "27c69c5c151bf2e3001db91ee68060079e0ee319471a858fcf1b52eb09233031",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/review-status.test.ts",
+					"path": [
+						"the status several rounds give together",
+						"reads one that passed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 152,
+			"column": 81,
+			"endLine": 152,
+			"endColumn": 105,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "cd4d6ed00bc3a075488ad45e265288b301563d0f0d5213db91544bffa1b1f39f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/review-status.test.ts",
+					"path": [
+						"the status several rounds give together",
+						"counts each changed file a lens of this version was shown once, and none of another version's or with no delivery"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 428,
+			"column": 6,
+			"endLine": 428,
+			"endColumn": 61,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "4339ea8eb3bfcbcec52dcfdb14e7cff8baab432498b04e77c316cc4f968f106e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round-basis.test.ts",
+					"path": [
+						"RecordedRound.read at a round's basis",
+						"decides a skip as covered that the answer at the basis backs, under the basis policy"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 428,
+			"column": 6,
+			"endLine": 428,
+			"endColumn": 61,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "0fafca557360b183bc0a809f9c496f7870eda7ae48373276f5aa12e857e11928",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round-basis.test.ts",
+					"path": [
+						"RecordedRound.read at a round's basis",
+						"reads a round decided under another policy than its basis names not reviewed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 428,
+			"column": 6,
+			"endLine": 428,
+			"endColumn": 61,
+			"mutatorName": "LogicalOperator",
+			"replacement": "context.pooled !== true || decidedUnder !== fingerprint",
+			"status": "generated",
+			"id": "8738b7e06d3458bc050ce04cfa9ea96711ef396a140d7b94aa394212c5515261",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round-basis.test.ts",
+					"path": [
+						"RecordedRound.read at a round's basis",
+						"decides a skip as covered that the answer at the basis backs, under the basis policy"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 428,
+			"column": 6,
+			"endLine": 428,
+			"endColumn": 29,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "d14f5be89511bc38041d494c6156ce935d99f9e41f9ef6a016565a687f4dcfc8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian status review",
+						"resolves a check's finding by a table changed since its round, beside a round that lacks it: leaves it blocking"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 428,
+			"column": 6,
+			"endLine": 428,
+			"endColumn": 29,
+			"mutatorName": "EqualityOperator",
+			"replacement": "context.pooled === true",
+			"status": "generated",
+			"id": "9de97c1471b82e98025de4ba354bc92c893ef5d1cd70d5bb9adb3afdf1530a63",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round-basis.test.ts",
+					"path": [
+						"RecordedRound.read at a round's basis",
+						"reads a round decided under another policy than its basis names not reviewed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 428,
+			"column": 25,
+			"endLine": 428,
+			"endColumn": 29,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "false",
+			"status": "generated",
+			"id": "b3fa6ac95bfe6e33b92f10201426c6aa09f65f3408765c43ffe1ddcdf48a2e3b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian status review",
+						"resolves a check's finding by a table changed since its round, beside a round that lacks it: leaves it blocking"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 428,
+			"column": 33,
+			"endLine": 428,
+			"endColumn": 61,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "83c77d0eab37b5c6238ca84015820010196b42fb6d815b1f4cdc5d67a3833d8b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round-basis.test.ts",
+					"path": [
+						"RecordedRound.read at a round's basis",
+						"decides a skip as covered that the answer at the basis backs, under the basis policy"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 428,
+			"column": 33,
+			"endLine": 428,
+			"endColumn": 61,
+			"mutatorName": "EqualityOperator",
+			"replacement": "decidedUnder === fingerprint",
+			"status": "generated",
+			"id": "be6b7134d2acc36fe94e899c7f9acd18bf6d45721b62bacfdfe35a5bbc38fec3",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round-basis.test.ts",
+					"path": [
+						"RecordedRound.read at a round's basis",
+						"decides a skip as covered that the answer at the basis backs, under the basis policy"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 438,
+			"column": 6,
+			"endLine": 438,
+			"endColumn": 52,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "e8a16962e1f72e421c6405abaf907dfaf79d6b532d3648593606ab14858f51b1",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round-basis.test.ts",
+					"path": [
+						"RecordedRound.read at a round's basis",
+						"decides a skip as covered that the answer at the basis backs, under the basis policy"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 438,
+			"column": 6,
+			"endLine": 438,
+			"endColumn": 52,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "014d728c163843845c18f3efbca9f7deab7602e77dc7fd31a6d2cda31b2f78c4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round-basis.test.ts",
+					"path": [
+						"RecordedRound.read at a round's basis",
+						"reads a skip as covered the basis does not back as its account differing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 438,
+			"column": 6,
+			"endLine": 438,
+			"endColumn": 52,
+			"mutatorName": "LogicalOperator",
+			"replacement": "differs !== undefined || refusal === undefined",
+			"status": "generated",
+			"id": "caad4a7bbd61bb650233650b92bce25fe22cef52a9d611f16cea2b215e461020",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round-basis.test.ts",
+					"path": [
+						"RecordedRound.read at a round's basis",
+						"decides a skip as covered that the answer at the basis backs, under the basis policy"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 438,
+			"column": 6,
+			"endLine": 438,
+			"endColumn": 27,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "606b01dcf7c8c3492761495983dc67e41cd8bd31c8dc7bf1b3976e4ac9c09071",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round-basis.test.ts",
+					"path": [
+						"RecordedRound.read at a round's basis",
+						"decides a skip as covered that the answer at the basis backs, under the basis policy"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 438,
+			"column": 6,
+			"endLine": 438,
+			"endColumn": 27,
+			"mutatorName": "EqualityOperator",
+			"replacement": "differs === undefined",
+			"status": "generated",
+			"id": "c51e95a5b3a2d670558be98fd87a34a02b4e6f1ab86e86b15d892becc6a168d3",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round-basis.test.ts",
+					"path": [
+						"RecordedRound.read at a round's basis",
+						"decides a skip as covered that the answer at the basis backs, under the basis policy"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 438,
+			"column": 31,
+			"endLine": 438,
+			"endColumn": 52,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "faa34a910ab2feea9ccf3c76711f0fa926803de3dd96fde338784ec0719525c5",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/basis-round.test.ts",
+					"path": [
+						"the status every record of the store decides together",
+						"counts a round whose skipped lens another review read under main's policy as it is now"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 438,
+			"column": 31,
+			"endLine": 438,
+			"endColumn": 52,
+			"mutatorName": "EqualityOperator",
+			"replacement": "refusal !== undefined",
+			"status": "generated",
+			"id": "7377c9219882c697beddbf27a55ef94dc2f26d7031ad73d3f40f7d9e1dda72c7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round-basis.test.ts",
+					"path": [
+						"RecordedRound.read at a round's basis",
+						"reads a skip as covered the basis does not back as its account differing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 440,
+			"column": 18,
+			"endLine": 440,
+			"endColumn": 124,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "a6572714f9f08b4974ceca7d466dca0c1005f8e3446cd2bb72186836e87f861c"
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 441,
+			"column": 7,
+			"endLine": 441,
+			"endColumn": 30,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "7095f9f203ce2d44831e363dc1ff70f177326af80b81c2092dc78a6edc2350b0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian status review",
+						"still counts what blocks in a round whose checks main has added to since"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 441,
+			"column": 7,
+			"endLine": 441,
+			"endColumn": 30,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "7f01c56c8bc468af74be5980eefe2e64287b846fb136296cb62fcdff29a10fb8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round.test.ts",
+					"path": [
+						"a round read back from its records",
+						"reads a round whose check has no record as not reviewed, as the relay refuses its account"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 441,
+			"column": 7,
+			"endLine": 441,
+			"endColumn": 30,
+			"mutatorName": "EqualityOperator",
+			"replacement": "context.pooled === true",
+			"status": "generated",
+			"id": "e4839127b164200951b19103cb1ce585b59789493db39079048850cc2eec87c4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round.test.ts",
+					"path": [
+						"a round read back from its records",
+						"reads a round whose check has no record as not reviewed, as the relay refuses its account"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 441,
+			"column": 26,
+			"endLine": 441,
+			"endColumn": 30,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "false",
+			"status": "generated",
+			"id": "60949347420e80e68fe30ca106f464270cbd953d18625c13e4a3b55c4721ec65",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian status review",
+						"still counts what blocks in a round whose checks main has added to since"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 443,
+			"column": 13,
+			"endLine": 443,
+			"endColumn": 88,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "41fba99f3cdb6ed6b28a2e9d988e71e6796cd398afe02800795b10c327ec5d78",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian status review",
+						"sets the status again when the base's policy adds a check while it sets it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 443,
+			"column": 21,
+			"endLine": 443,
+			"endColumn": 30,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "88a195feec8643f5af415e642b5c2b05a1665e26e1b8e052c73efe8d57a4c1d0"
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 443,
+			"column": 40,
+			"endLine": 443,
+			"endColumn": 48,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "0aca69f60c2121a56adc1d60a7fce23204d4043eacb6c12056bb49a8df5ac929"
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 443,
+			"column": 58,
+			"endLine": 443,
+			"endColumn": 86,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "e55f85592dcdaf15423d868b4638bc3f14731fbc62304c2d6efa58123434dce1"
+		}
+	],
+	"total": 31,
+	"omitted": 0,
+	"unmutated": []
+}

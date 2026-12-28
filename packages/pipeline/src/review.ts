@@ -15,6 +15,7 @@ import {
 	describeLineage,
 	EscalationRule,
 	type EscalationTrigger,
+	everyRecordCounts,
 	Finding,
 	type FindingPair,
 	type FindingSource,
@@ -40,6 +41,8 @@ import {
 	ModelRoutingError,
 	parseModelReference,
 	type RecordEnvelope,
+	RecordError,
+	RecordSet,
 	type RecordStore,
 	type RepositorySource,
 	type ReviewPlan,
@@ -78,11 +81,13 @@ import {
 	readVerdict,
 	VerdictDocument,
 } from "./adjudication.ts";
+import { AnsweredReports, type NamingDismissal } from "./answered-reports.ts";
 import { type BuiltBy, builtBy, builtHere } from "./built-by.ts";
 import { CallerContext, type CoverageSource } from "./callers.ts";
-import { CarriedFindings, type CarriedInput, CarriedVerdicts } from "./carried.ts";
+import { type CarriedClaim, CarriedFindings, type CarriedInput, CarriedVerdicts } from "./carried.ts";
 import { blindCallers, callersWithLegacyCaveat, lightTriage, noTriage } from "./caveats.ts";
 import { ChangeLenses, type OwedRow, triageFloor } from "./change-lenses.ts";
+import { withChangesSince } from "./changes-since.ts";
 import { type CheckRun, type CheckRunRecord, checksExtensionFor, runChecks, type WriterTrust } from "./checks.ts";
 import { melianInstall } from "./code-version.ts";
 import { configsFor } from "./configurations.ts";
@@ -151,6 +156,7 @@ import {
 	type Tx,
 	UsageDoc,
 } from "./harness.ts";
+import { JudgingFiles } from "./judging-files.ts";
 import { handoverWording, lensRequest, type MutantLister } from "./lens-request.ts";
 import { type LensCopy, lensCopies } from "./lens-reuse.ts";
 import {
@@ -179,6 +185,8 @@ import {
 	runProbeTool,
 	type StoredBudgetEnd,
 	skipAttack,
+	unreadDiffs,
+	unreadPrompt,
 } from "./lens-tools.ts";
 import { hasCredentials, modelsOf, type ReviewModels } from "./models.ts";
 import { MutationEnumerationError, TypeScriptMutationAdapter } from "./mutation-enumeration.ts";
@@ -283,6 +291,9 @@ interface LensRun {
 	// with `read_diff`. Set after `lensRequest` keys the run, since the prompt the key holds decides it; absent from a
 	// task an older Melian created.
 	readonly shown?: readonly string[];
+	// The path of each changed file the prompt gives the lens to read with `read_diff`, which a reminder names once it is
+	// left unread. Set as `shown` is; absent from a task an older Melian created, whose lenses get no reminder.
+	readonly given?: readonly string[];
 	// Why the first call could not read the head's functions for this run, when it could not; absent from a task an
 	// older Melian created, whose records carry no such note.
 	readonly unread?: string;
@@ -382,6 +393,9 @@ class LensTaskInput {
 	}
 }
 
+// A lens told of `files` it had not read whose model did not finish answering, by refusing the content when `refused`.
+type StoredUnheard = { files: number; refused?: true };
+
 // A run the escalation rule moved on names why, and the key of the run it moved to, absent when its ceiling capped it.
 type LensOutcome =
 	| {
@@ -400,6 +414,8 @@ type LensOutcome =
 			// The dependencies it asked to read and could not, for a reason of the host's, such as no network; a run with
 			// any is asked again rather than reused.
 			readonly unread?: readonly string[];
+			// Set when the lens was told what it had not read and its model did not finish answering.
+			readonly unheard?: StoredUnheard;
 			readonly escalation?: {
 				readonly trigger: EscalationTrigger;
 				readonly to?: string;
@@ -989,6 +1005,48 @@ const LensTask = defineTask<StoredLensTaskInput, LensCheckpoint, LensResult>({
 					})),
 				};
 			};
+			// Tells a lens that ended its turn, once, which files it was given and has not read. It had finished, so only the
+			// model that answered is asked, and when it does not finish, the lens stands as it was before it was told.
+			const readRest = async (
+				lens: LensRun,
+				id: ConversationId,
+				answered: Extract<Conversed, { status: "done" }>,
+			): Promise<{ answered: Extract<Conversed, { status: "done" }>; unheard?: StoredUnheard }> => {
+				const planner = lens.probe !== undefined;
+				const document = (await runtime.snapshot(LensDocument, id, context))!;
+				let { told } = document;
+				if (told === undefined) {
+					const plan = (await runtime.snapshot(ProbingDocument, id, context))?.plan;
+					// A planner with no plan fails its level whatever it reads; a lens at its findings budget could report nothing.
+					if (planner && plan === undefined) return { answered };
+					if ((await sighted(lens)).length >= lens.budget.findings) return { answered };
+					const files = await unreadDiffs(runtime, id, lens.given ?? [], context);
+					if (files.length === 0) return { answered };
+					const before = structuredClone({ files, diffRead: document.diffRead ?? [], plan: plan ?? [] });
+					told = before;
+					await runtime.commit(async (tx) => {
+						(await tx.doc(LensDocument, id)).told = before;
+						return undefined;
+					}, context);
+				}
+				const reminded = await converse(
+					lens.key,
+					lens.route.slice(0, answered.attempt + 1),
+					lens.thinking,
+					id,
+					unreadPrompt(told.files, planner, input.revision.nonce),
+					{ requestId: `lens:${lens.key}:unread`, from: answered.attempt, refused: answered.refused },
+				);
+				if (reminded.status === "done") return { answered: reminded };
+				const { files, diffRead, plan } = structuredClone(told);
+				await runtime.commit(async (tx) => {
+					(await tx.doc(LensDocument, id)).diffRead = diffRead;
+					if (planner) (await tx.doc(ProbingDocument, id)).plan = plan;
+					return undefined;
+				}, context);
+				const refused = isContentRefusal(reminded.reason);
+				return { answered, unheard: { files: files.length, ...(refused ? { refused } : {}) } };
+			};
 			// One run: its conversation, and for a level that probes, its planner's then its prober's.
 			const run = async (
 				lens: LensRun,
@@ -1013,6 +1071,8 @@ const LensTask = defineTask<StoredLensTaskInput, LensCheckpoint, LensResult>({
 					);
 					if (planned.status !== "done") return planned;
 				}
+				const { answered, unheard } = await readRest(lens, id, planned);
+				planned = answered;
 				const probed = lens.probe === undefined ? undefined : await probe(lens, id, carried);
 				if (probed !== undefined && "status" in probed)
 					return planned.refused === undefined
@@ -1071,6 +1131,7 @@ const LensTask = defineTask<StoredLensTaskInput, LensCheckpoint, LensResult>({
 					...(lowered.length === 0 ? {} : { lowered }),
 					...(probed === undefined ? {} : { probing: unprobed === 0 ? probed : { ...probed, unprobed } }),
 					...(unread.size === 0 ? {} : { unread: [...unread].sort() }),
+					...(unheard === undefined ? {} : { unheard }),
 				};
 			};
 			const sighted = async (lens: LensRun, sources = lensSources(lens.name, lens.version, lens.level)) => {
@@ -1493,12 +1554,18 @@ export class ChangePrompt {
 
 	/**
 	 * The bounded prompt, whether its size limit omitted any file's diff, and the head path of each file whose diff it
-	 * carried whole: none for a reader with tools, whose prompt quotes no diff.
+	 * carried whole: none for a reader with tools, whose prompt quotes no diff. `given` is the path of each file such a
+	 * reader is given to read with `read_diff`, none for a reader without tools.
 	 */
 	renderInput(
 		only?: readonly string[],
 		options: { readonly tools?: boolean; readonly functions?: EnclosingFunctions } = {},
-	): { readonly text: string; readonly cut: boolean; readonly shown: readonly string[] } {
+	): {
+		readonly text: string;
+		readonly cut: boolean;
+		readonly shown: readonly string[];
+		readonly given: readonly string[];
+	} {
 		const { nonce } = this;
 		const { base, head } = this.changeset.revision;
 		const files = this.changeset.revision.files.filter(
@@ -1541,7 +1608,12 @@ export class ChangePrompt {
 				"",
 				"This prompt quotes no diff. Read each file's diff with read_diff before judging it, naming several files a call: a file counts as read only once its whole diff has been returned, and a file whose diff you have not read counts as not reviewed by you. The diff has no context lines; read the head revision with read_file for the code around each hunk.",
 			].join("\n");
-			return { text: [text, ...functions()].join("\n\n"), cut: false, shown: [] };
+			return {
+				text: [text, ...functions()].join("\n\n"),
+				cut: false,
+				shown: [],
+				given: files.map(({ path }) => path),
+			};
 		}
 		const header = [
 			`Review the change from ${base.slice(0, 12)} to ${head.slice(0, 12)}.`,
@@ -1574,7 +1646,7 @@ export class ChangePrompt {
 		// The functions follow the diff, past its limit, so a cut diff never costs a function, and a function never a hunk.
 		if (cut && options.functions !== undefined) parts.push(cutDiffNote);
 		if (!cut) parts.push(...functions());
-		return { text: parts.join("\n\n"), cut, shown };
+		return { text: parts.join("\n\n"), cut, shown, given: [] };
 	}
 }
 
@@ -1721,6 +1793,7 @@ export function runStands(
 	// Only a done outcome's record reads ran.
 	const done = outcome as Extract<LensOutcome, { status: "done" }>;
 	if (done.unread !== undefined && done.unread.length > 0) return false;
+	if (done.unheard !== undefined) return false;
 	return !judgedModels(done, run.probe).some((model) => refused(run.key, model));
 }
 
@@ -2420,7 +2493,7 @@ async function runLenses(
 
 // Whether a finished lens task holds a run that may not stand, by `runStands`, so a repeat review replaces the task
 // rather than attach to it. Under `--rerun` every run is asked. Otherwise, with `probingOnly`, only a run that probes
-// or could not read a dependency: a repeat review attaches to a task whose other lenses failed and shows what it
+// or left something unread, a dependency or a file it was told of: a repeat review attaches to a task whose other lenses failed and shows what it
 // stored, as it always has, and only those runs are new to reuse.
 async function anyLensFailed(
 	tx: Tx,
@@ -2435,9 +2508,10 @@ async function anyLensFailed(
 	);
 }
 
-// A run that finished without a dependency it asked for, which a later review may read.
-function missedDependency(outcome: LensOutcome | undefined): boolean {
-	return outcome?.status === "done" && (outcome.unread?.length ?? 0) > 0;
+// A run that finished without a dependency it asked for, or without answering for the files it had not read: a later
+// review may fare better.
+function leftUnread(outcome: LensOutcome | undefined): boolean {
+	return outcome?.status === "done" && ((outcome.unread?.length ?? 0) > 0 || outcome.unheard !== undefined);
 }
 
 async function lensFailed(
@@ -2460,7 +2534,7 @@ async function lensFailed(
 	return runsOf((record.input as StoredLensTaskInput).lenses).some(
 		(run) =>
 			result[run.key] !== undefined &&
-			!(probingOnly && run.probe === undefined && !missedDependency(result[run.key])) &&
+			!(probingOnly && run.probe === undefined && !leftUnread(result[run.key])) &&
 			!runStands(run, result[run.key], refused, tried[run.key]),
 	);
 }
@@ -2682,6 +2756,11 @@ function lensRecord(
 		...(done?.oversized === undefined
 			? []
 			: [`refused ${done.oversized} report${done.oversized === 1 ? "" : "s"} whose text was too large to store`]),
+		...(done?.unheard === undefined
+			? []
+			: [
+					`it was told of ${plural(done.unheard.files, "file")} it had not read, and ${done.model} ${done.unheard.refused ? "refused the content" : "did not finish answering"}`,
+				]),
 	];
 	const notes = [...given, ...refusals, ...(probing === undefined ? [] : [probingNote(probing)]), ...reported];
 	const noted = notes.length === 0 ? {} : { reason: notes.join("; ") };
@@ -2755,6 +2834,17 @@ type RoundRecords = {
 	// Every record of the round, the round itself last.
 	under(resolutionPolicy: string | null, walkthrough?: SharedRecord): SharedRecord[];
 };
+
+// The dismissals of `changeset` that stand in `held`; none where the records fail their checks, since no reader counts any.
+function standingIn(held: readonly RecordEnvelope[], changeset: string): readonly NamingDismissal[] {
+	try {
+		return AnsweredReports.of(RecordSet.of(held, { counts: everyRecordCounts, payloads: reviewPayloads }), changeset)
+			.standing;
+	} catch (error) {
+		if (!(error instanceof RecordError)) throw error;
+		return [];
+	}
+}
 
 // The IDs of the held rounds a round of `reviewed` follows: those of `previous`, the revision this host reviewed
 // before, and every held round of another revision that no such round names, so a round keeps the store's chain,
@@ -2987,7 +3077,7 @@ async function triage(
  *
  * Throws {@link ReviewError}: `noAvailableModel` when a lens has no level in its band whose tier routes to a model with
  * credentials, naming each level and why, `missingPolicy` before any task starts when automatic checks lack a source, `notInstalled` when the harness lacks {@link lensExtension}, or the decision extension for
- * a decider, `adjudicationFailed` when no verdict was recorded, `foreignCheckRun` when a check run handed in names another base, head or tier than the review's, `superseded` when a later review replaced this one's lens run,
+ * a decider, `adjudicationFailed` when no verdict was recorded, {@link MergeBaseFirstError} before any task starts when the change starts from a commit that holds files it is judged by as the base branch never did, `foreignCheckRun` when a check run handed in names another base, head or tier than the review's, `superseded` when a later review replaced this one's lens run,
  * `allModelsFailed` when every model of a lens's route
  * failed, naming them, and `lensFailed` when a lens did not finish for another reason. The last two carry the findings
  * reported so far and the `not-reviewed` verdict already recorded. Throws `ChangesetError` `unsafePath` or
@@ -3025,6 +3115,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 			{ lenses: [] },
 		);
 	}
+	await new JudgingFiles(request.changeset).requireHeld();
 	// The host's open step ends before any check runs, so it never covers a check task.
 	request.spans?.end();
 	const checked = automatic
@@ -3049,6 +3140,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 	// The one listing the review fills each dismissal's `supersedes` from, in verification and export alike; a store
 	// that cannot be listed fails the review, as a failed export does.
 	const held = request.records === undefined ? [] : await request.records.list(changeset.id);
+	const shared = standingIn(held, changeset.id);
 	// A host that keeps no spans gets a recorder nobody stores, on a clock that reads nothing.
 	const spans = options.spans ?? PrepareSpans.start("review", 0, () => 0);
 	spans.step("standards.trust");
@@ -3070,18 +3162,18 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 	const { base, head } = revision;
 	const reviewed = Revision.key(revision);
 	let basePolicy: Promise<MelianConfig> | undefined;
-	// The base is the policy revision the host named, as a pull request's base tip, or the merge base; never a worktree.
-	const policyBase = options.policy?.kind === "revision" ? options.policy.commit : base;
+	// The base is the policy revision the host named, as a pull request's base tip, or the commit the range's base is at.
+	const named = options.policy?.kind === "revision" ? options.policy.commit : undefined;
 	// Every strict load of the base checks its probe.tools names, so a level that probes meets a typo.
 	const baseConfig = () =>
-		(basePolicy ??= loadConfig(repoRoot, { kind: "revision", commit: policyBase }, ".").then(
-			async ({ config: policy }) => {
-				await checkProbeToolNames(request, policy, policyBase);
-				return policy;
-			},
-		));
+		(basePolicy ??= (async () => {
+			const commit = named ?? (await changeset.namedBase());
+			const { config: policy } = await loadConfig(repoRoot, { kind: "revision", commit }, ".");
+			await checkProbeToolNames(request, policy, commit);
+			return policy;
+		})());
 	// The host loaded a policy revision as `config`, so its names are checked here, whether or not a lens comes to probe.
-	if (options.policy?.kind === "revision") await checkProbeToolNames(request, config, policyBase);
+	if (named !== undefined) await checkProbeToolNames(request, config, named);
 	let decisionIndexWarning: string | undefined;
 	const loadDecisions = async () => {
 		const index = await DecisionFiles.load(repoRoot, base);
@@ -3446,7 +3538,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 			// A lens with tools reads each diff with read_diff; one that lists none is shown the diff quoted.
 			const rendering = { tools: lens.tools.length > 0, ...(functions === undefined ? {} : { functions }) };
 			const keyed = lensRequest({
-				run: (boundary, callers): Omit<LensRun, "request" | "escalation" | "shown"> => ({
+				run: (boundary, callers): Omit<LensRun, "request" | "escalation" | "shown" | "given"> => ({
 					key: `${lens.name}@${lens.version}@${level}`,
 					band: `${band.floor}-${band.ceiling}`,
 					name: lens.name,
@@ -3495,10 +3587,12 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 									: { next: escalation.next.request! },
 						}),
 			});
+			const { shown, given } = new ChangePrompt(changeset, nonce).renderInput(files, rendering);
 			return {
 				...keyed.unkeyed.bestEffort,
 				request: keyed.key,
-				shown: new ChangePrompt(changeset, nonce).renderInput(files, rendering).shown,
+				shown,
+				given,
 				...(escalation === undefined ? {} : { escalation }),
 			};
 		};
@@ -3654,13 +3748,24 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		const restating = new Map<string, Restating>();
 		for (const defect of new Merge(storedFindings, configFor, changeset.revision).defects()) {
 			const candidateState = VerificationState.from(defect.speaker).toJSON();
-			const carried = Object.fromEntries(
-				candidateState.claims.flatMap((claim) => {
-					const { verification: _, severity: __, ...text } = claim;
-					const reports = earlier.under(text, reportedNow(claim));
-					return reports === undefined ? [] : [[claimKey(claim), reports] as const];
-				}),
-			);
+			const carried: Record<string, CarriedClaim> = {};
+			for (const claim of candidateState.claims) {
+				const { verification: _, severity: __, ...text } = claim;
+				const reports = earlier.under(text, reportedNow(claim));
+				if (reports !== undefined)
+					carried[claimKey(claim)] = await withChangesSince(
+						repoRoot,
+						revision,
+						reports,
+						earlier.made(claim),
+					).catch((error: unknown) => {
+						throw new ReviewError(
+							"adjudicationFailed",
+							`git could not read what changed since an earlier round: ${error instanceof Error ? error.message : String(error)}`,
+							{ lenses: lenses.map((lens) => lens.name) },
+						);
+					});
+			}
 			const carries = Object.keys(carried).length > 0;
 			// The answer already left out what a shared dismissal closes, so this host's own dismissal hides no carried report.
 			if (defect.speaker.properties.status === "dismissed" && !carries) continue;
@@ -3782,7 +3887,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 					: {
 							dismissed: restatement.dismissed.map((each) => ({
 								...each,
-								record: predecessors.recordOf(changeset.id, each.id, held),
+								record: predecessors.recordOf(changeset.id, each.id, shared),
 							})),
 							dismissals: Object.fromEntries(
 								restatement.restating.dismissed.map(({ id, dismissal }) => [id, dismissal]),
@@ -3930,7 +4035,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 				...pairs.entries(key),
 				rows: diffRowsDigest(changedFiles.get(key)!),
 				whole: whole.has(key),
-				policy: policies?.stamp(key, run)?.value ?? null,
+				policy: policies?.digest(key, run)?.under(run.level) ?? null,
 			})),
 		};
 	};
@@ -4117,7 +4222,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		// frozen sighting, which every reopen drops, dismisses nothing.
 		const unsharedDismissals = Object.entries(state?.items ?? {}).flatMap(
 			([id, { lifecycle }]): UnsharedDismissal[] =>
-				lifecycle.dismissedSighting === undefined || records.sharedDismissal(state!, id, held) !== undefined
+				lifecycle.dismissedSighting === undefined || records.sharedDismissal(state!, id, shared) !== undefined
 					? []
 					: [{ finding: id, code: "madeWithoutStore" }],
 		);
@@ -4730,6 +4835,16 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 			const files = asked.flatMap(({ id }) => [...(citing.get(id) ?? []), ...earlier.cited(id)]);
 			for (const { id } of asked) cite(id, files);
 		}
+		// A judgement of an earlier report also rests on the files it names, such as the one that holds the fix, and on every
+		// file an answer it outweighs rested on.
+		const answered = new Map(
+			claims.map((claim) => [claim, earlier.answers(claim)] as const).filter(([, answers]) => answers !== undefined),
+		);
+		for (const [{ id, verification }, answers] of answered)
+			cite(id, [
+				...(verification.evidence ?? []).map(({ file }) => file),
+				...answers!.flatMap(({ cited }) => cited.map(({ path }) => path)),
+			]);
 		// Without the entries no claim can state what it rests on, so a failed git writes no verification record.
 		const entries = await TreePairs.ofPaths(changeset.repoRoot, base, head, [
 			...new Set([...citing.values()].flatMap((paths) => [...paths])),
@@ -4742,6 +4857,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 							claims: claims.map((claim) => ({
 								...claim,
 								cited: [...citing.get(claim.id)!].sort().map((path) => entries.entries(path)),
+								doubts: (answered.get(claim) ?? []).map(({ record }) => record),
 							})),
 							dismissals: verified.dismissals,
 							outcomes: Object.entries(verified.result).map(([candidate, outcome]) => ({
@@ -4813,14 +4929,6 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 						),
 					),
 				],
-				// The account and the round are left out: each is written again once the verdict's policy is known.
-				records: [
-					...new Set([
-						...answer.relied.filter((id) => !written.has(id)),
-						...counted.flatMap(({ record }) => (record === undefined ? [] : [record])),
-						...records.filter(({ kind }) => kind !== "account" && kind !== "round").map(({ id }) => id),
-					]),
-				].sort(),
 			},
 		};
 	};

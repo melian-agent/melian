@@ -533,7 +533,7 @@ describe("RecordedRound.read at a round's basis", () => {
 			const { verdict } = await read(round, stateOf(held).state);
 			expect([verdict.status, reasonOf(verdict)]).toEqual([
 				"not-reviewed",
-				`round ${roundOf(round)} at its basis ${basisCommit} leaves finding ${found.properties.id} undecided while ${stays.join(", ")} stays open`,
+				`round ${roundOf(round)} at its basis ${basisCommit} leaves finding ${found.properties.id} undecided: no answer settles it; melian coverage '<range or #N>' --records <store> says what it waits for, as ${stays.join(", ")} holds it`,
 			]);
 			// What nothing judged is still shown, for a person to act on.
 			expect(verdict.findings.block.map(({ properties }) => properties.id)).toEqual([found.properties.id]);
@@ -820,7 +820,7 @@ describe("a dismissal at a round's basis", () => {
 			undecided
 				? [
 						"not-reviewed",
-						`round ${roundOf(written)} at its basis ${basisCommit} leaves finding ${found.properties.id} undecided while ${run.id} stays open`,
+						`round ${roundOf(written)} at its basis ${basisCommit} leaves finding ${found.properties.id} undecided: no answer settles it; melian coverage '<range or #N>' --records <store> says what it waits for, as ${run.id} holds it`,
 						[],
 					]
 				: ["passed", undefined, [made.at(-1)!.id]],
@@ -843,7 +843,7 @@ describe("a dismissal at a round's basis", () => {
 
 		expect([undecided.verdict.status, reasonOf(undecided.verdict)]).toEqual([
 			"not-reviewed",
-			`round ${roundOf(written)} at its basis ${basisCommit} leaves finding ${other.properties.id} undecided while ${run.id} stays open`,
+			`round ${roundOf(written)} at its basis ${basisCommit} leaves finding ${other.properties.id} undecided: no answer settles it; melian coverage '<range or #N>' --records <store> says what it waits for, as ${run.id} holds it`,
 		]);
 	});
 
@@ -868,9 +868,28 @@ describe("a dismissal at a round's basis", () => {
 	it("reads a round its records cannot stand for as reading nothing at a basis", async () => {
 		const { written, state } = await standing();
 
-		const { verdict: _, ...rest } = await read(written, state, { envelopes: written.slice(1) });
+		const { verdict, ...rest } = await read(written, state, { envelopes: written.slice(1) });
+		expect(reasonOf(verdict)).toContain(`names records the set does not hold: ${written[0]!.id}`);
 
-		expect(rest).toEqual({ at: tip, basis: null, dismissals: [], owed: [], legacyDismissals: 0, unanswered: [] });
+		expect(rest).toEqual({
+			...{ at: tip, basis: null, dismissals: [], owed: [], legacyDismissals: 0, unanswered: [] },
+			impasse: "lostRecord",
+		});
+	});
+
+	it("names no lost record for a round refused for another reason", async () => {
+		const { written, state } = await standing();
+		const round = RecordedRound.of(
+			written.map((record) => record.toJSON()),
+			"0".repeat(64),
+			everyRecordCounts,
+		);
+		const { verdict, impasse } = await round.read({
+			...{ revision: changeset.revision, config: defaultConfig, state },
+			tier: TierAccount.of({ ...defaultConfig, tiers: { relay: [] } }, "relay", { loaded: [], selected: [] }),
+		});
+		expect(reasonOf(verdict)).toContain("is not among the records");
+		expect(impasse).toBeUndefined();
 	});
 });
 
@@ -1093,14 +1112,15 @@ describe("a finding one lens sighted more than once", () => {
 			expect(shownAs(await carrying(held))).toEqual([["block", "P1", "confirmed"]]);
 	});
 
-	it("counts no confirmation of an earlier verifier beside a refutation of this one", async () => {
+	// Issue #895: a refutation names every answer that the problem was there, whichever verifier gave it.
+	it("counts no refutation that leaves an earlier verifier's confirmation unnamed, nor that confirmation", async () => {
 		const run = await seen([serious], "a");
 		const lapsed = await judgement([run], [{ found: serious, verdict: "confirmed" }], "b", "0123456789abcdef");
 		const refuted = await judgement([run], [{ found: serious, verdict: "refuted" }], "c");
 
 		const verdict = await carrying([run, lapsed, refuted]);
 
-		expect(shownAs(verdict)).toEqual([["refuted", "P1", "refuted"]]);
+		expect(shownAs(verdict)).toEqual([["block", "P1", undefined]]);
 	});
 
 	it("keeps a refuted report refuted whatever a dismissal of it on other lines closes", async () => {
@@ -1202,7 +1222,7 @@ describe("what a read at a basis shares and refuses", () => {
 
 		expect([decided.verdict.status, reasonOf(decided.verdict)]).toEqual([
 			"not-reviewed",
-			`round ${roundOf(written)} names policy commit ${basePolicy} for its basis, whose policy does not load (${error.code})`,
+			`round ${roundOf(written)} is read under policy commit ${basePolicy}, which does not load (${error.code})`,
 		]);
 	});
 
@@ -1220,7 +1240,7 @@ describe("what a read at a basis shares and refuses", () => {
 		const decided = await failed(new LensError("missingFrontMatter", "x/LENS.md", "secret-words"));
 
 		expect([reasonOf(decided.verdict), decided.at, decided.basis]).toEqual([
-			`round ${roundOf(written)} names policy commit ${basePolicy} for its basis, whose policy does not load (missingFrontMatter)`,
+			`round ${roundOf(written)} is read under policy commit ${basePolicy}, which does not load (missingFrontMatter)`,
 			tip,
 			basisCommit,
 		]);
@@ -1296,6 +1316,20 @@ describe("a round read with every record of its changeset", () => {
 		);
 		expect(owed).toEqual([]);
 	});
+
+	it.each<[string, () => RepositorySource | undefined]>([
+		["no policy", () => undefined],
+		["a working tree's policy", () => worktree],
+	])(
+		"reads a round at a basis not reviewed with %s where every record counts, whatever its basis names",
+		async (_, source) => {
+			const [found, { state }] = [sighting(), stateOf([])];
+			const written = await skipping(basisOf(), { resolves: [found] });
+			const { verdict, basis } = await read(written, state, { policy: source(), pooled: true });
+			expect(reasonOf(verdict)).toContain("is read with no committed policy to pool its records under");
+			expect(basis).toBe(basisCommit);
+		},
+	);
 
 	it("reads neither the pool nor what is owed for a full round no caller asked to pool", async () => {
 		const { state, asked } = stateOf([], { mergeBases: "none" });

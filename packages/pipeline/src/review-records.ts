@@ -4,7 +4,6 @@ import {
 	type CheckPayload,
 	type CheckRecord,
 	canonicalJson,
-	type DismissalPayloadV3,
 	type EnolaSnapshot,
 	type FileEntries,
 	FindingKey,
@@ -17,7 +16,6 @@ import {
 	type LensPayload,
 	type NamedRecord,
 	objectIdPattern,
-	type RecordEnvelope,
 	type RecordJson,
 	Revision,
 	type RoundManifest,
@@ -41,6 +39,7 @@ import {
 	type WalkthroughPayload,
 	withheld,
 } from "@melian-agent/core";
+import type { NamingDismissal } from "./answered-reports.ts";
 import { blindCallers, lightTriage } from "./caveats.ts";
 import type { CheckRunRecord } from "./checks.ts";
 import type { FindingsState } from "./findings.ts";
@@ -93,6 +92,8 @@ export type VerificationFacts = {
 		source: FindingSource;
 		verification: Verification;
 		cited: readonly FileEntries[];
+		// The verification records of earlier rounds that did not refute the claim, which the verifier was shown.
+		doubts?: readonly string[];
 		// Whether the verifier judged the claim on earlier rounds' reports alone, so no text this round holds was shown.
 		earlier?: boolean;
 	}[];
@@ -256,7 +257,7 @@ export class ReviewRecords {
 			v: 6,
 			claims: [...facts.claims]
 				.sort((a, b) => compare(claimOrder(a), claimOrder(b)))
-				.map(({ id, source, verification, cited, earlier = false }) => {
+				.map(({ id, source, verification, cited, doubts = [], earlier = false }) => {
 					// A verifier is shown a claim's text under the claim's own source, never another level's sighting of the finding.
 					const own = texts.filter(
 						(text) =>
@@ -281,6 +282,7 @@ export class ReviewRecords {
 						probed: facts.probed?.has(probeClaimKey({ id, source }))
 							? [...new Set(own.filter(({ probe }) => probe).map(({ record }) => record))].sort(compare)
 							: [],
+						...(doubts.length === 0 ? {} : { doubts: [...doubts] }),
 					};
 				}),
 			dismissals: [...facts.dismissals].sort((a, b) => compare(a.finding, b.finding)),
@@ -451,12 +453,12 @@ export class ReviewRecords {
 	}
 
 	/**
-	 * The ID of the record in `held` that shares the dismissal of `id`, a finding `state` holds: the first, in ID order,
+	 * The ID of the record in `standing` that shares the dismissal of `id`, a finding `state` holds: the first, in ID order,
 	 * that says the same of it but for the time, at the revision it was made at: an earlier one in the same words can have
 	 * ended since, and `melian dismiss` then writes another.
 	 * `undefined` when none does, or when `state` holds no dismissal of it.
 	 */
-	sharedDismissal(state: FindingsState, id: string, held: readonly RecordEnvelope[]): string | undefined {
+	sharedDismissal(state: FindingsState, id: string, standing: readonly NamingDismissal[]): string | undefined {
 		const { status, dismissedBy, dismissedReason, dismissedKind, dismissedMitigatedBy, dismissedSighting } =
 			state.items[id]!.lifecycle;
 		if (status !== "dismissed") return undefined;
@@ -467,13 +469,14 @@ export class ReviewRecords {
 			dismissedMitigatedBy === undefined ? null : [...new Set(dismissedMitigatedBy)].sort(),
 			dismissedSighting?.revision ?? null,
 		]);
-		return held
-			.filter((each) => {
-				if (each.kind !== "dismissal" || each.changeset !== this.changeset || each.key !== id) return false;
-				const { v, by, reason, kind, mitigatedBy, revision } = each.payload as unknown as DismissalPayloadV3;
-				return v === 3 && canonicalJson([by, reason, kind, mitigatedBy, revision]) === said;
-			})
-			.map((each) => SharedRecord.parseEnvelope(each).id)
+		return standing
+			.filter(
+				({ record, payload: { by, reason, kind, mitigatedBy, revision }, reports }) =>
+					record.key === id &&
+					reports.length > 0 &&
+					canonicalJson([by, reason, kind, mitigatedBy, revision]) === said,
+			)
+			.map(({ record }) => record.id)
 			.sort()[0];
 	}
 

@@ -12,12 +12,15 @@ import {
 	fauxToolCall,
 	type Message,
 	type Model,
+	normalizeContext,
 	type RegisterFauxProviderOptions,
 } from "@earendil-works/pi-ai";
 import { createModels, type MutableModels } from "@earendil-works/pi-ai/models";
 import type { NamedCredential, Verification } from "@melian-agent/core";
+import { assumeIdentifiedInstall } from "./code-version.ts";
 import { MelianCredentialStore, PiCredentialStore } from "./credentials.ts";
 import type { CredentialStore, ModelRef } from "./harness.ts";
+import { unreadWording } from "./lens-tools.ts";
 import { modelsOf, type ReviewModels, wrapModels } from "./models.ts";
 import type { ProbePolicy, ProbeSandbox } from "./probe.ts";
 import { verifierMarker } from "./verification-instructions.ts";
@@ -35,20 +38,34 @@ export type FakeModels = {
 	readonly review: ReviewModels;
 	/** The reference a conversation's agent uses to select `modelId`, or the first model. */
 	ref(modelId?: string): ModelRef;
+	/**
+	 * Whether the test itself answers a lens told of files it has not read. Most fake lenses read none, so by default the
+	 * provider answers that it found nothing more, and neither counts the request nor takes a scripted reply for it.
+	 */
+	hearsUnread(messages: readonly Message[]): boolean;
 	/** Registers a provider of its own that holds a model `modelId` but no credentials, and returns that model's reference. */
 	withoutCredentials(modelId: string): ModelRef;
 };
 
-/** Creates a scripted provider in its own collection, or alongside an existing review collection for a planted finder. */
-export function createFakeModels(
-	options: RegisterFauxProviderOptions & {
-		readonly auth?: "oauth" | "none";
-		readonly credentials?: readonly NamedCredential[];
-		readonly credentialStore?: CredentialStore;
-		readonly authPath?: string;
-	} = {},
-	review?: ReviewModels,
-): FakeModels {
+/**
+ * Creates a scripted provider for a test, in its own collection or alongside an existing one for a planted finder. The
+ * process then takes Melian's install as identified, so a test of one review picking up another works in a probe, whose
+ * install is links. Only a test may call it: code that ships uses {@link createScriptedModels}.
+ */
+export function createFakeModels(options: FakeModelOptions = {}, review?: ReviewModels): FakeModels {
+	assumeIdentifiedInstall();
+	return createScriptedModels(options, review);
+}
+
+type FakeModelOptions = RegisterFauxProviderOptions & {
+	readonly auth?: "oauth" | "none";
+	readonly credentials?: readonly NamedCredential[];
+	readonly credentialStore?: CredentialStore;
+	readonly authPath?: string;
+};
+
+/** Creates the provider {@link createFakeModels} does, and assumes nothing of Melian's install. */
+export function createScriptedModels(options: FakeModelOptions = {}, review?: ReviewModels): FakeModels {
 	const provider = fauxProvider(options);
 	const store =
 		options.credentials === undefined
@@ -93,9 +110,24 @@ export function createFakeModels(
 			},
 		};
 	}
-	const registered = { ...provider.provider, auth };
+	const inner = provider.provider;
+	// The provider that answers a request: this one, or for a lens told of unread files one that finds nothing more.
+	const answering = (context: Parameters<typeof inner.stream>[1]) => {
+		const { messages } = normalizeContext(context);
+		if (!remindedOfUnread(messages) || fake.hearsUnread(messages)) return inner;
+		const quiet = fauxProvider(options);
+		quiet.setResponses([fauxAssistantMessage("Nothing more.")]);
+		return quiet.provider;
+	};
+	const registered: typeof inner = {
+		...inner,
+		auth,
+		stream: (model, context, given) => answering(context).stream(model, context, given),
+		streamSimple: (model, context, given) => answering(context).streamSimple(model, context, given),
+	};
 	models.setProvider(registered);
-	return {
+	const fake: FakeModels = {
+		hearsUnread: () => false,
 		models,
 		provider: { ...provider, provider: registered },
 		review: review ?? wrapModels(models, store),
@@ -115,6 +147,7 @@ export function createFakeModels(
 			return { provider: model.provider, modelId: model.id };
 		},
 	};
+	return fake;
 }
 
 /**
@@ -129,8 +162,20 @@ export type ScriptedReply =
 			thinking?: string,
 	  ) => AssistantMessage | Promise<AssistantMessage>);
 
-/** The replies for every conversation whose system prompt contains `match`, in order. */
-export type ConversationScript = { readonly match: string; readonly replies: readonly ScriptedReply[] };
+/**
+ * The replies for every conversation whose system prompt contains `match`, in order. `reminded` makes them answer what
+ * Melian tells a lens of the files it has not read, too, as `FakeModels.hearsUnread` says.
+ */
+export type ConversationScript = {
+	readonly match: string;
+	readonly replies: readonly ScriptedReply[];
+	readonly reminded?: true;
+};
+
+const remindedOfUnread = (messages: readonly Message[]) => {
+	const last = messages.at(-1);
+	return last?.role === "user" && text(last).startsWith(unreadWording.unread);
+};
 
 function text(message: Message): string {
 	if (message.role === "system") {
@@ -167,6 +212,8 @@ export function scriptConversations(
 	verdicts: VerifierScript = {},
 ): Record<string, Message[][]> {
 	const requests: Record<string, Message[][]> = Object.fromEntries(scripts.map((script) => [script.match, []]));
+	fake.hearsUnread = (messages) =>
+		scripts.find((each) => systemPromptOf(messages).includes(each.match))?.reminded === true;
 	const respond = (
 		context: { readonly messages: readonly Message[] },
 		options: { readonly reasoning?: string } | undefined,

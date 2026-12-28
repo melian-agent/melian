@@ -7,6 +7,7 @@ import {
 	backgroundContext as context,
 	createReviewRegistry,
 	type Harness,
+	JudgingFiles,
 	openHarness,
 	openSqliteStorage,
 	reviewChangeset,
@@ -62,6 +63,7 @@ async function open(store: string) {
 }
 
 afterEach(async () => {
+	vi.restoreAllMocks();
 	await harness.close(context);
 	vi.unstubAllEnvs();
 	removeRepository(repo);
@@ -92,6 +94,8 @@ function decidedHere() {
 }
 
 async function review() {
+	// The recorded round names a checkout on another machine, so no git can say what its base branch once held.
+	vi.spyOn(JudgingFiles.prototype, "requireHeld").mockResolvedValue();
 	const resolved = await Changeset.resolve(repo, "legacy-base...legacy-head");
 	const input = JSON.parse(recorded.adjudication.input) as { repoRoot: string };
 	return reviewChangeset({

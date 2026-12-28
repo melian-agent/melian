@@ -5,6 +5,7 @@ import {
 	type DismissalPayloadV3,
 	type FileEntries,
 	Finding,
+	type FindingPair,
 	type LensPayload,
 	type LensPayloadV3,
 	lensFindings,
@@ -17,6 +18,10 @@ import { FindingCitation } from "./file-coverage.ts";
 import { countedBy, ownAccount } from "./round-account.ts";
 
 type Name = DismissalPayloadV3["sightings"][number];
+// Whether a report a deeper run settled counts again, by the record that holds it and its hash there: planted text the
+// deeper run could have met voids its word. No round counts one otherwise.
+type Again = (report: FindingPair) => boolean;
+const never: Again = () => false;
 
 // A report a dismissal names, as the records it names hold it.
 export type AnsweredReport = {
@@ -68,14 +73,18 @@ export class AnsweredReports {
 	}
 
 	// `changeset`'s dismissals in `records`, their reports looked up in `store`, which holds `records` and more.
-	static of(records: RecordSet, changeset: string, store: RecordSet = records): AnsweredReports {
+	static of(records: RecordSet, changeset: string, store: RecordSet = records, again: Again = never): AnsweredReports {
 		const named = records.records().filter((record) => record.changeset === changeset && names(record));
 		const byId = new Map(store.records().map((record) => [record.id, record]));
 		const found = named
 			.filter((record) => !named.some((other) => replaces(other, record)))
 			.map((record) => {
 				const payload = record.payload as unknown as DismissalPayloadV3;
-				return { record, payload, looked: payload.sightings.map((name) => lookUp(store, byId, record, name)) };
+				return {
+					record,
+					payload,
+					looked: payload.sightings.map((name) => lookUp(store, byId, record, name, again)),
+				};
 			});
 		const all = found.map(({ looked, ...dismissal }) => ({
 			...dismissal,
@@ -92,9 +101,9 @@ export class AnsweredReports {
 	}
 
 	// Whether a dismissal of finding `key` in `changeset` that names a report would find it in `store`.
-	static finder(store: RecordSet, changeset: string): (key: string, name: Name) => boolean {
+	static finder(store: RecordSet, changeset: string, again: Again): (key: string, name: Name) => boolean {
 		const byId = new Map(store.records().map((record) => [record.id, record]));
-		return (key, name) => typeof lookUp(store, byId, { changeset, key }, name) !== "string";
+		return (key, name) => typeof lookUp(store, byId, { changeset, key }, name, again) !== "string";
 	}
 
 	// The standing dismissals of `finding` that call its report no false alarm, each with the false alarm that says it
@@ -139,6 +148,7 @@ function lookUp(
 	byId: ReadonlyMap<string, SharedRecord>,
 	dismissal: Pick<SharedRecord, "changeset" | "key">,
 	name: Name,
+	again: Again,
 ): AnsweredReport | UnansweredReason {
 	const round = byId.get(name.round);
 	if (round?.kind !== "round" || round.changeset !== dismissal.changeset) return "its round is not in the store";
@@ -156,7 +166,7 @@ function lookUp(
 	if (report.properties.id !== dismissal.key) return "it is a report of another finding";
 	const finding = Finding.parse(report);
 	// An injection attempt voids each read that met it, though a deeper run settled it and no verdict counts it.
-	if (!FindingCitation.from(finding).injection && !counted(store, round, record, report, read))
+	if (!FindingCitation.from(finding).injection && !again(name) && !counted(store, round, record, report, read))
 		return "its round does not count it";
 	const cited = citedBy(record, name.finding);
 	const accounts = read.filter(({ kind }) => kind === "account").map(({ id }) => id);

@@ -145,10 +145,10 @@ const report = (args: Parameters<typeof fauxToolCall>[1]) =>
 
 // The lenses' replies for one review: correctness reports the null dereference, and contracts nothing or, with
 // `merged`, the same line under a rule of its own, which adjudication merges into the dereference as one defect.
-function scriptFinding(merged = false): void {
+function scriptFinding(merged = false, severity = nullDeref.severity): void {
 	const changedReturn = { ...nullDeref, rule: "changed-return", severity: "P2" };
 	scriptConversations(fake, [
-		{ match: correctness, replies: [report(nullDeref), fauxAssistantMessage("Done.")] },
+		{ match: correctness, replies: [report({ ...nullDeref, severity }), fauxAssistantMessage("Done.")] },
 		{ match: contracts, replies: [...(merged ? [report(changedReturn)] : []), fauxAssistantMessage("Done.")] },
 	]);
 }
@@ -189,8 +189,14 @@ async function revision() {
 	return (await Changeset.resolve(repo, "main...feature")).revision;
 }
 
-async function dismiss(harness: Harness, id: string, with_: DismissalOptions["dismissal"] = dismissal) {
-	return recordDismissal({ harness, revision: await revision(), id, dismissal: with_, repoRoot: repo });
+async function dismiss(
+	harness: Harness,
+	id: string,
+	with_: DismissalOptions["dismissal"] = dismissal,
+	records?: DismissalOptions["records"],
+) {
+	const shared = records === undefined ? {} : { records };
+	return recordDismissal({ harness, revision: await revision(), id, dismissal: with_, repoRoot: repo, ...shared });
 }
 
 // Pushes a commit onto `feature` that rewrites src/user.ts.
@@ -398,6 +404,27 @@ describe("recording a dismissal", () => {
 		expect(verdict.dismissed.map((each) => each.properties.dismissal)).toEqual([dismissal]);
 	});
 
+	it("opens a dismissed finding a later review reports as more severe, for a person to dismiss as well", async () => {
+		const path = join(dir, "state.sqlite");
+		const harness = await reviewHarness(await openSqliteStorage(path));
+		scriptFinding(false, "P2");
+		const { id } = (await reviewed(harness, true)).findings[0]!.properties;
+		await dismiss(harness, id);
+		push("boss", unsafe, { "src/other.ts": "export const other = 1;\n" });
+		scriptFinding(false, "P0");
+
+		const { verdict } = await reviewed(harness, true);
+
+		expect(verdict).toMatchObject({ blocking: true, dismissed: [] });
+		expect(verdict.findings.block.map((each) => each.properties.id)).toEqual([id]);
+		await opened.pop()!.close(context);
+		const { publish, statuses } = await publisher(path);
+		await publish();
+		expect(statuses.map((each) => each.state)).toEqual(["failure", "failure"]);
+		const again = await dismiss(await reviewHarness(await openSqliteStorage(path)), id);
+		expect(again.verdict).toMatchObject({ status: "passed", blocking: false });
+	});
+
 	it("refuses a dismissal at a revision older than the newest reviewed, and takes one at the newest", async () => {
 		const harness = await reviewHarness(createMemoryStorage());
 		scriptFinding();
@@ -443,17 +470,68 @@ describe("recording a dismissal", () => {
 		expect(stored.status).not.toBe("dismissed");
 	});
 
-	it("says the verdict was not decided again when the one it reads back still holds the finding live", async () => {
+	it("keeps what each finding a store merged here rests on, so the next review leaves it dismissed", async () => {
+		const harness = await reviewHarness(createMemoryStorage());
+		const both = () =>
+			scriptConversations(fake, [
+				{
+					match: correctness,
+					replies: [report(nullDeref), fauxAssistantMessage("Done.")],
+				},
+				{
+					match: contracts,
+					replies: [report({ ...nullDeref, line: 7, rule: "changed-return" }), fauxAssistantMessage("Done.")],
+				},
+			]);
+		both();
+		const [one, two] = (await reviewed(harness)).findings.map((each) => each.properties.id) as [string, string];
+		await dismiss(harness, one, dismissal, { findings: [one, two], write: async () => {} });
+
+		push("boss", unsafe, { "src/other.ts": "export const other = 1;\n" });
+		both();
+		const again = await reviewed(harness);
+		expect(again.verdict.dismissed.map(({ id }) => id).sort()).toEqual([one, two].sort());
+	});
+
+	it.each([
+		["", undefined],
+		[", when the store answers it too", { write: async () => {} }],
+	])(
+		"says the verdict was not decided again when the one it reads back still holds the finding live%s",
+		async (_, store) => {
+			const harness = await reviewHarness(createMemoryStorage());
+			scriptFinding();
+			const id = (await reviewed(harness)).findings[0]!.properties.id;
+			// The adjudication never runs, and reads as recorded all the same.
+			vi.spyOn(harness, "resume").mockImplementation(() => {});
+			vi.spyOn(harness, "waitForTask").mockResolvedValue({
+				state: { status: "terminal", outcome: { status: "completed", result: "recorded" } },
+			} as never);
+			const records = store && { ...store, findings: [id] };
+
+			await expect(dismiss(harness, id, dismissal, records)).rejects.toMatchObject({
+				name: "DismissError",
+				code: "adjudicationFailed",
+			});
+		},
+	);
+
+	it("says the verdict was not decided again when a later write took away what it dismisses", async () => {
 		const harness = await reviewHarness(createMemoryStorage());
 		scriptFinding();
 		const id = (await reviewed(harness)).findings[0]!.properties.id;
-		// The adjudication never runs, and reads as recorded all the same.
+		const root = await harness.root(context);
+		const at = Revision.key(await revision());
+		await root.commit(async (tx) => {
+			(await tx.doc(FindingsDocument, root.id)).items[id]!.sightings[at] = {};
+		}, context);
+		// The verdict of before the write is the one read back.
 		vi.spyOn(harness, "resume").mockImplementation(() => {});
 		vi.spyOn(harness, "waitForTask").mockResolvedValue({
 			state: { status: "terminal", outcome: { status: "completed", result: "recorded" } },
 		} as never);
 
-		await expect(dismiss(harness, id)).rejects.toMatchObject({ name: "DismissError", code: "adjudicationFailed" });
+		await expect(dismiss(harness, id)).rejects.toMatchObject({ code: "adjudicationFailed" });
 	});
 
 	it("says the verdict was not decided again when none can be read back", async () => {

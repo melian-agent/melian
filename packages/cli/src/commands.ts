@@ -46,6 +46,7 @@ import {
 	DismissError,
 	DismissHarness,
 	FilePolicies,
+	JudgingFiles,
 	lensesByPath,
 	NpmSource,
 	OwedRead,
@@ -360,6 +361,8 @@ export async function review(
 	spans.step("config");
 	const policy = await loadConfig(repoRoot, source, ".");
 	const { config: loaded } = policy;
+	// Before a login is read or a check runs, so a change that must merge its base first costs nothing.
+	await new JudgingFiles(changeset).requireHeld();
 	// Under --trust-head the reviewer has read the working tree's melian.yaml, so its mutation settings stand. Without the
 	// flag, whether the check runs and for how long is the base's to say, even where the rest of the policy comes from the
 	// working tree.
@@ -1016,6 +1019,9 @@ export async function findings(
 	}
 }
 
+// A record store that holds no round of the revision asked about.
+export class NoRoundError extends CliError {}
+
 // The rounds a store holds of one revision, each decided from the store's records alone.
 export type DecidedRounds = {
 	readonly repoRoot: string;
@@ -1052,14 +1058,15 @@ export async function decideRecords(
 		given.kind === "git" ? await RecordSource.ofTarget(store, argument, io, repoRoot) : { store: given };
 	const { commit, records } = await from.read(changeset, io.env);
 	if (from.kind === "git" && commit === null)
-		throw new CliError(`${store.slice("git:".length)} has no melian/state, so it holds no round`);
+		throw new NoRoundError(`${store.slice("git:".length)} has no melian/state, so it holds no round`);
 	const state = commit === null ? undefined : await storedState(from, reviewed, commit, io.env);
 	const revision = Revision.key(changeset.revision);
 	const rounds = records
 		.map((each) => SharedRecord.parseEnvelope(each))
 		.filter((record) => record.kind === "round" && record.revision === revision)
 		.sort((left, right) => (left.id < right.id ? -1 : 1));
-	if (rounds.length === 0) throw new CliError(`the record store holds no round of ${short(changeset.revision.head)}`);
+	if (rounds.length === 0)
+		throw new NoRoundError(`the record store holds no round of ${short(changeset.revision.head)}`);
 	const tier = await reviewed.tierAccount();
 	// Every round here is of one revision and reads one store, so one read of the clone serves them all.
 	let closing: Promise<Closing> | undefined;
@@ -1228,6 +1235,8 @@ type DismissOptions = {
 	readonly mitigatedBy?: readonly string[];
 	readonly only: boolean;
 	readonly records?: string;
+	// The commit the person read, for the one kind that vouches for it.
+	readonly head?: string;
 };
 
 // Dismisses a finding. With `--records` it answers every report the store holds of it, and needs no review here. It then
@@ -1245,6 +1254,12 @@ export async function dismiss(
 		await fetchedPullRequest(io.cwd, await gitHubFor(io.cwd, io.env), target.number);
 	const stored = await StoredReview.open(io, argument);
 	const { changeset } = stored;
+	const { head } = changeset.revision;
+	const removed = `melian dismiss ${shellQuote(argument)} ${id} --kind removed --head ${head} --reason ${shellQuote(reason)} --records ${shellQuote(options.records ?? "")}`;
+	if (options.head !== undefined && options.head !== head)
+		throw new CliError(
+			`the head is now ${head}, not ${options.head}, the commit you read. Read it. If the text is gone there too, say so with this command, by which you vouch for that commit: ${removed}`,
+		);
 	const path = await storagePath(changeset.repoRoot, changeset.id, io.env, isScripted(io.env));
 	const reviewed = existsSync(path);
 	if (options.records === undefined && !reviewed) throw stored.missing();
@@ -1303,31 +1318,34 @@ export async function dismiss(
 	if (live.length > 0) io.stdout(`Still live, merged with it before:\n${listed(live)}`);
 	if (shared?.repeated)
 		io.stdout("The record store already holds this dismissal in the same words, so nothing was added to it.\n");
-	const removal = await shared?.removal(options.kind);
+	const removal = await shared?.removal(options.kind, removed);
 	if (removal !== undefined) io.stdout(removal);
 	// The dismissal is shared by now, so a status that cannot be set takes nothing from it.
 	if (target.kind === "pullRequest" && options.records?.startsWith("git:")) {
-		const status = new PullRequestStatus(io, target.number, options.records);
+		const status = PullRequestStatus.of(io, target.number, options.records);
 		await status.post({ decided: true }).then(
 			({ state, description }) => io.stdout(`melian/review is now ${state}: ${visibleText(description)}.\n`),
 			(error: unknown) =>
 				io.stderr(
-					`melian: the dismissal is shared, and the pull request's status could not be set: ${visibleText(error instanceof Error ? error.message : String(error))}; melian status review ${shellQuote(argument)} --records ${visibleText(options.records!)} --post sets it, with a login that may\n`,
+					`melian: the dismissal is shared, and melian/review could not be settled: ${visibleText(error instanceof Error ? error.message : String(error))}; melian status review ${shellQuote(argument)} --post, with the same --records and a login that may set one, decides it again\n`,
 				),
 		);
 	}
 	if (recorded === undefined) {
 		io.stdout(
-			`This machine's latest review is not of ${short(changeset.revision.head)} with the finding, so it decided no verdict. The next review that reads the store counts the dismissal.\n`,
+			`This machine holds no verdict of ${short(changeset.revision.head)} with the finding that it can decide again, so it decided none. The next review that reads the store counts the dismissal.\n`,
 		);
 		return 0;
 	}
 	const { verdict, decided } = recorded;
 	if (!decided) {
+		// The store the review read is the one that decides it, which this machine's review does not name.
 		io.stdout(
-			shared === undefined
-				? "The verdict is not decided again: this review took it from the shared records. Dismiss the finding again with --records to share the dismissal and decide it.\n"
-				: "The verdict is not decided again: this review counted a record the store does not hold. Run the same melian review --owed-from again.\n",
+			`The verdict is not decided again: this review took it from the shared records. ${
+				options.records === undefined
+					? "Run this command again with --records and the store that review read, which shares the dismissal."
+					: `Run melian review ${shellQuote(argument)} --owed-from ${shellQuote(options.records)} to decide it; it asks no model for what those records already cover.`
+			}\n`,
 		);
 		return 0;
 	}
@@ -1372,7 +1390,7 @@ async function dismissHere(
 			dismissal,
 			only,
 			repoRoot: changeset.repoRoot,
-			...(shared === undefined ? {} : { records: await shared.here() }),
+			...(shared === undefined ? {} : { records: shared.here }),
 		});
 	} finally {
 		await harness.close(context);

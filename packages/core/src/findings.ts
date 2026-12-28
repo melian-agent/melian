@@ -3,7 +3,14 @@ import { posix } from "node:path";
 import Type, { type Static } from "typebox";
 import Value from "typebox/value";
 import type { Revision } from "./changeset.ts";
-import { type Resolution, resolutionOrder, resolutionSchema, type Severity, severitySchema } from "./config.ts";
+import {
+	type Resolution,
+	resolutionOrder,
+	resolutionSchema,
+	type Severity,
+	severitySchema,
+	stricter,
+} from "./config.ts";
 import { outcomeMarks, resolutionMarks, severityMarks, verifierMark, verifierMarks } from "./emoji.ts";
 import { FindingError } from "./errors.ts";
 import {
@@ -95,8 +102,11 @@ export const findingExplanationSchema = Type.Object({ what: text, whyHere: text,
 /** The JSON Schema of a {@link FindingSource}. */
 export const findingSourceSchema = Type.Object({ check: text, version: Type.Optional(text) }, strict);
 
-/** Why a finding was dismissed: the finding is wrong, it is right and stays, or other code handles it. */
-export const dismissalKinds = ["false-positive", "wont-fix", "mitigated-elsewhere"] as const;
+/**
+ * Why a finding was dismissed: the finding is wrong, it is right and stays, other code handles it, or, of planted text
+ * alone, it was right and the text is gone at the commit it is dismissed at.
+ */
+export const dismissalKinds = ["false-positive", "wont-fix", "mitigated-elsewhere", "removed"] as const;
 export type DismissalKind = (typeof dismissalKinds)[number];
 
 /** The JSON Schema of a {@link DismissalKind}. */
@@ -104,6 +114,7 @@ export const dismissalKindSchema = Type.Union([
 	Type.Literal("false-positive"),
 	Type.Literal("wont-fix"),
 	Type.Literal("mitigated-elsewhere"),
+	Type.Literal("removed"),
 ]);
 
 /** The JSON Schema of a {@link FindingDismissal}. */
@@ -829,6 +840,14 @@ export function snippetOccurrence(source: string, snippet: string, region: Snipp
 	});
 }
 
+/** The 1-based line `snippet` first starts on in `source`, whatever its whitespace, or `undefined` where it is not or is empty. */
+export function snippetLine(source: string, snippet: string): number | undefined {
+	const target = normaliseSnippet(snippet);
+	const { text, offsets } = normaliseWithOffsets(source);
+	const match = target === "" ? -1 : text.indexOf(target);
+	return match === -1 ? undefined : source.slice(0, offsets[match]).split("\n").length;
+}
+
 const levels: Readonly<Record<Severity, SarifLevel>> = {
 	P0: "error",
 	P1: "error",
@@ -1404,6 +1423,14 @@ export class Finding {
 	/** The severity the lenses reported, before any lowering: `properties.originalSeverity`, else the severity. */
 	original(): Severity {
 		return this.properties.originalSeverity ?? this.properties.severity;
+	}
+
+	/**
+	 * Whether the lens reported it as more severe than `answered`, so an answer to that one is none to it: the maintainer's
+	 * ruling "942 louder asks again".
+	 */
+	worseThan(answered: Finding): boolean {
+		return stricter(answered.original(), this.original()) !== answered.original();
 	}
 
 	/** The lens's severity and lowering reason; `includeTrustFloor: false` omits one the trust-floor notes already explain. */

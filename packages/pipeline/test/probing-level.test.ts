@@ -2202,6 +2202,21 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		expect((await run).verdict.counted()).toHaveLength(1);
 	});
 
+	it("reads probe trust from the revision the host names, though the range's base has moved past it", async () => {
+		const deep = "tiers:\n  full: [lens.trust-boundary]\nlenses:\n  trust-boundary:\n    level: { floor: deep }\n";
+		withBasePolicy(`${deep}trust:\n  writers: true\n`);
+		const named = gitIn(repo, "rev-parse", "main");
+		gitIn(repo, "checkout", "--quiet", "main");
+		writeFiles(repo, { "melian.yaml": `${deep}trust:\n  writers: false\n` });
+		gitIn(repo, "commit", "--quiet", "--all", "-m", "trust no writer");
+		gitIn(repo, "checkout", "--quiet", "feature");
+		const { run } = await review(
+			{ planner: plan, prober: probing(failing) },
+			{ writer: { trusted: true, by: "writer" }, policy: { kind: "revision", commit: named } },
+		);
+		expect((await run).verdict.counted()).toHaveLength(1);
+	});
+
 	it("runs a level without probes when the head itself refuses them, as one past its tree limits does", async () => {
 		const limits = headTreeLimits as { entries: number };
 		const entries = limits.entries;
@@ -2222,6 +2237,17 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		expect(record((await run).verdict).reason).toContain(
 			"deep ran without probes, which cannot run here: the head refuses probes: probe.read may name only a relative path inside the checkout, not outside",
 		);
+	});
+
+	it("reads its probe settings where the range's base is now, not where the change left it", async () => {
+		gitIn(repo, "checkout", "--quiet", "main");
+		writeFileSync(join(repo, "melian.yaml"), "probe:\n  read: [outside]\n");
+		gitIn(repo, "add", "melian.yaml");
+		gitIn(repo, "commit", "--quiet", "-m", "probe settings");
+		gitIn(repo, "checkout", "--quiet", "feature");
+		symlinkSync(tmpdir(), join(repo, "outside"));
+		const { run } = await withoutProbes({});
+		expect(record((await run).verdict).reason).toContain("not outside");
 	});
 
 	it("counts every entry of the head's tree toward its limit, a gitlink as well as a file", async () => {
@@ -4495,7 +4521,7 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 			if (submission?.requestId?.startsWith("lens:") === true) ids.push(submission.requestId);
 		}
 		const key = ids[0]!.replace(/:0$/, "");
-		expect(ids).toEqual([`${key}:0`, `${key}:plan`, `${key}:plan:1`, `${key}/prober:0`]);
+		expect(ids).toEqual([`${key}:0`, `${key}:plan`, `${key}:plan:1`, `${key}:unread`, `${key}/prober:0`]);
 	});
 
 	it("still names a planner's refusal when its reminder goes to the model that answered", async () => {
@@ -5677,7 +5703,7 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 			expect(lastResults(removed.requests[prober]![1]!)).toContain("pinned fake-tool");
 		});
 
-		it("reads probe.tools from a two-dot range's named base, not the merge base or the head", async () => {
+		it("reads probe.tools from the base a range names, not the merge base or the head", async () => {
 			const source = pinned({ "fake-tool": toolText("fake-tool") });
 			rmSync(repo, { recursive: true, force: true });
 			repo = baseAndHead(baseFiles, { ...headFiles, "melian.yaml": "probe:\n  tools: []\n" });
@@ -5695,11 +5721,11 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 			await named.run;
 			expect(lastResults(named.requests[prober]![1]!)).toContain("pinned fake-tool");
 			const merged = await review(
-				{ planner: plan, prober: lookedForTool },
+				{ planner: plan, prober: ranTool },
 				{ fake, tools: source, range: "main...feature" },
 			);
 			await merged.run;
-			expect(lastResults(merged.requests[prober]![1]!)).toContain("tool absent");
+			expect(lastResults(merged.requests[prober]![1]!)).toContain("pinned fake-tool");
 		});
 
 		// The base is the head itself, whose policy would decide; but such a range changes nothing, so no lens runs to probe.

@@ -37,7 +37,7 @@ it("shows a commit's own file through git, not its replacement's", async () => {
 	expect(stdout).toBe(lines("resolution:", "  P2: block"));
 });
 
-// Git 2.40 and 2.41 let this setting outrank GIT_NO_REPLACE_OBJECTS, and Melian accepts both.
+// Git 2.41, which Melian accepts, lets this setting outrank GIT_NO_REPLACE_OBJECTS.
 it("reads core.useReplaceRefs as false though the repository's configuration turns it on", async () => {
 	gitIn(repo, "config", "core.useReplaceRefs", "true");
 

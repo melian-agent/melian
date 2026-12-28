@@ -217,7 +217,7 @@ function decidedLines(text) {
 		changed === undefined || read === undefined
 			? []
 			: [
-					`Read ${read} of ${plural(changed, "changed file")} at this version.${read < changed && status.state !== "error" ? " Earlier reviews cover the rest." : ""}`,
+					`Read ${read} of ${plural(changed, "changed file")} at this version.${read < changed && status.state === "success" ? " Earlier reviews cover the rest." : ""}`,
 				];
 	const owed = Array.isArray(status.owed) ? status.owed.filter((each) => typeof each === "string") : [];
 	const left =
@@ -281,6 +281,9 @@ export function publicVerdict(text) {
 	let spend;
 	try {
 		const verdict = JSON.parse(text);
+		// The one reason that leaves for a round that never began: a commit's hash, which no tool or model wrote.
+		const merge = verdict.error?.merge ?? verdict.merge;
+		if (typeof merge === "string" && /^[0-9a-f]{40}$/.test(merge)) return { merge };
 		spend = spendOf(verdict);
 		const check = ({ name, status, lineage, ...rest }) => ({
 			name,
@@ -471,6 +474,12 @@ export class RoundComment {
 		});
 	}
 
+	// Whether Melian stopped for the change to merge its base first. It names the base the gate approved, so another
+	// commit is no answer to this round.
+	mergeFirst() {
+		return this.verdict?.merge !== undefined && this.verdict.merge === this.base;
+	}
+
 	body() {
 		// The exit code and commits sit outside the fence.
 		const exit = /^(\d{1,3}|none)$/.test(this.exitCode) ? this.exitCode : "unknown";
@@ -488,6 +497,10 @@ export class RoundComment {
 				`The pull request moved to ${moved} during the round, so this round posts no findings. Start a new round.`,
 			);
 		}
+		if (this.mergeFirst())
+			return unposted(
+				`The review stopped before it asked any model. This change starts from a commit that holds files it is judged by as the base branch never did. Merge the base branch into it, then start a new round: \`git fetch\`, then \`git merge ${this.base}\`. A local run of melian review names the files.`,
+			);
 		if (this.reviewed === undefined)
 			return unposted(
 				"The round's own record of what it reviewed could not be read, so this round posts no findings. Start a new round.",

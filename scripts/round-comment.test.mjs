@@ -144,6 +144,25 @@ describe("RoundComment", () => {
 		expect(read({ probeGaps: join(directory(), "missing.json") }).body()).toBe(plain);
 	});
 
+	it("says which commit to merge when Melian stopped for it, though the round recorded no review", () => {
+		const said = new RoundComment({
+			verdict: { merge: base },
+			exitCode: "2",
+			runUrl: run,
+			runId: "1",
+			nonce,
+			base,
+			head,
+			mergeBase,
+			reviewed: undefined,
+			current: { base, head },
+		}).body();
+		expect(said).toBe(
+			`${header(2)}\n\nThe review stopped before it asked any model. This change starts from a commit that holds files it is judged by as the base branch never did. Merge the base branch into it, then start a new round: \`git fetch\`, then \`git merge ${base}\`. A local run of melian review names the files.\n`,
+		);
+		for (const value of [{ merge: head }, {}, undefined]) expect(comment(value, "2")).not.toContain("git merge");
+	});
+
 	it("reports a not-reviewed verdict as not reviewed, whatever else the run printed", () => {
 		const value = verdict({ status: "not-reviewed", notRun: [{ name: "lens.tests", status: "failed" }] });
 		expect(comment(value, "2")).toBe(
@@ -360,7 +379,14 @@ describe("RoundComment", () => {
 		expect(opening({ ...passed, files: { changed: 1, read: 1 } })[2]).toBe(
 			"Read 1 of 1 changed file at this version.",
 		);
-		expect(opening({ ...passed, state: "error" })[2]).toBe("Read 4 of 31 changed files at this version.");
+		for (const state of ["error", "failure"])
+			expect(opening({ ...passed, state })[2]).toBe("Read 4 of 31 changed files at this version.");
+		// A verdict that cannot be read opens with what was decided all the same.
+		const path = join(directory(), "status.json");
+		writeFileSync(path, JSON.stringify(passed));
+		const torn = join(directory(), "verdict.json");
+		writeFileSync(torn, "not json");
+		expect(read({ verdict: torn, decided: path }).body()).toContain("Decided: success. Passed\n");
 		expect(opening({ state: "error", description: "Not reviewed: a\n```b" }).slice(1)).toEqual([
 			"Decided: error. Not reviewed: a \\u0060\\u0060\\u0060b",
 			...rest,
@@ -702,6 +728,13 @@ describe("the command", () => {
 		});
 		expect([probed.status, probed.stdout]).toEqual([0, read({ rounds, probeGaps: gaps }).body()]);
 		expect(probed.stdout).not.toBe(ran.stdout);
+		const status = join(directory(), "status.json");
+		writeFileSync(status, JSON.stringify({ state: "success", description: "Passed" }));
+		const decided = spawnSync(process.execPath, [script, ...options, ...commits, ...current, "--decided", status], {
+			encoding: "utf8",
+		});
+		expect([decided.status, decided.stdout]).toEqual([0, read({ rounds, decided: status }).body()]);
+		expect(decided.stdout).toContain("Decided: success. Passed\n");
 		const unread = spawnSync(process.execPath, [script, ...options, ...commits], { encoding: "utf8" });
 		expect(unread.stdout).toBe(read({ rounds, current: undefined }).body());
 		const usage =
