@@ -1100,8 +1100,9 @@ export async function decideRecords(
 		closing ??= reviewed.naming(given);
 		return closing;
 	};
-	const waiting = await PlantedWait.in(changeset, records);
-	if (!pooled) for (const line of waiting.lines(argument, store)) io.stderr(`melian: ${line}\n`);
+	// A round decided on every record there is answers for planted text itself.
+	const waiting = pooled ? undefined : await PlantedWait.in(changeset, records);
+	for (const line of waiting?.lines(argument, store) ?? []) io.stderr(`melian: ${line}\n`);
 	const decided: { round: string; read: RecordedRead }[] = [];
 	for (const { id } of rounds) {
 		const round = RecordedRound.of(records, id, () => true);
@@ -1123,8 +1124,10 @@ export async function decideRecords(
 			io.stderr(
 				`melian: round ${id} was read without the dismissal ${record} of ${finding}, which applies to nothing: ${reasons.join("; ")}\n`,
 			);
-		// A round decided on every record there is answers for planted text itself.
-		decided.push({ round: id, read: pooled ? read : { ...read, verdict: waiting.over(read.verdict) } });
+		decided.push({
+			round: id,
+			read: waiting === undefined ? read : { ...read, verdict: waiting.over(read.verdict) },
+		});
 	}
 	return { repoRoot, repository: read?.repository ?? null, records, rounds: decided };
 }
