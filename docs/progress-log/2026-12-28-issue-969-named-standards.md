@@ -6,3 +6,9 @@ For [issue #969](https://github.com/melian-agent/melian/issues/969) and [issue #
 - Pipeline: the `read_standards` tool, the names and hashes in the lens request, the names alone in the policy digest, and `policy` in the account, at payload version 5. `test/fixtures/account-v4/`, recorded by main at `2bf96ecc6`, reopens version 4.
 - `melian doctor` has a `lookups` line.
 - Two rules about where a test runs are now in Validation in `AGENTS.md`.
+
+## Mutation proof
+
+[The inventory](2026-12-28-issue-969-named-standards-mutants.json) covers `92e13d5e0...` to the head it names. 323 mutants owe a claim: 315 are killed by a named test that passes unmutated, and 8 are equivalent, each with its reason. 317 ran at `d54bc43ac` and six at the commit after it, which changes tests alone. One mutant, `??` for `&&` in `lens.ts`, is a syntax error as the instrumenter writes it, so it ran with parentheses around it.
+
+`round-account.ts` and `recorded-round.ts` change types alone and owe none.
