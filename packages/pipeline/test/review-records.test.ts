@@ -1,8 +1,11 @@
 import { readFileSync } from "node:fs";
 import {
 	canonicalHash,
+	canonicalJson,
 	Finding,
 	KeyedRequest,
+	keptProbesBytes,
+	type LensPayload,
 	type RecordEnvelope,
 	RecordError,
 	reviewPayloads,
@@ -198,6 +201,29 @@ describe("ReviewRecords", () => {
 			{ id: severe.properties.id, from: pairs, probed: [probing.id] },
 			{ id: "f".repeat(16), from: [], probed: [] },
 		]);
+	});
+
+	it("keeps every probe that proved a finding, or none when core would refuse them", () => {
+		const attack = { target: "load()", reason: "it reads any path", passing: "held", failing: "LEAK" };
+		const kept = { attack, script: "process.exit(1);\n", files: [{ path: "note.txt", text: "a\n" }], exit: 1 };
+		const written = (...scripts: string[]) => {
+			const sighting = {
+				...cited(finding("lens.security", "0123456789ab@careful", "one")),
+				probes: scripts.map((script) => ({ ...kept, script })),
+			};
+			const { payload } = records().lens({ ...lensRun, probe: true }, { status: "unanswered", reason: "no reply" }, [
+				sighting,
+			]);
+			return (payload as LensPayload).sightings[0]!;
+		};
+		expect(written("one", "two").probes).toEqual([
+			{ ...kept, script: "one" },
+			{ ...kept, script: "two" },
+		]);
+		const room = keptProbesBytes - Buffer.byteLength(canonicalJson([{ ...kept, script: "" }]));
+		expect(written("x".repeat(room))).toHaveProperty("probes");
+		expect(written("x".repeat(room + 1))).not.toHaveProperty("probes");
+		expect(written("one", `ghp_${"a".repeat(36)}`)).not.toHaveProperty("probes");
 	});
 
 	it("lists a claim's probing runs in order of their IDs, whatever order the verifier was shown them", () => {

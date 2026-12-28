@@ -12,7 +12,9 @@ import {
 	hashPattern,
 	isReceipt,
 	isToolVersion,
+	type KeptProbe,
 	KeyedRequest,
+	keepsProbes,
 	type LensPayload,
 	type NamedRecord,
 	objectIdPattern,
@@ -128,8 +130,12 @@ const hashed = new RegExp(hashPattern);
 const coverageId = (id: string | undefined): string | null => (id !== undefined && hashed.test(id) ? id : null);
 const caveat = (text: string): typeof blindCallers | typeof lightTriage | typeof withheld =>
 	text.startsWith(blindCallers) ? blindCallers : text === lightTriage ? lightTriage : withheld;
-/** A finding a lens run reported, with the tree entries of every file it cites. */
-export type CitedSighting = { readonly finding: StoredFinding; readonly cited: readonly FileEntries[] };
+/** A finding a lens run reported, with the tree entries of every file it cites, and the probes that proved it. */
+export type CitedSighting = {
+	readonly finding: StoredFinding;
+	readonly cited: readonly FileEntries[];
+	readonly probes?: readonly KeptProbe[];
+};
 
 /**
  * What a lens run was shown: the coverage version, the number of merge bases the round saw, and each changed file it was
@@ -205,7 +211,11 @@ export class ReviewRecords {
 			outcome: lensOutcome(outcome),
 			sightings: [...sightings]
 				.sort((a, b) => byId(a.finding, b.finding))
-				.map(({ finding, cited }) => ({ finding: shareable(sighting(finding)), cited: cited.map(entriesOf) })),
+				.map(({ finding, cited, probes }) => ({
+					finding: shareable(sighting(finding)),
+					cited: cited.map(entriesOf),
+					...(probes === undefined || !keepsProbes(probes) ? {} : { probes: [...probes] }),
+				})),
 			delivery:
 				delivery === null
 					? null

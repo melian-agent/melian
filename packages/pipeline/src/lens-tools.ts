@@ -2311,8 +2311,12 @@ async function recordFinding(args: ReportFindingInput, api: ToolExecutionApi, le
 			review.files.flatMap((file) => file.hunks.map(provingHunk)),
 		);
 		if (probe !== undefined) {
-			// A finding rests on the probe that first showed it; issue #545 would keep every one.
-			if (probing!.findings?.[id] === undefined) probing!.findings = { ...probing!.findings, [id]: args.probe! };
+			// A verifier is shown the probe that first showed a finding; issue #545 would show it every one.
+			const first = probing!.findings?.[id] === undefined;
+			if (first) probing!.findings = { ...probing!.findings, [id]: args.probe! };
+			const proofs = first ? [] : probing!.proofs?.[id];
+			if (proofs !== undefined && !proofs.includes(args.probe!))
+				probing!.proofs = { ...probing!.proofs, [id]: [...proofs, args.probe!] };
 			const answered = probing!.answered ?? [];
 			if (!answered.includes(probe.attack)) probing!.answered = [...answered, probe.attack];
 		}

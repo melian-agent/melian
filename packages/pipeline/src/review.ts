@@ -21,6 +21,7 @@ import {
 	type FindingSource,
 	GraphSnapshot,
 	hasOwnRecord,
+	type KeptProbe,
 	Lens,
 	type LensBudget,
 	type LensCoverage,
@@ -205,6 +206,7 @@ import {
 	type ProbesTried,
 	ProbingDocument,
 	type ProbingEnvironment,
+	type ProbingState,
 	plannerContext,
 	plannerInstructions,
 	probeClaimKey,
@@ -2065,6 +2067,20 @@ async function probeRefusal(
 	return refused === undefined ? { tools } : { cause: "head-refuses", reason: `the head refuses probes: ${refused}` };
 }
 
+// What a probing run's planner planned and its prober ran, read from their conversations; nothing for a run that did not
+// probe.
+async function probedBy(
+	harness: Harness,
+	outcome: LensResult[string] | undefined,
+	context: Context,
+): Promise<{ plan: Attack[]; state: ProbingState } | undefined> {
+	if (outcome?.conversation === undefined || outcome.prober === undefined) return undefined;
+	return {
+		plan: (await harness.snapshot(ProbingDocument, outcome.conversation, context))?.plan ?? [],
+		state: (await harness.snapshot(ProbingDocument, outcome.prober, context)) ?? {},
+	};
+}
+
 // The probe each claim of a probing run rests on, read from its planner's and its prober's conversations, with what its
 // own run ran probes under, for its verifier to run each again. Nothing for a candidate no probing run reported.
 async function claimProbes(
@@ -2081,24 +2097,38 @@ async function claimProbes(
 			const [source] = lensSources(each.name, each.version, each.level);
 			return source!.check === claim.source.check && source!.version === claim.source.version;
 		});
-		const outcome = run === undefined ? undefined : result?.[run.key];
-		const prober = outcome?.prober;
-		if (run === undefined || outcome?.conversation === undefined || prober === undefined) continue;
-		const plan = (await harness.snapshot(ProbingDocument, outcome.conversation, context))?.plan ?? [];
-		const state = (await harness.snapshot(ProbingDocument, prober, context)) ?? {};
-		const id = state.findings?.[claim.id];
-		const probe = id === undefined ? undefined : state.probes?.[id];
-		if (id === undefined || probe === undefined) continue;
+		const probed = run === undefined ? undefined : await probedBy(harness, result?.[run.key], context);
+		const id = probed?.state.findings?.[claim.id];
+		const probe = id === undefined ? undefined : probed?.state.probes?.[id];
+		if (run === undefined || probed === undefined || id === undefined || probe === undefined) continue;
 		probes[probeClaimKey(claim)] = {
 			id,
 			attack: probe.attack,
-			plan: structuredClone(plan),
+			plan: structuredClone(probed.plan),
 			probe: structuredClone(probe),
 			environment: structuredClone(run.probe!.environment),
 			...(run.probe!.probesAs === undefined ? {} : { probesAs: run.probe!.probesAs }),
 		};
 	}
 	return Object.keys(probes).length === 0 ? {} : { probes };
+}
+
+// The probes a lens record keeps of `finding`, every one that proved it or none: a fix is checked against them all. None
+// where the policy let a probe read past the install, since a script can quote what the team keeps out of git.
+function keptProbes(
+	run: LensRun,
+	probed: { readonly plan: readonly Attack[]; readonly state: ProbingState } | undefined,
+	finding: string,
+): { probes?: KeptProbe[] } {
+	if (run.probe === undefined || run.probe.environment.read.some((path) => path !== "node_modules")) return {};
+	const proofs = (probed?.state.proofs?.[finding] ?? []).map((id) => probed?.state.probes?.[id]);
+	const probes = proofs.flatMap((proof) => {
+		const attack = proof && probed?.plan[proof.attack - 1];
+		const exit = proof?.result.exitCode;
+		if (proof === undefined || attack === undefined || !exit) return [];
+		return [structuredClone({ attack, script: proof.script, files: proof.files, exit })];
+	});
+	return probes.length === 0 || probes.length < proofs.length ? {} : { probes };
 }
 
 type ProbeRerunInput = {
@@ -4055,10 +4085,12 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 				run.key,
 				state === undefined
 					? []
-					: lensSources(run.name, run.version, run.level).flatMap((source) =>
+					: lensSources(run.name, run.version, run.level).flatMap((source, index) =>
 							producerSightings(state, reviewed, source).map((finding) => ({
 								finding,
 								paths: Finding.from(finding).cited(),
+								// The first source is the run's own, and the second its planner's, which runs no probe.
+								prober: index === 0,
 							})),
 						),
 			]),
@@ -4079,6 +4111,11 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 				),
 			),
 		);
+		const probed = new Map(
+			await Promise.all(
+				runsOf(runs).map(async (run) => [run.key, await probedBy(harness, outcomes[run.key], context)] as const),
+			),
+		);
 		return runsOf(runs).flatMap((run) => {
 			const outcome = outcomes[run.key];
 			if (outcome === undefined || run.request === undefined) return [];
@@ -4090,9 +4127,10 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 					record: records.lens(
 						{ ...identity, probe: run.probe !== undefined },
 						outcome,
-						sighted.get(run.key)!.map(({ finding, paths }) => ({
+						sighted.get(run.key)!.map(({ finding, paths, prober }) => ({
 							finding,
 							cited: paths.map((path) => entries.entries(path)),
+							...(prober ? keptProbes(run, probed.get(run.key), finding.properties.id) : {}),
 						})),
 						check,
 						delivered.get(run.key)!,
