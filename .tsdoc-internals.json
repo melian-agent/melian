@@ -255,6 +255,7 @@
 		"MissingRecord",
 		"PlantedReport",
 		"ReadCheck",
+		"RemovedReport",
 		"SettledSighting",
 		"SettledSighting.claims",
 		"SettledSighting.dismissals",
