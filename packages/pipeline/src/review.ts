@@ -1911,8 +1911,8 @@ interface ReviewSettings {
 	readonly writer?: WriterTrust;
 	/** Run `static.mutation` from nothing in the automatic checks, as a review that may pass must; see `RunChecksInput`. */
 	readonly cold?: boolean;
-	/** The store a review exports its records to as its tasks finish. */
-	readonly records?: RecordStore;
+	/** The store a review exports its records to as its tasks finish. The caller closes it. */
+	readonly records?: Pick<RecordStore, "add" | "list">;
 	/**
 	 * The answer of what the review owes, from the host's store: each lens variant runs on only the files a row owes it,
 	 * and a lens owed nothing is skipped as `covered`, which the tier lets pass. Static checks run whatever it says. Its

@@ -17,7 +17,6 @@ import {
 	type PullRequest,
 	type RecordEnvelope,
 	RecordSet,
-	type RecordStore,
 	Rendering,
 	type RepositoryPermission,
 	type RepositorySource,
@@ -430,16 +429,17 @@ export async function review(
 	const { harness } = reviewHarness;
 	let walkthrough: Promise<void> | undefined;
 	const local = await LocalRecords.of(repoRoot, io.env);
-	let records: RecordStore | undefined;
+	let own: DirectoryRecordStore | undefined;
+	let named: DirectoryRecordStore | undefined;
 	try {
-		const own = await local.open();
-		records = own;
+		own = await local.open();
 		await own.add([...owedRecords]);
 		if (trustsWriters)
-			records = new CopiedRecords(
-				await DirectoryRecordStore.open(resolve(io.cwd, options.records!.slice("dir:".length)), reviewPayloads),
-				own,
+			named = await DirectoryRecordStore.open(
+				resolve(io.cwd, options.records!.slice("dir:".length)),
+				reviewPayloads,
 			);
+		const records = named === undefined ? own : new CopiedRecords(named, own);
 		// Every review that decides drops the kept commit, one without --owed-from included, so no later resume reads it.
 		const owedRead = OwedRead.of(harness, Revision.key(changeset.revision));
 		if (owedCommit !== undefined) await owedRead.record(owedCommit);
@@ -626,7 +626,8 @@ export async function review(
 			);
 		throw error;
 	} finally {
-		await records?.close();
+		await named?.close();
+		await own?.close();
 		await reviewHarness.close(context);
 	}
 }
@@ -1350,7 +1351,7 @@ export async function dismiss(
 		io.stdout(`To dismiss one report alone, run melian dismiss with --only.\n`);
 	}
 	if (live.length > 0) io.stdout(`Still live, merged with it before:\n${listed(live)}`);
-	if (options.records !== undefined && shared?.repeated)
+	if (options.records !== undefined && shared!.repeated)
 		io.stdout("The record store already holds this dismissal in the same words, so nothing was added to it.\n");
 	const removal = await shared?.removal(options.kind, removed);
 	if (removal !== undefined) io.stdout(removal);

@@ -90,7 +90,7 @@ export class LocalRecords {
 
 // The store a review named, and this machine's copy of it. A round names records it read, so what is read is copied
 // too, or the copy would hold a record that names one it lacks.
-export class CopiedRecords implements RecordStore {
+export class CopiedRecords implements Pick<RecordStore, "add" | "list"> {
 	readonly #named: RecordStore;
 	readonly #local: RecordStore;
 
@@ -108,22 +108,5 @@ export class CopiedRecords implements RecordStore {
 		const records = await this.#named.list(changeset);
 		await this.#local.add(records);
 		return records;
-	}
-
-	readCell(changeset: string): ReturnType<RecordStore["readCell"]> {
-		return this.#named.readCell(changeset);
-	}
-
-	writeCell(...given: Parameters<RecordStore["writeCell"]>): Promise<boolean> {
-		return this.#named.writeCell(...given);
-	}
-
-	dispose(changeset: string): Promise<void> {
-		return this.#named.dispose(changeset);
-	}
-
-	async close(): Promise<void> {
-		await this.#named.close();
-		await this.#local.close();
 	}
 }

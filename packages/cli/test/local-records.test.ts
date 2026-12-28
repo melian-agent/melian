@@ -1,8 +1,9 @@
-import { cpSync, mkdtempSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Changeset, DirectoryRecordStore, reviewPayloads, SharedRecord } from "@melian-agent/core";
 import { createGitHubProvider } from "@melian-agent/github";
+import { CoverageReader } from "@melian-agent/pipeline";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeGitHub } from "../../github/test/fixtures/fake-github.ts";
 import { moveTo, pullRequestState } from "../../github/test/fixtures/scenario.ts";
@@ -220,8 +221,51 @@ describe.each([
 		const { stdout } = await dismiss(id!, "removed", "--head", at);
 
 		expect(stdout).toContain("Only reviews from this head on count now");
+		expect(stdout).toContain("The next review that reads this machine's records counts the dismissal.");
 		expect((await review()).verdict.status).toBe("passed");
 	});
+});
+
+it("keeps nothing where no review wrote, and reads nothing as waiting", { timeout: 60_000 }, async () => {
+	await review([planted]);
+	const folder = join(outside, "state", readdirSync(join(outside, "state"))[0]!, "scripted/records");
+	rmSync(folder, { recursive: true });
+
+	expect(await status()).toBe("findings");
+
+	expect(existsSync(folder)).toBe(false);
+});
+
+it("says a dismissal is not recorded when this machine's store fails", { timeout: 60_000 }, async () => {
+	const { id } = await review([planted]);
+	const add = vi.spyOn(DirectoryRecordStore.prototype, "add").mockRejectedValue(new Error("the disk is full"));
+
+	expect(await dismiss(id!, "false-positive")).toMatchObject({
+		code: 1,
+		stderr: expect.stringContaining(
+			"the dismissal is not recorded, because this machine's record store failed: the disk is full",
+		),
+	});
+
+	add.mockRestore();
+	expect(await status()).toBe("not-reviewed");
+});
+
+it("writes a dismissal in the same words once, and says nothing of a store", { timeout: 60_000 }, async () => {
+	const { id } = await review([planted]);
+	await dismiss(id!, "false-positive");
+
+	const { stdout } = await dismiss(id!, "false-positive");
+
+	expect(stdout).toContain("Verdict now: passed.");
+	expect(stdout).not.toContain("The record store already holds");
+});
+
+it("names a report whose record does not say where it was", { timeout: 60_000 }, async () => {
+	const { id } = await review([planted]);
+	vi.spyOn(CoverageReader.prototype, "waiting").mockReturnValue([{ record: "r1", finding: id! }]);
+
+	expect((await melian(["findings", range])).stderr).toContain(`finding ${id}, reported in r1.`);
 });
 
 it("refuses to call removed what is no planted text", { timeout: 60_000 }, async () => {
