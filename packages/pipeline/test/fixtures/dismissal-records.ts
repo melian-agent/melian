@@ -55,9 +55,6 @@ export async function sharing(
 		write: async () => {
 			await store.add([record.toJSON()]);
 		},
-		// A review of a whole change decides its own verdict, and reads no answer for it.
-		answer: undefined as never,
-		held: new Set(),
 	};
 }
 

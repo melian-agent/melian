@@ -17,17 +17,21 @@ afterAll(() => removeRepository(repo));
 
 type Given = {
 	readonly status?: Verdict["status"];
-	readonly block?: number;
-	readonly acknowledge?: number;
+	readonly block?: number | readonly string[];
+	readonly acknowledge?: number | readonly string[];
 	readonly notRun?: readonly Partial<CheckRecord>[];
 	readonly ran?: readonly Partial<CheckRecord>[];
 	readonly owed?: readonly string[];
+	readonly impasse?: "lostRecord" | "mergeBases";
 };
-const round = ({ status = "findings", block = 0, acknowledge = 0, notRun = [], ran, owed = [] }: Given) => ({
+const found = (given: number | readonly string[]) =>
+	(typeof given === "number" ? Array.from({ length: given }, (_, index) => `${index}`) : given).map((id) => ({ id }));
+const round = ({ status = "findings", block = 0, acknowledge = 0, notRun = [], ran, owed = [], impasse }: Given) => ({
 	round: "",
 	read: {
 		owed,
-		verdict: { status, findings: { block: Array(block), acknowledge: Array(acknowledge) }, notRun, ran },
+		...(impasse && { impasse }),
+		verdict: { status, findings: { block: found(block), acknowledge: found(acknowledge) }, notRun, ran },
 	},
 });
 const of = (rounds: readonly Given[], records: readonly RecordEnvelope[] = []) => {
@@ -49,12 +53,47 @@ describe("the status several rounds give together", () => {
 		["one finding that blocks", [{ block: 1 }], "failure", "Blocked by 1 finding"],
 		["a block in one round alone", [{}, { block: 2 }, {}], "failure", "Blocked by 2 findings"],
 		["a block in a round that did not finish", [{ ...unread, block: 1 }], "failure", "Blocked by 1 finding"],
+		[
+			"blocks two rounds share, and one of each",
+			[{ block: ["a", "b"] }, { block: ["b", "c"] }],
+			"failure",
+			"Blocked by 3 findings",
+		],
+		[
+			"one to acknowledge that another round alone raised",
+			[{}, { acknowledge: ["a"] }],
+			"success",
+			"Passed; 1 finding to acknowledge",
+		],
+		[
+			"one to acknowledge of a round that did not finish",
+			[{ ...unread, acknowledge: ["a"] }, {}],
+			"success",
+			"Passed; 1 finding to acknowledge",
+		],
+		[
+			"each to acknowledge once",
+			[{ acknowledge: ["a", "b"] }, { acknowledge: ["b"] }],
+			"success",
+			"Passed; 2 findings to acknowledge",
+		],
+		[
+			"a lens that stopped short in another round alone",
+			[{ ran: [{}] }, { ran: [{ ...short, name: "lens.a" }] }],
+			"success",
+			"Passed; 1 lens stopped short",
+		],
 		["one to acknowledge", [{ acknowledge: 1 }], "success", "Passed; 1 finding to acknowledge"],
-		["a lens that stopped short", [{ ran: [short, {}] }], "success", "Passed; 1 lens stopped short"],
+		[
+			"a lens that stopped short",
+			[{ ran: [{ ...short, name: "lens.a" }, {}] }],
+			"success",
+			"Passed; 1 lens stopped short",
+		],
 		["lenses that ran whole", [{ ran: [{}] }], "success", "Passed"],
 		[
 			"two lenses that stopped short, and two to acknowledge",
-			[{ acknowledge: 2, ran: [short, short] }],
+			[{ acknowledge: 2, ran: ["lens.a", "lens.b"].map((name) => ({ ...short, name })) }],
 			"success",
 			"Passed; 2 findings to acknowledge; 2 lenses stopped short",
 		],
@@ -83,8 +122,29 @@ describe("the status several rounds give together", () => {
 			"error",
 			`Not reviewed: lacks record 1, which round ${"a".repeat(64)} names`,
 		],
+		[
+			"a file name's hidden characters, spelt out",
+			[{ ...unread, notRun: [records("still owes \u202egnp.\u009b.ts")] }],
+			"error",
+			"Not reviewed: still owes \\u202egnp.\\u009b.ts",
+		],
 	])("reads %s", (_, rounds, state, description) => {
 		expect(of(rounds)).toEqual({ state, description, files });
+	});
+
+	it.each([
+		["lostRecord", "a stored record is lost; open a new pull request from this branch"],
+		["mergeBases", "the change has several merge bases; merge the target branch in"],
+	] as const)("names the way out of %s, whichever round says it, and still says what blocks", (impasse, why) => {
+		const stuck = { ...unread, notRun: [records("lacks record 1")], impasse };
+		for (const rounds of [
+			[stuck, unread],
+			[unread, stuck],
+		])
+			expect(of(rounds)).toEqual({ state: "error", description: `Not reviewed: ${why}`, files });
+		expect(of([{ ...stuck, block: 1 }])).toMatchObject({ state: "failure" });
+		// GitHub shows 140 characters, 47 of them the reviewed base.
+		expect(`Not reviewed: ${why}`.length).toBeLessThanOrEqual(93);
 	});
 
 	it("names the files still owed only where the status is an error", () => {
@@ -94,7 +154,17 @@ describe("the status several rounds give together", () => {
 		expect(of([{ block: 1, owed }])).not.toHaveProperty("owed");
 	});
 
-	it("counts each file a lens of this version was shown once, and none of another version's or with no delivery", async () => {
+	it("says why, and what is owed, from a round that owes files before one its own records refuse", () => {
+		const refused = { ...unread, notRun: [records("names two accounts")] };
+		const owing = { ...unread, notRun: [records("still owes b.ts")], owed: ["b.ts"] };
+		for (const rounds of [
+			[refused, owing],
+			[owing, refused],
+		])
+			expect(of(rounds)).toMatchObject({ description: "Not reviewed: still owes b.ts", owed: ["b.ts"] });
+	});
+
+	it("counts each changed file a lens of this version was shown once, and none of another version's or with no delivery", async () => {
 		const shown = (path: string) => ({
 			path,
 			base: null,
@@ -120,7 +190,7 @@ describe("the status several rounds give together", () => {
 		const other = (await Changeset.resolve(repo, "main...main")).revision;
 		const held = [
 			lens(["a.ts"], "a"),
-			lens(["a.ts", "b.ts"], "b"),
+			lens(["a.ts", "b.ts", "outside.ts"], "b"),
 			lens(undefined, "c"),
 			lens(["c.ts"], "d", other),
 			ReviewRecords.of(changeset.id, changeset.revision).check(
@@ -135,7 +205,7 @@ describe("the status several rounds give together", () => {
 
 it("hands on what a provider holds that is no method", () => {
 	const provider = { name: "github", login: () => "ana" } as never;
-	const over = new PullRequestStatus({} as never, 7, "git:origin").over(
+	const over = PullRequestStatus.of({} as never, 7, "git:origin").over(
 		provider,
 		() => Promise.reject(),
 		() => {},

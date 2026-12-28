@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import {
 	type ChangedFile,
+	ChangedLines,
 	canonicalJson,
 	capSnippet,
 	dependencyReasons,
@@ -100,6 +101,7 @@ import { enumerable, MutationEnumeration } from "./mutation-enumeration.ts";
 import { type ProbeSandbox, probeLimits, validFiles } from "./probe.ts";
 import type { ProbeToolSource } from "./probe-tools.ts";
 import {
+	type Attack,
 	type ProbeRecord,
 	ProbingDocument,
 	type ProbingEnvironment,
@@ -213,12 +215,15 @@ export type LensPolicy = {
 	// an older Melian created, which may lower nothing.
 	// `probe` says, for a claim of a probing level, whether its probe failed again when the task ran it before the
 	// verifier started; a claim it does not reproduce cannot be confirmed.
+	// `answers` names each earlier answer that did not refute the claim: the commit it read, and whether git alone shows it no
+	// longer holds.
 	claims?: {
 		label: string;
 		id: string;
 		source: FindingSource;
 		fence?: { coReported: boolean; silent: Severity[] };
 		probe?: { reproduced: boolean };
+		answers?: { head: string; lapsed: boolean }[];
 	}[];
 	// The dismissed findings a verifier judges every claim against for sameness, each by its label and ID.
 	dismissed?: { label: string; id: string }[];
@@ -287,14 +292,23 @@ type LensSpend = {
 // Version 2 lets a prober's `probing` name the pinned tools its probes run; a version-1 document names none.
 // `diffRead` records what `read_diff` delivered of each file, inside each call's commit, so a replay records it too;
 // absent until the lens reads a diff, and from a lens an older Melian created.
-export const LensDocument = defineDoc<{ lens?: LensPolicy; spend?: LensSpend; diffRead?: StoredDiffRead[] }>({
+// `told` is set before a lens is told what it has not read: the files named, and what it had read and planned by then,
+// which stand again if it does not finish answering. Absent until then, and from a lens an older Melian created.
+type StoredLens = {
+	lens?: LensPolicy;
+	spend?: LensSpend;
+	diffRead?: StoredDiffRead[];
+	told?: { files: string[]; diffRead: StoredDiffRead[]; plan: Attack[] };
+};
+
+export const LensDocument = defineDoc<StoredLens>({
 	kind: "melian.lens",
 	version: 3,
 	scope: "conversation",
 	history: "latest",
 	fork: "current",
 	initial: () => ({}),
-	migrate: (value) => value as { lens?: LensPolicy; spend?: LensSpend; diffRead?: StoredDiffRead[] },
+	migrate: (value) => value as StoredLens,
 });
 
 // What one read_file call returns, at most. The file itself is read whole, so any line can be reached by startLine.
@@ -662,9 +676,6 @@ export async function findingsLowered(
 // Core's BudgetEnd as a JSON type, for task results and stored check records.
 export type StoredBudgetEnd = { budget: "tokens" | "tools"; limit: number; tokens: number; tools: number };
 
-// The empty tree: a dependency's own attributes never decide what search skips as binary.
-const emptyTree = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
-
 const dependencyArgument = Type.Optional(
 	Type.Object(
 		{
@@ -834,10 +845,8 @@ export function lensReadToolsFor(reads: DependencyReads) {
 				const dependency = await dependencyAt(reads, api, review, args, context);
 				const at = where(review, dependency, revision === "base" ? review.base : review.head);
 				const label = dependency === undefined ? ("search" as const) : at.label;
-				// The base's attributes decide what is binary, as they do for the diff, so a head cannot hide its files.
-				const search = { ...query, attributesFrom: dependency === undefined ? review.base : emptyTree };
-				if (paths !== undefined) return searchFiles(at, label, review.nonce, search, paths);
-				const { matches, truncated } = await searchRevision(at.repoRoot, at.commit, search);
+				if (paths !== undefined) return searchFiles(at, label, review.nonce, query, paths);
+				const { matches, truncated } = await searchRevision(at.repoRoot, at.commit, query);
 				// A single matching line longer than the output bound leaves nothing whole to show; that is not "no matches".
 				if (matches.length === 0 && truncated)
 					return text([
@@ -1155,7 +1164,7 @@ function listingOf(review: ReviewState, path: string): Promise<MutantListing> {
 		// A call waits its turn inside the 120 seconds the enumerator allows it, so a long queue fails calls rather than stalls.
 		const deadline = performance.now() + 120_000;
 		// Two dots against the review's own base give its diff; the policy is that base, so the head's Stryker
-		// configuration cannot switch its own mutants off.
+		// configuration cannot switch its own mutants off, and JudgingFiles holds the base's to the base branch's.
 		const enumeration = await enumerations.get(change, () =>
 			MutationEnumeration.open(review.repoRoot, Revision.key({ base: review.base, head: review.head }), {
 				policy: { kind: "revision", commit: review.base },
@@ -1294,6 +1303,61 @@ function cutPath(path: string, bytes: number): string {
 		? path
 		: `${new TextDecoder().decode(Buffer.from(path).subarray(0, bytes - 16), { stream: true })} [path cut]`;
 }
+
+// The files of `given` whose diff the lens in `conversation` has not read whole, for a reminder to name: none once a
+// token or tool budget leaves it no way to read one, and never a file whose diff holds a row past the bound of one call.
+export async function unreadDiffs(
+	reader: DocumentReader,
+	conversation: ConversationId,
+	given: readonly string[],
+	context: Context,
+): Promise<string[]> {
+	const { lens, spend, diffRead } = (await reader.snapshot(LensDocument, conversation, context))!;
+	const used = tokensUsed(await reader.snapshot(UsageDoc, conversation, context));
+	if (spentBy(lens!, spend?.calls ?? [], { round: [], reads: true, used }) !== undefined) return [];
+	const read = new Set(
+		DiffReads.of(structuredClone(diffRead ?? []))
+			.whole()
+			.map(({ path }) => path),
+	);
+	return lens!.revision.files
+		.filter(
+			(file) =>
+				given.includes(file.path) &&
+				!read.has(file.path) &&
+				diffRows(file).every((row) => Buffer.byteLength(row) <= maxShownBytes),
+		)
+		.map(({ path }) => path);
+}
+
+// What tells a lens that ended its turn which files it has not read. A planner may still change the plan it recorded.
+export function unreadPrompt(files: readonly string[], planner: boolean, nonce: string): string {
+	const listed: string[] = [];
+	let size = 0;
+	for (const path of files) {
+		const line = cutPath(visibleText(path), listedPathBytes);
+		size += Buffer.byteLength(line) + 1;
+		if (size > maxListingBytes) break;
+		listed.push(line);
+	}
+	const more = files.length - listed.length;
+	return [
+		unreadWording.unread,
+		quoteUntrusted("listing", listed.join("\n"), nonce),
+		...(more === 0 ? [] : [`${more} ${unreadWording.more}`]),
+		unreadWording.read,
+		...(planner ? [unreadWording.plan] : []),
+		unreadWording.end,
+	].join("\n");
+}
+
+export const unreadWording = {
+	unread: "You ended your review, but you have not read the whole diff of these files you were given:",
+	more: "more are not listed here: compare the change's file list with what you have read.",
+	read: "Read each with read_diff, naming several files a call. Report any defect you find there as you did before.",
+	plan: "If what you read changes your attack plan, record the whole plan again.",
+	end: "If you find nothing more, end your turn.",
+} as const;
 
 /**
  * Returns the diffs of the changed files a call names, in order, each whole, in parts past the bound every lens tool
@@ -1673,6 +1737,34 @@ const reportFindingTool = defineTool({
 // `textBytes` rides on the registration as data, as `argumentBytes` does, so a request's key can hold it.
 export const reportFinding = Object.assign(reportFindingTool, { textBytes: maxFindingTextBytes });
 
+// A verifier errs now and then, so asking again about the same code until it does would close a finding nobody fixed. The
+// coverage reader holds a refutation to the same rule; refusing it here lets the verifier look again.
+async function refuseUnchanged(
+	answers: readonly { readonly head: string; readonly lapsed: boolean }[],
+	evidence: NonNullable<Verification["evidence"]>,
+	review: Pick<ReviewState, "repoRoot" | "base" | "head">,
+): Promise<void> {
+	for (const { head, lapsed } of answers) {
+		if (lapsed) continue;
+		const lines = await ChangedLines.between(review.repoRoot, {
+			from: head,
+			to: review.head,
+		});
+		if (lines === undefined)
+			throw new Error(
+				`a verifier said earlier that this problem was there, and git cannot say which lines are new since: answer confirmed or plausible`,
+			);
+		const fixed = evidence.some(
+			({ file, startLine, endLine = startLine, revision, role }) =>
+				revision === "head" && role === "cause" && lines.gained(file, { startLine, endLine }).length > 0,
+		);
+		if (!fixed)
+			throw new Error(
+				`a verifier said earlier that this problem was there, no line a report of it cites has been deleted since, and none of your evidence locations with the role cause is on a line that is new since: name the new lines at the head that fix it, with the role cause, or answer confirmed or plausible`,
+			);
+	}
+}
+
 const reportVerdictTool = defineTool({
 	name: "report_verdict",
 	executionMode: "sequential",
@@ -1732,6 +1824,7 @@ const reportVerdictTool = defineTool({
 				})),
 			});
 			const evidence = await evidenceFrom(args.evidence ?? [], review, revision, args.evidence?.[0]?.file ?? "");
+			if (args.verdict === "refuted") await refuseUnchanged(claim.answers ?? [], evidence, review);
 			const at = Revision.key(review);
 			const notes = await api.commit(async (tx) => {
 				if (

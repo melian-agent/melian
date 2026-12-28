@@ -34,8 +34,7 @@ const reaches = {
 export type Reach = keyof typeof reaches;
 
 // The line maps of a review from earlier revisions to its own, `present`, each read once and shared by every dismissal
-// the review tests. A head-side region maps between heads and a base-side one between bases, each diff under the
-// attributes of the present base, as restatement reads them.
+// the review tests. A head-side region maps between heads and a base-side one between bases.
 export class RegionMaps {
 	readonly #repoRoot: string;
 	readonly #present: { readonly base: string; readonly head: string };
@@ -78,7 +77,7 @@ export class RegionMaps {
 		const regular = (each: typeof older) => each === null || each.mode === "100644" || each.mode === "100755";
 		if (!regular(older) || !regular(newer)) return touched;
 		if (canonicalJson(older) === canonicalJson(newer)) return still;
-		return LineMap.between(this.#repoRoot, { from, to, path, attributesFrom: this.#present.base });
+		return LineMap.between(this.#repoRoot, { from, to, path });
 	}
 }
 
@@ -209,7 +208,7 @@ export class DismissedFindings {
 		const read = await Promise.all(
 			dismissed.map(async ([id, { lifecycle }]): Promise<[string, Read]> => {
 				const frozen = lifecycle.dismissedSighting;
-				const regions = frozen === undefined ? [] : DismissedFindings.regionsOf(frozen.sighting);
+				const regions = frozen === undefined ? [] : DismissedFindings.reported(frozen.sighting).regions();
 				const code =
 					frozen === undefined || lifecycle.dismissedKind === undefined
 						? DismissedCode.atRevision([])
@@ -221,12 +220,12 @@ export class DismissedFindings {
 		return new DismissedFindings(new Map(read));
 	}
 
-	// The regions a stored sighting cites, read as a finding of no status.
-	static regionsOf(sighting: Omit<StoredFinding, "properties"> & { properties: object }): CitedRegion[] {
+	// A stored sighting, read as a finding of no status.
+	static reported(sighting: Omit<StoredFinding, "properties"> & { properties: object }): Finding {
 		return Finding.from({
 			...sighting,
 			properties: { ...sighting.properties, status: "new" },
-		} as StoredFinding).regions();
+		} as StoredFinding);
 	}
 
 	// Whether the dismissal `lifecycle` holds of `id` holds for a sighting that cites `cited`, or `undefined` when this read

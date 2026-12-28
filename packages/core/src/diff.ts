@@ -90,7 +90,7 @@ function sides(oldMode: string, newMode: string): Partial<RawEntry> {
 const rawHeader = /^:(\d{6}) (\d{6}) [0-9a-f]+ [0-9a-f]+ ([A-Z])\d*$/;
 const utf8 = new TextDecoder("utf-8", { fatal: true });
 
-function splitNul(output: Buffer): Buffer[] {
+export function splitNul(output: Buffer): Buffer[] {
 	const fields: Buffer[] = [];
 	for (let start = 0; start < output.length; ) {
 		const end = output.indexOf(0, start);
@@ -156,7 +156,7 @@ export function gitQuoted(path: string, percentEncoded: boolean): string {
 }
 
 // A path that is not UTF-8 is percent-encoded, and so is the other path of a rename, so one flag covers both.
-function paths(raw: readonly Buffer[]): { path: string; oldPath?: string; percentEncoded?: true } {
+export function paths(raw: readonly Buffer[]): { path: string; oldPath?: string; percentEncoded?: true } {
 	const encode = !raw.every(isUtf8);
 	const [first, second] = raw.map((bytes) => (encode ? percentEncode(bytes) : bytes.toString("utf8")));
 	return {

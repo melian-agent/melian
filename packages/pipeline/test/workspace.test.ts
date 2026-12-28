@@ -19,6 +19,7 @@ import { keyCoverage } from "@melian-agent/core/testing";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { gitIn, isolatedGitEnv, rejection } from "../../core/test/fixtures/repo.ts";
 import { builtBy } from "../src/built-by.ts";
+import { createFakeModels } from "../src/testing.ts";
 import {
 	type AdapterCommand,
 	type AdapterExit,
@@ -119,6 +120,8 @@ let sharedTmpdir: string | undefined;
 let ownTmpdir: string;
 
 beforeAll(() => {
+	// These tests ask no model. Making a fake one has a probe's linked install read as identified, so a kept result counts.
+	createFakeModels();
 	sharedTmpdir = process.env.TMPDIR;
 	ownTmpdir = realpathSync(mkdtempSync(join(tmpdir(), "melian-test-tmpdir-")));
 	process.env.TMPDIR = ownTmpdir;

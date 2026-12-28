@@ -20,6 +20,7 @@ import {
 	decisionExtension,
 	defineDoc,
 	type Harness,
+	JudgingFiles,
 	openHarness,
 	openSqliteStorage,
 	ROOT_CONVERSATION_ID,
@@ -449,6 +450,8 @@ it.each([
 			"refs/heads/feature:refs/heads/legacy-head",
 		);
 		const resolved = await Changeset.resolve(repo, "legacy-base...legacy-head");
+		// The recorded round names a checkout on another machine, so no git can say what its base branch once held.
+		vi.spyOn(JudgingFiles.prototype, "requireHeld").mockResolvedValue();
 		const changeset = Changeset.from({ ...resolved.toJSON(), id: legacy.changeset, repoRoot: input.repoRoot });
 		const options = {
 			harness: reopened,
@@ -499,6 +502,8 @@ it("mints after a legacy attachment when the CLI supplies a distinct check run w
 			"refs/heads/feature:refs/heads/legacy-head",
 		);
 		const resolved = await Changeset.resolve(repo, "legacy-base...legacy-head");
+		// The recorded round names a checkout on another machine, so no git can say what its base branch once held.
+		vi.spyOn(JudgingFiles.prototype, "requireHeld").mockResolvedValue();
 		const changeset = Changeset.from({ ...resolved.toJSON(), id: legacy.changeset, repoRoot: input.repoRoot });
 		const options = {
 			harness: reopened,

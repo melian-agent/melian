@@ -16,6 +16,7 @@ import {
 	normaliseSnippet,
 	reportFindingInputSchema,
 	snippetHash,
+	snippetLine,
 	snippetOccurrence,
 } from "@melian-agent/core";
 import Schema from "typebox/schema";
@@ -48,6 +49,22 @@ describe("Finding.claimAs", () => {
 		expect(merged.claimAs(careful)).toBe(merged.properties.otherClaims![0]);
 		expect(merged.claimAs()).toEqual({ ...own, source: quick });
 		expect(merged.claims()).toEqual([{ ...own, source: quick }]);
+	});
+});
+
+describe("Finding.worseThan", () => {
+	const at = (severity: string, originalSeverity?: string) => {
+		const stored = Finding.create(evalInput).toJSON();
+		const reported = originalSeverity === undefined ? {} : { originalSeverity };
+		return Finding.from({ ...stored, properties: { ...stored.properties, severity, ...reported } } as never);
+	};
+
+	it("compares what each lens reported, before any lowering", () => {
+		expect(at("P0").worseThan(at("P1"))).toBe(true);
+		expect(at("P1").worseThan(at("P1"))).toBe(false);
+		expect(at("P2").worseThan(at("P1"))).toBe(false);
+		expect(at("P3", "P0").worseThan(at("P1"))).toBe(true);
+		expect(at("P1").worseThan(at("P3", "P0"))).toBe(false);
 	});
 });
 
@@ -237,6 +254,19 @@ describe("findingId", () => {
 		expect(findingId({ file: "src/total.ts", rule: "prefer-const", snippet: "", discriminator: "total" })).toMatch(
 			/^[0-9a-f]{16}$/,
 		);
+	});
+});
+
+describe("snippetLine", () => {
+	it("gives the line a snippet first starts on, whatever its whitespace, and none where it is not or is empty", () => {
+		const source = "one\n\n\ttwo  words\nthree\ntwo words\n";
+		expect([
+			snippetLine(source, "one"),
+			snippetLine(source, "two\nwords three"),
+			snippetLine(source, "two words"),
+			snippetLine(source, "four"),
+			snippetLine(source, " \n"),
+		]).toEqual([1, 3, 3, undefined, undefined]);
 	});
 });
 

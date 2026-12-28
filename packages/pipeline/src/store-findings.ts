@@ -6,6 +6,9 @@ import {
 	type DismissalKind,
 	type DismissalPayloadV3,
 	type Finding,
+	FindingKey,
+	type FindingPair,
+	git,
 	Merge,
 	type RecordJson,
 	type RecordSet,
@@ -13,9 +16,10 @@ import {
 	Revision,
 	reviewPayloads,
 	SharedRecord,
+	snippetLine,
 	TreeEntries,
 } from "@melian-agent/core";
-import { AnsweredReports, citesEntries, type NamingDismissal, reportsOf } from "./answered-reports.ts";
+import { AnsweredReports, type NamingDismissal, reportsOf } from "./answered-reports.ts";
 import { configsFor } from "./configurations.ts";
 import type { CoverageAnswer } from "./coverage-reader.ts";
 import { DismissError } from "./errors.ts";
@@ -32,9 +36,11 @@ type NamedReport = CountedSighting & { readonly id: string; readonly name: Name 
 export type AnsweringDismissal = {
 	/** The finding dismissed, or the one that speaks for it. */
 	readonly defect: Defect;
-	/** The findings answered, the one named first. */
+	/** The findings answered, the one named first unless a verifier refuted it and another report of it stands. */
 	readonly findings: readonly string[];
-	/** The finding named, as one of the reports answered holds it. */
+	/** The other findings of the defect a person can still answer. */
+	readonly live: readonly string[];
+	/** The first of `findings`, as one of the reports answered holds it. */
 	readonly finding: Finding;
 	/** The records the store lacks, none for a finding a dismissal there already answers in the same words. */
 	readonly records: readonly SharedRecord[];
@@ -50,20 +56,17 @@ export type AnsweringDismissal = {
 export class StoreFindings {
 	readonly #changeset: Changeset;
 	readonly #reports: readonly NamedReport[];
-	readonly #refuted: ReadonlySet<string>;
 	readonly #standing: readonly NamingDismissal[];
 	readonly #defects: readonly Defect[];
 
 	private constructor(
 		changeset: Changeset,
 		reports: readonly NamedReport[],
-		refuted: ReadonlySet<string>,
 		standing: readonly NamingDismissal[],
 		defects: readonly Defect[],
 	) {
 		this.#changeset = changeset;
 		this.#reports = reports;
-		this.#refuted = refuted;
 		this.#standing = standing;
 		this.#defects = defects;
 	}
@@ -78,14 +81,12 @@ export class StoreFindings {
 		const { changeset, records, answer, policy } = options;
 		const now = Revision.key(changeset.revision);
 		const all = records.records();
-		// A coverage answer speaks for each lens record that states its entries; any other counts at its own revision alone.
-		const apart = all.filter(
-			({ kind, payload, revision }) =>
-				revision === now && (kind === "check" || (kind === "lens" && !citesEntries(payload as { v?: unknown }))),
-		);
+		// A coverage answer speaks for each lens record that states its entries, and nothing for an older one, whose reports
+		// are not answered here. A check's counts at its own revision alone.
+		const checks = all.filter(({ kind, revision }) => revision === now && kind === "check");
 		const counted = [
 			...countedSightings(answer, []),
-			...apart.flatMap((record) =>
+			...checks.flatMap((record) =>
 				countedSightings({ settled: [], covering: answer.covering }, reportsOf(record)).map((each) => ({
 					...each,
 					record: record.id,
@@ -93,7 +94,10 @@ export class StoreFindings {
 			),
 		];
 		const rounds = all.filter(({ kind }) => kind === "round");
-		const finds = AnsweredReports.finder(records, changeset.id);
+		// The answer says which reports count, one planted text brought back included.
+		const held = new Set(answer.settled.map((each) => FindingKey.from(each).text));
+		const again = (report: FindingPair) => held.has(FindingKey.from(report).text);
+		const finds = AnsweredReports.finder(records, changeset.id, again);
 		const named = counted.flatMap((each): NamedReport[] => {
 			const id = each.sighting.properties.id;
 			const hash = canonicalHash(each.sighting);
@@ -107,14 +111,12 @@ export class StoreFindings {
 			policy,
 			named.map(({ sighting }) => asNew(sighting)),
 		);
-		const reports = named.filter((each) => !refutedAway(each, config));
-		const waiting = new Set(reports.map(({ id }) => id));
 		return new StoreFindings(
 			changeset,
-			reports,
-			new Set(named.map(({ id }) => id).filter((id) => !waiting.has(id))),
-			AnsweredReports.of(records, changeset.id).standing,
-			new Merge(settle(reports, config).findings, config).defects(),
+			named.filter((each) => !refutedAway(each, config)),
+			AnsweredReports.of(records, changeset.id, records, again).standing,
+			// Merged with the refuted ones, as every reader does, so a finding keeps the ID a reader shows it by.
+			new Merge(settle(named, config).findings, config).defects(),
 		);
 	}
 
@@ -122,12 +124,12 @@ export class StoreFindings {
 	 * The records that dismiss finding `id`, with the findings its snippet merged into it unless `only`. A report of
 	 * planted text is dismissed by its own ID alone. Throws `DismissError` `unknownFinding` for a finding the store does
 	 * not report, `refutedFinding` for one refuted, and `noSuchFile` for a mitigating path that is no regular file at the head.
+	 * One called `removed` must be planted text, or it throws `notPlanted`, and `stillThere` where the change still shows
+	 * the text as it was reported. That catches a mistake, not text written another way.
 	 */
 	async dismiss(id: string, dismissal: ReasonedDismissal, only = false): Promise<AnsweringDismissal> {
 		const { revision } = this.#changeset;
 		const where = { revision: Revision.key(revision), finding: id };
-		if (this.#refuted.has(id))
-			throw new DismissError("refutedFinding", `a verifier refuted ${id}, so there is nothing to dismiss`, where);
 		const defect =
 			this.#defects.find((each) => each.speaker.id === id) ??
 			this.#defects.find((each) => each.members.some((member) => member.id === id));
@@ -137,8 +139,16 @@ export class StoreFindings {
 		const planted = new Set(
 			this.#reports.filter(({ sighting }) => asNew(sighting).injectionAttempt()).map((each) => each.id),
 		);
-		const findings = [...new Set(defect.dismiss(id, only || planted.has(id), planted))];
-		const records = findings.flatMap((finding) => {
+		if (dismissal.kind === "removed") await this.#removed(id, planted.has(id), where);
+		const open = new Set(this.#reports.map((each) => each.id));
+		const findings = [...new Set(defect.dismiss(id, only || planted.has(id), planted))].filter((each) =>
+			open.has(each),
+		);
+		if (findings.length === 0)
+			throw new DismissError("refutedFinding", `a verifier refuted ${id}, so there is nothing to dismiss`, where);
+		// The one named comes last: a directory store writes one record at a time, and while that one is live the same
+		// command finds the rest of a write that stopped.
+		const records = findings.toReversed().flatMap((finding) => {
 			const record = this.#record(finding, {
 				by: dismissal.by,
 				reason: dismissal.reason,
@@ -152,7 +162,10 @@ export class StoreFindings {
 		return {
 			defect,
 			findings,
-			finding: asNew(this.#reports.find((each) => each.id === id)!.sighting),
+			live: [defect.speaker, ...defect.members].flatMap((each) =>
+				open.has(each.id) && !findings.includes(each.id) ? [each.id] : [],
+			),
+			finding: asNew(this.#reports.find((each) => each.id === findings[0])!.sighting),
 			records,
 			replaced: this.#standing.filter(({ record }) => superseded.has(record.id)),
 		};
@@ -177,7 +190,7 @@ export class StoreFindings {
 		const repeated = mine.some(
 			(each) =>
 				canonicalJson({ ...each.payload, at: said.at }) === canonicalJson(payload) &&
-				opposed.every(({ record }) => each.record.supersedes.includes(record.id)),
+				[...mine, ...opposed].every((other) => other === each || each.record.supersedes.includes(other.record.id)),
 		);
 		if (repeated) return undefined;
 		const supersedes = [...new Set([...mine, ...opposed].map(({ record }) => record.id))].sort();
@@ -192,6 +205,44 @@ export class StoreFindings {
 			},
 			reviewPayloads,
 		);
+	}
+
+	async #removed(id: string, planted: boolean, where: { readonly revision: string; readonly finding: string }) {
+		if (!planted)
+			throw new DismissError(
+				"notPlanted",
+				`${id} is no report of planted text, so it cannot be called removed`,
+				where,
+			);
+		const { repoRoot, revision } = this.#changeset;
+		// Every report of one finding is of the same text.
+		const report = asNew(this.#reports.find((each) => each.id === id)!.sighting);
+		// Each file the change touches, before it and after it, and the file reported. All of each is read, since the parts of
+		// a diff can split a text, or put a deleted line beside an added one.
+		const { files, base, head } = revision;
+		const touched = [
+			{ commit: head, paths: files.filter(({ status }) => status !== "deleted").map((file) => file.path) },
+			{
+				commit: base,
+				paths: files.filter(({ status }) => status !== "added").map((file) => file.oldPath ?? file.path),
+			},
+		];
+		const refuse = (why: string) => {
+			throw new DismissError("stillThere", why, where);
+		};
+		for (const { commit, paths } of touched) {
+			const entries = await TreeEntries.at(repoRoot, commit, [...paths, report.properties.path]);
+			for (const path of new Set([...paths, report.properties.path])) {
+				const entry = entries.get(path);
+				// The reported file can be gone, and a folder or a submodule holds no text of its own.
+				if (entry === null || ["040000", "160000"].includes(entry.mode)) continue;
+				const read = await git(repoRoot, ["cat-file", "blob", entry.oid], { maxBytes: 16 * 1024 * 1024 });
+				if (read.code !== 0) refuse(`${path}, where the reported text could be, cannot be read whole`);
+				const line = snippetLine(read.stdout, report.reportedText());
+				const side = commit === head ? "" : ", as the base has it";
+				if (line !== undefined) refuse(`the change still shows the reported text in ${path} line ${line}${side}`);
+			}
+		}
 	}
 
 	async #regular(paths: readonly string[], where: { readonly revision: string; readonly finding: string }) {

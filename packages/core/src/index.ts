@@ -20,6 +20,7 @@ export {
 	type VerdictStatus,
 } from "./adjudication.ts";
 export { parseJsonc } from "./analyser.ts";
+export { BaseLine } from "./base-line.ts";
 export type {
 	ChangeOverlap,
 	CodeLocation,
@@ -272,6 +273,7 @@ export {
 	sarifLevelSchema,
 	sarifSchemaUri,
 	snippetHash,
+	snippetLine,
 	snippetOccurrence,
 	withheldToolText,
 } from "./findings.ts";
@@ -329,7 +331,8 @@ export {
 } from "./models.ts";
 export { resolutionOverrides } from "./overrides.ts";
 export { Owner, type Processes } from "./owner.ts";
-export { analyserConfigNames, maxPathBytes, melianPaths, pathBytes, userFiles } from "./paths.ts";
+export { analyserConfigNames, isPolicyFile, maxPathBytes, melianPaths, pathBytes, userFiles } from "./paths.ts";
+export { matchesGlobs } from "./pattern.ts";
 export {
 	type CatalogModel,
 	type PlanInput,
@@ -454,6 +457,7 @@ export {
 
 export const packageName = "@melian-agent/core";
 
+export { ChangedLines, type ChangedLinesSides } from "./changed-lines.ts";
 export {
 	Adjudication as ComparisonAdjudication,
 	type ComparisonAdjudicationRecord,
@@ -500,7 +504,9 @@ export {
 	gitFailure,
 	gitOutput,
 	gitOutputBytes,
+	isCommitId,
 	stderrLimit,
+	withoutAttributes,
 	withoutGitVariables,
 	withoutReplacements,
 } from "./git.ts";

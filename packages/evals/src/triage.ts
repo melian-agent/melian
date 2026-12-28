@@ -30,7 +30,7 @@ import {
 	StageTelemetry,
 	TelemetryReader,
 } from "@melian-agent/pipeline";
-import { createFakeModels, fauxAssistantMessage, scriptConversations } from "@melian-agent/pipeline/testing";
+import { createScriptedModels, fauxAssistantMessage, scriptConversations } from "@melian-agent/pipeline/testing";
 import Type, { type Static, type TSchema } from "typebox";
 import Value from "typebox/value";
 import { buildGoldenRepository } from "./goldens.ts";
@@ -152,7 +152,7 @@ export async function runTriageGolden(
 		if (text === undefined) throw new Error(`${mode.kind === "live" ? mode.model : "the model"} has no credentials`);
 		const chosen: TriageChosen[] = [];
 		for (let pass = 0; pass < passes; pass++) {
-			const fake = createFakeModels({ provider: "triage-eval", models: [{ id: "lens" }] });
+			const fake = createScriptedModels({ provider: "triage-eval", models: [{ id: "lens" }] });
 			scriptConversations(
 				fake,
 				lenses.map((lens) => ({ match: lens.instructions, replies: [fauxAssistantMessage("Done.")] })),

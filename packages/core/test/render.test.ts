@@ -423,6 +423,7 @@ describe("Verdict.render", () => {
 		it.each([
 			[{ kind: "false-positive" }, ", a false positive"],
 			[{ kind: "wont-fix" }, ", won't fix"],
+			[{ kind: "removed" }, ", removed since"],
 			[{ kind: "mitigated-elsewhere", mitigatedBy: ["src/guard.ts"] }, ", mitigated elsewhere in src/guard.ts"],
 			[
 				{ kind: "mitigated-elsewhere", mitigatedBy: ["b.ts", "lib/c.ts"] },

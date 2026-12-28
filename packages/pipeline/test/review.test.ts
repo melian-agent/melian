@@ -70,7 +70,8 @@ const code = vi.hoisted(() => ({
 	packages: "installed",
 	identified: true,
 }));
-vi.mock("../src/code-version.ts", () => ({
+vi.mock("../src/code-version.ts", async (importOriginal) => ({
+	...(await importOriginal<object>()),
 	codeVersion: (producer: string) =>
 		producer === "adjudication" ? code.version : (code.others[producer] ?? "recorded"),
 	melianInstall: () => ({ digest: code.packages, identified: code.identified, outside: [], entries: [] }),
