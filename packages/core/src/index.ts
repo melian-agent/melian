@@ -300,6 +300,7 @@ export {
 	type LensReads,
 	type LensRule,
 	type LensSelection,
+	type LensStandards,
 	type LensToolName,
 	lensCovers,
 	lensFrontMatterSchema,
@@ -417,11 +418,13 @@ export {
 export { openSource, type RepositorySource, SourceError, type SourceReader } from "./source.ts";
 export {
 	loadStandards,
+	type NamedStandard,
 	Standards,
 	type StandardsEntry,
 	StandardsInventory,
 	StandardsReading,
 	type StandardsSection,
+	splitStandard,
 	standardsLimits,
 } from "./standards.ts";
 export {

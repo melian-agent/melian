@@ -24,12 +24,16 @@ import { compileGlob, matchesGlobs, Refused } from "./pattern.ts";
 import { lensProbingWording } from "./probing-wording.ts";
 import { plural, visibleText } from "./render.ts";
 import { openSource, type RepositorySource, SourceError, type SourceReader } from "./source.ts";
-import type { StandardsSection } from "./standards.ts";
+import type { NamedStandard, StandardsSection } from "./standards.ts";
 import type { LevelBand, TriageChoice } from "./triage.ts";
 import { otherDefectRuleId } from "./verification.ts";
 
 const strict = { additionalProperties: false } as const;
 const text = Type.String({ minLength: 1 });
+
+/** What a lens is told of the standards it looks up. */
+const standardsLookup =
+	"These standards apply to the change too, and are not quoted here. When the change alters behaviour, a table row, a key or a limit that one of them could state, look it up with `read_standards`: give its name, and `find` to search it. That tool gives the text the change is held to, which the change cannot edit. A change that breaks a rule there is a finding, as is one that makes the document wrong and leaves it so: read the head's own copy with `read_file` to see whether it was updated. If `read_standards` cannot give you one, say so in your last line, and never take that as a sign that it holds no rule.";
 
 /** The read-only tools a lens gets when it lists none in `tools`. Every lens also gets `report_finding`, which it never lists. */
 export const lensToolNames = ["read_file", "search", "list_files"] as const;
@@ -129,7 +133,9 @@ export const lensFrontMatterSchema = Type.Object(
 			Type.Object(Object.fromEntries(scrutinyLevels.map((level) => [level, Type.Optional(levelSchema)])), strict),
 		),
 		extends: Type.Optional(Type.Union([text, Type.Null()])),
-		standards: Type.Optional(Type.Boolean()),
+		standards: Type.Optional(
+			Type.Union([Type.Boolean(), Type.Object({ name: Type.Array(text, { minItems: 1 }) }, strict)]),
+		),
 		handoffs: Type.Optional(Type.Record(lensName, text)),
 		resolution: Type.Optional(resolutionEntrySchema),
 		emoji: Type.Optional(text),
@@ -189,6 +195,12 @@ export type LensLevels = { readonly careful: LensLevel } & { readonly [Level in 
  * this lens leaves to it only in the files the review runs it over, so a lens running alone keeps its whole coverage,
  * and one beside a neighbour narrowed to fewer files keeps it in the files the neighbour leaves out.
  */
+/**
+ * Whether a lens gets the repository's standards: all of them, none, or all but those `name` lists, which it is told of
+ * and looks up. Each name is a path glob from the repository's root, with `#` and a heading for one section of a file.
+ */
+export type LensStandards = boolean | { readonly name: readonly string[] };
+
 export interface LensFields {
 	readonly name: string;
 	readonly description: string;
@@ -198,7 +210,7 @@ export interface LensFields {
 	readonly paths: readonly string[];
 	readonly scope: string;
 	readonly levels: LensLevels;
-	readonly standards: boolean;
+	readonly standards: LensStandards;
 	readonly handoffs: Readonly<Record<string, string>>;
 	readonly instructions: string;
 	/**
@@ -374,6 +386,38 @@ function anchor(file: string, scope: string, path: string): string {
 	return anchored;
 }
 
+// A lens's list of named standards, each a safe glob. Its paths start at the root, since standards above a lens's folder
+// reach it too.
+function named(file: string, standards: LensStandards | undefined): LensStandards | undefined {
+	if (typeof standards !== "object") return standards;
+	for (const name of standards.name) {
+		const [glob, ...heading] = name.split("#");
+		const problem =
+			glob === ""
+				? ", which names no file"
+				: heading.length > 0 && heading.join("#").trim() === ""
+					? ", which names no heading after its #"
+					: globProblem(glob!);
+		if (problem !== undefined)
+			throw new LensError("invalidValue", file, `${file}: "standards" names ${name}${problem}`, {
+				field: "standards",
+			});
+	}
+	return standards;
+}
+
+function globProblem(glob: string): string | undefined {
+	if (glob.startsWith("/") || glob.split("/").includes("..")) return ", which is no path from the repository's root";
+	const shape = glob.startsWith("!") ? ", and a name cannot leave files out" : globShapeProblem(glob);
+	if (shape !== undefined) return shape;
+	try {
+		compileGlob(glob);
+	} catch (error) {
+		if (!(error instanceof Refused)) throw error;
+		return `, which is not a safe glob: ${error.reason}`;
+	}
+}
+
 function required<T>(file: string, field: string, value: T | undefined): T {
 	if (value !== undefined) return value;
 	throw new LensError(
@@ -544,7 +588,7 @@ function resolve(definition: Definition, base: Layered | undefined, builtins: Re
 		paths: own.paths?.map((path) => anchor(file, scope, path)) ?? base?.lens.paths ?? [anchor(file, scope, "**")],
 		scope,
 		levels,
-		standards: own.standards ?? base?.lens.standards ?? true,
+		standards: named(file, own.standards) ?? base?.lens.standards ?? true,
 		handoffs,
 		instructions: [base?.lens.instructions, body].filter((part) => part !== undefined && part !== "").join("\n\n"),
 		// Absent for a lens no file of which writes a section, so its version is the one it had before.
@@ -837,7 +881,7 @@ export class Lens {
 	readonly paths: readonly string[];
 	readonly scope: string;
 	readonly levels: LensLevels;
-	readonly standards: boolean;
+	readonly standards: LensStandards;
 	readonly handoffs: Readonly<Record<string, string>>;
 	readonly instructions: string;
 	readonly prober?: string;
@@ -1106,6 +1150,7 @@ export class Lens {
 	 * per section; revision standards stay plain. The quote callback receives the standards label for those blocks.
 	 * `context` adds advisory sections after the lens policy; the host must quote repository data they contain.
 	 * `probes` is false when a level that probes runs without them, so it reads as the level would without `probe`.
+	 * `named` lists the standards the lens looks up with `read_standards` instead of carrying.
 	 */
 	renderInstructions(standards: readonly StandardsSection[], level?: ScrutinyLevel): string;
 	renderInstructions(
@@ -1116,6 +1161,7 @@ export class Lens {
 		standardsSource?: RepositorySource["kind"],
 		context?: string,
 		probes?: boolean,
+		named?: readonly NamedStandard[],
 	): string;
 	renderInstructions(
 		standards: readonly StandardsSection[],
@@ -1125,6 +1171,7 @@ export class Lens {
 		standardsSource: RepositorySource["kind"] = "revision",
 		context = "",
 		probes = true,
+		named: readonly NamedStandard[] = [],
 	): string {
 		const { probe: _probe, ...unprobed } = this.level(level);
 		const instructions = [
@@ -1133,7 +1180,7 @@ export class Lens {
 			this.#policy(probes ? this.level(level) : unprobed, this.instructions, true),
 			...(context ? [context] : []),
 		].join("\n\n");
-		if (!this.standards || standards.length === 0) return instructions;
+		if (!this.standards || (standards.length === 0 && named.length === 0)) return instructions;
 		const sections = standards.map((section) => {
 			const text = `### ${section.path}\n\n${section.content.trim()}`;
 			return standardsSource === "worktree" ? quote(text, "standards") : text;
@@ -1154,7 +1201,22 @@ export class Lens {
 					]
 				: []),
 			...sections,
+			...this.#lookups(named, standardsSource === "worktree" ? (text) => quote(text, "standards") : (text) => text),
 		].join("\n\n");
+	}
+
+	/** The names this lens lists in `standards`, which it looks up instead of carrying; none for a lens that lists none. */
+	standardNames(): readonly string[] {
+		return typeof this.standards === "object" ? this.standards.name : [];
+	}
+
+	#lookups(named: readonly NamedStandard[], quote: (text: string) => string): string[] {
+		if (named.length === 0) return [];
+		return [
+			"## Standards to look up",
+			standardsLookup,
+			quote(named.map(({ name, title }) => `- \`${name}\`: ${title}`).join("\n")),
+		];
 	}
 
 	/**

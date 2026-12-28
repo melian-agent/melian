@@ -1,6 +1,10 @@
+import { createHash } from "node:crypto";
 import { posix } from "node:path";
+import { fromMarkdown } from "mdast-util-from-markdown";
+import { toString } from "mdast-util-to-string";
 import { StandardsError } from "./errors.ts";
 import { directoriesUpToRoot, melianPaths, repoPath } from "./paths.ts";
+import { matchesGlobs } from "./pattern.ts";
 import {
 	type Entry,
 	type EntryKind,
@@ -16,6 +20,20 @@ export interface StandardsSection {
 	readonly content: string;
 	/** The file whose `@` import line brought this one in, when it was imported rather than found. */
 	readonly importedBy?: string;
+}
+
+/**
+ * A standards file, or one section of one, that a lens is told of and looks up instead of carrying. `name` is what the
+ * lens asks for it by: the file's path, with `#` and the heading for a section.
+ */
+export interface NamedStandard {
+	readonly name: string;
+	readonly path: string;
+	/** What it is about: the section's heading, or the file's first one, or its path when it has none. */
+	readonly title: string;
+	readonly content: string;
+	/** The sha256, in hex, of `content`. */
+	readonly digest: string;
 }
 
 /** Bounds on individual reads, single chains, and rendered per-lens unions. */
@@ -265,38 +283,108 @@ function listedPaths(paths: readonly string[]): string {
 	);
 }
 
+// The root headings of a Markdown text, each with the span of its section: up to the next heading of its depth or less.
+function headings(content: string): { depth: number; title: string; start: number; end: number }[] {
+	const found = fromMarkdown(content).children.flatMap((node) =>
+		node.type === "heading"
+			? [{ depth: node.depth, title: toString(node).trim(), start: node.position!.start.offset! }]
+			: [],
+	);
+	return found.map((heading, index) => ({
+		...heading,
+		end: found.slice(index + 1).find(({ depth }) => depth <= heading.depth)?.start ?? content.length,
+	}));
+}
+
+const naming = (name: string) => {
+	const mark = name.indexOf("#");
+	return mark === -1 ? { glob: name } : { glob: name.slice(0, mark), heading: name.slice(mark + 1).trim() };
+};
+
+const namedStandard = (path: string, title: string, content: string, heading?: string): NamedStandard => ({
+	name: heading === undefined ? path : `${path}#${heading}`,
+	path,
+	title,
+	content,
+	digest: createHash("sha256").update(content).digest("hex"),
+});
+
+/**
+ * Splits a standards file by a lens's list of names: `carried` is what the lens still carries, absent when the list
+ * names the whole file, and `named` what it looks up. A name is a path glob, with `#` and a heading for one section. A
+ * heading the file does not have names nothing, so its text stays carried.
+ */
+export function splitStandard(
+	section: StandardsSection,
+	names: readonly string[],
+): { readonly carried?: StandardsSection; readonly named: readonly NamedStandard[] } {
+	const asked = names.map(naming).filter(({ glob }) => matchesGlobs([glob], section.path));
+	if (asked.length === 0) return { carried: section, named: [] };
+	const found = headings(section.content);
+	if (asked.some(({ heading }) => heading === undefined))
+		return { named: [namedStandard(section.path, found[0]?.title ?? section.path, section.content)] };
+	const wanted = new Set(asked.map(({ heading }) => heading));
+	const taken: typeof found = [];
+	for (const each of found)
+		if (wanted.has(each.title) && !taken.some(({ start, end }) => start <= each.start && each.start < end))
+			taken.push(each);
+	let kept = "";
+	let from = 0;
+	for (const { start, end } of taken) {
+		kept += section.content.slice(from, start);
+		from = end;
+	}
+	return {
+		carried: { ...section, content: kept + section.content.slice(from) },
+		named: taken.map(({ title, start, end }) =>
+			namedStandard(section.path, title, section.content.slice(start, end), title),
+		),
+	};
+}
+
 /** The bounded standards a lens reads, with whole sections omitted to keep its prompt within the total limit. */
 export class StandardsReading {
 	readonly sections: readonly StandardsSection[];
 	readonly omitted: readonly string[];
 	readonly refused: readonly string[];
 	readonly oversized: readonly string[];
+	/** What the lens looks up instead of carrying, in the order of the files. */
+	readonly named: readonly NamedStandard[];
 
 	private constructor(
 		sections: readonly StandardsSection[],
 		omitted: readonly string[],
 		refused: readonly string[],
 		oversized: readonly string[],
+		named: readonly NamedStandard[],
 	) {
+		this.named = named;
 		this.sections = sections;
 		this.omitted = [...new Set([...omitted, ...oversized])];
 		this.oversized = oversized;
 		this.refused = refused;
 	}
 
-	/** Unions sections in their first-seen order and keeps nearest chains where possible within 1 MiB of rendered text and 1024 sections. */
+	/**
+	 * Unions sections in their first-seen order and keeps nearest chains where possible within 1 MiB of rendered text and
+	 * 1024 sections. What `names` names, as {@link splitStandard} reads it, is left out of both and listed in `named`.
+	 */
 	static from(
 		sections: readonly StandardsSection[],
 		refused: readonly string[] = [],
 		nearest: readonly string[] = [],
 		oversized: readonly string[] = [],
+		names: readonly string[] = [],
 	): StandardsReading {
 		const seen = new Set<string>();
-		const unique = sections.filter((section) => {
-			if (seen.has(section.path)) return false;
-			seen.add(section.path);
-			return true;
-		});
+		const split = sections
+			.filter((section) => {
+				if (seen.has(section.path)) return false;
+				seen.add(section.path);
+				return true;
+			})
+			.map((section) => splitStandard(section, names));
+		const unique = split.flatMap(({ carried }) => (carried === undefined ? [] : [carried]));
 		const bytes = (section: StandardsSection) =>
 			Buffer.byteLength(`### ${section.path}\n\n${section.content.trim()}`) + 128;
 		let total = 1024 + unique.reduce((total, section) => total + bytes(section), 0);
@@ -327,6 +415,7 @@ export class StandardsReading {
 			[...omitted],
 			[...new Set(refused)],
 			[...new Set(oversized)],
+			split.flatMap(({ named }) => named),
 		);
 	}
 
@@ -433,9 +522,10 @@ export class Standards {
 	/**
 	 * The union of the files' chains, nearest first per file and deduplicated at the first occurrence. A lens over
 	 * many directories gets a bounded union, preferring each file's nearest rules and naming omissions in its note.
-	 * Throws {@link StandardsError} with `pathNotLoaded` for a path not passed to {@link load}.
+	 * Throws {@link StandardsError} with `pathNotLoaded` for a path not passed to {@link load}. `names` lists what the lens
+	 * looks up instead of carrying, as {@link StandardsReading.from} takes it.
 	 */
-	forFiles(files: readonly string[]): StandardsReading {
+	forFiles(files: readonly string[], names: readonly string[] = []): StandardsReading {
 		for (const file of files) {
 			const target = repoPath(this.#repoRoot, file);
 			const directory = this.#directories.get(target);
@@ -469,6 +559,7 @@ export class Standards {
 				const target = repoPath(this.#repoRoot, file);
 				return this.#oversized.get(this.#directories.get(target) ?? posix.dirname(target)) ?? [];
 			}),
+			names,
 		);
 	}
 }
