@@ -36,6 +36,8 @@ export type DecidedStatus = ReviewStatus & {
 	readonly files?: { readonly changed: number; readonly read: number };
 	// The files still owed a read where that keeps the status from success, which one more review of them settles.
 	readonly owed?: readonly string[];
+	// The findings that keep it from success whatever is read, until a person answers each or its code changes.
+	readonly waits?: readonly string[];
 };
 
 type Expected = {
@@ -219,7 +221,7 @@ const waysOut = {
 export function pooled(
 	{ rounds, records }: Pick<DecidedRounds, "rounds" | "records">,
 	revision: Revision,
-): ReviewStatus & Pick<DecidedStatus, "files" | "owed"> {
+): ReviewStatus & Pick<DecidedStatus, "files" | "owed" | "waits"> {
 	const read = new Set(
 		records
 			.map((each) => SharedRecord.parseEnvelope(each))
@@ -254,13 +256,14 @@ export function pooled(
 	// says nothing of the files owed, so one that owes some speaks first.
 	const impasse = rounds.find(({ read }) => read.impasse !== undefined)?.read.impasse;
 	if (impasse !== undefined) return { ...unread(waysOut[impasse]), files };
-	const first = rounds.find(({ read }) => read.owed.length > 0) ?? rounds[0]!;
-	const { owed } = first.read;
+	const first = rounds.find(({ read }) => read.owed.length > 0 || read.waits !== undefined) ?? rounds[0]!;
+	const { owed, waits } = first.read;
 	const gaps = [first, ...rounds].flatMap(({ read }) => read.verdict.notRun);
 	const why = gaps.find(({ name }) => name === "records")?.reason ?? `${gaps[0]!.name} did not run`;
 	return {
 		...unread(why.replace(/^round [0-9a-f]{64} (at its basis [0-9a-f]{40} )?/, "")),
 		files,
 		...(owed.length === 0 ? {} : { owed }),
+		...(waits === undefined ? {} : { waits }),
 	};
 }

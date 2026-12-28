@@ -35,7 +35,7 @@ import {
 } from "@melian-agent/core";
 import { AnsweredReports, names, type UnansweredDismissal } from "./answered-reports.ts";
 import { configsFor } from "./configurations.ts";
-import type { CoverageAnswer } from "./coverage-reader.ts";
+import type { CoverageAnswer, ReadRow } from "./coverage-reader.ts";
 import type { SharedDismissalRecord } from "./dismissed-code.ts";
 import { mergeSightings, selected, type VerificationClaim } from "./findings.ts";
 import { lensSources } from "./lens-tools.ts";
@@ -137,8 +137,13 @@ export type RecordedRead = {
 	readonly unanswered: readonly UnansweredDismissal[];
 	/** How many dismissal records of the changeset an earlier Melian wrote, which copied their finding and close nothing. */
 	readonly legacyDismissals: number;
-	/** The files a lens still owes a read where that alone keeps a review from counting, in the answer's order; none for another cause. */
+	/**
+	 * The files a lens still owes a read where that alone keeps a review from counting, in the answer's order; none for
+	 * another cause, nor for a file that only an answer in `waits` settles.
+	 */
 	readonly owed: readonly string[];
+	/** The open findings that keep a file owed whatever is read, until a person answers each or its code changes. */
+	readonly waits?: readonly string[] | undefined;
 	/** What keeps every review of the changeset from counting, a further one included. */
 	readonly impasse?: "lostRecord" | "mergeBases" | undefined;
 };
@@ -198,6 +203,7 @@ type BasisRead =
 			// The merge base or file its answer still owes, `undefined` when it owes none.
 			readonly owing: string | undefined;
 			readonly owed: readonly string[];
+			readonly waits?: RecordedRead["waits"];
 			readonly impasse?: RecordedRead["impasse"];
 	  };
 
@@ -359,6 +365,7 @@ export class RecordedRound {
 			decidedOn,
 			owing,
 			owed,
+			waits,
 			impasse,
 		}: Exclude<BasisRead, { readonly refused: string }>,
 		context: RecordedRoundContext,
@@ -396,6 +403,7 @@ export class RecordedRound {
 			basis: commit,
 			dismissals: settled.dismissals,
 			owed,
+			waits,
 			impasse,
 			...this.#unapplied,
 		};
@@ -703,12 +711,26 @@ async function readPooled(
 }
 
 // The files `answer` owes a read. A lost record and several merge bases owe every file for good, whatever is read, and so
-// does a report of planted text until a person answers it, so then no file is named.
-function owedBy(answer: CoverageAnswer): Pick<RecordedRead, "owed" | "impasse"> {
+// does a report of planted text until a person answers it, so then no file is named. A file is owed for good as well
+// while a finding that no reader can close keeps it so.
+function owedBy(answer: CoverageAnswer): Pick<RecordedRead, "owed" | "waits" | "impasse"> {
 	if (answer.missing.length > 0) return { owed: [], impasse: "lostRecord" };
 	if (answer.mergeBases === "several") return { owed: [], impasse: "mergeBases" };
 	if (answer.stopped() !== undefined) return { owed: [] };
-	return { owed: [...new Set(answer.rows.filter(({ owed }) => owed).map(({ key }) => key))] };
+	const waiting = answer.findings.filter(
+		({ awaits }) => awaits === "person" || awaits === "undo" || awaits === "change",
+	);
+	const holding = ({ key, records }: ReadRow) =>
+		waiting.filter(
+			({ owes, open }) =>
+				owes.includes(key) && open.some(({ record }) => records.changedFinding?.includes(record) === true),
+		);
+	const rows = answer.rows.filter(({ owed }) => owed);
+	const waits = [...new Set(rows.flatMap(holding).map(({ id }) => id))];
+	return {
+		owed: [...new Set(rows.filter((row) => holding(row).length === 0).map(({ key }) => key))],
+		...(waits.length === 0 ? {} : { waits }),
+	};
 }
 
 // The reports of the checks that are not lenses among a round's `named` records.

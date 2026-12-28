@@ -229,6 +229,7 @@ type Answered = {
 	mergeBases?: "one" | "none";
 	missing?: CoverageAnswer["missing"];
 	planted?: CoverageAnswer["planted"];
+	findings?: CoverageAnswer["findings"];
 };
 
 // The coverage reader's own answer on the sightings of `envelopes`, where a round names each record of `held`, as the
@@ -268,6 +269,7 @@ async function answerOf(
 		rows: fields.rows ?? [],
 		missing: fields.missing ?? real.missing,
 		planted: fields.planted ?? real.planted,
+		findings: fields.findings ?? real.findings,
 		settled: real.settled,
 		covering: real.covering,
 	});
@@ -1301,6 +1303,40 @@ describe("a round read with every record of its changeset", () => {
 				.owed;
 		expect(await owed({ rows })).toEqual(["src/a.ts"]);
 		expect(await owed({ rows, mergeBases: "none" })).toEqual([]);
+	});
+
+	it.each([
+		["person", ["src/b.ts"], ["f1"]],
+		["undo", ["src/b.ts"], ["f1"]],
+		["change", ["src/b.ts"], ["f1"]],
+		["verifier", ["src/a.ts", "src/b.ts"], undefined],
+		["read", ["src/a.ts", "src/b.ts"], undefined],
+		["planted", ["src/a.ts", "src/b.ts"], undefined],
+		[null, ["src/a.ts", "src/b.ts"], undefined],
+	])("tells a file that a finding awaiting %s holds from one a review can read", async (awaits, owed, waits) => {
+		const row = (key: string, records: object, owes = true) =>
+			({ ...{ key, lens: "x", version: "0123456789ab", owed: owes }, reasons: [], records }) as unknown as ReadRow;
+		const finding = (id: string, owes: string[], record: string, waiting = awaits) => ({
+			...{ id, awaits: waiting, owes, open: [{ record, finding: "h" }], sightings: [] },
+			...{ standing: false, candidate: false, advice: [], refuted: [], dismissed: [] },
+		});
+		const rows = [
+			row("src/a.ts", { changedFinding: ["r1"] }),
+			row("src/b.ts", { changedFinding: ["r2"] }),
+			row("src/b.ts", {}),
+			row("src/c.ts", { changedFinding: ["r1"] }, false),
+		];
+		// Another report of its own holds none of these files: one names no such file, and one no such record.
+		const findings = [
+			finding("f1", ["src/a.ts", "src/c.ts"], "r1"),
+			finding("f2", ["src/z.ts"], "r2"),
+			finding("f3", ["src/b.ts"], "r9"),
+			finding("f4", ["src/b.ts"], "r2", null),
+		] as unknown as NonNullable<Answered["findings"]>;
+		const decided = await read(await full(named), stateOf([], { rows, findings }).state, {
+			...{ policy: policy(), pooled: true, tier: relay() },
+		});
+		expect([decided.owed, decided.waits]).toEqual([owed, waits]);
 	});
 
 	it.each<[string, () => RepositorySource | undefined, boolean]>([

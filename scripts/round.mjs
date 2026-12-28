@@ -219,7 +219,14 @@ function decidedLines(text) {
 			: [
 					`Read ${read} of ${plural(changed, "changed file")} at this version.${read < changed && status.state === "success" ? " Each other one was read by an earlier review, or is kept from every reviewer." : ""}`,
 				];
-	const owed = Array.isArray(status.owed) ? status.owed.filter((each) => typeof each === "string") : [];
+	const [owed, waits] = [status.owed, status.waits].map((given) =>
+		Array.isArray(given) ? given.filter((each) => typeof each === "string") : [],
+	);
+	const person = waits.map((each) =>
+		oneLine(
+			`Another round cannot close finding ${each}. Its code must change, or a person must answer it: melian dismiss "#N" ${each} --kind <kind> --reason <text> --records git:origin`,
+		),
+	);
 	const left =
 		owed.length === 0
 			? []
@@ -228,7 +235,14 @@ function decidedLines(text) {
 					...owed.slice(0, maxOwed).map((each) => oneLine(`  ${each}`)),
 					...(owed.length > maxOwed ? [`  and ${owed.length - maxOwed} more`] : []),
 				];
-	return [oneLine(`Decided: ${status.state}. ${status.description}`), ...files, ...left, "", "This round alone:"];
+	return [
+		oneLine(`Decided: ${status.state}. ${status.description}`),
+		...files,
+		...person,
+		...left,
+		"",
+		"This round alone:",
+	];
 }
 
 // The base and head of the last round `melian findings --rounds --json` lists, or undefined when there is none to read.

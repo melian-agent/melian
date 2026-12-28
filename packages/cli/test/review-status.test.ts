@@ -26,14 +26,25 @@ type Given = {
 	readonly notRun?: readonly Partial<CheckRecord>[];
 	readonly ran?: readonly Partial<CheckRecord>[];
 	readonly owed?: readonly string[];
+	readonly waits?: readonly string[];
 	readonly impasse?: "lostRecord" | "mergeBases";
 };
 const found = (given: number | readonly string[]) =>
 	(typeof given === "number" ? Array.from({ length: given }, (_, index) => `${index}`) : given).map((id) => ({ id }));
-const round = ({ status = "findings", block = 0, acknowledge = 0, notRun = [], ran, owed = [], impasse }: Given) => ({
+const round = ({
+	status = "findings",
+	block = 0,
+	acknowledge = 0,
+	notRun = [],
+	ran,
+	owed = [],
+	waits,
+	impasse,
+}: Given) => ({
 	round: "",
 	read: {
 		owed,
+		waits,
 		...(impasse && { impasse }),
 		verdict: { status, findings: { block: found(block), acknowledge: found(acknowledge) }, notRun, ran },
 	},
@@ -156,6 +167,20 @@ describe("the status several rounds give together", () => {
 		expect(of([{ ...unread, owed }])).toMatchObject({ state: "error", owed });
 		expect(of([{ owed }])).not.toHaveProperty("owed");
 		expect(of([{ block: 1, owed }])).not.toHaveProperty("owed");
+	});
+
+	it("names the findings only a person can close, from the round that waits for them", () => {
+		const waits = ["0123456789abcdef"];
+		const waiting = { ...unread, notRun: [records("still owes b.ts")], waits };
+		for (const rounds of [
+			[unread, waiting],
+			[waiting, unread],
+		]) {
+			expect(of(rounds)).toMatchObject({ description: "Not reviewed: still owes b.ts", waits });
+			expect(of(rounds)).not.toHaveProperty("owed");
+		}
+		expect(of([unread])).not.toHaveProperty("waits");
+		expect(of([{ waits }])).not.toHaveProperty("waits");
 	});
 
 	it("says why, and what is owed, from a round that owes files before one its own records refuse", () => {
