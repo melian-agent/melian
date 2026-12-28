@@ -37,22 +37,15 @@ const fields: Record<string, string> = {
 	"dismissal frontier[]": "its writer may have read another store",
 	"dismissal sightings[].round": "a reader says itself that the dismissal applies to nothing",
 	"dismissal sightings[].record": "a reader says itself that the dismissal applies to nothing",
-	"lens delivery.handed[].record": "counted",
-	"lens checked[].entry.record": "counted",
-	"lens held[].record": "counted",
 	"verification claims[].from[].record": "counted",
 	"verification claims[].probed[]": "counted",
-	"verification claims[].checks": "counted",
 	"verification claims[].doubts[]": "counted",
 	"verification dismissals[].record": "a host may keep a dismissal to itself",
 };
 
 // A payload holding one record ID at `path`, and an empty value in every other field `recordsNamed` reads.
 const naming = (kind: string, path: string, value: string): RecordJson => {
-	const empty =
-		{ lens: { v: 5, delivery: null, checked: [], held: [] }, verification: { claims: [] }, account: { records: [] } }[
-			kind
-		] ?? {};
+	const empty = { verification: { claims: [] }, account: { records: [] } }[kind] ?? {};
 	const built = path.split(".").reduceRight<unknown>((inner, part) => {
 		const name = part.replace("[]", "");
 		return { [name]: part.endsWith("[]") ? [inner] : inner };

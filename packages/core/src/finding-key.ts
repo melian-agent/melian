@@ -24,7 +24,7 @@ export class FindingKey {
 		return new FindingKey(record, canonicalHash(stored));
 	}
 
-	/** The key a stored pair names, such as a claim's `from` entry or a handed entry, as a record wrote it. */
+	/** The key a stored pair names, such as a claim's `from` entry, as a record wrote it. */
 	static from(pair: FindingPair): FindingKey {
 		return new FindingKey(pair.record, pair.finding);
 	}

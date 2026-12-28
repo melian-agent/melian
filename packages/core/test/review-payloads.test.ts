@@ -1289,7 +1289,7 @@ describe("a version 4 account", () => {
 	});
 });
 
-describe("a version 6 claim that names the check that made it", () => {
+describe("a version 6 claim that names the doubts it answers", () => {
 	const lensRecord = (digit: string) => digit.repeat(64);
 	const v4 = samples.find(([kind, each]) => kind === "verification" && (each as { v: number }).v === 4)?.[1] as {
 		claims: Record<string, RecordJson>[];
@@ -1309,96 +1309,21 @@ describe("a version 6 claim that names the check that made it", () => {
 		}) as RecordJson;
 	const one = [{ record: lensRecord("1"), finding: hash("7") }];
 
-	it("takes one text and probes from that text or the checking record", () => {
-		expect(check("verification", payload({ from: one, probed: [], checks: lensRecord("5") }))).toBeUndefined();
-		expect(
-			check(
-				"verification",
-				payload({ from: one, probed: [lensRecord("1"), lensRecord("5")], checks: lensRecord("5") }),
-			),
-		).toBeUndefined();
-	});
+	const doubts = (named: RecordJson) => check("verification", payload({ from: one, probed: [], doubts: named }));
 
-	it("refuses a check claim with no text, or more than one", () => {
-		const two = [...one, { record: lensRecord("2"), finding: hash("6") }];
-		const refusal = "names a check at /claims/0/checks beside no text, or more than one, at /claims/0/from";
-		expect(check("verification", payload({ from: two, probed: [], checks: lensRecord("5") }))).toBe(refusal);
-		expect(check("verification", payload({ from: [], probed: [], checks: lensRecord("5") }))).toBe(refusal);
-	});
-
-	it("refuses a probed record that is neither a text's nor the checking record", () => {
-		expect(check("verification", payload({ from: one, probed: [lensRecord("3")], checks: lensRecord("5") }))).toBe(
-			"names a probed record at /claims/0/probed that its texts at /claims/0/from do not",
-		);
-	});
-
-	const shown = { base: null, head: { mode: "100644", oid: "d".repeat(40) } };
-	const judged = (verdict: "refuted" | "plausible", evidence: readonly string[], cited: readonly string[]) =>
-		payload({
-			from: one,
-			probed: [],
-			checks: lensRecord("5"),
-			cited: cited.map((path) => ({ path, ...shown })),
-			verification: {
-				...(v4.claims[0]!.verification as object),
-				verdict,
-				...(evidence.length === 0
-					? {}
-					: {
-							evidence: evidence.map((file) => ({
-								file,
-								startLine: 1,
-								role: "context",
-								revision: "head",
-								snippet: "x",
-							})),
-						}),
-			} as unknown as RecordJson,
-		});
-
-	it("refuses a refutation that gives no evidence", () => {
-		expect(check("verification", judged("refuted", [], ["a.ts"]))).toBe(
-			"refutes at /claims/0 a report on a check, and gives no evidence",
-		);
-		expect(check("verification", judged("refuted", ["a.ts"], ["a.ts"]))).toBeUndefined();
-		expect(check("verification", judged("plausible", [], ["a.ts"]))).toBeUndefined();
-	});
-
-	it("refuses a claim whose files leave out one its evidence names, whatever its verdict", () => {
-		const refusal = "leaves out at /claims/0/cited the entries of a file its evidence names";
-		for (const verdict of ["refuted", "plausible"] as const) {
-			expect(check("verification", judged(verdict, ["a.ts", "lib/e.ts"], ["a.ts"]))).toBe(refusal);
-			expect(check("verification", judged(verdict, ["a.ts", "lib/e.ts"], ["a.ts", "lib/e.ts"]))).toBeUndefined();
-		}
-	});
-
-	it("asks neither of a claim that names no check", () => {
-		const { checks: _, ...ordinary } = (judged("refuted", ["lib/e.ts"], ["a.ts"]) as { claims: RecordJson[] })
-			.claims[0] as Record<string, RecordJson>;
-		expect(check("verification", payload(ordinary))).toBeUndefined();
-	});
-
-	it("names the doubts a claim answers by their verification records, in order, on a check or beside none", () => {
-		const doubts = (named: RecordJson, checks = true) =>
-			check(
-				"verification",
-				payload({ from: one, probed: [], ...(checks ? { checks: lensRecord("5") } : {}), doubts: named }),
-			);
+	it("takes them by their verification records, in order", () => {
 		expect(doubts([lensRecord("1"), lensRecord("2")])).toBeUndefined();
 		expect(doubts([])).toBeUndefined();
 		const unordered = "lists the doubts at /claims/0/doubts out of order, or one twice";
 		expect(doubts([lensRecord("2"), lensRecord("1")])).toBe(unordered);
 		expect(doubts([lensRecord("1"), lensRecord("1")])).toBe(unordered);
-		expect(doubts([lensRecord("1")], false)).toBeUndefined();
 		expect(doubts(["x"])).toMatch(/schema at \/claims\/0\/doubts\/0/);
 	});
 
-	it("refuses a check that is not one record ID", () => {
-		expect(check("verification", payload({ from: one, probed: [], checks: [lensRecord("5")] }))).toMatch(
-			/^does not match its schema/,
-		);
-		expect(check("verification", payload({ from: one, probed: [], checks: "x" }))).toMatch(
-			/^does not match its schema/,
+	it("refuses a claim that names a check, which only the first fix-check design had", () => {
+		expect(check("verification", payload({ from: one, probed: [] }))).toBeUndefined();
+		expect(check("verification", payload({ from: one, probed: [], checks: lensRecord("5") }))).toMatch(
+			/^does not match its schema at \/claims\/0/,
 		);
 	});
 });
