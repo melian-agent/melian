@@ -1502,7 +1502,7 @@ describe("a round its records cannot stand for", () => {
 			tier: reviewed.tier,
 		});
 		expect(verdict.status).toBe("not-reviewed");
-		expect(rest).toEqual({ at: null, basis: null, dismissals: [], legacyDismissals: 0, unanswered: [] });
+		expect(rest).toEqual({ at: null, basis: null, dismissals: [], owed: [], legacyDismissals: 0, unanswered: [] });
 	});
 
 	it("reads a round whose records do not count as not reviewed", async () => {

@@ -351,7 +351,7 @@ export class CoverageAnswer {
 			lines.push("No review counts while the store lacks a record another record names, so every row is owed.");
 			for (const { namedBy, record } of this.missing) lines.push(`missing record ${record}, named by ${namedBy}`);
 			lines.push(
-				"Restore each from a store that holds it. If one is gone for good, run a full review, without --owed-from, which does not read this answer.",
+				"Restore each from a store that holds it. If one is gone for good, open a new pull request from the same branch, whose records are its own. A range needs a full review, without --owed-from.",
 			);
 		}
 		if (this.planted.length > 0) {

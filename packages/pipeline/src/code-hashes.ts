@@ -184,7 +184,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/coverage-identity.ts": "13d999595ef1a1bf347835503f324d899ff1a12a882fe4598d341b697d20fa6c",
 
-	"packages/pipeline/src/coverage-reader.ts": "bfd09c4548b1b550728b205b86a49d4df45fcec6f483d91960aba29f02c67a95",
+	"packages/pipeline/src/coverage-reader.ts": "7a0d4b39af23445c34427c2a9f4d1a97dfc586314950885b76e04678e913be92",
 
 	"packages/pipeline/src/credentials.ts": "6c2e84358b4f90ae4454bf819b79bf8bd4e018f894dadbc9efdb31415b0d0595",
 
@@ -284,7 +284,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/sandbox-workspace.ts": "c4b6be1cec66afb6b648a64cfcfbf93e96aa43223ca457e7b084fa9b3251fe21",
 
-	"packages/pipeline/src/settled-round.ts": "671a8d750025759e5f3e795fbe9925a84ab464f9278fe7818e2234dfb4afc935",
+	"packages/pipeline/src/settled-round.ts": "08ef3e4edab543a8dc1b18dee1bdc77c1295f8351c0a1d98b34a5db089800d98",
 
 	"packages/pipeline/src/spans.ts": "cea8de44b60c2dbb45768ffe2db937a250605b33014d8b003a70c614aeac6f95",
 

@@ -1,0 +1,188 @@
+import { isDeepStrictEqual } from "node:util";
+import {
+	ConfigError,
+	describeStoppedShort,
+	LensError,
+	type LensPayload,
+	type ReviewStatus,
+	Revision,
+	SharedRecord,
+	StandardsError,
+	type Verdict,
+	visibleText,
+} from "@melian-agent/core";
+import { type DecidedRounds, decideRecords, type Io, NoRoundError } from "./commands.ts";
+import { RecordSource } from "./record-source.ts";
+import { CliError } from "./repository.ts";
+import { checkApproved, fetchedPullRequest, gitHubFor } from "./target.ts";
+
+// How many times a status is set again because what it is decided from moved while it was set.
+const settling = 5;
+
+const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ? "" : "s"}`;
+
+// What a pull request's status is, as every shared record of it decides together, and what it was decided from.
+export type DecidedStatus = ReviewStatus & {
+	// The repository whose records were read, `null` when none could be.
+	readonly repository: string | null;
+	readonly base: string;
+	readonly head: string;
+	// The files the change holds, and how many of them the reviews of this version were shown; none when unread.
+	readonly files?: { readonly changed: number; readonly read: number };
+	// The files still owed a read where that keeps the status from success, which one more review of them settles.
+	readonly owed?: readonly string[];
+};
+
+type Expected = {
+	// The base and head the pull request must still be at.
+	readonly at?: { readonly base: string; readonly head: string } | undefined;
+	// The round the records must hold, so a read that misses it decides nothing.
+	readonly round?: string | undefined;
+};
+
+// The `melian/review` status of a pull request, decided from the records its repository shares and from nothing a
+// machine holds, by docs/decisions/2026-12-26-the-status-pools-what-every-review-recorded.md. It asks no model.
+export class PullRequestStatus {
+	readonly #io: Io;
+	readonly #number: number;
+	readonly #store: string;
+	readonly #expect: Expected;
+
+	private constructor(io: Io, number: number, store: string, expect: Expected) {
+		this.#io = io;
+		this.#number = number;
+		this.#store = store;
+		this.#expect = expect;
+	}
+
+	static of(io: Io, number: number, store: string, expect: Expected = {}): PullRequestStatus {
+		if (!store.startsWith("git:"))
+			throw new CliError(
+				"a status is decided from the pull request's own repository, as git:<remote>; nothing says whose records a directory holds",
+			);
+		return new PullRequestStatus(io, number, store, expect);
+	}
+
+	// Decides the status from the records as they stand. Throws where the pull request itself cannot be read.
+	async decide(): Promise<DecidedStatus> {
+		return (await this.#read()).status;
+	}
+
+	// Decides the status and sets it on the head, then decides again and sets it again while the answer moved, with the
+	// records or with the base's policy. So of two writers, the last to write says what both say. With `decided` it throws
+	// where the records give no status and sets none for it, naming the one it had set, if any.
+	async post({ decided = false }: { readonly decided?: boolean } = {}): Promise<DecidedStatus> {
+		let { status, set } = await this.#read();
+		let was = "";
+		for (let turn = 0; ; turn += 1) {
+			if (decided && status.repository === null) throw new CliError(`${was}${status.description}`);
+			await set();
+			const after = await this.#read();
+			if (after.status.head !== status.head || isDeepStrictEqual(after.status, status)) return status;
+			if (turn === settling) throw new CliError("the pull request's records keep moving; decide its status again");
+			was = `it was set to ${status.state}, and then could not be decided again: `;
+			({ status, set } = after);
+		}
+	}
+
+	// The status the records give now, and what sets it.
+	async #read(): Promise<{
+		readonly status: DecidedStatus;
+		readonly set: () => Promise<void>;
+	}> {
+		const provider = await gitHubFor(this.#io.cwd, this.#io.env);
+		const { pullRequest, changeset } = await fetchedPullRequest(this.#io.cwd, provider, this.#number);
+		const { at: approved, round } = this.#expect;
+		if (approved !== undefined) await checkApproved(pullRequest, changeset, approved, "its status was not decided");
+		const at = { base: changeset.revision.base, head: changeset.revision.head };
+		// Naming the store is no read of it, so a fork's or another repository's fails the command and sets nothing.
+		const { repository, head } = pullRequest;
+		const repositories = { repository, head: head.repository };
+		await RecordSource.ofPullRequest(this.#store, repositories, "--records", changeset.repoRoot, this.#io.cwd);
+		const url = `https://github.com/${repository.owner}/${repository.name}/pull/${this.#number}`;
+		const given = (status: DecidedStatus) => ({
+			status,
+			set: () => provider.setStatus(at.head, { state: status.state, description: status.description }, url, at.base),
+		});
+		let decided: DecidedRounds;
+		try {
+			decided = await decideRecords(this.#io, `#${this.#number}`, this.#store, { pooled: true });
+		} catch (error) {
+			// An answer that lacks the round it must hold is too old to say anything. Any other failure is of the present.
+			if (round !== undefined && error instanceof NoRoundError) throw error;
+			return given({ ...unread(unreadable(error)), repository: null, ...at });
+		}
+		if (round !== undefined && !decided.rounds.some((each) => each.round === round))
+			throw new CliError(`melian/state does not hold round ${round}, so no status was decided`);
+		return given({ ...pooled(decided, changeset.revision), repository: decided.repository, ...at });
+	}
+}
+
+// Why the records decide nothing, from what reading them threw. A policy that does not load is named by its code alone,
+// since the message quotes the file, and a status is public. Any other error is Melian's own fault, and decides nothing.
+function unreadable(error: unknown): string {
+	if (error instanceof CliError) return error.message;
+	if (error instanceof ConfigError || error instanceof LensError || error instanceof StandardsError)
+		return `the base's policy does not load (${error.code})`;
+	throw error;
+}
+
+// The reason can quote a file's name or a record, which whoever wrote it picked.
+const unread = (why: string): ReviewStatus => ({ state: "error", description: `Not reviewed: ${visibleText(why)}` });
+
+// What a person does where no further review of the pull request can count. GitHub shows 140 characters, base included.
+const waysOut = {
+	lostRecord: "a stored record is lost; open a new pull request from this branch",
+	mergeBases: "the change has several merge bases; merge the target branch in",
+};
+
+// The status the rounds of `revision` give. Each was decided on every record there is, so one that reviewed everything is
+// enough. They differ only in the checks each ran that are not lenses, so a blocking finding of any of them blocks.
+export function pooled(
+	{ rounds, records }: Pick<DecidedRounds, "rounds" | "records">,
+	revision: Revision,
+): ReviewStatus & Pick<DecidedStatus, "files" | "owed"> {
+	const read = new Set(
+		records
+			.map((each) => SharedRecord.parseEnvelope(each))
+			.filter((record) => record.revision === Revision.key(revision))
+			// Only a lens record states a delivery.
+			.flatMap(({ payload }) => (payload as Partial<LensPayload>).delivery?.shown.map(({ path }) => path) ?? []),
+	);
+	const files = { changed: revision.files.length, read: revision.files.filter(({ path }) => read.has(path)).length };
+	const verdicts = rounds.map((round) => round.read.verdict);
+	// A check that is not a lens reports in its own round alone, so each count is of every round's, once.
+	const distinct = (each: (verdict: Verdict) => readonly string[]) => new Set(verdicts.flatMap(each)).size;
+	const blocks = distinct(({ findings }) => findings.block.map(({ id }) => id));
+	if (blocks > 0) return { state: "failure", description: `Blocked by ${plural(blocks, "finding")}`, files };
+	if (verdicts.some(({ status }) => status !== "not-reviewed")) {
+		const acknowledge = distinct(({ findings }) => findings.acknowledge.map(({ id }) => id));
+		// A lens a budget stopped short counts, and the status says so, though it decides nothing.
+		const short = distinct(({ ran = [] }) =>
+			ran.filter((check) => describeStoppedShort(check).length > 0).map(({ name }) => name),
+		);
+		return {
+			state: "success",
+			description: [
+				"Passed",
+				...(acknowledge > 0 ? [`${plural(acknowledge, "finding")} to acknowledge`] : []),
+				...(short > 0 ? [`${short === 1 ? "1 lens" : `${short} lenses`} stopped short`] : []),
+			].join("; "),
+			files,
+		};
+	}
+	// A status is public. Only the reason Melian wrote of the records themselves is quoted: a check's own can hold what a
+	// tool printed. The round's ID and basis would fill the 140 characters GitHub shows. A round its own records refuse
+	// says nothing of the files owed, so one that owes some speaks first.
+	const impasse = rounds.find(({ read }) => read.impasse !== undefined)?.read.impasse;
+	if (impasse !== undefined) return { ...unread(waysOut[impasse]), files };
+	const first = rounds.find(({ read }) => read.owed.length > 0) ?? rounds[0]!;
+	const { owed } = first.read;
+	const gaps = [first, ...rounds].flatMap(({ read }) => read.verdict.notRun);
+	const why = gaps.find(({ name }) => name === "records")?.reason ?? `${gaps[0]!.name} did not run`;
+	return {
+		...unread(why.replace(/^round [0-9a-f]{64} (at its basis [0-9a-f]{40} )?/, "")),
+		files,
+		...(owed.length === 0 ? {} : { owed }),
+	};
+}

@@ -98,7 +98,7 @@ export function unsettledBy(counted: readonly CountedSighting[]): string | undef
 	const [first] = [...open].sort(([a], [b]) => (a < b ? -1 : 1));
 	if (first === undefined) return undefined;
 	const records = [...new Set(first[1].map(({ record }) => record))].sort().join(", ");
-	return `leaves finding ${first[0]} undecided while ${records} stays open: no answer settles it; melian coverage '<range or #N>' --records <store> says what it waits for`;
+	return `leaves finding ${first[0]} undecided: no answer settles it; melian coverage '<range or #N>' --records <store> says what it waits for, as ${records} holds it`;
 }
 
 // The findings `counted` make, by the decision that the verdict of a round at a basis is the reader's answer. A
