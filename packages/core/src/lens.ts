@@ -32,8 +32,12 @@ const strict = { additionalProperties: false } as const;
 const text = Type.String({ minLength: 1 });
 
 /** What a lens is told of the standards it looks up. */
-const standardsLookup =
-	"These standards apply to the change too, and are not quoted here. When the change alters behaviour, a table row, a key or a limit that one of them could state, look it up with `read_standards`: give its name, and `find` to search it. That tool gives the text the change is held to, which the change cannot edit. A change that breaks a rule there is a finding, as is one that makes the document wrong and leaves it so: read the head's own copy with `read_file` to see whether it was updated. If `read_standards` cannot give you one, say so in your last line, and never take that as a sign that it holds no rule.";
+const standardsLookup = `These standards apply to the change too, and are not quoted here. Use them for two things.
+
+1. Find each sentence the change made wrong. When the change alters behaviour, list the name of every function, type, field, command, option, key, limit and message whose behaviour it alters, adds or removes. Search the head's copy of the documents below for those names with \`search\`, several names in one pattern, and for the words that say what the old behaviour was. Read each line found against the code as it is now. A line that states what the code no longer does, or a list that lacks what the change added, is a finding when the change left it so. Searching for an issue number or a version does not do this. Do it before you finish, however few rules the change seems to touch.
+2. Find each rule the change may break. Look it up with \`read_standards\`: give the standard's name, and \`find\` to search it. That tool gives the text the change is held to, which the change cannot edit. A change that breaks a rule there is a finding.
+
+If \`read_standards\` cannot give you a standard, say so in your last line, and never take that as a sign that it holds no rule.`;
 
 /** The read-only tools a lens gets when it lists none in `tools`. Every lens also gets `report_finding`, which it never lists. */
 export const lensToolNames = ["read_file", "search", "list_files"] as const;

@@ -163,6 +163,7 @@ describe.each(sourceKinds)("a lens that names standards, from the %s", (kind) =>
 		const list = "- `docs/app.md`: App guide\n- `AGENTS.md#Learnings`: Learnings";
 		expect(told.endsWith(kind === "worktree" ? `<standards>${list}</standards>` : list)).toBe(true);
 		expect(told).toContain("## Standards to look up\n\n");
+		expect(told).toContain("Find each sentence the change made wrong.");
 		expect(told).toContain("Run the gate.");
 		expect(told).not.toContain("The table.");
 		expect(told).not.toContain("A lesson");
@@ -220,5 +221,23 @@ describe.each(sourceKinds)("a lens that names standards, from the %s", (kind) =>
 		expect(refused).toBeInstanceOf(LensError);
 		expect((refused as LensError).message).toContain(problem);
 		expect((refused as LensError).field).toBe("standards");
+	});
+});
+
+describe("Melian's own conventions lens", () => {
+	it("looks up the guidelines and AGENTS.md's process sections, and carries the rest", async () => {
+		const root = join(import.meta.dirname, "../../..");
+		const file = "packages/pipeline/src/review.ts";
+		const lens = (await Lens.load(root, { kind: "worktree" }, [file])).find(({ name }) => name === "conventions")!;
+		const reading = (await Standards.load(root, { kind: "worktree" }, [file])).forFiles([file], lens.standardNames());
+		// A heading renamed in AGENTS.md would be carried again, at many times the cost, so its new name goes in the lens.
+		for (const name of lens.standardNames().filter((each) => each.startsWith("AGENTS.md#")))
+			expect(reading.named.map((each) => each.name)).toContain(name);
+		expect(reading.named.map(({ path }) => path)).toContain("docs/guidelines/pipeline.md");
+		const carried = reading.sections.map(({ content }) => content).join("\n");
+		expect(carried).toContain("TSDoc only on exported package API");
+		expect(carried).toContain("skips with `context.skip(reason)`");
+		expect(carried).toContain("goes on `scripts/macos-tests.json`");
+		expect(Buffer.byteLength(carried)).toBeLessThan(64 * 1024);
 	});
 });
