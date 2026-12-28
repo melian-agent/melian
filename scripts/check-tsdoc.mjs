@@ -1,8 +1,9 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
 	isBindingElement,
 	isExportDeclaration,
+	isParameterDeclaration,
 	isPrivateIdentifier,
 	isVariableDeclaration,
 	isVariableStatement,
@@ -27,7 +28,7 @@ export function internalTsdoc(root) {
 		const found = new Map();
 		for (const name of program.getSourceFileNames()) {
 			const path = name.startsWith(`${root}/`) ? name.slice(root.length + 1) : "";
-			if (!path.startsWith("packages/") || path.includes("node_modules/")) continue;
+			if (!path.startsWith("packages/") || path.split("/").includes("node_modules")) continue;
 			const names = [];
 			const visit = (node) => {
 				if (node.jsDoc !== undefined && !isExported(node, exported)) names.push(nameOf(node));
@@ -74,7 +75,10 @@ function exportedDeclarations(root, program, checker) {
 		}
 	};
 	for (const name of readdirSync(join(root, "packages"))) {
-		const { exports } = JSON.parse(readFileSync(join(root, "packages", name, "package.json"), "utf8"));
+		// Finder leaves a file here, and a removed package its ignored folders.
+		const manifest = join(root, "packages", name, "package.json");
+		if (!existsSync(manifest)) continue;
+		const { exports } = JSON.parse(readFileSync(manifest, "utf8"));
 		for (const [entry, target] of Object.entries(exports ?? {})) {
 			if (entry === "./package.json") continue;
 			const source = program.getSourceFile(join(root, "packages", name, target["@melian-agent/source"]));
@@ -90,6 +94,7 @@ function isExported(node, exported) {
 	let shown = false;
 	for (let each = node; each.kind !== SyntaxKind.SourceFile; each = each.parent) {
 		if (each.parent.body === each) return false;
+		if (isParameterDeclaration(each.parent) && each.parent.initializer === each) return false;
 		if (each.modifiers?.some(({ kind }) => kind === SyntaxKind.PrivateKeyword)) return false;
 		if (each.name !== undefined && isPrivateIdentifier(each.name)) return false;
 		shown ||= declaredBy(each).some((declaration) => exported.has(declaration));

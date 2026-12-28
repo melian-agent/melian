@@ -226,6 +226,42 @@ export default function () {}`,
 		).toEqual({});
 	});
 
+	it("reports what is in a parameter's default, and passes what is in its type", () => {
+		expect(
+			found({
+				"src/index.ts": `
+export function open(
+	options: {
+		/** A caller sets it. */
+		limit: number;
+	} = {
+		/** Only the default. */
+		limit: 1,
+	},
+) {
+	return options;
+}`,
+			}),
+		).toEqual({ "packages/a/src/index.ts": ["open.options.limit"] });
+	});
+
+	it("reads a folder whose name only ends in node_modules", () => {
+		expect(
+			found({
+				"src/index.ts": `import "./my_node_modules/a.ts";`,
+				"src/my_node_modules/a.ts": "/** Internal. */\nfunction f() {}\nf();",
+			}),
+		).toEqual({ "packages/a/src/my_node_modules/a.ts": ["f"] });
+	});
+
+	it("passes over what is no package: a stray file, and the folder a removed one left", () => {
+		found({ "src/index.ts": "export {};" });
+		const tree = trees.at(-1);
+		writeFileSync(join(tree, "packages/.DS_Store"), "");
+		mkdirSync(join(tree, "packages/removed/dist"), { recursive: true });
+		expect(internalTsdoc(tree)).toEqual({});
+	});
+
 	it("names a member that shares its owner's name in full", () => {
 		expect(found({ "src/index.ts": "export {};\nclass x {\n\t/** A field. */\n\tx = 1;\n}\nvoid x;" })).toEqual({
 			"packages/a/src/index.ts": ["x.x"],
