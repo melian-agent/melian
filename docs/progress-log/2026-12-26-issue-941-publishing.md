@@ -17,3 +17,5 @@ The test of the issue's own example failed on the old code first: `expected [ 's
 ## Mutation proof
 
 [The inventory](2026-12-28-issue-941-shared-review-mutants.json) covers `d232d08c8` to `ba2b20921`: 88 mutants, 86 killed and 2 equivalent. A first run left 15. Two were the equivalent ones, five needed the test file of the line they sit on, and eight showed gaps. No test had a machine with no review, two findings refused at once, a merged finding of which the shared reviews hold one report, a finding that only a record no round names holds, or a clean review where the shared records cannot be read. Each has one now.
+
+The maintainer then ruled that every published finding must be in the shared records, and this form had let an advisory one through. The test failed first, with exit code 0 where 1 was due. That change has [an inventory of its own](2026-12-28-issue-941-every-finding-mutants.json), `a45236e7b` to `cbd3f5365`: 25 mutants, all killed.
