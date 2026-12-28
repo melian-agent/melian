@@ -27,6 +27,7 @@ import {
 } from "../src/harness.ts";
 import {
 	failedAttestations,
+	interruptedVerdict,
 	PublishedDocument,
 	PublisherDocument,
 	type PublishOptions,
@@ -1645,3 +1646,17 @@ it.each(["stale", "resumed stale", "failed", "resumed failed", "aborted", "super
 		if (mode.endsWith("stale")) expect((error as PublishError).message).not.toContain("stopped before posting");
 	},
 );
+
+it("finds no interrupted publication where nothing was published yet, nor one of another revision", async () => {
+	const verdict = new Adjudication({ findings: [], manifest: [], checks: [], config: defaultConfig })
+		.adjudicate()
+		.toJSON();
+	const pending = { revision: "a..b", verdict };
+	const at = (stored: unknown, head = "b", revision = "a..b") =>
+		interruptedVerdict({ snapshot: async () => stored } as never, 1 as never, head, revision, context);
+	expect(await at(undefined)).toBeUndefined();
+	expect(await at({ revisions: {} })).toBeUndefined();
+	expect(await at({ revisions: { b: {} } })).toBeUndefined();
+	expect(await at({ revisions: { b: { pending } } }, "b", "c..b")).toBeUndefined();
+	expect((await at({ revisions: { b: { pending } } }))?.toJSON()).toEqual(verdict);
+});

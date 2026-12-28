@@ -101,7 +101,7 @@ export class PullRequestStatus {
 	// `provider` for publishing a review whose own status is `own`. Every review the repository shares decides that one
 	// instead, linked where the publication links it. A status of the publication's own, such as an error that it could not
 	// post, is set as it is. `told` is handed each status the shared reviews decided.
-	over(provider: ReviewProvider, own: () => ReviewStatus | undefined, told: (status: DecidedStatus) => void) {
+	over(provider: ReviewProvider, own: () => ReviewStatus, told: (status: DecidedStatus) => void) {
 		const instead: Partial<ReviewProvider> = {
 			setStatus: async (revision, given, url, ...rest) => {
 				if (!isDeepStrictEqual(given, own())) return provider.setStatus(revision, given, url, ...rest);
@@ -151,8 +151,9 @@ export class PullRequestStatus {
 							.filter((each) => each.reportIds().includes(finding.id))
 							.flatMap(reportsOf)
 							.some((each) => {
-								if (each.id !== id || each.severity === undefined || severity === undefined) return false;
-								return stricter(each.severity, severity) === each.severity;
+								// A report of an unknown severity could have been the mildest there and the worst here.
+								const answered = each.severity ?? "nit";
+								return each.id === id && stricter(answered, severity ?? "P0") === answered;
 							});
 					}),
 			);

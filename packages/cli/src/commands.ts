@@ -719,7 +719,7 @@ export async function publish(
 	const provider =
 		shared?.over(
 			posting,
-			() => own?.publishable().reviewStatus(),
+			() => own!.publishable().reviewStatus(),
 			(status) => {
 				decided = status;
 			},
@@ -750,7 +750,7 @@ export async function publish(
 		const left = await lacking(interrupted);
 		if (left.length > 0)
 			throw new CliError(
-				`this review is not published, since an earlier publication of this head was cut off and would now post ${left.map(({ id }) => id).join(", ")}, which no review this repository shares holds; share a review that finds ${left.length === 1 ? "it" : "them"}, or publish once the pull request has a new head`,
+				`this review is not published, since an earlier publication of this head was cut off and would now post ${left.map(({ id }) => id).join(", ")}, which no review this repository shares holds; share a review that finds the same, or publish once the pull request has a new head`,
 			);
 		// A head that moved has no merge base here, and publishReview refuses it for the head before it reads this.
 		const published = await publishReview({

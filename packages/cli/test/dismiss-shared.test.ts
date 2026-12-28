@@ -1138,6 +1138,25 @@ describe("melian publish where reviews are shared", { timeout: 60_000 }, () => {
 		if (code === 1) expect(reviewed.github.reviews).toEqual([]);
 	});
 
+	it("refuses a merged report of no known severity, though a dismissal answered it", async () => {
+		const answered = ofRule("tsc/ts2322", "static.tsc", "P1");
+		const reviewed = await reviewedElsewhere(false, [reported, answered]);
+		expect(await reviewed.dismiss(), reviewed.said.err).toBe(0);
+		expect(await reviewed.dismiss(undefined, answered.properties.id), reviewed.said.err).toBe(0);
+		const own = mergedWith(answered);
+		delete own.properties.alsoReportedAs![0]!.severity;
+		await reviewed.own([own]);
+		await refuses(reviewed, id);
+	});
+
+	it("asks nothing of a dismissed report that a finding only lists beside itself", async () => {
+		const reviewed = await reviewedElsewhere();
+		const own = mergedWith(other);
+		own.properties.alsoReportedAs![0]!.dismissed = true;
+		await reviewed.own([own]);
+		expect(await reviewed.publish(), reviewed.said.err).toBe(0);
+	});
+
 	it("refuses a finding that an earlier publication, cut off before it posted, still holds", async () => {
 		const reviewed = await reviewedElsewhere();
 		await reviewed.dismiss();
