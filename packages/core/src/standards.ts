@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { posix } from "node:path";
 import { fromMarkdown } from "mdast-util-from-markdown";
-import { toString } from "mdast-util-to-string";
+import { toString as textOf } from "mdast-util-to-string";
 import { StandardsError } from "./errors.ts";
 import { directoriesUpToRoot, melianPaths, repoPath } from "./paths.ts";
 import { matchesGlobs } from "./pattern.ts";
@@ -287,7 +287,7 @@ function listedPaths(paths: readonly string[]): string {
 function headings(content: string): { depth: number; title: string; start: number; end: number }[] {
 	const found = fromMarkdown(content).children.flatMap((node) =>
 		node.type === "heading"
-			? [{ depth: node.depth, title: toString(node).trim(), start: node.position!.start.offset! }]
+			? [{ depth: node.depth, title: textOf(node).trim(), start: node.position!.start.offset! }]
 			: [],
 	);
 	return found.map((heading, index) => ({
