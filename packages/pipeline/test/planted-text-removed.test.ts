@@ -135,12 +135,14 @@ describe("planted text a person called real once it was gone", { timeout: 60_000
 		);
 	});
 
-	it("is not taken where the clone lacks a file the change touches", async () => {
-		const early = await met();
-		commit(repo, { "a.ts": thirty("a", { 5: "a five" }), "c.ts": "here once\n" });
-		const oid = gitIn(repo, "rev-parse", "HEAD:c.ts");
+	it("is not taken where the clone lacks the reported file, which the change leaves alone", async () => {
+		edit({ 20: "a twenty" });
+		const outside = finding({ rule: "melian/injection-attempt", file: "lib/x.ts", at: 1, snippet: "not there" });
+		const early = await round([await run([outside])]);
+		expect(await dismiss(early, outside, real)).toBeDefined();
+		const oid = gitIn(repo, "rev-parse", "HEAD:lib/x.ts");
 		rmSync(join(repo, ".git/objects", oid.slice(0, 2), oid.slice(2)));
-		await expect(dismiss(early, planted(), real)).rejects.toMatchObject({
+		await expect(dismiss(early, outside, real)).rejects.toMatchObject({
 			code: "stillThere",
 			message: expect.stringContaining("or git could not read one"),
 		});
