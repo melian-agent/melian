@@ -1,0 +1,48 @@
+# Publishing needs a shared review
+
+Amends: [The status pools what every review recorded](2026-12-26-the-status-pools-what-every-review-recorded.md), that `melian publish` can put green over red, and that the status can go green over a red one published from findings nobody shared
+Amends: [Repeating the first status after a crash](2026-10-06-first-status-replay.md), what sets the status of a publication where the base writes `trust.writers: true` out
+
+Status: for [issue #941](https://github.com/melian-agent/melian/issues/941). It serves promise 13 of [what Melian promises](../promises.md). A first form let a published review add a block of its own to the status, by [a plan](https://github.com/melian-agent/melian/issues/941#issuecomment-8087371583) of 26 December 2026. This one replaced it before anything merged.
+
+## Problem
+
+`melian publish` set the status from the one review its machine holds. That fails both ways:
+
+- A review on GitHub finds a blocking problem, and the status turns red. Someone publishes a clean review of the same commit from a laptop, and it turns green.
+- Someone's laptop finds a blocking problem, and publishing it turns the status red. The next review on GitHub knows nothing of it. It turns the status green again, under a comment that says the change must not merge.
+
+## Choice
+
+Where a repository shares its reviews, every shared review decides the status, and `melian publish` posts only what they hold too.
+
+1. **The shared records decide the status,** by `PullRequestStatus`, whatever this machine's own review concluded.
+2. **`melian publish` refuses a review the shared ones do not back.** Each finding it would post that blocks must block in them. Each one that asks for a person's read must do so in them, or block. A finding that a shared dismissal closes is let through, with each report merged into it. On a refusal nothing is posted and no status is set. The message names the findings and the two commands that share the review.
+
+So no comment that blocks sits under a green status, now or after any later review. Only a fix, a verifier's answer that every reader has, or a person's dismissal clears it.
+
+Sharing a review later asks no model. `melian review "#N" --records dir:<folder>` finds the finished review in this machine's storage and writes its records.
+
+**A repository shares its reviews when the pull request's base writes `trust.writers: true` out.** No record counts without that line, so it is the fact itself and not a sign of it. Without the line, and for a fork's head, whose records never count, the machine's own review is all there is and sets the status as before. With `false` the status is `error`, as before.
+
+A missing `melian/state` never reads as "does not share". A review with something to post is then refused, and one with nothing sets `error`. So a lost branch turns nothing green.
+
+The status is set before the comments, by [the decision that it comes first](2026-10-03-status-before-review.md). So a publication cut off by a crash leaves the right one.
+
+A posted review names its own result "This review alone", since the status can say something else.
+
+## Why it asks about the findings, and not whether this review was shared
+
+A machine's storage does not say which shared record its review became. Keeping that would be a new stored shape, with a migration. And what matters is whether the status counts what is posted. A review that another one repeats in full needs no sharing.
+
+## Why not in the publish task
+
+The task stores which status it set. A flag beside it would be a new stored shape too. The provider that a publication posts through is handed to it each time and never stored. So the status is decided there, and a publication resumed after a crash follows it.
+
+## What this gives up
+
+- A review made without `--records` cannot be published from such a repository until it is shared, which takes two commands.
+- A review that did not finish no longer makes the status `error`, where the shared ones pass. It says so of itself in its own comment.
+- An advisory finding is posted though nobody shared it. It decides nothing.
+- Two machines of a repository that shares nothing can still overwrite each other.
+- An older Melian sets the status its own way.

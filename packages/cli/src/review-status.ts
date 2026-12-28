@@ -1,5 +1,6 @@
 import { isDeepStrictEqual } from "node:util";
 import {
+	type Changeset,
 	ConfigError,
 	describeStoppedShort,
 	type Finding,
@@ -88,55 +89,54 @@ export class PullRequestStatus {
 	}
 
 	/**
-	 * `provider` for publishing this machine's own review of the pull request, `own`. Every review the repository shares
-	 * decides the status, and this one can only make it stricter: where it did not finish, or blocks on a finding no shared
-	 * dismissal closes. `told` is handed each status set, and each finding that blocks and that no shared record holds.
+	 * `provider` for publishing a review of the pull request, with each status it would set decided by every review the
+	 * repository shares instead. `told` is handed each status set.
 	 */
-	over(
-		provider: ReviewProvider,
-		own: () => Promise<Verdict>,
-		told: (status: DecidedStatus | ReviewStatus, alone: readonly Finding[]) => void,
-	): ReviewProvider {
-		const setStatus: ReviewProvider["setStatus"] = async (revision, given, ...rest) => {
-			const { open, alone } = await this.#unanswered((await own()).findings.block);
-			if (given.state !== "error" && open === 0) return told(await this.post(), []);
-			await provider.setStatus(revision, given, ...rest);
-			told(given, alone);
+	over(provider: ReviewProvider, told: (status: DecidedStatus) => void): ReviewProvider {
+		const instead: Partial<ReviewProvider> = {
+			setStatus: async () => told(await this.post()),
+			// The status that stands may have been decided before a record landed, so none is taken as set already.
+			getStatus: async () => undefined,
 		};
-		// The status that stands may have been decided before a record landed, so none is taken as set already.
-		const instead: Partial<ReviewProvider> = { setStatus, getStatus: async () => undefined };
 		// Each other method is called on the provider itself, whose private fields no other object holds.
 		return new Proxy(provider, {
 			get: (target, name) => {
-				const value: unknown = Reflect.get(
-					name in instead ? instead : target,
-					name,
-					name in instead ? instead : target,
-				);
+				const from = name in instead ? instead : target;
+				const value: unknown = Reflect.get(from, name, from);
 				return typeof value === "function" ? value.bind(target) : value;
 			},
 		});
 	}
 
-	// How many of `blocks` no dismissal the repository shares closes, each report merged into one included, and which of
-	// those no shared record holds. Records that cannot be read close none.
-	async #unanswered(
-		blocks: readonly Finding[],
-	): Promise<{ readonly open: number; readonly alone: readonly Finding[] }> {
-		const { cwd, env } = this.#io;
-		const { pullRequest, changeset } = await fetchedPullRequest(cwd, await gitHubFor(cwd, env), this.#number);
-		const store = await RecordSource.authenticated(this.#store, "--records", changeset.repoRoot, cwd);
-		const { records } = await store.read(changeset, env).catch(() => ({ records: [] }));
-		const closing = await ReviewSource.of(changeset, { kind: "revision", commit: pullRequest.base.sha }).naming(
-			records,
+	/**
+	 * The findings of `own`, a review of `changeset` this machine holds, that block or ask for a person's read and that the
+	 * shared reviews do not hold open as strictly, nor a shared dismissal closes. The status could turn green over them.
+	 */
+	async unshared(changeset: Changeset, own: Verdict): Promise<readonly Finding[]> {
+		if (own.findings.block.length + own.findings.acknowledge.length === 0) return [];
+		const decided = await decideRecords(this.#io, `#${this.#number}`, this.#store, { pooled: true }).catch(
+			(error) => {
+				if (error instanceof NoRoundError) return { rounds: [], records: [] };
+				throw error;
+			},
 		);
-		const parsed = records.map((each) => SharedRecord.parseEnvelope(each));
-		const dismissed = new Set(parsed.filter(({ kind }) => kind === "dismissal").map(({ key }) => key));
-		const open = blocks.filter(
-			(finding) => closing(finding).length === 0 || !finding.reportIds().every((id) => dismissed.has(id)),
+		const source = { kind: "revision", commit: await changeset.namedBase() } as const;
+		const closing = await ReviewSource.of(changeset, source).naming(decided.records);
+		const dismissed = new Set(
+			decided.records
+				.map((each) => SharedRecord.parseEnvelope(each))
+				.filter(({ kind }) => kind === "dismissal")
+				.map(({ key }) => key),
 		);
-		const held = JSON.stringify(records);
-		return { open: open.length, alone: open.filter(({ id }) => !held.includes(id)) };
+		const held = decided.rounds.map(({ read }) => read.verdict.findings);
+		const reports = (findings: readonly Finding[]) => findings.flatMap((finding) => finding.reportIds());
+		const blocking = reports(held.flatMap(({ block }) => block));
+		const open = [...blocking, ...reports(held.flatMap(({ acknowledge }) => acknowledge))];
+		// A finding can hold several merged reports, and each must be held, or each dismissed.
+		const lacking = (shared: readonly string[]) => (finding: Finding) =>
+			!finding.reportIds().every((id) => shared.includes(id)) &&
+			(closing(finding).length === 0 || !finding.reportIds().every((id) => dismissed.has(id)));
+		return [...own.findings.block.filter(lacking(blocking)), ...own.findings.acknowledge.filter(lacking(open))];
 	}
 
 	// The status the records give now, and what sets it.

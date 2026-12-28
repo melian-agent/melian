@@ -9,7 +9,6 @@ import {
 	type DismissalKind,
 	describeInheritance,
 	everyRecordCounts,
-	type Finding,
 	FindingsLog,
 	Lens,
 	loadConfig,
@@ -706,30 +705,34 @@ export async function publish(
 	const posting = config.publish.emoji === "on" ? reader : await gitHubFor(io.cwd, io.env, { emoji: false });
 	const { repository, head } = pullRequest;
 	// Shared reviews count only where the base writes that they do, and never for a fork's head. There this machine's own
-	// review is all there is, and sets the status alone.
-	const shared =
+	// review is all there is, and sets the status.
+	const shares =
 		(await writesWriterTrust(changeset.repoRoot, pullRequest.base.sha)) &&
 		`${head.repository?.owner}/${head.repository?.name}`.toLowerCase() ===
 			`${repository.owner}/${repository.name}`.toLowerCase();
-	let decided: { readonly status: ReviewStatus; readonly alone: readonly Finding[] } | undefined;
-	const provider = !shared
-		? posting
-		: PullRequestStatus.of(io, target.number, "git:origin").over(
-				posting,
-				async () => {
-					const root = (await harness.root(context)).id;
-					return (await readVerdict(harness, root, Revision.key(changeset.revision), context))!;
-				},
-				(status, alone) => {
-					decided = { status, alone };
-				},
-			);
+	const shared = shares ? PullRequestStatus.of(io, target.number, "git:origin") : undefined;
+	let decided: ReviewStatus | undefined;
+	const provider =
+		shared?.over(posting, (status) => {
+			decided = status;
+		}) ?? posting;
 	const path = await storagePath(changeset.repoRoot, changeset.id, io.env, false);
 	const storage = await openStorage(path);
 	// Only the publish task: a review a crash interrupted must not resume here and spend tokens on real models.
 	const publishHarness = await openPublishHarness(storage, idleModels(io.env), provider);
 	const { harness } = publishHarness;
 	try {
+		const own = await readVerdict(
+			harness,
+			(await harness.root(context)).id,
+			Revision.key(changeset.revision),
+			context,
+		);
+		const alone = own === undefined ? [] : ((await shared?.unshared(changeset, own)) ?? []);
+		if (alone.length > 0)
+			throw new CliError(
+				`this review is not published, since no review this repository shares holds ${alone.map(({ id }) => id).join(", ")} as it does here, so the status could turn green over ${alone.length === 1 ? "it" : "them"}; share this review first, then publish: melian review "${argument}" --records dir:<folder>, then melian records relay "${argument}" --from dir:<folder> --expect-base ${pullRequest.base.sha} --expect-head ${changeset.revision.head}`,
+			);
 		// A head that moved has no merge base here, and publishReview refuses it for the head before it reads this.
 		const published = await publishReview({
 			harness,
@@ -753,19 +756,11 @@ export async function publish(
 		io.stdout(
 			`Published review ${published.review} of ${short(pullRequest.head.sha)} to ${pullRequest.url}: ${parts.join(", ")}.\n`,
 		);
-		if (decided === undefined) io.stdout(`Status ${published.status.state}: ${published.status.description}\n`);
-		else {
-			const { status, alone } = decided;
-			const from =
-				"repository" in status
-					? "as every review this repository shares decides it together"
-					: "by this machine's own review, which is stricter than the shared ones or did not finish";
-			io.stdout(`Status ${status.state}: ${visibleText(status.description)}, ${from}.\n`);
-			for (const { id } of alone)
-				io.stdout(
-					`${id} blocks on this machine alone: the next shared review or dismissal decides without it. A review on GitHub, or one shared with melian review --records and melian records relay, may find it too.\n`,
-				);
-		}
+		io.stdout(
+			decided === undefined
+				? `Status ${published.status.state}: ${published.status.description}\n`
+				: `Status ${decided.state}: ${visibleText(decided.description)}, as every review this repository shares decides it together.\n`,
+		);
 		io.stdout(new PublicationAttestations(published.attestations).render());
 		for (const { reason } of published.superseded) {
 			io.stdout(`An interrupted publication for an earlier target was dropped without posting: ${reason}\n`);

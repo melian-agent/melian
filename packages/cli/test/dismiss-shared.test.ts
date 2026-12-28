@@ -175,14 +175,18 @@ async function reviewedElsewhere(fork = false, sightings = [reported], trust = "
 		},
 		color: false,
 	};
-	// Another round of the version, whose run of the check found nothing.
-	const clean = async () => {
+	// Another round of the version, whose run of the check found `sightings`.
+	const share = async (sightings: ReturnType<typeof ofRule>[]) => {
 		const check = records.check(
 			"c".repeat(64),
-			{ name: "static.biome", status: "ran" as const, version: "2.0.0", findings: 0, notes: [] },
-			[],
+			{ name: "static.biome", status: "ran" as const, version: "2.0.0", findings: sightings.length, notes: [] },
+			sightings,
 		);
-		const { fingerprint } = await configsFor(repo, { kind: "revision", commit: changeset.revision.base }, []);
+		const { fingerprint } = await configsFor(
+			repo,
+			{ kind: "revision", commit: changeset.revision.base },
+			sightings.map((each) => Finding.from(each)),
+		);
 		const account = records.account({
 			...{ basis: null, checks: names, records: [check], filled: [], allowSkip: [] },
 			producers: [{ check: "static.biome", version: "2.0.0" }],
@@ -196,7 +200,7 @@ async function reviewedElsewhere(fork = false, sightings = [reported], trust = "
 		repo,
 		said,
 		remote,
-		clean,
+		share,
 		github: state,
 		provider,
 		land,
@@ -704,8 +708,8 @@ describe("melian status review", { timeout: 60_000 }, () => {
 	])(
 		"resolves a check's finding by a table changed since its round, beside a round that lacks it: %s",
 		async (_, table, expected) => {
-			const { said, repo, status, clean, changeset } = await reviewedElsewhere();
-			await clean();
+			const { said, repo, status, share, changeset } = await reviewedElsewhere();
+			await share([]);
 			gitIn(repo, "checkout", "--quiet", "main");
 			commit(repo, {
 				"melian.yaml": `trust:\n  writers: true\ntiers:\n  full: [static.biome]\nresolution: { ${table} }\n`,
@@ -723,8 +727,8 @@ describe("melian status review", { timeout: 60_000 }, () => {
 	);
 
 	it("still counts what blocks in a round whose checks main has added to since", async () => {
-		const { said, repo, status, clean, changeset } = await reviewedElsewhere();
-		await clean();
+		const { said, repo, status, share, changeset } = await reviewedElsewhere();
+		await share([]);
 		gitIn(repo, "checkout", "--quiet", "main");
 		commit(repo, { "melian.yaml": "trust:\n  writers: true\ntiers:\n  full: [static.biome, static.tsc]\n" });
 		const moved = gitIn(repo, "rev-parse", "main");
@@ -1029,14 +1033,50 @@ describe("melian publish where reviews are shared", { timeout: 60_000 }, () => {
 		);
 	});
 
-	it("turns red on a blocking finding this machine alone holds, says so, and is green once it is dismissed", async () => {
-		const reviewed = await reviewedElsewhere();
-		await reviewed.dismiss();
-		await reviewed.own([other]);
+	// Nothing is posted and no status is set, and what is missing is named with the way to share it.
+	const refuses = async (reviewed: Awaited<ReturnType<typeof reviewedElsewhere>>, id: string) => {
 		reviewed.github.statuses.length = 0;
+		expect(await reviewed.publish()).toBe(1);
+		expect([reviewed.github.statuses, reviewed.github.reviews]).toEqual([[], []]);
+		const { base, head } = reviewed.changeset.revision;
+		expect(reviewed.said.err).toBe(
+			`melian: this review is not published, since no review this repository shares holds ${id} as it does here, so the status could turn green over it; share this review first, then publish: melian review "#7" --records dir:<folder>, then melian records relay "#7" --from dir:<folder> --expect-base ${base} --expect-head ${head}\n`,
+		);
+	};
+
+	it.each(["P1", "P2"] as const)(
+		"refuses a %s finding no shared review holds, and posts it once one does",
+		async (severity) => {
+			const reviewed = await reviewedElsewhere();
+			await reviewed.dismiss();
+			const mine = ofRule("biome/other", "static.biome", severity);
+			await reviewed.own([mine]);
+			await refuses(reviewed, mine.properties.id);
+			await reviewed.share([mine]);
+			expect(await reviewed.publish(), reviewed.said.err).toBe(0);
+			expect(states(reviewed)).toEqual([severity === "P1" ? "failure" : "success"]);
+			expect(reviewed.github.reviews).toHaveLength(1);
+		},
+	);
+
+	it("refuses where no review of the version is shared at all", async () => {
+		const reviewed = await reviewedElsewhere();
+		gitIn(reviewed.repo, "--git-dir", reviewed.remote, "update-ref", "-d", "refs/heads/melian/state");
+		await reviewed.own([other]);
+		await refuses(reviewed, other.properties.id);
+	});
+
+	it("refuses a finding that blocks here and that the shared reviews only ask a person to read", async () => {
+		const reviewed = await reviewedElsewhere(false, [ofRule("biome/lint", "static.biome", "P2")]);
+		await reviewed.own([reported]);
+		await refuses(reviewed, id);
+	});
+
+	it("posts a finding to acknowledge here that the shared reviews block on", async () => {
+		const reviewed = await reviewedElsewhere();
+		await reviewed.own([ofRule("biome/lint", "static.biome", "P2")]);
 		expect(await reviewed.publish(), reviewed.said.err).toBe(0);
 		expect(states(reviewed)).toEqual(["failure"]);
-		expect(reviewed.said.out).toContain(`${other.properties.id} blocks on this machine alone`);
 	});
 
 	it("counts a dismissal the shared records hold of a finding this machine still has open", async () => {
@@ -1046,10 +1086,9 @@ describe("melian publish where reviews are shared", { timeout: 60_000 }, () => {
 		reviewed.github.statuses.length = 0;
 		expect(await reviewed.publish(), reviewed.said.err).toBe(0);
 		expect(states(reviewed)).toEqual(["success"]);
-		expect(reviewed.said.out).not.toContain("on this machine alone");
 	});
 
-	it("stays red where a report merged into a dismissed finding is not dismissed itself", async () => {
+	it("refuses where a report merged into a dismissed finding is not dismissed itself", async () => {
 		const reviewed = await reviewedElsewhere();
 		await reviewed.dismiss();
 		const { id: merged, ...rest } = other.properties;
@@ -1057,22 +1096,17 @@ describe("melian publish where reviews are shared", { timeout: 60_000 }, () => {
 			{ id: merged, ruleId: other.ruleId, path: rest.path, line: 1, check: "static.biome", severity: "P1" },
 		];
 		await reviewed.own([{ ...reported, properties: { ...reported.properties, alsoReportedAs } } as typeof reported]);
-		reviewed.github.statuses.length = 0;
-		expect(await reviewed.publish(), reviewed.said.err).toBe(0);
-		expect(states(reviewed)).toEqual(["failure"]);
-		expect(reviewed.said.out).not.toContain("on this machine alone");
+		await refuses(reviewed, id);
 	});
 
-	it("stays red on a finding whose dismissal is of other lines", async () => {
+	it("refuses a finding whose dismissal is of other lines", async () => {
 		const reviewed = await reviewedElsewhere();
 		await reviewed.dismiss();
 		const [{ physicalLocation }] = reported.locations as [(typeof reported)["locations"][number]];
 		const region = { ...physicalLocation.region, startLine: 9, endLine: 9 };
 		const locations = [{ physicalLocation: { ...physicalLocation, region } }];
 		await reviewed.own([{ ...reported, locations } as typeof reported]);
-		reviewed.github.statuses.length = 0;
-		expect(await reviewed.publish(), reviewed.said.err).toBe(0);
-		expect(states(reviewed)).toEqual(["failure"]);
+		await refuses(reviewed, id);
 	});
 
 	it("sets the status from this machine's review alone where the head's repository is gone", async () => {
@@ -1087,12 +1121,13 @@ describe("melian publish where reviews are shared", { timeout: 60_000 }, () => {
 		expect(states(reviewed)).toEqual(["success"]);
 	});
 
-	it("is red on a finding of its own that blocks where the shared records cannot be read", async () => {
+	it("posts nothing where the shared records cannot be read, and says so", async () => {
 		const reviewed = await reviewedElsewhere();
 		await reviewed.own([other]);
 		vi.spyOn(RecordSource.prototype, "read").mockRejectedValue(new CliError("melian/state could not be read"));
-		expect(await reviewed.publish(), reviewed.said.err).toBe(0);
-		expect(states(reviewed)).toEqual(["failure"]);
+		expect(await reviewed.publish()).toBe(1);
+		expect(reviewed.said.err).toBe("melian: melian/state could not be read\n");
+		expect([reviewed.github.statuses, reviewed.github.reviews]).toEqual([[], []]);
 	});
 
 	it("counts a review that lands while it posts, when it sets the status again", async () => {
@@ -1109,13 +1144,13 @@ describe("melian publish where reviews are shared", { timeout: 60_000 }, () => {
 		expect(states(reviewed)).toEqual(["success", "failure"]);
 	});
 
-	it("is an error where this machine's own review did not finish, whatever the shared ones say", async () => {
+	it("leaves the status to the shared reviews where this machine's own did not finish", async () => {
 		const reviewed = await reviewedElsewhere();
 		await reviewed.dismiss();
 		await reviewed.own([], false);
 		reviewed.github.statuses.length = 0;
 		expect(await reviewed.publish(), reviewed.said.err).toBe(0);
-		expect(states(reviewed)).toEqual(["error"]);
+		expect(states(reviewed)).toEqual(["success"]);
 	});
 
 	it.each([

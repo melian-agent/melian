@@ -1,15 +1,15 @@
-# Issue 941: a published review only makes a shared status stricter
+# Issue 941: publishing needs a shared review
 
-For [issue #941](https://github.com/melian-agent/melian/issues/941), stacked on [pull request #944](https://github.com/melian-agent/melian/pull/944). [The decision](../decisions/2026-12-26-publishing-only-makes-a-shared-status-stricter.md) holds the rule and why.
+For [issue #941](https://github.com/melian-agent/melian/issues/941), on [pull request #944](https://github.com/melian-agent/melian/pull/944). [The decision](../decisions/2026-12-28-publishing-needs-a-shared-review.md) holds the rule and why.
 
-- **Built:** where the base writes `trust.writers: true` out, `melian publish` has every shared review decide the status, by #944's code. Its own review adds only a block that no shared dismissal closes, or that it did not finish.
+- **Built:** where the base writes `trust.writers: true` out, every shared review decides the status `melian publish` sets, by #944's code. `melian publish` refuses a review while a finding it would post, one that blocks or asks for a read, is not in the shared reviews as strictly.
 - **Unchanged:** a repository that shares nothing, a fork's head, and `trust.writers: false`.
-- **No stored shape changes.** The rule sits in the provider a publication is handed.
+- **No stored shape changes.** The status is decided in the provider a publication is handed.
 
-A fresh reader was given only the promises page and a first draft. It found that the draft left a status green under a blocking comment, and that its message for a lost branch would have reopened the hole.
+## The first form
+
+It let the published review add a block of its own to the status. The next shared review then turned the status green again, and `melian publish` only warned of that. I had told the coordinator that this pull request ends that gap, and the maintainer accepted the gap in #944 on my word. Reading the decision again showed it did not, before anything had merged. This form does. It is also smaller: nothing weighs one machine's findings against the shared ones any more.
+
+A fresh reader of the first draft had found that it left a status green under a blocking comment, and that its message for a lost branch would have reopened the hole. Neither can happen here: such a review is refused.
 
 The test of the issue's own example failed on the old code first: `expected [ 'success', 'success' ] to deeply equal [ 'failure' ]`.
-
-## Mutants
-
-[The inventory](2026-12-26-issue-941-publishing-mutants.json) covers `c1b5ff5d6...a79b10488`: 68 mutants, 65 killed and 3 equivalent. Each kill ran alone against its named test, and all 13 named tests pass unmutated. A first run left 18 alive. One showed that nothing held a dismissal of the same finding on other lines, which must not clear a block.
