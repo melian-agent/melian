@@ -1328,7 +1328,11 @@ describe("a round read with every record of its changeset", () => {
 		];
 		// Another report of its own holds none of these files: one names no such file, and one no such record.
 		const findings = [
-			finding("f1", ["src/a.ts", "src/c.ts"], "r1"),
+			// Of its two open reports one alone holds the file.
+			{
+				...finding("f1", ["src/a.ts", "src/c.ts"], "r1"),
+				open: ["r0", "r1"].map((record) => ({ record, finding: "h" })),
+			},
 			finding("f2", ["src/z.ts"], "r2"),
 			finding("f3", ["src/b.ts"], "r9"),
 			finding("f4", ["src/b.ts"], "r2", null),
