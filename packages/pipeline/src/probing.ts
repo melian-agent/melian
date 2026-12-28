@@ -295,6 +295,9 @@ function unsignalled(result: StoredProbeResult): StoredProbeResult {
 		: result;
 }
 
+/** How many times each of an earlier report's probes must pass here: one that wins a race by luck seldom wins three. */
+export const rerunPasses = 3;
+
 /**
  * What a probing level lets a probe hold. Tighter than {@link probeLimits}: every probe is stored with the review so the
  * verifier can rerun it, and a plan travels with each finding to its verifier.
@@ -844,6 +847,19 @@ function renderedEvidence(
 const rerunOutputBytes = 4 * 1024;
 
 /**
+ * Every fixed wording a verifier reads of an earlier report's own probes, run again, but the plan's row, the script and
+ * the files, which it reads as those of this review's probes. A verification that shows any keys this table, and its
+ * version does not hash it, so adding it judged no stored claim again.
+ */
+export const rerunWording = Object.freeze({
+	heading:
+		"Claim {label}, its probes run again. The lens proved this claim at {head} with each probe below. Melian ran each again: at {head} it failed with the exit code it had then, and at the present head it passed {passes} times.",
+	judge: "A pass is no proof of a fix. Check in the code and in what each probe printed that its script still reaches the code the claim is about with the same input, and that this input is now handled. A pass from an unrelated error the script takes for a refusal, a missing file, a changed signature, or a race it lost shows nothing: then answer plausible. To refute the claim, name with the role cause a line at the head that is new since {head} and ends the failure, unless a line the claim cites was deleted since.",
+	found: "at {head} it {outcome} and printed:\n{output}",
+	here: "at the present head it {outcome} and printed:\n{output}",
+});
+
+/**
  * What a verifier reads of the probes an earlier report rests on, each of which failed again where it was found and
  * passes now. Everything a model or the head's code wrote is inside the review's boundary.
  */
@@ -852,20 +868,23 @@ export function renderRerunReport(
 	{ head, probes }: Pick<RerunReport, "head" | "probes">,
 	nonce: string,
 ): string {
-	const shown = (text: string) => printed(text, (body) => keepEnds(body, rerunOutputBytes).text);
+	const ran = (result: StoredProbeResult) => ({
+		head,
+		outcome: outcome(result),
+		output: printed(result.output, (body) => keepEnds(body, rerunOutputBytes).text),
+	});
 	return [
-		`Claim ${label}, its probes run again. The lens proved this claim at ${head} with ${probes.length === 1 ? "the probe" : `the ${probes.length} probes`} below. Melian ran ${probes.length === 1 ? "it" : "each"} again: at ${head} it failed with the exit code it had then, and at the present head it passed three times. Its passing is no proof of a fix. Check in the code and in what it printed that the script still reaches the code the claim is about with the same input, and that this input is now handled. A pass from an unrelated error the script takes for a refusal, a missing file, a changed signature, or a race it lost shows nothing: then answer plausible. To refute the claim, name with the role cause a line at the head that is new since ${head} and ends the failure, unless a line the claim cites was deleted since.`,
-		...probes.map((probe) =>
+		fill(rerunWording.heading, { label, head, passes: rerunPasses }),
+		fill(rerunWording.judge, { head }),
+		...probes.map(({ attack, script, files, found, here }) =>
 			quoteUntrusted(
-				"probe",
+				sharedEvidenceWording.probeLabel,
 				[
-					renderedPlan([probe.attack]),
-					fill(sharedEvidenceWording.script, { script: probe.script }),
-					...probe.files.map(({ path, text }) =>
-						fill(sharedEvidenceWording.file, { path: visibleText(path), text }),
-					),
-					`at ${head} it ${outcome(probe.found)} and printed:\n${shown(probe.found.output)}`,
-					`at the present head it ${outcome(probe.here)} and printed:\n${shown(probe.here.output)}`,
+					renderedPlan([attack]),
+					fill(sharedEvidenceWording.script, { script }),
+					...files.map(({ path, text }) => fill(sharedEvidenceWording.file, { path: visibleText(path), text })),
+					fill(rerunWording.found, ran(found)),
+					fill(rerunWording.here, ran(here)),
 				].join("\n\n"),
 				nonce,
 			),

@@ -827,13 +827,14 @@ describe("the fixed wording each role reads", () => {
 		expect(told.map(([name]) => name)).toEqual([]);
 	});
 
-	it("holds no wording in probing.ts outside its three tables, but in code that renders no prompt", () => {
+	it("holds no wording in probing.ts outside its four tables, but in code that renders no prompt", () => {
 		// The top-level declarations whose literals no planner, prober or verifier reads, each with why.
 		const notPrompts: Record<string, string> = {
 			probingWording: "is the table the planner's and prober's prompts take their wording from",
 			sharedEvidenceWording: "is the table the verifier's version hashes",
 			ownWording: "says why a lens with no probing wording of its own cannot probe",
 			probeEvidenceCutWording: "is the table a cut of probe evidence takes its wording from",
+			rerunWording: "is the table an earlier report's probes, run again, take their wording from",
 			keepEnds: "names the encoding a cut counts bytes in",
 			ProbingDocument: "names a stored document",
 			ProbeReruns: "names a stored document",

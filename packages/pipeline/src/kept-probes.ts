@@ -14,11 +14,9 @@ import {
 	type ProbingEnvironment,
 	probeConclusive,
 	probingLimits,
+	rerunPasses,
 	type StoredProbeResult,
 } from "./probing.ts";
-
-// How many times each probe must pass at the present head: one that wins a race by luck seldom wins it three times.
-const passes = 3;
 
 // One of a report's own probes, as it ended at the commit the report was made at and at the present one.
 export type RerunProbe = KeptProbe & { readonly found: StoredProbeResult; readonly here: StoredProbeResult };
@@ -116,7 +114,7 @@ export class RerunReports {
 		const shown: RerunReport[] = [];
 		const waiting: (Proved & { why: string })[] = [];
 		for (const each of proved) {
-			left -= each.probes.length * (passes + 1);
+			left -= each.probes.length * (rerunPasses + 1);
 			if (left < 0) {
 				waiting.push({ ...each, why: `this review already ran the ${probingLimits.probes} probes it may` });
 				continue;
@@ -166,7 +164,7 @@ async function rerun(
 	once: (index: number, name: string, head: string) => Promise<ProbeRun>,
 ): Promise<RerunProbe[] | string> {
 	const here: StoredProbeResult[] = [];
-	for (let pass = 1; pass <= passes; pass++)
+	for (let pass = 1; pass <= rerunPasses; pass++)
 		for (const index of probes.keys()) {
 			const run = await once(index, `now ${pass}`, present);
 			// Why is the head's own text at times, so it stays out of what the review says.

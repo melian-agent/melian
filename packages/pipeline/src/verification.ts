@@ -49,6 +49,7 @@ import {
 	renderProbeEvidence,
 	renderRerunReport,
 	rerunKey,
+	rerunWording,
 	type StoredProbeResult,
 } from "./probing.ts";
 import { lensExtension } from "./review.ts";
@@ -795,21 +796,6 @@ function verifierText(): unknown {
 				texts: ["<earlier>"],
 				changes: "<changes>",
 				answers: [{ head: "<head>", verdict: "<verdict>", reason: "<reason>" }],
-				reran: [
-					{
-						head: "<head>",
-						probes: [
-							{
-								attack: placeholderProbe(1).plan[0]!,
-								script: "<script>",
-								files: [{ path: "<path>", text: "<text>" }],
-								exit: 1,
-								found: placeholderResult(1),
-								here: placeholderResult(0),
-							},
-						],
-					},
-				],
 			},
 		]),
 		handover: judgingHandover,
@@ -880,6 +866,10 @@ export function verificationRequest(
 			...(judged.length === 0
 				? {}
 				: { judges: Object.fromEntries(judged.map((lens) => [lens, evidenceWordingOf(lens).judge])) }),
+			// A request that shows no earlier report's probes keeps the key it had before Melian ran them again.
+			...(candidates.some(({ carried }) => Object.values(carried ?? {}).some(({ reran }) => reran !== undefined))
+				? { rerunWording }
+				: {}),
 			// A request with no cut candidate keeps the key it had before cuts.
 			...(Object.keys(cuts).length === 0 ? {} : { cuts }),
 			reruns,
