@@ -1,0 +1,90 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "92e13d5e0d22b33ff92ef04bb19dab322ff4e32b",
+		"head": "d12e13cfb3ed22cfe9d9de317714cc5996f5b067"
+	},
+	"claimsIn": [
+		"packages/cli/src/review-status.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "889815dbc411ef48e0448956f77f1baf18c27b6d038a6145e3794865414a9654",
+	"mutants": [
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 152,
+			"column": 15,
+			"endLine": 152,
+			"endColumn": 115,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "d89f676b7e46ee06648d9758e6de0fb89b6fbab39100a260e47caeae2ad2d7a4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/review-status.test.ts",
+					"path": [
+						"the status several rounds give together",
+						"reads one that passed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 152,
+			"column": 55,
+			"endLine": 152,
+			"endColumn": 106,
+			"mutatorName": "MethodExpression",
+			"replacement": "revision.files",
+			"status": "generated",
+			"id": "8ac43fafce583976dbc90b7a11630cbb48607aa6e18dc16268f38960415d6d77",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/review-status.test.ts",
+					"path": [
+						"the status several rounds give together",
+						"reads one that passed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 152,
+			"column": 77,
+			"endLine": 152,
+			"endColumn": 105,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "e4c54e03757e77526007f6597ea15d245220ccb4bafbe9d4b432c24cb29667a3",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/review-status.test.ts",
+					"path": [
+						"the status several rounds give together",
+						"counts each changed file a lens of this version was shown once, and none of another version's or with no delivery"
+					]
+				}
+			},
+			"survivorClasses": []
+		}
+	],
+	"total": 3,
+	"omitted": 0,
+	"unmutated": []
+}

@@ -4,6 +4,7 @@ Amends: [An Actions round sets `melian/review`](2026-11-07-actions-round-sets-me
 Amends: [A round acts on the answer it rebuilt](2026-12-19-a-round-acts-on-the-answer-it-rebuilt.md), how an Actions round is started, and that its report reads the round's own verdict
 Amends: [The shared record behind a store port](2026-11-13-shared-record-behind-a-store-port.md), that the worst standing round decides, for `melian/review` alone
 Amends: [A missing record stops every review](2026-12-25-a-missing-record-stops-every-review.md), "When a record is gone for good"
+Amends: [An account names the resolution policy its round was decided under](2026-11-16-account-names-its-resolution-policy.md), that a round reads not reviewed under another table, for `melian/review` alone
 
 Status: active, for [issue #806](https://github.com/melian-agent/melian/issues/806). It serves promises 5, 7, 13 and 15 of [what Melian promises](../promises.md). The rule is the builder's, which [the coordinator agreed on 26 December 2026](https://github.com/melian-agent/melian/issues/806#issuecomment-8084134981). It is not a ruling. A reader who had seen only the promises page and [the first plan](https://github.com/melian-agent/melian/issues/806#issuecomment-8084115835) broke that plan's rule, and this one is what it asked for.
 
