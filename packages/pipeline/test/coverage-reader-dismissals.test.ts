@@ -7,7 +7,6 @@ import {
 	everyRecordCounts,
 	Finding,
 	Lens,
-	type LensPayloadV4,
 	LevelBand,
 	RecordSet,
 	Revision,
@@ -18,7 +17,6 @@ import {
 	snippetHash,
 } from "@melian-agent/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { AnsweredReports } from "../src/answered-reports.ts";
 import { CoverageReader, PresentChange } from "../src/coverage-reader.ts";
 import { DismissedFindings } from "../src/dismissed-code.ts";
 import { TreePairs } from "../src/file-coverage.ts";
@@ -457,80 +455,18 @@ describe("a dismissal's lift of an injection attempt, whose file changed since (
 		expect(await lifted({ 15: "a fifteen again" }, true)).toEqual(["injection"]);
 	});
 
-	// The run's record as version 5 writes it, holding the attempt as a report it answered "fixed" with or as a sighting.
-	// A report in a run no round names, for a version 5 record to have been handed: held, so no record is missing.
-	const stray = async () => {
-		const [unnamed] = await sighted(finding());
-		return { unnamed: unnamed!, entry: { record: unnamed!.id, finding: "2".repeat(64) } };
-	};
-	const newest = (record: SharedRecord, fixed: boolean, entry: { record: string; finding: string }) => {
-		const { sightings, delivery, ...payload } = record.payload as LensPayloadV4;
-		const [attempt] = sightings;
-		const handed = [{ ...entry, id: "00000000000000ab", list: 1, claims: "version", cut: false }];
-		return SharedRecord.parse(
-			{
-				...record.toJSON(),
-				payload: {
-					...payload,
-					v: 5,
-					delivery: { ...delivery, handed: fixed ? handed : [] },
-					sightings: fixed ? [] : sightings,
-					checked: fixed ? [{ entry, finding: attempt!.finding, cited: attempt!.cited, probe: null }] : [],
-					held: [],
-				},
-			},
-			reviewPayloads,
-		);
-	};
-
-	it.each([
-		["sighted", false],
-		["flagged in a fixed report", true],
-	])("follows the lines of an attempt a version 5 record %s, from the revision that did", async (_, fixed) => {
+	it("follows the lines of an attempt from the revision that sighted it", async () => {
 		commit(repo, { "b.ts": "b\n" });
 		const [run] = await sighted(met(), ["a.ts", "b.ts"]);
-		const { unnamed, entry } = await stray();
-		const made = newest(run!, fixed, entry);
-		const round = ReviewRecords.of("pr.1", (await change()).revision).round([made], undefined, [], []);
+		const round = ReviewRecords.of("pr.1", (await change()).revision).round([run!], undefined, [], []);
 		commit(repo, { "a.ts": `new\nnew\n${planted()}` });
 		const lift = (await dismiss(met(17))).record;
-		const reasons = async () =>
-			(await reader([unnamed, made, round, lift])).rows.find(({ key }) => key === "b.ts")!.reasons;
+		const reasons = async () => (await reader([run!, round, lift])).rows.find(({ key }) => key === "b.ts")!.reasons;
 
 		commit(repo, { "a.ts": planted({ 28: "a twenty-eight" }) });
 		expect(await reasons()).toEqual([]);
 		commit(repo, { "a.ts": planted({ 15: "a fifteen again" }) });
 		expect(await reasons()).toEqual(["injection"]);
-	});
-
-	it("reads a fixed report's attempt as standing while the files it cites itself are as they were", async () => {
-		commit(repo, { "b.ts": "b\n" });
-		const [run] = await sighted(met(), ["a.ts", "b.ts"]);
-		const { unnamed, entry } = await stray();
-		const flagged = newest(run!, true, entry).toJSON();
-		const payload = flagged.payload as unknown as { checked: { cited: object[] }[] };
-		// The answer also states a file of the report it answers, which then changes.
-		const cited = [...payload.checked[0]!.cited, ...(await pairsOf(await change(), ["src/guard.ts"]))];
-		const made = SharedRecord.parse(
-			{ ...flagged, payload: { ...payload, checked: [{ ...payload.checked[0]!, cited }] } } as never,
-			reviewPayloads,
-		);
-		const { revision } = await change();
-		const round = ReviewRecords.of("pr.1", revision).round([made], undefined, [], []);
-		commit(repo, { "src/guard.ts": thirty("g", { 3: "g three" }) });
-		const lift = (await dismiss(met())).record;
-		const sightings = [
-			{ round: round.id, record: made.id, finding: canonicalHash(payload.checked[0]!["finding" as never]) },
-		];
-		const naming = SharedRecord.parse(
-			{ ...lift.toJSON(), payload: { ...(lift.payload as object), sightings } },
-			reviewPayloads,
-		);
-		commit(repo, { "a.ts": planted({ 28: "a twenty-eight" }) });
-		expect((await reader([unnamed, made, round, naming])).planted).toEqual([]);
-		const set = RecordSet.of([unnamed, made, round, naming], { counts: everyRecordCounts, payloads: reviewPayloads });
-		const [named] = AnsweredReports.of(set, "pr.1").standing[0]!.reports;
-		expect(named!.cited!.map(({ path }) => path)).toEqual(["a.ts"]);
 	});
 
 	it("follows an attempt whose own lines moved since it was sighted", async () => {
