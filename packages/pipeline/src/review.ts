@@ -4238,6 +4238,10 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 				producers,
 				resolutionPolicy,
 				basis: options.owed?.basis ?? null,
+				policy:
+					standardsSource === "revision" && standards instanceof Standards && standards.source.kind === "revision"
+						? standards.source.commit
+						: null,
 			});
 		// Only `melian dismiss --records` shares a dismissal, since it alone reads which reports the store holds. One with no
 		// frozen sighting, which every reopen drops, dismisses nothing.

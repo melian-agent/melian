@@ -1,6 +1,8 @@
 import { rmSync } from "node:fs";
+import { SharedRecord } from "@melian-agent/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { backgroundContext as context, createMemoryStorage } from "../src/harness.ts";
+import { RecordedRound } from "../src/recorded-round.ts";
 import type { ReviewHarness } from "../src/review.ts";
 import { fauxAssistantMessage, fauxToolCall, type ScriptedReply } from "../src/testing.ts";
 import { baseAndHead, gitIn, isolatedGitEnv, lines, writeFiles } from "./fixtures/repo.ts";
@@ -140,7 +142,8 @@ describe("a named standard that changes on the target branch", { timeout: 60_000
 		await made.review();
 		const records = await made.records.list(made.changeset.id);
 		const { base } = made.changeset.revision;
-		const owedAt = async (commit: string, listed = names) => (await made.owes(records, commit, listed)).filter(({ owed }) => owed).length;
+		const owedAt = async (commit: string, listed = names) =>
+			(await made.owes(records, commit, listed)).filter(({ owed }) => owed).length;
 		expect(await owedAt(base)).toBe(0);
 		const later = mainMoves({ "docs/guide.md": lines("# Guide", "", "Keys change daily.") });
 		expect(await owedAt(later)).toBe(0);
@@ -153,6 +156,22 @@ describe("a named standard that changes on the target branch", { timeout: 60_000
 			"AGENTS.md": lines("# Rules", "", "Name things badly.", "", "@docs/guide.md", "", "## Learnings", "", "Two."),
 		});
 		expect(await owedAt(rule)).toBeGreaterThan(0);
+	});
+
+	it("is found by the commit the review's account names, and by none under a policy no commit holds", async () => {
+		const account = async (options: Parameters<typeof opened>[1]) => {
+			const made = await opened([everything(), done()], options);
+			const { verdict } = await made.review();
+			const shared = await made.records.list(made.changeset.id);
+			const round = shared.find(({ kind }) => kind === "round")!;
+			expect(verdict.status).toBe("passed");
+			expect(RecordedRound.of(shared, SharedRecord.parseEnvelope(round).id, () => true).refusal()).toBeUndefined();
+			return { base: made.changeset.revision.base, payload: shared.find(({ kind }) => kind === "account")!.payload };
+		};
+		const trusted = await account({ names, policy: true });
+		expect(trusted.payload).toMatchObject({ v: 5, policy: trusted.base });
+		expect(gitIn(repo, "show", `${trusted.base}:docs/guide.md`).trim()).toBe(guide.trim());
+		expect((await account({ names })).payload).toMatchObject({ v: 5, policy: null });
 	});
 
 	it("has a repeat of the same review ask the lens again", async () => {
