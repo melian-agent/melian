@@ -971,6 +971,7 @@ describe("review payload checks", () => {
 	it.each([
 		["a false positive with mitigating files", { kind: "false-positive" }],
 		["a won't-fix with mitigating files", { kind: "wont-fix" }],
+		["planted text called removed, with mitigating files", { kind: "removed" }],
 		["one mitigated elsewhere by no file", { mitigatedBy: null, mitigating: [] }],
 	])("refuses %s", (_, change) => {
 		expect(check("dismissal", { ...dismissalV2(), ...change })).toBe(

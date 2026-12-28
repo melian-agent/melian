@@ -165,7 +165,7 @@ it("names the first finding left open and each record that holds it open, in any
 
 	for (const each of [all, all.toReversed()])
 		expect(unsettledBy(each)).toBe(
-			`leaves finding ${idOf(one!)} undecided while 1, 2 stays open: no answer settles it; melian coverage '<range or #N>' --records <store> says what it waits for`,
+			`leaves finding ${idOf(one!)} undecided: no answer settles it; melian coverage '<range or #N>' --records <store> says what it waits for, as 1, 2 holds it`,
 		);
 	expect(unsettledBy([counted(one!, "verified"), counted(other!, "reported")])).toBeUndefined();
 });

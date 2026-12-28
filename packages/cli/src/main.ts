@@ -10,6 +10,7 @@ import {
 	type ExportedMissReason,
 	exportedMissReasons,
 	FindingError,
+	isCommitId,
 	type StoredComparisonAdjudication,
 	visibleText,
 } from "@melian-agent/core";
@@ -33,6 +34,7 @@ import { listMutants, sampleMutants } from "./mutants.ts";
 import { probe } from "./probe.ts";
 import { PullRequestComparison } from "./pull-request-comparison.ts";
 import { relayRecords } from "./relay.ts";
+import { PullRequestStatus } from "./review-status.ts";
 import { storePrune } from "./store.ts";
 import { parseTarget } from "./target.ts";
 import { tools } from "./tools.ts";
@@ -51,6 +53,11 @@ Commands:
                          written out in the base's melian.yaml. A range reads only a dir: store, and git:<remote>
                          must name the pull request's own repository. --plan acts on a plan melian coverage wrote,
                          once its bytes hash to --expect-plan and it rebuilds byte for byte from the store.
+  status review <#pr> --records git:<remote> [--post] [--round <id>] [--expect-base <sha>
+         --expect-head <sha>]
+                         Decide the pull request's melian/review status from every record its repository shares, and
+                         print it as JSON. It asks no model. --post sets it on the head. git:<remote> must name the
+                         pull request's own repository.
   status merge-group [--head <sha>] [--base <sha>]
                          Copy the group’s own reviewed head status. Exits 0 success, 1 failure.
   publish <#pr>          Post the stored review of the pull request's current head to GitHub.
@@ -81,10 +88,12 @@ Commands:
                          It runs nothing. --json prints JSON. Exits 0, or 2 when the head shares no history with
                          its base.
   dismiss <range|#pr> <id> --kind <kind> --reason <text> [--mitigated-by <path>]... [--only]
-          [--records dir:<path>|git:<remote>]
+          [--records dir:<path>|git:<remote>] [--head <sha>]
                          Dismiss a finding of the stored review, with a reason, and decide its verdict again. The
                          kind says why: false-positive, wont-fix, or mitigated-elsewhere, which names each file
-                         that handles it with --mitigated-by. The dismissal keeps the tree entries of the files
+                         that handles it with --mitigated-by. A fourth, removed, is for planted text alone, with
+                         --records and --head: it was real, and is gone at that commit, so reviews count from
+                         there on. The dismissal keeps the tree entries of the files
                          the finding cites and of those, at the review's base and head. It
                          dismisses the reports merged into the finding by snippet unless --only names one report
                          alone; a report merged only through a hunk stays live, and the ID of a merged report
@@ -147,7 +156,8 @@ Commands:
                          which adapter a workspace would open under for a trusted head and for an untrusted one.
 
 Options:
-  --head, --base <sha>   Confirm the merge_group event SHAs (status merge-group).
+  --head, --base <sha>   Confirm the merge_group event SHAs (status merge-group). With --kind removed, --head is the
+                         full ID of the commit you read, which you vouch for (dismiss).
   --expect-base, --expect-head <sha>
                          Review the pull request only at this base and head, as the pull request reports them;
                          refuse before reading a model credential if it moved (review).
@@ -175,17 +185,20 @@ Options:
   --open, --all, --json  For findings; --json also applies to review, telemetry, coverage, probe and compare
                          evidence.
   --notes                Show each distinct lens note once (review, findings).
-  --round <id>          Read a stored verdict; select a range comparison by ID or unattributed.
+  --round <id>          Read a stored verdict; select a range comparison by ID or unattributed; for status review, the
+                         round the records must hold.
   --accept              Accept rejected members (compare refresh only).
   --apply               Remove what the dry run lists (store prune).
   --rounds              List a target's stored rounds (findings).
+  --post                Set the status it decided on the pull request's head (status review).
   --reason <text>        Dismissal reason, or owned-missed, no-owner, needs-execution, out-of-scope (adjudicate).
                          compare misses takes it again for each miss reason to write. It keeps each round's
                          misses from a reviewer's file, so a withdrawn one stays and a repeated one appears once
                          per round; only a GitHub thread a later round compares replaces its earlier miss. Read
                          the misses and enter each one's lines by hand before a measurement uses them.
   --only                 Dismiss the report the ID names alone, leaving the reports merged with it live (dismiss).
-  --kind <kind>          Why a finding does not stand: false-positive, wont-fix, or mitigated-elsewhere (dismiss).
+  --kind <kind>          Why a finding does not stand: false-positive, wont-fix, mitigated-elsewhere, or removed,
+                         for planted text (dismiss).
   --mitigated-by <path>  A file at the head that handles the finding; repeat it for several (dismiss).
   --from <source>        Where to import external findings from; repeat it for several (compare). records relay
                          takes one, the directory store its round wrote.
@@ -285,6 +298,7 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
 				open: { type: "boolean", default: false },
 				round: { type: "string" },
 				rounds: { type: "boolean" },
+				post: { type: "boolean" },
 				accept: { type: "boolean" },
 				apply: { type: "boolean", default: false },
 				json: { type: "boolean", default: false },
@@ -339,12 +353,13 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
 		}
 		if (name !== "findings" && values.rounds !== undefined)
 			throw new UsageError("--rounds is only available for findings");
-		if (name !== "findings" && name !== "compare" && values.round !== undefined)
-			throw new UsageError("--round is only available for findings and compare");
+		if (!["findings", "compare", "status"].includes(name) && values.round !== undefined)
+			throw new UsageError("--round is only available for findings, compare and status review");
 		if (values.accept !== undefined && (name !== "compare" || rest[0] !== "refresh"))
 			throw new UsageError("--accept is only available for compare refresh");
 		if (values.workspace !== undefined && name !== "doctor")
 			throw new UsageError("--workspace is only available for doctor");
+		if (values.post && name !== "status") throw new UsageError("--post is only available for status review");
 		if (values.apply && name !== "store") throw new UsageError("--apply is only available for store prune");
 		const scoped: Io = { ...io, color: io.color && values.color };
 		if (name !== "mutants" && values.limit !== undefined)
@@ -381,8 +396,8 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
 			throw new UsageError(
 				"--owed-from and --records name one store; a review writes its records apart from the store it reads",
 			);
-		if (!["review", "findings", "dismiss", "coverage"].includes(name) && values.records !== undefined)
-			throw new UsageError("--records is only available for review, findings, dismiss and coverage");
+		if (!["review", "findings", "dismiss", "coverage", "status"].includes(name) && values.records !== undefined)
+			throw new UsageError("--records is only available for review, findings, dismiss, coverage and status review");
 		// Git decides which names a remote may have, so only an empty one is refused here.
 		const takesGit = name !== "review";
 		if (values.records !== undefined && takesGit && values.records.startsWith("git:")) {
@@ -397,8 +412,10 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
 		const expectBase = values["expect-base"];
 		const expectHead = values["expect-head"];
 		if (name !== "records" && values.check) throw new UsageError("--check is only available for records relay");
-		if (name !== "review" && name !== "records" && (expectBase !== undefined || expectHead !== undefined))
-			throw new UsageError("--expect-base and --expect-head are only available for review and records relay");
+		if (!["review", "records", "status"].includes(name) && (expectBase !== undefined || expectHead !== undefined))
+			throw new UsageError(
+				"--expect-base and --expect-head are only available for review, records relay and status review",
+			);
 		if ((expectBase === undefined) !== (expectHead === undefined))
 			throw new UsageError(`${name} takes --expect-base and --expect-head together`);
 		const expected =
@@ -482,7 +499,23 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
 				return await relayRecords(scoped, target, { from, expect: expected, check: values.check });
 			}
 			case "status":
-				if (one(rest, name, "subcommand") !== "merge-group") throw new UsageError("status takes merge-group");
+				if (rest[0] === "review") {
+					const target = parseTarget(one(rest.slice(1), "status review", "pull request"));
+					if (target.kind !== "pullRequest")
+						throw new UsageError('status review takes a pull request such as "#12", not a range');
+					if (values.records === undefined)
+						throw new UsageError('status review takes --records, such as "git:origin"');
+					const { round } = values;
+					if (round !== undefined && !/^[0-9a-f]{64}$/.test(round))
+						throw new UsageError("--round takes a round's ID, 64 lowercase hex digits");
+					const status = PullRequestStatus.of(scoped, target.number, values.records, { at: expected, round });
+					io.stdout(`${JSON.stringify(await (values.post ? status.post() : status.decide()))}\n`);
+					return 0;
+				}
+				if (one(rest, name, "subcommand") !== "merge-group")
+					throw new UsageError("status takes merge-group or review");
+				if (values.post || values.records !== undefined || values.round !== undefined || expected !== undefined)
+					throw new UsageError("status merge-group takes --head and --base alone");
 				return await (
 					await MergeGroupStatus.load(scoped, {
 						...(values.head === undefined ? {} : { head: values.head }),
@@ -530,11 +563,19 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
 					throw new UsageError(
 						"dismiss takes --mitigated-by <path> with --kind mitigated-elsewhere, and only then",
 					);
+				if (kind === "removed" && values.records === undefined)
+					throw new UsageError("dismiss takes --kind removed with --records <store>, and only then");
+				// A short ID would do for an author, who can make a commit that shares it.
+				if (kind === "removed" ? !isCommitId(values.head ?? "") : values.head !== undefined)
+					throw new UsageError(
+						"dismiss takes --kind removed with --head <full commit ID>, the commit you read, and only then",
+					);
 				return await dismiss(scoped, target, id, readableReason(reason), {
 					kind,
 					...(mitigatedBy.length === 0 ? {} : { mitigatedBy }),
 					only: values.only,
 					...(values.records === undefined ? {} : { records: values.records }),
+					...(values.head === undefined ? {} : { head: values.head }),
 				});
 			}
 			case "compare": {

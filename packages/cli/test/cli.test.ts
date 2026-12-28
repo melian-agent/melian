@@ -958,7 +958,9 @@ describe("melian review and findings", { timeout: 60_000 }, () => {
 	it("refuses --records outside review, and a store that is not a directory", () => {
 		expect(melian(root, ["telemetry", "main", "--records", "dir:x"])).toMatchObject({
 			status: 64,
-			stderr: expect.stringContaining("--records is only available for review, findings, dismiss and coverage"),
+			stderr: expect.stringContaining(
+				"--records is only available for review, findings, dismiss, coverage and status review",
+			),
 		});
 		for (const extra of [["--open"], ["--rounds"]])
 			expect(melian(root, ["findings", "main", "--records", "dir:x", ...extra])).toMatchObject({

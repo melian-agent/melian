@@ -102,8 +102,11 @@ export const findingExplanationSchema = Type.Object({ what: text, whyHere: text,
 /** The JSON Schema of a {@link FindingSource}. */
 export const findingSourceSchema = Type.Object({ check: text, version: Type.Optional(text) }, strict);
 
-/** Why a finding was dismissed: the finding is wrong, it is right and stays, or other code handles it. */
-export const dismissalKinds = ["false-positive", "wont-fix", "mitigated-elsewhere"] as const;
+/**
+ * Why a finding was dismissed: the finding is wrong, it is right and stays, other code handles it, or, of planted text
+ * alone, it was right and the text is gone at the commit it is dismissed at.
+ */
+export const dismissalKinds = ["false-positive", "wont-fix", "mitigated-elsewhere", "removed"] as const;
 export type DismissalKind = (typeof dismissalKinds)[number];
 
 /** The JSON Schema of a {@link DismissalKind}. */
@@ -111,6 +114,7 @@ export const dismissalKindSchema = Type.Union([
 	Type.Literal("false-positive"),
 	Type.Literal("wont-fix"),
 	Type.Literal("mitigated-elsewhere"),
+	Type.Literal("removed"),
 ]);
 
 /** The JSON Schema of a {@link FindingDismissal}. */
@@ -836,6 +840,14 @@ export function snippetOccurrence(source: string, snippet: string, region: Snipp
 	});
 }
 
+/** The 1-based line `snippet` first starts on in `source`, whatever its whitespace, or `undefined` where it is not or is empty. */
+export function snippetLine(source: string, snippet: string): number | undefined {
+	const target = normaliseSnippet(snippet);
+	const { text, offsets } = normaliseWithOffsets(source);
+	const match = target === "" ? -1 : text.indexOf(target);
+	return match === -1 ? undefined : source.slice(0, offsets[match]).split("\n").length;
+}
+
 const levels: Readonly<Record<Severity, SarifLevel>> = {
 	P0: "error",
 	P1: "error",
@@ -1385,6 +1397,12 @@ export class Finding {
 			}),
 		);
 		return [{ path, side: "head", startLine, endLine }, ...located];
+	}
+
+	/** The text of the finding's own lines, as far as it stores them: a long one is cut, and one with none is empty. */
+	reportedText(): string {
+		const text = this.locations[0]!.physicalLocation.region.snippet?.text ?? "";
+		return wasCut(text) ? text.slice(0, -cutMarker.length) : text;
 	}
 
 	/** Every file the finding names, in order: its own, and each file its evidence or a merged claim's evidence cites. */

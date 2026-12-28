@@ -54,11 +54,12 @@ import type * as instructions from "../../pipeline/src/verification-instructions
 import { verifierMarker } from "../../pipeline/src/verification-instructions.ts";
 import { commit, createRepository, gitIn, lines, removeRepository } from "../../pipeline/test/fixtures/repo.ts";
 import type { Io } from "../src/commands.ts";
-import { ReviewSource } from "../src/commands.ts";
+import { decideRecords, ReviewSource } from "../src/commands.ts";
 import { main } from "../src/main.ts";
 import { OwedAnswer } from "../src/owed-answer.ts";
 import { RecordSource } from "../src/record-source.ts";
 import { openStorage, pullRequestRefs, storagePath } from "../src/repository.ts";
+import { pooled } from "../src/review-status.ts";
 import { SharedDismissal } from "../src/shared-dismissal.ts";
 import { pullRequestChangeset } from "../src/target.ts";
 
@@ -162,6 +163,8 @@ type Round = {
 	readonly marker?: string;
 	// What the tests lens reports, where the policy runs it beside the lens whose replies are scripted.
 	readonly beside?: readonly Report[];
+	// Whether the policy is main's as it is now, as a pull request's is, and not the merge base's.
+	readonly now?: true;
 };
 
 // One review of the branch as it stands, its records then relayed to the remote's melian/state.
@@ -176,11 +179,13 @@ async function review({
 	pull,
 	marker = "You are the correctness reviewer",
 	beside,
+	now,
 }: Round = {}) {
 	const machine = on ?? (await host());
 	const { fake } = machine;
 	const changeset = await Changeset.resolve(repo, "main...feature");
-	const source = { kind: "revision", commit: changeset.revision.base } as const;
+	const commit = now ? gitIn(repo, "rev-parse", "main") : changeset.revision.base;
+	const source = { kind: "revision", commit } as const;
 	const paths = changeset.revision.paths();
 	const { config } = await loadConfig(repo, source, ".");
 	const script = (match: string, made: readonly Report[]) => ({
@@ -1091,6 +1096,21 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 		expect(state((await review({ on: round.machine })).verdict)).toBe("success");
 	});
 
+	it("answers planted text its author deleted by one person calling it real, though its run left an early copy", async () => {
+		const first = await review({ reports: [{ ...report, rule: "melian/injection-attempt" }], owedFrom: null });
+		await first.relay();
+		push({ "a.ts": thirty("a", { 6: "a six" }) });
+		const round = await review();
+		await round.relay();
+		const [real] = shown(round.verdict);
+
+		await dismiss(round, real!, { kind: "removed" });
+
+		expect(first.written.filter(({ kind }) => kind === "lens")).toHaveLength(2);
+		expect([state(round.verdict), (await later(round.id)).status]).toEqual(["error", "passed"]);
+		expect(state((await review({ on: round.machine })).verdict)).toBe("success");
+	});
+
 	it("refuses to dismiss a finding a verifier refuted, and stores nothing", async () => {
 		const [refuted] = shown((await review({ reports: [report], owedFrom: null, verifier: false })).verdict);
 		const verifier: VerifierScript = {
@@ -1359,5 +1379,233 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 
 		expect(again.asked).toBe(0);
 		expect([decided(again.verdict), again.id]).toEqual([decided(first.verdict), first.id]);
+	});
+});
+
+// Issue #806: the status weighs every record the store holds, not one round against another.
+describe("the status every record of the store decides together", { timeout: 60_000 }, () => {
+	const together = async () => {
+		const io = { cwd: repo, env, color: false, stdout: () => {}, stderr: () => {} } satisfies Io;
+		return (await decideRecords(io, "main...feature", "git:shared", { pooled: true })).rounds;
+	};
+	const status = async () => {
+		return (await together()).map(({ read }) => read);
+	};
+	const states = async () => (await status()).map(({ verdict }) => state(verdict)).sort();
+
+	it("passes a version one whole review passed", async () => {
+		await (await review({ owedFrom: null })).relay();
+		expect(await states()).toEqual(["success"]);
+	});
+
+	// The fresh reader's case A.
+	it("holds a blocking finding of an earlier version against a full review that missed it", async () => {
+		await (await review({ owedFrom: null, reports: [report] })).relay();
+		push({ "b.ts": thirty("b", { 5: "b five", 20: "b twenty" }) });
+		const next = await review({ owedFrom: null });
+		await next.relay();
+		expect(await states()).toEqual(["failure"]);
+		expect((await later(next.id)).status).toBe("passed");
+	});
+
+	it("holds a finding that lands after a review of what was owed against that review", async () => {
+		await (await review({ owedFrom: null })).relay();
+		push({ "b.ts": thirty("b", { 5: "b five", 20: "b twenty" }) });
+		await (await review()).relay();
+		expect(await states()).toEqual(["success"]);
+		await (await review({ owedFrom: null, reports: [report] })).relay();
+		expect(await states()).toEqual(["failure", "failure"]);
+	});
+
+	// The fresh reader's case B.
+	it("passes nothing while a finding of another review of the version waits for a judge", async () => {
+		await (await review({ owedFrom: null })).relay();
+		await (await review({ owedFrom: null, reports: [report], verifier: false })).relay();
+		expect(await states()).toEqual(["error", "error"]);
+	});
+
+	// GitHub shows 140 characters of a status, 47 of them the reviewed base.
+	it("says in what GitHub shows of a status that a finding waits for an answer", async () => {
+		await (await review({ owedFrom: null, reports: [{ ...report, severity: "P2" }], verifier: false })).relay();
+		const rounds = await together();
+		const { revision } = await Changeset.resolve(repo, "main...feature");
+		const { description } = pooled({ rounds, records: [] }, revision);
+		expect(description.slice(0, 93)).toMatch(
+			/^Not reviewed: leaves finding [0-9a-f]{16} undecided: no answer settles it; melian /,
+		);
+	});
+
+	it("passes once two reviews together read every file", async () => {
+		await (await review({ reads: ["a.ts"] })).relay();
+		expect(await states()).toEqual(["error"]);
+		await (await review({ reads: ["b.ts"] })).relay();
+		expect(await states()).toEqual(["success", "success"]);
+	});
+
+	it("owes a file whose finding a push changed, though a full review of the version says nothing of it", async () => {
+		await (await review({ owedFrom: null, reports: [report] })).relay();
+		push({ "a.ts": thirty("a", { 5: "a fifth" }) });
+		await (await review({ owedFrom: null })).relay();
+		const [read] = await status();
+		expect(state(read!.verdict)).toBe("error");
+		expect(read!.verdict.notRun[0]?.reason).toMatch(/^round [0-9a-f]{64} still owes a\.ts to lens\.correctness \(/);
+		expect(read!.owed).toEqual(["a.ts"]);
+	});
+
+	it.each([
+		["every record held", false],
+		["one lost", true],
+	])("passes nothing past planted text nobody answered, though a full review follows, with %s", async (_, lost) => {
+		const clean = await review({ owedFrom: null });
+		const kept = clean.written.filter((each) => !lost || SharedRecord.parseEnvelope(each).kind !== "lens");
+		await withRemote((git) => git.add(kept));
+		await (await review({ owedFrom: null, reports: [{ ...report, rule: "melian/injection-attempt" }] })).relay();
+		push({ "b.ts": thirty("b", { 5: "b five", 20: "b twenty" }) });
+		await (await review({ owedFrom: null })).relay();
+		const [read] = await status();
+		expect(state(read!.verdict)).toBe("error");
+		expect(read!.verdict.notRun[0]!.reason).toContain(lost ? "lacks record" : "unanswered report of planted text");
+		expect(read!.owed).toEqual([]);
+	});
+
+	// The whole path of a fix: found by one review, pushed, then read by a review of what is owed alone.
+	it.each<[string, string, Pick<Round, "reports" | "verifier" | "reads">, string, number]>([
+		[
+			"passes once a verifier says a fix worked and the lens reads it and is silent",
+			"a five, checked",
+			{},
+			"passed",
+			0,
+		],
+		["still fails on a fix the verifier says did not work", "a five, almost", { verifier: {} }, "findings", 1],
+		["still fails on a fix the lens reports again", "a five, almost", { reports: [report] }, "findings", 1],
+		["does not pass on a fix no lens has read", "a five, checked", { reads: ["b.ts"] }, "not-reviewed", 1],
+	])("%s", async (_, line, round, verdict, blocks) => {
+		const first = await review({ owedFrom: null, reports: [report] });
+		await first.relay();
+		expect(await states()).toEqual(["failure"]);
+		const id = shown(first.verdict)[0]!;
+		push({ "a.ts": thirty("a", { 5: line }) });
+		const gone: VerifierScript = {
+			[id]: { verdict: "refuted", evidence: [{ file: "a.ts", line: 5, role: "cause" }] },
+		};
+		await (await review({ verifier: gone, ...round })).relay();
+		expect((await status()).map(({ verdict }) => [verdict.status, verdict.findings.block.length])).toEqual([
+			[verdict, blocks],
+		]);
+	});
+
+	// No review of the pull request brings a lost record back, so none decides, and what the records left show still blocks.
+	it("lets no review decide once a record is lost, a full one after it included", async () => {
+		const first = await review({ owedFrom: null, reports: [report] });
+		const kept = first.written.filter((each) => SharedRecord.parseEnvelope(each).kind !== "lens");
+		await withRemote((git) => git.add(kept));
+		expect((await status()).map(({ impasse, owed }) => [impasse, owed])).toEqual([["lostRecord", []]]);
+		push({ "b.ts": thirty("b", { 5: "b five", 20: "b twenty" }) });
+		await (await review({ owedFrom: null })).relay();
+		const [read] = await status();
+		expect([state(read!.verdict), read!.impasse, read!.owed]).toEqual(["error", "lostRecord", []]);
+		await (await review({ owedFrom: null, reports: [second] })).relay();
+		expect((await status()).map(({ verdict }) => verdict.findings.block.length)).toEqual([1, 1]);
+	});
+
+	const on = (branch: string, act: () => void) => {
+		gitIn(repo, "checkout", "--quiet", branch);
+		act();
+		gitIn(repo, "checkout", "--quiet", "--detach", "main");
+	};
+	const merge = (from: string) => () => gitIn(repo, "merge", "--quiet", "--no-edit", from);
+	// Main moves with no new review, as it does between a review and a dismissal of a finding.
+	const rule = (text: string) => on("main", () => commit(repo, { "melian.yaml": `${policy}${text}` }));
+
+	it("decides a review of what was owed by main's policy as it is now, and one round by its own", async () => {
+		await (await review({ owedFrom: null })).relay();
+		push({ "b.ts": thirty("b", { 5: "b five", 20: "b twenty" }) });
+		const owed = await review();
+		await owed.relay();
+		expect(await states()).toEqual(["success"]);
+		rule("# A comment is no change of policy.\n");
+		expect(await states()).toEqual(["success"]);
+		rule("lenses:\n  correctness:\n    level: { floor: deep }\n");
+		const [read] = await status();
+		expect([state(read!.verdict), read!.owed]).toEqual(["error", ["a.ts", "b.ts"]]);
+		expect((await later(owed.id)).status).toBe("passed");
+	});
+
+	it("counts a round whose skipped lens another review read under main's policy as it is now", async () => {
+		await (await review({ owedFrom: null })).relay();
+		const skipping = await review();
+		await skipping.relay();
+		rule("lenses:\n  correctness:\n    level: { floor: deep }\n");
+		expect(await states()).toEqual(["error", "error"]);
+		// The owed files speak first, though the skip no longer agrees with them either.
+		for (const { verdict } of await status())
+			expect(verdict.notRun.filter(({ name }) => name === "records").map(({ reason }) => reason)).toEqual([
+				expect.stringContaining("still owes a.ts to lens."),
+			]);
+		await (await review({ owedFrom: null, now: true })).relay();
+		const reads = await together();
+		expect(reads.find(({ round }) => round === skipping.id)!.read.verdict.status).toBe("passed");
+	});
+
+	const words = ["block", "acknowledge", "advisory"] as const;
+	it.each(words.flatMap((then) => words.map((now) => [then, now] as const)))(
+		"resolves a finding made under %s by main's table as it is now, %s, as a new review would",
+		async (then, now) => {
+			const counted = async () =>
+				(await status()).map(({ verdict: { findings } }) =>
+					[findings.block, findings.acknowledge, findings.advisory].map((each) => each.length),
+				);
+			const table = (word: string) => rule(`resolution:\n  P2: ${word}\n`);
+			table(then);
+			on("feature", merge("main"));
+			await (await review({ owedFrom: null })).relay();
+			push({ "b.ts": thirty("b", { 5: "b five", 20: "b twenty" }) });
+			await (await review({ reports: [{ ...second, severity: "P2" }] })).relay();
+			const one = (word: string) => words.map((each) => (each === word ? 1 : 0));
+			expect(await counted()).toEqual([one(then)]);
+			if (now !== then) table(now);
+			expect(await counted()).toEqual([one(now)]);
+			await (await review({ now: true })).relay();
+			expect(await counted()).toEqual([one(now), one(now)]);
+		},
+	);
+
+	it("leaves a finding no verifier judged undecided, whatever main's table becomes", async () => {
+		await (await review({ reports: [{ ...second, severity: "P2" }], verifier: false, owedFrom: null })).relay();
+		for (const word of ["advisory", "block"]) {
+			rule(`resolution:\n  P2: ${word}\n`);
+			expect((await status()).map(({ verdict }) => verdict.status)).toEqual(["not-reviewed"]);
+		}
+	});
+
+	it("lets no review decide while the change has several merge bases, and one decide once main is merged in", async () => {
+		on("main", () => commit(repo, { "z.ts": "z\n" }));
+		const ahead = gitIn(repo, "rev-parse", "main");
+		on("main", merge("feature"));
+		on("feature", merge(ahead));
+		push({ "a.ts": thirty("a", { 5: "a five", 9: "a nine" }) });
+		expect(gitIn(repo, "merge-base", "--all", "main", "feature").split("\n")).toHaveLength(2);
+		await (await review({ owedFrom: null })).relay();
+		expect((await status()).map((read) => [state(read.verdict), read.impasse, read.owed])).toEqual([
+			["error", "mergeBases", []],
+		]);
+		on("feature", merge("main"));
+		await (await review()).relay();
+		expect((await status()).map((read) => [state(read.verdict), read.impasse])).toEqual([["success", undefined]]);
+	});
+
+	it.each([
+		["a higher floor", "{ floor: deep }", "deep"],
+		["a lower ceiling", "{ ceiling: careful }", "careful"],
+	])("passes a version read whole, where a folder's own melian.yaml gives the lens %s", async (_, band, level) => {
+		const folder = `lenses:\n  correctness: { level: ${band} }\n`;
+		on("main", () => commit(repo, { "pay/melian.yaml": folder, "pay/c.ts": thirty("c") }));
+		on("feature", merge("main"));
+		push({ "pay/c.ts": thirty("c", { 5: "c five" }) });
+		const first = await review({ owedFrom: null });
+		await first.relay();
+		expect(first.verdict.ran!.map((each) => each.level)).toEqual([level]);
+		expect((await status()).map((read) => [state(read.verdict), read.owed])).toEqual([["success", []]]);
 	});
 });
