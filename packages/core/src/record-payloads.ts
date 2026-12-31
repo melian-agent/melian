@@ -393,10 +393,8 @@ export const lensPayloadSchema = Type.Object(
 	strict,
 );
 
-/**
- * A lens record's payload as version 5 writes it: a run shown only the new lines of some file. Every other run writes
- * version 4, so an older Melian still reads those, and refuses this one rather than count a few lines as a whole diff.
- */
+// A lens record's payload as version 5 writes it: a run shown only the new lines of some file. Every other run writes
+// version 4, so an older Melian still reads those, and refuses this one rather than count a few lines as a whole diff.
 export const lensPayloadV5Schema = Type.Object(
 	{ ...lensPayloadSchema.properties, v: Type.Literal(5), delivery: deliveryV5Schema },
 	strict,
@@ -774,10 +772,11 @@ export function recordsNamed(record: SharedRecord): string[] {
 	if (record.kind === "account") return [...(record.payload as AccountPayload).records];
 	if (record.kind !== "verification") return [];
 	const claims = (record.payload as unknown as { claims: readonly Partial<VerificationClaimV6>[] }).claims;
-	return claims.flatMap(({ from = [], probed = [], doubts = [] }) => [
+	return claims.flatMap(({ from = [], probed = [], doubts = [], proofs = [] }) => [
 		...from.map((report) => report.record),
 		...probed,
 		...doubts,
+		...proofs.map(({ record }) => record),
 	]);
 }
 export type VerificationPayload = Static<typeof verificationPayloadSchema>;

@@ -154,7 +154,7 @@ export type LensDelivery = {
 		readonly rows: string;
 		readonly whole: boolean;
 		readonly policy: string | null;
-		/** The head entry the run read the file at before, when it was shown only the lines new since. */
+		// The head entry the run read the file at before, when it was shown only the lines new since.
 		readonly since?: NonNullable<FileEntries["head"]>;
 	})[];
 };

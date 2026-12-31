@@ -15,7 +15,7 @@ import type { DismissalOptions } from "../../src/dismiss.ts";
 
 type Said = Pick<DismissalPayload, "by" | "reason" | "at"> & { kind?: DismissalPayload["kind"] | undefined };
 
-/** What `recordDismissal` takes to share the dismissal of `id` in `store`: one record naming a report a round there holds. */
+// What `recordDismissal` takes to share the dismissal of `id` in `store`: one record naming a report a round there holds.
 export async function sharing(
 	store: MemoryRecordStore,
 	changeset: { readonly id: string; readonly revision: Revision },
@@ -58,7 +58,7 @@ export async function sharing(
 	};
 }
 
-/** The dismissal of `finding` as an earlier Melian shared one, a copy of what it dismissed: version 1, or 2 with a kind. */
+// The dismissal of `finding` as an earlier Melian shared one, a copy of what it dismissed: version 1, or 2 with a kind.
 export function copiedDismissal(
 	changeset: string,
 	finding: StoredFinding,

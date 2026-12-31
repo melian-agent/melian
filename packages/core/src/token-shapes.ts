@@ -1,4 +1,4 @@
-/** Shapes of the credentials a runner or a probe can hold. A check that finds one names its kind, never its text. */
+// Shapes of the credentials a runner or a probe can hold. A check that finds one names its kind, never its text.
 export const tokenShapes = {
 	"github token": /\bgh[pousr]_[A-Za-z0-9]{36}\b/,
 	"github fine-grained token": /\bgithub_pat_[A-Za-z0-9_]{50,}/,

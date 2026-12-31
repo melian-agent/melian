@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, rmSync, symlinkSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -49,7 +49,7 @@ import { baseAndHead, commit, gitIn, isolatedGitEnv, writeFiles } from "./fixtur
 const planner = "Your role at this level: the attack planner";
 const prober = "You are the prober for the trust-boundary lens";
 const load = (body: string) => `export function load(path) {\n\t${body}\n}\n`;
-const open = "return `read ${path}`;";
+const open = 'return "read " + path;';
 const attack = (target: string) => ({
 	target,
 	reason: "an author's path is read as it is",
@@ -271,18 +271,18 @@ async function round(
 	};
 }
 
-// A round lists the records it names in ID order.
+// A round lists the records it names in ID order: those it read by kind, key and ID, and the others by ID alone.
 const sortedRecords = (envelope: RecordEnvelope): RecordEnvelope => {
-	const payload = envelope.payload as Record<string, unknown>;
+	const id = (each: unknown) => (typeof each === "string" ? each : (each as { id?: string }).id);
 	const sort = (value: unknown) =>
-		Array.isArray(value) && value.every((each) => typeof each === "string") ? [...value].sort() : value;
-	return {
-		...envelope,
-		payload: Object.fromEntries(Object.entries(payload).map(([key, value]) => [key, sort(value)])) as never,
-	};
+		Array.isArray(value) && value.every((each) => typeof id(each) === "string")
+			? [...value].sort((a, b) => (id(a)! < id(b)! ? -1 : 1))
+			: value;
+	const payload = Object.entries(envelope.payload as object).map(([key, value]) => [key, sort(value)]);
+	return { ...envelope, payload: Object.fromEntries(payload) as never };
 };
 
-const confined = 'if (path.includes("..")) throw new Error("outside");\n\treturn `read ${path}`;';
+const confined = 'if (path.includes("..")) throw new Error("outside");\n\treturn "read " + path;';
 
 describe("the runs a review may spend on earlier reports' probes", () => {
 	const attacked = attack("load");
@@ -372,11 +372,28 @@ describe("the runs a review may spend on earlier reports' probes", () => {
 		gitIn(repo, "checkout", "--quiet", "--orphan", "elsewhere");
 		const elsewhere = commit(repo, { "src/load.mjs": load("return 1;") });
 		gitIn(repo, "checkout", "--quiet", "feature");
+		// A graft in the clone can call any commit a parent of the head, and nobody reviewed it.
+		mkdirSync(join(repo, ".git", "info"), { recursive: true });
+		writeFileSync(join(repo, ".git", "info", "grafts"), `${gitIn(repo, "rev-parse", "HEAD")} ${elsewhere}\n`);
+		expect(gitIn(repo, "rev-list", "HEAD").split("\n")).toContain(elsewhere);
 		for (const head of [elsewhere, "0".repeat(40), undefined]) {
 			const { outcomes, calls } = await rerunning([{ head, scripts: ["run()"] }], fixed);
 			expect(calls).toEqual(["here", "here", "here"]);
 			expect(outcomes[0]).not.toHaveProperty("probes.0.found");
 		}
+	});
+
+	it("are not prepared for when no report keeps a probe", async () => {
+		const { base, head } = (await Changeset.resolve(repo, "main...feature")).revision;
+		const proved = [{ head, probes: undefined }];
+		const prepare = async () => {
+			throw new Error("prepared");
+		};
+		const revision = { repoRoot: repo, base, head };
+		const harness = await harnesses();
+		expect(await rerunReports(harness, ROOT_CONVERSATION_ID, revision, proved, prepare, context)).toEqual([
+			{ none: "kept" },
+		]);
 	});
 
 	it("are none for a report whose record keeps no probe, and are said to pass only when every one did", async () => {
@@ -467,7 +484,7 @@ describe("a finding a probe proved, once its code changes", { timeout: 60_000 },
 		// The fix confines another way, and the old probe takes its polite answer for an escape.
 		const { store, id, carried } = await proved(
 			["../secret"],
-			'return path.includes("..") ? "refused" : `read ${path}`;',
+			'return path.includes("..") ? "refused" : "read " + path;',
 		);
 		const second = await round(store, { carried, verifier: gone(id) });
 		expect(second.ran).toEqual(["here"]);
@@ -482,7 +499,7 @@ describe("a finding a probe proved, once its code changes", { timeout: 60_000 },
 	});
 
 	it("stays open while a verifier says it is still there, and counts then", async () => {
-		const { store, id, carried } = await proved(["../secret"], "return `read: ${path}`;");
+		const { store, id, carried } = await proved(["../secret"], "return 'read: ' + path;");
 		const second = await round(store, { carried, verifier: { [id]: "confirmed" } });
 		expect(second.claims).toMatchObject([{ proofs: [{ probes: "failed" }], verification: { verdict: "confirmed" } }]);
 		expect((await answerOf(second.stored)).findings[0]).toMatchObject({ verified: [expect.any(String)] });

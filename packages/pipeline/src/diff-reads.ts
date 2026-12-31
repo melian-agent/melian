@@ -54,7 +54,7 @@ export class DiffReads {
 		return this.#delivered(false);
 	}
 
-	/** The files whose every new line was read, by the diff `since` marks. */
+	// The files whose every new line was read, by the diff `since` marks.
 	news(): { path: string }[] {
 		return this.#delivered(true);
 	}

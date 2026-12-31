@@ -1349,6 +1349,14 @@ describe("rule 3 for new lines: a lens has read a file once shown every line sin
 		);
 	});
 
+	it("shows the whole diff of a file that was gone when its lens last read it, and is back", () => {
+		const gone: World = { "a.ts": ["1", null] };
+		expect(row(reviewed(run({ world: gone })), { world: gone }).owed).toBe(false);
+		const back = row(reviewed(run({ world: gone })), atW2);
+		expect(back.owed).toBe(true);
+		expect(back).not.toHaveProperty("read");
+	});
+
 	it("shows the whole diff while its own report on the file is unsettled, and not for another lens's", () => {
 		const reported = run({ world: W1, sightings: [finding("a.ts")] });
 		expect(row(reviewed(reported), atW2)).toMatchObject({ reasons: ["changedFinding", "fileChanged"] });
@@ -5331,6 +5339,8 @@ describe("an open finding closes once a verifier says the problem is gone", () =
 				// At the next commit the fix may have come, so one is.
 				const later: Now = { ...at, world: { ...now!, "x.ts": ["5", "7"] }, sides: R3 };
 				expect(of(records, later)).toMatchObject({ open: named(first, F()), candidate: true });
+				// It may be in a file neither the report nor the answer cites, too.
+				expect(of(records, { ...at, sides: R3 })).toMatchObject({ open: named(first, F()), candidate: true });
 				// A verifier that says it is still there is no such answer.
 				expect(of(closing("failed", "plausible").records, at)).toMatchObject({ open: [], refuted: [] });
 			});
@@ -5372,6 +5382,26 @@ describe("an open finding closes once a verifier says the problem is gone", () =
 			const answer = read([...reviewed(first), ...reviewed(look(), claim)], atW2);
 			expect(answer.checks.map(({ probes }) => probes)).toEqual([proof]);
 			expect(`${answer.render((text) => text)}\n`).toContain(said);
+		});
+
+		it("and says nothing of a probe for a report no probe proved, judged by the same claim", () => {
+			const [first, reading] = [proved(), report()];
+			// One claim judged both texts, and only the first had a probe to speak of.
+			const claim = older(answered(first, W2, R2, gone, { proof: "passed" }), (stored) => ({
+				claims: (stored.claims as { from: object[] }[]).map((each) => ({
+					...each,
+					from: [...each.from, ...named(reading, F())].sort((a, b) =>
+						canonicalJson(a as never) < canonicalJson(b as never) ? -1 : 1,
+					),
+				})),
+			}));
+			const { checks } = read([...reviewed(first), ...reviewed(reading), ...reviewed(look(), claim)], atW2);
+			const [ofFirst, ofReading] = [first, reading].map((each) =>
+				checks.find(({ sighting }) => sighting.record === each.id),
+			);
+			expect(ofFirst).toMatchObject({ probes: "passed" });
+			expect(ofReading).toBeDefined();
+			expect(ofReading).not.toHaveProperty("probes");
 		});
 
 		it("and counts while a verifier says it is still there", () => {

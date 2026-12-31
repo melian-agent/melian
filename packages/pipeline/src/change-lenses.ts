@@ -46,7 +46,7 @@ export interface OwedRow {
 	readonly read?: readonly ReadVersion[];
 }
 
-/** A version of a file a lens has read: a commit that held it, and its tree entry there. */
+// A version of a file a lens has read: a commit that held it, and its tree entry there.
 export interface ReadVersion {
 	readonly commit: string;
 	readonly head: NonNullable<FileEntries["head"]>;
