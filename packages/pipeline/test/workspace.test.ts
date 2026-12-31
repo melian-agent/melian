@@ -1119,7 +1119,7 @@ describe("close", () => {
 	});
 });
 
-describe("prepare", () => {
+describe("prepare", { timeout: 60_000 }, () => {
 	const recipe = { image, prepare: ["npm ci --ignore-scripts", "npm run build"] };
 
 	it("runs each prepare command with the network before any other command, and later commands without it", async () => {
