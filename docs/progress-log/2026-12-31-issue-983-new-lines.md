@@ -11,3 +11,9 @@ A later review shows a reviewer only what changed since it last read a file, for
 **What went away:** the plan's limit on how many steps may follow a whole read. Someone who had read only the plan and the promises page found no case that needs it.
 
 **Deferred:** `--full` on the command line, to [issue #914](https://github.com/melian-agent/melian/issues/914), and asking by a comment, to [issue #989](https://github.com/melian-agent/melian/issues/989).
+
+## The mutation proof
+
+[The inventory](2026-12-31-issue-983-new-lines-mutants.json) covers the ten files that guard trust or durability over `ea5b14edc...9f312b23d`: 425 mutants. 418 are each killed by one named test, run alone, which passed without the mutant. 5 of those loop for ever, and count as killed because their named test hung alone too. 7 cannot matter, and each says why.
+
+Most ran at `d2c4d6702`. Merging [pull request #984](https://github.com/melian-agent/melian/pull/984) moved their lines and changed none of them: each was carried by git's line map, and only where its own text was the same. The last four ran alone at later commits, up to `9f312b23d`.
