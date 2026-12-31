@@ -294,7 +294,8 @@ function unsignalled(result: StoredProbeResult): StoredProbeResult {
 		: result;
 }
 
-/** How many times Melian runs an earlier report's probe here while it passes: one that wins a race by luck seldom wins three. */
+// How many times Melian runs an earlier report's probe here while it passes: one that wins a race by luck seldom wins
+// three.
 export const rerunPasses = 3;
 
 /**
@@ -845,11 +846,9 @@ function renderedEvidence(
 // The most bytes a verifier is shown of what one run of an earlier report's probe printed.
 const rerunOutputBytes = 4 * 1024;
 
-/**
- * Every fixed wording a verifier reads of the probes that proved an earlier report, but the plan's row, the script and
- * the files, which it reads as those of this review's probes. A verification that shows such a report keys this table,
- * and its version does not hash it, so adding it judged no stored claim again.
- */
+// Every fixed wording a verifier reads of the probes that proved an earlier report, but the plan's row, the script and
+// the files, which it reads as those of this review's probes. A verification that shows such a report keys this table,
+// and its version does not hash it, so adding it judged no stored claim again.
 export const rerunWording = Object.freeze({
 	proved:
 		"Claim {label}, how it was proved. At {head} the lens showed this problem by running code, which counts as an earlier answer that it was there. To refute the claim, name with the role cause a line at the head that is new since then and ends the failure, unless a line the claim cites was deleted since. A problem the change leaves on purpose is still there: only a person can accept it.",
@@ -866,10 +865,8 @@ export const rerunWording = Object.freeze({
 	unfound: "it was not run again at {head}, where it was found",
 });
 
-/**
- * What a verifier reads of how a probe proved an earlier report, and of what its probes do now. Everything a model or the
- * head's code wrote is inside the review's boundary.
- */
+// What a verifier reads of how a probe proved an earlier report, and of what its probes do now. Everything a model or
+// the head's code wrote is inside the review's boundary.
 export function renderProof(
 	label: string,
 	{ head = rerunWording.unnamed, rerun }: Pick<Proof, "head" | "rerun">,

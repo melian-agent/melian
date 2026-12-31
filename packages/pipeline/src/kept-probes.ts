@@ -19,11 +19,9 @@ export type RerunReport =
 // Runs one probe at `head`.
 export type RunAt = (probe: Pick<KeptProbe, "script" | "files">, head: string) => Promise<ProbeRun>;
 
-/**
- * What each probe of an earlier report did when a review ran it again, by revision and then by the probe's own hash, the
- * commit it ran at and which run it was. Working state: a review that resumes, or repeats at the same head, reads a run
- * that ended rather than make it again, so its verifier is shown the same evidence.
- */
+// What each probe of an earlier report did when a review ran it again, by revision and then by the probe's own hash,
+// the commit it ran at and which run it was. Working state: a review that resumes, or repeats at the same head, reads
+// a run that ended rather than make it again, so its verifier is shown the same evidence.
 export const KeptProbeRuns = defineDoc<{ runs: Record<string, Record<string, ProbeRun>> }>({
 	kind: "melian.kept-probe-runs",
 	version: 1,

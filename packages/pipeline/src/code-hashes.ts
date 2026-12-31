@@ -124,7 +124,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/tier-account.ts": "4aedad37c8138e5cedf624a8c023644eef9cef3b2fffbba7a2e488a7c3dde26b",
 
-	"packages/core/src/token-shapes.ts": "a21d076298e2a62daaf031aef7979070da2363f55f6915f2dfd8cffff573e494",
+	"packages/core/src/token-shapes.ts": "e3c1907b4afb37e415d4178bce03be9ab2c9e72359e71132cb86788432cb856b",
 
 	"packages/core/src/tool-manifest.ts": "21407f46f81459224319b5427d8528167e7824e9b36e7a6f2f477c4c337609b9",
 
@@ -186,7 +186,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/coverage-identity.ts": "13d999595ef1a1bf347835503f324d899ff1a12a882fe4598d341b697d20fa6c",
 
-	"packages/pipeline/src/coverage-reader.ts": "f6bb38ff8213ec1456ea531104dbb04a5ad48917fa6a1786857a00faeaa9021d",
+	"packages/pipeline/src/coverage-reader.ts": "2c672745894a7d5472cac229d5214474e0d30d0eb2713ec3073000a285ebf23f",
 
 	"packages/pipeline/src/credentials.ts": "6c2e84358b4f90ae4454bf819b79bf8bd4e018f894dadbc9efdb31415b0d0595",
 
@@ -224,7 +224,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/judging-files.ts": "158ab79f6243e0047c2219138287c095f7895877a39a4b65b6026eb5889dcacd",
 
-	"packages/pipeline/src/kept-probes.ts": "5fdf73957d4000d13b60cb3327681b114f62d49c6540fb96b767eb95dc3bd00d",
+	"packages/pipeline/src/kept-probes.ts": "054820a6a945474d7daaf67d2de9fef8f90821de6c300333fd0b8ae9586c544c",
 
 	"packages/pipeline/src/lens-request.ts": "3ff98de3c7f96ee2cd9b3e04bbb29c94c59f9d7e1238f102d9de5c8b0710bf8c",
 
@@ -264,7 +264,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/probe.ts": "9a629b00d1ca306ea600201d9be6e8762152bc15dec0f14b508c5822fef178a8",
 
-	"packages/pipeline/src/probing.ts": "1733696ac87b148e845231b72e6eb0aa0efbf4e48e3f761d5a92ed1c55fd8a9f",
+	"packages/pipeline/src/probing.ts": "d7a5d06050fb3e25a20b73e75d9f1fcdc7f6bfcbafbb19e795bbd4f0b7d19f59",
 
 	"packages/pipeline/src/publish.ts": "970595609d22d9a3f08cf4ec360389dbe344ea9be17c491a6c9ec1863564b772",
 

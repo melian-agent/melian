@@ -165,7 +165,7 @@ export interface ReadCheck {
 	readonly sighting: FindingPair;
 	readonly rereads: readonly string[];
 	readonly verification: string;
-	/** For a finding a probe proved, what its probes did when the verifier was asked. */
+	// For a finding a probe proved, what its probes did when the verifier was asked.
 	readonly probes?: ProofResult;
 }
 
@@ -878,7 +878,7 @@ class CountedRead {
 	}
 }
 
-/** Whether a probe proved `finding`, as the record `payload` holds it: the run's prober reported it, not its planner. */
+// Whether a probe proved `finding`, as the record `payload` holds it: the run's prober reported it, not its planner.
 export function provedByProbe(payload: Pick<LensPayload, "probe">, finding: Finding): boolean {
 	return payload.probe && !(finding.properties.source.version ?? "").endsWith("@planner");
 }
