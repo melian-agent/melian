@@ -5168,6 +5168,8 @@ describe("an open finding closes once a verifier says the problem is gone", () =
 				// At the next commit the fix may have come, so one is.
 				const later: Now = { ...at, world: { ...now!, "x.ts": ["5", "7"] }, sides: R3 };
 				expect(of(records, later)).toMatchObject({ open: named(first, F()), candidate: true });
+				// It may be in a file neither the report nor the answer cites, too.
+				expect(of(records, { ...at, sides: R3 })).toMatchObject({ open: named(first, F()), candidate: true });
 				// A verifier that says it is still there is no such answer.
 				expect(of(closing("failed", "plausible").records, at)).toMatchObject({ open: [], refuted: [] });
 			});
