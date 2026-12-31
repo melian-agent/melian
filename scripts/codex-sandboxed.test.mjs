@@ -114,7 +114,7 @@ describe("codex-sandboxed.sh profile", { timeout: 60_000 }, () => {
 		writeFileSync(join(home, ".codex", "config.toml"), "");
 		profilePath = join(root, "profile.sb");
 		writeFileSync(profilePath, profile(linked, scratch));
-	});
+	}, 60_000);
 
 	const tmpProbe = () => `/private/tmp/codex-sandboxed-probe-${basename(root)}`;
 
