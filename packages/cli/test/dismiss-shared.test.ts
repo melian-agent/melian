@@ -847,17 +847,22 @@ describe("melian status review", { timeout: 60_000 }, () => {
 		expect(reviewed.github.statuses).toEqual([]);
 	});
 
-	it("sets the status again when a record lands while it sets it", async () => {
+	it.each([
+		["", false],
+		[", for the revision it was given", true],
+	])("sets the status again when a record lands while it sets it%s", async (_, given) => {
 		const { said, github, provider, status, dismiss } = await reviewedElsewhere();
+		const { base, head } = (await targets.fetchedPullRequest("", {} as never, 7)).changeset.revision;
+		const expected = given ? ["--expect-base", base, "--expect-head", head] : [];
 		const set = provider.setStatus.bind(provider);
 		let landed = false;
-		vi.spyOn(provider, "setStatus").mockImplementation(async (...given) => {
-			await set(...given);
+		vi.spyOn(provider, "setStatus").mockImplementation(async (...each) => {
+			await set(...each);
 			if (landed) return;
 			landed = true;
 			await dismiss();
 		});
-		expect(await status(...shared, "--post"), said.err).toBe(0);
+		expect(await status(...shared, "--post", ...expected), said.err).toBe(0);
 		expect(github.statuses.at(-1)).toMatchObject({ state: "success" });
 		expect(github.statuses.map(({ state }) => state)).toEqual(["failure", "success", "success"]);
 	});
@@ -885,6 +890,27 @@ describe("melian status review", { timeout: 60_000 }, () => {
 		});
 		expect(await status(...shared, "--post"), said.err).toBe(0);
 		expect(github.statuses).toMatchObject([{ state: "failure" }]);
+	});
+
+	it("sets the status again for the new base where the base alone moved after it", async () => {
+		const reviewed = await reviewedElsewhere();
+		const { said, github, provider, repo, status } = reviewed;
+		const { pullRequest, changeset } = await targets.fetchedPullRequest("", {} as never, 7);
+		const now = commit(repo, { "b.ts": "3\n" });
+		const revision = Object.assign(Object.create(Object.getPrototypeOf(changeset.revision)), changeset.revision, {
+			base: now,
+		});
+		const moved = Object.assign(Object.create(Object.getPrototypeOf(changeset)), changeset, { revision });
+		const set = provider.setStatus.bind(provider);
+		vi.spyOn(provider, "setStatus").mockImplementation(async (...given) => {
+			await set(...given);
+			vi.spyOn(targets, "fetchedPullRequest").mockResolvedValue({ pullRequest, changeset: moved });
+		});
+		expect(await status(...shared, "--post"), said.err).toBe(0);
+		expect(github.statuses.map(({ description }) => description?.split("; base ")[1])).toEqual([
+			changeset.revision.base,
+			now,
+		]);
 	});
 
 	it("sets a status once where records that land under it change nothing it says", async () => {

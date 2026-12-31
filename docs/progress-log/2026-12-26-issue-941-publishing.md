@@ -62,3 +62,5 @@ The shared reviews hold a blocking finding, and this machine's review of the sam
 [The inventory of the second round's fixes](2026-12-28-issue-941-second-round-mutants.json) covers `88d1ede5f` to `f87698a28`: 16 mutants, all killed.
 
 [The inventory of the third round's fixes](2026-12-31-issue-941-third-round-mutants.json) covers `18e91a4a8` to `f1f9669fb`: 29 mutants, all killed. One had survived, and showed that no test put a refused round before one that waits for a person. That test came after it, and fails with the mutant.
+
+[The inventory of the trial's two findings](2026-12-31-issue-941-trial-findings-mutants.json) covers `05bb84e48` to `23318ba7f`: 28 mutants, all killed. Three had survived. They showed that no test moved the base alone after a status was set, or let a record land under a status asked for one revision. Both tests came after, and each mutant fails one of them.
