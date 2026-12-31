@@ -46,6 +46,12 @@ The third round read `d939ab5d1`. Four of its reviewers and its verifier failed,
 - **`docs/design.md` stated the old status in one more place.**
 - **A pull request moved to another branch and back turns the shared decision off on purpose.** The decision names it, beside the gap it already named.
 
+## One case, before and after
+
+The shared reviews hold a blocking finding, and this machine's review of the same commit is clean. Before, `melian publish` set `success`. Now it sets `failure`, as `melian status review` and `melian dismiss` do, since all three ask `PullRequestStatus`. One distinction stays: for a pull request into another branch the same input still sets `success`, because no shared review can exist there. [Issue #987](https://github.com/melian-agent/melian/issues/987) removes it.
+
+## Mutation proof of the fixes
+
 [The inventory](2026-12-28-issue-941-first-reviews-mutants.json) covers `d12e0d62f` to `d090d2292`: 141 mutants, all killed. A first run at `0a20278c7` left 10. Four fell with simpler code, and the others showed gaps: no test had a report merged in without a severity, a dismissed report that a finding only lists, or a machine that had published nothing. The last run left one, a finding with two open reports of which one holds the file. That test came after it, and the mutant then failed three tests.
 
 [The inventory of the second round's fixes](2026-12-28-issue-941-second-round-mutants.json) covers `88d1ede5f` to `f87698a28`: 16 mutants, all killed.

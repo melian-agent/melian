@@ -8,6 +8,12 @@ Amends: [Repeating the first status after a crash](2026-10-06-first-status-repla
 
 The maintainer ruled "945 refuses" on 28 December 2026, his time, in the coordinator's session, [recorded on pull request #945](https://github.com/melian-agent/melian/pull/945#issuecomment-8142473940): where a repository shares its reviews, `melian publish` refuses a review that is not in the shared records, and says how to share it. It is for [issue #941](https://github.com/melian-agent/melian/issues/941), and serves promise 13 of [what Melian promises](../promises.md). A first form let a published review add a block of its own to the status, by [a plan](https://github.com/melian-agent/melian/issues/941#issuecomment-8087371583) of 26 December. This one replaced it before anything merged.
 
+He answered three more questions on 1 January 2027, his time, in the coordinator's session:
+
+- **"Publish follows shared"**, [recorded here](https://github.com/melian-agent/melian/pull/945#issuecomment-8261438681): the status `melian publish` sets passes with findings still to acknowledge, as GitHub's does, until [issue #918](https://github.com/melian-agent/melian/issues/918).
+- **"Keep publishing there until 987"**, [recorded here](https://github.com/melian-agent/melian/pull/945#issuecomment-8261911850): a pull request into another branch than the default one keeps the older way, until [issue #987](https://github.com/melian-agent/melian/issues/987) saves reviews for every target branch and removes the exception. He was told the risk, which "What this gives up" names.
+- **"Coordinator until 984"**, [recorded with the first](https://github.com/melian-agent/melian/pull/945#issuecomment-8261438681): it settles who closed two findings on this pull request that a probe had proved, and no rule of this decision. [Pull request #984](https://github.com/melian-agent/melian/pull/984) carries that rule.
+
 ## Problem
 
 `melian publish` set the status from the one review its machine holds. That fails both ways:
@@ -30,7 +36,7 @@ Sharing a review later asks no model. `melian review "#N" --no-walkthrough --rec
 
 **A repository shares its reviews when the pull request's base writes `trust.writers: true` out.** No record counts without that line, so it is the fact itself and not a sign of it. Without the line the machine's own review is all there is and sets the status as before. With `false` the status is `error`, as before.
 
-The older way also holds for a fork's head, whose records never count, and for a pull request into another branch than the default one, which `melian records relay` refuses. Neither can have a shared review. Refusing would stop a team that shares its reviews from publishing any finding on a release branch or a stacked pull request.
+The older way also holds for a fork's head, whose records never count, and for a pull request into another branch than the default one, which `melian records relay` refuses. Neither can have a shared review. Refusing would stop a team that shares its reviews from publishing any finding on a release branch or a stacked pull request. [Issue #987](https://github.com/melian-agent/melian/issues/987) ends the exception.
 
 A head in the repository itself that no writer is known to have pushed, such as a bot's, cannot have one either. It is still refused, since "not known" can only mean that GitHub would not say. The message gives the reason, and says to have a writer push the head.
 
@@ -51,7 +57,7 @@ The task stores which status it set. A flag beside it would be a new stored shap
 ## What this gives up
 
 - A review made without `--records` cannot be published from such a repository until it is shared, which takes two commands.
-- A pull request into another branch can be published red from one machine and then move to the default branch. The first shared review there reads everything, but if it misses the finding, the status turns green under a comment that blocks, and the finding was never shared. A move away and back does the same on purpose: while the pull request merges into another branch, one machine's clean review can set the status of a head that a shared review blocks, and a status stays with its commit.
+- A pull request into another branch can be published red from one machine and then move to the default branch. The first shared review there reads everything, but if it misses the finding, the status turns green under a comment that blocks, and the finding was never shared. A move away and back does the same on purpose: while the pull request merges into another branch, one machine's clean review can set the status of a head that a shared review blocks, and a status stays with its commit. That gives nobody a new power, since a writer can set the status by hand.
 - A publication that was cut off, before its review was posted or before Melian recorded that it was, blocks publishing at that head while it holds a finding the shared reviews lack. Only an older Melian, or a finding that left the shared reviews since, makes one. It lasts until a shared review finds it or the pull request has a new head.
 - A review whose finding a later shared review refuted stays unpublished, though it was shared. The later one is the answer.
 - A review that did not finish no longer makes the status `error`, where the shared ones pass. It says so of itself in its own comment.
