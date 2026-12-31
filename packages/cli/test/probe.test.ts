@@ -220,16 +220,17 @@ fs.writeFileSync(stop + ".count", String(count));
 		});
 	});
 
-	// Compare all 1 MiB as one string. Vitest walks a pair of buffers byte by byte.
+	// Buffer.equals checks all 1 MiB without Vitest walking every byte or printing both buffers on failure.
 	it("reads a file at the size bound and refuses one past it before reading it", { timeout: 30_000 }, async () => {
 		writeFileSync(join(dir, "probe.mjs"), "");
 		writeFileSync(join(dir, "fixture", "big"), "x".repeat(pipeline.probeLimits.fileBytes));
 		const open = vi.spyOn(pipeline.Probe, "open").mockRejectedValue(new pipeline.ProbeError("invalidProbe", "stop"));
 		expect((await melian(["probe", "probes/first", "--trust-head"])).stderr).toBe("melian: stop\n");
-		const files = open.mock.calls[0]![0].files;
-		expect(files?.map(({ bytes, ...file }) => ({ ...file, bytes: Buffer.from(bytes!).toString("base64") }))).toEqual([
-			{ path: "fixture/big", bytes: Buffer.alloc(pipeline.probeLimits.fileBytes, "x").toString("base64") },
-		]);
+		const files = open.mock.calls[0]![0].files!;
+		expect(files).toHaveLength(1);
+		const { bytes, ...file } = files[0]!;
+		expect(file).toEqual({ path: "fixture/big" });
+		expect(Buffer.isBuffer(bytes) && bytes.equals(Buffer.alloc(pipeline.probeLimits.fileBytes, "x"))).toBe(true);
 		writeFileSync(join(dir, "fixture", "big"), "x".repeat(pipeline.probeLimits.fileBytes + 1));
 		expect(await melian(["probe", "probes/first", "--trust-head"])).toMatchObject({
 			status: 2,
