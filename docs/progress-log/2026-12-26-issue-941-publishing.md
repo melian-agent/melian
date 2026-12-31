@@ -58,6 +58,13 @@ The fourth round read `75723a26a`, and nothing blocked. Four of its findings wer
 - **Records that kept changing left the last status standing,** which could be green over a newer block. It is an error now.
 - **Moving a pull request away and back** could put one machine's green over a shared block. `melian publish` now refuses for another branch where the repository shares a review of the head.
 
+The fifth round read `453da0acf`, and nothing blocked. Two of its findings came from the fixes above:
+
+- **A pull request that moved to another branch kept the status just set,** decided by the rules of the branch it left. It is an error now.
+- **The check for another branch also ran where a team shares nothing,** and a store that could not be read stopped its publishing. It counts as no shared review there.
+- **A mild report merged into a blocking finding counted as shared at the blocking strength.** It counts as what it says itself.
+- **The records were decided for whatever the clone's refs said by then.** A second command in the clone can move them, so a status could say what the records of another head decide. The pull request that was fetched is now handed on, as [issue #977](https://github.com/melian-agent/melian/issues/977) proposes.
+
 One stays as it is. A review that GitHub took, just before a crash kept Melian from recording it, stops publishing at that head while it holds a finding the shared reviews lack. This build checks every finding before it posts, so only two things make one now: an older Melian, or a shared review that has since refuted the finding. It ends with the next head.
 
 ## One case, before and after

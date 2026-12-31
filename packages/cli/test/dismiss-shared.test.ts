@@ -169,12 +169,16 @@ async function reviewedElsewhere(fork = false, sightings = [reported], trust = "
 		const naming = named ? [records.round([lens], undefined, [], [])] : [];
 		await withState((store) => store.add([lens, ...naming].map((each) => each.toJSON())));
 	};
-	// A shared record of the base alone, as an earlier head of the pull request leaves one.
-	const landEarlier = async () => {
-		const { revision } = await Changeset.resolve(repo, "main...main");
+	// A shared record of another revision of the pull request.
+	const landAt = async (revision: Pick<Revision, "base" | "head">) => {
 		const ran = { name: "static.biome", status: "ran" as const, version: "2.0.0", findings: 0, notes: [] };
-		const earlier = ReviewRecords.of(changeset.id, revision).check("e".repeat(64), ran, []);
-		await withState((store) => store.add([earlier.toJSON()]));
+		const whole = Object.assign(
+			Object.create(Object.getPrototypeOf(changeset.revision)),
+			changeset.revision,
+			revision,
+		);
+		const check = ReviewRecords.of(changeset.id, whole).check("e".repeat(64), ran, []);
+		await withState((store) => store.add([check.toJSON()]));
 	};
 	const said = { out: "", err: "" };
 	const io = {
@@ -189,7 +193,8 @@ async function reviewedElsewhere(fork = false, sightings = [reported], trust = "
 		color: false,
 	};
 	// Another round of the version, whose run of the check found `sightings`.
-	const share = async (sightings: ReturnType<typeof ofRule>[]) => {
+	const share = async (sightings: ReturnType<typeof ofRule>[], of = changeset) => {
+		const records = ReviewRecords.of(of.id, of.revision);
 		const check = records.check(
 			"c".repeat(64),
 			{ name: "static.biome", status: "ran" as const, version: "2.0.0", findings: sightings.length, notes: [] },
@@ -217,7 +222,7 @@ async function reviewedElsewhere(fork = false, sightings = [reported], trust = "
 		github: state,
 		provider,
 		land,
-		landEarlier,
+		landAt,
 		io,
 		status: (...rest: string[]) => main(["status", "review", "#7", ...rest], io),
 		check,
@@ -702,6 +707,10 @@ describe("melian dismiss on a pull request's own store", { timeout: 60_000 }, ()
 });
 
 // Issue #806: the status comes from the shared records, and a dismissal moves it with no review.
+// Pull request #7 as its fetched refs give it, with the rules its base holds now.
+const atRefs = async (repo: string, id: string) =>
+	(await Changeset.resolve(repo, "refs/melian/pull/7/base...refs/melian/pull/7/head")).withId(id);
+
 // A commit on `branch`, made from main, whose rules resolve a finding by `table`. The merge base stays where it was.
 async function rulesOf(repo: string, branch: string, table: string) {
 	gitIn(repo, "checkout", "--quiet", "-B", branch, "main");
@@ -762,7 +771,7 @@ describe("melian status review", { timeout: 60_000 }, () => {
 			const { pullRequest } = await targets.fetchedPullRequest("", {} as never, 7);
 			vi.spyOn(targets, "fetchedPullRequest").mockImplementation(async () => {
 				gitIn(repo, "update-ref", "refs/melian/pull/7/base", moved);
-				return { pullRequest, changeset };
+				return { pullRequest, changeset: await atRefs(repo, changeset.id) };
 			});
 			expect(await status(...shared), said.err).toBe(0);
 			expect(JSON.parse(said.out)).toMatchObject(expected);
@@ -779,7 +788,7 @@ describe("melian status review", { timeout: 60_000 }, () => {
 		const { pullRequest } = await targets.fetchedPullRequest("", {} as never, 7);
 		vi.spyOn(targets, "fetchedPullRequest").mockImplementation(async () => {
 			gitIn(repo, "update-ref", "refs/melian/pull/7/base", moved);
-			return { pullRequest, changeset };
+			return { pullRequest, changeset: await atRefs(repo, changeset.id) };
 		});
 		expect(await status(...shared), said.err).toBe(0);
 		expect(JSON.parse(said.out)).toMatchObject({ state: "failure", description: "Blocked by 1 finding" });
@@ -833,7 +842,7 @@ describe("melian status review", { timeout: 60_000 }, () => {
 			gitIn(repo, "checkout", "--quiet", "feature");
 			vi.spyOn(targets, "fetchedPullRequest").mockImplementation(async () => {
 				gitIn(repo, "update-ref", "refs/melian/pull/7/base", moved);
-				return { pullRequest, changeset };
+				return { pullRequest, changeset: await atRefs(repo, changeset.id) };
 			});
 		});
 		// As the workflow asks, naming a round the records hold, which says nothing of the policy.
@@ -898,6 +907,22 @@ describe("melian status review", { timeout: 60_000 }, () => {
 		});
 	}
 
+	it("decides the records of the head it sets, though another command fetches a newer one meanwhile", async () => {
+		const { github, repo, status, share, said } = await reviewedElsewhere();
+		const { changeset } = await targets.fetchedPullRequest("", {} as never, 7);
+		commit(repo, { "b.ts": "3\n" });
+		const newer = (await Changeset.resolve(repo, "main...feature")).withId(changeset.id);
+		await share([], newer);
+		const { ofPullRequest } = RecordSource;
+		vi.spyOn(RecordSource, "ofPullRequest").mockImplementation(async (...given) => {
+			const source = await ofPullRequest.apply(RecordSource, given);
+			gitIn(repo, "update-ref", "refs/melian/pull/7/head", newer.revision.head);
+			return source;
+		});
+		expect(await status(...shared, "--post"), said.err).toBe(0);
+		expect(github.statuses).toMatchObject([{ state: "failure", sha: changeset.revision.head }]);
+	});
+
 	it("sets a status once where the pull request moved after it", async () => {
 		const reviewed = await reviewedElsewhere();
 		const { said, github, provider, status, land } = reviewed;
@@ -915,11 +940,9 @@ describe("melian status review", { timeout: 60_000 }, () => {
 		const reviewed = await reviewedElsewhere();
 		const { said, github, provider, repo, status } = reviewed;
 		const { pullRequest, changeset } = await targets.fetchedPullRequest("", {} as never, 7);
-		const now = commit(repo, { "b.ts": "3\n" });
-		const revision = Object.assign(Object.create(Object.getPrototypeOf(changeset.revision)), changeset.revision, {
-			base: now,
-		});
-		const moved = Object.assign(Object.create(Object.getPrototypeOf(changeset)), changeset, { revision });
+		// The base moves once main takes in the pull request's own commit.
+		const now = changeset.revision.head;
+		const moved = (await Changeset.resolve(repo, `${now}...${now}`)).withId(changeset.id);
 		const set = provider.setStatus.bind(provider);
 		vi.spyOn(provider, "setStatus").mockImplementation(async (...given) => {
 			await set(...given);
@@ -935,27 +958,37 @@ describe("melian status review", { timeout: 60_000 }, () => {
 	it.each([
 		["", false],
 		[", for the revision it was given", true],
-	])("sets no status by another branch's rules once the pull request moves to it%s", async (_, given) => {
-		const { said, github, provider, repo, status } = await reviewedElsewhere();
-		const { pullRequest, changeset } = await targets.fetchedPullRequest("", {} as never, 7);
-		const { base, head } = changeset.revision;
-		// The other branch starts where main is, so nothing but its name and rules tells the two apart.
-		const release = await rulesOf(repo, "release", "P1: advisory");
-		const set = provider.setStatus.bind(provider);
-		vi.spyOn(provider, "setStatus").mockImplementation(async (...each) => {
-			await set(...each);
-			vi.spyOn(targets, "fetchedPullRequest").mockImplementation(async () => {
-				gitIn(repo, "update-ref", "refs/melian/pull/7/base", release);
-				return {
-					pullRequest: { ...pullRequest, base: { ...pullRequest.base, ref: "release", sha: release } },
-					changeset,
-				};
+	])(
+		"leaves no status by the old branch's rules, nor the new one's, once the pull request moves%s",
+		async (_, given) => {
+			const { said, github, provider, repo, status } = await reviewedElsewhere();
+			const { pullRequest, changeset } = await targets.fetchedPullRequest("", {} as never, 7);
+			const { base, head } = changeset.revision;
+			// The other branch starts where main is, so nothing but its name and rules tells the two apart.
+			const release = await rulesOf(repo, "release", "P1: advisory");
+			const set = provider.setStatus.bind(provider);
+			vi.spyOn(provider, "setStatus").mockImplementation(async (...each) => {
+				await set(...each);
+				vi.spyOn(targets, "fetchedPullRequest").mockImplementation(async () => {
+					gitIn(repo, "update-ref", "refs/melian/pull/7/base", release);
+					return {
+						pullRequest: { ...pullRequest, base: { ...pullRequest.base, ref: "release", sha: release } },
+						changeset: await atRefs(repo, changeset.id),
+					};
+				});
 			});
-		});
-		const expected = given ? ["--expect-base", base, "--expect-head", head] : [];
-		expect(await status(...shared, "--post", ...expected), said.err).toBe(0);
-		expect(github.statuses).toMatchObject([{ state: "failure" }]);
-	});
+			const expected = given ? ["--expect-base", base, "--expect-head", head] : [];
+			expect(await status(...shared, "--post", ...expected)).toBe(1);
+			expect(said.err).toContain("the pull request moved to release while its status was set; decide it again");
+			expect(github.statuses).toMatchObject([
+				{ state: "failure" },
+				{
+					state: "error",
+					description: expect.stringContaining("it moved to another branch; decide its status again"),
+				},
+			]);
+		},
+	);
 
 	it("sets a status once where records that land under it change nothing it says", async () => {
 		const { said, github, provider, status, land } = await reviewedElsewhere();
@@ -1244,12 +1277,24 @@ describe("melian publish where reviews are shared", { timeout: 60_000 }, () => {
 		gitIn(reviewed.repo, "update-ref", "refs/melian/pull/7/base", changeset.revision.base);
 		const fetched = async () => {
 			gitIn(reviewed.repo, "update-ref", "refs/melian/pull/7/base", now);
-			return { pullRequest: { ...pullRequest, base: { ...pullRequest.base, sha: now } }, changeset };
+			const base = { ...pullRequest.base, sha: now };
+			return { pullRequest: { ...pullRequest, base }, changeset: await atRefs(reviewed.repo, changeset.id) };
 		};
 		expect(await reviewed.publish(undefined, changeset.revision.base, fetched), reviewed.said.err).toBe(code);
 		expect(reviewed.github.reviews).toHaveLength(1 - code);
 		if (code === 1)
 			expect(reviewed.said.err).toContain(`no review this repository shares holds ${id} as it does here`);
+	});
+
+	it.each([
+		["P3", 1],
+		["P1", 0],
+	] as const)("takes a %s report merged into a shared blocking one for no more than it is", async (severity, code) => {
+		const merged = ofRule("tsc/ts2322", "static.tsc", severity);
+		const reviewed = await reviewedElsewhere(false, [reported, merged]);
+		await reviewed.own([ofRule("tsc/ts2322", "static.tsc", "P1")]);
+		expect(await reviewed.publish(), reviewed.said.err).toBe(code);
+		expect(reviewed.github.reviews).toHaveLength(1 - code);
 	});
 
 	it("refuses a merged report of no known severity, though a dismissal answered it", async () => {
@@ -1303,11 +1348,9 @@ describe("melian publish where reviews are shared", { timeout: 60_000 }, () => {
 		const answered = await targets.fetchedPullRequest("", {} as never, 7);
 		const { base, head } = answered.changeset.revision;
 		const pushed = commit(reviewed.repo, { "a.ts": "3\n" });
-		const now = side === "head" ? { base, head: pushed } : { base: pushed, head };
-		const { revision } = answered.changeset;
-		const moved = Object.assign(Object.create(Object.getPrototypeOf(answered.changeset)), answered.changeset, {
-			revision: Object.assign(Object.create(Object.getPrototypeOf(revision)), revision, now),
-		});
+		// The base moves once main takes in the pull request's own commit.
+		const range = side === "head" ? `${base}...${pushed}` : `${head}...${head}`;
+		const moved = (await Changeset.resolve(reviewed.repo, range)).withId(answered.changeset.id);
 		const { setStatus } = reviewed.provider;
 		let set = 0;
 		vi.spyOn(reviewed.provider, "setStatus").mockImplementation(async (...given) => {
@@ -1438,10 +1481,26 @@ describe("melian publish where reviews are shared", { timeout: 60_000 }, () => {
 		expect(reviewed.said.err).toContain("but Melian reviewed");
 	});
 
+	it.each([
+		["shares nothing", "", 0],
+		["shares its reviews", "trust:\n  writers: true\n", 1],
+	])("weighs there a store it cannot read, where the repository %s", async (_, trust, code) => {
+		const reviewed = await reviewedElsewhere(false, [reported], trust);
+		reviewed.github.defaultBranch = "trunk";
+		await reviewed.own([]);
+		vi.spyOn(RecordSource, "ofTarget").mockRejectedValue(new CliError("origin authenticates no server"));
+		expect(await reviewed.publish(), reviewed.said.err).toBe(code);
+		expect(reviewed.github.reviews).toHaveLength(1 - code);
+	});
+
 	it("refuses there a head the repository shares a review of, whose status it would replace", async () => {
 		const reviewed = await reviewedElsewhere();
 		reviewed.github.defaultBranch = "trunk";
-		await reviewed.landEarlier();
+		// The shared review was of this head from another base, as the pull request had before it moved.
+		const { base, head } = (await targets.fetchedPullRequest("", {} as never, 7)).changeset.revision;
+		gitIn(reviewed.repo, "--git-dir", reviewed.remote, "update-ref", "-d", "refs/heads/melian/state");
+		await reviewed.landAt({ base: "a".repeat(40), head });
+		await reviewed.landAt({ base, head: base });
 		await reviewed.own([]);
 		expect(await reviewed.publish()).toBe(1);
 		expect(reviewed.said.err).toBe(

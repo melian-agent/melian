@@ -91,13 +91,17 @@ export class PullRequestStatus {
 			if (decided && status.repository === null) throw new CliError(`${was}${status.description}`);
 			await set();
 			const after = await this.#read(url, true);
-			// The status stays with the commit it was set for, and says what its target's rules say. So a pull request that
-			// moved on since, to another head, branch or approved base, leaves nothing to set again.
+			// The status stays with the commit it was set for, so a pull request at another head or approved base since leaves
+			// nothing to set again.
 			const rebased = this.#expect.at !== undefined && after.status.base !== status.base;
-			const moved = rebased || after.branch !== branch;
-			if (moved || after.status.head !== status.head || isDeepStrictEqual(after.status, status)) return status;
+			if (after.status.head !== status.head) return status;
+			// What was set last is known to be of old rules or records here, so it must not stay green.
+			if (after.branch !== branch) {
+				await after.set(unread("it moved to another branch; decide its status again"));
+				throw new CliError(`the pull request moved to ${after.branch} while its status was set; decide it again`);
+			}
+			if (rebased || isDeepStrictEqual(after.status, status)) return status;
 			if (turn === settling) {
-				// What was set last is known to be old, so it must not stay green.
 				await after.set(unread("its records kept moving; decide its status again"));
 				throw new CliError("the pull request's records keep moving; decide its status again");
 			}
@@ -144,36 +148,33 @@ export class PullRequestStatus {
 		const strictest = ["block", "acknowledge", "advisory"] as const;
 		if (strictest.every((resolution) => own.findings[resolution].length === 0)) return [];
 		const { changeset } = await this.#fetched(await gitHubFor(this.#io.cwd, this.#io.env));
-		const decided = await decideRecords(this.#io, `#${this.#number}`, this.#store, { pooled: true }).catch(
-			(error) => {
-				if (error instanceof NoRoundError) return { rounds: [], records: [] };
-				throw error;
-			},
-		);
+		const decided = await this.#decide(changeset).catch((error) => {
+			if (error instanceof NoRoundError) return { rounds: [], records: [] };
+			throw error;
+		});
 		const source = { kind: "revision", commit: await changeset.namedBase() } as const;
 		const closing = await ReviewSource.of(changeset, source).naming(decided.records);
 		const verdicts = decided.rounds.map(({ read }) => read.verdict);
 		const dismissed = verdicts.flatMap((verdict) => verdict.dismissed);
-		// The reports the shared reviews hold at each resolution so far, or at a stricter one.
+		// The findings the shared reviews hold at each resolution so far, or at a stricter one, and the reports merged into them.
 		const held = new Set<string>();
+		const merged: Report[] = [];
 		return strictest.flatMap((resolution) => {
-			for (const { findings } of verdicts)
-				for (const { id } of findings[resolution].flatMap(reportsOf)) held.add(id);
+			for (const finding of verdicts.flatMap(({ findings }) => findings[resolution])) {
+				held.add(finding.id);
+				merged.push(...reportsOf(finding).slice(1));
+			}
 			// A dismissal is compared with the finding by the lines each cites. A report merged into it keeps none, so that one
-			// must be dismissed in the same merged finding, as no milder.
+			// must be dismissed in the same merged finding. A report merged into another is there as no more than it says itself.
 			return own.findings[resolution].filter(
 				(finding) =>
-					!reportsOf(finding).every(({ id, severity }) => {
-						if (held.has(id)) return true;
-						if (id === finding.id) return closing(finding).length > 0;
+					!reportsOf(finding).every((report) => {
+						if (held.has(report.id) || merged.some((each) => backs(each, report))) return true;
+						if (report.id === finding.id) return closing(finding).length > 0;
 						return dismissed
 							.filter((each) => each.reportIds().includes(finding.id))
 							.flatMap(reportsOf)
-							.some((each) => {
-								// A report of an unknown severity could have been the mildest there and the worst here.
-								const answered = each.severity ?? "nit";
-								return each.id === id && stricter(answered, severity ?? "P0") === answered;
-							});
+							.some((each) => backs(each, report));
 					}),
 			);
 		});
@@ -187,6 +188,11 @@ export class PullRequestStatus {
 		if (at !== undefined && !again)
 			await checkApproved(fetched.pullRequest, fetched.changeset, at, "its status was not decided");
 		return fetched;
+	}
+
+	// Every shared round of the revision `fetched` holds, by the rules of its base, whatever the clone's refs say by now.
+	#decide(fetched: Changeset): Promise<DecidedRounds> {
+		return decideRecords(this.#io, `#${this.#number}`, this.#store, { pooled: true, fetched });
 	}
 
 	// The status the records give now, and what sets it and for which branch.
@@ -215,7 +221,7 @@ export class PullRequestStatus {
 		});
 		let decided: DecidedRounds;
 		try {
-			decided = await decideRecords(this.#io, `#${this.#number}`, this.#store, { pooled: true });
+			decided = await this.#decide(changeset);
 		} catch (error) {
 			// An answer that lacks the round it must hold is too old to say anything. Any other failure is of the present.
 			if (round !== undefined && error instanceof NoRoundError) throw error;
@@ -227,11 +233,19 @@ export class PullRequestStatus {
 	}
 }
 
+type Report = { readonly id: string; readonly severity?: Severity | undefined };
+
 // Each live report `finding` holds, its own first. It also lists, for context, dismissed reports it never absorbed.
-const reportsOf = (finding: Finding): { readonly id: string; readonly severity?: Severity | undefined }[] => [
+const reportsOf = (finding: Finding): Report[] => [
 	{ id: finding.id, severity: finding.original() },
 	...(finding.properties.alsoReportedAs ?? []).filter((other) => other.dismissed !== true),
 ];
+
+// Whether `shared` is the same report as `own`, and as no milder one. One of an unknown severity could have been the
+// mildest there and the worst here.
+export function backs({ id, severity = "nit" }: Report, own: Report): boolean {
+	return id === own.id && stricter(severity, own.severity ?? "P0") === severity;
+}
 
 // Why the records decide nothing, from what reading them threw. A policy that does not load is named by its code alone,
 // since the message quotes the file, and a status is public. Any other error is Melian's own fault, and decides nothing.

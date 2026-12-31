@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { ReviewRecords } from "../../pipeline/src/review-records.ts";
 import { baseAndHead, gitIn, removeRepository } from "../../pipeline/test/fixtures/repo.ts";
 import type { DecidedRounds } from "../src/commands.ts";
-import { type DecidedStatus, PullRequestStatus, pooled } from "../src/review-status.ts";
+import { backs, type DecidedStatus, PullRequestStatus, pooled } from "../src/review-status.ts";
 
 // Issue #806: what several rounds of one version, each decided on every record there is, come to together.
 
@@ -276,4 +276,17 @@ it("lets a publication set an error of its own, and no pass or failure the share
 	await over.setStatus("h", refused, "url", "b");
 	expect(setStatus.mock.calls).toEqual([["h", refused, "url", "b"]]);
 	expect(post).toHaveBeenCalledTimes(3);
+});
+
+it.each([
+	["P1", "P1", true],
+	["P1", "P2", true],
+	["P2", "P1", false],
+	[undefined, "P1", false],
+	[undefined, "nit", true],
+	["P0", undefined, true],
+	["P1", undefined, false],
+] as const)("takes a shared report of severity %s for one of %s here: %s", (severity, here, expected) => {
+	expect(backs({ id: "a", severity }, { id: "a", severity: here })).toBe(expected);
+	expect(backs({ id: "a", severity }, { id: "b", severity: here })).toBe(false);
 });

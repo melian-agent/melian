@@ -713,17 +713,20 @@ export async function publish(
 		`${from.repository?.owner}/${from.repository?.name}`.toLowerCase() ===
 		`${repository.owner}/${repository.name}`.toLowerCase();
 	// A status stays with its commit, so one set here would still stand once the pull request moved back.
-	if (
-		ours &&
-		ref !== defaultBranch &&
-		(await PullRequestStatus.shares(io, target.number, changeset, pullRequest.head.sha))
-	) {
+	const written = await writesWriterTrust(changeset.repoRoot, pullRequest.base.sha);
+	const reviewed = () =>
+		PullRequestStatus.shares(io, target.number, changeset, pullRequest.head.sha).catch((error) => {
+			// A repository that shares no review needs no store that can be read.
+			if (written) throw error;
+			return false;
+		});
+	if (ours && ref !== defaultBranch && (await reviewed())) {
 		const back = defaultBranch ?? "the default branch";
 		throw new CliError(
 			`this review is not published: the pull request merges into ${ref}, and this repository already shares a review of its head made for ${back}, whose status this one alone would replace; publish once it merges into ${back} again, or has a new head`,
 		);
 	}
-	const shares = ours && ref === defaultBranch && (await writesWriterTrust(changeset.repoRoot, pullRequest.base.sha));
+	const shares = ours && ref === defaultBranch && written;
 	const at = { base: pullRequest.base.sha, head: pullRequest.head.sha };
 	const shared = shares ? PullRequestStatus.of(io, target.number, "git:origin", { at }) : undefined;
 	let own: Verdict | undefined;
@@ -838,6 +841,10 @@ export class StoredReview {
 	private constructor(changeset: Changeset, argument: string) {
 		this.changeset = changeset;
 		this.argument = argument;
+	}
+
+	static of(changeset: Changeset, argument: string): StoredReview {
+		return new StoredReview(changeset, argument);
 	}
 
 	static async open(io: Io, argument: string): Promise<StoredReview> {
@@ -1098,14 +1105,15 @@ export type DecidedRounds = {
 
 // Decides every round `store` holds of the target's revision again, from the records it holds now, dismissals
 // included. It needs no review on this machine and asks no model, so a dismissal that lands changes the answer at once.
-// With `pooled` each round is decided on what every round recorded, not its own records alone.
+// With `pooled` each round is decided on what every round recorded, not its own records alone. A caller that fetched the
+// target hands on what it read as `fetched`, since another command in this clone can move the refs before a second read.
 export async function decideRecords(
 	io: Io,
 	argument: string,
 	store: string,
-	{ pooled = false }: { readonly pooled?: boolean } = {},
+	{ pooled = false, fetched }: { readonly pooled?: boolean; readonly fetched?: Changeset } = {},
 ): Promise<DecidedRounds> {
-	const review = await StoredReview.open(io, argument);
+	const review = fetched === undefined ? await StoredReview.open(io, argument) : StoredReview.of(fetched, argument);
 	const { changeset } = review;
 	const { repoRoot } = changeset;
 	const reviewed = await ReviewSource.ofStored(review, io.env);
