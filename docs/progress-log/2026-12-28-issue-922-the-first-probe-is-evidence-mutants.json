@@ -2,7 +2,7 @@
  "melianMutants": 2,
  "range": {
   "base": "de9538c09cb3b821380a58702f6ec3633a88aa45",
-  "head": "737379995cbbdc5f868dffc0f2e9a950578bbb87"
+  "head": "8ae7d05b32c5e54c4aa77ba73e282a24473542a2"
  },
  "claimsIn": [
   "packages/core/src/record-payloads.ts",
@@ -279,13 +279,13 @@
    "replacement": "{}",
    "status": "generated",
    "id": "366df946637a31a108401bc8e592d7b44cebda983ab43eec5d50f4c4d70ebbb8",
-   "claim": "new-test",
+   "claim": "killed",
    "evidence": {
     "test": {
-     "file": "packages/core/test/review-payloads.test.ts",
+     "file": "packages/core/test/records-named.test.ts",
      "path": [
-      "a version 6 claim that names the doubts it answers",
-      "takes what each proved report's probes do now, in order and of its own texts"
+      "recordsNamed",
+      "has a rule for every field of every payload that holds a record ID"
      ]
     }
    },
@@ -529,40 +529,158 @@
   },
   {
    "file": "packages/core/src/record-payloads.ts",
-   "line": 829,
+   "line": 754,
+   "column": 33,
+   "endLine": 754,
+   "endColumn": 35,
+   "mutatorName": "ArrayDeclaration",
+   "replacement": "[\"Stryker was here\"]",
+   "status": "generated",
+   "id": "3840e7245adcf37a240ce3f58b6995f9bac7f8922286de83205d643ee9efa1a2",
+   "claim": "new-test",
+   "evidence": {
+    "test": {
+     "file": "packages/core/test/records-named.test.ts",
+     "path": [
+      "recordsNamed",
+      "reads verification claims[].probed[] as counted"
+     ]
+    }
+   },
+   "survivorClasses": [
+    "seeded-default"
+   ]
+  },
+  {
+   "file": "packages/core/src/record-payloads.ts",
+   "line": 754,
+   "column": 46,
+   "endLine": 754,
+   "endColumn": 48,
+   "mutatorName": "ArrayDeclaration",
+   "replacement": "[\"Stryker was here\"]",
+   "status": "generated",
+   "id": "73acb7443440db9db5a3ed2351a953410354eac1845fa65cf56149ef18e70f52",
+   "claim": "new-test",
+   "evidence": {
+    "test": {
+     "file": "packages/core/test/records-named.test.ts",
+     "path": [
+      "recordsNamed",
+      "reads verification claims[].from[].record as counted"
+     ]
+    }
+   },
+   "survivorClasses": [
+    "seeded-default"
+   ]
+  },
+  {
+   "file": "packages/core/src/record-payloads.ts",
+   "line": 754,
+   "column": 59,
+   "endLine": 754,
+   "endColumn": 61,
+   "mutatorName": "ArrayDeclaration",
+   "replacement": "[\"Stryker was here\"]",
+   "status": "generated",
+   "id": "987dffba66b35346b4ba15e0729ad3d12424fd3dc6864091439e2d9a79afeae6",
+   "claim": "new-test",
+   "evidence": {
+    "test": {
+     "file": "packages/core/test/records-named.test.ts",
+     "path": [
+      "recordsNamed",
+      "reads verification claims[].from[].record as counted"
+     ]
+    }
+   },
+   "survivorClasses": [
+    "seeded-default"
+   ]
+  },
+  {
+   "file": "packages/core/src/record-payloads.ts",
+   "line": 754,
+   "column": 72,
+   "endLine": 754,
+   "endColumn": 74,
+   "mutatorName": "ArrayDeclaration",
+   "replacement": "[\"Stryker was here\"]",
+   "status": "generated",
+   "id": "725706f8073e89b6d69e5f5e4d23cb13cd297055300aa8de85839425797d81e9",
+   "claim": "new-test",
+   "evidence": {
+    "test": {
+     "file": "packages/core/test/records-named.test.ts",
+     "path": [
+      "recordsNamed",
+      "reads verification claims[].from[].record as counted"
+     ]
+    }
+   },
+   "survivorClasses": [
+    "seeded-default"
+   ]
+  },
+  {
+   "file": "packages/core/src/record-payloads.ts",
+   "line": 758,
+   "column": 16,
+   "endLine": 758,
+   "endColumn": 38,
+   "mutatorName": "ArrowFunction",
+   "replacement": "() => undefined",
+   "status": "generated",
+   "id": "48feb113e32e84890b6f4b970f438ef2dac1eaa04e00ab57ef84329b0b28bb2f",
+   "claim": "new-test",
+   "evidence": {
+    "test": {
+     "file": "packages/core/test/records-named.test.ts",
+     "path": [
+      "recordsNamed",
+      "reads verification claims[].proofs[].record as counted"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/record-payloads.ts",
+   "line": 830,
    "column": 32,
-   "endLine": 829,
+   "endLine": 830,
    "endColumn": 61,
    "mutatorName": "StringLiteral",
    "replacement": "``",
    "status": "ignored",
    "ignoredBy": "config",
    "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-   "id": "8355d76e05c37cdd34609aaff9ecca8448659ab69bcba212d5aada37a02cf5fa"
+   "id": "e173552db39242e4dfed6d41e5eef342f7ab8d6e1a7cec9e2aec8856e07a2cde"
   },
   {
    "file": "packages/core/src/record-payloads.ts",
-   "line": 835,
+   "line": 836,
    "column": 10,
-   "endLine": 835,
+   "endLine": 836,
    "endColumn": 91,
    "mutatorName": "StringLiteral",
    "replacement": "``",
    "status": "ignored",
    "ignoredBy": "config",
    "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-   "id": "75e11c1c1b4673c23a8c372a1e60526f0cd1125b707fab76f64803bdea1299db"
+   "id": "0949f7962079003ea3cdcc23ee1607cb90b00acc3b9c5d3d367cd7d334cdc8d5"
   },
   {
    "file": "packages/core/src/record-payloads.ts",
-   "line": 965,
+   "line": 966,
    "column": 3,
-   "endLine": 966,
+   "endLine": 967,
    "endColumn": 96,
    "mutatorName": "ArrowFunction",
    "replacement": "() => undefined",
    "status": "generated",
-   "id": "1acb62748b88484b58e396b07fa6b46c61ad36085c05fd4da5316f598ab218c1",
+   "id": "fbde2a83e30929a03a94df1d08241f4b697a521b502b09262ec0e1b624d7496b",
    "claim": "new-test",
    "evidence": {
     "test": {
@@ -578,14 +696,14 @@
   },
   {
    "file": "packages/core/src/record-payloads.ts",
-   "line": 966,
+   "line": 967,
    "column": 4,
-   "endLine": 966,
+   "endLine": 967,
    "endColumn": 96,
    "mutatorName": "ConditionalExpression",
    "replacement": "true",
    "status": "generated",
-   "id": "617c71b3efbc96c380dbd437acd5bb0fcb3c7a35c031a76293119eb798abcd5c",
+   "id": "3b400e04749864373373b1670e5f97968d680455aa9200d00929e39f91c0c937",
    "claim": "new-test",
    "evidence": {
     "test": {
@@ -600,14 +718,14 @@
   },
   {
    "file": "packages/core/src/record-payloads.ts",
-   "line": 966,
+   "line": 967,
    "column": 4,
-   "endLine": 966,
+   "endLine": 967,
    "endColumn": 96,
    "mutatorName": "ConditionalExpression",
    "replacement": "false",
    "status": "generated",
-   "id": "801c657ef38cfee85fc8bee57e7bd45a3f93639d50b3489abcc8747c3fe86e01",
+   "id": "9c4fd9086e1933257e3a20b32c5669017380624930544261017b54207ff53338",
    "claim": "new-test",
    "evidence": {
     "test": {
@@ -623,14 +741,14 @@
   },
   {
    "file": "packages/core/src/record-payloads.ts",
-   "line": 966,
+   "line": 967,
    "column": 4,
-   "endLine": 966,
+   "endLine": 967,
    "endColumn": 96,
    "mutatorName": "LogicalOperator",
    "replacement": "probes !== undefined || !probe || Finding.parse(finding).properties.source.version !== run",
    "status": "generated",
-   "id": "4549ba7c60a6bb9b196291ddeb5cdf2b387d5fcf41ebf080b1da4a9e5ff817b8",
+   "id": "11296b32c7a883f0a0cb12cbb43ab1d9cbffd36bb47b8add011f6d6f3f6aef45",
    "claim": "new-test",
    "evidence": {
     "test": {
@@ -647,14 +765,14 @@
   },
   {
    "file": "packages/core/src/record-payloads.ts",
-   "line": 966,
+   "line": 967,
    "column": 4,
-   "endLine": 966,
+   "endLine": 967,
    "endColumn": 24,
    "mutatorName": "ConditionalExpression",
    "replacement": "true",
    "status": "generated",
-   "id": "29fd278d0f196db3af64d1cd2decf75cb94a49acbfe3b1f81450eddbb41f19fe",
+   "id": "35f2a95bc256aaf65eccc99543547ca193ff8fb2b21962e09d193a34b2b88abe",
    "claim": "new-test",
    "evidence": {
     "test": {
@@ -669,14 +787,14 @@
   },
   {
    "file": "packages/core/src/record-payloads.ts",
-   "line": 966,
+   "line": 967,
    "column": 4,
-   "endLine": 966,
+   "endLine": 967,
    "endColumn": 24,
    "mutatorName": "EqualityOperator",
    "replacement": "probes === undefined",
    "status": "generated",
-   "id": "4130736eba4565406655ab2d4f198388fee9d7f6556c83b083eda30606f1aa24",
+   "id": "6e0817db958b0706e6bb12da52843e2e5df1150264b6cc48f7e8b08a6c105b34",
    "claim": "new-test",
    "evidence": {
     "test": {
@@ -691,14 +809,14 @@
   },
   {
    "file": "packages/core/src/record-payloads.ts",
-   "line": 966,
+   "line": 967,
    "column": 29,
-   "endLine": 966,
+   "endLine": 967,
    "endColumn": 95,
    "mutatorName": "ConditionalExpression",
    "replacement": "true",
    "status": "generated",
-   "id": "978880eb8d9b6228776132bea36634bfcd13578cd0d4a4b6ceecad1eb5b3b90b",
+   "id": "c91e6bc43c33203eeeee18d189b37c609b670570460ed6d089a8e77e6a7a79e0",
    "claim": "new-test",
    "evidence": {
     "test": {
@@ -713,14 +831,14 @@
   },
   {
    "file": "packages/core/src/record-payloads.ts",
-   "line": 966,
+   "line": 967,
    "column": 29,
-   "endLine": 966,
+   "endLine": 967,
    "endColumn": 95,
    "mutatorName": "LogicalOperator",
    "replacement": "!probe && Finding.parse(finding).properties.source.version !== run",
    "status": "generated",
-   "id": "5140230e38cd1b9b84493f68bf8e719a4bf3ba1630c4ebf2e03e640108dc4773",
+   "id": "8c087f1a03585fae19505736ecb611a9a17bebdb3932b6bf5851cfa7b8edd5aa",
    "claim": "new-test",
    "evidence": {
     "test": {
@@ -738,14 +856,14 @@
   },
   {
    "file": "packages/core/src/record-payloads.ts",
-   "line": 966,
+   "line": 967,
    "column": 29,
-   "endLine": 966,
+   "endLine": 967,
    "endColumn": 35,
    "mutatorName": "BooleanLiteral",
    "replacement": "probe",
    "status": "generated",
-   "id": "7c90fc4b8beb18349483b1303dde527b9bf687347c8901537f8c956a1c355791",
+   "id": "529a7d4ba4a317e1c90391d226846a74b113c39f949a087b32bfbc5e88bbfc79",
    "claim": "new-test",
    "evidence": {
     "test": {
@@ -760,14 +878,14 @@
   },
   {
    "file": "packages/core/src/record-payloads.ts",
-   "line": 966,
+   "line": 967,
    "column": 39,
-   "endLine": 966,
+   "endLine": 967,
    "endColumn": 95,
    "mutatorName": "ConditionalExpression",
    "replacement": "false",
    "status": "generated",
-   "id": "9c7221fd35ac1d4ce17a08cd60b90fda2e2a355a43005d24568f04eccc69606e",
+   "id": "51253fd7a6a2b71b7113dcd7a83da7f200664ed043e4ffc00e9c54bd3110e250",
    "claim": "new-test",
    "evidence": {
     "test": {
@@ -783,14 +901,14 @@
   },
   {
    "file": "packages/core/src/record-payloads.ts",
-   "line": 966,
+   "line": 967,
    "column": 39,
-   "endLine": 966,
+   "endLine": 967,
    "endColumn": 95,
    "mutatorName": "EqualityOperator",
    "replacement": "Finding.parse(finding).properties.source.version === run",
    "status": "generated",
-   "id": "c66105f6bde2b92fb8becfce79abb4338396b4d67c63d4a5333c069d4c9ffdd8",
+   "id": "edbe551ad9026a019626fe1486f4893478eca2710504f4b276c2adcaa1cdde90",
    "claim": "new-test",
    "evidence": {
     "test": {
@@ -805,14 +923,14 @@
   },
   {
    "file": "packages/core/src/record-payloads.ts",
-   "line": 968,
+   "line": 969,
    "column": 6,
-   "endLine": 968,
+   "endLine": 969,
    "endColumn": 21,
    "mutatorName": "ConditionalExpression",
    "replacement": "true",
    "status": "generated",
-   "id": "5396b50aec6bd231692333f08c66b9505066c66103d4bf452e7da35c273df89b",
+   "id": "71a98f86581faa3f7777a58de9f0d1816f0dbc1665a3cfe0246988babfdbd632",
    "claim": "new-test",
    "evidence": {
     "test": {
@@ -827,14 +945,14 @@
   },
   {
    "file": "packages/core/src/record-payloads.ts",
-   "line": 968,
+   "line": 969,
    "column": 6,
-   "endLine": 968,
+   "endLine": 969,
    "endColumn": 21,
    "mutatorName": "ConditionalExpression",
    "replacement": "false",
    "status": "generated",
-   "id": "0b07cd726e7ce4a6bba46f039a20dce47f2e5dede9e0bae3348b18e32d8cda68",
+   "id": "eb515759cf0106696d5b822508ad9734285f7dd2b2ac129bd63817a76cc6f50b",
    "claim": "new-test",
    "evidence": {
     "test": {
@@ -850,14 +968,14 @@
   },
   {
    "file": "packages/core/src/record-payloads.ts",
-   "line": 968,
+   "line": 969,
    "column": 6,
-   "endLine": 968,
+   "endLine": 969,
    "endColumn": 21,
    "mutatorName": "EqualityOperator",
    "replacement": "unproved === -1",
    "status": "generated",
-   "id": "b6f6caf08faa86e452322efc529f7d5ccdb0c8d365c205eff737e496284d3bea",
+   "id": "505b284ba7620e8f2205bbc6a4452602c3bf815fa36397f0f68b85a4e605c329",
    "claim": "new-test",
    "evidence": {
     "test": {
@@ -872,14 +990,14 @@
   },
   {
    "file": "packages/core/src/record-payloads.ts",
-   "line": 968,
+   "line": 969,
    "column": 19,
-   "endLine": 968,
+   "endLine": 969,
    "endColumn": 21,
    "mutatorName": "UnaryOperator",
    "replacement": "+1",
    "status": "generated",
-   "id": "b692c312a0ccd02d2963be4943f6e39e9f88b57481362adcca4401c4628d5f93",
+   "id": "53ce2a23a41ab95b81137156570013b5a3e4f73c8d8e1fa64834a059dd39e5f9",
    "claim": "new-test",
    "evidence": {
     "test": {
@@ -894,27 +1012,27 @@
   },
   {
    "file": "packages/core/src/record-payloads.ts",
-   "line": 968,
+   "line": 969,
    "column": 30,
-   "endLine": 968,
+   "endLine": 969,
    "endColumn": 107,
    "mutatorName": "StringLiteral",
    "replacement": "``",
    "status": "ignored",
    "ignoredBy": "config",
    "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-   "id": "3fce1542a0c8f2e555e7726989a302872e00c5b69d9478efd277b4284e0cb19c"
+   "id": "1fd4b28d1b151b65d799dc309be0db88113a90f9b3b4203095f32a3da5b03a59"
   },
   {
    "file": "packages/core/src/record-payloads.ts",
-   "line": 969,
+   "line": 970,
    "column": 33,
-   "endLine": 969,
+   "endLine": 970,
    "endColumn": 93,
    "mutatorName": "ArrowFunction",
    "replacement": "() => undefined",
    "status": "generated",
-   "id": "bed5a1ac9c51d9707278c05f8803c3a240cb2784f30b1b3c44fd27a3fea84a05",
+   "id": "f3528386d04770edee5b55b1097b233b23537c02d1bb5fc62c7326ddcf490b83",
    "claim": "new-test",
    "evidence": {
     "test": {
@@ -930,14 +1048,14 @@
   },
   {
    "file": "packages/core/src/record-payloads.ts",
-   "line": 969,
+   "line": 970,
    "column": 49,
-   "endLine": 969,
+   "endLine": 970,
    "endColumn": 93,
    "mutatorName": "ConditionalExpression",
    "replacement": "true",
    "status": "generated",
-   "id": "25b6059ef29c867eefe7cd41bccbffe096cfea97ed86b34f6aee934f756d44fc",
+   "id": "f233b18c7a179110a3c670020e27334b9d604158be7bee8e443de7b4eeb38c1d",
    "claim": "new-test",
    "evidence": {
     "test": {
@@ -952,14 +1070,14 @@
   },
   {
    "file": "packages/core/src/record-payloads.ts",
-   "line": 969,
+   "line": 970,
    "column": 49,
-   "endLine": 969,
+   "endLine": 970,
    "endColumn": 93,
    "mutatorName": "ConditionalExpression",
    "replacement": "false",
    "status": "generated",
-   "id": "63cb335c58119708a3545718d52ad03d1828e32a1ed99ce4135c7cc94cb00173",
+   "id": "c667f3c461c2390caa65bc2452fcabdd95fb73731811d892148e90c360f9daff",
    "claim": "new-test",
    "evidence": {
     "test": {
@@ -975,14 +1093,14 @@
   },
   {
    "file": "packages/core/src/record-payloads.ts",
-   "line": 969,
+   "line": 970,
    "column": 49,
-   "endLine": 969,
+   "endLine": 970,
    "endColumn": 93,
    "mutatorName": "LogicalOperator",
    "replacement": "probes !== undefined || !keepsProbes(probes)",
    "status": "generated",
-   "id": "93666202c38ae4a50065e666f5c5e17c3630f3f0e7f113a0b62c9dd75115f742",
+   "id": "4719cf1a86d5f895740500239402af20edf10fd6d94e00f536e19cc6e5547def",
    "claim": "new-test",
    "evidence": {
     "test": {
@@ -999,14 +1117,14 @@
   },
   {
    "file": "packages/core/src/record-payloads.ts",
-   "line": 969,
+   "line": 970,
    "column": 49,
-   "endLine": 969,
+   "endLine": 970,
    "endColumn": 69,
    "mutatorName": "ConditionalExpression",
    "replacement": "true",
    "status": "generated",
-   "id": "565a80baee8d96c4e6ccd4b3d06b524e8a96db2148bc94a3b40da7ce1a056a05",
+   "id": "2a117909ca30eb270b87beebd75072e66a3c01c07710413e5260051eebf18e8b",
    "claim": "new-test",
    "evidence": {
     "test": {
@@ -1021,14 +1139,14 @@
   },
   {
    "file": "packages/core/src/record-payloads.ts",
-   "line": 969,
+   "line": 970,
    "column": 49,
-   "endLine": 969,
+   "endLine": 970,
    "endColumn": 69,
    "mutatorName": "EqualityOperator",
    "replacement": "probes === undefined",
    "status": "generated",
-   "id": "77d2dfa4f39c654563958241980c01284665052dd9d4b1da5635d9e3bc8f094d",
+   "id": "bc2cc47ecce1674779d32fc03ac034ee916133c8624261f6fb079a5b6e34b164",
    "claim": "new-test",
    "evidence": {
     "test": {
@@ -1043,103 +1161,14 @@
   },
   {
    "file": "packages/core/src/record-payloads.ts",
-   "line": 969,
+   "line": 970,
    "column": 73,
-   "endLine": 969,
+   "endLine": 970,
    "endColumn": 93,
    "mutatorName": "BooleanLiteral",
    "replacement": "keepsProbes(probes)",
    "status": "generated",
-   "id": "fc6c408f24228c16c9f92e0140ad328d06dac32b366897b038fb356ee0391d45",
-   "claim": "new-test",
-   "evidence": {
-    "test": {
-     "file": "packages/core/test/record-refusals.test.ts",
-     "path": [
-      "a shared record's refusal",
-      "accepts the lens sample 6"
-     ]
-    }
-   },
-   "survivorClasses": []
-  },
-  {
-   "file": "packages/core/src/record-payloads.ts",
-   "line": 970,
-   "column": 6,
-   "endLine": 970,
-   "endColumn": 19,
-   "mutatorName": "ConditionalExpression",
-   "replacement": "true",
-   "status": "generated",
-   "id": "1e46d2cad2c42e541a3854011d4a0f01e20cfc546301627a772fa706886f5938",
-   "claim": "new-test",
-   "evidence": {
-    "test": {
-     "file": "packages/core/test/record-refusals.test.ts",
-     "path": [
-      "a shared record's refusal",
-      "accepts the lens sample 6"
-     ]
-    }
-   },
-   "survivorClasses": []
-  },
-  {
-   "file": "packages/core/src/record-payloads.ts",
-   "line": 970,
-   "column": 6,
-   "endLine": 970,
-   "endColumn": 19,
-   "mutatorName": "ConditionalExpression",
-   "replacement": "false",
-   "status": "generated",
-   "id": "041d40cc9283f8a9181a14623c511747b572dc2d6c5c45b1a992ccd18068083c",
-   "claim": "new-test",
-   "evidence": {
-    "test": {
-     "file": "packages/core/test/record-refusals.test.ts",
-     "path": [
-      "a version 4 lens record's refusal",
-      "the probes that proved a sighting",
-      "are refused past the bytes a record keeps of them, or with text shaped like a token"
-     ]
-    }
-   },
-   "survivorClasses": []
-  },
-  {
-   "file": "packages/core/src/record-payloads.ts",
-   "line": 970,
-   "column": 6,
-   "endLine": 970,
-   "endColumn": 19,
-   "mutatorName": "EqualityOperator",
-   "replacement": "unkept === -1",
-   "status": "generated",
-   "id": "cc97a23905659e89edddeeac8281164e24b9fe51a91df6e8c38d05ffaa83747f",
-   "claim": "new-test",
-   "evidence": {
-    "test": {
-     "file": "packages/core/test/record-refusals.test.ts",
-     "path": [
-      "a shared record's refusal",
-      "accepts the lens sample 6"
-     ]
-    }
-   },
-   "survivorClasses": []
-  },
-  {
-   "file": "packages/core/src/record-payloads.ts",
-   "line": 970,
-   "column": 17,
-   "endLine": 970,
-   "endColumn": 19,
-   "mutatorName": "UnaryOperator",
-   "replacement": "+1",
-   "status": "generated",
-   "id": "45903dab47b357236b21612d5572c5f1db135aa97542c0cb09f9a1c706e16be6",
+   "id": "191a3f4c8dc251aec87b105dd38e143a6022da92282c2606a57a0722ddef7c0d",
    "claim": "new-test",
    "evidence": {
     "test": {
@@ -1155,26 +1184,115 @@
   {
    "file": "packages/core/src/record-payloads.ts",
    "line": 971,
-   "column": 10,
+   "column": 6,
    "endLine": 971,
+   "endColumn": 19,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "true",
+   "status": "generated",
+   "id": "1dadda4a685234c9b0b640120d2cd170c252181554e8bd739cf57b95e5d17bd2",
+   "claim": "new-test",
+   "evidence": {
+    "test": {
+     "file": "packages/core/test/record-refusals.test.ts",
+     "path": [
+      "a shared record's refusal",
+      "accepts the lens sample 6"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/record-payloads.ts",
+   "line": 971,
+   "column": 6,
+   "endLine": 971,
+   "endColumn": 19,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "false",
+   "status": "generated",
+   "id": "8318f8cba6cf0e0b38efb1d6c220b0b46ea84c7ed4d69617ea46d3a9d4a627b0",
+   "claim": "new-test",
+   "evidence": {
+    "test": {
+     "file": "packages/core/test/record-refusals.test.ts",
+     "path": [
+      "a version 4 lens record's refusal",
+      "the probes that proved a sighting",
+      "are refused past the bytes a record keeps of them, or with text shaped like a token"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/record-payloads.ts",
+   "line": 971,
+   "column": 6,
+   "endLine": 971,
+   "endColumn": 19,
+   "mutatorName": "EqualityOperator",
+   "replacement": "unkept === -1",
+   "status": "generated",
+   "id": "57fd2a64546b831b5eccee48ca0e42bbaa86d2f54fae2ea4076d0a4d6e25b43a",
+   "claim": "new-test",
+   "evidence": {
+    "test": {
+     "file": "packages/core/test/record-refusals.test.ts",
+     "path": [
+      "a shared record's refusal",
+      "accepts the lens sample 6"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/record-payloads.ts",
+   "line": 971,
+   "column": 17,
+   "endLine": 971,
+   "endColumn": 19,
+   "mutatorName": "UnaryOperator",
+   "replacement": "+1",
+   "status": "generated",
+   "id": "714da92f2509800a518ba13bb1d1785272cf2738abb736617b750afdccd09d64",
+   "claim": "new-test",
+   "evidence": {
+    "test": {
+     "file": "packages/core/test/record-refusals.test.ts",
+     "path": [
+      "a shared record's refusal",
+      "accepts the lens sample 6"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/record-payloads.ts",
+   "line": 972,
+   "column": 10,
+   "endLine": 972,
    "endColumn": 127,
    "mutatorName": "StringLiteral",
    "replacement": "``",
    "status": "ignored",
    "ignoredBy": "config",
    "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-   "id": "31945c0d3915ae17aa0bbc6acee4cbedb957c33d6d03184c2f437a2f2d8d1976"
+   "id": "9af0e6b66a7b1d2843ecdca692c2b286c12685e1cfd86da3b3f33cd6eb41443f"
   },
   {
    "file": "packages/core/src/record-payloads.ts",
-   "line": 1005,
+   "line": 1006,
    "column": 42,
-   "endLine": 1005,
+   "endLine": 1006,
    "endColumn": 44,
    "mutatorName": "ArrayDeclaration",
    "replacement": "[\"Stryker was here\"]",
    "status": "generated",
-   "id": "9bb3f627d642f9b7ac01547db8e6e0ce7f8cc7c74e5e2eb21fe477e4dd0d0445",
+   "id": "8a10118de2cc61187fad7703c763068016bf25ff7acc930bfcb450909387b70c",
    "claim": "killed",
    "evidence": {
     "test": {
@@ -1191,14 +1309,14 @@
   },
   {
    "file": "packages/core/src/record-payloads.ts",
-   "line": 1009,
+   "line": 1010,
    "column": 18,
-   "endLine": 1010,
+   "endLine": 1011,
    "endColumn": 62,
    "mutatorName": "ArrowFunction",
    "replacement": "() => undefined",
    "status": "generated",
-   "id": "8da417855f5c5a5de891b542ff155d57d0c66b010a1f23b393901315f4dd62ab",
+   "id": "4c768a801ee2c774f6bfa3b0dc55c833b82780618e4a7476c6d49c603cfb0026",
    "claim": "killed",
    "evidence": {
     "test": {
@@ -1213,14 +1331,14 @@
   },
   {
    "file": "packages/core/src/record-payloads.ts",
-   "line": 1010,
+   "line": 1011,
    "column": 4,
-   "endLine": 1010,
+   "endLine": 1011,
    "endColumn": 62,
    "mutatorName": "ConditionalExpression",
    "replacement": "true",
    "status": "generated",
-   "id": "3d6d211aa84b5906f8873d54d5e6cefb52f5dd31de8ab928fa1376f619fce474",
+   "id": "ec381026c3864b23f6c95044a67047af2108b5255889811f46a088711496bc3a",
    "claim": "killed",
    "evidence": {
     "test": {
@@ -1235,14 +1353,14 @@
   },
   {
    "file": "packages/core/src/record-payloads.ts",
-   "line": 1010,
+   "line": 1011,
    "column": 4,
-   "endLine": 1010,
+   "endLine": 1011,
    "endColumn": 62,
    "mutatorName": "ConditionalExpression",
    "replacement": "false",
    "status": "generated",
-   "id": "5f044696d96a1918881a07688576e764c58bf86ce023f276e85e17263a7eeba2",
+   "id": "d84a06173d84f354b2400463d24b5b007b5303b482d95a63be65aa18110662cc",
    "claim": "killed",
    "evidence": {
     "test": {
@@ -1257,14 +1375,14 @@
   },
   {
    "file": "packages/core/src/record-payloads.ts",
-   "line": 1010,
+   "line": 1011,
    "column": 4,
-   "endLine": 1010,
+   "endLine": 1011,
    "endColumn": 62,
    "mutatorName": "LogicalOperator",
    "replacement": "byText(a.record, b.record) && byText(a.finding, b.finding)",
    "status": "generated",
-   "id": "22f2a385684d9d41698c418238b33ca57b020e2659de92556008315f27606021",
+   "id": "bc86805a773361015cfc703aa314a18902108b9a5ff16da2f19d664b9715c2fa",
    "claim": "killed",
    "evidence": {
     "test": {
@@ -1281,14 +1399,14 @@
   },
   {
    "file": "packages/core/src/record-payloads.ts",
-   "line": 1011,
+   "line": 1012,
    "column": 7,
-   "endLine": 1011,
+   "endLine": 1012,
    "endColumn": 29,
    "mutatorName": "BooleanLiteral",
    "replacement": "ordered(from, byPair)",
    "status": "generated",
-   "id": "914c2c2ed8f9176645411fbe230654a643b395155804091c861d407a0a310a2a",
+   "id": "997cfca19f260f9139752722917dcac3ae7bc5109c8d75365e1b4845c81b75e2",
    "claim": "killed",
    "evidence": {
     "test": {
@@ -1303,14 +1421,14 @@
   },
   {
    "file": "packages/core/src/record-payloads.ts",
-   "line": 1011,
+   "line": 1012,
    "column": 7,
-   "endLine": 1011,
+   "endLine": 1012,
    "endColumn": 29,
    "mutatorName": "ConditionalExpression",
    "replacement": "true",
    "status": "generated",
-   "id": "040edd7ce05f4bcb44b57c19beda62ee4b499243a168f8605309e7ad33a31b03",
+   "id": "9171eb858dc3ae94a0b1679470bffe2a8f933c81cd2c221eeccac253fcbec34c",
    "claim": "killed",
    "evidence": {
     "test": {
@@ -1325,14 +1443,14 @@
   },
   {
    "file": "packages/core/src/record-payloads.ts",
-   "line": 1011,
+   "line": 1012,
    "column": 7,
-   "endLine": 1011,
+   "endLine": 1012,
    "endColumn": 29,
    "mutatorName": "ConditionalExpression",
    "replacement": "false",
    "status": "generated",
-   "id": "4c2dc2a7ebb8bda67d92344bec92278c6d7222c3e428a2933dc6f5f5350dc464",
+   "id": "55e069617aaf90fe09d6d5f4bf7fd51a91fc6f7d9226b981adf27a8a9ca902ce",
    "claim": "killed",
    "evidence": {
     "test": {
@@ -1347,27 +1465,27 @@
   },
   {
    "file": "packages/core/src/record-payloads.ts",
-   "line": 1011,
+   "line": 1012,
    "column": 38,
-   "endLine": 1011,
+   "endLine": 1012,
    "endColumn": 107,
    "mutatorName": "StringLiteral",
    "replacement": "``",
    "status": "ignored",
    "ignoredBy": "config",
    "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-   "id": "1dbe3331ab24df67759bb38cc0370b42b017cb26f3dd432d36fb0c5a173190e8"
+   "id": "484b6ab6e7acd963161e5023c61cc441d6217553329c2f2a3798f409868a8e54"
   },
   {
    "file": "packages/core/src/record-payloads.ts",
-   "line": 1012,
+   "line": 1013,
    "column": 7,
-   "endLine": 1012,
+   "endLine": 1013,
    "endColumn": 31,
    "mutatorName": "BooleanLiteral",
    "replacement": "ordered(proofs, byPair)",
    "status": "generated",
-   "id": "151a65feba69f6bbe8bb57923ff405d3e788fa0086fff1357e58ae40a2566e36",
+   "id": "550d4a2c1801f4a1ecc0812c829fa47581d3796031d64ffde1ec40ea7c4dbad4",
    "claim": "killed",
    "evidence": {
     "test": {
@@ -1382,14 +1500,14 @@
   },
   {
    "file": "packages/core/src/record-payloads.ts",
-   "line": 1012,
+   "line": 1013,
    "column": 7,
-   "endLine": 1012,
+   "endLine": 1013,
    "endColumn": 31,
    "mutatorName": "ConditionalExpression",
    "replacement": "true",
    "status": "generated",
-   "id": "4b72220debef74b2d368ee0de60ebeaee3f54d118193aa0cd0db4994333dc546",
+   "id": "afb480f0ec43d2fe6a4ca3b611adad8b2b5a05055f728053be9eb8ce8fad0fc0",
    "claim": "killed",
    "evidence": {
     "test": {
@@ -1404,14 +1522,14 @@
   },
   {
    "file": "packages/core/src/record-payloads.ts",
-   "line": 1012,
+   "line": 1013,
    "column": 7,
-   "endLine": 1012,
+   "endLine": 1013,
    "endColumn": 31,
    "mutatorName": "ConditionalExpression",
    "replacement": "false",
    "status": "generated",
-   "id": "39bbb420fc05243753a538889e667b040b818db7c0765ee1156b4773a6e88bff",
+   "id": "a404cb6e1ccc7af9a25b224d8649d187bfa6e34bf431e0aef1a86be07cc6c8b1",
    "claim": "new-test",
    "evidence": {
     "test": {
@@ -1426,27 +1544,27 @@
   },
   {
    "file": "packages/core/src/record-payloads.ts",
-   "line": 1012,
+   "line": 1013,
    "column": 40,
-   "endLine": 1012,
+   "endLine": 1013,
    "endColumn": 112,
    "mutatorName": "StringLiteral",
    "replacement": "``",
    "status": "ignored",
    "ignoredBy": "config",
    "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-   "id": "cd645b049b1bc7e355f4960cc4542f5c11ac12d0f22df3055c75f4a8afa1d44d"
+   "id": "8871bf46fcdc82ac9a3c1519d2105aefdc27334e5d2fd2d81954243ac5612b2b"
   },
   {
    "file": "packages/core/src/record-payloads.ts",
-   "line": 1013,
+   "line": 1014,
    "column": 7,
-   "endLine": 1013,
+   "endLine": 1014,
    "endColumn": 79,
    "mutatorName": "BooleanLiteral",
    "replacement": "proofs.every(proof => from.some(each => byPair(proof, each) === 0))",
    "status": "generated",
-   "id": "23054b35c063f778cf732b62438b7bcf7b3fda846b04e3fd42363e530840de8a",
+   "id": "9483fe412d9550d624187a10ec15ba506f5dcc56cdcd31f2baddb238a25345d3",
    "claim": "killed",
    "evidence": {
     "test": {
@@ -1461,14 +1579,14 @@
   },
   {
    "file": "packages/core/src/record-payloads.ts",
-   "line": 1013,
+   "line": 1014,
    "column": 7,
-   "endLine": 1013,
+   "endLine": 1014,
    "endColumn": 79,
    "mutatorName": "ConditionalExpression",
    "replacement": "true",
    "status": "generated",
-   "id": "238b378effdeba8423ad0e9078b14f28ebc465921e9821c5adfc8440ba019ab0",
+   "id": "bbb2cf59047f44857e9156f5b035baa3c0160c19153362c9e6769283315a0c5b",
    "claim": "killed",
    "evidence": {
     "test": {
@@ -1483,172 +1601,14 @@
   },
   {
    "file": "packages/core/src/record-payloads.ts",
-   "line": 1013,
+   "line": 1014,
    "column": 7,
-   "endLine": 1013,
+   "endLine": 1014,
    "endColumn": 79,
    "mutatorName": "ConditionalExpression",
    "replacement": "false",
    "status": "generated",
-   "id": "bc6317ce39614504f8ce523ddaf5b20de9519b64a6a94bbab243a4b10376eb01",
-   "claim": "new-test",
-   "evidence": {
-    "test": {
-     "file": "packages/core/test/review-payloads.test.ts",
-     "path": [
-      "a version 6 claim that names the doubts it answers",
-      "takes what each proved report's probes do now, in order and of its own texts"
-     ]
-    }
-   },
-   "survivorClasses": []
-  },
-  {
-   "file": "packages/core/src/record-payloads.ts",
-   "line": 1013,
-   "column": 8,
-   "endLine": 1013,
-   "endColumn": 79,
-   "mutatorName": "MethodExpression",
-   "replacement": "proofs.some(proof => from.some(each => byPair(proof, each) === 0))",
-   "status": "generated",
-   "id": "516f92dd460891c9eb8f7164c13186d35be7e467a8d2649abdd62277dd263e38",
-   "claim": "killed",
-   "evidence": {
-    "test": {
-     "file": "packages/core/test/review-payloads.test.ts",
-     "path": [
-      "a version 6 verification",
-      "takes a claim naming the texts and the probes its verifier was shown"
-     ]
-    }
-   },
-   "survivorClasses": [
-    "some-every"
-   ]
-  },
-  {
-   "file": "packages/core/src/record-payloads.ts",
-   "line": 1013,
-   "column": 21,
-   "endLine": 1013,
-   "endColumn": 78,
-   "mutatorName": "ArrowFunction",
-   "replacement": "() => undefined",
-   "status": "generated",
-   "id": "8ff1fe967b0d28c628a56ff9f3dd4e78c7382e2781728def81737c617a8a2b99",
-   "claim": "new-test",
-   "evidence": {
-    "test": {
-     "file": "packages/core/test/review-payloads.test.ts",
-     "path": [
-      "a version 6 claim that names the doubts it answers",
-      "takes what each proved report's probes do now, in order and of its own texts"
-     ]
-    }
-   },
-   "survivorClasses": []
-  },
-  {
-   "file": "packages/core/src/record-payloads.ts",
-   "line": 1013,
-   "column": 32,
-   "endLine": 1013,
-   "endColumn": 78,
-   "mutatorName": "MethodExpression",
-   "replacement": "from.every(each => byPair(proof, each) === 0)",
-   "status": "generated",
-   "id": "48ffa6cdbefe63364544454c24720a0dcc81495d03aad7a27f002a890e0ae04c",
-   "claim": "new-test",
-   "evidence": {
-    "test": {
-     "file": "packages/core/test/review-payloads.test.ts",
-     "path": [
-      "a version 6 claim that names the doubts it answers",
-      "takes what each proved report's probes do now, in order and of its own texts"
-     ]
-    }
-   },
-   "survivorClasses": [
-    "some-every"
-   ]
-  },
-  {
-   "file": "packages/core/src/record-payloads.ts",
-   "line": 1013,
-   "column": 42,
-   "endLine": 1013,
-   "endColumn": 77,
-   "mutatorName": "ArrowFunction",
-   "replacement": "() => undefined",
-   "status": "generated",
-   "id": "5d04c93930d60d81f3dbae75c807c42427e30bac3704feb5fb4294bf7d658d38",
-   "claim": "new-test",
-   "evidence": {
-    "test": {
-     "file": "packages/core/test/review-payloads.test.ts",
-     "path": [
-      "a version 6 claim that names the doubts it answers",
-      "takes what each proved report's probes do now, in order and of its own texts"
-     ]
-    }
-   },
-   "survivorClasses": []
-  },
-  {
-   "file": "packages/core/src/record-payloads.ts",
-   "line": 1013,
-   "column": 52,
-   "endLine": 1013,
-   "endColumn": 77,
-   "mutatorName": "ConditionalExpression",
-   "replacement": "true",
-   "status": "generated",
-   "id": "3086045c6634dc645e1470332564d0122ec2b55b6677a95140a2954e45133493",
-   "claim": "new-test",
-   "evidence": {
-    "test": {
-     "file": "packages/core/test/review-payloads.test.ts",
-     "path": [
-      "a version 6 claim that names the doubts it answers",
-      "takes what each proved report's probes do now, in order and of its own texts"
-     ]
-    }
-   },
-   "survivorClasses": []
-  },
-  {
-   "file": "packages/core/src/record-payloads.ts",
-   "line": 1013,
-   "column": 52,
-   "endLine": 1013,
-   "endColumn": 77,
-   "mutatorName": "ConditionalExpression",
-   "replacement": "false",
-   "status": "generated",
-   "id": "84577c172fb96a81322995b25513f17c92ddbf5fa5bdd6a3e3a343b802274a8a",
-   "claim": "new-test",
-   "evidence": {
-    "test": {
-     "file": "packages/core/test/review-payloads.test.ts",
-     "path": [
-      "a version 6 claim that names the doubts it answers",
-      "takes what each proved report's probes do now, in order and of its own texts"
-     ]
-    }
-   },
-   "survivorClasses": []
-  },
-  {
-   "file": "packages/core/src/record-payloads.ts",
-   "line": 1013,
-   "column": 52,
-   "endLine": 1013,
-   "endColumn": 77,
-   "mutatorName": "EqualityOperator",
-   "replacement": "byPair(proof, each) !== 0",
-   "status": "generated",
-   "id": "29edb37fed650c20b444ea0d97bea6f4202d84c0f8ac467b6b22946ecc42d007",
+   "id": "bde76532bad4db75f77f80fc188f8067ff242fab8b5e106f6ba99572ddc44480",
    "claim": "new-test",
    "evidence": {
     "test": {
@@ -1664,15 +1624,173 @@
   {
    "file": "packages/core/src/record-payloads.ts",
    "line": 1014,
-   "column": 11,
+   "column": 8,
    "endLine": 1014,
+   "endColumn": 79,
+   "mutatorName": "MethodExpression",
+   "replacement": "proofs.some(proof => from.some(each => byPair(proof, each) === 0))",
+   "status": "generated",
+   "id": "64446d614b4c1f0e4c42af2aef62bb466c2eb719a2ee7a38f2466fc44ed3672d",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/core/test/review-payloads.test.ts",
+     "path": [
+      "a version 6 verification",
+      "takes a claim naming the texts and the probes its verifier was shown"
+     ]
+    }
+   },
+   "survivorClasses": [
+    "some-every"
+   ]
+  },
+  {
+   "file": "packages/core/src/record-payloads.ts",
+   "line": 1014,
+   "column": 21,
+   "endLine": 1014,
+   "endColumn": 78,
+   "mutatorName": "ArrowFunction",
+   "replacement": "() => undefined",
+   "status": "generated",
+   "id": "16122d13d14cfb3e54773ac15cf3ed65d464026a4dd539fc2133cde713f4ddbf",
+   "claim": "new-test",
+   "evidence": {
+    "test": {
+     "file": "packages/core/test/review-payloads.test.ts",
+     "path": [
+      "a version 6 claim that names the doubts it answers",
+      "takes what each proved report's probes do now, in order and of its own texts"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/record-payloads.ts",
+   "line": 1014,
+   "column": 32,
+   "endLine": 1014,
+   "endColumn": 78,
+   "mutatorName": "MethodExpression",
+   "replacement": "from.every(each => byPair(proof, each) === 0)",
+   "status": "generated",
+   "id": "9c14b1f8e201b735c0046dc0d5d11857484070523eae16988c35e62e8978bc90",
+   "claim": "new-test",
+   "evidence": {
+    "test": {
+     "file": "packages/core/test/review-payloads.test.ts",
+     "path": [
+      "a version 6 claim that names the doubts it answers",
+      "takes what each proved report's probes do now, in order and of its own texts"
+     ]
+    }
+   },
+   "survivorClasses": [
+    "some-every"
+   ]
+  },
+  {
+   "file": "packages/core/src/record-payloads.ts",
+   "line": 1014,
+   "column": 42,
+   "endLine": 1014,
+   "endColumn": 77,
+   "mutatorName": "ArrowFunction",
+   "replacement": "() => undefined",
+   "status": "generated",
+   "id": "0494780b1b53a7adfb6fd18522cb8dfbbab7bd88b87ce69765dd2be1030b9f0c",
+   "claim": "new-test",
+   "evidence": {
+    "test": {
+     "file": "packages/core/test/review-payloads.test.ts",
+     "path": [
+      "a version 6 claim that names the doubts it answers",
+      "takes what each proved report's probes do now, in order and of its own texts"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/record-payloads.ts",
+   "line": 1014,
+   "column": 52,
+   "endLine": 1014,
+   "endColumn": 77,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "true",
+   "status": "generated",
+   "id": "10d2801ab2289eeaa42d204fe0d7145dc3ed0d191a5e7b98d0cbe0208a57942c",
+   "claim": "new-test",
+   "evidence": {
+    "test": {
+     "file": "packages/core/test/review-payloads.test.ts",
+     "path": [
+      "a version 6 claim that names the doubts it answers",
+      "takes what each proved report's probes do now, in order and of its own texts"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/record-payloads.ts",
+   "line": 1014,
+   "column": 52,
+   "endLine": 1014,
+   "endColumn": 77,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "false",
+   "status": "generated",
+   "id": "60a1aefb28f0dd4323245bb29bfb63903e8ea2d2ec907b6590f925caaae138da",
+   "claim": "new-test",
+   "evidence": {
+    "test": {
+     "file": "packages/core/test/review-payloads.test.ts",
+     "path": [
+      "a version 6 claim that names the doubts it answers",
+      "takes what each proved report's probes do now, in order and of its own texts"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/record-payloads.ts",
+   "line": 1014,
+   "column": 52,
+   "endLine": 1014,
+   "endColumn": 77,
+   "mutatorName": "EqualityOperator",
+   "replacement": "byPair(proof, each) !== 0",
+   "status": "generated",
+   "id": "50c3efd0567416a5d6791b50c91123d214f55de3f4b81bbc291c89bdbabad147",
+   "claim": "new-test",
+   "evidence": {
+    "test": {
+     "file": "packages/core/test/review-payloads.test.ts",
+     "path": [
+      "a version 6 claim that names the doubts it answers",
+      "takes what each proved report's probes do now, in order and of its own texts"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/core/src/record-payloads.ts",
+   "line": 1015,
+   "column": 11,
+   "endLine": 1015,
    "endColumn": 107,
    "mutatorName": "StringLiteral",
    "replacement": "``",
    "status": "ignored",
    "ignoredBy": "config",
    "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-   "id": "d84cfbbcfc341c4400e2b27ea048f839de863e361e5e134c61be16bb5929ff82"
+   "id": "d8e83996d7509bbe6b7e6a5099eef0aff194237b53082ceeea9db45f89a64abb"
   },
   {
    "file": "packages/core/src/token-shapes.ts",
@@ -12487,7 +12605,7 @@
    ]
   }
  ],
- "total": 586,
+ "total": 591,
  "omitted": 0,
  "unmutated": []
 }
