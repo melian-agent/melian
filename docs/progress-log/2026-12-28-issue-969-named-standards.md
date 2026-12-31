@@ -17,6 +17,16 @@ For [issue #969](https://github.com/melian-agent/melian/issues/969) and [issue #
 
 `splitStandard` in core alone decides what is carried and what is looked up. The instructions, the lens request, the policy digest, `read_standards` and `melian doctor` all take its answer. The input that would show two of them disagree is a heading renamed on `main`: the lens then carries that section again, so the digest must hold its text and not its name. `named-standards.test.ts` holds both. What went away is the 160,000 tokens of rules the lens carried for an average change.
 
+## The first reviews
+
+The four first reviews of [pull request #985](https://github.com/melian-agent/melian/pull/985) read `bb51ebbd0`. Each fix has a test that failed first.
+
+- **A heading a file has twice hid a rule.** Both sections left the prompt under one name, and the lookup gave the first alone. Such a section is carried now. Every reviewer found it.
+- **Each changed file split every standard again.** 200 files took 25 seconds by the review of record's measure. One set of standards now splits a file once, and the same 200 take under one.
+- **The lens was told that the change cannot edit what it looks up,** in reviews where it can. It is told which it is.
+- **The relay took an account that named any commit as its rules'.** It takes the approved base alone, or none.
+- **`melian doctor` missed a lens in a folder with no standards of its own.**
+
 ## Mutation proof
 
 [The inventory](2026-12-28-issue-969-named-standards-mutants.json) covers `92e13d5e0...` to the head it names. 323 mutants owe a claim: 315 are killed by a named test that passes unmutated, and 8 are equivalent, each with its reason. 317 ran at `d54bc43ac` and six at the commit after it, which changes tests alone. One mutant, `??` for `&&` in `lens.ts`, is a syntax error as the instrumenter writes it, so it ran with parentheses around it.
