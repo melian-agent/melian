@@ -230,6 +230,19 @@ describe("what read_standards serves", { timeout: 60_000 }, () => {
 		expect(results(made)[1]).toBe("<harness>\n[error] Tool read_standards is not available\n</harness>");
 	});
 
+	it("asks no lens again whose budget alone stopped it, since it read every standard it asked for", async () => {
+		const made = await opened([everything(), looks({ name: "docs/guide.md" }), done(), done()], {
+			names,
+			policy: true,
+			budget: { findings: 1, tools: 1 },
+		});
+		const first = await made.review();
+		expect(first.verdict.ran).toMatchObject([{ name: "lens.correctness", budgetEnded: { budget: "tools" } }]);
+		const before = asked(made);
+		await made.review();
+		expect(asked(made)).toBe(before);
+	});
+
 	it("counts against the tools budget as any read does", async () => {
 		const made = await opened(
 			[everything(), looks({ name: "docs/guide.md" }), looks({ name: "docs/guide.md" }), done()],
