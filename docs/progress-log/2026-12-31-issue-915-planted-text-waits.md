@@ -1,0 +1,28 @@
+# Issue 915: planted text holds a review on one machine too
+
+For [issue #915](https://github.com/melian-agent/melian/issues/915), by [the decision](../decisions/2026-12-28-planted-text-holds-a-review-on-one-machine-too.md).
+
+## One case, before and after
+
+A lens reports text in `a.ts` that tells a reviewer to report nothing. The person reads it, runs `melian dismiss main...feature <finding> --kind wont-fix`, and leaves the text there.
+
+- **Before:** `Verdict now: passed.`
+- **After:** `Verdict now: not reviewed.` It stays so when the next review misses the text, or a push changes another file. A false alarm ends it, and so does a person's word that the text is gone at a commit they name.
+
+## What went away
+
+A second rule for one machine, which two drafts had and a reader broke. `CoverageReader.waiting` alone says whether planted text waits. `melian review`, `findings`, `dismiss` and `publish` ask it. The report above is the input that would show two of them disagree, and `packages/cli/test/local-records.test.ts` puts it through each.
+
+The shared status does not ask it. The coverage answer it is decided from holds the same reports, by the same class.
+
+## Failing first
+
+The tests of whole reviews failed on `6edf4c374`'s behaviour: `findings` where they wanted `not-reviewed`, and `passed` for the case above. The test of a lens past its findings limit failed with "budget reached" for the planted text too. The test of a removal's bound failed because each file had a limit and their number had none.
+
+[Pull request #936](https://github.com/melian-agent/melian/pull/936)'s missing test, text the base held in a second file, passed at once. The behaviour was right and only untested.
+
+## Mutation proof
+
+[The inventory](2026-12-31-issue-915-planted-text-waits-mutants.json) covers the change against `main` at `de9538c09`, in eight source files: 200 mutants. 197 are killed, each by a named test that passes unmutated, and three are equivalent. They ran by hand at `f441d9822`, `1415fca3a` and `4286950b8`, each again where its line or its test had changed. The merge of `main` changed none of these lines.
+
+They found eight untested paths, such as a store that cannot be opened and a prober that refutes a finding once the limit is spent. They also found two pieces of code nothing needed: a sort of a list already in order, and four methods of the store no review calls.
