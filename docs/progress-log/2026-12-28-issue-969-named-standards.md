@@ -57,3 +57,5 @@ It found a fourth form of the class: a line over 48 KiB, whose end no lookup gav
 - **A review passed though a lens could not read a guideline.** Its check ends incomplete now, here and in the shared records.
 - **The list of names could pass its bound alone.** It has one of its own.
 - **A lens that extends another inherits its list.** The code did, and no test said so.
+
+[The inventory](2026-12-31-issue-969-lookup-decides-mutants.json) holds 214 mutants: 211 killed, three equivalent. One of the 211 makes the paging loop endless, and its named test hung alone. The first pass left 20 alive: most needed another test file, and the rest are why `standards-lookup.test.ts` and the cases committed with it are here.
