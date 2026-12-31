@@ -53,15 +53,15 @@ const entriesOf = (list) =>
 	);
 
 // The gate compares with origin/main, which CI fetches; without it the list cannot be judged, so the check fails.
-function mainList() {
+export function onMain(file) {
 	const git = (...args) => execFileSync("git", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
 	try {
 		git("rev-parse", "--verify", "--quiet", "origin/main^{commit}");
 	} catch {
 		throw new Error("cannot read origin/main to compare the list with; run `git fetch origin main`");
 	}
-	if (!git("ls-tree", "--name-only", "origin/main", "--", listFile).trim()) return undefined;
-	return JSON.parse(git("show", `origin/main:${listFile}`));
+	if (!git("ls-tree", "--name-only", "origin/main", "--", file).trim()) return undefined;
+	return JSON.parse(git("show", `origin/main:${file}`));
 }
 
 function mainFile(name) {
@@ -124,7 +124,7 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
 		);
 		const problems = checkInventories({
 			files,
-			unreadable: readUnreadable(JSON.parse(readFileSync(listFile, "utf8")), mainList()),
+			unreadable: readUnreadable(JSON.parse(readFileSync(listFile, "utf8")), onMain(listFile)),
 			onMain: mainFile,
 		});
 		for (const problem of problems) console.error(visibleText(problem));

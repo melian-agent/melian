@@ -75,7 +75,7 @@ const envs = (records: readonly SharedRecord[]): RecordEnvelope[] => [
 	...new Map(records.map((r) => [r.id, r.toJSON()])).values(),
 ];
 
-/** A round whose account can be decided: full with no basis, or at `S` when given. */
+// A round whose account can be decided: full with no basis, or at `S` when given.
 async function made(
 	own: readonly SharedRecord[],
 	applying: readonly string[],
@@ -155,7 +155,7 @@ async function answer(
 		verifierAccepts: () => true,
 	});
 }
-/** Reads the round `id` over `all`, as `melian findings` does; `bases` gives what the state held at each round's basis. */
+// Reads the round `id` over `all`, as `melian findings` does; `bases` gives what the state held at each round's basis.
 async function readRound(
 	all: readonly SharedRecord[],
 	id: string,
