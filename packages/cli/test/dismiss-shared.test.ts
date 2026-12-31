@@ -169,6 +169,13 @@ async function reviewedElsewhere(fork = false, sightings = [reported], trust = "
 		const naming = named ? [records.round([lens], undefined, [], [])] : [];
 		await withState((store) => store.add([lens, ...naming].map((each) => each.toJSON())));
 	};
+	// A shared record of the base alone, as an earlier head of the pull request leaves one.
+	const landEarlier = async () => {
+		const { revision } = await Changeset.resolve(repo, "main...main");
+		const ran = { name: "static.biome", status: "ran" as const, version: "2.0.0", findings: 0, notes: [] };
+		const earlier = ReviewRecords.of(changeset.id, revision).check("e".repeat(64), ran, []);
+		await withState((store) => store.add([earlier.toJSON()]));
+	};
 	const said = { out: "", err: "" };
 	const io = {
 		cwd: repo,
@@ -210,6 +217,7 @@ async function reviewedElsewhere(fork = false, sightings = [reported], trust = "
 		github: state,
 		provider,
 		land,
+		landEarlier,
 		io,
 		status: (...rest: string[]) => main(["status", "review", "#7", ...rest], io),
 		check,
@@ -1433,6 +1441,7 @@ describe("melian publish where reviews are shared", { timeout: 60_000 }, () => {
 	it("refuses there a head the repository shares a review of, whose status it would replace", async () => {
 		const reviewed = await reviewedElsewhere();
 		reviewed.github.defaultBranch = "trunk";
+		await reviewed.landEarlier();
 		await reviewed.own([]);
 		expect(await reviewed.publish()).toBe(1);
 		expect(reviewed.said.err).toBe(
@@ -1440,6 +1449,7 @@ describe("melian publish where reviews are shared", { timeout: 60_000 }, () => {
 		);
 		expect([reviewed.github.statuses, reviewed.github.reviews]).toEqual([[], []]);
 	});
+
 	it("refuses where no review of the version is shared at all", async () => {
 		const reviewed = await reviewedElsewhere();
 		gitIn(reviewed.repo, "--git-dir", reviewed.remote, "update-ref", "-d", "refs/heads/melian/state");
