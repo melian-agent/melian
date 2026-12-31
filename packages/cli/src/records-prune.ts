@@ -6,17 +6,15 @@ import { RecordSource } from "./record-source.ts";
 import { CliError, git } from "./repository.ts";
 import { gitHubAccess } from "./target.ts";
 
-/** How many days melian/state keeps a pull request's records after it merged, or after the last write to them if later. */
+// How many days melian/state keeps a pull request's records after it merged, or after the last write to them if later.
 export const keptDays = 14;
 
 const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ? "" : "s"}`;
 
-/**
- * Removes from the clone's `melian/state` the records of each pull request that merged, and was last written to, more
- * than `keptDays` ago, by docs/decisions/2026-11-21-shared-tip-retires-finished-pull-requests.md. GitHub says which merged,
- * never a record. Without `apply` it names them and removes nothing. It fails, once it has removed what it may, where
- * something it met needs a person, or the branch is still past half a limit.
- */
+// Removes from the clone's `melian/state` the records of each pull request that merged, and was last written to, more
+// than `keptDays` ago, by docs/decisions/2026-11-21-shared-tip-retires-finished-pull-requests.md. GitHub says which merged,
+// never a record. Without `apply` it names them and removes nothing. It fails, once it has removed what it may, where
+// something it met needs a person, or the branch is still past half a limit.
 export async function pruneRecords(io: Io, { apply }: { readonly apply: boolean }): Promise<number> {
 	const provider = createGitHubProvider(await gitHubAccess(io.cwd, io.env));
 	const { repository, number: newest } = await provider.newestPullRequest();

@@ -142,8 +142,21 @@ describe("melian records prune", { timeout: 60_000 }, () => {
 		expect(remote.git(["rev-parse", `${remote.tip()}^`])).toBe(tip);
 		expect(out).toContain("Removed the records of 2 pull requests. They stay in the branch's history.\n");
 		expect(out).toMatch(/melian\/state now holds .* 2 of 65,536 files/);
-		expect(out).not.toContain("Nothing is removed");
+		expect(out).not.toMatch(/Nothing is removed|Written to just now|Left for the next run/);
 		expect(err).toBe("");
+	});
+
+	it("names them oldest first, and by number where two merged at once", async () => {
+		await holding({
+			11: { merged: ago(20) },
+			12: { merged: ago(50) },
+			13: { merged: ago(20) },
+			14: { merged: ago(30) },
+			2: { merged: ago(20) },
+			16: { merged: ago(60) },
+		});
+		await prune();
+		expect(out.match(/#\d+/g)).toEqual(["#16", "#12", "#14", "#2", "#11", "#13"]);
 	});
 
 	it("asks GitHub only for the pull requests the branch holds, under the name the repository has now", async () => {
@@ -208,6 +221,7 @@ describe("melian records prune", { timeout: 60_000 }, () => {
 		["says it merged and not when", { body: { number: 3, merged: true, merged_at: null } }],
 		["says when it merged and not that it did", { body: { number: 3, merged: false, merged_at: ago(20) } }],
 		["says neither", { body: { number: 3 } }],
+		["says another has not merged", { body: { number: 4, merged: false, merged_at: null } }],
 	])("keeps one where GitHub %s, removes the rest, and then fails", async (_, answer) => {
 		await holding({ 3: answer, 5: { merged: ago(20) } });
 		expect(await prune("--apply")).toBe(1);
@@ -281,6 +295,26 @@ describe("melian records prune", { timeout: 60_000 }, () => {
 		);
 		expect(await prune("--apply")).toBe(1);
 		expect(err).toBe("melian: melian/state could not be read or written (unreachable)\n");
+	});
+
+	it.each([
+		["a store's other failure", new RecordError("closed", "x"), "melian/state could not be read or written (closed)"],
+		["any other error", Object.assign(new Error("boom"), { code: "unreachable" }), "boom"],
+	])("fails on %s while it counts, and reads neither as a branch too full to count", async (_, error, said) => {
+		await holding({ 3: { merged: ago(20) } });
+		vi.spyOn(GitRecordStore.prototype, "size").mockRejectedValue(error);
+		expect(await prune("--apply")).toBe(1);
+		expect(err).toBe(`melian: ${said}\n`);
+		expect(await left()).toEqual(names(3));
+	});
+
+	it("closes the store it opened, whatever happened", async () => {
+		const close = vi.spyOn(GitRecordStore.prototype, "close");
+		await prune();
+		expect(close).toHaveBeenCalledTimes(1);
+		vi.spyOn(GitRecordStore.prototype, "folders").mockRejectedValue(new Error("boom"));
+		await prune();
+		expect(close).toHaveBeenCalledTimes(2);
 	});
 
 	it("takes no pull request, and leaves relay without --apply", async () => {

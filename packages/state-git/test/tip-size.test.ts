@@ -42,6 +42,16 @@ describe("a tip's size", { timeout: 60_000 }, () => {
 		expect(size.bytes).toBeGreaterThan(tipLimit);
 	});
 
+	it("refuses a tip whose listing runs past its limit, in a read's words", async () => {
+		const store = await remote.open();
+		await store.add([check("a")]);
+		vi.spyOn(RecordRepository.prototype, "entries").mockResolvedValue(undefined);
+		await expect(store.size()).rejects.toMatchObject({
+			code: "unreachable",
+			message: expect.stringMatching(/^melian\/state lists more than .*; every call but a retirement fails/),
+		});
+	});
+
 	it("refuses once closed", async () => {
 		const store = await remote.open();
 		await store.close();
