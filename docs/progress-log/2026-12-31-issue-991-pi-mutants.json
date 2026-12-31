@@ -1,0 +1,2146 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "2589a8933a575218fa2589f2edb605f4ad403232",
+		"head": "9133999a44ad6afc2cc81cc15d1fc27106445f5a"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/harness.ts",
+		"packages/pipeline/src/lens-tools.ts",
+		"packages/pipeline/src/review.ts",
+		"packages/pipeline/src/summarize.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "d8d3b3d8b545acf49aec0fe0db4ebc89909d0086dc14d419d7d4bd4ea85282b0",
+	"mutants": [
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 217,
+			"column": 37,
+			"endLine": 217,
+			"endColumn": 103,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "26728fe947a9fe84d486de834e0d8db476705bc669db90939e4622e684f192a6"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 229,
+			"column": 40,
+			"endLine": 229,
+			"endColumn": 106,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "ff6082de31e2151f489e1b920b67da04df0a0f999e3f0ae5b906489e9bdbc07d"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 279,
+			"column": 36,
+			"endLine": 279,
+			"endColumn": 102,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "90b5f5c96ea3e5089ffad78c0220b3e05c5f2e8db4285825f5efa3ae68349008"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 295,
+			"column": 39,
+			"endLine": 295,
+			"endColumn": 105,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "2d1648cda051a7cd7188c70b27efd8504ebf051224a7960a1375aecc1bc2747a"
+		},
+		{
+			"file": "packages/pipeline/src/harness.ts",
+			"line": 126,
+			"column": 27,
+			"endLine": 130,
+			"endColumn": 1,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "68d8f8762d76d471c7f6527b77ff950597991e978fcb7d85ff7536d3d5ffa0d5",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/pi-contract.test.ts",
+					"path": [
+						"Pi contract keeps ordinary lens and usage changes as deltas"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/harness.ts",
+			"line": 127,
+			"column": 20,
+			"endLine": 127,
+			"endColumn": 66,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "4eeb5bcf00224d7a719f788088ac153f5294720db012253fa06093986434fe7f",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/pi-contract.test.ts",
+					"path": [
+						"Pi contract keeps ordinary lens and usage changes as deltas"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/harness.ts",
+			"line": 127,
+			"column": 53,
+			"endLine": 127,
+			"endColumn": 64,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "20ee77aa4efb6db1f013c3b0edaf3e8edb4f7e9a0adbddb9f955d57b949a6643",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/pi-contract.test.ts",
+					"path": [
+						"Pi contract keeps ordinary lens and usage changes as deltas"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/harness.ts",
+			"line": 127,
+			"column": 59,
+			"endLine": 127,
+			"endColumn": 64,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "true",
+			"status": "generated",
+			"id": "a93fb90eb5c774c9763bd74bc4c412953f85ea13a7386372ff2d29d103a7597f",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/pi-contract.test.ts",
+					"path": [
+						"Pi contract keeps ordinary lens and usage changes as deltas"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/harness.ts",
+			"line": 129,
+			"column": 8,
+			"endLine": 129,
+			"endColumn": 39,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "47bbd2b8e4e0a1f7cbed026cedec7da811db1965814b18d48dca66989341b692",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "Both narrowed branches call piDoc with the same definition. The branch selects a TypeScript overload only."
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/harness.ts",
+			"line": 129,
+			"column": 8,
+			"endLine": 129,
+			"endColumn": 39,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "b956b803e7035c9188a0014903c612feb743b7e630288c5713f0ad22a17c5068",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "Both narrowed branches call piDoc with the same definition. The branch selects a TypeScript overload only."
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/harness.ts",
+			"line": 129,
+			"column": 8,
+			"endLine": 129,
+			"endColumn": 39,
+			"mutatorName": "EqualityOperator",
+			"replacement": "configured.history !== \"latest\"",
+			"status": "generated",
+			"id": "5918e2b892382c53ca53d1ba777c7942121c7a229ac1edc3b92c12c602b6c7a9",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "Both narrowed branches call piDoc with the same definition. The branch selects a TypeScript overload only."
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/harness.ts",
+			"line": 129,
+			"column": 31,
+			"endLine": 129,
+			"endColumn": 39,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "4f96b9a5f935b473eaef318c16762ac66a7866861761a570d9f2bc94f739ad64"
+		},
+		{
+			"file": "packages/pipeline/src/harness.ts",
+			"line": 135,
+			"column": 2,
+			"endLine": 137,
+			"endColumn": 1,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "57791362b75c89b44466753864d8ad3a178311c1f2551452d8251095a9eff188",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/pi-contract.test.ts",
+					"path": [
+						"Pi contract keeps ordinary lens and usage changes as deltas"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/harness.ts",
+			"line": 136,
+			"column": 23,
+			"endLine": 136,
+			"endColumn": 69,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "df4a39384b0ea29d21e98de1246ca043bc6c1e82029a7880a42d8e41cbcb9be9",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/pi-contract.test.ts",
+					"path": [
+						"Pi contract keeps ordinary lens and usage changes as deltas"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/harness.ts",
+			"line": 136,
+			"column": 56,
+			"endLine": 136,
+			"endColumn": 67,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "262a8fbcf5d1c4f316a9b12949b79c37a62f89c645e90761c004c89f9f4b8985",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/pi-contract.test.ts",
+					"path": [
+						"Pi contract keeps ordinary lens and usage changes as deltas"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/harness.ts",
+			"line": 136,
+			"column": 62,
+			"endLine": 136,
+			"endColumn": 67,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "true",
+			"status": "generated",
+			"id": "a6cda8a3ee61450c545a4ae159fd238240106a773f135cb0014ebf4130afb110",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/pi-contract.test.ts",
+					"path": [
+						"Pi contract keeps ordinary lens and usage changes as deltas"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 391,
+			"column": 10,
+			"endLine": 391,
+			"endColumn": 76,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "035a0af722493cb1bf4df412f527a1ad6919f6f86a9819a0c9b7565019ad1d4b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review.test.ts",
+					"path": [
+						"reviewChangeset",
+						"numbers only the calls that reach a tool, so a round of two under a budget of two runs both",
+						"past a call whose arguments fail validation"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 391,
+			"column": 11,
+			"endLine": 391,
+			"endColumn": 75,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "5a13360c91320b9289d7ef35447c8b0a331a9dcb46c9f55de20a55755359cb9b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review.test.ts",
+					"path": [
+						"reviewChangeset",
+						"numbers only the calls that reach a tool, so a round of two under a budget of two runs both",
+						"past a call whose arguments fail validation"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 391,
+			"column": 42,
+			"endLine": 391,
+			"endColumn": 73,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "0b2f99c0685f5ae8f965499746b37373d075028fcc00dd596e6698b721908d5d"
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 444,
+			"column": 2,
+			"endLine": 444,
+			"endColumn": 48,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "d21a251d8cb38e4d2bdd110807627d0968a39f34c9650e2684ca2bf34129e125",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review.test.ts",
+					"path": [
+						"reviewChangeset",
+						"numbers only the calls that reach a tool, so a round of two under a budget of two runs both",
+						"past a call whose arguments fail validation"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 444,
+			"column": 2,
+			"endLine": 444,
+			"endColumn": 48,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "f461db5c3db6a9544de5b405d9c7ea33f57571f184268af4d4698cddd6106cef",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "Only a model call has a lens budget. Pi supplies its task and committed assistant entry before running the tool. Melian issues no nested calls."
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 444,
+			"column": 2,
+			"endLine": 444,
+			"endColumn": 48,
+			"mutatorName": "LogicalOperator",
+			"replacement": "input === undefined && input.kind === \"nested\"",
+			"status": "generated",
+			"id": "7c651b6e3082b910ebcffac9136cee9493ebd285ee47ac198a9f94eb2089b158",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "Only a model call has a lens budget. Pi supplies its task and committed assistant entry before running the tool. Melian issues no nested calls."
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 444,
+			"column": 2,
+			"endLine": 444,
+			"endColumn": 21,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "1da23b790b76b1cbeaa0bcf170f12c8d2d06e9d705c6b7bf295b77675f568d59",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "Only a model call has a lens budget. Pi supplies its task and committed assistant entry before running the tool. Melian issues no nested calls."
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 444,
+			"column": 2,
+			"endLine": 444,
+			"endColumn": 21,
+			"mutatorName": "EqualityOperator",
+			"replacement": "input !== undefined",
+			"status": "generated",
+			"id": "15d8012d9825f3c3c62a6c5e7e3d237e4d12431dd09f70a1c46c18cea3fbc461",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review.test.ts",
+					"path": [
+						"reviewChangeset",
+						"numbers only the calls that reach a tool, so a round of two under a budget of two runs both",
+						"past a call whose arguments fail validation"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 444,
+			"column": 25,
+			"endLine": 444,
+			"endColumn": 48,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "7848dc136b7b99742973bbad0731f88480abee09a30108c4f74aa59da5343687",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "Only a model call has a lens budget. Pi supplies its task and committed assistant entry before running the tool. Melian issues no nested calls."
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 444,
+			"column": 25,
+			"endLine": 444,
+			"endColumn": 48,
+			"mutatorName": "EqualityOperator",
+			"replacement": "input.kind !== \"nested\"",
+			"status": "generated",
+			"id": "42aef526fa16a9dbdcfa0f99cf685f744da7a360f6c890dcd7b7e42f282762dd",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review.test.ts",
+					"path": [
+						"reviewChangeset",
+						"numbers only the calls that reach a tool, so a round of two under a budget of two runs both",
+						"past a call whose arguments fail validation"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 444,
+			"column": 40,
+			"endLine": 444,
+			"endColumn": 48,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "e31f48c0f71e8f8584521938e5c94c905d92202e5c66b38b4deda6ddc252afb7"
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 447,
+			"column": 8,
+			"endLine": 447,
+			"endColumn": 114,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "a4293dd546b90c6e919c676d50c57f46031b70826535bf73daeec0766af0a359",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review.test.ts",
+					"path": [
+						"reviewChangeset",
+						"numbers only the calls that reach a tool, so a round of two under a budget of two runs both",
+						"past a call whose arguments fail validation"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 447,
+			"column": 21,
+			"endLine": 447,
+			"endColumn": 30,
+			"mutatorName": "OptionalChaining",
+			"replacement": "entry.id",
+			"status": "generated",
+			"id": "80369b81e989ae515d9c44582a45c916552c44c4377c9573dfdcba49237f2df8",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "Only a model call has a lens budget. Pi supplies its task and committed assistant entry before running the tool. Melian issues no nested calls."
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 447,
+			"column": 45,
+			"endLine": 447,
+			"endColumn": 88,
+			"mutatorName": "MethodExpression",
+			"replacement": "calls",
+			"status": "generated",
+			"id": "8200b3a9245be96483ce93890273d3a6ce8999dc42880bbf3acc43ee8d0d13f1",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review.test.ts",
+					"path": [
+						"reviewChangeset",
+						"numbers only the calls that reach a tool, so a round of two under a budget of two runs both",
+						"past a call whose arguments fail validation"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 447,
+			"column": 58,
+			"endLine": 447,
+			"endColumn": 87,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "f5a043546950bf52a91f901953fb3357d142bdadc8452a6b4b5bce9b87af219b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review.test.ts",
+					"path": [
+						"reviewChangeset",
+						"numbers only the calls that reach a tool, so a round of two under a budget of two runs both",
+						"past a call whose arguments fail validation"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 447,
+			"column": 93,
+			"endLine": 447,
+			"endColumn": 110,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "0d82ee0ae8a2c8c1cdd85d13e84e267aeb4f3385d9e88a27df7850c1f8981d8d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review.test.ts",
+					"path": [
+						"reviewChangeset",
+						"numbers only the calls that reach a tool, so a round of two under a budget of two runs both",
+						"past a call whose arguments fail validation"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 496,
+			"column": 37,
+			"endLine": 496,
+			"endColumn": 76,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "579cfbeb0c636eeed45734c87d35c362802179d45f95bc628a1db29769ca35be",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review.test.ts",
+					"path": [
+						"reviewChangeset",
+						"numbers only the calls that reach a tool, so a round of two under a budget of two runs both",
+						"past a call whose arguments fail validation"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 507,
+			"column": 6,
+			"endLine": 507,
+			"endColumn": 25,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "ad9839ae3ca1d95ef0194b17975ac5b32d47d6a684eeb197e8f35679816b5973",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review.test.ts",
+					"path": [
+						"reviewChangeset",
+						"refuses the reads past the tools budget, lets the lens report, and ends it at its next read"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 507,
+			"column": 6,
+			"endLine": 507,
+			"endColumn": 25,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "5223ec0414ab3fb74b7abc5294afd8ff640dd29c33e3491b25d3d4692fd03579",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review.test.ts",
+					"path": [
+						"reviewChangeset",
+						"ends a spent round keeping its report even alongside a malformed call (malformed=true)"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 507,
+			"column": 6,
+			"endLine": 507,
+			"endColumn": 25,
+			"mutatorName": "EqualityOperator",
+			"replacement": "spent === undefined",
+			"status": "generated",
+			"id": "f0bb3d03c979e93810797dc12d07b06442de86684737689739d02ea282486463",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review.test.ts",
+					"path": [
+						"reviewChangeset",
+						"ends a spent round keeping its report even alongside a malformed call (malformed=true)"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 507,
+			"column": 27,
+			"endLine": 510,
+			"endColumn": 3,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "d45a97c9a0aa4793568687c7d3ffd54d01f5f18a5a6ce829c2e586420259db56",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review.test.ts",
+					"path": [
+						"reviewChangeset",
+						"ends a spent round keeping its report even alongside a malformed call (malformed=true)"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 508,
+			"column": 3,
+			"endLine": 508,
+			"endColumn": 24,
+			"mutatorName": "AssignmentOperator",
+			"replacement": "spend.ended &&= spent",
+			"status": "generated",
+			"id": "9b977d7e90546a45154e513e831a8062721184068d25c200dff8558fb84731b4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review.test.ts",
+					"path": [
+						"reviewChangeset",
+						"ends, and counts as run, a lens whose spent round",
+						"holds a read that would throw, which it never runs"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 509,
+			"column": 7,
+			"endLine": 509,
+			"endColumn": 65,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "60c60d77a5492da75046d09c9b36f7e93401febac237e7a182c67ba9e147b981",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "Every model-issued tool task has a committed assistant. For a lone call the hook ignores the marker and Pi honours the tool termination directly."
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 509,
+			"column": 7,
+			"endLine": 509,
+			"endColumn": 65,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "e30a9350bd18b35a50ea804d19095e2c2ebd03cda9c3307c2d7062934703d951",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review.test.ts",
+					"path": [
+						"reviewChangeset",
+						"ends a spent round keeping its report even alongside a malformed call (malformed=true)"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 509,
+			"column": 7,
+			"endLine": 509,
+			"endColumn": 65,
+			"mutatorName": "LogicalOperator",
+			"replacement": "state.slots.length > 1 || reaching.assistant !== undefined",
+			"status": "generated",
+			"id": "d4618b4819a1551cb91cbf529d38a0b6db258a0dc22db9695b41907b3421bf52",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "Every model-issued tool task has a committed assistant. For a lone call the hook ignores the marker and Pi honours the tool termination directly."
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 509,
+			"column": 7,
+			"endLine": 509,
+			"endColumn": 29,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "cfe26532a4639d40e6ac102da6b93b99f019a54a81fa5f4d5a8a53849a2d5406",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "Every model-issued tool task has a committed assistant. For a lone call the hook ignores the marker and Pi honours the tool termination directly."
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 509,
+			"column": 7,
+			"endLine": 509,
+			"endColumn": 29,
+			"mutatorName": "EqualityOperator",
+			"replacement": "state.slots.length >= 1",
+			"status": "generated",
+			"id": "cfcb5f7de45e004552d1f612678a3782ce229de193fe7066091a0be2ebb8cd50",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "Every model-issued tool task has a committed assistant. For a lone call the hook ignores the marker and Pi honours the tool termination directly."
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 509,
+			"column": 7,
+			"endLine": 509,
+			"endColumn": 29,
+			"mutatorName": "EqualityOperator",
+			"replacement": "state.slots.length <= 1",
+			"status": "generated",
+			"id": "2497aa7e19b5550d5b65f4ca7273f127a94bd0b64943bb603b17680ef7e59130",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review.test.ts",
+					"path": [
+						"reviewChangeset",
+						"ends a spent round keeping its report even alongside a malformed call (malformed=true)"
+					]
+				}
+			},
+			"survivorClasses": [
+				"numeric-bound"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 509,
+			"column": 33,
+			"endLine": 509,
+			"endColumn": 65,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "0d41c31f8f88e47617abebccabf7644c560f9ee29c6bca18fe4cac8b141684cc",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "Every model-issued tool task has a committed assistant. For a lone call the hook ignores the marker and Pi honours the tool termination directly."
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 509,
+			"column": 33,
+			"endLine": 509,
+			"endColumn": 65,
+			"mutatorName": "EqualityOperator",
+			"replacement": "reaching.assistant === undefined",
+			"status": "generated",
+			"id": "03b2267094dc9d63de7b312b9459f9896d38e162591b30d95526ee3aead4221c",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review.test.ts",
+					"path": [
+						"reviewChangeset",
+						"ends a spent round keeping its report even alongside a malformed call (malformed=true)"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 541,
+			"column": 40,
+			"endLine": 541,
+			"endColumn": 89,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "83997b4afb5143af22897140829b74188415810d6baef8e915a3bcfc057e71ec",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/lens-tool-arguments.test.ts",
+					"path": [
+						"quotes a failing last read alongside the tools budget notice"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 541,
+			"column": 65,
+			"endLine": 541,
+			"endColumn": 75,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "5f87176db08ea7c2e4d6f3b709792b06f0d0d83af19695c24c2de5ff2d79d6c7"
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 563,
+			"column": 10,
+			"endLine": 563,
+			"endColumn": 75,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "59da077a24a38b43eef0aa7c99090bb836507830f7288649034f2e7d342f45b5",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/lens-tool-arguments.test.ts",
+					"path": [
+						"keeps the refused read and the budget note in the final tool result"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 563,
+			"column": 15,
+			"endLine": 563,
+			"endColumn": 34,
+			"mutatorName": "LogicalOperator",
+			"replacement": "result.output && []",
+			"status": "generated",
+			"id": "45a0103f727131a3eb6a0f20ae6971357608aae5036f654856550b0d515d0322",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/lens-tool-arguments.test.ts",
+					"path": [
+						"keeps the refused read and the budget note in the final tool result"
+					]
+				}
+			},
+			"survivorClasses": [
+				"nullish-logical"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 563,
+			"column": 32,
+			"endLine": 563,
+			"endColumn": 34,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "d8c86240bca5400da68cc37bc38481a677ea14aad409dfbbca58404997a61348",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/lens-tool-arguments.test.ts",
+					"path": [
+						"keeps a policy refusal and a budget note without any read output"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 563,
+			"column": 37,
+			"endLine": 563,
+			"endColumn": 74,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "579ccc7c44301f61a3c4b4d058830581e0df83f637cc4a3830ec68d66eaf1d73",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/lens-tool-arguments.test.ts",
+					"path": [
+						"keeps the refused read and the budget note in the final tool result"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 564,
+			"column": 11,
+			"endLine": 564,
+			"endColumn": 39,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "c9d3f40c5d970f6e0166b2eacf5dff9dae3b1ad3fd745cce7c2c9ece1feb8977",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review.test.ts",
+					"path": [
+						"reviewChangeset",
+						"ends, and counts as run, a lens whose spent round",
+						"holds a read that would throw, which it never runs"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 638,
+			"column": 8,
+			"endLine": 638,
+			"endColumn": 96,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "c48fc91d7fe742308c9b0268eaee4b0668df4152fc593d104483b96a51d89f66",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review.test.ts",
+					"path": [
+						"reviewChangeset",
+						"numbers only the calls that reach a tool, so a round of two under a budget of two runs both",
+						"past a call whose arguments fail validation"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 638,
+			"column": 29,
+			"endLine": 638,
+			"endColumn": 94,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "0914e9376d8165f70bef29c09d66ca59831e555521582a60294a4b289e18f734",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review.test.ts",
+					"path": [
+						"reviewChangeset",
+						"numbers only the calls that reach a tool, so a round of two under a budget of two runs both",
+						"past a call whose arguments fail validation"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 638,
+			"column": 34,
+			"endLine": 638,
+			"endColumn": 53,
+			"mutatorName": "LogicalOperator",
+			"replacement": "result.output && []",
+			"status": "generated",
+			"id": "1923d4c3afc894adccf6acc6ebaabdd3974106cd07f094bb6e01829251876ad4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review.test.ts",
+					"path": [
+						"reviewChangeset",
+						"numbers only the calls that reach a tool, so a round of two under a budget of two runs both",
+						"past a call whose arguments fail validation"
+					]
+				}
+			},
+			"survivorClasses": [
+				"nullish-logical"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 638,
+			"column": 51,
+			"endLine": 638,
+			"endColumn": 53,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "2c53b07ecdfaefabca40b03292118c1d4bbbed3d5aed6dd4714bf4a130c1df63",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/lens-tool-arguments.test.ts",
+					"path": [
+						"quotes a failing last read alongside the tools budget notice"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 638,
+			"column": 56,
+			"endLine": 638,
+			"endColumn": 93,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "9bfa5ec9da9b90633a26f5816eed9803c341175d4d593f4addbef62d421e66cc",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review.test.ts",
+					"path": [
+						"reviewChangeset",
+						"numbers only the calls that reach a tool, so a round of two under a budget of two runs both",
+						"past a call whose arguments fail validation"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1492,
+			"column": 11,
+			"endLine": 1492,
+			"endColumn": 90,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "07797333a3c43fd91e839f6a17360cc6d4ea7fd7d256f80dc65ddc4d16de4025",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff.test.ts",
+					"path": [
+						"a lens reads each file's diff with read_diff",
+						"shows the lens the list alone, and returns one file's hunks when it asks"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1492,
+			"column": 21,
+			"endLine": 1492,
+			"endColumn": 88,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "1d924936558e2035c8d5431c703d16358701b4140fd4996755a062d218d6c3fc",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff.test.ts",
+					"path": [
+						"a lens reads each file's diff with read_diff",
+						"shows the lens the list alone, and returns one file's hunks when it asks"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1492,
+			"column": 22,
+			"endLine": 1492,
+			"endColumn": 87,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "5d025e18c27f82fa1fe1bfd693d27744c448c6df53c463c8c749d1278f3362b9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff.test.ts",
+					"path": [
+						"a lens reads each file's diff with read_diff",
+						"shows the lens the list alone, and returns one file's hunks when it asks"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1492,
+			"column": 53,
+			"endLine": 1492,
+			"endColumn": 74,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "fa0f482e6c3a785c0e5b9012dda7b1a4e73f9dd54caa0b80585f28f25b4da0fa",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff.test.ts",
+					"path": [
+						"a lens reads each file's diff with read_diff",
+						"shows the lens the list alone, and returns one file's hunks when it asks"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1492,
+			"column": 80,
+			"endLine": 1492,
+			"endColumn": 84,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "6646c9663c65ba52d78bd6bf263ee010e98cdf1c1c037c1f98a5562b0b45bf07"
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 2390,
+			"column": 86,
+			"endLine": 2405,
+			"endColumn": 1,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "24d991983d260768f1e5b47f4971b45f6cf058e293e3ce313d946b844d472740",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/pi-contract.test.ts",
+					"path": [
+						"Pi contract keeps ordinary lens and usage changes as deltas"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 2391,
+			"column": 7,
+			"endLine": 2391,
+			"endColumn": 32,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "1f2b7635e4e938256041684032b766d9b88db1ba193b63465073fa0432f4faa3"
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 2392,
+			"column": 43,
+			"endLine": 2394,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "dd6bac3e1b410f6de75b0a367a39547608cc8e9b0946ce4ed53f6627f2d5eff4",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/pi-contract.test.ts",
+					"path": [
+						"Pi contract aborts a pending budget stop without asking the model"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 2393,
+			"column": 23,
+			"endLine": 2393,
+			"endColumn": 85,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "fb16d4d9c53dd74eae37b3810be4e003b83ecf9fd35190b87db28408ae01eda3",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/pi-contract.test.ts",
+					"path": [
+						"Pi contract aborts a pending budget stop without asking the model"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 2393,
+			"column": 30,
+			"endLine": 2393,
+			"endColumn": 84,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "1b9dfe615fea71ff2afca4bbb23f69436c56c8c51d2f2da8930ad1fd22bac2cf",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/pi-contract.test.ts",
+					"path": [
+						"Pi contract aborts a pending budget stop without asking the model"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 2393,
+			"column": 40,
+			"endLine": 2393,
+			"endColumn": 50,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "8f4c62ae2e8a4ec699821d6bc7c37542f2b5d2c1337319771fcd367a3195783d"
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 2393,
+			"column": 61,
+			"endLine": 2393,
+			"endColumn": 82,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "11e0a36cbc675395fe42d0c4c45c717210eb68700e117ccc37c9cc2ddcfb0125",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/pi-contract.test.ts",
+					"path": [
+						"Pi contract aborts a pending budget stop without asking the model"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 2393,
+			"column": 71,
+			"endLine": 2393,
+			"endColumn": 80,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "5860527f2541c90b5d23cf398bfdf328dd1ca2525dcc5c84dcd8f347214b451d"
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 2396,
+			"column": 10,
+			"endLine": 2396,
+			"endColumn": 34,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "def74efe2a14b7242fad06b21e1e75e2514795d50cea46136dd1ab120bfbf3a5",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/pi-contract.test.ts",
+					"path": [
+						"Pi contract aborts a pending budget stop without asking the model"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 2396,
+			"column": 17,
+			"endLine": 2396,
+			"endColumn": 33,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "b423d25346ca9be50c141450de57b23881f6e2db10985eae1910d17138374940",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/pi-contract.test.ts",
+					"path": [
+						"Pi contract aborts a pending budget stop without asking the model"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 2396,
+			"column": 26,
+			"endLine": 2396,
+			"endColumn": 31,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "73cbc0ee440910af6cc31c57e8096460d4c76c278950063bf6b8edbc2a2a0e37"
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 2397,
+			"column": 9,
+			"endLine": 2404,
+			"endColumn": 2,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "1655587e3b2ec711e45c3e0b0442ee0242da81af687d0a2b942a33a0cf33c736",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/pi-contract.test.ts",
+					"path": [
+						"Pi contract aborts a pending budget stop without asking the model"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 2398,
+			"column": 42,
+			"endLine": 2403,
+			"endColumn": 3,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "e7c3c63a226c24c375eaaa67ed64506293748c78322fe0a4cd12983d6942605c",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review.test.ts",
+					"path": [
+						"reviewChangeset",
+						"ends a spent round keeping its report even alongside a malformed call (malformed=true)"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 2400,
+			"column": 4,
+			"endLine": 2400,
+			"endColumn": 97,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "1dc0d6e3b4805f242b2c5a4a0d4dee428a3db9fff1f2eecb24d7534e6a87fd19",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review.test.ts",
+					"path": [
+						"reviewChangeset",
+						"ends a spent round keeping its report even alongside a malformed call (malformed=true)"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 2400,
+			"column": 11,
+			"endLine": 2400,
+			"endColumn": 96,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "581196e42896576654ee206184e2ab435d9bf24f95b3540af05b6883d863431b",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review.test.ts",
+					"path": [
+						"reviewChangeset",
+						"ends a spent round keeping its report even alongside a malformed call (malformed=true)"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 2400,
+			"column": 21,
+			"endLine": 2400,
+			"endColumn": 31,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "f442fc25d9408768ba5e37125138fbf7b5356716cb9920ea2fa81446d00c622e"
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 2400,
+			"column": 42,
+			"endLine": 2400,
+			"endColumn": 94,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "6f4a3b05fd8c626e605616920c2413f8e4017f26073721963a3393eaa35805cd",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review.test.ts",
+					"path": [
+						"reviewChangeset",
+						"ends a spent round keeping its report even alongside a malformed call (malformed=true)"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 2400,
+			"column": 52,
+			"endLine": 2400,
+			"endColumn": 63,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "08e1e1f6b196ef298f431cfe0f29e9abf0770959625ea04621278b63fda3dda2"
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 2400,
+			"column": 73,
+			"endLine": 2400,
+			"endColumn": 92,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "b6ec8776e271beb7487b56f770a67334d725e462ed462ad11bea9d82d4d502a2",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review.test.ts",
+					"path": [
+						"reviewChangeset",
+						"ends a spent round keeping its report even alongside a malformed call (malformed=true)"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 2400,
+			"column": 86,
+			"endLine": 2400,
+			"endColumn": 90,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "false",
+			"status": "generated",
+			"id": "1752007950de72282f13371637f73f26d015900348a1cabedf326dc6c84eee07",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review.test.ts",
+					"path": [
+						"reviewChangeset",
+						"ends a spent round keeping its report even alongside a malformed call (malformed=true)"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 2406,
+			"column": 52,
+			"endLine": 2413,
+			"endColumn": 1,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "2c9eb4eebcb3b4fae000230d984aaf6c20cfe112b6e51224f5703624641deea1",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review.test.ts",
+					"path": [
+						"reviewChangeset",
+						"ends a spent round keeping its report even alongside a malformed call (malformed=true)"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 2407,
+			"column": 57,
+			"endLine": 2412,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "366f82c023599314985a9435dc1d7f51c38512543ea3ceb7d7df88d90aaf1e09",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review.test.ts",
+					"path": [
+						"reviewChangeset",
+						"ends a spent round keeping its report even alongside a malformed call (malformed=true)"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 2408,
+			"column": 6,
+			"endLine": 2408,
+			"endColumn": 24,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "59c66829f38e498bbaf09ff5427e0e117256567b9d5d9040a7c46d9cc831f50a",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review.test.ts",
+					"path": [
+						"reviewChangeset",
+						"ends a spent round keeping its report even alongside a malformed call (malformed=true)"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 2408,
+			"column": 6,
+			"endLine": 2408,
+			"endColumn": 24,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "dbf7bcc58fc50c9fcbc8cd66462d6b11d57d8553d7c74528ce9f7ccf6e194837",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "A single-result round has no stop marker matching its assistant. Reading the snapshot instead of returning early has no effect."
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 2408,
+			"column": 6,
+			"endLine": 2408,
+			"endColumn": 24,
+			"mutatorName": "EqualityOperator",
+			"replacement": "results.length <= 2",
+			"status": "generated",
+			"id": "1acb2247fe0a19a75221fd55ad57933cb1d807943aa57e4387d14f6252cadecf",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review.test.ts",
+					"path": [
+						"reviewChangeset",
+						"ends a spent round keeping its report even alongside a malformed call (malformed=true)"
+					]
+				}
+			},
+			"survivorClasses": [
+				"numeric-bound"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 2408,
+			"column": 6,
+			"endLine": 2408,
+			"endColumn": 24,
+			"mutatorName": "EqualityOperator",
+			"replacement": "results.length >= 2",
+			"status": "generated",
+			"id": "2dee982f438bbaf79ae796d1ac86b45d52253897cb04df3d3845ea5cfdf290ac",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review.test.ts",
+					"path": [
+						"reviewChangeset",
+						"ends a spent round keeping its report even alongside a malformed call (malformed=true)"
+					]
+				}
+			},
+			"survivorClasses": [
+				"numeric-bound"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 2410,
+			"column": 6,
+			"endLine": 2410,
+			"endColumn": 42,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "95b681d5034e8f51c1f5608d1edd150802be7759430b0a90e02d26c1b7e86f80",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review.test.ts",
+					"path": [
+						"reviewChangeset",
+						"refuses the reads past the tools budget, lets the lens report, and ends it at its next read"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 2410,
+			"column": 6,
+			"endLine": 2410,
+			"endColumn": 42,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "cd972f3d6310b45e563ef2b023f565cf0556c8efe91545af7604d1d557bb79e0",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review.test.ts",
+					"path": [
+						"reviewChangeset",
+						"ends a spent round keeping its report even alongside a malformed call (malformed=true)"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 2410,
+			"column": 6,
+			"endLine": 2410,
+			"endColumn": 42,
+			"mutatorName": "EqualityOperator",
+			"replacement": "lens?.spend?.stopAfter !== assistant",
+			"status": "generated",
+			"id": "31eb39b72d162815d3b87fe8c65a15160f37e8a97156f3351f32f1b8186e8bff",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review.test.ts",
+					"path": [
+						"reviewChangeset",
+						"refuses the reads past the tools budget, lets the lens report, and ends it at its next read"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 2410,
+			"column": 6,
+			"endLine": 2410,
+			"endColumn": 28,
+			"mutatorName": "OptionalChaining",
+			"replacement": "lens?.spend.stopAfter",
+			"status": "generated",
+			"id": "259500fa16326dcc1abfcc3c6fac7f100a07df21c07f89db06fb4c000ebfd0cb",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/pi-contract.test.ts",
+					"path": [
+						"Pi contract leaves an unmetered round alone with lens state {}"
+					]
+				}
+			},
+			"survivorClasses": [
+				"optional-chain"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 2410,
+			"column": 6,
+			"endLine": 2410,
+			"endColumn": 17,
+			"mutatorName": "OptionalChaining",
+			"replacement": "lens.spend",
+			"status": "generated",
+			"id": "0951de0cb70ec2fd925c37b8b0bf27636966cfe95402e30b212a4b77aa045206",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/pi-contract.test.ts",
+					"path": [
+						"Pi contract leaves an unmetered round alone with lens state undefined"
+					]
+				}
+			},
+			"survivorClasses": [
+				"optional-chain"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 2410,
+			"column": 51,
+			"endLine": 2410,
+			"endColumn": 94,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "3b496ceb21f4877a36f2a7600a724f2769a88c53420a6248278582bc9a207b01",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review.test.ts",
+					"path": [
+						"reviewChangeset",
+						"ends a spent round keeping its report even alongside a malformed call (malformed=true)"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 2410,
+			"column": 60,
+			"endLine": 2410,
+			"endColumn": 92,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "622745aa8888d7c8c09e7ca7aa3842b3395cb8a2ee6387576dcb590bb6f55fea",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review.test.ts",
+					"path": [
+						"reviewChangeset",
+						"ends a spent round keeping its report even alongside a malformed call (malformed=true)"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1297,
+			"column": 9,
+			"endLine": 1297,
+			"endColumn": 42,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "3a1d4b37632ffaecb9eff47d474c1e7bd05f564571b49f8a3d9ed59d7fbdc7e7",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review.test.ts",
+					"path": [
+						"reviewChangeset",
+						"ends a spent round keeping its report even alongside a malformed call (malformed=true)"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1298,
+			"column": 9,
+			"endLine": 1304,
+			"endColumn": 3,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "a965e741f01845f3a7d62b3a2a712e739e7b5be52f751957c3f93ac9db666be0",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review.test.ts",
+					"path": [
+						"reviewChangeset",
+						"ends a spent round keeping its report even alongside a malformed call (malformed=true)"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 105,
+			"column": 11,
+			"endLine": 105,
+			"endColumn": 60,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "792a1d018ee59fb10008c9bc2787f326415c2b99ebea2d9b482d381beba7f4b6",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/pi-contract.test.ts",
+					"path": [
+						"Pi contract retains the walkthrough result and stops after the tool"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 105,
+			"column": 12,
+			"endLine": 105,
+			"endColumn": 59,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "2f84cbee1cf777b2ca1ac19f350fe3abac5f126b0bf732daa0678e463539a055",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/pi-contract.test.ts",
+					"path": [
+						"Pi contract retains the walkthrough result and stops after the tool"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 105,
+			"column": 20,
+			"endLine": 105,
+			"endColumn": 26,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "0dc87476a6382da71490da0f96dcb0f64ca8d122ce480afc4c2e20a8842506b1"
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 105,
+			"column": 34,
+			"endLine": 105,
+			"endColumn": 57,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "2b05245b404cab558061e6344594005dd86d41e165ab2952fa24117cc3314785"
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 106,
+			"column": 12,
+			"endLine": 106,
+			"endColumn": 31,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "b3bd6b31c6ffbcf868862ba81c8a0266c16d9f6df69d030f9444b2e6233b556b",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/pi-contract.test.ts",
+					"path": [
+						"Pi contract retains the walkthrough result and stops after the tool"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 106,
+			"column": 25,
+			"endLine": 106,
+			"endColumn": 29,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "false",
+			"status": "generated",
+			"id": "580a721b6dc2cc9c154f821bb7058c3c2dfb19db75702a62641cbf59c3ea36e3",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/pi-contract.test.ts",
+					"path": [
+						"Pi contract retains the walkthrough result and stops after the tool"
+					]
+				}
+			},
+			"survivorClasses": []
+		}
+	],
+	"total": 104,
+	"omitted": 0,
+	"unmutated": []
+}
