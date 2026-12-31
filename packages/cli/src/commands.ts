@@ -708,11 +708,22 @@ export async function publish(
 	// none of a pull request into another branch than the default one. There this machine's own review is all there is, and
 	// sets the status.
 	const { repository, head: from } = pullRequest;
-	const shares =
-		pullRequest.base.ref === pullRequest.base.defaultBranch &&
-		(await writesWriterTrust(changeset.repoRoot, pullRequest.base.sha)) &&
+	const { ref, defaultBranch } = pullRequest.base;
+	const ours =
 		`${from.repository?.owner}/${from.repository?.name}`.toLowerCase() ===
-			`${repository.owner}/${repository.name}`.toLowerCase();
+		`${repository.owner}/${repository.name}`.toLowerCase();
+	// A status stays with its commit, so one set here would still stand once the pull request moved back.
+	if (
+		ours &&
+		ref !== defaultBranch &&
+		(await PullRequestStatus.shares(io, target.number, changeset, pullRequest.head.sha))
+	) {
+		const back = defaultBranch ?? "the default branch";
+		throw new CliError(
+			`this review is not published: the pull request merges into ${ref}, and this repository already shares a review of its head made for ${back}, whose status this one alone would replace; publish once it merges into ${back} again, or has a new head`,
+		);
+	}
+	const shares = ours && ref === defaultBranch && (await writesWriterTrust(changeset.repoRoot, pullRequest.base.sha));
 	const at = { base: pullRequest.base.sha, head: pullRequest.head.sha };
 	const shared = shares ? PullRequestStatus.of(io, target.number, "git:origin", { at }) : undefined;
 	let own: Verdict | undefined;
@@ -738,7 +749,7 @@ export async function publish(
 		// publishReview refuses a review of another head or base, and says to review again, which sharing this one is no way to.
 		const stale = head !== pullRequest.head.sha || changeset.revision.base !== (base ?? pullRequest.base.sha);
 		const lacking = async (verdict: Verdict | undefined) =>
-			verdict === undefined || stale ? [] : ((await shared?.unshared(changeset, verdict)) ?? []);
+			verdict === undefined || stale ? [] : ((await shared?.unshared(verdict)) ?? []);
 		const alone = await lacking(own);
 		if (alone.length > 0) {
 			const writer = await writerTrust(reader, pullRequest);

@@ -51,6 +51,15 @@ The third round read `d939ab5d1`. Four of its reviewers and its verifier failed,
 - **A push just after the last status was set made a finished publication report a failure.** The second read, made once the status is set, now only looks for a change.
 - **A dismissal on the same machine while `melian publish` waits could change the verdict it posts, and that verdict's own pass was then set.** Now no pass or failure is set but the one the shared reviews decide. Such a dismissal can only take findings away, and a new review starts a new round, which the publication refuses.
 
+The fourth round read `75723a26a`, and nothing blocked. Four of its findings were real, each with a test that failed there first:
+
+- **Once a status was set, the second read no longer checked which branch the pull request merges into.** The fix for the push above had brought that in. A move to another branch could then set a status by that branch's rules.
+- **`melian publish` compared findings with the shared reviews by the rules this clone last fetched,** while the status used those `main` has now. Both use those of `main` now.
+- **Records that kept changing left the last status standing,** which could be green over a newer block. It is an error now.
+- **Moving a pull request away and back** could put one machine's green over a shared block. `melian publish` now refuses for another branch where the repository shares a review of the head.
+
+One stays as it is. A review that GitHub took, just before a crash kept Melian from recording it, stops publishing at that head while it holds a finding the shared reviews lack. This build checks every finding before it posts, so only two things make one now: an older Melian, or a shared review that has since refuted the finding. It ends with the next head.
+
 ## One case, before and after
 
 The shared reviews hold a blocking finding, and this machine's review of the same commit is clean. Before, `melian publish` set `success`. Now it sets `failure`, as `melian status review` and `melian dismiss` do, since all three ask `PullRequestStatus`. One distinction stays: for a pull request into another branch the same input still sets `success`, because no shared review can exist there. [Issue #987](https://github.com/melian-agent/melian/issues/987) removes it.

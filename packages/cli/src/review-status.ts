@@ -85,16 +85,22 @@ export class PullRequestStatus {
 		readonly decided?: boolean;
 		readonly url?: string | undefined;
 	} = {}): Promise<DecidedStatus> {
-		let { status, set } = await this.#read(url);
+		let { status, set, branch } = await this.#read(url);
 		let was = "";
 		for (let turn = 0; ; turn += 1) {
 			if (decided && status.repository === null) throw new CliError(`${was}${status.description}`);
 			await set();
 			const after = await this.#read(url, true);
-			// The status stays with the commit it was set for, so a pull request that moved on since leaves nothing to set again.
-			const moved = this.#expect.at !== undefined && after.status.base !== status.base;
+			// The status stays with the commit it was set for, and says what its target's rules say. So a pull request that
+			// moved on since, to another head, branch or approved base, leaves nothing to set again.
+			const rebased = this.#expect.at !== undefined && after.status.base !== status.base;
+			const moved = rebased || after.branch !== branch;
 			if (moved || after.status.head !== status.head || isDeepStrictEqual(after.status, status)) return status;
-			if (turn === settling) throw new CliError("the pull request's records keep moving; decide its status again");
+			if (turn === settling) {
+				// What was set last is known to be old, so it must not stay green.
+				await after.set(unread("its records kept moving; decide its status again"));
+				throw new CliError("the pull request's records keep moving; decide its status again");
+			}
 			was = `it was set to ${status.state}, and then could not be decided again: `;
 			({ status, set } = after);
 		}
@@ -124,11 +130,22 @@ export class PullRequestStatus {
 		});
 	}
 
-	// The findings `own`, a review of `changeset` this machine holds, would post and that the shared reviews do not hold as
-	// strictly, nor a shared dismissal that applies closes. The status could turn green over one that blocks.
-	async unshared(changeset: Changeset, own: Verdict): Promise<readonly Finding[]> {
+	// Whether the repository shares a review of the pull request at `head`, whichever branch it merged into then.
+	static async shares(io: Io, number: number, changeset: Changeset, head: string): Promise<boolean> {
+		const { store } = await RecordSource.ofTarget("git:origin", `#${number}`, io, changeset.repoRoot);
+		const { records } = await store.read(changeset, io.env);
+		return records
+			.map((each) => SharedRecord.parseEnvelope(each))
+			.some(({ kind, revision }) => kind === "round" && revision?.endsWith(`..${head}`));
+	}
+
+	// The findings `own`, a review this machine holds, would post and that the shared reviews do not hold as strictly, nor a
+	// shared dismissal that applies closes. The status could turn green over one that blocks. Both are read by the rules the
+	// pull request's branch has now, as the status is, not by those this clone last fetched.
+	async unshared(own: Verdict): Promise<readonly Finding[]> {
 		const strictest = ["block", "acknowledge", "advisory"] as const;
 		if (strictest.every((resolution) => own.findings[resolution].length === 0)) return [];
+		const { changeset } = await this.#fetched(await gitHubFor(this.#io.cwd, this.#io.env));
 		const decided = await decideRecords(this.#io, `#${this.#number}`, this.#store, { pooled: true }).catch(
 			(error) => {
 				if (error instanceof NoRoundError) return { rounds: [], records: [] };
@@ -164,19 +181,28 @@ export class PullRequestStatus {
 		});
 	}
 
-	// The status the records give now, and what sets it.
+	// The pull request as it is now, with the rules of the branch it merges into. Throws where it left the approved base and
+	// head, unless it is read `again` only to see whether it moved.
+	async #fetched(provider: ReviewProvider, again = false) {
+		const fetched = await fetchedPullRequest(this.#io.cwd, provider, this.#number);
+		const { at } = this.#expect;
+		if (at !== undefined && !again)
+			await checkApproved(fetched.pullRequest, fetched.changeset, at, "its status was not decided");
+		return fetched;
+	}
+
+	// The status the records give now, and what sets it and for which branch.
 	async #read(
 		link?: string,
 		again = false,
 	): Promise<{
 		readonly status: DecidedStatus;
-		readonly set: () => Promise<void>;
+		readonly set: (instead?: ReviewStatus) => Promise<void>;
+		readonly branch: string;
 	}> {
 		const provider = await gitHubFor(this.#io.cwd, this.#io.env);
-		const { pullRequest, changeset } = await fetchedPullRequest(this.#io.cwd, provider, this.#number);
-		const { at: approved, round } = this.#expect;
-		if (approved !== undefined && !again)
-			await checkApproved(pullRequest, changeset, approved, "its status was not decided");
+		const { pullRequest, changeset } = await this.#fetched(provider, again);
+		const { round } = this.#expect;
 		const at = { base: changeset.revision.base, head: changeset.revision.head };
 		// Naming the store is no read of it, so a fork's or another repository's fails the command and sets nothing.
 		const { repository, head } = pullRequest;
@@ -185,7 +211,9 @@ export class PullRequestStatus {
 		const url = link ?? `https://github.com/${repository.owner}/${repository.name}/pull/${this.#number}`;
 		const given = (status: DecidedStatus) => ({
 			status,
-			set: () => provider.setStatus(at.head, { state: status.state, description: status.description }, url, at.base),
+			branch: pullRequest.base.ref,
+			set: ({ state, description }: ReviewStatus = status) =>
+				provider.setStatus(at.head, { state, description }, url, at.base),
 		});
 		let decided: DecidedRounds;
 		try {

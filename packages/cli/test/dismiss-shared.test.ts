@@ -276,6 +276,7 @@ async function reviewedElsewhere(fork = false, sightings = [reported], trust = "
 		publish: async (
 			meanwhile: (checked: Verdict) => Promise<void> = async () => {},
 			base = changeset.revision.base,
+			fetched?: typeof targets.fetchedPullRequest,
 		) => {
 			const { unshared } = PullRequestStatus.prototype;
 			vi.spyOn(PullRequestStatus.prototype, "unshared").mockImplementationOnce(async function (
@@ -283,11 +284,12 @@ async function reviewedElsewhere(fork = false, sightings = [reported], trust = "
 				...given
 			) {
 				const alone = await unshared.apply(this, given);
-				await meanwhile(given[1]);
+				await meanwhile(given[0]);
 				return alone;
 			});
 			await targets.fetchedPullRequest("", {} as never, 7);
 			vi.spyOn(targets, "currentBase").mockResolvedValue(base);
+			if (fetched !== undefined) vi.spyOn(targets, "fetchedPullRequest").mockImplementation(fetched);
 			return main(["publish", "#7", "--no-walkthrough"], io);
 		},
 		// Storage of this machine for the pull request, which holds no review of it.
@@ -692,6 +694,15 @@ describe("melian dismiss on a pull request's own store", { timeout: 60_000 }, ()
 });
 
 // Issue #806: the status comes from the shared records, and a dismissal moves it with no review.
+// A commit on `branch`, made from main, whose rules resolve a finding by `table`. The merge base stays where it was.
+async function rulesOf(repo: string, branch: string, table: string) {
+	gitIn(repo, "checkout", "--quiet", "-B", branch, "main");
+	const policy = `trust:\n  writers: true\ntiers:\n  full: [static.biome]\nresolution: { ${table} }\n`;
+	const made = commit(repo, { "melian.yaml": policy });
+	gitIn(repo, "checkout", "--quiet", "feature");
+	return made;
+}
+
 describe("melian status review", { timeout: 60_000 }, () => {
 	const shared = ["--records", "git:origin"];
 
@@ -913,6 +924,31 @@ describe("melian status review", { timeout: 60_000 }, () => {
 		]);
 	});
 
+	it.each([
+		["", false],
+		[", for the revision it was given", true],
+	])("sets no status by another branch's rules once the pull request moves to it%s", async (_, given) => {
+		const { said, github, provider, repo, status } = await reviewedElsewhere();
+		const { pullRequest, changeset } = await targets.fetchedPullRequest("", {} as never, 7);
+		const { base, head } = changeset.revision;
+		// The other branch starts where main is, so nothing but its name and rules tells the two apart.
+		const release = await rulesOf(repo, "release", "P1: advisory");
+		const set = provider.setStatus.bind(provider);
+		vi.spyOn(provider, "setStatus").mockImplementation(async (...each) => {
+			await set(...each);
+			vi.spyOn(targets, "fetchedPullRequest").mockImplementation(async () => {
+				gitIn(repo, "update-ref", "refs/melian/pull/7/base", release);
+				return {
+					pullRequest: { ...pullRequest, base: { ...pullRequest.base, ref: "release", sha: release } },
+					changeset,
+				};
+			});
+		});
+		const expected = given ? ["--expect-base", base, "--expect-head", head] : [];
+		expect(await status(...shared, "--post", ...expected), said.err).toBe(0);
+		expect(github.statuses).toMatchObject([{ state: "failure" }]);
+	});
+
 	it("sets a status once where records that land under it change nothing it says", async () => {
 		const { said, github, provider, status, land } = await reviewedElsewhere();
 		const set = provider.setStatus.bind(provider);
@@ -934,7 +970,13 @@ describe("melian status review", { timeout: 60_000 }, () => {
 		});
 		expect(await status(...shared, "--post")).toBe(1);
 		expect(said.err).toContain("the pull request's records keep moving; decide its status again");
-		expect(github.statuses).toHaveLength(6);
+		expect(github.statuses).toHaveLength(7);
+		expect(github.statuses.at(-1)).toMatchObject({
+			state: "error",
+			description: expect.stringMatching(
+				/^Not reviewed: its records kept moving; decide its status again; base [0-9a-f]{40}$/,
+			),
+		});
 	});
 
 	const plantedAt = (line: number, snippet = `line ${line}`) =>
@@ -1165,17 +1207,41 @@ describe("melian publish where reviews are shared", { timeout: 60_000 }, () => {
 	});
 
 	it.each([
-		["dismissed with it, and no milder", "P1", 1, 0],
-		["dismissed with it as a milder one", "P2", 1, 1],
-		["dismissed apart from it, on other lines", "P1", 9, 1],
-	] as const)("weighs a report merged into a dismissed finding: %s", async (_, severity, line, code) => {
+		["dismissed with it, and no milder", "P1", 1, 0, "P1"],
+		["dismissed with it as a worse one", "P1", 1, 0, "P2"],
+		["dismissed with it as a milder one", "P2", 1, 1, "P1"],
+		["dismissed apart from it, on other lines", "P1", 9, 1, "P1"],
+	] as const)("weighs a report merged into a dismissed finding: %s", async (_, severity, line, code, here) => {
 		const answered = ofRule("tsc/ts2322", "static.tsc", severity, line);
 		const reviewed = await reviewedElsewhere(false, [reported, answered]);
 		expect(await reviewed.dismiss(), reviewed.said.err).toBe(0);
 		expect(await reviewed.dismiss(undefined, answered.properties.id), reviewed.said.err).toBe(0);
-		await reviewed.own([mergedWith(answered)]);
+		const own = mergedWith(answered);
+		own.properties.alsoReportedAs![0]!.severity = here;
+		await reviewed.own([own]);
 		expect(await reviewed.publish(), reviewed.said.err).toBe(code);
 		if (code === 1) expect(reviewed.github.reviews).toEqual([]);
+	});
+
+	it.each([
+		["P1: acknowledge", 1],
+		["nit: silent", 0],
+	])("compares a finding with the shared reviews by the rules main has now: %s", async (table, code) => {
+		const reviewed = await reviewedElsewhere();
+		await reviewed.own([reported]);
+		const { pullRequest, changeset } = await targets.fetchedPullRequest("", {} as never, 7);
+		const now = await rulesOf(reviewed.repo, "newer", table);
+		reviewed.github.pull.base.sha = now;
+		// The clone keeps the rules of its review until the pull request is fetched again.
+		gitIn(reviewed.repo, "update-ref", "refs/melian/pull/7/base", changeset.revision.base);
+		const fetched = async () => {
+			gitIn(reviewed.repo, "update-ref", "refs/melian/pull/7/base", now);
+			return { pullRequest: { ...pullRequest, base: { ...pullRequest.base, sha: now } }, changeset };
+		};
+		expect(await reviewed.publish(undefined, changeset.revision.base, fetched), reviewed.said.err).toBe(code);
+		expect(reviewed.github.reviews).toHaveLength(1 - code);
+		if (code === 1)
+			expect(reviewed.said.err).toContain(`no review this repository shares holds ${id} as it does here`);
 	});
 
 	it("refuses a merged report of no known severity, though a dismissal answered it", async () => {
@@ -1332,12 +1398,23 @@ describe("melian publish where reviews are shared", { timeout: 60_000 }, () => {
 	it("sets the status from this machine's review alone for a pull request into another branch", async () => {
 		const reviewed = await reviewedElsewhere();
 		reviewed.github.defaultBranch = "trunk";
+		gitIn(reviewed.repo, "--git-dir", reviewed.remote, "update-ref", "-d", "refs/heads/melian/state");
 		await reviewed.own([other]);
 		expect(await reviewed.publish(), reviewed.said.err).toBe(0);
 		expect(states(reviewed)).toEqual(["failure"]);
 		expect(reviewed.said.out).not.toContain("shares decides it together");
 	});
 
+	it("refuses there a head the repository shares a review of, whose status it would replace", async () => {
+		const reviewed = await reviewedElsewhere();
+		reviewed.github.defaultBranch = "trunk";
+		await reviewed.own([]);
+		expect(await reviewed.publish()).toBe(1);
+		expect(reviewed.said.err).toBe(
+			"melian: this review is not published: the pull request merges into main, and this repository already shares a review of its head made for trunk, whose status this one alone would replace; publish once it merges into trunk again, or has a new head\n",
+		);
+		expect([reviewed.github.statuses, reviewed.github.reviews]).toEqual([[], []]);
+	});
 	it("refuses where no review of the version is shared at all", async () => {
 		const reviewed = await reviewedElsewhere();
 		gitIn(reviewed.repo, "--git-dir", reviewed.remote, "update-ref", "-d", "refs/heads/melian/state");
