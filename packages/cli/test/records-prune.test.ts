@@ -159,6 +159,12 @@ describe("melian records prune", { timeout: 60_000 }, () => {
 		expect(out.match(/#\d+/g)).toEqual(["#16", "#12", "#14", "#2", "#11", "#13"]);
 	});
 
+	it("takes a date as GitHub writes it, with no fraction of a second", async () => {
+		await holding({ 3: { body: { number: 3, merged: true, merged_at: "2026-12-31T03:00:00Z" } } });
+		expect(await prune("--apply")).toBe(0);
+		expect(await left()).toEqual([]);
+	});
+
 	it("asks GitHub only for the pull requests the branch holds, under the name the repository has now", async () => {
 		await holding({ 3: { merged: ago(20) } });
 		pulls[9] = {};
@@ -233,6 +239,9 @@ describe("melian records prune", { timeout: 60_000 }, () => {
 		["dates its merge with a number", { body: { number: 3, merged: true, merged_at: 0 } }],
 		["dates its merge with false", { body: { number: 3, merged: true, merged_at: false } }],
 		["dates its merge with a year alone", { body: { number: 3, merged: true, merged_at: "2000" } }],
+		["dates its merge in a list", { body: { number: 3, merged: true, merged_at: ["2026-12-01T00:00:00Z"] } }],
+		["dates its merge in a longer year", { body: { number: 3, merged: true, merged_at: "+002026-12-01T00:00:00Z" } }],
+		["says more than its merge's date", { body: { number: 3, merged: true, merged_at: "2026-12-01T00:00:00Z (x)" } }],
 		["dates its merge on no day there is", { body: { number: 3, merged: true, merged_at: "2026-13-45T00:00:00Z" } }],
 		["says when it merged and not that it did", { body: { number: 3, merged: false, merged_at: ago(20) } }],
 		["says neither", { body: { number: 3 } }],
@@ -289,8 +298,10 @@ describe("melian records prune", { timeout: 60_000 }, () => {
 		vi.spyOn(GitRecordStore.prototype, "size").mockResolvedValue(
 			new TipSize({ entries: 40_000, bytes: 2 ** 28, listing: 1 }),
 		);
+		const strays = vi.spyOn(GitRecordStore.prototype, "strays");
 		expect(await prune()).toBe(0);
 		expect(await prune("--apply")).toBe(1);
+		expect(strays).not.toHaveBeenCalled();
 		expect(await left()).toEqual(names(8));
 		expect(err).toBe(
 			"melian: melian/state is still past half of what it may hold, in files and bytes of records; a full one stops every merge\n",
