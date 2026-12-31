@@ -84,6 +84,8 @@ describe("splitStandard", () => {
 			["a.md#A", "## A\n\none\n\n### C\n\ninner"],
 		]);
 		expect(carried!.content).toBe("");
+		const first = splitStandard({ path: "a.md", content: "## A\n\n### C\n\ninner" }, ["a.md#A", "a.md#C"]);
+		expect(first.named.map(({ name }) => name)).toEqual(["a.md#A"]);
 	});
 
 	it("carries each section of a heading the file has twice, since one name could give only one of them", () => {
