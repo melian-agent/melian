@@ -124,6 +124,19 @@ describe("RelayBatch", () => {
 		expect((await store.list(changeset)).map((each) => each.kind).sort()).toEqual(["account", "check", "round"]);
 	});
 
+	it("refuses an account whose rules came from another commit than the approved base", async () => {
+		const relayed = async (policy: string | null) => {
+			const made = account([check()]);
+			const payload = { ...(made.payload as AccountPayloadV5), policy };
+			const key = accountKey(made.revision ?? null, payload);
+			const own = SharedRecord.parse({ ...made.toJSON(), key, payload }, reviewPayloads);
+			const round = records().round([check(), own], undefined, [], []);
+			return RelayBatch.read(await artefact(check(), own, round), writer);
+		};
+		expect((await refusal(relayed("9".repeat(40)))).code).toBe("otherPolicy");
+		for (const policy of [writer.base, null]) expect((await relayed(policy)).records).toHaveLength(3);
+	});
+
 	// The round job holds no store to resolve them against, so a round's relied records need only be record IDs.
 	describe("a round that relied on earlier records", () => {
 		const relying = (relied: unknown[]) => {
