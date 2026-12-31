@@ -2523,7 +2523,9 @@ async function anyLensFailed(
 // A run that finished without a dependency it asked for, or without answering for the files it had not read: a later
 // review may fare better.
 function leftUnread(outcome: LensOutcome | undefined): boolean {
-	return outcome?.status === "done" && (outcome.unread ?? outcome.missed ?? outcome.unheard) !== undefined;
+	return (
+		outcome?.status === "done" && [outcome.unread, outcome.missed, outcome.unheard].some((left) => left !== undefined)
+	);
 }
 
 async function lensFailed(
@@ -2792,7 +2794,7 @@ function lensRecord(
 						];
 		const left = open.length === 0 ? [] : [unansweredNote(open, probing?.left ?? [])];
 		const ended = budgetEnded === undefined ? {} : { budgetEnded };
-		const missed = done?.missed ?? [];
+		const { missed = [] } = outcome;
 		const unheld =
 			missed.length === 0 ? [] : [`it could not read ${missed.join(", ")}, which it was to hold the change to`];
 		const said = [...lost, ...left, ...unheld, ...notes];

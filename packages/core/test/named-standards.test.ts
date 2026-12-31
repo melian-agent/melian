@@ -205,6 +205,12 @@ describe("a reading with names", () => {
 		]);
 		const second = StandardsReading.from([two, one], [], [], [], names);
 		expect([second.named.map(({ content }) => content), second.sections]).toEqual([["two\n"], [one]]);
+		// One name of a file's shared is enough: the file is carried whole.
+		const more = { path: "a.md", content: "## Notes\n\nn\n\n## Rules\n\none\n" };
+		const third = StandardsReading.from([two, more], [], [], [], [...names, "a.md#Notes"]);
+		expect([third.named.map(({ content }) => content), third.sections]).toEqual([["two\n"], [more]]);
+		// A file that comes twice, as one two chains reach does, is read once.
+		expect(StandardsReading.from([one, one], [], [], [], ["a.md"]).named).toHaveLength(1);
 	});
 
 	it("carries what its list has no room for, so a list of names alone stays within its bound", () => {
@@ -219,6 +225,14 @@ describe("a reading with names", () => {
 		expect(reading.named).toHaveLength(Math.floor(standardsLimits.listedBytes / one));
 		expect([listed <= standardsLimits.listedBytes, listed + one > standardsLimits.listedBytes]).toEqual([true, true]);
 		expect(reading.named.length + reading.sections.length + reading.omitted.length).toBe(400);
+		// At the bound to the byte, the last still fits.
+		const spare = standardsLimits.listedBytes - (listed - one);
+		const last = (length: number) => ({ path: "a.md", content: `# ${"t".repeat(length)}\n` });
+		const filler = [...wide.slice(0, reading.named.length - 1), { path: "q".repeat(spare - 60), content: "# T\n" }];
+		const left = spare - (Buffer.byteLength(row({ name: filler.at(-1)!.path, title: "T" })) + 1);
+		const fits = (length: number) => StandardsReading.from([...filler, last(length)], [], [], [], ["*"]).named.length;
+		const title = left - Buffer.byteLength("- `a.md`: \n");
+		expect([fits(title), fits(title + 1)]).toEqual([filler.length + 1, filler.length]);
 	});
 
 	it("counts the line that lists a named standard against that bound", () => {

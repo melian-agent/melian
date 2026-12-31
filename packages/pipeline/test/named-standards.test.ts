@@ -94,12 +94,15 @@ describe("read_standards", { timeout: 60_000 }, () => {
 			everything(),
 			looks({ name: "docs/guide.md", find: "LIMITS" }),
 			looks({ name: "docs/guide.md", find: "nowhere" }),
+			looks({ name: "docs/guide.md", find: "4" }),
 			done(),
 		]);
 		await made.review();
 		expect(results(made)[1]).toContain("4\tLimits have tests.");
 		expect(results(made)[1]).not.toContain("Keys");
 		expect(results(made)[2]).toBe("[none of its 4 lines contains that]");
+		// The number beside a line is no part of it.
+		expect(results(made)[3]).toBe("[none of its 4 lines contains that]");
 	});
 
 	it("lists the names it has for one it was not given", async () => {
@@ -147,6 +150,27 @@ describe("read_standards", { timeout: 60_000 }, () => {
 		expect((await made.review()).verdict.status).toBe("passed");
 		expect(asked(made)).toBeGreaterThan(3);
 		expect(await owed()).toEqual([]);
+	});
+
+	it("names each standard it could not read once, in order", async () => {
+		const gone = () => {
+			for (const path of ["docs/guide.md", "AGENTS.md"]) {
+				const oid = gitIn(repo, "rev-parse", `main:${path}`).trim();
+				rmSync(`${repo}/.git/objects/${oid.slice(0, 2)}/${oid.slice(2)}`, { force: true });
+			}
+			return looks({ name: "docs/guide.md" });
+		};
+		const made = await opened([
+			everything(),
+			gone,
+			looks({ name: "AGENTS.md#Learnings" }),
+			looks({ name: "docs/guide.md" }),
+			done(),
+		]);
+		const { verdict } = await made.review();
+		expect(verdict.notRun[0]!.reason).toBe(
+			"it could not read AGENTS.md#Learnings, docs/guide.md, which it was to hold the change to",
+		);
 	});
 
 	it("is offered to no lens that names nothing", async () => {
