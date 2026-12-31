@@ -34,3 +34,12 @@ The four first reviews of [pull request #985](https://github.com/melian-agent/me
 `round-account.ts` and `recorded-round.ts` change types alone and owe none.
 
 [The inventory of the first reviews' fixes](2026-12-31-issue-969-first-reviews-mutants.json) holds 54 mutants, all killed. 53 fell at `ca89b335e`. The last showed that no test held which file had imported a split standard, and the commit after it adds one.
+
+## The two reviewers that had failed
+
+The own-build round's design and probing reviewers ran on `ef119428e`, once a withdrawn model no longer failed them. Two findings are fixed at `e0f66303d`, each with a test that failed first.
+
+- **A file with `#` in its path could share a name with another file's section,** and then only one could be read. Such a file is carried.
+- **A refused name reached the terminal as it was written.** It is escaped.
+
+The list of standards to look up is now inside the section that the conventions lens is told holds its only rules, since its brief said to use nothing else. [The inventory](2026-12-31-issue-969-probing-fixes-mutants.json) holds seven mutants: six killed, one equivalent.
