@@ -30,7 +30,6 @@ import {
 	type AnsweredReport,
 	AnsweredReports,
 	citesEntries,
-	flaggedBy,
 	keptBy,
 	type NamingDismissal,
 	names,
@@ -403,7 +402,7 @@ export type RemovedReport = PlantedReport & { readonly since: readonly string[] 
 type Shown = NonNullable<LensPayload["delivery"]>["shown"][number];
 type Lenses = Pick<FilePolicies, "lenses" | "digest" | "unchanged" | "removed" | "verifierAccepts">;
 type CountedClaim = VerificationPayload["claims"][number] &
-	Partial<Pick<VerificationPayloadV6["claims"][number], "from" | "probed" | "checks" | "doubts">>;
+	Partial<Pick<VerificationPayloadV6["claims"][number], "from" | "probed" | "doubts">>;
 type Variant = {
 	readonly name: string;
 	readonly version: string;
@@ -581,7 +580,7 @@ export class PresentChange {
 			};
 			if (record.kind === "lens" && citesEntries(payload)) {
 				const lens = payload as LensPayload;
-				for (const { finding, cited } of [...lens.sightings, ...flaggedBy(lens)]) {
+				for (const { finding, cited } of lens.sightings) {
 					add(cited);
 					// A lift of an injection attempt holds past the change that moved its lines, so they are followed too.
 					const sighted = Finding.parse(finding);
@@ -973,10 +972,8 @@ class CountedRecords {
 	// The reports a quick run made that its deeper run settled. An injection attempt is held in `planted` whatever followed.
 	readonly displaced: readonly Sighting[];
 	readonly reporting: readonly Reporting[];
-	// The finding each report in a lens record of the changeset is of, by the report's key.
-	readonly reported: ReadonlyMap<string, string>;
 	// Every report of planted text in a lens record of the changeset, whether or not a round names the record, an
-	// escalation settled the report or it answers a fix check: a run that met such text met it whatever followed. One in
+	// escalation settled the report: a run that met such text met it whatever followed. One in
 	// both copies of a run is listed once, from the final copy.
 	readonly planted: readonly Sighting[];
 	// The ones no dismissal can match: a record before version 4 states no entries, and one with no revision no head.
@@ -1005,7 +1002,6 @@ class CountedRecords {
 		this.sightings = fields.sightings;
 		this.displaced = fields.displaced;
 		this.reporting = fields.reporting;
-		this.reported = fields.reported;
 		this.planted = fields.planted;
 		this.unanswerable = fields.unanswerable;
 		this.barsChecks = fields.barsChecks;
@@ -1064,18 +1060,11 @@ class CountedRecords {
 	}
 
 	// Whether one of the runs `speaks` tells reported `sighting`'s finding, unless something shows it read other code:
-	// finished or not, named by a round or not. A run also reports it by restating a report of it, or by calling one fixed
-	// where a verifier said it still stands.
+	// finished or not, named by a round or not.
 	reportedOn(sighting: Sighting, present: PresentChange, speaks: (run: CountedRead) => boolean): boolean {
-		const { id } = sighting.finding;
-		const ofIt = (pair: { record: string; finding: string }) => this.reported.get(FindingKey.from(pair).text) === id;
-		const doubted = new Set(
-			this.doubts.filter(({ claim }) => claim.from!.some(ofIt)).map(({ claim }) => claim.checks),
-		);
-		const reports = ({ run, findings }: Reporting) =>
-			findings.has(id) || doubted.has(run.id) || (run.payload.v === 5 && run.payload.held.some(ofIt));
 		return this.reporting.some(
-			(each) => speaks(each.run) && reports(each) && !each.run.readOther(sighting.cited, present),
+			({ run, findings }) =>
+				speaks(run) && findings.has(sighting.finding.id) && !run.readOther(sighting.cited, present),
 		);
 	}
 
@@ -1120,7 +1109,6 @@ class CountedRecords {
 		const sightings: Sighting[] = [];
 		const displaced: Sighting[] = [];
 		const reporting: Reporting[] = [];
-		const reported = new Map<string, string>();
 		const planted: Sighting[] = [];
 		const unanswerable: PlantedReport[] = [];
 		let barsChecks = false;
@@ -1138,7 +1126,6 @@ class CountedRecords {
 					key: FindingKey.of(record.id, each),
 					of: Finding.parse(each),
 				}));
-				for (const { key, of } of all) reported.set(key.text, of.id);
 				const own = ({ key }: { readonly key: FindingKey }) =>
 					named !== undefined || !inFinal.get(run(record))?.has(key.finding);
 				const found = all.filter(own);
@@ -1160,8 +1147,7 @@ class CountedRecords {
 				if (!cites) barsChecks = true;
 				if (!cites || record.revision === undefined) continue;
 				const each = lens.sightings.map(({ finding, cited }) => new Sighting(read, finding, cited));
-				const answers = flaggedBy(lens).map(({ finding, cited }) => new Sighting(read, finding, cited));
-				planted.push(...[...each.filter(({ citation }) => citation.injection), ...answers].filter(own));
+				planted.push(...each.filter(({ citation }) => citation.injection).filter(own));
 				if (named === undefined) continue;
 				if (lens.delivery !== null) reads.push(read);
 				sightings.push(...each.filter(({ finding }) => kept(finding.id)));
@@ -1183,7 +1169,6 @@ class CountedRecords {
 			sightings,
 			displaced,
 			reporting,
-			reported,
 			planted,
 			unanswerable,
 			barsChecks,
@@ -1356,14 +1341,9 @@ class Judgements {
 		);
 	}
 
-	// Whether a verifier ever judged `sighting`, though its claim may no longer apply. A claim on a fix check names the
-	// sighting too: one that refutes it says only that it is fixed, and any other says it still stands.
+	// Whether a verifier ever judged `sighting`, though its claim may no longer apply.
 	everJudged(sighting: Sighting): boolean {
-		return this.#records.claims.some(
-			({ claim }) =>
-				(claim.checks === undefined || claim.verification.verdict !== "refuted") &&
-				(claim.from ?? []).some((pair) => sighting.key.names(pair)),
-		);
+		return this.#records.claims.some(({ claim }) => (claim.from ?? []).some((pair) => sighting.key.names(pair)));
 	}
 
 	// Every answer `sighting` had that did not refute it, whatever became of the files it rests on.
@@ -1393,13 +1373,11 @@ class Judgements {
 	// A claim judges a sighting its `from` names, by record and hash, under the sighting's own source, when it cites every
 	// path the sighting does and every entry it cites is the present one. A probing sighting also needs its record in
 	// `probed`, and in `named`, the records named beside the claim's by the rounds that count it. One the committed
-	// verifier route would not run, or whose version does not count, judges nothing, and neither does one on a lens's own
-	// fix check, in `checks`, which nothing writes.
+	// verifier route would not run, or whose version does not count, judges nothing.
 	#applies({ revision, claim, named }: Judged, sighting: Sighting): boolean {
 		const { source } = sighting.finding.properties;
 		return (
 			claim.id === sighting.finding.id &&
-			claim.checks === undefined &&
 			(claim.from ?? []).some((pair) => sighting.key.names(pair)) &&
 			(!sighting.probing() ||
 				((claim.probed ?? []).includes(sighting.record.id) && named.has(sighting.record.id))) &&

@@ -1,0 +1,5 @@
+# Run the macOS tests on Intel
+
+GitHub could not assign an ARM64 runner on three attempts for [pull request #980](https://github.com/melian-agent/melian/pull/980). [Pull request #982](https://github.com/melian-agent/melian/pull/982) moves the macOS job to `macos-26-intel`. It keeps Node 26, the test list, the timeouts and the comparison with Linux. The job no longer exercises Apple Silicon. Revisit the label when hosted ARM64 capacity recovers.
+
+The [first run](https://github.com/melian-agent/melian/actions/runs/52673726028) reached the macOS tests. Two timing checks failed. Linux stopped at the dependency audit on [GHSA-q6pp-gp3x-fc7h](https://github.com/advisories/GHSA-q6pp-gp3x-fc7h) and [GHSA-qxp6-2fh7-hvwj](https://github.com/advisories/GHSA-qxp6-2fh7-hvwj). Pinning `tar` to 8.1.12 in the pipeline package cleared both advisories. The [next run](https://github.com/melian-agent/melian/actions/runs/52674476394) passed on both platforms and the reports agreed. No test or timeout changed.
