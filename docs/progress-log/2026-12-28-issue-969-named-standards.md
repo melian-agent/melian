@@ -47,3 +47,13 @@ The own-build round's design and probing reviewers ran, once a withdrawn model n
 - **The list sat outside the section that the conventions lens is told holds its only rules.** It is inside.
 
 [The inventory of those fixes](2026-12-31-issue-969-second-reviews-mutants.json) holds 76 mutants: 74 killed, two equivalent. One of the 74 survived first, and showed that no test held a named section inside the first one named.
+
+## The round on `7c624d45b`
+
+It found a fourth form of the class: a line over 48 KiB, whose end no lookup gave. The coordinator chose the authority that ends the class. The lookup itself is asked before a text leaves the prompt, and the conditions of the three fixes before it are gone.
+
+- **Before,** a guideline with one line of 60 KB left the prompt, and its last sentence was nowhere. **After,** it is carried.
+- **Who owns the rule:** `listedAs` and `pageOf` in core. `read_standards` serves by them, and `splitStandard` asks them.
+- **A review passed though a lens could not read a guideline.** Its check ends incomplete now, here and in the shared records.
+- **The list of names could pass its bound alone.** It has one of its own.
+- **A lens that extends another inherits its list.** The code did, and no test said so.

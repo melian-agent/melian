@@ -96,7 +96,7 @@ describe("doctor standards branches", { timeout: 60_000 }, () => {
 		writeFileSync(join(repo, "AGENTS.md"), "# Rules\n");
 		await doctor(io);
 		expect(output).toMatch(
-			/^warn\s+lookups\s+lens\.conventions names AGENTS\.md#Gone, which no standard has exactly once/m,
+			/^warn\s+lookups\s+lens\.conventions names AGENTS\.md#Gone, which gives it nothing to look up/m,
 		);
 		output = "";
 		const failed = vi.spyOn(Standards, "load").mockRejectedValue(new Error("no\u001b read"));
@@ -125,7 +125,7 @@ describe("doctor standards branches", { timeout: 60_000 }, () => {
 		output = "";
 		await doctor(io);
 		expect(output).toMatch(
-			/^warn\s+lookups\s+lens\.conventions names AGENTS\.md#Lessons, which no standard has exactly once; lens\.conventions names docs\/\\u001b\*\.md, which no standard has exactly once; its text is carried until the name is right$/m,
+			/^warn\s+lookups\s+lens\.conventions names AGENTS\.md#Lessons, which gives it nothing to look up; lens\.conventions names docs\/\\u001b\*\.md, which gives it nothing to look up; its text is carried until the name is right$/m,
 		);
 	});
 });

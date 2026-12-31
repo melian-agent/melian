@@ -12,22 +12,27 @@ import {
 	type FindingSource,
 	type FindingTrigger,
 	findingTextRefusal,
+	fitting,
 	type GraphKeyParts,
 	GraphSnapshot,
 	type LensRule,
 	type LensToolName,
 	Lowering,
 	lensCovers,
+	listedAs,
 	listRevisionFiles,
+	lookupArgumentBytes,
 	maxEvidenceLines,
 	maxEvidenceLocations,
 	maxFailureScenarioLength,
 	maxFindingTextBytes,
 	maxPathBytes,
 	maxVerdictTextBytes,
+	numbered,
 	otherDefectRuleId,
 	otherDefectRuleOf,
 	type ProvingHunk,
+	pageOf,
 	pathBytes,
 	type ReportFindingInput,
 	type RepositorySource,
@@ -45,6 +50,7 @@ import {
 	type Severity,
 	searchRevision,
 	searchRevisionFiles,
+	shownLimits,
 	snippetHash,
 	snippetOccurrence,
 	type TreeConfiguration,
@@ -294,6 +300,8 @@ type LensSpend = {
 	dependencies?: string[];
 	// Those it asked for and could not read for a reason of the host's, such as no network: a later review asks again.
 	unread?: string[];
+	// The named standards it asked for and could not read, which leave its check incomplete.
+	missed?: string[];
 	// What an older Melian recorded when a prober's report replaced or kept its planner's. Since issue #713 a planner
 	// reports under a source of its own, so nothing writes or reads it; a stored document may still carry it.
 	found?: Record<string, "kept" | "replaced">;
@@ -325,17 +333,17 @@ export const LensDocument = defineDoc<StoredLens>({
 });
 
 // What one read_file call returns, at most. The file itself is read whole, so any line can be reached by startLine.
-const maxReadLines = 2000;
+const maxReadLines = shownLimits.lines;
 
 // Pi's limits leave room above the bounded body for boundary tags, continuation notes and budget messages.
-const maxShownBytes = 48 * 1024;
+const maxShownBytes = shownLimits.bytes;
 const outputLimits = { maxBytes: 64 * 1024, maxLines: maxReadLines + 50 } as const;
 
 /** The bounds every lens tool cuts what it shows to, below Pi's output limits, which a lens run's key holds. */
 export const lensToolLimits = Object.freeze({ shownBytes: maxShownBytes, readLines: maxReadLines });
 
 // `argumentBytes` rides on the registration as data, beside `outputLimits`, so a lens run's key can hold it.
-function defineLensTool<T extends TSchema>(tool: ToolRegistration<T>, limit = 8192) {
+function defineLensTool<T extends TSchema>(tool: ToolRegistration<T>, limit = lookupArgumentBytes) {
 	return Object.assign(
 		defineTool({
 			...tool,
@@ -361,25 +369,6 @@ function defineLensTool<T extends TSchema>(tool: ToolRegistration<T>, limit = 81
 		}),
 		{ argumentBytes: limit },
 	);
-}
-
-function fitting(rows: readonly string[]): { body: string; count: number; cut: boolean; lineCut: boolean } {
-	const shown: string[] = [];
-	let size = 0;
-	for (const row of rows) {
-		const bytes = Buffer.byteLength(row) + (shown.length === 0 ? 0 : 1);
-		if (shown.length === maxReadLines || size + bytes > maxShownBytes) {
-			const lineCut = shown.length === 0;
-			if (lineCut)
-				shown.push(
-					`${new TextDecoder().decode(Buffer.from(row).subarray(0, maxShownBytes - 64), { stream: true })} [line cut]`,
-				);
-			return { body: shown.join("\n"), count: shown.length, cut: true, lineCut };
-		}
-		shown.push(row);
-		size += bytes;
-	}
-	return { body: shown.join("\n"), count: shown.length, cut: false, lineCut: false };
 }
 
 async function lensOf(reader: DocumentReader, conversationId: ConversationId, context: Context): Promise<LensPolicy> {
@@ -749,22 +738,29 @@ async function dependencyAt(
 // What a run records as unread when git could not read the head's lockfile, so it names no pin.
 const lockfileKey = "lockfile";
 
-async function markUnread(api: ToolExecutionApi, context: Context, key: string): Promise<void> {
+async function markUnread(
+	api: ToolExecutionApi,
+	context: Context,
+	key: string,
+	kind: "unread" | "missed" = "unread",
+): Promise<void> {
 	await api.commit(async (tx) => {
 		const document = await tx.doc(LensDocument, api.conversationId);
 		document.spend ??= { calls: [] };
-		document.spend.unread ??= [];
-		if (!document.spend.unread.includes(key)) document.spend.unread.push(key);
+		document.spend[kind] ??= [];
+		if (!document.spend[kind].includes(key)) document.spend[kind].push(key);
 	}, context);
 }
 
-// The dependencies and standards a lens asked to read and could not, for a reason a later review may not meet; empty when none.
+// The dependencies a lens asked to read and could not, for a reason a later review may not meet, or the named standards
+// it `missed`; empty when none.
 export async function dependenciesUnread(
 	reader: DocumentReader,
 	conversationId: ConversationId,
 	context: Context,
+	kind: "unread" | "missed" = "unread",
 ): Promise<string[]> {
-	return (await reader.snapshot(LensDocument, conversationId, context))?.spend?.unread ?? [];
+	return (await reader.snapshot(LensDocument, conversationId, context))?.spend?.[kind] ?? [];
 }
 
 function where(review: ReviewState, dependency: ReadableDependency | undefined, commit: string) {
@@ -1523,7 +1519,7 @@ export const readStandards = defineLensTool({
 		budgeted(api, context, "read_standards", async (review, lens) => {
 			const { source, trusted, files } = lens.named!;
 			const quote = (body: string) => (trusted ? body : quoteUntrusted("standards", body, review.nonce));
-			const standard = files.find(({ name }) => name === args.name);
+			const standard = listedAs(files, args);
 			if (standard === undefined)
 				return text(
 					files.map(({ name }) => name),
@@ -1531,29 +1527,29 @@ export const readStandards = defineLensTool({
 				);
 			const content = await readNamedStandard(review.repoRoot, source, standard);
 			if (content === undefined) {
-				await markUnread(api, context, `standard ${standard.name}`);
+				await markUnread(api, context, standard.name, "missed");
 				return text(
 					"[that standard could not be read, so nothing here says what rules it holds. Do not take this for no rule: say in your last line that you could not read it]",
 				);
 			}
-			const lines = content.split("\n");
-			if (lines.at(-1) === "") lines.pop();
-			const width = String(lines.length).length;
-			const rows = lines.map((line, index) => `${String(index + 1).padStart(width)}\t${line}`);
+			const rows = numbered(content);
 			if (args.find !== undefined) {
 				const wanted = args.find.toLowerCase();
-				const found = rows.filter((_, index) => lines[index]!.toLowerCase().includes(wanted));
-				if (found.length === 0) return text(`[none of its ${lines.length} lines contains that]`);
+				const found = rows.filter((row) =>
+					row
+						.slice(row.indexOf("\t") + 1)
+						.toLowerCase()
+						.includes(wanted),
+				);
+				if (found.length === 0) return text(`[none of its ${rows.length} lines contains that]`);
 				return text(found, (body) => quote(body));
 			}
-			const start = args.startLine ?? 1;
-			if (start > lines.length) return text(`[it has ${lines.length} lines]`);
-			return text(rows.slice(start - 1, start - 1 + (args.maxLines ?? maxReadLines)), (body, count) =>
+			if ((args.startLine ?? 1) > rows.length) return text(`[it has ${rows.length} lines]`);
+			const { body, next } = pageOf(content, args);
+			return text(body, () =>
 				[
 					quote(body),
-					...(start - 1 + count < lines.length
-						? [`[lines ${start + count} onward not shown; read again with startLine ${start + count}]`]
-						: []),
+					...(next === undefined ? [] : [`[lines ${next} onward not shown; read again with startLine ${next}]`]),
 				].join("\n"),
 			);
 		}),

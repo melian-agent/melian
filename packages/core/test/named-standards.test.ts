@@ -3,9 +3,11 @@ import { join } from "node:path";
 import {
 	Lens,
 	LensError,
+	lookupArgumentBytes,
 	readNamedStandard,
 	Standards,
 	StandardsReading,
+	shownLimits,
 	splitStandard,
 	standardsLimits,
 } from "@melian-agent/core";
@@ -88,32 +90,47 @@ describe("splitStandard", () => {
 		expect(first.named.map(({ name }) => name)).toEqual(["a.md#A"]);
 	});
 
-	it("carries each section of a heading the file has twice, since one name could give only one of them", () => {
+	it("carries the second section of a heading the file has twice, since a lookup gives the first", () => {
 		const text = "## API\n\n### Rules\n\none\n\n## DB\n\n### Rules\n\ntwo\n\n## Notes\n\nn\n";
 		const { carried, named } = splitStandard({ path: "a.md", content: text }, ["a.md#Rules", "a.md#Notes"]);
-		expect(named.map(({ name }) => name)).toEqual(["a.md#Notes"]);
-		expect(carried!.content).toBe(text.slice(0, text.indexOf("## Notes")));
+		expect(named.map(({ content }) => content)).toEqual(["### Rules\n\none\n\n", "## Notes\n\nn\n"]);
+		expect(carried!.content).toBe("## API\n\n## DB\n\n### Rules\n\ntwo\n\n");
 	});
 
-	it("carries a file with # in its path, which a section of another file could share its name with", () => {
-		const content = "# Whole\n\n## Rules\n\nr\n";
-		const section = { path: "a.md#Rules", content };
-		expect(splitStandard(section, ["*"])).toEqual({ carried: section, named: [] });
-		expect(splitStandard({ path: "a.md", content }, ["*#Rules"]).named.map(({ name }) => name)).toEqual([
-			"a.md#Rules",
-		]);
-	});
-
-	it("carries text whose name read_standards could not be asked for as it is listed", () => {
-		// A tool call holds 8 KiB, so a name at the bound can be asked for whatever its letters.
-		const longest = "x".repeat(1_000 - "a.md#".length);
-		const split = (heading: string, path = "a.md") =>
-			splitStandard({ path, content: `## ${heading}\n\nr\n` }, [`*#${heading}`]).named.map(({ name }) => name);
+	it("carries text whose name a call could not hold, or that a list shows by other letters than its own", () => {
+		// A call names the standard and its first line in at most 8 KiB of JSON.
+		const longest = "x".repeat(
+			lookupArgumentBytes - Buffer.byteLength(JSON.stringify({ name: "a.md#", startLine: 1 })),
+		);
+		const split = (heading: string) =>
+			splitStandard({ path: "a.md", content: `## ${heading}\n\nr\n` }, [`a.md#${heading}`]).named.map(
+				({ name }) => name,
+			);
 		expect(split(longest)).toEqual([`a.md#${longest}`]);
 		expect(split(`${longest}x`)).toEqual([]);
 		expect(split("a\u202eb")).toEqual([]);
-		const whole = (path: string) => splitStandard({ path, content: "r" }, ["*"]).named.length;
-		expect([whole("a".repeat(1_000)), whole("a".repeat(1_001)), whole("a\u0007.md")]).toEqual([1, 0, 0]);
+		const odd = { path: "a\u0007.md", content: "r" };
+		expect(splitStandard(odd, ["*"])).toEqual({ carried: odd, named: [] });
+	});
+
+	it("carries text with a line no lookup can give whole", () => {
+		const row = shownLimits.bytes - "3\t".length;
+		const section = (length: number) => ({ path: "a.md", content: `# A\n\n${"x".repeat(length)}\n` });
+		expect(splitStandard(section(row), ["a.md"]).named).toHaveLength(1);
+		expect(splitStandard(section(row + 1), ["a.md"])).toEqual({ carried: section(row + 1), named: [] });
+		expect(splitStandard(section(row + 1), ["a.md#A"])).toEqual({ carried: section(row + 1), named: [] });
+	});
+
+	it.each([
+		["one page", 3],
+		["a full page", shownLimits.lines],
+		["a line past a page", shownLimits.lines + 1],
+		["three pages", shownLimits.lines * 2 + 1],
+	])("names text of %s, whose pages give it back with or without a last newline", (_, count) => {
+		const content = Array.from({ length: count }, (_, index) => `\tline ${index}`).join("\n");
+		for (const each of [content, `${content}\n`, `${content}\n\n`, `${content}\r\n`])
+			expect(splitStandard({ path: "a.md", content: each }, ["*"]).named).toMatchObject([{ content: each }]);
+		expect(splitStandard({ path: "a.md", content: "" }, ["*"]).named).toHaveLength(1);
 	});
 
 	it("names a section by its heading's text, without its markup, and lists a long title cut", () => {
@@ -129,7 +146,7 @@ describe("splitStandard", () => {
 	it("splits the largest file of nothing but headings without comparing each with each", () => {
 		const content = "# x\n".repeat(standardsLimits.fileBytes / 4);
 		const started = performance.now();
-		expect(splitStandard({ path: "a.md", content }, ["a.md#x"]).carried!.content).toBe(content);
+		expect(splitStandard({ path: "a.md", content }, ["a.md#x"]).carried!.content).toBe(content.slice(4));
 		// Four billion comparisons take far longer than a parse on the slowest runner.
 		expect(performance.now() - started).toBeLessThan(15_000);
 	}, 60_000);
@@ -177,6 +194,33 @@ describe("splitStandard", () => {
 });
 
 describe("a reading with names", () => {
+	it("carries a file that shares its name with a section of another, since a lookup gives the first", () => {
+		const one = { path: "a.md", content: "## Rules\n\none\n" };
+		const two = { path: "a.md#Rules", content: "two\n" };
+		const names = ["a.md#Rules", "a.md?Rules"];
+		const first = StandardsReading.from([one, two], [], [], [], names);
+		expect([first.named.map(({ content }) => content), first.sections.map(({ content }) => content)]).toEqual([
+			["## Rules\n\none\n"],
+			["", "two\n"],
+		]);
+		const second = StandardsReading.from([two, one], [], [], [], names);
+		expect([second.named.map(({ content }) => content), second.sections]).toEqual([["two\n"], [one]]);
+	});
+
+	it("carries what its list has no room for, so a list of names alone stays within its bound", () => {
+		const row = ({ name, title }: { name: string; title: string }) => `- \`${name}\`: ${title}`;
+		const wide = Array.from({ length: 400 }, (_, index) => ({
+			path: `${"p".repeat(200)}${String(index).padStart(3, "0")}.md`,
+			content: "# T\n",
+		}));
+		const reading = StandardsReading.from(wide, [], [], [], ["*"]);
+		const listed = reading.named.reduce((sum, each) => sum + Buffer.byteLength(row(each)) + 1, 0);
+		const one = Buffer.byteLength(row(reading.named[0]!)) + 1;
+		expect(reading.named).toHaveLength(Math.floor(standardsLimits.listedBytes / one));
+		expect([listed <= standardsLimits.listedBytes, listed + one > standardsLimits.listedBytes]).toEqual([true, true]);
+		expect(reading.named.length + reading.sections.length + reading.omitted.length).toBe(400);
+	});
+
 	it("counts the line that lists a named standard against that bound", () => {
 		const small = { path: "docs/a.md", content: "# A\n" };
 		const line = Buffer.byteLength("- `docs/a.md`: A\n");
@@ -195,7 +239,7 @@ describe("a reading with names", () => {
 	});
 
 	it("counts no named text against the bound on what a lens carries", () => {
-		const big = { path: "docs/big.md", content: "x".repeat(standardsLimits.totalBytes) };
+		const big = { path: "docs/big.md", content: `${"x".repeat(1_023)}\n`.repeat(standardsLimits.totalBytes / 1_024) };
 		const reading = StandardsReading.from([section, big], [], [], [], ["docs/big.md"]);
 		expect(reading.paths()).toEqual(["AGENTS.md"]);
 		expect(reading.omitted).toEqual([]);
@@ -294,6 +338,21 @@ describe.each(sourceKinds)("a lens that names standards, from the %s", (kind) =>
 		expect(plain.standardNames()).toEqual([]);
 		expect(plain.renderInstructions([section])).not.toContain("Standards to look up");
 		expect(plain.renderInstructions([section]).endsWith("Run the gate.")).toBe(true);
+	});
+
+	it("is inherited by a lens that extends one, unless it lists its own", async () => {
+		await lensWith("standards: { name: [AGENTS.md#Learnings] }");
+		const nested = async (...own: string[]) => {
+			writeFiles(repo, {
+				"packages/app/.melian/lenses/house/LENS.md": lines("---", "name: house", "extends: house", ...own, "---"),
+			});
+			gitIn(repo, "add", "--all");
+			gitIn(repo, "commit", "--quiet", "--allow-empty", "-m", "nested");
+			const loaded = await Lens.load(repo, sourceFor(repo, kind), ["packages/app/a.ts"]);
+			return loaded.find(({ name }) => name === "house")!.standardNames();
+		};
+		expect(await nested()).toEqual(["AGENTS.md#Learnings"]);
+		expect(await nested("standards: { name: [docs/app.md] }")).toEqual(["docs/app.md"]);
 	});
 
 	it("refuses a field beside the names", async () => {

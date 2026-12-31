@@ -354,7 +354,7 @@ async function namedStandardsCheck(cwd: string): Promise<Check | undefined> {
 			lens
 				.standardNames()
 				.filter((name) => loaded.forFiles(paths, [name]).named.length === 0)
-				.map((name) => `lens.${lens.name} names ${visibleText(name)}, which no standard has exactly once`),
+				.map((name) => `lens.${lens.name} names ${visibleText(name)}, which gives it nothing to look up`),
 		);
 		return {
 			name: "lookups",

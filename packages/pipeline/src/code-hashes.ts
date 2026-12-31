@@ -62,11 +62,11 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/host.ts": "7eed1ca2eddcc8d68d60c069c2b22b55e76b7966664e6b2f41d2942fc5e793a4",
 
-	"packages/core/src/index.ts": "df29cabdc6afbf64c98200a0567e108d5693935ffeeecaa16960db3a63ca7ff7",
+	"packages/core/src/index.ts": "1d10a7e8906fec01c7929ca05f320a5a9426aabbd34883e2e5b421189f02530f",
 
 	"packages/core/src/lease.ts": "1cb397fc53982d08fad19e8ec54a8032bb30e3c7d7720e9582b0458a2f1bfa4a",
 
-	"packages/core/src/lens.ts": "7b406a20ce3de96c9d1243f528ba0f304433d7f53ae6cbe985a186019c719ab6",
+	"packages/core/src/lens.ts": "db22f3be60fac0b35b18bb170f2b97a73d30166d07d6ecf8951881c02e6b17a7",
 
 	"packages/core/src/line-map.ts": "edb1fb2f791e84461bc174e7b2d5b4e73db90d6b035e3f0c3a69769034aa146f",
 
@@ -118,7 +118,9 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/source.ts": "d9686f90568590c83f4fcbf64adc7d63c36b2e22c3eab35e2abc493556d13007",
 
-	"packages/core/src/standards.ts": "937ef6bdb2f97c402dab45b0736c4efa555df89c99fb49bdf5479b9f7615c3c5",
+	"packages/core/src/standards-lookup.ts": "eb85b221a81ed727ecca3c1e4c63a93ac7c63b39199e69cb68179e41a7872559",
+
+	"packages/core/src/standards.ts": "bbfdcfe1791bead79f7da8727805640fac65ba10da8ed170737d57c172c20d2c",
 
 	"packages/core/src/static.ts": "f9cc54e743fe170b7d344c5cd519bcb4b8da0850de320d00f352231fae57d587",
 
@@ -226,7 +228,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/lens-reuse.ts": "4625c50dc5ba027de2ec36b8062cc190125913cd6464685d3888dd5e7b2ca926",
 
-	"packages/pipeline/src/lens-tools.ts": "5aca00eb580a257d9ae6ac556ec856322e695597cd64901887b482b04e924dc3",
+	"packages/pipeline/src/lens-tools.ts": "3a9df5a3e3b86a2cfce4ac1179283e8e5e72e027dd0336bba4a680662824c996",
 
 	"packages/pipeline/src/link-dependencies.ts": "81e454dfff8c83528569ad7da7da8172c0f5c64db3ed8f45d77121c2fcff39b2",
 
@@ -276,7 +278,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/review-records.ts": "2c87ff09fc336256fe6b2265ac05b57e156fdc846a4c2f848b60877762c6e965",
 
-	"packages/pipeline/src/review.ts": "15bf423d31ff964fabfde80ece356b215a9208f344d6aa9f54bef5dfd1330a18",
+	"packages/pipeline/src/review.ts": "c0257ac1f294af5e3bad446c198d0c514e26645dbf96255cf0b43b620efa4b19",
 
 	"packages/pipeline/src/round-account.ts": "e67f96a01e6810496934e4e28d11243b64a57d81f18716fe997808bf9035e3aa",
 
@@ -439,6 +441,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/core/src/sighting-budget.ts",
 
 		"packages/core/src/source.ts",
+
+		"packages/core/src/standards-lookup.ts",
 
 		"packages/core/src/standards.ts",
 
@@ -722,6 +726,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 
 		"packages/core/src/source.ts",
 
+		"packages/core/src/standards-lookup.ts",
+
 		"packages/core/src/standards.ts",
 
 		"packages/core/src/static.ts",
@@ -977,6 +983,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/core/src/sighting-budget.ts",
 
 		"packages/core/src/source.ts",
+
+		"packages/core/src/standards-lookup.ts",
 
 		"packages/core/src/standards.ts",
 
@@ -1282,6 +1290,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 
 		"packages/core/src/source.ts",
 
+		"packages/core/src/standards-lookup.ts",
+
 		"packages/core/src/standards.ts",
 
 		"packages/core/src/static.ts",
@@ -1565,6 +1575,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/core/src/sighting-budget.ts",
 
 		"packages/core/src/source.ts",
+
+		"packages/core/src/standards-lookup.ts",
 
 		"packages/core/src/standards.ts",
 
@@ -1870,6 +1882,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 
 		"packages/core/src/source.ts",
 
+		"packages/core/src/standards-lookup.ts",
+
 		"packages/core/src/standards.ts",
 
 		"packages/core/src/static.ts",
@@ -2151,6 +2165,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/core/src/sighting-budget.ts",
 
 		"packages/core/src/source.ts",
+
+		"packages/core/src/standards-lookup.ts",
 
 		"packages/core/src/standards.ts",
 

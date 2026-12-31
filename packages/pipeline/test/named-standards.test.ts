@@ -112,26 +112,41 @@ describe("read_standards", { timeout: 60_000 }, () => {
 
 	it("says plainly that a standard could not be read", async () => {
 		let blob = "";
-		const made = await opened([
-			everything(),
-			() => {
-				// The blob goes missing between the review's reading and the lookup, as a pruned clone's can.
-				const oid = gitIn(repo, "rev-parse", "main:docs/guide.md").trim();
-				blob = `${repo}/.git/objects/${oid.slice(0, 2)}/${oid.slice(2)}`;
-				renameSync(blob, `${blob}.gone`);
-				return looks({ name: "docs/guide.md" });
-			},
-			done(),
-			done(),
-		]);
-		await made.review();
+		const made = await opened(
+			[
+				everything(),
+				() => {
+					// The blob goes missing between the review's reading and the lookup, as a pruned clone's can.
+					const oid = gitIn(repo, "rev-parse", "main:docs/guide.md").trim();
+					blob = `${repo}/.git/objects/${oid.slice(0, 2)}/${oid.slice(2)}`;
+					renameSync(blob, `${blob}.gone`);
+					return looks({ name: "docs/guide.md" });
+				},
+				done(),
+				everything(),
+				done(),
+			],
+			{ names, policy: true },
+		);
+		const missed = await made.review();
 		expect(asked(made)).toBe(3);
 		expect(results(made)[1]).toContain("could not be read, so nothing here says what rules it holds");
 		expect(results(made)[1]).toContain("Do not take this for no rule");
-		// The run stands for no later review, as one that could not read a dependency does not.
+		// The lens was to hold the change to a rule it never saw, so its check is not complete, here or in what is shared.
+		expect(missed.verdict.status).toBe("not-reviewed");
+		expect(missed.verdict.notRun).toMatchObject([
+			{
+				name: "lens.correctness",
+				status: "ended",
+				reason: "it could not read docs/guide.md, which it was to hold the change to",
+			},
+		]);
 		renameSync(`${blob}.gone`, blob);
-		await made.review();
+		const owed = async () => (await made.owes(await made.records.list(made.changeset.id))).filter((row) => row.owed);
+		expect(await owed()).not.toEqual([]);
+		expect((await made.review()).verdict.status).toBe("passed");
 		expect(asked(made)).toBeGreaterThan(3);
+		expect(await owed()).toEqual([]);
 	});
 
 	it("is offered to no lens that names nothing", async () => {

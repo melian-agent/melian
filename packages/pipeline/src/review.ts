@@ -418,6 +418,8 @@ type LensOutcome =
 			// The dependencies it asked to read and could not, for a reason of the host's, such as no network; a run with
 			// any is asked again rather than reused.
 			readonly unread?: readonly string[];
+			// The named standards it asked for and could not read, so its check is not complete.
+			readonly missed?: readonly string[];
 			// Set when the lens was told what it had not read and its model did not finish answering.
 			readonly unheard?: StoredUnheard;
 			readonly escalation?: {
@@ -1097,6 +1099,7 @@ const LensTask = defineTask<StoredLensTaskInput, LensCheckpoint, LensResult>({
 				let ended: StoredBudgetEnd | undefined;
 				let refused: number | undefined;
 				const unread = new Set<string>();
+				const missed = new Set<string>();
 				let oversized = 0;
 				const lowered: { id: string; from: Severity; to: Severity }[] = [];
 				const spends: (readonly [string, { totalTokens: number; cost: { total: number } }])[] = [];
@@ -1115,6 +1118,7 @@ const LensTask = defineTask<StoredLensTaskInput, LensCheckpoint, LensResult>({
 					ended ??= await budgetEnded(runtime, conversation, context);
 					refused ??= await findingsCapped(runtime, conversation, context);
 					for (const key of await dependenciesUnread(runtime, conversation, context)) unread.add(key);
+					for (const name of await dependenciesUnread(runtime, conversation, context, "missed")) missed.add(name);
 					spends.push(...Object.entries((await runtime.snapshot(UsageDoc, conversation, context))?.models ?? {}));
 				}
 				// A refused report is the evidence a lens wanted more, and a lens told its budget stops at it without
@@ -1137,6 +1141,7 @@ const LensTask = defineTask<StoredLensTaskInput, LensCheckpoint, LensResult>({
 					...(lowered.length === 0 ? {} : { lowered }),
 					...(probed === undefined ? {} : { probing: unprobed === 0 ? probed : { ...probed, unprobed } }),
 					...(unread.size === 0 ? {} : { unread: [...unread].sort() }),
+					...(missed.size === 0 ? {} : { missed: [...missed].sort() }),
 					...(unheard === undefined ? {} : { unheard }),
 				};
 			};
@@ -2518,7 +2523,7 @@ async function anyLensFailed(
 // A run that finished without a dependency it asked for, or without answering for the files it had not read: a later
 // review may fare better.
 function leftUnread(outcome: LensOutcome | undefined): boolean {
-	return outcome?.status === "done" && ((outcome.unread?.length ?? 0) > 0 || outcome.unheard !== undefined);
+	return outcome?.status === "done" && (outcome.unread ?? outcome.missed ?? outcome.unheard) !== undefined;
 }
 
 async function lensFailed(
@@ -2787,12 +2792,15 @@ function lensRecord(
 						];
 		const left = open.length === 0 ? [] : [unansweredNote(open, probing?.left ?? [])];
 		const ended = budgetEnded === undefined ? {} : { budgetEnded };
-		const said = [...lost, ...left, ...notes];
+		const missed = done?.missed ?? [];
+		const unheld =
+			missed.length === 0 ? [] : [`it could not read ${missed.join(", ")}, which it was to hold the change to`];
+		const said = [...lost, ...left, ...unheld, ...notes];
 		const reason = said.length === 0 ? {} : { reason: said.join("; ") };
 		// A budget is a cost control: its end says the lens stopped short, never that the change went unreviewed, so the
 		// lens counts with what it found, and its record says what it did not reach.
 		const stopped = budgetEnded !== undefined || capped !== undefined;
-		if (lens.standardsOmitted || openAttacks(probing) === "ends")
+		if (lens.standardsOmitted || missed.length > 0 || openAttacks(probing) === "ends")
 			return { name, status: "ended", level, ...ended, ...reason };
 		if (!stopped) return { name, status: "ran", level, ...noted };
 		return {

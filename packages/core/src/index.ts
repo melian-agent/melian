@@ -428,6 +428,7 @@ export {
 	splitStandard,
 	standardsLimits,
 } from "./standards.ts";
+export { fitting, listedAs, lookupArgumentBytes, numbered, pageOf, shownLimits } from "./standards-lookup.ts";
 export {
 	normaliseBiomeSarif,
 	parseTscDiagnostics,

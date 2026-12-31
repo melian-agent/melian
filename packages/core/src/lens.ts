@@ -24,7 +24,7 @@ import { compileGlob, matchesGlobs, Refused } from "./pattern.ts";
 import { lensProbingWording } from "./probing-wording.ts";
 import { plural, visibleText } from "./render.ts";
 import { openSource, type RepositorySource, SourceError, type SourceReader } from "./source.ts";
-import type { NamedStandard, StandardsSection } from "./standards.ts";
+import { lookupRow, type NamedStandard, type StandardsSection } from "./standards.ts";
 import type { LevelBand, TriageChoice } from "./triage.ts";
 import { otherDefectRuleId } from "./verification.ts";
 
@@ -1214,11 +1214,7 @@ export class Lens {
 
 	#lookups(named: readonly NamedStandard[], fixed: boolean, quote: (text: string) => string): string[] {
 		if (named.length === 0) return [];
-		return [
-			"### Standards to look up",
-			standardsLookup(fixed),
-			quote(named.map(({ name, title }) => `- \`${name}\`: ${visibleText(title)}`).join("\n")),
-		];
+		return ["### Standards to look up", standardsLookup(fixed), quote(named.map(lookupRow).join("\n"))];
 	}
 
 	/**

@@ -14,6 +14,7 @@ import {
 	SourceError,
 	type SourceReader,
 } from "./source.ts";
+import { listedAs, pageOf } from "./standards-lookup.ts";
 
 /** One standards file, ready to render into a prompt. `path` is repository-relative with forward slashes. */
 export interface StandardsSection {
@@ -38,7 +39,12 @@ export interface NamedStandard {
 }
 
 /** Bounds on individual reads, single chains, and rendered per-lens unions. */
-export const standardsLimits = { fileBytes: 256 * 1024, totalBytes: 1024 * 1024, sections: 1024 } as const;
+export const standardsLimits = {
+	fileBytes: 256 * 1024,
+	totalBytes: 1024 * 1024,
+	sections: 1024,
+	listedBytes: 64 * 1024,
+} as const;
 
 // An `@path` token at the start of a line or after whitespace, so `tal@example.com` is not one. Trailing sentence
 // punctuation belongs to the prose, not the path.
@@ -304,9 +310,6 @@ const naming = (name: string) => {
 	return mark === -1 ? { glob: name } : { glob: name.slice(0, mark), heading: name.slice(mark + 1).trim() };
 };
 
-// Whether read_standards can be asked for `name` as it is listed: every character shows, and it fits a call's 8 KiB.
-const askable = (name: string) => name.length <= 1_000 && visibleText(name) === name;
-
 const maxTitle = 200;
 
 const namedStandard = (path: string, title: string, content: string, heading?: string): NamedStandard => ({
@@ -317,47 +320,52 @@ const namedStandard = (path: string, title: string, content: string, heading?: s
 	digest: createHash("sha256").update(content).digest("hex"),
 });
 
+// How the list of standards to look up shows one.
+export const lookupRow = ({ name, title }: Pick<NamedStandard, "name" | "title">): string =>
+	`- \`${visibleText(name)}\`: ${visibleText(title)}`;
+
+// Whether read_standards, asked for `standard` as it is listed among `listed` and paged to its end, gives back its text.
+function servedWhole(listed: readonly NamedStandard[], standard: NamedStandard): boolean {
+	const lines: string[] = [];
+	for (let startLine: number | undefined = 1; startLine !== undefined; ) {
+		const call: { name: string; startLine: number } = { name: visibleText(standard.name), startLine };
+		if (listedAs(listed, call) !== standard) return false;
+		const page = pageOf(standard.content, call);
+		for (const row of page.body.split("\n")) lines.push(row.slice(row.indexOf("\t") + 1));
+		startLine = page.next;
+	}
+	return lines.join("\n") === standard.content.replace(/\n$/, "");
+}
+
 /**
  * Splits a standards file by a lens's list of names: `carried` is what the lens still carries, absent when the list
  * names the whole file, and `named` what it looks up. A name is a path glob, with `#` and a heading for one section.
- * Text leaves `carried` only under a name that is sure to give it back, and otherwise the list names nothing: the file
- * holds the heading once, its path has no `#`, which would let it share a section's name, and a lookup can ask for the
- * name.
+ * Text leaves `carried` only when `read_standards` itself, asked for it, gives back exactly that text.
  */
 export function splitStandard(
 	section: StandardsSection,
 	names: readonly string[],
 ): { readonly carried?: StandardsSection; readonly named: readonly NamedStandard[] } {
 	const asked = names.map(naming).filter(({ glob }) => matchesGlobs([glob], section.path));
-	if (asked.length === 0 || section.path.includes("#") || !askable(section.path))
-		return { carried: section, named: [] };
+	if (asked.length === 0) return { carried: section, named: [] };
 	const found = headings(section.content);
-	if (asked.some(({ heading }) => heading === undefined))
-		return { named: [namedStandard(section.path, found[0]?.title ?? section.path, section.content)] };
+	if (asked.some(({ heading }) => heading === undefined)) {
+		const whole = namedStandard(section.path, found[0]?.title ?? section.path, section.content);
+		return servedWhole([whole], whole) ? { named: [whole] } : { carried: section, named: [] };
+	}
 	const wanted = new Set(asked.map(({ heading }) => heading));
-	const taken: typeof found = [];
-	const times = new Map<string, number>();
-	for (const { title } of found) times.set(title, (times.get(title) ?? 0) + 1);
-	for (const each of found)
-		if (
-			wanted.has(each.title) &&
-			times.get(each.title) === 1 &&
-			askable(`${section.path}#${each.title}`) &&
-			(taken.at(-1)?.end ?? 0) <= each.start
-		)
-			taken.push(each);
+	const named: NamedStandard[] = [];
 	let kept = "";
 	let from = 0;
-	for (const { start, end } of taken) {
+	for (const { title, start, end } of found) {
+		if (!wanted.has(title) || start < from) continue;
+		const part = namedStandard(section.path, title, section.content.slice(start, end), title);
+		if (!servedWhole([...named, part], part)) continue;
+		named.push(part);
 		kept += section.content.slice(from, start);
 		from = end;
 	}
-	return {
-		carried: { ...section, content: kept + section.content.slice(from) },
-		named: taken.map(({ title, start, end }) =>
-			namedStandard(section.path, title, section.content.slice(start, end), title),
-		),
-	};
+	return { carried: { ...section, content: kept + section.content.slice(from) }, named };
 }
 
 /**
@@ -415,21 +423,29 @@ export class StandardsReading {
 		split: typeof splitStandard = splitStandard,
 	): StandardsReading {
 		const seen = new Set<string>();
-		const parts = sections
-			.filter((section) => {
-				if (seen.has(section.path)) return false;
-				seen.add(section.path);
-				return true;
-			})
-			.map((section) => split(section, names));
-		const unique = parts.flatMap(({ carried }) => (carried === undefined ? [] : [carried]));
+		const unique: StandardsSection[] = [];
+		const named: NamedStandard[] = [];
+		let listed = 0;
+		for (const section of sections) {
+			if (seen.has(section.path)) continue;
+			seen.add(section.path);
+			const part = split(section, names);
+			const rows = part.named.reduce((sum, each) => sum + Buffer.byteLength(lookupRow(each)) + 1, 0);
+			const union = [...named, ...part.named];
+			// Two files can share a name, as `a.md#b` and the section b of a.md do, and a list has its own bound.
+			if (
+				listed + rows > standardsLimits.listedBytes ||
+				part.named.some((each) => listedAs(union, { name: each.name }) !== each)
+			) {
+				unique.push(section);
+				continue;
+			}
+			named.push(...part.named);
+			listed += rows;
+			if (part.carried !== undefined) unique.push(part.carried);
+		}
 		const bytes = (section: StandardsSection) =>
 			Buffer.byteLength(`### ${section.path}\n\n${section.content.trim()}`) + 128;
-		const named = parts.flatMap((part) => part.named);
-		const listed = named.reduce(
-			(total, { name, title }) => total + Buffer.byteLength(`- \`${name}\`: ${title}\n`),
-			0,
-		);
 		let total = 1024 + listed + unique.reduce((total, section) => total + bytes(section), 0);
 		let count = unique.length;
 		const preferred = new Set(nearest);
