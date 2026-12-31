@@ -82,3 +82,5 @@ The shared reviews hold a blocking finding, and this machine's review of the sam
 [The inventory of the trial's two findings](2026-12-31-issue-941-trial-findings-mutants.json) covers `05bb84e48` to `23318ba7f`: 28 mutants, all killed. Three had survived. They showed that no test moved the base alone after a status was set, or let a record land under a status asked for one revision. Both tests came after, and each mutant fails one of them.
 
 [The inventory of the fourth round's fixes](2026-12-31-issue-941-fourth-round-mutants.json) covers `75723a26a` to `83d9a11b9`: 58 mutants, all killed. A first run left six. Five sat on one line, which is simpler and stricter now: any shared record of a head counts there, not only a finished review. Three tests followed, each failing with its mutant.
+
+[The inventory of the fifth round's fixes](2026-12-31-issue-941-fifth-round-mutants.json) covers `453da0acf` to `6e934389d`: 72 mutants, 71 killed and 1 equivalent. A first run left seven. Four needed the test of the command they serve, one showed a missing case, one fell with simpler code, and one is the equivalent.
