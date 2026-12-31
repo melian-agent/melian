@@ -28,6 +28,27 @@ describe("isFailoverError", () => {
 		expect(isFailoverError("401 unauthorized")).toBe(true);
 	});
 
+	// Codex's answer for gpt-5.6-sol and gpt-5.6-terra on 2026-12-31, as pi-ai's adapter passes it on.
+	const withdrawn = "The 'gpt-5.6-sol' model is not supported when using Codex with a ChatGPT account.";
+
+	it.each([withdrawn, `Codex error: ${withdrawn}`])(
+		"moves on from a model its provider no longer serves: %j",
+		(message) => {
+			expect({ limit: isProviderLimit(message), failover: isFailoverError(message) }).toEqual({
+				limit: false,
+				failover: true,
+			});
+		},
+	);
+
+	it.each([
+		"The 'verbosity' parameter is not supported when using Codex with a ChatGPT account.",
+		`Invalid value for 'input': ${withdrawn}`,
+		`${withdrawn} Remove the field and try again.`,
+	])("does not move on from %j, which only resembles one", (message) => {
+		expect(isFailoverError(message)).toBe(false);
+	});
+
 	it("does not move on from a failure another model would not fix", () => {
 		expect(isFailoverError("prompt is malformed")).toBe(false);
 		expect(isFailoverError("400 invalid_request_error: billing must be an object")).toBe(false);

@@ -1,0 +1,7 @@
+# A withdrawn model moves a lens on
+
+For [issue #990](https://github.com/melian-agent/melian/issues/990), its first part, as [the decision](../decisions/2026-12-31-a-withdrawn-model-fails-over.md) sets out. Codex's review of [pull request #985](https://github.com/melian-agent/melian/pull/985) met the refusal first.
+
+- **Before,** a review whose design lens is routed to `gpt-5.6-sol`, then Opus, ended with "lenses did not finish". **After,** Opus answers.
+- One rule changed, in `isFailoverError`. Each caller asks it, so none keeps an answer of its own.
+- Four tests failed first: the two forms of the message, a lens in a whole review, and a prober in a whole review. Three messages that only resemble it hold the match narrow.

@@ -121,6 +121,11 @@ const providerLimit =
 const contentRefusal =
 	/^(?:Codex error: This content was flagged for possible |(?:Provider stopped with: (?:sensitive|content_filtered|SAFETY|PROHIBITED_CONTENT|BLOCKLIST|SPII)|Provider finish_reason: content_filter|Response incomplete: content_filter|The model refused to complete the request)$)/;
 
+// Codex refusing a model it no longer serves to the login, by the whole message pi-ai passes on: bare from a refused
+// request, prefixed from an event in the stream. So a malformed request that mentions a model does not match.
+const withdrawnModel =
+	/^(?:Codex error: )?The '[^'\s]+' model is not supported when using Codex with a ChatGPT account\.$/;
+
 /** Whether a model failure, by its message, is a provider's content filter refusing what the model was sent. */
 export function isContentRefusal(message: string): boolean {
 	return contentRefusal.test(message);
@@ -133,8 +138,8 @@ export function isProviderLimit(message: string): boolean {
 
 /**
  * Whether a model failure, by its message, should move a lens to its tier's next model: a transient provider failure,
- * which pi-ai's own retries have already given up on, a provider's usage limit, a failed authentication, or a
- * provider's content filter refusing the request.
+ * which pi-ai's own retries have already given up on, a provider's usage limit, a failed authentication, a provider's
+ * content filter refusing the request, or a model Codex no longer serves.
  */
 export function isFailoverError(message: string): boolean {
 	const failed = { role: "assistant", stopReason: "error", errorMessage: message } as AssistantMessage;
@@ -142,6 +147,7 @@ export function isFailoverError(message: string): boolean {
 		authenticationFailure.test(message) ||
 		isProviderLimit(message) ||
 		isContentRefusal(message) ||
+		withdrawnModel.test(message) ||
 		isRetryableAssistantError(failed)
 	);
 }
