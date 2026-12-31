@@ -107,6 +107,25 @@ describe("splitStandard", () => {
 		}
 	});
 
+	it("keeps which file imported a split one, where two files import it", async () => {
+		const directory = temporaryDirectory();
+		try {
+			gitIn(directory, "init", "--quiet");
+			writeFiles(directory, {
+				"guide.md": rules,
+				"one/AGENTS.md": "@../guide.md\n",
+				"two/AGENTS.md": "@../guide.md\n",
+			});
+			const loaded = await Standards.load(directory, { kind: "worktree" }, ["one/a.ts", "two/b.ts"]);
+			const importer = (file: string) =>
+				loaded.forFiles([file], ["guide.md#Learnings"]).sections.find(({ path }) => path === "guide.md")
+					?.importedBy;
+			expect([importer("one/a.ts"), importer("two/b.ts")]).toEqual(["one/AGENTS.md", "two/AGENTS.md"]);
+		} finally {
+			removeDirectory(directory);
+		}
+	});
+
 	it("names a whole file once when the list also names a section of it", () => {
 		expect(splitStandard(section, ["AGENTS.md#Code", "AGENTS.md"])).toEqual(splitStandard(section, ["AGENTS.md"]));
 	});
