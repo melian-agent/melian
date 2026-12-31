@@ -1394,7 +1394,26 @@ class Judgements {
 		return (
 			!sighting.proved() ||
 			revision === reported ||
-			(sighting.proofIn(claim) !== undefined && this.#since(reported, sighting.cited, claim, sighting))
+			(sighting.proofIn(claim) !== undefined &&
+				!this.#contradicts(claim, sighting) &&
+				this.#since(reported, sighting.cited, claim, sighting))
+		);
+	}
+
+	// Whether the probe that proved `sighting` contradicts a refutation of it: it did not pass, and the code the report
+	// cites is as it was, so no lens reads that code again to notice a verifier's error. A person answers then.
+	#contradicts(claim: CountedClaim, sighting: Sighting): boolean {
+		return sighting.stands(this.#present) && sighting.proofIn(claim) === "failed";
+	}
+
+	// Whether a verifier refuted `sighting` at this revision against the probe that proved it, so asking again adds nothing.
+	contradicted(sighting: Sighting): boolean {
+		return this.#records.claims.some(
+			(each) =>
+				each.revision === this.#present.revision &&
+				refutes(each) &&
+				this.#applies(each, sighting) &&
+				this.#contradicts(each.claim, sighting),
 		);
 	}
 
@@ -1711,6 +1730,7 @@ export class CoverageReader {
 					!left(sighting) &&
 					(sighting.stands(present) || !sighting.citation.injection) &&
 					!claims.some((each) => refutes(each) || each.revision === present.revision) &&
+					!judgements.contradicted(sighting) &&
 					dismissing(sighting).length === 0
 				);
 			});

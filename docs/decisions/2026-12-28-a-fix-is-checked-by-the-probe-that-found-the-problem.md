@@ -7,7 +7,7 @@ Amends: [a lens checks a fix, and the verifier confirms it](2026-12-20-a-lens-ch
 Amends: [a round acts on the answer it rebuilt](2026-12-19-a-round-acts-on-the-answer-it-rebuilt.md), that a judgement ends a probing sighting only when its verifier was shown that sighting's own probes; and the claim's `checks`, whose rules went with [the first design's format](2026-12-28-the-first-fix-check-designs-record-format-goes.md)
 Amends: [probe reruns](2026-11-12-probe-reruns.md), a lens record now keeps the probes that proved its findings
 
-Status: the maintainer ruled on 2027-01-01, his time, in the coordinator's session, [recorded on issue #922](https://github.com/melian-agent/melian/issues/922#issuecomment-8261438719): "agree, but a verifier should be able to approve a fix with or without the proof", and "keep proofs". That changes "805 drop fresh probes" for a fix. CASEC The rest is the coordinator's or the builder's choice.
+Status: the maintainer ruled on 2027-01-01, his time, in the coordinator's session, [recorded on issue #922](https://github.com/melian-agent/melian/issues/922#issuecomment-8261438719): "agree, but a verifier should be able to approve a fix with or without the proof", and "keep proofs". That changes "805 drop fresh probes" for a fix. The same day he agreed ["Failing proof needs a person"](https://github.com/melian-agent/melian/issues/922#issuecomment-8261912161), for a finding whose own code did not change. The rest is the coordinator's or the builder's choice.
 
 It serves promise 6 of [what Melian promises](../promises.md): a fix is checked, not assumed.
 
@@ -28,6 +28,12 @@ On 28 December 2026, 56 of the 131 changes with shared records had a finding fro
 The verifier's claim says in `proofs`, for each report a probe proved, what its probes did: `passed`, `failed`, `unrun` or `none`. A claim that says nothing of a proof does not close it, so an older Melian's answer cannot. When a finding closes, `melian coverage` says what its probe did.
 
 `failed` covers more than a script that exits with an error. A script that hangs or says it cannot test did not pass. Nor did one that the change keeps from running, such as by a link that leads out of the repository, or one left out by the limit of 48 runs, which enough findings would reach. Otherwise a change could put its own failing proof out of the way.
+
+## When the finding's own code did not change
+
+A fix can be in another file, such as a guard in the caller. No lens then reads the finding's own code again, so one mistaken verifier would close it. There a person answers if a script did not pass, or the change keeps it from running. Otherwise the verifier's word is enough, as for any finding.
+
+Example: `load("../secret")` still escapes, and the author adds a guard in one caller, which another path skips. The script still fails. The verifier takes the guard for a fix. The finding stays open for a person.
 
 ## Why run it at all
 

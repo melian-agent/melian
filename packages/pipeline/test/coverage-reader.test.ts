@@ -5147,13 +5147,36 @@ describe("an open finding closes once a verifier says the problem is gone", () =
 			});
 		});
 
-		it("on a fix in a file it does not cite, whose line the verifier names", () => {
-			const first = proved();
+		describe("over a fix in a file it does not cite", () => {
 			const [then, now]: World[] = [["5"], ["6"]].map(([head]) => ({ ...W1, "x.ts": ["5", head!] }));
-			answeredIn.set(Revision.key(R1), then!);
-			const claim = answered(first, now!, R2, gone, { proof: "unrun", named: "x.ts" });
 			const at: Now = { world: now!, sides: R2, keys: ["a.ts", "x.ts"] };
-			expect(of([...reviewed(first), ...reviewed(claim)], at).open).toEqual([]);
+			const closing = (proof: "passed" | "failed" | "unrun" | "none", outcome: typeof gone | "plausible" = gone) => {
+				const first = proved();
+				answeredIn.set(Revision.key(R1), then!);
+				const claim = answered(first, now!, R2, outcome, { proof, named: "x.ts" });
+				return { first, records: [...reviewed(first), ...reviewed(claim)] };
+			};
+
+			it.each(["passed", "unrun", "none"] as const)("on the verifier's word when its probe reads %s", (proof) => {
+				expect(of(closing(proof).records, at)).toMatchObject({ open: [], candidate: false });
+			});
+
+			// By the maintainer's answer of 2026-12-31: no lens reads that code again to notice a verifier's error.
+			it("not when its probe did not pass there, which a person answers, and no verifier is asked again", () => {
+				const { first, records } = closing("failed");
+				expect(of(records, at)).toMatchObject({ open: named(first, F()), candidate: false, awaits: "person" });
+				// At the next commit the fix may have come, so one is.
+				const later: Now = { ...at, world: { ...now!, "x.ts": ["5", "7"] }, sides: R3 };
+				expect(of(records, later)).toMatchObject({ open: named(first, F()), candidate: true });
+				// A verifier that says it is still there is no such answer.
+				expect(of(closing("failed", "plausible").records, at)).toMatchObject({ open: [], refuted: [] });
+			});
+
+			it("though its probe did not pass, once the verifier's answer is at the report's own commit", () => {
+				const first = proved();
+				const claim = answered(first, W1, R1, gone, { proof: "failed" });
+				expect(of(reviewed(first, claim), { world: W1 }).open).toEqual([]);
+			});
 		});
 
 		it("on an edit of a file it cites where the clone lacks the commit it was made at", () => {
