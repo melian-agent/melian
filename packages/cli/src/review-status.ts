@@ -90,8 +90,10 @@ export class PullRequestStatus {
 		for (let turn = 0; ; turn += 1) {
 			if (decided && status.repository === null) throw new CliError(`${was}${status.description}`);
 			await set();
-			const after = await this.#read(url);
-			if (after.status.head !== status.head || isDeepStrictEqual(after.status, status)) return status;
+			const after = await this.#read(url, true);
+			// The status stays with the commit it was set for, so a pull request that moved on since leaves nothing to set again.
+			const moved = this.#expect.at !== undefined && after.status.base !== status.base;
+			if (moved || after.status.head !== status.head || isDeepStrictEqual(after.status, status)) return status;
 			if (turn === settling) throw new CliError("the pull request's records keep moving; decide its status again");
 			was = `it was set to ${status.state}, and then could not be decided again: `;
 			({ status, set } = after);
@@ -99,12 +101,14 @@ export class PullRequestStatus {
 	}
 
 	// `provider` for publishing a review whose own status is `own`. Every review the repository shares decides that one
-	// instead, linked where the publication links it. A status of the publication's own, such as an error that it could not
-	// post, is set as it is. `told` is handed each status the shared reviews decided.
+	// instead, linked where the publication links it, and so it does any pass or failure, in case that review changed since.
+	// An error of the publication's own, such as that it could not post, is set as it is. `told` is handed each status the
+	// shared reviews decided.
 	over(provider: ReviewProvider, own: () => ReviewStatus, told: (status: DecidedStatus) => void) {
 		const instead: Partial<ReviewProvider> = {
 			setStatus: async (revision, given, url, ...rest) => {
-				if (!isDeepStrictEqual(given, own())) return provider.setStatus(revision, given, url, ...rest);
+				if (given.state === "error" && !isDeepStrictEqual(given, own()))
+					return provider.setStatus(revision, given, url, ...rest);
 				told(await this.post({ url }));
 			},
 			// The status that stands may have been decided before a record landed, so none is taken as set already.
@@ -161,14 +165,18 @@ export class PullRequestStatus {
 	}
 
 	// The status the records give now, and what sets it.
-	async #read(link?: string): Promise<{
+	async #read(
+		link?: string,
+		again = false,
+	): Promise<{
 		readonly status: DecidedStatus;
 		readonly set: () => Promise<void>;
 	}> {
 		const provider = await gitHubFor(this.#io.cwd, this.#io.env);
 		const { pullRequest, changeset } = await fetchedPullRequest(this.#io.cwd, provider, this.#number);
 		const { at: approved, round } = this.#expect;
-		if (approved !== undefined) await checkApproved(pullRequest, changeset, approved, "its status was not decided");
+		if (approved !== undefined && !again)
+			await checkApproved(pullRequest, changeset, approved, "its status was not decided");
 		const at = { base: changeset.revision.base, head: changeset.revision.head };
 		// Naming the store is no read of it, so a fork's or another repository's fails the command and sets nothing.
 		const { repository, head } = pullRequest;

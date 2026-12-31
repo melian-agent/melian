@@ -46,6 +46,11 @@ The third round read `d939ab5d1`. Four of its reviewers and its verifier failed,
 - **`docs/design.md` stated the old status in one more place.**
 - **A pull request moved to another branch and back turns the shared decision off on purpose.** The decision names it, beside the gap it already named.
 
+[A trial of independent judges](https://github.com/melian-agent/melian/issues/983) found two more in that round's reading, before the next round:
+
+- **A push just after the last status was set made a finished publication report a failure.** The second read, made once the status is set, now only looks for a change.
+- **A dismissal on the same machine while `melian publish` waits could change the verdict it posts, and that verdict's own pass was then set.** Now no pass or failure is set but the one the shared reviews decide. Such a dismissal can only take findings away, and a new review starts a new round, which the publication refuses.
+
 ## One case, before and after
 
 The shared reviews hold a blocking finding, and this machine's review of the same commit is clean. Before, `melian publish` set `success`. Now it sets `failure`, as `melian status review` and `melian dismiss` do, since all three ask `PullRequestStatus`. One distinction stays: for a pull request into another branch the same input still sets `success`, because no shared review can exist there. [Issue #987](https://github.com/melian-agent/melian/issues/987) removes it.

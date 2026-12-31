@@ -1197,6 +1197,29 @@ describe("melian publish where reviews are shared", { timeout: 60_000 }, () => {
 		expect(reviewed.said.err).not.toContain("share this review");
 	});
 
+	it.each(["head", "base"])("finishes a publication whose %s moves once its last status is set", async (side) => {
+		const reviewed = await reviewedElsewhere();
+		await reviewed.own([]);
+		const answered = await targets.fetchedPullRequest("", {} as never, 7);
+		const { base, head } = answered.changeset.revision;
+		const pushed = commit(reviewed.repo, { "a.ts": "3\n" });
+		const now = side === "head" ? { base, head: pushed } : { base: pushed, head };
+		const { revision } = answered.changeset;
+		const moved = Object.assign(Object.create(Object.getPrototypeOf(answered.changeset)), answered.changeset, {
+			revision: Object.assign(Object.create(Object.getPrototypeOf(revision)), revision, now),
+		});
+		const { setStatus } = reviewed.provider;
+		let set = 0;
+		vi.spyOn(reviewed.provider, "setStatus").mockImplementation(async (...given) => {
+			await setStatus.apply(reviewed.provider, given);
+			set += 1;
+			// Two statuses make a publication, one before its review and one after its ledger.
+			if (set === 2) vi.spyOn(targets, "fetchedPullRequest").mockResolvedValue({ ...answered, changeset: moved });
+		});
+		expect(await reviewed.publish(), reviewed.said.err).toBe(0);
+		expect(reviewed.github.statuses.map(({ sha }) => sha)).toEqual([head, head]);
+	});
+
 	it("sets no status on a head pushed while it publishes", async () => {
 		const reviewed = await reviewedElsewhere();
 		await reviewed.own([]);

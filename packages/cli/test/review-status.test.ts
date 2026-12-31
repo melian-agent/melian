@@ -1,9 +1,9 @@
 import { Changeset, type CheckRecord, type RecordEnvelope, type Verdict } from "@melian-agent/core";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { ReviewRecords } from "../../pipeline/src/review-records.ts";
 import { baseAndHead, gitIn, removeRepository } from "../../pipeline/test/fixtures/repo.ts";
 import type { DecidedRounds } from "../src/commands.ts";
-import { PullRequestStatus, pooled } from "../src/review-status.ts";
+import { type DecidedStatus, PullRequestStatus, pooled } from "../src/review-status.ts";
 
 // Issue #806: what several rounds of one version, each decided on every record there is, come to together.
 
@@ -255,4 +255,25 @@ it("hands on what a provider holds that is no method", () => {
 		() => {},
 	);
 	expect([Reflect.get(over, "name"), Reflect.get(over, "absent")]).toEqual(["github", undefined]);
+});
+
+it("lets a publication set an error of its own, and no pass or failure the shared reviews did not decide", async () => {
+	const status = PullRequestStatus.of({} as never, 7, "git:origin");
+	const shared = { state: "failure", description: "Blocked by 1 finding" } as DecidedStatus;
+	const post = vi.spyOn(status, "post").mockResolvedValue(shared);
+	const [setStatus, told] = [vi.fn(), vi.fn()];
+	const own = { state: "error", description: "Not reviewed: static.tsc did not run" } as const;
+	const over = status.over({ setStatus } as never, () => own, told);
+	// The last two are of a verdict that changed since `own` was read, as a dismissal on this machine changes one.
+	for (const given of [own, { ...own, state: "success" }, { ...own, state: "failure" }] as const)
+		await over.setStatus("h", given, "url", "b");
+	expect([setStatus.mock.calls, post.mock.calls, told.mock.calls]).toEqual([
+		[],
+		[[{ url: "url" }], [{ url: "url" }], [{ url: "url" }]],
+		[[shared], [shared], [shared]],
+	]);
+	const refused = { state: "error", description: "Melian could not post its review" } as const;
+	await over.setStatus("h", refused, "url", "b");
+	expect(setStatus.mock.calls).toEqual([["h", refused, "url", "b"]]);
+	expect(post).toHaveBeenCalledTimes(3);
 });
