@@ -59,7 +59,9 @@ describe("splitStandard", () => {
 
 	it("names a whole file by its first heading, and by its path when it has none", () => {
 		expect(splitStandard(section, ["*.md"])).toEqual({
-			named: [{ name: "AGENTS.md", path: "AGENTS.md", title: "Root", content: rules, digest: digest(rules) }],
+			named: [
+				{ name: "AGENTS.md", path: "AGENTS.md", title: "Root", line: 1, content: rules, digest: digest(rules) },
+			],
 		});
 		expect(splitStandard({ path: "plain.md", content: "text" }, ["plain.md"]).named[0]!.title).toBe("plain.md");
 	});
@@ -71,6 +73,7 @@ describe("splitStandard", () => {
 				name: "AGENTS.md#Learnings",
 				path: "AGENTS.md",
 				title: "Learnings",
+				line: 13,
 				content: learnings,
 				digest: digest(learnings),
 			},
@@ -141,6 +144,9 @@ describe("splitStandard", () => {
 		const title = (length: number) =>
 			splitStandard({ path: "a.md", content: `# ${"t".repeat(length)}\n` }, ["a.md"]).named[0]!.title;
 		expect([title(200), title(201)]).toEqual(["t".repeat(200), `${"t".repeat(200)}\u2026`]);
+		// A cut inside a letter of two units leaves half of it, which no record or request key may hold.
+		const face = splitStandard({ path: "a.md", content: `# ${"t".repeat(199)}\u{1F600}\n` }, ["a.md"]).named[0]!;
+		expect(face.title).toBe(`${"t".repeat(199)}\u2026`);
 	});
 
 	it("splits the largest file of nothing but headings without comparing each with each", () => {
@@ -327,9 +333,14 @@ describe.each(sourceKinds)("a lens that names standards, from the %s", (kind) =>
 	it("reads one again by its text, and gives none once the text has moved or gone", async () => {
 		const [named] = splitStandard({ path: "AGENTS.md", content: rules }, ["AGENTS.md#Learnings"]).named;
 		const read = () => readNamedStandard(repo, sourceFor(repo, kind), named!);
-		expect(await read()).toBe(learnings);
+		const line = rules.slice(0, rules.lastIndexOf("## Learnings")).split("\n").length;
+		expect([named!.line, await read()]).toEqual([line, { content: learnings, line }]);
+		// The place is read with the text, since an edit above it moves it.
+		writeFiles(repo, { "AGENTS.md": `Above.\n${rules}` });
+		expect(await read()).toEqual({ content: learnings, line: line + 1 });
+		writeFiles(repo, { "AGENTS.md": rules });
 		const [whole] = splitStandard({ path: "AGENTS.md", content: rules }, ["AGENTS.md"]).named;
-		expect(await readNamedStandard(repo, sourceFor(repo, kind), whole!)).toBe(rules);
+		expect(await readNamedStandard(repo, sourceFor(repo, kind), whole!)).toEqual({ content: rules, line: 1 });
 		writeFiles(repo, { "AGENTS.md": rules.replace("Two.", "Three.") });
 		expect(await read()).toBeUndefined();
 		expect(await readNamedStandard(repo, sourceFor(repo, kind), { ...named!, path: "gone.md" })).toBeUndefined();

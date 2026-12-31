@@ -59,3 +59,12 @@ It found a fourth form of the class: a line over 48 KiB, whose end no lookup gav
 - **A lens that extends another inherits its list.** The code did, and no test said so.
 
 [The inventory](2026-12-31-issue-969-lookup-decides-mutants.json) holds 214 mutants: 211 killed, three equivalent. One of the 211 makes the paging loop endless, and its named test hung alone. The first pass left 20 alive: most needed another test file, and the rest are why `standards-lookup.test.ts` and the cases committed with it are here.
+
+## The round on `2683a4f8b`
+
+It found no fifth form of the class. Two of its findings are fixed, each by a test that failed first.
+
+- **A section's lines were numbered from its own heading.** **Before,** `AGENTS.md#Learnings` showed as line 1. **After,** it shows as line 329, where the file has it, and a finding can cite it. `readNamedStandard` gives the line with the text, so both come from one read.
+- **A title cut inside a letter of two units stopped the review,** since no request key may hold half a letter.
+- Three tests were missing: the marking of names and search results as data, a named text that changes in the working tree, and flat sections that a lens names.
+- A finding that the list of names has no bound was wrong. Its example, 2,000 files of 600-letter paths, lists 107, carries what fits, and says that it left out 869.

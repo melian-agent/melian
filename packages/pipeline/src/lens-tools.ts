@@ -1501,7 +1501,7 @@ export const readDiff = defineLensTool(
 // own standards source gives it. It says so when it cannot give one.
 export const readStandards = defineLensTool({
 	name: "read_standards",
-	description: `Read a standard listed under "Standards to look up", by its name there: up to maxLines lines, at most ${maxReadLines}, from startLine. With find, return only its lines that contain that text, in any letter case, each with its line number, to read around next. The text is the one the change is held to.`,
+	description: `Read a standard listed under "Standards to look up", by its name there: up to maxLines lines, at most ${maxReadLines}, from startLine. With find, return only its lines that contain that text, in any letter case, each with its line number, to read around next. The numbers are the lines of the standard's file, for a finding to cite. The text is the one the change is held to.`,
 	parameters: Type.Object({
 		name: Type.String({
 			minLength: 1,
@@ -1525,14 +1525,15 @@ export const readStandards = defineLensTool({
 					files.map(({ name }) => name),
 					(body) => `[no standard is listed under that name; these are]\n${quote(body)}`,
 				);
-			const content = await readNamedStandard(review.repoRoot, source, standard);
-			if (content === undefined) {
+			const read = await readNamedStandard(review.repoRoot, source, standard);
+			if (read === undefined) {
 				await markUnread(api, context, standard.name, "missed");
 				return text(
 					"[that standard could not be read, so nothing here says what rules it holds. Do not take this for no rule: say in your last line that you could not read it]",
 				);
 			}
-			const rows = numbered(content);
+			const { content, line } = read;
+			const rows = numbered(content, line);
 			if (args.find !== undefined) {
 				const wanted = args.find.toLowerCase();
 				const found = rows.filter((row) =>
@@ -1544,8 +1545,9 @@ export const readStandards = defineLensTool({
 				if (found.length === 0) return text(`[none of its ${rows.length} lines contains that]`);
 				return text(found, (body) => quote(body));
 			}
-			if ((args.startLine ?? 1) > rows.length) return text(`[it has ${rows.length} lines]`);
-			const { body, next } = pageOf(content, args);
+			const last = line + rows.length - 1;
+			if ((args.startLine ?? 1) > last) return text(`[it ends at line ${last}]`);
+			const { body, next } = pageOf(content, args, line);
 			return text(body, () =>
 				[
 					quote(body),

@@ -33,6 +33,8 @@ export interface NamedStandard {
 	readonly path: string;
 	/** What it is about: the section's heading, or the file's first one, or its path when it has none. */
 	readonly title: string;
+	/** The line of its file that it starts at. */
+	readonly line: number;
 	readonly content: string;
 	/** The sha256, in hex, of `content`. */
 	readonly digest: string;
@@ -290,15 +292,29 @@ function listedPaths(paths: readonly string[]): string {
 	);
 }
 
-// The root headings of a Markdown text, each with the span of its section: up to the next heading of its depth or less.
-function headings(content: string): { depth: number; title: string; start: number; end: number }[] {
+// The root headings of a Markdown text, each with its line and the span of its section: up to the next heading of its
+// depth or less.
+function headings(content: string): { depth: number; title: string; line: number; start: number; end: number }[] {
 	const found = fromMarkdown(content).children.flatMap((node) =>
 		node.type === "heading"
-			? [{ depth: node.depth, title: textOf(node), start: node.position!.start.offset!, end: content.length }]
+			? [
+					{
+						depth: node.depth,
+						title: textOf(node),
+						line: 1,
+						start: node.position!.start.offset!,
+						end: content.length,
+					},
+				]
 			: [],
 	);
 	const open: typeof found = [];
+	let line = 1;
+	let from = 0;
 	for (const heading of found) {
+		line += content.slice(from, heading.start).split("\n").length - 1;
+		from = heading.start;
+		heading.line = line;
 		while (open.length > 0 && open.at(-1)!.depth >= heading.depth) open.pop()!.end = heading.start;
 		open.push(heading);
 	}
@@ -312,10 +328,17 @@ const naming = (name: string) => {
 
 const maxTitle = 200;
 
-const namedStandard = (path: string, title: string, content: string, heading?: string): NamedStandard => ({
+const namedStandard = (
+	path: string,
+	title: string,
+	line: number,
+	content: string,
+	heading?: string,
+): NamedStandard => ({
 	name: heading === undefined ? path : `${path}#${heading}`,
 	path,
-	title: title.length > maxTitle ? `${title.slice(0, maxTitle)}\u2026` : title,
+	title: title.length > maxTitle ? `${title.slice(0, maxTitle).replace(/[\ud800-\udbff]$/, "")}\u2026` : title,
+	line,
 	content,
 	digest: createHash("sha256").update(content).digest("hex"),
 });
@@ -330,7 +353,7 @@ function servedWhole(listed: readonly NamedStandard[], standard: NamedStandard):
 	for (let startLine: number | undefined = 1; startLine !== undefined; ) {
 		const call: { name: string; startLine: number } = { name: visibleText(standard.name), startLine };
 		if (listedAs(listed, call) !== standard) return false;
-		const page = pageOf(standard.content, call);
+		const page = pageOf(standard.content, call, standard.line);
 		for (const row of page.body.split("\n")) lines.push(row.slice(row.indexOf("\t") + 1));
 		startLine = page.next;
 	}
@@ -350,16 +373,16 @@ export function splitStandard(
 	if (asked.length === 0) return { carried: section, named: [] };
 	const found = headings(section.content);
 	if (asked.some(({ heading }) => heading === undefined)) {
-		const whole = namedStandard(section.path, found[0]?.title ?? section.path, section.content);
+		const whole = namedStandard(section.path, found[0]?.title ?? section.path, 1, section.content);
 		return servedWhole([whole], whole) ? { named: [whole] } : { carried: section, named: [] };
 	}
 	const wanted = new Set(asked.map(({ heading }) => heading));
 	const named: NamedStandard[] = [];
 	let kept = "";
 	let from = 0;
-	for (const { title, start, end } of found) {
+	for (const { title, line, start, end } of found) {
 		if (!wanted.has(title) || start < from) continue;
-		const part = namedStandard(section.path, title, section.content.slice(start, end), title);
+		const part = namedStandard(section.path, title, line, section.content.slice(start, end), title);
 		if (!servedWhole([...named, part], part)) continue;
 		named.push(part);
 		kept += section.content.slice(from, start);
@@ -369,21 +392,22 @@ export function splitStandard(
 }
 
 /**
- * The text of a named standard as `source` holds it, or `undefined` when it cannot be read or is no longer the text
+ * The text of a named standard as `source` holds it, and the line it starts at there, or `undefined` when it cannot be read or is no longer the text
  * `digest` was taken of.
  */
 export async function readNamedStandard(
 	repoRoot: string,
 	source: RepositorySource,
 	{ path, digest }: Pick<NamedStandard, "path" | "digest">,
-): Promise<string | undefined> {
-	const content = await openSource(repoRoot, source)
+): Promise<{ content: string; line: number } | undefined> {
+	const text = await openSource(repoRoot, source)
 		.then((reader) => reader.readText(path, standardsLimits.fileBytes))
 		.catch(() => undefined);
-	if (content === undefined) return undefined;
-	return [content, ...headings(content).map(({ start, end }) => content.slice(start, end))].find(
-		(text) => createHash("sha256").update(text).digest("hex") === digest,
+	if (text === undefined) return undefined;
+	const part = [{ line: 1, start: 0, end: text.length }, ...headings(text)].find(
+		({ start, end }) => createHash("sha256").update(text.slice(start, end)).digest("hex") === digest,
 	);
+	return part && { content: text.slice(part.start, part.end), line: part.line };
 }
 
 /** The bounded standards a lens reads, with whole sections omitted to keep its prompt within the total limit. */

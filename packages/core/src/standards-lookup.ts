@@ -32,21 +32,23 @@ export function listedAs<T extends { readonly name: string }>(listed: readonly T
 	return listed.find(({ name }) => name === call.name);
 }
 
-/** Each line of `content` as `read_standards` shows it, after its number and a tab. */
-export function numbered(content: string): string[] {
+/** Each line of `content` as `read_standards` shows it, after its number and a tab, from the `line` its file has it at. */
+export function numbered(content: string, line = 1): string[] {
 	const lines = content.split("\n");
 	if (lines.at(-1) === "") lines.pop();
-	const width = String(lines.length).length;
-	return lines.map((line, index) => `${String(index + 1).padStart(width)}\t${line}`);
+	const width = String(line + lines.length - 1).length;
+	return lines.map((text, index) => `${String(line + index).padStart(width)}\t${text}`);
 }
 
 /** What a `read_standards` call shows of `content`, and the line to read on from when more follows. */
 export function pageOf(
 	content: string,
 	{ startLine = 1, maxLines = shownLimits.lines }: Lookup,
+	line = 1,
 ): { body: string; next?: number } {
-	const rows = numbered(content);
-	const { body, count } = fitting(rows.slice(startLine - 1, startLine - 1 + maxLines));
-	const next = startLine + count;
-	return { body, ...(next <= rows.length ? { next } : {}) };
+	const rows = numbered(content, line);
+	const from = Math.max(startLine - line, 0);
+	const { body, count } = fitting(rows.slice(from, from + maxLines));
+	const next = from + count;
+	return { body, ...(next < rows.length ? { next: line + next } : {}) };
 }

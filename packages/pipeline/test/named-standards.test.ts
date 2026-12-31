@@ -74,6 +74,8 @@ describe("read_standards", { timeout: 60_000 }, () => {
 			looks({ name: "docs/guide.md", startLine: 3, maxLines: 1 }),
 			looks({ name: "AGENTS.md#Learnings" }),
 			looks({ name: "docs/guide.md", startLine: 5 }),
+			looks({ name: "AGENTS.md#Learnings", startLine: 9, maxLines: 1 }),
+			looks({ name: "AGENTS.md#Learnings", startLine: 10 }),
 			done(),
 		]);
 		const { verdict } = await made.review(made.changeset.revision.base);
@@ -81,8 +83,11 @@ describe("read_standards", { timeout: 60_000 }, () => {
 		expect(results(made).slice(1)).toEqual([
 			expect.stringContaining("3\tKeys are stable.\n4\tLimits have tests."),
 			expect.stringContaining("3\tKeys are stable."),
-			expect.stringContaining("1\t## Learnings\n2\t\n3\tA trap."),
-			"[it has 4 lines]",
+			// By their place in the file, which is what a finding cites.
+			expect.stringContaining("7\t## Learnings\n8\t\n9\tA trap."),
+			"[it ends at line 4]",
+			expect.stringContaining("\n9\tA trap.\n"),
+			"[it ends at line 9]",
 		]);
 		expect(results(made)[2]).toContain("[lines 4 onward not shown; read again with startLine 4]");
 		expect(results(made)[1]).not.toContain("onward not shown");
@@ -111,6 +116,13 @@ describe("read_standards", { timeout: 60_000 }, () => {
 		expect(results(made)[1]).toContain("no standard is listed under that name; these are");
 		expect(results(made)[1]).toContain("docs/guide.md\n");
 		expect(results(made)[1]).toContain("AGENTS.md#Learnings");
+		// The change could name a document, so from its own text the names are data, as what a search finds is.
+		expect(results(made)[1]).toMatch(
+			/these are\]\n<untrusted-[^>]*label="standards">\n[^<]*docs\/guide\.md\n[^<]*<\/untrusted-/,
+		);
+		const found = await opened([everything(), looks({ name: "docs/guide.md", find: "stable" }), done()]);
+		await found.review();
+		expect(results(found)[1]).toMatch(/^<untrusted-[^>]*label="standards">\n3\tKeys are stable\.\n<\/untrusted-/);
 	});
 
 	it("says plainly that a standard could not be read", async () => {
@@ -221,7 +233,12 @@ describe("what read_standards serves", { timeout: 60_000 }, () => {
 			{ names, policy: true },
 		);
 		await made.review(tip);
-		expect(results(made).slice(1)).toEqual(["2\ttwo", "[it has 2 lines]", "1\tone\n2\ttwo", "[it has 2 lines]"]);
+		expect(results(made).slice(1)).toEqual([
+			"2\ttwo",
+			"[it ends at line 2]",
+			"1\tone\n2\ttwo",
+			"[it ends at line 2]",
+		]);
 	});
 
 	it("is refused to a lens that names none", async () => {
@@ -379,6 +396,16 @@ describe("a named standard that changes on the target branch", { timeout: 60_000
 		await made.review();
 		expect(asked(made)).toBe(2);
 		await made.review(mainMoves({ "docs/guide.md": lines("# Guide", "", "Keys change daily.") }));
+		expect(asked(made)).toBe(4);
+	});
+
+	it("has a repeat ask again once a named text changed in the working tree, whose commit did not", async () => {
+		const made = await opened([everything(), done(), everything(), done()]);
+		await made.review("worktree");
+		await made.review("worktree");
+		expect(asked(made)).toBe(2);
+		writeFiles(repo, { "docs/guide.md": lines("# Guide", "", "Keys change daily.") });
+		await made.review("worktree");
 		expect(asked(made)).toBe(4);
 	});
 });
