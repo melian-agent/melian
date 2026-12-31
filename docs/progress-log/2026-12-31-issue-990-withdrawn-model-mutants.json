@@ -1,0 +1,235 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "c82ed797374c48360a8174141432ce30e8e0cbe3",
+		"head": "80fc52fe97f8444c427fab09a86800eafcb7431e"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/harness.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "2f8d325c209f8ca88781cabdd2dc41f6db4e26d0c13f3e4395ae03bbcccf34f0",
+	"mutants": [
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 217,
+			"column": 37,
+			"endLine": 217,
+			"endColumn": 103,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "26728fe947a9fe84d486de834e0d8db476705bc669db90939e4622e684f192a6"
+		},
+		{
+			"file": "packages/pipeline/src/harness.ts",
+			"line": 128,
+			"column": 1,
+			"endLine": 128,
+			"endColumn": 199,
+			"mutatorName": "Regex",
+			"replacement": "/(?:(?:Codex error: )?The '[^'\\s]+' model is not supported when using Codex with a ChatGPT account\\.|\\{\"detail\":\"The '[^'\\s]+' model is not supported when using Codex with a ChatGPT account\\.\"\\})$/",
+			"status": "generated",
+			"id": "442db98f0ca7acf83a83534c30ffbf00560990e75e6a351ddf02826ea3db2e5a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/harness-failover.test.ts",
+					"path": [
+						"isFailoverError",
+						"does not move on from \"Invalid value for 'input': The 'gpt-5.6-sol' model is not supported when using Codex with a ChatGPT account.\", which only resembles one"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/harness.ts",
+			"line": 128,
+			"column": 1,
+			"endLine": 128,
+			"endColumn": 199,
+			"mutatorName": "Regex",
+			"replacement": "/^(?:(?:Codex error: )?The '[^'\\s]+' model is not supported when using Codex with a ChatGPT account\\.|\\{\"detail\":\"The '[^'\\s]+' model is not supported when using Codex with a ChatGPT account\\.\"\\})/",
+			"status": "generated",
+			"id": "eb8dfa292d40f6bdfcb688dc3bbc16e368a49a900efa3b440c432c5884f81985",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/harness-failover.test.ts",
+					"path": [
+						"isFailoverError",
+						"does not move on from \"The 'gpt-5.6-sol' model is not supported when using Codex with a ChatGPT account. Remove the field and try again.\", which only resembles one"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/harness.ts",
+			"line": 128,
+			"column": 1,
+			"endLine": 128,
+			"endColumn": 199,
+			"mutatorName": "Regex",
+			"replacement": "/^(?:(?:Codex error: )The '[^'\\s]+' model is not supported when using Codex with a ChatGPT account\\.|\\{\"detail\":\"The '[^'\\s]+' model is not supported when using Codex with a ChatGPT account\\.\"\\})$/",
+			"status": "generated",
+			"id": "cb9974af96d0857faff541e71640db25cd0acca507a74ed73c41ede376086707",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/harness-failover.test.ts",
+					"path": [
+						"isFailoverError",
+						"moves on from a model its provider no longer serves: \"The 'gpt-5.6-sol' model is not supported when using Codex with a ChatGPT account.\""
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/harness.ts",
+			"line": 128,
+			"column": 1,
+			"endLine": 128,
+			"endColumn": 199,
+			"mutatorName": "Regex",
+			"replacement": "/^(?:(?:Codex error: )?The '[^'\\s]' model is not supported when using Codex with a ChatGPT account\\.|\\{\"detail\":\"The '[^'\\s]+' model is not supported when using Codex with a ChatGPT account\\.\"\\})$/",
+			"status": "generated",
+			"id": "fa2079305e01770d98a45c47bd53bcb281aece43ce2ce1652163649af34f2eb9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/harness-failover.test.ts",
+					"path": [
+						"isFailoverError",
+						"moves on from a model its provider no longer serves: \"The 'gpt-5.6-sol' model is not supported when using Codex with a ChatGPT account.\""
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/harness.ts",
+			"line": 128,
+			"column": 1,
+			"endLine": 128,
+			"endColumn": 199,
+			"mutatorName": "Regex",
+			"replacement": "/^(?:(?:Codex error: )?The '['\\s]+' model is not supported when using Codex with a ChatGPT account\\.|\\{\"detail\":\"The '[^'\\s]+' model is not supported when using Codex with a ChatGPT account\\.\"\\})$/",
+			"status": "generated",
+			"id": "2e05864041060389193d7116671aa5d8068a51589fd0fa44264d64aed2f0165b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/harness-failover.test.ts",
+					"path": [
+						"isFailoverError",
+						"moves on from a model its provider no longer serves: \"The 'gpt-5.6-sol' model is not supported when using Codex with a ChatGPT account.\""
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/harness.ts",
+			"line": 128,
+			"column": 1,
+			"endLine": 128,
+			"endColumn": 199,
+			"mutatorName": "Regex",
+			"replacement": "/^(?:(?:Codex error: )?The '[^'\\S]+' model is not supported when using Codex with a ChatGPT account\\.|\\{\"detail\":\"The '[^'\\s]+' model is not supported when using Codex with a ChatGPT account\\.\"\\})$/",
+			"status": "generated",
+			"id": "b1c0780b68108c433798ae15e7e36451176799a11f725267b0e02d072ff44d86",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/harness-failover.test.ts",
+					"path": [
+						"isFailoverError",
+						"moves on from a model its provider no longer serves: \"The 'gpt-5.6-sol' model is not supported when using Codex with a ChatGPT account.\""
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/harness.ts",
+			"line": 128,
+			"column": 1,
+			"endLine": 128,
+			"endColumn": 199,
+			"mutatorName": "Regex",
+			"replacement": "/^(?:(?:Codex error: )?The '[^'\\s]+' model is not supported when using Codex with a ChatGPT account\\.|\\{\"detail\":\"The '[^'\\s]' model is not supported when using Codex with a ChatGPT account\\.\"\\})$/",
+			"status": "generated",
+			"id": "d68f198a87fe2091b3e1a4723a5a69dbec6f0e726e648f945f18f0b132db5524",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/harness-failover.test.ts",
+					"path": [
+						"isFailoverError",
+						"moves on from a model its provider no longer serves: \"{\\\"detail\\\":\\\"The 'gpt-5.6-sol' model is not supported when using Codex with a ChatGPT account.\\\"}\""
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/harness.ts",
+			"line": 128,
+			"column": 1,
+			"endLine": 128,
+			"endColumn": 199,
+			"mutatorName": "Regex",
+			"replacement": "/^(?:(?:Codex error: )?The '[^'\\s]+' model is not supported when using Codex with a ChatGPT account\\.|\\{\"detail\":\"The '['\\s]+' model is not supported when using Codex with a ChatGPT account\\.\"\\})$/",
+			"status": "generated",
+			"id": "33a664d3d74fd06e120e05ad1c2ef62151725fff70fb1b09a5802c14a30371f5",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/harness-failover.test.ts",
+					"path": [
+						"isFailoverError",
+						"moves on from a model its provider no longer serves: \"{\\\"detail\\\":\\\"The 'gpt-5.6-sol' model is not supported when using Codex with a ChatGPT account.\\\"}\""
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/harness.ts",
+			"line": 128,
+			"column": 1,
+			"endLine": 128,
+			"endColumn": 199,
+			"mutatorName": "Regex",
+			"replacement": "/^(?:(?:Codex error: )?The '[^'\\s]+' model is not supported when using Codex with a ChatGPT account\\.|\\{\"detail\":\"The '[^'\\S]+' model is not supported when using Codex with a ChatGPT account\\.\"\\})$/",
+			"status": "generated",
+			"id": "7bcf15a66e7d57e69984f2b435a29b5e3d3884bdffa06444dd25610de38c331a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/harness-failover.test.ts",
+					"path": [
+						"isFailoverError",
+						"moves on from a model its provider no longer serves: \"{\\\"detail\\\":\\\"The 'gpt-5.6-sol' model is not supported when using Codex with a ChatGPT account.\\\"}\""
+					]
+				}
+			},
+			"survivorClasses": []
+		}
+	],
+	"total": 10,
+	"omitted": 0,
+	"unmutated": []
+}
