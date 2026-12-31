@@ -1501,10 +1501,8 @@ export const readDiff = defineLensTool(
 	diffArgumentBytes,
 );
 
-/**
- * Returns the text of a standard the lens was told of and does not carry, or its lines that hold `find`, as the review's
- * own standards source gives it, never as the change has it. It says so when it cannot give one.
- */
+// Returns the text of a standard the lens was told of and does not carry, or its lines that hold `find`, as the review's
+// own standards source gives it, never as the change has it. It says so when it cannot give one.
 export const readStandards = defineLensTool({
 	name: "read_standards",
 	description: `Read a standard listed under "Standards to look up", by its name there: up to maxLines lines, at most ${maxReadLines}, from startLine. With find, return only its lines that contain that text, in any letter case, each with its line number, to read around next. The text is the one the change is held to, whatever the change does to the file.`,

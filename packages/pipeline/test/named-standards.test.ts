@@ -222,6 +222,17 @@ describe("what read_standards serves", { timeout: 60_000 }, () => {
 });
 
 describe("a named standard that changes on the target branch", { timeout: 60_000 }, () => {
+	it("is carried again, and its files read again, once its heading is renamed", async () => {
+		const made = await opened([everything(), done()], { names, policy: true });
+		await made.review();
+		const read = await made.records.list(made.changeset.id);
+		const owed = async (at: string) => (await made.owes(read, at)).filter((row) => row.owed).length;
+		const renamed = mainMoves({
+			"AGENTS.md": lines("# Rules", "", "Name things well.", "", "@docs/guide.md", "", "## Lessons", "", "A trap."),
+		});
+		expect([await owed(made.changeset.revision.base), (await owed(renamed)) > 0]).toEqual([0, true]);
+	});
+
 	it("is no reason to read a file again, and a carried rule or the list of names is", async () => {
 		const made = await opened([everything(), done()], { names, policy: true });
 		await made.review();

@@ -31,7 +31,7 @@ import { otherDefectRuleId } from "./verification.ts";
 const strict = { additionalProperties: false } as const;
 const text = Type.String({ minLength: 1 });
 
-/** What a lens is told of the standards it looks up. */
+// What a lens is told of the standards it looks up.
 const standardsLookup =
 	"These standards apply to the change too, and are not quoted here. When the change alters behaviour, a table row, a key or a limit that one of them could state, look it up with `read_standards`: give its name, and `find` to search it. That tool gives the text the change is held to, which the change cannot edit. A change that breaks a rule there is a finding, as is one that makes the document wrong and leaves it so: read the head's own copy with `read_file` to see whether it was updated. If `read_standards` cannot give you one, say so in your last line, and never take that as a sign that it holds no rule.";
 
