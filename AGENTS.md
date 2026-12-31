@@ -34,7 +34,7 @@ For chat, comments, docs, commit messages, and anything an author will read, fol
 
 - The default is no comment. A comment earns its place by carrying what the code cannot: a non-obvious why, a constraint from outside the file, or a trap that reads like a mistake. If it restates the code or narrates the line below, delete it.
 - Assume one line is enough. A comment block is for the rare decision that needs a paragraph. Explaining your reasoning is for the pull request and the chat, not the source file.
-- TSDoc only on exported package API. Nothing on internals.
+- TSDoc only on exported package API. Nothing on internals. The gate checks this for the TypeScript in `packages/*/src` and `packages/*/test`, by `scripts/check-tsdoc.mjs`, so a review leaves it out there.
 - Good code communicates intent. Reach for a better name or a smaller function before reaching for an explanation.
 - No `any` unless there is no alternative. Top-level imports only; no `await import()` or `import("pkg").Type`. One exception is `packages/cli/bin/melian.js`, which must register its resolve hook before the CLI's module graph loads, and a static import would load the graph first. The other is a test that reloads a module to put its load-time code under that test: it calls `vi.resetModules()` and then `await import()` with a literal path, inside the test. `vi.importActual` and a computed path do not work for this, because Stryker selects tests through Vitest's `related` filter, which sees only literal imports.
 - Use only erasable TypeScript syntax: no parameter properties, `enum`, `namespace`, `import =`, or `export =`. Explicit fields with constructor assignments.

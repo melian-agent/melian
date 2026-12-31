@@ -44,7 +44,7 @@ export function baseAndHead(base: Record<string, string>, head: Record<string, s
 	return repo;
 }
 
-/** A git repository in a temporary directory, resolved through symlinks, with git isolated from the user's config. */
+// A git repository in a temporary directory, resolved through symlinks, with git isolated from the user's config.
 export function createRepository(): string {
 	for (const [key, value] of Object.entries(isolatedGitEnv)) vi.stubEnv(key, value);
 	const root = realpathSync(mkdtempSync(join(tmpdir(), "melian-pipeline-")));
@@ -57,7 +57,7 @@ export function removeRepository(root: string): void {
 	rmSync(root, { recursive: true, force: true });
 }
 
-/** Writes `files`, deleting `remove`, commits everything, and returns the commit. */
+// Writes `files`, deleting `remove`, commits everything, and returns the commit.
 export function commit(root: string, files: Record<string, string>, remove: string[] = []): string {
 	writeFiles(root, files);
 	for (const path of remove) gitIn(root, "rm", "--quiet", path);
@@ -66,10 +66,8 @@ export function commit(root: string, files: Record<string, string>, remove: stri
 	return gitIn(root, "rev-parse", "HEAD");
 }
 
-/**
- * Installs a fake tool as the checkout's `node_modules/.bin/<name>`, a shell script, with npm's record of the install
- * beside it, as a real install writes, so a check run under it can be reused.
- */
+// Installs a fake tool as the checkout's `node_modules/.bin/<name>`, a shell script, with npm's record of the install
+// beside it, as a real install writes, so a check run under it can be reused.
 export function fakeTool(root: string, name: string, script: string): void {
 	const path = join(root, "node_modules", ".bin", name);
 	writeFiles(root, { [`node_modules/.bin/${name}`]: `#!/bin/sh\n${script}\n` });
