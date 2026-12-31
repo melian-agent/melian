@@ -406,6 +406,7 @@ it("gives a lens with tools its files to read, and one without tools their diffs
 	const files = ["src/a.ts", "src/b.ts"];
 	expect(prompt.renderInput()).toMatchObject({ cut: false, shown: [], given: files });
 	expect(prompt.renderInput(["src/b.ts"])).toMatchObject({ given: ["src/b.ts"] });
+	expect(prompt.render()).toMatch(/for the code around each hunk\.$/);
 	expect(prompt.renderInput(undefined, { tools: false })).toMatchObject({ cut: false, shown: files, given: [] });
 });
 
