@@ -384,10 +384,15 @@ describe("across a crash inside the reminder", { timeout: 60_000 }, () => {
 			child.kill("SIGKILL");
 		}
 		expect(await exited).toBe("SIGKILL");
-		const made = await unreadReview(repo, await openSqliteStorage(database), {
-			first: [answer],
-			second: [],
-		});
+		const made = await unreadReview(
+			repo,
+			await openSqliteStorage(database),
+			{
+				first: [answer],
+				second: [],
+			},
+			{ resume: true },
+		);
 		open.push(made.harness);
 
 		// Reopening unlocks the lens's whole route, as it did before it was told.

@@ -440,7 +440,6 @@ describe("review drives checks", { timeout: 60_000 }, () => {
 		]);
 		const harness = await openReviewHarness(await openSqliteStorage(database), fake.review, {
 			checkout: repo,
-			retry: false,
 		});
 		opened.push(harness);
 		const ref = fake.ref();

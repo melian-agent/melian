@@ -69,6 +69,9 @@ import {
 
 const crashScript = fileURLToPath(new URL("./fixtures/review-crash.ts", import.meta.url));
 
+// Pi charges an in-flight provider request lost to SIGKILL as the first failed attempt.
+// Allow exactly its replacement and keep failures on that second attempt visible.
+const resumeAttempt = { enabled: true, maxRetries: 1, baseDelayMs: 1 };
 let dir: string;
 let repo: string;
 let harness: Harness | undefined;
@@ -295,42 +298,67 @@ describe("report_finding across a crash", { timeout: 30_000 }, () => {
 		expect(findings.map((finding) => finding.properties.failureScenario)).toEqual([crashFinding.failureScenario]);
 	});
 
-	it("attaches a repeat call to the crashed review, so each lens asks its model once", async () => {
-		const database = join(dir, "repeat.sqlite");
-		const log = join(dir, "repeat.jsonl");
-		await killWhen("request", (events) => count(events, "model-request") === 2, database, log);
+	it.each([true, false])(
+		"attaches a repeat call to the crashed review and counts the interrupted attempt (retry=%s)",
+		async (retry) => {
+			const database = join(dir, "repeat.sqlite");
+			const log = join(dir, "repeat.jsonl");
+			await killWhen("request", (events) => count(events, "model-request") === 2, database, log);
 
-		const fake = createFakeModels({ models: [{ id: "orchestrator" }, { id: "heavy" }] });
-		const requests = scriptConversations(fake, [
-			{ match: "You are the correctness reviewer", replies: [fauxAssistantMessage("Done.")] },
-			{ match: "You are the contracts reviewer", replies: [fauxAssistantMessage("Done.")] },
-		]);
-		harness = await openHarness(await openSqliteStorage(database), {
-			models: fake.models,
-			registry: createReviewRegistry(),
-			settings: { retry: { enabled: false } },
-		});
-		const heavy = fake.ref("heavy");
-		await reviewChangeset({
-			harness,
-			changeset: await Changeset.resolve(repo, "main...feature"),
-			config: {
-				...defaultConfig,
-				tiers: twoLensTiers,
-				models: { heavy: { model: `${heavy.provider}/${heavy.modelId}` } },
-			},
-			lenses: crashLenses(await Lens.load(repo, { kind: "worktree" }, ["src/user.ts"])),
-			standards: [],
-			checks: [],
-			models: fake.review,
-		});
+			const fake = createFakeModels({ models: [{ id: "orchestrator" }, { id: "heavy" }] });
+			const requests = scriptConversations(fake, [
+				{ match: "You are the correctness reviewer", replies: [fauxAssistantMessage("Done.")] },
+				{ match: "You are the contracts reviewer", replies: [fauxAssistantMessage("Done.")] },
+			]);
+			harness = await openHarness(await openSqliteStorage(database), {
+				models: fake.models,
+				registry: createReviewRegistry(),
+				settings: { retry: retry ? resumeAttempt : { enabled: false } },
+			});
+			const heavy = fake.ref("heavy");
+			const review = reviewChangeset({
+				harness,
+				changeset: await Changeset.resolve(repo, "main...feature"),
+				config: {
+					...defaultConfig,
+					tiers: twoLensTiers,
+					models: { heavy: { model: `${heavy.provider}/${heavy.modelId}` } },
+				},
+				lenses: crashLenses(await Lens.load(repo, { kind: "worktree" }, ["src/user.ts"])),
+				standards: [],
+				checks: [],
+				models: fake.review,
+			});
 
-		expect(requests["You are the correctness reviewer"]).toHaveLength(1);
-		expect(requests["You are the contracts reviewer"]).toHaveLength(1);
-		expect(fake.provider.state.callCount).toBe(2);
-		const lensTasks = (await harness.inspect(context)).tasks.filter((task) => task.record.kind === "melian.lenses");
-		expect(lensTasks).toEqual([]);
-	});
+			if (!retry) {
+				await expect(review).rejects.toMatchObject({
+					code: "lensFailed",
+					verdict: {
+						notRun: expect.arrayContaining([
+							expect.objectContaining({
+								name: "lens.correctness",
+								error: expect.stringContaining("The host stopped while the model was answering"),
+							}),
+							expect.objectContaining({
+								name: "lens.contracts",
+								error: expect.stringContaining("The host stopped while the model was answering"),
+							}),
+						]),
+					},
+				});
+				expect(fake.provider.state.callCount).toBe(0);
+				return;
+			}
+			await review;
+			expect(requests["You are the correctness reviewer"]).toHaveLength(1);
+			expect(requests["You are the contracts reviewer"]).toHaveLength(1);
+			expect(fake.provider.state.callCount).toBe(2);
+			const lensTasks = (await harness.inspect(context)).tasks.filter(
+				(task) => task.record.kind === "melian.lenses",
+			);
+			expect(lensTasks).toEqual([]);
+		},
+	);
 
 	it("says a crashed lens task resumes a model, before anything resumes it, and a finished review none", async () => {
 		const database = join(dir, "resumes.sqlite");
@@ -342,7 +370,7 @@ describe("report_finding across a crash", { timeout: 30_000 }, () => {
 			{ match: "You are the correctness reviewer", replies: [fauxAssistantMessage("Done.")] },
 			{ match: "You are the contracts reviewer", replies: [fauxAssistantMessage("Done.")] },
 		]);
-		const reopened = await ReviewHarness.open(await openSqliteStorage(database), fake.review, { retry: false });
+		const reopened = await ReviewHarness.open(await openSqliteStorage(database), fake.review);
 		harness = reopened.harness;
 
 		expect(await reopened.resumesModels(context)).toBe(true);
@@ -396,6 +424,7 @@ describe("report_finding across a crash", { timeout: 30_000 }, () => {
 				{ provider: "fallback-provider", models: [{ id: "heavy" }], credentials },
 				fake.review,
 			);
+			const entered = Promise.withResolvers<void>();
 			const release = Promise.withResolvers<void>();
 			const match =
 				scenario === "lens-failover" ? "You are the correctness reviewer" : "Melian adversarial verifier";
@@ -404,6 +433,7 @@ describe("report_finding across a crash", { timeout: 30_000 }, () => {
 					match,
 					replies: [
 						async (messages) => {
+							entered.resolve();
 							await release.promise;
 							return scenario === "lens-failover" ? fauxAssistantMessage("Done.") : scriptVerifier(messages);
 						},
@@ -411,7 +441,7 @@ describe("report_finding across a crash", { timeout: 30_000 }, () => {
 					],
 				},
 			]);
-			const reopened = await ReviewHarness.open(await openSqliteStorage(database), fake.review, { retry: false });
+			const reopened = await ReviewHarness.open(await openSqliteStorage(database), fake.review);
 			harness = reopened.harness;
 			const kind = scenario === "lens-failover" ? "melian.lenses" : "melian.verification";
 			const task = (await harness.inspect(context)).tasks.find((task) => task.record.kind === kind)!;
@@ -450,7 +480,9 @@ describe("report_finding across a crash", { timeout: 30_000 }, () => {
 				unlockModels: unlock,
 			});
 			try {
-				await vi.waitFor(() => expect(requests[match]).toHaveLength(1));
+				// A hard restart waits for Pi's retry backoff before entering the fallback.
+				await Promise.race([entered.promise, pending]);
+				expect(requests[match]).toHaveLength(1);
 				await vi.waitFor(() => expect(wait).toHaveBeenCalledWith(task.record.id, context));
 				expect((await harness.getTask(task.record.id, context))!.state.status).not.toBe("terminal");
 				expect(unlock.mock.calls).toEqual([[["fallback-provider"]]]);
@@ -930,7 +962,7 @@ describe("report_finding across a crash", { timeout: 30_000 }, () => {
 		harness = await openHarness(await openSqliteStorage(database), {
 			models: fake.models,
 			registry: createReviewRegistry(),
-			settings: { retry: { enabled: false } },
+			settings: { retry: resumeAttempt },
 		});
 		const heavy = fake.ref("heavy");
 		await reviewChangeset({
@@ -1023,7 +1055,7 @@ describe("report_finding across a crash", { timeout: 30_000 }, () => {
 		harness = await openHarness(await openSqliteStorage(database), {
 			models: fake.models,
 			registry: createReviewRegistry(),
-			settings: { retry: { enabled: false } },
+			settings: { retry: resumeAttempt },
 		});
 		const heavy = fake.ref("heavy");
 		vi.spyOn(CallerContext.prototype, "recordCoverage").mockImplementation(async function (this: CallerContext) {
@@ -1073,7 +1105,7 @@ describe("report_finding across a crash", { timeout: 30_000 }, () => {
 		harness = await openHarness(await openSqliteStorage(database), {
 			models: fake.models,
 			registry: createReviewRegistry(),
-			settings: { retry: { enabled: false } },
+			settings: { retry: resumeAttempt },
 		});
 		const heavy = fake.ref("heavy");
 		const result = await reviewChangeset({
@@ -1428,7 +1460,7 @@ describe("an escalation across a crash", { timeout: 30_000 }, () => {
 		harness = await openHarness(await openSqliteStorage(database), {
 			models: fake.models,
 			registry,
-			settings: { retry: { enabled: false } },
+			settings: { retry: resumeAttempt },
 		});
 		const medium = fake.ref("medium");
 		const heavy = fake.ref("heavy");
@@ -1596,7 +1628,7 @@ describe("verification across a crash", { timeout: 30_000 }, () => {
 		harness = await openHarness(await openSqliteStorage(database), {
 			models: fake.models,
 			registry: createReviewRegistry(),
-			settings: { retry: { enabled: false } },
+			settings: { retry: resumeAttempt },
 		});
 		const root = await harness.root(context);
 		const before = await readFindings(harness, root.id, reviewedRevision(), context);
@@ -1636,7 +1668,7 @@ describe("a wave of verification across a real kill", { timeout: 60_000 }, () =>
 		harness = await openHarness(await openSqliteStorage(database), {
 			models: fake.models,
 			registry: createReviewRegistry(),
-			settings: { retry: { enabled: false } },
+			settings: { retry: resumeAttempt },
 		});
 		const heavy = fake.ref("heavy");
 		const medium = fake.ref("medium");
