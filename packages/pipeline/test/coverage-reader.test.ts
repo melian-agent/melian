@@ -5211,6 +5211,26 @@ describe("an open finding closes once a verifier says the problem is gone", () =
 			expect(`${answer.render((text) => text)}\n`).toContain(said);
 		});
 
+		it("and says nothing of a probe for a report no probe proved, judged by the same claim", () => {
+			const [first, reading] = [proved(), report()];
+			// One claim judged both texts, and only the first had a probe to speak of.
+			const claim = older(answered(first, W2, R2, gone, { proof: "passed" }), (stored) => ({
+				claims: (stored.claims as { from: object[] }[]).map((each) => ({
+					...each,
+					from: [...each.from, ...named(reading, F())].sort((a, b) =>
+						canonicalJson(a as never) < canonicalJson(b as never) ? -1 : 1,
+					),
+				})),
+			}));
+			const { checks } = read([...reviewed(first), ...reviewed(reading), ...reviewed(look(), claim)], atW2);
+			const [ofFirst, ofReading] = [first, reading].map((each) =>
+				checks.find(({ sighting }) => sighting.record === each.id),
+			);
+			expect(ofFirst).toMatchObject({ probes: "passed" });
+			expect(ofReading).toBeDefined();
+			expect(ofReading).not.toHaveProperty("probes");
+		});
+
 		it("and counts while a verifier says it is still there", () => {
 			const first = proved();
 			const claim = answered(first, W2, R2, "confirmed");

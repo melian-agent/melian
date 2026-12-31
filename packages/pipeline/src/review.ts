@@ -2113,9 +2113,10 @@ async function keptProbes(
 	context: Context,
 ): Promise<ReadonlyMap<string, KeptProbe[]>> {
 	const { conversation, prober } = outcome;
-	if (conversation === undefined || prober === undefined) return new Map();
+	if (prober === undefined) return new Map();
 	if (run.probe!.environment.read.some((path) => path !== "node_modules")) return new Map();
-	const { plan } = (await harness.snapshot(ProbingDocument, conversation, context))!;
+	// A prober works from its planner's conversation, so where one is the other is.
+	const { plan } = (await harness.snapshot(ProbingDocument, conversation!, context))!;
 	const { proofs = {}, probes } = (await harness.snapshot(ProbingDocument, prober, context))!;
 	return new Map(
 		Object.entries(proofs).map(([finding, ids]) => [
