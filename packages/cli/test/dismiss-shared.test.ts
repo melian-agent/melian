@@ -1287,15 +1287,18 @@ describe("melian publish where reviews are shared", { timeout: 60_000 }, () => {
 	});
 
 	it.each([
-		["P3", 1],
-		["P1", 0],
-	] as const)("takes a %s report merged into a shared blocking one for no more than it is", async (severity, code) => {
-		const merged = ofRule("tsc/ts2322", "static.tsc", severity);
-		const reviewed = await reviewedElsewhere(false, [reported, merged]);
-		await reviewed.own([ofRule("tsc/ts2322", "static.tsc", "P1")]);
-		expect(await reviewed.publish(), reviewed.said.err).toBe(code);
-		expect(reviewed.github.reviews).toHaveLength(1 - code);
-	});
+		["P3", "P1", 1],
+		["P2", "P2", 0],
+	] as const)(
+		"takes a %s report merged into a shared blocking one for no more than it is, of %s here",
+		async (severity, here, code) => {
+			const merged = ofRule("tsc/ts2322", "static.tsc", severity);
+			const reviewed = await reviewedElsewhere(false, [reported, merged]);
+			await reviewed.own([ofRule("tsc/ts2322", "static.tsc", here)]);
+			expect(await reviewed.publish(), reviewed.said.err).toBe(code);
+			expect(reviewed.github.reviews).toHaveLength(1 - code);
+		},
+	);
 
 	it("refuses a merged report of no known severity, though a dismissal answered it", async () => {
 		const answered = ofRule("tsc/ts2322", "static.tsc", "P1");

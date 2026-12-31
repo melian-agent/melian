@@ -162,7 +162,7 @@ export class PullRequestStatus {
 		return strictest.flatMap((resolution) => {
 			for (const finding of verdicts.flatMap(({ findings }) => findings[resolution])) {
 				held.add(finding.id);
-				merged.push(...reportsOf(finding).slice(1));
+				merged.push(...reportsOf(finding));
 			}
 			// A dismissal is compared with the finding by the lines each cites. A report merged into it keeps none, so that one
 			// must be dismissed in the same merged finding. A report merged into another is there as no more than it says itself.
