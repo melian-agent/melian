@@ -667,7 +667,9 @@ describe("the verifier", () => {
 	});
 
 	it.each([
-		["every model failed", "prompt is too long: 250000 tokens > 200000 maximum", "allModelsFailed"],
+		["every model failed", "503 Service Unavailable", "allModelsFailed"],
+		// Pi 1.1 mistook the 500 inside this token count for an HTTP failure.
+		["the prompt overflowed", "prompt is too long: 250000 tokens > 200000 maximum", "lensFailed"],
 		[
 			"the lens failed",
 			"Your input exceeds the context window of this model. Please adjust your input and try again.",
@@ -5385,8 +5387,11 @@ describe("verification ownership and budgets", () => {
 		expect(textOf(reportResults[0]!)).toContain("recorded verdict for c1");
 		expect(read).toHaveBeenCalledTimes(1);
 		await expect(read.mock.results[0]!.value).resolves.toMatchObject({
-			content: [expect.objectContaining({ text: "[not run]" }), expect.anything()],
-			control: { handoff: expect.any(String) },
+			output: [
+				expect.objectContaining({ text: "[not run]" }),
+				expect.objectContaining({ text: expect.stringContaining("The review ends after this round") }),
+			],
+			control: { terminate: true },
 		});
 		expect((await readFindings(harness, root.id, revision, context))[0]!.properties.verification?.verdict).toBe(
 			"confirmed",

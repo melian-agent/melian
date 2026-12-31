@@ -136,8 +136,8 @@ function lensApi(repo: string, tools = ["read_file", "search", "list_files"]) {
 }
 
 function textOf(result: unknown): string {
-	const { content, diagnostics } = result as {
-		content?: { text: string }[];
+	const { output: content, diagnostics } = result as {
+		output?: { text: string }[];
 		diagnostics?: { message: string }[];
 	};
 	return [...(content ?? []).map((part) => part.text), ...(diagnostics ?? []).map((each) => each.message)].join("\n");
@@ -537,13 +537,13 @@ describe("a lens reading a dependency", () => {
 		] as const) {
 			made.add("npm left-pad 1.0.0", { "src/app.ts": lines("a", "b", "c") });
 			const result = (await tools.read_file.execute(args, api, context)) as {
-				content: { type: "text"; text: string }[];
+				output: { type: "text"; text: string }[];
 			};
 			records.push({
 				id: records.length + 1,
 				model: [
 					{ role: "assistant", content: [call(id, args)] },
-					{ role: "toolResult", toolCallId: id, isError: false, content: result.content },
+					{ role: "toolResult", toolCallId: id, isError: false, content: result.output },
 				],
 			});
 		}

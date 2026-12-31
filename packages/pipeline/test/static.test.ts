@@ -884,7 +884,12 @@ describe("runStaticTool after a cancellation", () => {
 			`if [ "$1" = "--version" ]; then echo "Version 0.0.1"; exit 0; fi\n${answerShowConfig}\nsleep 30`,
 		);
 		const controller = new AbortController();
-		const cancellable = { abortSignal: controller.signal, value: () => undefined, toString: () => "cancellable" };
+		const cancellable = {
+			telemetry: context.telemetry,
+			abortSignal: controller.signal,
+			value: () => undefined,
+			toString: () => "cancellable",
+		};
 		setTimeout(() => controller.abort(), 2_000);
 		await expect(runStaticTool(input("tsc", head), cancellable)).rejects.toMatchObject({
 			name: "CheckError",

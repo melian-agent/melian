@@ -105,13 +105,13 @@ async function call(head: string, args: { path: string; startLine?: number; endL
 		},
 	} as unknown as ToolExecutionApi;
 	const result = (await tool.execute(args, api, context)) as {
-		content?: { text: string }[];
+		output?: { text: string }[];
 		details?: { mutants: string[]; excluded: number; more?: unknown };
 		diagnostics?: { message: string }[];
 		isError?: boolean;
 	};
 	return {
-		text: [...(result.content ?? []), ...(result.diagnostics ?? []).map(({ message }) => ({ text: message }))]
+		text: [...(result.output ?? []), ...(result.diagnostics ?? []).map(({ message }) => ({ text: message }))]
 			.map(({ text }) => text)
 			.join("\n"),
 		details: result.details,

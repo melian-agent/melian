@@ -102,8 +102,8 @@ const recordWalkthrough = defineTool({
 			};
 		}, context);
 		return {
-			content: [{ type: "text", text: "Walkthrough recorded." }],
-			control: { handoff: "Walkthrough recorded." },
+			output: [{ type: "text", text: "Walkthrough recorded." }],
+			control: { terminate: true },
 		};
 	},
 });

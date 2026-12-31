@@ -11,7 +11,7 @@ it("gives a tool's code half of a character as the replacement character, at any
 		parameters: Type.Object({ text: Type.String(), rows: Type.Array(Type.Unknown()) }),
 		execute: async (...args) => {
 			given.push(...args);
-			return { content: [] };
+			return { output: [] };
 		},
 	});
 	const args = { text: "a\ud800", rows: [{ deep: "\udc00b" }, "\u{1F600}", 1, true, null] };

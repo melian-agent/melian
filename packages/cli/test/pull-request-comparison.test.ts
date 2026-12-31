@@ -327,35 +327,40 @@ it("exports existing pull-request comparisons and then reads membership through 
 		(await tx.doc(PublisherDocument, root.id)).target = latest;
 		(await tx.doc(VerdictDocument, root.id)).verdicts[`${base}..${head}`] = verdict;
 	}, context);
-	await storage.commit(
-		[
-			{
-				type: "task",
-				value: {
-					id: await storage.mintId(),
-					kind: "melian.publish",
-					version: 6,
-					conversationId: root.id,
-					background: false,
-					abortRequested: false,
-					input: {
-						root: root.id,
-						publishedBy: { trustedWriters: true },
-						target: { ...latest, pullRequest: 7 },
-						lines: {},
-					},
-					state: {
-						status: "terminal",
-						outcome: {
-							status: "completed",
-							result: { kind: "superseded", reason: "a later target was recorded" },
+	expect(
+		await storage.commit(
+			[
+				[
+					{
+						type: "task",
+						value: {
+							id: await storage.mintId(),
+							kind: "melian.publish",
+							version: 6,
+							conversationId: root.id,
+							background: false,
+							abortRequested: false,
+							input: {
+								root: root.id,
+								publishedBy: { trustedWriters: true },
+								target: { ...latest, pullRequest: 7 },
+								lines: {},
+							},
+							state: {
+								status: "terminal",
+								outcome: {
+									status: "completed",
+									result: { kind: "superseded", reason: "a later target was recorded" },
+								},
+							},
 						},
 					},
-				},
-			},
-		],
-		context,
-	);
+				],
+			],
+			() => {},
+			context,
+		),
+	).toEqual({ kind: "stored", stored: 1 });
 	await harness.importFindings({ base, head, round: `${id}.${key}` }, [], "2026-10-26T00:00:00Z");
 	await harness.close();
 	rmSync(recording);

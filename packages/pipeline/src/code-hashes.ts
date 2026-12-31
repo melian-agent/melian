@@ -214,7 +214,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/graph-memo.ts": "a5406d7a8eb458d756ea496c032a71fe524f0b712ad0320a1cd3e76192d5f6ac",
 
-	"packages/pipeline/src/harness.ts": "ee17fa20415e19e7172ac61171ba281ccf2786a9310864fd81750dada967b5a4",
+	"packages/pipeline/src/harness.ts": "7664c0fd10e855f7f42d42fa1b5a2916845bf9b9cf575df2cc4ac65db7b11b23",
 
 	"packages/pipeline/src/installed-packages.ts": "c627751005e2a66e48909f2b3de55ebc5a5ff9a3d183be44b58e7ff83e3698a5",
 
@@ -226,7 +226,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/lens-reuse.ts": "4625c50dc5ba027de2ec36b8062cc190125913cd6464685d3888dd5e7b2ca926",
 
-	"packages/pipeline/src/lens-tools.ts": "ebe2be4c0df76adcfb643e50cd120745a6d8976437d25d8eec5b2cb5750088c9",
+	"packages/pipeline/src/lens-tools.ts": "935c8790b935892198abdaa71d489aadca37acc0e45e503cdaae26043cb74471",
 
 	"packages/pipeline/src/link-dependencies.ts": "81e454dfff8c83528569ad7da7da8172c0f5c64db3ed8f45d77121c2fcff39b2",
 
@@ -276,7 +276,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/review-records.ts": "aebb6420d97997d005fb27567d32ff075b406619fab69ec1d8a2949960b29cb2",
 
-	"packages/pipeline/src/review.ts": "542e8029cf8aeddb9cb8d5ac41b9373a4ff0a35361d9f437c1acee06ba26b61c",
+	"packages/pipeline/src/review.ts": "9d50d50b937bb2235cb945f8b474fd27c686392db5d459b96079be53cbd6ca22",
 
 	"packages/pipeline/src/round-account.ts": "dd67eb34be2b1090b8f1aff790af93c1ddcd8a738c638d26effccccc0681066e",
 
@@ -292,7 +292,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/static.ts": "0f63d3c143d76f1836bd82ae7a1d1c56974e58a2ee1764df3889bf6de2fc8c34",
 
-	"packages/pipeline/src/summarize.ts": "05e0c3b1835247e1439b00eaa87e5da25ea95d0a558f5b67cad4db48a9fd8fe6",
+	"packages/pipeline/src/summarize.ts": "7dbb2abb22b7b12c23c6c15fa7ceed31521d7733c8f3b949760752baee892468",
 
 	"packages/pipeline/src/supersession.ts": "5bc57a9f8c1d31f62eac8bf85d80eac78f47c885062de6255c052a346e4db321",
 

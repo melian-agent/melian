@@ -47,27 +47,32 @@ it("selects historical ownership by both repository and pull request and scopes 
 			(await tx.doc(PublisherDocument, root.id)).target = target;
 		}, context);
 		for (let i = 0; i < 202; i++)
-			await storage.commit(
-				[
-					{
-						type: "task",
-						value: {
-							id: await storage.mintId<TaskId<string>>(),
-							kind: "melian.publish",
-							version: 6,
-							conversationId: root.id,
-							background: false,
-							abortRequested: false,
-							input:
-								i >= 200
-									? { target: { ...target, repository: "owner/repo", pullRequest: i === 200 ? 7 : 8 } }
-									: {},
-							state: { status: "terminal", outcome: { status: "completed", result: "published" } },
-						},
-					},
-				],
-				context,
-			);
+			expect(
+				await storage.commit(
+					[
+						[
+							{
+								type: "task",
+								value: {
+									id: await storage.mintId<TaskId<string>>(),
+									kind: "melian.publish",
+									version: 6,
+									conversationId: root.id,
+									background: false,
+									abortRequested: false,
+									input:
+										i >= 200
+											? { target: { ...target, repository: "owner/repo", pullRequest: i === 200 ? 7 : 8 } }
+											: {},
+									state: { status: "terminal", outcome: { status: "completed", result: "published" } },
+								},
+							},
+						],
+					],
+					() => {},
+					context,
+				),
+			).toEqual({ kind: "stored", stored: 1 });
 		const scan = vi.spyOn(storage, "scanTasks");
 		for (const ownership of [
 			{ repository: { owner: "owner", name: "repo" }, pullRequest: 7 },

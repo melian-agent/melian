@@ -161,8 +161,10 @@ import { handoverWording, lensRequest, type MutantLister } from "./lens-request.
 import { type LensCopy, lensCopies } from "./lens-reuse.ts";
 import {
 	budgetEnded,
+	budgetRoundHook,
 	dependenciesUnread,
 	diffRowsDigest,
+	EndBudgetRound,
 	findingsCapped,
 	findingsLowered,
 	injectionPolicySection,
@@ -1292,8 +1294,14 @@ export function createLensExtension(
 			skipAttack,
 		],
 		sections: [injectionPolicySection],
-		hooks: [lensPolicyHook],
-		tasks: [LensTask, VerificationTask, AdjudicationTask, probeRerunTask(sandbox, tools, toolEnvironment)],
+		hooks: [lensPolicyHook, budgetRoundHook],
+		tasks: [
+			EndBudgetRound,
+			LensTask,
+			VerificationTask,
+			AdjudicationTask,
+			probeRerunTask(sandbox, tools, toolEnvironment),
+		],
 	});
 }
 

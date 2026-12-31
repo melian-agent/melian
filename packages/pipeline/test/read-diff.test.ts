@@ -506,7 +506,7 @@ describe("a lens reads each file's diff with read_diff", { timeout: 60_000 }, ()
 
 		const { stage, results } = await review([readDiff("src/a.ts", 0)]);
 
-		expect(results[0]).toContain("startLine: must be >= 1");
+		expect(results[0]).toContain("startLine: expected >= 1");
 		expect(stage).not.toHaveProperty("diffRead");
 	});
 

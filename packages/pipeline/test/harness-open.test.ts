@@ -1,12 +1,22 @@
 import type { ReviewProvider } from "@melian-agent/core";
-import { createMemoryStorage, openPublishHarness, openReviewHarness } from "@melian-agent/pipeline";
+import {
+	backgroundContext as context,
+	createMemoryStorage,
+	openPublishHarness,
+	openReviewHarness,
+} from "@melian-agent/pipeline";
 import { createFakeModels } from "@melian-agent/pipeline/testing";
 import { describe, expect, it } from "vitest";
 
 function aborted() {
 	const controller = new AbortController();
 	controller.abort();
-	return { abortSignal: controller.signal, value: () => undefined, toString: () => "aborted" };
+	return {
+		telemetry: context.telemetry,
+		abortSignal: controller.signal,
+		value: () => undefined,
+		toString: () => "aborted",
+	};
 }
 
 describe("a harness whose open fails", () => {

@@ -79,8 +79,12 @@ import {
 	type ConversationId,
 	type DocumentReader,
 	defineDoc,
+	defineTask,
 	defineTool,
+	type EntryId,
+	GenerationTask,
 	hook,
+	hookTask,
 	type JsonObject,
 	LiveDoc,
 	section,
@@ -264,6 +268,8 @@ export type LensPolicy = {
 type LensSpend = {
 	calls: number[];
 	ended?: "tokens" | "tools";
+	// A mixed round where Pi may reject another call before the tool can request termination.
+	stopAfter?: EntryId;
 	// The findings budget, once a report past it was refused: the lens had more to report than it was let.
 	capped?: number;
 	reports?: Record<string, number[]>;
@@ -382,7 +388,7 @@ function text(content: string | readonly string[], render: (body: string, count:
 		? `\n[tool output truncated: ${rows.length - count} more lines not shown; a line too long to fit is cut]`
 		: "";
 	return {
-		content: [{ type: "text" as const, text: `${render(body, count)}${note}` }],
+		output: [{ type: "text" as const, text: `${render(body, count)}${note}` }],
 		...(lineCut ? { details: { lineCut: true } satisfies LensToolDetails } : {}),
 	};
 }
@@ -432,12 +438,13 @@ type Round = ReturnType<typeof roundOf>;
 // The calls of this task's round that reach their tool: arguments the tool's repair and Pi's validator accept, in the
 // order Pi applies them, and that the lens's policy allows. Read from the assistant entry that started the round,
 // which never changes, so every call of the round and every replay admits the same calls.
-async function reachingCalls(tx: Tx, taskId: TaskId, lens: LensPolicy): Promise<Set<string>> {
+async function reachingCalls(tx: Tx, taskId: TaskId, lens: LensPolicy) {
 	const input = (await tx.task(taskId))?.input as ToolTaskInput | undefined;
-	const entry = input === undefined ? undefined : await tx.entry(AssistantEntry, input.assistant);
+	const entry =
+		input === undefined || input.kind === "nested" ? undefined : await tx.entry(AssistantEntry, input.assistant);
 	const message = entry?.model?.[0];
 	const calls = message?.role === "assistant" ? message.content.filter((each) => each.type === "toolCall") : [];
-	return new Set(calls.filter((call) => reaches(lens, call)).map((call) => call.id));
+	return { assistant: entry?.id, ids: new Set(calls.filter((call) => reaches(lens, call)).map((call) => call.id)) };
 }
 
 function reaches(lens: LensPolicy, call: ToolCall): boolean {
@@ -486,7 +493,7 @@ async function meter(
 	const state = await roundState(api, api.conversationId, context);
 	return api.commit(async (tx) => {
 		const reaching = await reachingCalls(tx, api.taskId, lens);
-		const round = roundOf(lens, state, (slot) => reaching.has(slot.callId));
+		const round = roundOf(lens, state, (slot) => reaching.ids.has(slot.callId));
 		const document = await tx.doc(LensDocument, api.conversationId);
 		// Read back through the document: the object assigned is copied in, and changes to it afterwards would be lost.
 		document.spend ??= { calls: [] };
@@ -497,7 +504,10 @@ async function meter(
 		const position = earlier + index + 1;
 		const past = index !== -1 && tools !== undefined && position > tools;
 		const spent = spentBy(lens, spend.calls, round);
-		if (spent !== undefined) spend.ended ??= spent;
+		if (spent !== undefined) {
+			spend.ended ??= spent;
+			if (state.slots.length > 1 && reaching.assistant !== undefined) spend.stopAfter = reaching.assistant;
+		}
 		// A refused read is reduced coverage, recorded now: a lens that follows the refusal note never reads again.
 		if (call === "read" && past) spend.ended ??= "tools";
 		// Only a call within the budget counts, so the count a budget's end reports never passes its limit.
@@ -511,7 +521,7 @@ async function meter(
 export type LensToolDetails = { lineCut: true };
 
 type ToolResult = {
-	content?: { type: "text"; text: string }[];
+	output?: { type: "text"; text: string }[];
 	details?: JsonObject;
 	isError?: boolean;
 	diagnostics?: { severity: "error"; code: string; message: string }[];
@@ -528,7 +538,7 @@ function failed(error: unknown, context: Context, nonce: string): ToolResult {
 			{
 				severity: "error",
 				code: "tool_error",
-				message: text(visibleText(message), (body) => quoteUntrusted("findings", body, nonce)).content[0]!.text,
+				message: text(visibleText(message), (body) => quoteUntrusted("findings", body, nonce)).output[0]!.text,
 			},
 		],
 	};
@@ -540,8 +550,7 @@ function toolCalls(count: number | undefined): string {
 
 const budgetEnds = "The review ends after this round with the findings reported so far.";
 
-// A spent budget ends the conversation after this round. Pi ends a run when every call of a round asks to `terminate`,
-// or when any one hands off, so a handoff ends it whatever the round's other calls returned.
+// Every call that reaches a tool in a spent round asks Pi to end the run without another request.
 function ending(result: ToolResult, lens: LensPolicy, spent: Spent | undefined) {
 	if (spent === undefined) return result;
 	const why =
@@ -551,8 +560,8 @@ function ending(result: ToolResult, lens: LensPolicy, spent: Spent | undefined) 
 	const note = `[${why}. ${budgetEnds}]`;
 	return {
 		...result,
-		content: [...(result.content ?? []), { type: "text" as const, text: note }],
-		control: { handoff: note },
+		output: [...(result.output ?? []), { type: "text" as const, text: note }],
+		control: { terminate: true as const },
 	};
 }
 
@@ -626,7 +635,7 @@ async function budgeted(
 	);
 	if (tools === undefined || position < tools) return result;
 	const last = `[that was the last of this lens's ${toolCalls(tools)}. Report what you have confirmed; another read ends the review.]`;
-	return { ...result, content: [...(result.content ?? []), { type: "text" as const, text: last }] };
+	return { ...result, output: [...(result.output ?? []), { type: "text" as const, text: last }] };
 }
 
 // The budget that ended a lens's conversation, from what its tools recorded and Pi's usage: which budget, its limit, and
@@ -1480,7 +1489,7 @@ export const readDiff = defineLensTool(
 						quoteUntrusted("listing", listed.join("\n"), review.nonce),
 					);
 				}
-				return { content: [{ type: "text" as const, text: [...blocks, ...notes].join("\n") }] };
+				return { output: [{ type: "text" as const, text: [...blocks, ...notes].join("\n") }] };
 			}),
 	},
 	diffArgumentBytes,
@@ -2373,5 +2382,32 @@ export const lensPolicyHook = hook(ToolTask, {
 		const problem = refusal(lens, call);
 		if (problem === undefined || (await roundEnds(api, lens, context))) return undefined;
 		return { block: problem };
+	},
+});
+
+// Pi honours a tool's terminate only if every call asks. In a mixed round a malformed call
+// never reaches its tool. End that round after all its calls settle, including any reports.
+export const EndBudgetRound = defineTask<null, { phase: "end" }, { terminate: true }>({
+	name: "melian.end-budget-round",
+	abort: async (_task, runtime, context) => {
+		await runtime.commit(() => ({ status: "terminal", outcome: { status: "aborted" } }), context);
+	},
+	version: 1,
+	initial: () => ({ phase: "end" }),
+	phases: {
+		end: async (_task, runtime, context) => {
+			await runtime.commit(
+				() => ({ status: "terminal", outcome: { status: "completed", result: { terminate: true } } }),
+				context,
+			);
+		},
+	},
+});
+export const budgetRoundHook = hook(GenerationTask, {
+	afterTools: async (assistant, results, api, context) => {
+		if (results.length < 2) return undefined;
+		const lens = await api.snapshot(LensDocument, api.conversationId, context);
+		if (lens?.spend?.stopAfter === assistant) return { tasks: [hookTask(EndBudgetRound, null)] };
+		return undefined;
 	},
 });

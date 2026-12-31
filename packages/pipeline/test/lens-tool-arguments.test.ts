@@ -26,7 +26,12 @@ const cases = [
 	["graph_callees", "symbol"],
 ] as const;
 
-async function replies(name: keyof typeof lensListedTools, argumentsList: JsonObject[]) {
+async function replies(
+	name: keyof typeof lensListedTools,
+	argumentsList: JsonObject[],
+	limits?: { tokens?: number; tools?: number },
+	allowed = true,
+) {
 	const fake = createFakeModels();
 	const requests = scriptConversations(fake, [
 		{
@@ -66,14 +71,21 @@ async function replies(name: keyof typeof lensListedTools, argumentsList: JsonOb
 					head: "b".repeat(40),
 					files: [],
 				},
-				tools: Object.keys(lensListedTools) as (keyof typeof lensListedTools)[],
+				tools: allowed ? (Object.keys(lensListedTools) as (keyof typeof lensListedTools)[]) : [],
 				severities: ["P1", "P2", "P3"],
 				rules: [],
 				budget: 8,
+				...(limits === undefined ? {} : { limits }),
 				coverage: { scope: "", paths: ["**"], nearer: [] },
 			};
 		}, context);
 		await (await root.submit({ type: "input", content: "Run." }, context)).wait(context);
+		if (limits !== undefined) {
+			const results = (await root.context(context)).messages.filter((message) => message.role === "toolResult");
+			for (const result of results)
+				for (const block of result.content) expect(block).toMatchObject({ type: "text", text: expect.any(String) });
+			return results.map(textOf);
+		}
 		return requests["Schema boundary"]!.at(-1)!
 			.filter((message) => message.role === "toolResult")
 			.map(textOf);
@@ -127,4 +139,23 @@ it("keeps Pi's validation message for nested malformed arguments, without the ec
 	expect(received[0]).toContain("Validation failed");
 	expect(received[0]).not.toContain("Received arguments");
 	withinLimits("graph_definitions", received[0]!);
+});
+
+it("keeps the refused read and the budget note in the final tool result", async () => {
+	const received = await replies("read_file", [{ path: "src/a.ts" }], { tokens: 2 });
+	expect(received).toEqual([
+		"[not run][this lens has used its budget of 2 tokens. The review ends after this round with the findings reported so far.]",
+	]);
+});
+it("quotes a failing last read alongside the tools budget notice", async () => {
+	const received = await replies("search", [{ pattern: "needle", path: "src", paths: ["src"] }], { tools: 1 });
+	expect(received[0]).toContain("search takes path or paths, not both");
+	expect(received[0]).toContain('<untrusted-0123456789abcdef01234567 label="findings">');
+	expect(received[0]).toContain("[that was the last of this lens");
+});
+
+it("keeps a policy refusal and a budget note without any read output", async () => {
+	const received = await replies("read_file", [{ path: "src/a.ts" }], { tokens: 2 }, false);
+	expect(received[0]).toContain("lens probe may call only report_finding");
+	expect(received[0]).toContain("The review ends after this round");
 });

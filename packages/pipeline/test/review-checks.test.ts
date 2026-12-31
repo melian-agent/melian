@@ -302,6 +302,7 @@ describe("review drives checks", { timeout: 60_000 }, () => {
 				tiers: { full: ["guardrails"], standard: ["guardrails"], fast: [] },
 			};
 			const invocation: Context = {
+				telemetry: context.telemetry,
 				abortSignal: new AbortController().signal,
 				value: (key) => context.value(key),
 				toString: () => "automatic-checks-test",

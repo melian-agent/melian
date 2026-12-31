@@ -244,24 +244,29 @@ it("retains historical terminal publication targets past a full task page and af
 		(await tx.doc(PublisherDocument, root.id)).target = target;
 	}, context);
 	for (let i = 0; i < 201; i++)
-		await storage.commit(
-			[
-				{
-					type: "task",
-					value: {
-						id: await storage.mintId<TaskId<string>>(),
-						kind: "melian.publish",
-						version: 6,
-						conversationId: root.id,
-						background: false,
-						abortRequested: false,
-						input: i === 200 ? { target: { ...target, roundId: "r1", pullRequest: 7 } } : {},
-						state: { status: "terminal", outcome: { status: "completed", result: "published" } },
-					},
-				},
-			],
-			context,
-		);
+		expect(
+			await storage.commit(
+				[
+					[
+						{
+							type: "task",
+							value: {
+								id: await storage.mintId<TaskId<string>>(),
+								kind: "melian.publish",
+								version: 6,
+								conversationId: root.id,
+								background: false,
+								abortRequested: false,
+								input: i === 200 ? { target: { ...target, roundId: "r1", pullRequest: 7 } } : {},
+								state: { status: "terminal", outcome: { status: "completed", result: "published" } },
+							},
+						},
+					],
+				],
+				() => {},
+				context,
+			),
+		).toEqual({ kind: "stored", stored: 1 });
 	const scan = vi.spyOn(storage, "scanTasks");
 	const commits = vi.spyOn(storage, "commit");
 	for (const number of [7, 8]) {
@@ -288,24 +293,29 @@ it("keeps legacy publication ownership confined to its legacy round after a late
 	await root.commit(async (tx) => {
 		(await tx.doc(RoundsDocument, root.id)).items[key] = { base: answer.base, head: answer.head, tasks: [] };
 	}, context);
-	await storage.commit(
-		[
-			{
-				type: "task",
-				value: {
-					id: await storage.mintId<TaskId<string>>(),
-					kind: "melian.publish",
-					version: 5,
-					conversationId: root.id,
-					background: false,
-					abortRequested: false,
-					input: { target: { repository: "owner/repo", pullRequest: 7, revision } },
-					state: { status: "terminal", outcome: { status: "completed", result: "published" } },
-				},
-			},
-		],
-		context,
-	);
+	expect(
+		await storage.commit(
+			[
+				[
+					{
+						type: "task",
+						value: {
+							id: await storage.mintId<TaskId<string>>(),
+							kind: "melian.publish",
+							version: 5,
+							conversationId: root.id,
+							background: false,
+							abortRequested: false,
+							input: { target: { repository: "owner/repo", pullRequest: 7, revision } },
+							state: { status: "terminal", outcome: { status: "completed", result: "published" } },
+						},
+					},
+				],
+			],
+			() => {},
+			context,
+		),
+	).toEqual({ kind: "stored", stored: 1 });
 	expect((await MembershipReader.open(storage).candidates(changeset))[0]!.publication).toEqual({
 		repository: answer.repository,
 		pullRequest: 7,
