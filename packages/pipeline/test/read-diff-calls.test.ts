@@ -134,6 +134,17 @@ describe("read_diff of a file the lens has read before", () => {
 		expect([reads.news(), reads.whole()]).toEqual([[{ path: "src/a.ts" }], []]);
 	});
 
+	it("joins the parts of a whole diff, and never with those of its new lines", async () => {
+		const { api, document } = lensApi(files(), { news: news() });
+		document.diffRead = [];
+		const reads = DiffReads.of(document.diffRead);
+		reads.add("src/a.ts", 4, 1, 2);
+		reads.add("src/a.ts", 3, 1, 3, true);
+		reads.add("src/a.ts", 4, 3, 4);
+		expect(document.diffRead).toEqual([row("src/a.ts", 4, [[1, 4]]), row("src/a.ts", 3, [[1, 3]], true)]);
+		expect(await unreadDiffs(api, 1 as never, ["src/a.ts"], context)).toEqual([]);
+	});
+
 	it("tells the model how to ask for the whole diff", () => {
 		const { whole } = (readDiff.parameters as unknown as { properties: Record<string, { description?: string }> })
 			.properties;
