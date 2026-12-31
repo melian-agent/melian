@@ -735,8 +735,10 @@ export async function publish(
 		const { head } = changeset.revision;
 		own = await readVerdict(harness, root, Revision.key(changeset.revision), context);
 		const interrupted = await interruptedVerdict(harness, root, head, Revision.key(changeset.revision), context);
+		// publishReview refuses a review of another head or base, and says to review again, which sharing this one is no way to.
+		const stale = head !== pullRequest.head.sha || changeset.revision.base !== (base ?? pullRequest.base.sha);
 		const lacking = async (verdict: Verdict | undefined) =>
-			verdict === undefined ? [] : ((await shared?.unshared(changeset, verdict)) ?? []);
+			verdict === undefined || stale ? [] : ((await shared?.unshared(changeset, verdict)) ?? []);
 		const alone = await lacking(own);
 		if (alone.length > 0) {
 			const writer = await writerTrust(reader, pullRequest);

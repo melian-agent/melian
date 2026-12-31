@@ -39,6 +39,13 @@ The second round read the fixes at `88d1ede5f`, and nothing blocked. It found th
 - **A push during a publication could put the status on the new commit.** The status is now decided for the commit being published alone.
 - **Two older decisions fail the status `melian publish` sets while a finding to acknowledge is open.** The decision now names both.
 
+The third round read `d939ab5d1`. Four of its reviewers and its verifier failed, for a reason its shared records do not hold, so older findings that were fixed by then stood again. Its new ones that were real:
+
+- **A file still to read could go unnamed** when another round waited for a person. Each is now taken from the round that has it.
+- **A review that was out of date was told to be shared,** which could not work. It is told to be made again, as before this change.
+- **`docs/design.md` stated the old status in one more place.**
+- **A pull request moved to another branch and back turns the shared decision off on purpose.** The decision names it, beside the gap it already named.
+
 [The inventory](2026-12-28-issue-941-first-reviews-mutants.json) covers `d12e0d62f` to `d090d2292`: 141 mutants, all killed. A first run at `0a20278c7` left 10. Four fell with simpler code, and the others showed gaps: no test had a report merged in without a severity, a dismissed report that a finding only lists, or a machine that had published nothing. The last run left one, a finding with two open reports of which one holds the file. That test came after it, and the mutant then failed three tests.
 
 [The inventory of the second round's fixes](2026-12-28-issue-941-second-round-mutants.json) covers `88d1ede5f` to `f87698a28`: 16 mutants, all killed.

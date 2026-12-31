@@ -183,6 +183,18 @@ describe("the status several rounds give together", () => {
 		expect(of([{ waits }])).not.toHaveProperty("waits");
 	});
 
+	it("names a file still to read in one round beside a finding that another waits for", () => {
+		const waiting = { ...unread, notRun: [records("still owes b.ts")], waits: ["0123456789abcdef"] };
+		const owing = { ...unread, notRun: [records("still owes c.ts")], owed: ["c.ts"] };
+		for (const rounds of [
+			[waiting, owing],
+			[owing, waiting],
+		])
+			expect(of(rounds)).toMatchObject({
+				...{ description: "Not reviewed: still owes c.ts", owed: ["c.ts"], waits: ["0123456789abcdef"] },
+			});
+	});
+
 	it("says why, and what is owed, from a round that owes files before one its own records refuse", () => {
 		const refused = { ...unread, notRun: [records("names two accounts")] };
 		const owing = { ...unread, notRun: [records("still owes b.ts")], owed: ["b.ts"] };

@@ -51,8 +51,8 @@ The task stores which status it set. A flag beside it would be a new stored shap
 ## What this gives up
 
 - A review made without `--records` cannot be published from such a repository until it is shared, which takes two commands.
-- A pull request into another branch can be published red from one machine and then move to the default branch. The first shared review there reads everything, but if it misses the finding, the status turns green under a comment that blocks, and the finding was never shared.
-- A publication cut off before this change, holding a finding nobody shared, blocks publishing at that head until a shared review finds it or the pull request has a new head.
+- A pull request into another branch can be published red from one machine and then move to the default branch. The first shared review there reads everything, but if it misses the finding, the status turns green under a comment that blocks, and the finding was never shared. A move away and back does the same on purpose: while the pull request merges into another branch, one machine's clean review can set the status of a head that a shared review blocks, and a status stays with its commit.
+- A publication that was cut off, before its review was posted or before Melian recorded that it was, blocks publishing at that head while it holds a finding the shared reviews lack. Only an older Melian, or a finding that left the shared reviews since, makes one. It lasts until a shared review finds it or the pull request has a new head.
 - A review whose finding a later shared review refuted stays unpublished, though it was shared. The later one is the answer.
 - A review that did not finish no longer makes the status `error`, where the shared ones pass. It says so of itself in its own comment.
 - A clean review is published whether or not it was shared, since it posts no finding. The shared ones still decide the status.

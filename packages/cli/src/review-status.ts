@@ -257,8 +257,10 @@ export function pooled(
 	// says nothing of the files owed, so one that owes some speaks first.
 	const impasse = rounds.find(({ read }) => read.impasse !== undefined)?.read.impasse;
 	if (impasse !== undefined) return { ...unread(waysOut[impasse]), files };
-	const first = rounds.find(({ read }) => read.owed.length > 0 || read.waits !== undefined) ?? rounds[0]!;
-	const { owed, waits } = first.read;
+	const waiting = rounds.find(({ read }) => read.waits !== undefined);
+	const first = rounds.find(({ read }) => read.owed.length > 0) ?? waiting ?? rounds[0]!;
+	const { owed } = first.read;
+	const waits = waiting?.read.waits;
 	const gaps = [first, ...rounds].flatMap(({ read }) => read.verdict.notRun);
 	const why = gaps.find(({ name }) => name === "records")?.reason ?? `${gaps[0]!.name} did not run`;
 	return {

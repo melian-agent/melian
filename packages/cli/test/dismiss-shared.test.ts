@@ -273,7 +273,10 @@ async function reviewedElsewhere(fork = false, sightings = [reported], trust = "
 			}
 		},
 		// Runs `meanwhile` once the review this machine holds has been checked, before anything is posted.
-		publish: async (meanwhile: (checked: Verdict) => Promise<void> = async () => {}) => {
+		publish: async (
+			meanwhile: (checked: Verdict) => Promise<void> = async () => {},
+			base = changeset.revision.base,
+		) => {
 			const { unshared } = PullRequestStatus.prototype;
 			vi.spyOn(PullRequestStatus.prototype, "unshared").mockImplementationOnce(async function (
 				this: PullRequestStatus,
@@ -284,7 +287,7 @@ async function reviewedElsewhere(fork = false, sightings = [reported], trust = "
 				return alone;
 			});
 			await targets.fetchedPullRequest("", {} as never, 7);
-			vi.spyOn(targets, "currentBase").mockResolvedValue(changeset.revision.base);
+			vi.spyOn(targets, "currentBase").mockResolvedValue(base);
 			return main(["publish", "#7", "--no-walkthrough"], io);
 		},
 		// Storage of this machine for the pull request, which holds no review of it.
@@ -1178,6 +1181,20 @@ describe("melian publish where reviews are shared", { timeout: 60_000 }, () => {
 		expect(code).toBe(1);
 		expect(reviewed.said.err).toContain("a newer round exists or its verdict changed; run melian publish");
 		expect([reviewed.github.statuses, reviewed.github.reviews]).toEqual([[], []]);
+	});
+
+	it.each([
+		["head", "is at", "but Melian reviewed"],
+		["base", "now diffs from", "run melian review"],
+	])("asks for a new review, not to share the old one, once the %s has moved", async (side, ...says) => {
+		const reviewed = await reviewedElsewhere();
+		await reviewed.own([other]);
+		const { base } = reviewed.github.pull;
+		const pushed = commit(reviewed.repo, { "a.ts": "3\n" });
+		if (side === "head") moveTo(reviewed.github, await Changeset.resolve(reviewed.repo, `${base.sha}...${pushed}`));
+		expect(await reviewed.publish(undefined, side === "base" ? pushed : undefined)).toBe(1);
+		for (const each of says) expect(reviewed.said.err).toContain(each);
+		expect(reviewed.said.err).not.toContain("share this review");
 	});
 
 	it("sets no status on a head pushed while it publishes", async () => {
