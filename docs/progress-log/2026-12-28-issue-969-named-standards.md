@@ -68,3 +68,5 @@ It found no fifth form of the class. Two of its findings are fixed, each by a te
 - **A title cut inside a letter of two units stopped the review,** since no request key may hold half a letter.
 - Three tests were missing: the marking of names and search results as data, a named text that changes in the working tree, and flat sections that a lens names.
 - A finding that the list of names has no bound was wrong. Its example, 2,000 files of 600-letter paths, lists 107, carries what fits, and says that it left out 869.
+
+[The inventory](2026-12-31-issue-969-line-numbers-mutants.json) holds 56 mutants, all killed. Two were alive in the first pass, and the commit after it adds a case for each.
