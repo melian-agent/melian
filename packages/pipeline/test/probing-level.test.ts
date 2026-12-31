@@ -3825,17 +3825,25 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 	});
 
 	it("reports a probe that exceeds its one-second deadline", { tags: ["macos"] }, async () => {
+		const gaps: unknown[] = [];
 		const { run, requests } = await review(
 			{
 				planner: plan,
 				prober: [
 					round([["run_probe", { attack: 1, script: "setInterval(() => {}, 1000);\n" }]]),
 					fauxAssistantMessage("Done."),
+					fauxAssistantMessage("Still done."),
 				],
 			},
-			{ lens: probingWith({ timeout: 1000 }) },
+			{
+				lens: probingWith({ timeout: 1000 }),
+				requireProbes: true,
+				probeGap: (gap) => gaps.push(gap),
+			},
 		);
-		await expect(run).rejects.toMatchObject({ code: "lensFailed" });
+		const { verdict } = await run;
+		expect(record(verdict)).toMatchObject({ status: "failed" });
+		expect(gaps).toEqual([{ check: "lens.trust-boundary", level: "deep", cause: "probe-inconclusive" }]);
 		const [timed] = resultsOf(requests[prober]![1]!);
 		expect(timed).toMatch(/probe p[0-9]+ timed out after 1 second, which shows nothing/);
 	});
