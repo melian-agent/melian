@@ -347,14 +347,14 @@ async function namedStandardsCheck(cwd: string): Promise<Check | undefined> {
 		const source = { kind: "worktree" } as const;
 		const inventory = await StandardsInventory.inspect(root, source);
 		const paths = inventory.entries.map(({ path }) => path);
-		const lenses = (await Lens.load(root, source, paths)).filter((lens) => lens.standardNames().length > 0);
+		const lenses = (await Lens.everywhere(root, source)).filter((lens) => lens.standardNames().length > 0);
 		if (lenses.length === 0) return undefined;
 		const loaded = await Standards.load(root, source, paths);
 		const stale = lenses.flatMap((lens) =>
 			lens
 				.standardNames()
 				.filter((name) => loaded.forFiles(paths, [name]).named.length === 0)
-				.map((name) => `lens.${lens.name} names ${visibleText(name)}, which no standard has`),
+				.map((name) => `lens.${lens.name} names ${visibleText(name)}, which no standard has exactly once`),
 		);
 		return {
 			name: "lookups",

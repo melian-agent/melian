@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { StandardsInventory, standardsLimits } from "@melian-agent/core";
+import { Standards, StandardsInventory, standardsLimits } from "@melian-agent/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Io } from "../src/commands.ts";
 import { doctor } from "../src/doctor.ts";
@@ -87,6 +87,24 @@ describe("doctor standards branches", { timeout: 60_000 }, () => {
 		expect(output).not.toContain("and 0 more");
 	});
 
+	it("reads a lens in a folder with no standards of its own, and says when it cannot read them", async () => {
+		mkdirSync(join(repo, "packages/app/.melian/lenses/conventions"), { recursive: true });
+		writeFileSync(
+			join(repo, "packages/app/.melian/lenses/conventions/LENS.md"),
+			"---\nname: conventions\nextends: conventions\nstandards: { name: [AGENTS.md#Gone] }\n---\n",
+		);
+		writeFileSync(join(repo, "AGENTS.md"), "# Rules\n");
+		await doctor(io);
+		expect(output).toMatch(
+			/^warn\s+lookups\s+lens\.conventions names AGENTS\.md#Gone, which no standard has exactly once/m,
+		);
+		output = "";
+		const failed = vi.spyOn(Standards, "load").mockRejectedValue(new Error("no\u001b read"));
+		await doctor(io);
+		failed.mockRestore();
+		expect(output).toMatch(/^warn\s+lookups\s+no\\u001b read$/m);
+	});
+
 	it("says which standards a lens looks up, and warns of a name that no standard has", async () => {
 		const names = (...list: string[]) => {
 			mkdirSync(join(repo, ".melian/lenses/conventions"), { recursive: true });
@@ -107,7 +125,7 @@ describe("doctor standards branches", { timeout: 60_000 }, () => {
 		output = "";
 		await doctor(io);
 		expect(output).toMatch(
-			/^warn\s+lookups\s+lens\.conventions names AGENTS\.md#Lessons, which no standard has; lens\.conventions names docs\/\\u001b\*\.md, which no standard has; its text is carried until the name is right$/m,
+			/^warn\s+lookups\s+lens\.conventions names AGENTS\.md#Lessons, which no standard has exactly once; lens\.conventions names docs\/\\u001b\*\.md, which no standard has exactly once; its text is carried until the name is right$/m,
 		);
 	});
 });
