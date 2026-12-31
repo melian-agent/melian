@@ -2,7 +2,7 @@
 	"melianMutants": 2,
 	"range": {
 		"base": "2589a8933a575218fa2589f2edb605f4ad403232",
-		"head": "6635e7f17cac53e8c3ea20bcfb0e35f116c4faaf"
+		"head": "a44762d3bb1dec1ed45bce9ba7a7a5e83d79f4bf"
 	},
 	"claimsIn": [
 		"packages/state-git/src/git-record-store.ts",
@@ -1777,14 +1777,14 @@
 		},
 		{
 			"file": "packages/cli/src/record-source.ts",
-			"line": 243,
-			"column": 3,
-			"endLine": 244,
-			"endColumn": 192,
+			"line": 242,
+			"column": 6,
+			"endLine": 242,
+			"endColumn": 24,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "6cfea2a7fd8b661460ae18a1dc5f5b0bf38ec1ec9c793c9b03706f4d01d64624",
+			"id": "8d8fb74c83b351c943a0484ef2155707c08843e307134508c9d2ef9c7f5f2f7d",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -1799,21 +1799,21 @@
 		},
 		{
 			"file": "packages/cli/src/record-source.ts",
-			"line": 243,
-			"column": 3,
-			"endLine": 244,
-			"endColumn": 192,
+			"line": 242,
+			"column": 6,
+			"endLine": 242,
+			"endColumn": 24,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "1cfe749b9f739bfbdfc67062a80e3f74e6d27b65be39eccf3a2d8e42cf9028f2",
+			"id": "1a95b0380c3878389ffa0268eae0b91364076b4ec33c4ffac1def523a4e698a2",
 			"claim": "killed",
 			"evidence": {
 				"test": {
 					"file": "packages/cli/test/dismiss-shared.test.ts",
 					"path": [
 						"melian status review",
-						"says the records of a pull request are archived, and which commit took them off, once they are removed"
+						"says nothing is archived where the store holds other records of the pull request, or never held any"
 					]
 				}
 			},
@@ -1821,14 +1821,14 @@
 		},
 		{
 			"file": "packages/cli/src/record-source.ts",
-			"line": 243,
-			"column": 3,
-			"endLine": 244,
-			"endColumn": 192,
-			"mutatorName": "LogicalOperator",
-			"replacement": "left || `the records of ${visibleText(argument)} are archived: commit ${left.commit} took them off melian/state on ${left.at.toISOString().slice(0, 10)}, and git keeps them in the commit before it`",
+			"line": 242,
+			"column": 6,
+			"endLine": 242,
+			"endColumn": 24,
+			"mutatorName": "EqualityOperator",
+			"replacement": "left !== undefined",
 			"status": "generated",
-			"id": "bcadfe45b86c37afe2d741a6cb7d2ee86932492ccdb45afa8a42e9a8211d53a0",
+			"id": "8c0c256105ebe71913cbec814c330c7b39aa8735cf7d92987615f6a0d7439775",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -1844,26 +1844,39 @@
 		{
 			"file": "packages/cli/src/record-source.ts",
 			"line": 244,
-			"column": 3,
+			"column": 47,
 			"endLine": 244,
-			"endColumn": 192,
+			"endColumn": 49,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"Stryker was here!\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "7142752935674438cc0e8f656d51e5e0f3031c98d2d91df5f2699cb0242bd893"
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 244,
+			"column": 52,
+			"endLine": 244,
+			"endColumn": 95,
 			"mutatorName": "StringLiteral",
 			"replacement": "``",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "14fdaef7c53e69834f43eff3f776919273529a6790000feea6e429d8cdfcc000"
+			"id": "a4f691609a0a37c840ef476a0f162cfaa8abbaae4b4c32478db72231862f2ee3"
 		},
 		{
 			"file": "packages/cli/src/record-source.ts",
 			"line": 244,
-			"column": 112,
+			"column": 59,
 			"endLine": 244,
-			"endColumn": 146,
+			"endColumn": 93,
 			"mutatorName": "MethodExpression",
 			"replacement": "left.at.toISOString()",
 			"status": "generated",
-			"id": "c7350025307223ac690cd8ce37f3a3ec137c150082474698b3ce5684ca61f545",
+			"id": "374980408e911b84fb7d689325bf0b770246d3b5068a012c20883d33ab9d06ae",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -1875,6 +1888,19 @@
 				}
 			},
 			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/record-source.ts",
+			"line": 245,
+			"column": 9,
+			"endLine": 245,
+			"endColumn": 162,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "15d542e8f87f9904b7b575ee65dfb5d4deb42f27d41c338bda6cebb3e80e2cf8"
 		},
 		{
 			"file": "packages/cli/src/records-prune.ts",
@@ -9681,7 +9707,7 @@
 			"id": "1df472e0c9ec7d2fa551943cc778da04ff2f9951b240874eb5353f1ae5acd6b3"
 		}
 	],
-	"total": 532,
+	"total": 534,
 	"omitted": 0,
 	"unmutated": [
 		{
