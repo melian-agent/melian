@@ -71,17 +71,20 @@ export class SharedDismissal {
 			);
 		const by = await gitAuthor(repoRoot);
 		const { store } = await RecordSource.ofTarget(text, argument, io, repoRoot);
-		return SharedDismissal.in(store, reviewed, io.env, id, { ...dismissal, by }, only).catch((error: unknown) => {
-			if (error instanceof DismissError && error.code === "unknownFinding")
-				throw new CliError(
-					`the records in ${visibleText(text)} report no finding ${id} that still counts; if only this machine's review found it, share that review first, with melian review --records or melian records relay`,
-				);
-			if (error instanceof DismissError && error.code === "stillThere")
-				throw new CliError(
-					`${visibleText(error.message)}, so it is not removed. Push a commit that removes it first. If this change is what deletes the text from the base, its diff goes on showing it to every reviewer, and the pull request waits: no answer ends that yet, https://github.com/melian-agent/melian/issues/954`,
-				);
-			throw error;
-		});
+		return SharedDismissal.in(store, reviewed, io.env, id, { ...dismissal, by }, only).catch(
+			async (error: unknown) => {
+				if (error instanceof DismissError && error.code === "unknownFinding")
+					throw new CliError(
+						(await store.archived(argument, changeset, io.env)) ??
+							`the records in ${visibleText(text)} report no finding ${id} that still counts; if only this machine's review found it, share that review first, with melian review --records or melian records relay`,
+					);
+				if (error instanceof DismissError && error.code === "stillThere")
+					throw new CliError(
+						`${visibleText(error.message)}, so it is not removed. Push a commit that removes it first. If this change is what deletes the text from the base, its diff goes on showing it to every reviewer, and the pull request waits: no answer ends that yet, https://github.com/melian-agent/melian/issues/954`,
+					);
+				throw error;
+			},
+		);
 	}
 
 	// The dismissal of finding `id` that `store`'s records give under `reviewed`'s policy. It writes nothing yet.

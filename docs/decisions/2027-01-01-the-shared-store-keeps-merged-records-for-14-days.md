@@ -12,7 +12,7 @@ At 30 days it would settle at 176 to 218 MiB. That is always past half, so the w
 
 ## Choice
 
-**A merged pull request's records leave 14 days after it merged, or after the last write to them, whichever is later.** A late dismissal or review of an old pull request so keeps its records for 14 days more. The job compares each folder with the one the branch held 14 days ago, by the dates of its commits, and keeps any that differ.
+**A merged pull request's records leave 14 days after it merged, or after the last write to them, whichever is later.** A late dismissal or review of an old pull request so keeps its records for 14 days more. The job asks git when the branch last changed each folder, by its commits' dates. It does not compare the folder with what the branch held 14 days ago: records removed and then written back look the same, and Codex's review of [pull request #992](https://github.com/melian-agent/melian/pull/992) found the first build removing them again at once.
 
 **`melian records prune` finds them, and `--apply` removes them.** A folder's name is a hash of its pull request's number. So the command hashes every number up to the newest, matches the names, and asks GitHub for each one it matched. It reads no list of pull requests, so no page of one can be missing. `GitRecordStore.retire` does the removal, as the November decision sets out.
 

@@ -312,26 +312,44 @@ export class GitRecordStore implements RecordStore {
 	}
 
 	/**
-	 * Each changeset folder at the branch's tip, by its name, with its tree's object ID, or, given `time`, as the branch
-	 * stood then by its commits' dates. It reads only the top level of `changesets/`, so it answers on a tip past the
-	 * store's limits. Reads and never pushes.
+	 * Each changeset folder at the branch's tip, by its name, with its tree's object ID. It reads only the top level of
+	 * `changesets/`, so it answers on a tip past the store's limits. Reads and never pushes.
 	 */
-	async folders(time?: Date): Promise<Map<string, string>> {
+	async folders(): Promise<Map<string, string>> {
 		if (this.#closed) throw new RecordError("closed", "the record store is closed");
 		const deadline = this.#deadline();
 		const tip = await this.#repository.fetch(this.#remote, this.#branch, deadline);
-		if (tip === undefined) return new Map();
-		const commit = time === undefined ? tip : await this.#repository.asOf(tip, time, deadline);
-		return commit === undefined ? new Map() : StateTree.folders(this.#repository, commit, deadline);
+		return tip === undefined ? new Map() : StateTree.folders(this.#repository, tip, deadline);
 	}
 
-	/** How much the branch's tip holds. It answers past the limit on record bytes, which every read refuses. Never pushes. */
-	async size(): Promise<TipSize> {
+	/**
+	 * When the branch last changed each of `changesets`' folders, by its commits' dates: a write, or a removal of one no
+	 * longer there. It leaves out one the branch never held. It answers past the store's limits, and never pushes.
+	 */
+	async lastChanged(changesets: readonly string[]): Promise<Map<string, Date>> {
+		for (const changeset of changesets) this.#check(changeset);
+		const deadline = this.#deadline();
+		const tip = await this.#repository.fetch(this.#remote, this.#branch, deadline);
+		const changed = new Map<string, Date>();
+		if (tip === undefined) return changed;
+		for (const changeset of changesets) {
+			const last = await this.#repository.lastChange(tip, `changesets/${changeset}`, deadline);
+			if (last !== undefined) changed.set(changeset, last.at);
+		}
+		return changed;
+	}
+
+	/**
+	 * How much the branch's tip holds, or `undefined` where that is more files than a call counts. It answers past the limit
+	 * on record bytes, which every read refuses. Never pushes.
+	 */
+	async size(): Promise<TipSize | undefined> {
 		if (this.#closed) throw new RecordError("closed", "the record store is closed");
 		const deadline = this.#deadline();
 		const tip = await this.#repository.fetch(this.#remote, this.#branch, deadline);
 		if (tip === undefined) return new TipSize({ entries: 0, bytes: 0, listing: 0 });
-		return new TipSize(await StateTree.size(this.#repository, this.#branch, tip, deadline));
+		const size = await StateTree.size(this.#repository, tip, deadline);
+		return size && new TipSize(size);
 	}
 
 	/** The commit that took `changeset`'s records off the branch, and its date; `undefined` for one still there or never written. */

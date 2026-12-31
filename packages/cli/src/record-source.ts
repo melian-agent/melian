@@ -7,6 +7,7 @@ import {
 	type RecordEnvelope,
 	RecordError,
 	reviewPayloads,
+	visibleText,
 } from "@melian-agent/core";
 import { GitHubError, parseGitHubRemote } from "@melian-agent/github";
 import { GitRecordStore } from "@melian-agent/state-git";
@@ -233,9 +234,15 @@ export class RecordSource {
 		});
 	}
 
-	// The commit that took `changeset`'s records off a `git:` store, or `undefined` where none did.
-	async left(changeset: Changeset, env: NodeJS.ProcessEnv): Promise<{ commit: string; at: Date } | undefined> {
-		return this.#withStore(changeset, env, (store) => store.left(changeset.id));
+	// That the records of `argument`, whose changeset is `changeset`, left a `git:` store, and which commit took them off,
+	// or `undefined` where none did.
+	async archived(argument: string, changeset: Changeset, env: NodeJS.ProcessEnv): Promise<string | undefined> {
+		if (this.kind !== "git") return undefined;
+		const left = await this.#withStore(changeset, env, (store) => store.left(changeset.id));
+		return (
+			left &&
+			`the records of ${visibleText(argument)} are archived: commit ${left.commit} took them off melian/state on ${left.at.toISOString().slice(0, 10)}, and git keeps them in the commit before it`
+		);
 	}
 
 	// The records of `changeset` as a `git:` store's `commit` held them, within the history of `tip`, a commit an earlier

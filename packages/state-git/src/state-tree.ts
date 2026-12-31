@@ -18,12 +18,6 @@ export const tipLimit = 256 * 1024 * 1024;
 export const entryLimit = 65_536;
 export const listingLimit = entryLimit * 1024;
 
-// Past a limit every call but a retirement fails, so retiring changesets brings the tip back under; strays need git.
-const remedy = (before: boolean, strays: boolean) =>
-	before
-		? `nothing was pushed, and retiring changesets${strays ? " or removing strays" : ""} makes room`
-		: `every call but a retirement fails, until changesets are retired${strays ? " or a writer removes strays from the branch with git" : ""}`;
-
 const cellName = "cell.json";
 const changesetsName = "changesets";
 const version = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -297,9 +291,12 @@ export class StateTree {
 		return entries;
 	}
 
-	// What `branch`'s tip `commit` holds, whatever its record bytes total, so a tip past that limit can still say so.
-	static async size(repository: RecordRepository, branch: string, commit: string, deadline: Deadline) {
-		const { entries, total } = await StateTree.#count(repository, branch, commit, deadline, false);
+	// What the tip `commit` holds, whatever its record bytes total, or `undefined` past the limit on files or on their
+	// listing, where a call holds too many to count.
+	static async size(repository: RecordRepository, commit: string, deadline: Deadline) {
+		const entries = await repository.entries(commit, deadline, listingLimit);
+		if (entries === undefined || entries.length > entryLimit) return undefined;
+		const { total } = await StateTree.#weigh(repository, entries, deadline);
 		// As `ls-tree -z` writes a line: the mode, type and object ID, two spaces, a tab, the path and a NUL.
 		const line = ({ mode, type, oid, path }: TreeEntry) => mode.length + type.length + oid.length + path.length + 4;
 		return { entries: entries.length, bytes: total, listing: entries.reduce((sum, entry) => sum + line(entry), 0) };
@@ -314,35 +311,34 @@ export class StateTree {
 		deadline: Deadline,
 		before: boolean,
 	): Promise<{ entries: TreeEntry[]; small: Map<string, number> }> {
-		const { entries, small, total } = await StateTree.#count(repository, branch, commit, deadline, before);
-		if (total > tipLimit)
-			throw new RecordError(
-				"unreachable",
-				`${branch} ${before ? "would hold" : "holds"} ${total} bytes of records and cells at its tip, past the store's limit of ${tipLimit}; ${remedy(before, false)}`,
-			);
-		return { entries, small };
-	}
-
-	// As `#measure`, with the record bytes counted and not yet held to their limit.
-	static async #count(
-		repository: RecordRepository,
-		branch: string,
-		commit: string,
-		deadline: Deadline,
-		before: boolean,
-	): Promise<{ entries: TreeEntry[]; small: Map<string, number>; total: number }> {
 		const [holds, lists] = before ? ["would hold", "would list"] : ["holds", "lists"];
+		// Past a limit every call but a retirement fails, so retiring changesets brings the tip back under; strays need git.
+		const remedy = (strays: boolean) =>
+			before
+				? `nothing was pushed, and retiring changesets${strays ? " or removing strays" : ""} makes room`
+				: `every call but a retirement fails, until changesets are retired${strays ? " or a writer removes strays from the branch with git" : ""}`;
 		const entries = await repository.entries(commit, deadline, listingLimit);
 		if (entries === undefined)
 			throw new RecordError(
 				"unreachable",
-				`${branch} ${lists} more than ${listingLimit} bytes of entries at its tip, past the store's limit; ${remedy(before, true)}`,
+				`${branch} ${lists} more than ${listingLimit} bytes of entries at its tip, past the store's limit; ${remedy(true)}`,
 			);
 		if (entries.length > entryLimit)
 			throw new RecordError(
 				"unreachable",
-				`${branch} ${holds} ${entries.length} entries at its tip, past the store's limit of ${entryLimit}; ${remedy(before, true)}`,
+				`${branch} ${holds} ${entries.length} entries at its tip, past the store's limit of ${entryLimit}; ${remedy(true)}`,
 			);
+		const { small, total } = await StateTree.#weigh(repository, entries, deadline);
+		if (total > tipLimit)
+			throw new RecordError(
+				"unreachable",
+				`${branch} ${holds} ${total} bytes of records and cells at its tip, past the store's limit of ${tipLimit}; ${remedy(false)}`,
+			);
+		return { entries, small };
+	}
+
+	// The size of each readable blob no record passes, and what they total over every path they sit at.
+	static async #weigh(repository: RecordRepository, entries: readonly TreeEntry[], deadline: Deadline) {
 		const readable = [...new Set(entries.filter((entry) => StateTree.#readable(entry)).map((entry) => entry.oid))];
 		const sizes = await repository.sizes(readable, deadline);
 		const small = new Map(
@@ -356,7 +352,7 @@ export class StateTree {
 			(sum, entry) => sum + (StateTree.#readable(entry) ? (small.get(entry.oid) ?? 0) : 0),
 			0,
 		);
-		return { entries, small, total };
+		return { small, total };
 	}
 
 	// Only a regular file where a record or cell may sit is worth reading; everything else is a stray by its path alone.

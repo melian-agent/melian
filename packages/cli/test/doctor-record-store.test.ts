@@ -135,7 +135,7 @@ describe("doctor's record store line", { timeout: 60_000 }, () => {
 		output = "";
 		expect(await doctor(io)).toBe(0);
 		expect(whole()).toBe(
-			`warn records ${clean}; melian/state is past half of what it may hold, in bytes of records, and a full one stops every merge; the melian state prune workflow, which runs daily, removes old records; it holds 128 of 256 MiB of records, 1 of 65,536 files and 0 of 64 MiB of listing; ${writersTrusted("origin/main", trusted)}`,
+			`warn records ${clean}; melian/state is past half of what it may hold, in bytes of records, and a full one stops every merge; melian records prune --apply removes those of pull requests that merged long ago; it holds 128 of 256 MiB of records, 1 of 65,536 files and 0 of 64 MiB of listing; ${writersTrusted("origin/main", trusted)}`,
 		);
 	});
 

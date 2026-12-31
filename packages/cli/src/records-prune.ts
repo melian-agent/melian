@@ -1,6 +1,6 @@
 import { pullRequestChangesetId, RecordError, visibleText } from "@melian-agent/core";
 import { createGitHubProvider } from "@melian-agent/github";
-import type { GitRecordStore, TipSize } from "@melian-agent/state-git";
+import type { GitRecordStore } from "@melian-agent/state-git";
 import type { Io } from "./commands.ts";
 import { RecordSource } from "./record-source.ts";
 import { CliError, git } from "./repository.ts";
@@ -38,14 +38,6 @@ export async function pruneRecords(io: Io, { apply }: { readonly apply: boolean 
 
 const uncounted = "more files than Melian counts";
 
-// How much the branch holds, or `undefined` past its limit on files, where a removal still works and a count does not.
-async function sizeOf(store: GitRecordStore): Promise<TipSize | undefined> {
-	return store.size().catch((error: unknown) => {
-		if (error instanceof RecordError && error.code === "unreachable") return undefined;
-		throw error;
-	});
-}
-
 type PullRequests = {
 	readonly newest: number;
 	readonly changesetOf: (number: number) => string;
@@ -53,15 +45,15 @@ type PullRequests = {
 };
 
 async function prune(io: Io, store: GitRecordStore, apply: boolean, pulls: PullRequests): Promise<number> {
-	const cutoff = new Date(Date.now() - keptDays * 24 * 60 * 60 * 1000);
+	const now = new Date();
+	const cutoff = new Date(now.getTime() - keptDays * 24 * 60 * 60 * 1000);
 	const folders = await store.folders();
-	const then = await store.folders(cutoff);
 	const numbers = new Map(
 		Array.from({ length: pulls.newest }, (_, index) => [pulls.changesetOf(index + 1), index + 1] as const),
 	);
 	const problems: string[] = [];
-	const due: { readonly changeset: string; readonly number: number; readonly merged: Date }[] = [];
-	for (const [changeset, oid] of folders) {
+	const old: { readonly changeset: string; readonly number: number; readonly merged: Date }[] = [];
+	for (const changeset of folders.keys()) {
 		const number = numbers.get(changeset);
 		if (number === undefined) {
 			problems.push(`${visibleText(changeset)} is no pull request of this repository, so it stays`);
@@ -74,11 +66,12 @@ async function prune(io: Io, store: GitRecordStore, apply: boolean, pulls: PullR
 			problems.push(`GitHub did not say whether #${number} merged, so its records stay`);
 			continue;
 		}
-		if (merged !== undefined && merged <= cutoff && then.get(changeset) === oid)
-			due.push({ changeset, number, merged });
+		if (merged !== undefined && merged <= cutoff) old.push({ changeset, number, merged });
 	}
+	const changed = await store.lastChanged(old.map(({ changeset }) => changeset));
+	const due = old.filter(({ changeset }) => (changed.get(changeset) ?? now) <= cutoff);
 	due.sort((a, b) => a.merged.getTime() - b.merged.getTime() || a.number - b.number);
-	const before = await sizeOf(store);
+	const before = await store.size();
 	io.stdout(
 		`melian/state holds the records of ${plural(folders.size, "pull request")}: ${before?.render() ?? uncounted}.\n`,
 	);
@@ -89,21 +82,27 @@ async function prune(io: Io, store: GitRecordStore, apply: boolean, pulls: PullR
 	if (!apply) io.stdout("Nothing is removed without --apply.\n");
 	else if (due.length > 0) {
 		const numbered = (changesets: readonly string[]) => changesets.map((each) => `#${numbers.get(each)}`).join(", ");
-		const { removed, kept, changed, strays, deferred } = await store.retire(
+		const {
+			removed,
+			kept,
+			changed: written,
+			strays,
+			deferred,
+		} = await store.retire(
 			new Map(due.map(({ changeset }) => [changeset, folders.get(changeset)!])),
 			new Set(due.map(({ changeset }) => changeset)),
 		);
 		io.stdout(
 			`Removed the records of ${plural(removed.length, "pull request")}. They stay in the branch's history.\n`,
 		);
-		if (changed.length > 0) io.stdout(`Written to just now, so kept: ${numbered(changed)}\n`);
+		if (written.length > 0) io.stdout(`Written to just now, so kept: ${numbered(written)}\n`);
 		if (deferred.length > 0) io.stdout(`Left for the next run, which has room for them: ${numbered(deferred)}\n`);
 		if (kept.length > 0) problems.push(`a lease or a disposal keeps the records of ${numbered(kept)}`);
 		if (strays.length > 0)
 			problems.push(`a file Melian did not write keeps the records of ${numbered(strays)}; melian doctor names it`);
 	}
 	if (apply) {
-		const after = await sizeOf(store);
+		const after = await store.size();
 		io.stdout(`melian/state now holds ${after?.render() ?? uncounted}.\n`);
 		const past = after?.pastHalf() ?? ["files"];
 		if (past.length > 0)

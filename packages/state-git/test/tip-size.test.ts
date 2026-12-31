@@ -38,18 +38,28 @@ describe("a tip's size", { timeout: 60_000 }, () => {
 		);
 		await expect(store.list(changeset)).rejects.toMatchObject({ code: "unreachable" });
 		const size = await store.size();
-		expect(size.bytes).toBe(65 * recordLimit);
-		expect(size.bytes).toBeGreaterThan(tipLimit);
+		expect(size?.bytes).toBe(65 * recordLimit);
+		expect(size?.bytes).toBeGreaterThan(tipLimit);
 	});
 
-	it("refuses a tip whose listing runs past its limit, in a read's words", async () => {
+	it("is unknown past the limit on files or on their listing, and is counted at the limit on files", async () => {
 		const store = await remote.open();
 		await store.add([check("a")]);
-		vi.spyOn(RecordRepository.prototype, "entries").mockResolvedValue(undefined);
-		await expect(store.size()).rejects.toMatchObject({
-			code: "unreachable",
-			message: expect.stringMatching(/^melian\/state lists more than .*; every call but a retirement fails/),
-		});
+		const entry = { mode: "100644", type: "blob", oid: "0".repeat(40), path: Buffer.from("stray") };
+		const listed = vi.spyOn(RecordRepository.prototype, "entries");
+		listed.mockResolvedValueOnce(undefined);
+		expect(await store.size()).toBeUndefined();
+		const sizes = vi.spyOn(RecordRepository.prototype, "sizes");
+		listed.mockResolvedValueOnce(Array.from({ length: entryLimit + 1 }, () => entry));
+		expect(await store.size()).toBeUndefined();
+		expect(sizes).not.toHaveBeenCalled();
+		listed.mockResolvedValueOnce(Array.from({ length: entryLimit }, () => entry));
+		expect((await store.size())?.entries).toBe(entryLimit);
+	});
+
+	it("fails where the branch cannot be fetched, which says nothing of its size", async () => {
+		const store = await remote.open({ remote: "file:///nowhere" });
+		await expect(store.size()).rejects.toMatchObject({ code: "unreachable" });
 	});
 
 	it("refuses once closed", async () => {
@@ -73,7 +83,7 @@ describe("a tip's size", { timeout: 60_000 }, () => {
 	});
 });
 
-describe("the folders the branch held at a time", { timeout: 60_000 }, () => {
+describe("when the branch last changed a folder", { timeout: 60_000 }, () => {
 	const at = (seconds: number) => ({ GIT_COMMITTER_DATE: `@${seconds} +0000`, GIT_AUTHOR_DATE: `@${seconds} +0000` });
 	// Moves the tip's commit to `seconds`, keeping its tree and parent.
 	const dated = (seconds: number) => {
@@ -87,24 +97,30 @@ describe("the folders the branch held at a time", { timeout: 60_000 }, () => {
 		remote.git(["update-ref", `refs/heads/${remote.branch}`, commit]);
 	};
 
-	it("are those of the last commit no later than it, and none before the first", async () => {
+	it("is its last write, or its removal, by the commit's date, whatever another folder did since", async () => {
 		const store = await remote.open();
-		await store.add([check("a")]);
+		await store.add([check("a"), check("b", other)]);
 		dated(1000);
-		const first = await store.folders();
-		await store.add([check("b")]);
+		await store.add([check("c", other)]);
 		dated(2000);
-		const second = await store.folders();
-		expect(second).not.toEqual(first);
-		const before = (seconds: number) => store.folders(new Date(seconds * 1000));
-		expect(await before(999)).toEqual(new Map());
-		expect(await before(1000)).toEqual(first);
-		expect(await before(1999)).toEqual(first);
-		expect(await before(2000)).toEqual(second);
+		const third = "pull-fedcba9876543210";
+		const at = (seconds: number) => new Date(seconds * 1000);
+		expect(await store.lastChanged([changeset, other, third])).toEqual(
+			new Map([
+				[changeset, at(1000)],
+				[other, at(2000)],
+			]),
+		);
+		await store.retire(await store.folders(), new Set([changeset]));
+		dated(3000);
+		expect(await store.lastChanged([changeset])).toEqual(new Map([[changeset, at(3000)]]));
 	});
 
-	it("are none where the branch does not exist", async () => {
-		expect(await (await remote.open()).folders(new Date())).toEqual(new Map());
+	it("is nothing where the branch does not exist, and is refused once closed", async () => {
+		const store = await remote.open();
+		expect(await store.lastChanged([changeset])).toEqual(new Map());
+		await store.close();
+		await expect(store.lastChanged([changeset])).rejects.toMatchObject({ code: "closed" });
 	});
 });
 

@@ -187,6 +187,17 @@ describe("melian records prune", { timeout: 60_000 }, () => {
 		expect(await left()).toEqual([]);
 	});
 
+	it("keeps one whose same records were removed and written back since, though it looks as it did then", async () => {
+		await holding({ 3: { merged: ago(20) } });
+		const { records } = await store.read(of(3));
+		await store.retire(await store.folders(), new Set([of(3)]));
+		written(ago(2));
+		await store.add(records);
+		written(ago(1));
+		expect(await prune("--apply")).toBe(0);
+		expect(await left()).toEqual(names(3));
+	});
+
 	it("keeps one written to between its look and its removal, and says so", async () => {
 		await holding({ 3: { merged: ago(20) }, 4: { merged: ago(20) } });
 		const retire = GitRecordStore.prototype.retire;
@@ -274,7 +285,7 @@ describe("melian records prune", { timeout: 60_000 }, () => {
 
 	it("still removes from a branch past its limit on files, which nothing can count, and then fails", async () => {
 		await holding({ 3: { merged: ago(20) }, 8: {} });
-		vi.spyOn(GitRecordStore.prototype, "size").mockRejectedValue(new RecordError("unreachable", "past the limit"));
+		vi.spyOn(GitRecordStore.prototype, "size").mockResolvedValue(undefined);
 		expect(await prune("--apply")).toBe(1);
 		expect(await left()).toEqual(names(8));
 		expect(out).toContain("melian/state holds the records of 2 pull requests: more files than Melian counts.\n");
@@ -298,14 +309,35 @@ describe("melian records prune", { timeout: 60_000 }, () => {
 	});
 
 	it.each([
-		["a store's other failure", new RecordError("closed", "x"), "melian/state could not be read or written (closed)"],
-		["any other error", Object.assign(new Error("boom"), { code: "unreachable" }), "boom"],
+		[
+			"a failed fetch",
+			new RecordError("unreachable", "x"),
+			"melian/state could not be read or written (unreachable)",
+		],
+		["any other error", new Error("boom"), "boom"],
 	])("fails on %s while it counts, and reads neither as a branch too full to count", async (_, error, said) => {
 		await holding({ 3: { merged: ago(20) } });
 		vi.spyOn(GitRecordStore.prototype, "size").mockRejectedValue(error);
 		expect(await prune("--apply")).toBe(1);
 		expect(err).toBe(`melian: ${said}\n`);
 		expect(await left()).toEqual(names(3));
+	});
+
+	it("says a removal landed and the count after it did not, never that the branch is too full", async () => {
+		await holding({ 3: { merged: ago(20) } });
+		const retire = GitRecordStore.prototype.retire;
+		vi.spyOn(GitRecordStore.prototype, "retire").mockImplementationOnce(async function (
+			this: GitRecordStore,
+			...args
+		) {
+			const done = await retire.apply(this, args);
+			vi.spyOn(GitRecordStore.prototype, "size").mockRejectedValue(new RecordError("unreachable", "x"));
+			return done;
+		});
+		expect(await prune("--apply")).toBe(1);
+		expect(out).toContain("Removed the records of 1 pull request.");
+		expect(out + err).not.toMatch(/past half|more files than/);
+		expect(err).toBe("melian: melian/state could not be read or written (unreachable)\n");
 	});
 
 	it("closes the store it opened, whatever happened", async () => {

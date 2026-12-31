@@ -906,16 +906,37 @@ describe("melian status review", { timeout: 60_000 }, () => {
 
 	it("says the records of a pull request are archived, and which commit took them off, once they are removed", async () => {
 		const reviewed = await reviewedElsewhere();
-		const { said, repo, status } = reviewed;
+		const { said, repo, status, dismiss, io } = reviewed;
 		const git = (...args: string[]) => gitIn(repo, "--git-dir", reviewed.remote, ...args);
 		const tip = git("rev-parse", "melian/state");
 		const gone = git("commit-tree", "4b825dc642cb6eb9a060e54bf8d69288fbee4904", "-p", tip, "-m", "melian: retire");
 		git("update-ref", "refs/heads/melian/state", gone);
-		const day = git("show", "-s", "--format=%cd", "--date=format-local:%Y-%m-%d", gone);
+		const day = new Date(Number(git("show", "-s", "--format=%ct", gone)) * 1000).toISOString().slice(0, 10);
+		const archived = `melian: the records of #7 are archived: commit ${gone} took them off melian/state on ${day}, and git keeps them in the commit before it\n`;
 		expect(await status(...shared, "--post", "--round", "a".repeat(64))).toBe(1);
-		expect(said.err).toBe(
-			`melian: the records of #7 are archived: commit ${gone} took them off melian/state on ${day}, and git keeps them in the commit before it\n`,
-		);
+		expect(said.err).toBe(archived);
+		said.err = "";
+		expect(await dismiss()).toBe(1);
+		expect(said.err).toBe(archived);
+		said.err = "";
+		expect(await main(["coverage", "#7", "--records", "git:origin"], io)).toBe(0);
+		expect(said.err).toBe(archived);
+		said.err = "";
+		expect(await main(["coverage", "#7"], io)).toBe(0);
+		expect(said.err).toBe("");
+	});
+
+	it("says nothing is archived where the store holds other records of the pull request, or never held any", async () => {
+		const { said, repo, remote, dismiss, io, status } = await reviewedElsewhere();
+		// Fetches the pull request, which coverage does not.
+		expect(await status(...shared)).toBe(0);
+		expect(await main(["coverage", "#7", "--records", "git:origin"], io)).toBe(0);
+		expect(said.err).toBe("");
+		gitIn(repo, "--git-dir", remote, "update-ref", "-d", "refs/heads/melian/state");
+		expect(await main(["coverage", "#7", "--records", "git:origin"], io)).toBe(0);
+		expect(said.err).toBe("");
+		expect(await dismiss()).toBe(1);
+		expect(said.err).toContain("share that review first");
 	});
 
 	it("sets error where the store holds no round of the version", async () => {

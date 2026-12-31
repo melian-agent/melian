@@ -616,7 +616,7 @@ async function branchContents(
 		});
 		const strays = await store.strays();
 		const size = await store.size();
-		const past = size.pastHalf();
+		const past = size?.pastHalf() ?? ["files"];
 		const notes = [
 			strays.length === 0
 				? "melian/state holds only records and cells Melian wrote, or is not there yet"
@@ -624,12 +624,12 @@ async function branchContents(
 			...(past.length === 0
 				? []
 				: [
-						`melian/state is past half of what it may hold, in ${past.join(" and ")}, and a full one stops every merge; the melian state prune workflow, which runs daily, removes old records`,
+						`melian/state is past half of what it may hold, in ${past.join(" and ")}, and a full one stops every merge; melian records prune --apply removes those of pull requests that merged long ago`,
 					]),
 			...sweepNotes(store.sweep),
 		];
 		const state = strays.length === 0 && notes.length === 1 ? "ok" : "warn";
-		return { state, detail: [...notes, `it holds ${size.render()}`].join("; ") };
+		return { state, detail: [...notes, `it holds ${size?.render() ?? "more files than Melian counts"}`].join("; ") };
 	} catch (error) {
 		// The sweep ran when the store opened, so what it left still needs naming when the branch cannot be read.
 		const failure = visibleText(error instanceof Error ? error.message : String(error));
