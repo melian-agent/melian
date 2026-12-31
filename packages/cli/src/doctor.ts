@@ -11,6 +11,7 @@ import {
 	type MelianConfig,
 	melianPaths,
 	nodeSupported,
+	RecordError,
 	resolutionOverrides,
 	StandardsInventory,
 	type StaticTool,
@@ -614,13 +615,19 @@ async function branchContents(
 			remote: fromCheckout(root, remote),
 			deadlineMs: 20_000,
 		});
-		const strays = await store.strays();
 		const size = await store.size();
 		const past = size?.pastHalf() ?? ["files"];
+		// A branch past a whole limit refuses to be read, which is when its size most needs saying.
+		const strays = await store.strays().catch((error: unknown) => {
+			if (past.length === 0 || !(error instanceof RecordError)) throw error;
+			return visibleText(error.message);
+		});
 		const notes = [
-			strays.length === 0
-				? "melian/state holds only records and cells Melian wrote, or is not there yet"
-				: `melian/state holds ${strays.length === 1 ? "a file" : `${strays.length} files`} Melian did not write, which a writer must remove: ${listed(strays)}`,
+			typeof strays === "string"
+				? strays
+				: strays.length === 0
+					? "melian/state holds only records and cells Melian wrote, or is not there yet"
+					: `melian/state holds ${strays.length === 1 ? "a file" : `${strays.length} files`} Melian did not write, which a writer must remove: ${listed(strays)}`,
 			...(past.length === 0
 				? []
 				: [

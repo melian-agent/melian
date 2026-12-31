@@ -8,6 +8,8 @@ import { changeset, check, filed, keys, other, type Planted, Remote } from "./fi
 
 const third = "pull-fedcba9876543210";
 const limit = 65_536;
+// Every commit is before it, so a folder counts as unchanged since.
+const whenever = new Date(8.64e15);
 const emptyTree = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
 
 let remote: Remote;
@@ -54,7 +56,7 @@ function roots(count: number): Record<string, Planted> {
 
 // Retires as a caller does once GitHub has said each nominee's pull request is merged.
 function retireMerged(store: GitRecordStore, seen: ReadonlyMap<string, string>): Promise<Retirement> {
-	return store.retire(seen, new Set(seen.keys()));
+	return store.retire(seen, new Set(seen.keys()), whenever);
 }
 
 // A store holding two records in `changeset` and one in `other`, and no cell, so a retire may remove either folder.
@@ -521,6 +523,25 @@ describe("what a retire is given", { timeout: 60_000 }, () => {
 		expect(await store.retire(seen, merged, new Date(at))).toEqual(retirement({ removed: [changeset] }));
 	});
 
+	it("removes nothing where it cannot read when the branch last changed a folder", async () => {
+		const store = await seeded();
+		const tip = remote.tip();
+		vi.spyOn(RecordRepository.prototype, "lastChange").mockRejectedValue(new RecordError("unreachable", "x"));
+		await expect(retireMerged(store, new Map([[changeset, treeOf(changeset)]]))).rejects.toMatchObject({
+			code: "unreachable",
+		});
+		expect(remote.tip()).toBe(tip);
+	});
+
+	it("reads no history of a folder it defers", async () => {
+		const store = await seeded();
+		const seen = await store.folders();
+		vi.spyOn(StateTree, "judgeFolder").mockResolvedValue("deferred");
+		const read = vi.spyOn(RecordRepository.prototype, "lastChange");
+		expect((await retireMerged(store, seen)).deferred).toHaveLength(2);
+		expect(read).toHaveBeenCalledTimes(1);
+	});
+
 	it("reports a changeset with no folder at the tip as absent, and pushes nothing", async () => {
 		const store = await seeded();
 		const tip = remote.tip();
@@ -634,7 +655,7 @@ describe("what a retire keeps", { timeout: 60_000 }, () => {
 	it("keeps a folder whose pull request closed unmerged, reports it as kept, and retires a merged one beside it", async () => {
 		const store = await seeded();
 		const paths = under(changeset);
-		expect(await store.retire(await store.folders(), new Set([other]))).toEqual(
+		expect(await store.retire(await store.folders(), new Set([other]), whenever)).toEqual(
 			retirement({ removed: [other], kept: [changeset] }),
 		);
 		expect(under(changeset)).toEqual(paths);
@@ -644,7 +665,7 @@ describe("what a retire keeps", { timeout: 60_000 }, () => {
 	it("keeps every folder its caller cannot say is merged, and pushes nothing", async () => {
 		const store = await seeded();
 		const tip = remote.tip();
-		expect(sorted(await store.retire(await store.folders(), new Set()))).toEqual(
+		expect(sorted(await store.retire(await store.folders(), new Set(), whenever))).toEqual(
 			retirement({ kept: [changeset, other].sort() }),
 		);
 		expect(remote.tip()).toBe(tip);
@@ -653,7 +674,7 @@ describe("what a retire keeps", { timeout: 60_000 }, () => {
 	it("keeps an unmerged folder without reading its records, so it spends nothing of the call's limits", async () => {
 		const store = await seeded();
 		const judge = vi.spyOn(StateTree, "judgeFolder");
-		expect(await store.retire(await store.folders(), new Set([other]))).toEqual(
+		expect(await store.retire(await store.folders(), new Set([other]), whenever)).toEqual(
 			retirement({ removed: [other], kept: [changeset] }),
 		);
 		expect(judge.mock.calls.map((call) => call[1])).toEqual([other]);

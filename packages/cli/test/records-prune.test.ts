@@ -165,6 +165,12 @@ describe("melian records prune", { timeout: 60_000 }, () => {
 		expect(await left()).toEqual([]);
 	});
 
+	it("takes --no-color, which every command takes", async () => {
+		await holding({ 8: {} });
+		expect(await prune("--no-color")).toBe(0);
+		expect(await prune("--color")).toBe(0);
+	});
+
 	it("asks GitHub only for the pull requests the branch holds, under the name the repository has now", async () => {
 		await holding({ 3: { merged: ago(20) } });
 		pulls[9] = {};
@@ -196,7 +202,7 @@ describe("melian records prune", { timeout: 60_000 }, () => {
 	it("keeps one whose same records were removed and written back since, though it looks as it did then", async () => {
 		await holding({ 3: { merged: ago(20) } });
 		const { records } = await store.read(of(3));
-		await store.retire(await store.folders(), new Set([of(3)]));
+		await store.retire(await store.folders(), new Set([of(3)]), new Date(8.64e15));
 		written(ago(2));
 		await store.add(records);
 		written(ago(1));
@@ -213,7 +219,7 @@ describe("melian records prune", { timeout: 60_000 }, () => {
 			...args
 		) {
 			const { records } = await other.read(of(3));
-			await retire.call(other, await other.folders(), new Set([of(3)]));
+			await retire.call(other, await other.folders(), new Set([of(3)]), new Date(8.64e15));
 			await other.add(records);
 			written(ago(0));
 			return retire.apply(this, args);
@@ -264,6 +270,11 @@ describe("melian records prune", { timeout: 60_000 }, () => {
 		[
 			"dates its merge on the 31st of November",
 			{ body: { number: 3, merged: true, merged_at: "2026-11-31T00:00:00Z" } },
+		],
+		["dates its merge in no zone", { body: { number: 3, merged: true, merged_at: "2026-12-01T00:00:00" } }],
+		[
+			"dates its merge in another zone",
+			{ body: { number: 3, merged: true, merged_at: "2026-12-01T00:00:00+00:00" } },
 		],
 		["dates its merge on no day there is", { body: { number: 3, merged: true, merged_at: "2026-13-45T00:00:00Z" } }],
 		["says when it merged and not that it did", { body: { number: 3, merged: false, merged_at: ago(20) } }],
@@ -416,7 +427,9 @@ describe("melian records prune", { timeout: 60_000 }, () => {
 			["--expect-base", sha, "--expect-head", sha],
 			["--from", "dir:/x"],
 			["--head", sha],
-			["--base", sha],
+			["--json"],
+			["--model", "a/b"],
+			["--all"],
 		]) {
 			expect(await prune("--apply", ...extra), extra[0]).toBe(64);
 			expect(err, extra[0]).toContain("records prune takes --apply alone");

@@ -81,6 +81,9 @@ async function call<T>(what: string, request: () => Promise<T>): Promise<T> {
 	}
 }
 
+// How GitHub writes a time. `Date` takes much else as one, such as "2000", or a time in no zone as this host's own.
+const timestamp = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/;
+
 function firstLine(body: string | null | undefined): string {
 	return (body ?? "").split(/\r?\n/, 1)[0]!;
 }
@@ -271,8 +274,8 @@ export class GitHubProvider implements ReviewProvider {
 		);
 		if (data.number === number && data.merged === false && data.merged_at === null) return undefined;
 		const given: unknown = data.merged_at;
-		const at = new Date(typeof given === "string" ? given : Number.NaN);
-		// `Date` takes much else as a time, such as "2000", and moves a day no month has into the next.
+		const at = new Date(typeof given === "string" && timestamp.test(given) ? given : Number.NaN);
+		// `Date` moves a day no month has into the next.
 		const dated = !Number.isNaN(at.getTime()) && at.toISOString().slice(0, 19) === (given as string).slice(0, 19);
 		if (data.number !== number || data.merged !== true || !dated)
 			throw new GitHubError("failed", `${what}: GitHub does not say whether it merged`);

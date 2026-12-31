@@ -372,13 +372,13 @@ export class GitRecordStore implements RecordStore {
 	 * pushes only a commit that removes whole changeset folders and changes nothing else, and pushes that whatever the
 	 * tip's totals, so it can bring a tip past the store's limits back under. It judges folders, in `seen`'s order, only
 	 * while their entries and readable bytes together stay within those limits, and defers the rest unread. Every lost
-	 * race re-decides on the new tip. Given `unchangedSince`, it also keeps a folder the branch changed after that time, by
+	 * race re-decides on the new tip. It also keeps a folder the branch changed after `unchangedSince`, by
 	 * its commits' dates: one removed and written back the same has the tree ID it had, and is a fresh write.
 	 */
 	async retire(
 		seen: ReadonlyMap<string, string>,
 		merged: ReadonlySet<string>,
-		unchangedSince?: Date,
+		unchangedSince: Date,
 	): Promise<Retirement> {
 		if (this.#closed) throw new RecordError("closed", "the record store is closed");
 		for (const changeset of seen.keys()) checkChangeset(changeset);
@@ -397,7 +397,7 @@ export class GitRecordStore implements RecordStore {
 			const judged = new Map<string, Judged>();
 			const spent = { entries: 0, bytes: 0 };
 			const fresh = async (changeset: string) => {
-				if (tip === undefined || unchangedSince === undefined) return false;
+				if (tip === undefined) return false;
 				const last = await this.#repository.lastChange(tip, `changesets/${changeset}`, deadline);
 				return last === undefined || !(last.at <= unchangedSince);
 			};
@@ -406,8 +406,8 @@ export class GitRecordStore implements RecordStore {
 				if (now === undefined) value.absent.push(changeset);
 				else if (now !== oid) value.changed.push(changeset);
 				else if (!merged.has(changeset)) value.kept.push(changeset);
-				else if (await fresh(changeset)) value.changed.push(changeset);
 				else if (value.deferred.length > 0) value.deferred.push(changeset);
+				else if (await fresh(changeset)) value.changed.push(changeset);
 				else {
 					const verdict = await StateTree.judgeFolder(this.#repository, changeset, now, judged, spent, deadline);
 					value[verdict === "clean" ? "removed" : verdict === "stray" ? "strays" : verdict].push(changeset);

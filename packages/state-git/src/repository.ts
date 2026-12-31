@@ -460,6 +460,7 @@ export class RecordRepository {
 			"log",
 			"-1",
 			"--no-show-signature",
+			"--encoding=UTF-8",
 			"--first-parent",
 			"--format=%H %cI",
 			"--end-of-options",

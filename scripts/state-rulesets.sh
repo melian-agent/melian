@@ -16,7 +16,7 @@ for branch in "$default" melian/state; do
     exit 1
   }
   for type in $want; do
-    if ! grep -qE "^$type [^ ]" <<< "$rules"; then
+    if ! grep -qE "^$type [0-9]+$" <<< "$rules"; then
       echo "::error::no ruleset applies $type to $branch, so nothing is written"
       exit 1
     fi

@@ -1,3 +1,5 @@
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { RecordError, recordLimit } from "@melian-agent/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RecordRepository } from "../src/repository.ts";
@@ -12,6 +14,7 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
+	vi.unstubAllEnvs();
 	vi.restoreAllMocks();
 	await remote.close();
 });
@@ -112,7 +115,7 @@ describe("when the branch last changed a folder", { timeout: 60_000 }, () => {
 				[other, at(2000)],
 			]),
 		);
-		await store.retire(await store.folders(), new Set([changeset]));
+		await store.retire(await store.folders(), new Set([changeset]), new Date(8.64e15));
 		dated(3000);
 		expect(await store.lastChanged([changeset])).toEqual(new Map([[changeset, at(3000)]]));
 	});
@@ -134,18 +137,20 @@ describe("when the branch last changed a folder", { timeout: 60_000 }, () => {
 		expect((await store.left(changeset))?.commit).toBe(merge);
 	});
 
-	it("is read past what a host's git says of a signature", async () => {
+	it("is read the same whatever a host's git settings do to a log", async () => {
+		const settings = join(remote.root, "gitconfig");
+		writeFileSync(
+			settings,
+			"[i18n]\n\tlogOutputEncoding = utf-16\n[log]\n\tshowSignature = true\n\tdate = relative\n",
+		);
+		vi.stubEnv("GIT_CONFIG_GLOBAL", settings);
+		const run = vi.spyOn(RecordRepository.prototype, "run");
 		const store = await remote.open();
 		await store.add([check("a")]);
 		dated(1000);
-		const run = RecordRepository.prototype.run;
-		const asked: (readonly string[])[] = [];
-		vi.spyOn(RecordRepository.prototype, "run").mockImplementation(function (this: RecordRepository, ...args) {
-			asked.push(args[0]);
-			return run.apply(this, args);
-		});
 		expect(await store.lastChanged([changeset])).toEqual(new Map([[changeset, new Date(1_000_000)]]));
-		expect(asked.find(([command]) => command === "log")).toContain("--no-show-signature");
+		// The commit is unsigned, so only the option itself shows that a signature would not be printed.
+		expect(run.mock.calls.find(([[command]]) => command === "log")?.[0]).toContain("--no-show-signature");
 	});
 
 	it("is nothing where the branch does not exist, and is refused once closed", async () => {
@@ -168,7 +173,7 @@ describe("when a changeset's records left", { timeout: 60_000 }, () => {
 		const store = await remote.open();
 		await store.add([check("a"), check("b", other)]);
 		expect(await store.left(changeset)).toBeUndefined();
-		await store.retire(await store.folders(), new Set([changeset]));
+		await store.retire(await store.folders(), new Set([changeset]), new Date(8.64e15));
 		const commit = remote.tip()!;
 		await store.add([check("later", other)]);
 		expect(await store.left(changeset)).toEqual({

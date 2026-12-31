@@ -7,6 +7,7 @@ import * as pipeline from "@melian-agent/pipeline";
 import { GitRecordStore, TipSize } from "@melian-agent/state-git";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { isolatedGitEnv } from "../../core/test/fixtures/repo.ts";
+import { RecordRepository } from "../../state-git/src/repository.ts";
 import { check, Remote } from "../../state-git/test/fixtures/remote.ts";
 import type { Io } from "../src/commands.ts";
 import { doctor } from "../src/doctor.ts";
@@ -139,13 +140,15 @@ describe("doctor's record store line", { timeout: 60_000 }, () => {
 		);
 	});
 
-	it("warns of a branch that holds more files than Melian counts", async () => {
+	it("warns of a branch that holds more files than Melian counts, which it cannot read whole", async () => {
 		origin(remote.url);
-		vi.spyOn(GitRecordStore.prototype, "size").mockResolvedValue(undefined);
+		await (await remote.open()).add([check("a")]);
+		vi.spyOn(RecordRepository.prototype, "entries").mockResolvedValue(undefined);
 		expect(await doctor(io)).toBe(0);
 		expect(whole()).toMatch(
-			/^warn records .*past half of what it may hold, in files, .*; it holds more files than Melian counts; /,
+			/^warn records \S.*; melian\/state is past half of what it may hold, in files, .*; it holds more files than Melian counts; /,
 		);
+		expect(whole()).not.toContain("holds only records");
 	});
 
 	it("names five files and counts the rest", async () => {

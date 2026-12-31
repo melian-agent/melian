@@ -293,8 +293,9 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
 	let jsonReview = false;
 	let printed = false;
 	try {
-		const { values, positionals } = parseArgs({
+		const { values, positionals, tokens } = parseArgs({
 			args: [...args],
+			tokens: true,
 			allowPositionals: true,
 			options: {
 				head: { type: "string" },
@@ -495,7 +496,8 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
 				const [subcommand, ...targets] = rest;
 				if (subcommand === "prune") {
 					if (targets.length > 0) throw new UsageError("records prune takes no pull request");
-					if ([expected, values.head, values.base, values.from[0]].some((given) => given !== undefined))
+					const taken = ["apply", "color", "no-color"];
+					if (tokens.some((token) => token.kind === "option" && !taken.includes(token.name)))
 						throw new UsageError("records prune takes --apply alone");
 					return await pruneRecords(scoped, { apply: values.apply });
 				}
