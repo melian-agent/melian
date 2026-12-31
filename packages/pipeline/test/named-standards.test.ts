@@ -144,6 +144,11 @@ describe("what read_standards serves", { timeout: 60_000 }, () => {
 		expect(JSON.stringify(trusted.requests[0])).not.toContain('label=\\"standards\\"');
 		const other = await opened([everything(), looks({ name: "docs/guide.md" }), done()]);
 		await other.review();
+		// The change can edit a rule that comes from anywhere but the policy's commit, and the lens is told which it is.
+		const told = (made: Made) => JSON.stringify(made.requests[0]);
+		expect(told(trusted)).toContain("which the change cannot edit");
+		expect(told(other)).not.toContain("which the change cannot edit");
+		expect(told(other)).toContain("which the change may have edited");
 		expect(results(other)[1]).toMatch(/^<untrusted-\w+ label="standards">\n1\t# Guide\n[\s\S]*\n<\/untrusted-\w+>$/);
 	});
 
@@ -190,6 +195,15 @@ describe("what read_standards serves", { timeout: 60_000 }, () => {
 		await made.review();
 		expect(results(made)[1]).toContain("that was the last of this lens's 2 tool calls");
 		expect(made.requests).toHaveLength(3);
+	});
+
+	it("takes the most lines a call may ask for", async () => {
+		const made = await opened([everything(), looks({ name: "docs/guide.md", maxLines: 2000 }), done()], {
+			names,
+			policy: true,
+		});
+		await made.review();
+		expect(results(made)[1]).toContain("Limits have tests.");
 	});
 
 	it.each([
