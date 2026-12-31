@@ -456,7 +456,17 @@ export class RecordRepository {
 
 	// The last commit of `tip`'s history to change `path`, and its date.
 	async lastChange(tip: string, path: string, deadline: Deadline): Promise<{ commit: string; at: Date } | undefined> {
-		const args = ["log", "-1", "--first-parent", "--format=%H %cI", "--end-of-options", tip, "--", path];
+		const args = [
+			"log",
+			"-1",
+			"--no-show-signature",
+			"--first-parent",
+			"--format=%H %cI",
+			"--end-of-options",
+			tip,
+			"--",
+			path,
+		];
 		const line = (await this.#succeed(args, deadline)).trim();
 		if (line === "") return undefined;
 		const [commit, at] = line.split(" ") as [string, string];

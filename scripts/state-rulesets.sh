@@ -10,12 +10,13 @@ if [ -z "$default" ]; then
 fi
 for branch in "$default" melian/state; do
   if [ "$branch" = "$default" ]; then want="deletion non_fast_forward pull_request merge_queue"; else want="deletion non_fast_forward"; fi
-  rules=$(gh api "repos/$REPOSITORY/rules/branches/$branch" --jq '.[] | "\(.type) \(.ruleset_id)"') || {
+  name=${branch//%/%25}; name=${name//#/%23}; name=${name//\?/%3F}
+  rules=$(gh api "repos/$REPOSITORY/rules/branches/$name" --jq '.[] | "\(.type) \(.ruleset_id)"') || {
     echo "::error::GitHub did not answer which rules apply to $branch, so nothing is written"
     exit 1
   }
   for type in $want; do
-    if ! grep -q "^$type " <<< "$rules"; then
+    if ! grep -qE "^$type [^ ]" <<< "$rules"; then
       echo "::error::no ruleset applies $type to $branch, so nothing is written"
       exit 1
     fi

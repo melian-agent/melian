@@ -93,6 +93,7 @@ async function prune(io: Io, store: GitRecordStore, apply: boolean, pulls: PullR
 		} = await store.retire(
 			new Map(due.map(({ changeset }) => [changeset, folders.get(changeset)!])),
 			new Set(due.map(({ changeset }) => changeset)),
+			cutoff,
 		);
 		io.stdout(
 			`Removed the records of ${plural(removed.length, "pull request")}. They stay in the branch's history.\n`,

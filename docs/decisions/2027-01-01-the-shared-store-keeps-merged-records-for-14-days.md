@@ -12,7 +12,7 @@ At 30 days it would settle at 176 to 218 MiB. That is always past half, so the w
 
 ## Choice
 
-**A merged pull request's records leave 14 days after it merged, or after the last write to them, whichever is later.** A late dismissal or review of an old pull request so keeps its records for 14 days more. The job asks git when the branch last changed each folder, by its commits' dates. It does not compare the folder with what the branch held 14 days ago: records removed and then written back look the same, and Codex's review of [pull request #992](https://github.com/melian-agent/melian/pull/992) found the first build removing them again at once.
+**A merged pull request's records leave 14 days after it merged, or after the last write to them, whichever is later.** A late dismissal or review of an old pull request so keeps its records for 14 days more. The job asks git when the branch last changed each folder, by its commits' dates, and `retire` asks again on the tip it removes from. It does not compare the folder with what the branch held 14 days ago: records removed and then written back look the same, and Codex's review of [pull request #992](https://github.com/melian-agent/melian/pull/992) found the first build removing them again at once.
 
 **`melian records prune` finds them, and `--apply` removes them.** A folder's name is a hash of its pull request's number. So the command hashes every number up to the newest, matches the names, and asks GitHub for each one it matched. It reads no list of pull requests, so no page of one can be missing. `GitRecordStore.retire` does the removal, as the November decision sets out.
 
@@ -24,6 +24,7 @@ At 30 days it would settle at 176 to 218 MiB. That is always past half, so the w
 
 ## What this gives up
 
+- **A repository that is renamed** changes the hash of every folder name. The job then keeps each older folder, and fails and names it, until a person decides.
 - **A round's comment does not say how full the store is.**
 - **A review that has only read leaves no trace,** so the job can remove an old pull request's records while one runs. GitHub's own review refuses a closed pull request. On a person's machine, the write is refused when the records it rests on have gone, and says to review again.
 - **Commit dates are a writer's to set.** A wrong clock could hide a late write. It could only cost the records of a pull request that merged 14 days ago, and history keeps them.

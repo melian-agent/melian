@@ -49,6 +49,7 @@ describe("a tip's size", { timeout: 60_000 }, () => {
 		const listed = vi.spyOn(RecordRepository.prototype, "entries");
 		listed.mockResolvedValueOnce(undefined);
 		expect(await store.size()).toBeUndefined();
+		expect(listed).toHaveBeenLastCalledWith(expect.any(String), expect.anything(), listingLimit);
 		const sizes = vi.spyOn(RecordRepository.prototype, "sizes");
 		listed.mockResolvedValueOnce(Array.from({ length: entryLimit + 1 }, () => entry));
 		expect(await store.size()).toBeUndefined();
@@ -133,11 +134,26 @@ describe("when the branch last changed a folder", { timeout: 60_000 }, () => {
 		expect((await store.left(changeset))?.commit).toBe(merge);
 	});
 
+	it("is read past what a host's git says of a signature", async () => {
+		const store = await remote.open();
+		await store.add([check("a")]);
+		dated(1000);
+		const run = RecordRepository.prototype.run;
+		const asked: (readonly string[])[] = [];
+		vi.spyOn(RecordRepository.prototype, "run").mockImplementation(function (this: RecordRepository, ...args) {
+			asked.push(args[0]);
+			return run.apply(this, args);
+		});
+		expect(await store.lastChanged([changeset])).toEqual(new Map([[changeset, new Date(1_000_000)]]));
+		expect(asked.find(([command]) => command === "log")).toContain("--no-show-signature");
+	});
+
 	it("is nothing where the branch does not exist, and is refused once closed", async () => {
 		const store = await remote.open();
 		expect(await store.lastChanged([changeset])).toEqual(new Map());
 		await store.close();
 		await expect(store.lastChanged([changeset])).rejects.toMatchObject({ code: "closed" });
+		await expect(store.lastChanged([])).rejects.toMatchObject({ code: "closed" });
 	});
 });
 

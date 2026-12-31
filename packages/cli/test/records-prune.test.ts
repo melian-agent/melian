@@ -204,6 +204,25 @@ describe("melian records prune", { timeout: 60_000 }, () => {
 		expect(await left()).toEqual(names(3));
 	});
 
+	it("keeps one removed and written back the same between its look and its removal", async () => {
+		await holding({ 3: { merged: ago(20) } });
+		const retire = GitRecordStore.prototype.retire;
+		const other = await remote.open();
+		vi.spyOn(GitRecordStore.prototype, "retire").mockImplementationOnce(async function (
+			this: GitRecordStore,
+			...args
+		) {
+			const { records } = await other.read(of(3));
+			await retire.call(other, await other.folders(), new Set([of(3)]));
+			await other.add(records);
+			written(ago(0));
+			return retire.apply(this, args);
+		});
+		expect(await prune("--apply")).toBe(0);
+		expect(await left()).toEqual(names(3));
+		expect(out).toContain("Written to just now, so kept: #3\n");
+	});
+
 	it("keeps one written to between its look and its removal, and says so", async () => {
 		await holding({ 3: { merged: ago(20) }, 4: { merged: ago(20) } });
 		const retire = GitRecordStore.prototype.retire;
@@ -242,6 +261,10 @@ describe("melian records prune", { timeout: 60_000 }, () => {
 		["dates its merge in a list", { body: { number: 3, merged: true, merged_at: ["2026-12-01T00:00:00Z"] } }],
 		["dates its merge in a longer year", { body: { number: 3, merged: true, merged_at: "+002026-12-01T00:00:00Z" } }],
 		["says more than its merge's date", { body: { number: 3, merged: true, merged_at: "2026-12-01T00:00:00Z (x)" } }],
+		[
+			"dates its merge on the 31st of November",
+			{ body: { number: 3, merged: true, merged_at: "2026-11-31T00:00:00Z" } },
+		],
 		["dates its merge on no day there is", { body: { number: 3, merged: true, merged_at: "2026-13-45T00:00:00Z" } }],
 		["says when it merged and not that it did", { body: { number: 3, merged: false, merged_at: ago(20) } }],
 		["says neither", { body: { number: 3 } }],
@@ -388,6 +411,16 @@ describe("melian records prune", { timeout: 60_000 }, () => {
 		expect(err).toContain("records prune takes no pull request");
 		expect(await prune("--apply", "--check")).toBe(64);
 		expect(err).toContain("--check is only available for records relay");
+		const sha = "a".repeat(40);
+		for (const extra of [
+			["--expect-base", sha, "--expect-head", sha],
+			["--from", "dir:/x"],
+			["--head", sha],
+			["--base", sha],
+		]) {
+			expect(await prune("--apply", ...extra), extra[0]).toBe(64);
+			expect(err, extra[0]).toContain("records prune takes --apply alone");
+		}
 		const io = {
 			cwd: directory,
 			env: {},

@@ -298,8 +298,11 @@ export class StateTree {
 		if (entries === undefined || entries.length > entryLimit) return undefined;
 		const { total } = await StateTree.#weigh(repository, entries, deadline);
 		// As `ls-tree -z` writes a line: the mode, type and object ID, two spaces, a tab, the path and a NUL.
-		const line = ({ mode, type, oid, path }: TreeEntry) => mode.length + type.length + oid.length + path.length + 4;
-		return { entries: entries.length, bytes: total, listing: entries.reduce((sum, entry) => sum + line(entry), 0) };
+		const listing = entries.reduce(
+			(sum, { mode, type, oid, path }) => sum + mode.length + type.length + oid.length + path.length + 4,
+			0,
+		);
+		return { entries: entries.length, bytes: total, listing };
 	}
 
 	// The entries of `commit` and the sizes of its readable blobs, once both are within the limits. A write's commit, which

@@ -327,7 +327,8 @@ export class GitRecordStore implements RecordStore {
 	 * longer there. It leaves out one the branch never held. It answers past the store's limits, and never pushes.
 	 */
 	async lastChanged(changesets: readonly string[]): Promise<Map<string, Date>> {
-		for (const changeset of changesets) this.#check(changeset);
+		if (this.#closed) throw new RecordError("closed", "the record store is closed");
+		for (const changeset of changesets) checkChangeset(changeset);
 		const deadline = this.#deadline();
 		const tip = await this.#repository.fetch(this.#remote, this.#branch, deadline);
 		const changed = new Map<string, Date>();
@@ -371,9 +372,14 @@ export class GitRecordStore implements RecordStore {
 	 * pushes only a commit that removes whole changeset folders and changes nothing else, and pushes that whatever the
 	 * tip's totals, so it can bring a tip past the store's limits back under. It judges folders, in `seen`'s order, only
 	 * while their entries and readable bytes together stay within those limits, and defers the rest unread. Every lost
-	 * race re-decides on the new tip.
+	 * race re-decides on the new tip. Given `unchangedSince`, it also keeps a folder the branch changed after that time, by
+	 * its commits' dates: one removed and written back the same has the tree ID it had, and is a fresh write.
 	 */
-	async retire(seen: ReadonlyMap<string, string>, merged: ReadonlySet<string>): Promise<Retirement> {
+	async retire(
+		seen: ReadonlyMap<string, string>,
+		merged: ReadonlySet<string>,
+		unchangedSince?: Date,
+	): Promise<Retirement> {
 		if (this.#closed) throw new RecordError("closed", "the record store is closed");
 		for (const changeset of seen.keys()) checkChangeset(changeset);
 		return this.#land(async (tip, deadline) => {
@@ -390,11 +396,17 @@ export class GitRecordStore implements RecordStore {
 			// A call's own judgements and totals, so what it holds stays within one call's limits and outlives it in nothing.
 			const judged = new Map<string, Judged>();
 			const spent = { entries: 0, bytes: 0 };
+			const fresh = async (changeset: string) => {
+				if (tip === undefined || unchangedSince === undefined) return false;
+				const last = await this.#repository.lastChange(tip, `changesets/${changeset}`, deadline);
+				return last === undefined || !(last.at <= unchangedSince);
+			};
 			for (const [changeset, oid] of seen) {
 				const now = folders.get(changeset);
 				if (now === undefined) value.absent.push(changeset);
 				else if (now !== oid) value.changed.push(changeset);
 				else if (!merged.has(changeset)) value.kept.push(changeset);
+				else if (await fresh(changeset)) value.changed.push(changeset);
 				else if (value.deferred.length > 0) value.deferred.push(changeset);
 				else {
 					const verdict = await StateTree.judgeFolder(this.#repository, changeset, now, judged, spent, deadline);

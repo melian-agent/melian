@@ -139,6 +139,15 @@ describe("doctor's record store line", { timeout: 60_000 }, () => {
 		);
 	});
 
+	it("warns of a branch that holds more files than Melian counts", async () => {
+		origin(remote.url);
+		vi.spyOn(GitRecordStore.prototype, "size").mockResolvedValue(undefined);
+		expect(await doctor(io)).toBe(0);
+		expect(whole()).toMatch(
+			/^warn records .*past half of what it may hold, in files, .*; it holds more files than Melian counts; /,
+		);
+	});
+
 	it("names five files and counts the rest", async () => {
 		origin(remote.url);
 		remote.plant(Object.fromEntries(Array.from({ length: 7 }, (_, n) => [`stray-${n}.txt`, { bytes: `${n}` }])));

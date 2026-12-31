@@ -207,6 +207,12 @@ describe("the rulesets a job that writes contents needs", () => {
 				"::error::no ruleset applies deletion to trunk, so nothing is written\n",
 			]);
 			expect(step({ DEFAULT: "trunk", RULED: "trunk" })).toEqual([0, ""]);
+			// A rule that names no ruleset proves nothing, and a name's own marks reach GitHub as part of the name.
+			expect(step({ MAIN: ["deletion ", ...main.slice(1)].join("\n") })).toEqual([
+				1,
+				"::error::no ruleset applies deletion to main, so nothing is written\n",
+			]);
+			expect(step({ DEFAULT: "a#b?c%d", RULED: "a%23b%3Fc%25d" })).toEqual([0, ""]);
 			expect(
 				step({
 					DEFAULT: "trunk",

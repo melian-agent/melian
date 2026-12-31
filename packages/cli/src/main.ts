@@ -495,6 +495,8 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
 				const [subcommand, ...targets] = rest;
 				if (subcommand === "prune") {
 					if (targets.length > 0) throw new UsageError("records prune takes no pull request");
+					if ([expected, values.head, values.base, values.from[0]].some((given) => given !== undefined))
+						throw new UsageError("records prune takes --apply alone");
 					return await pruneRecords(scoped, { apply: values.apply });
 				}
 				if (subcommand !== "relay") throw new UsageError("records takes a subcommand: relay or prune");

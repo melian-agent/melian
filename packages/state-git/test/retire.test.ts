@@ -512,6 +512,15 @@ describe("what a retire is given", { timeout: 60_000 }, () => {
 		expect(remote.tip()).toBe(tip);
 	});
 
+	it("keeps a folder the branch changed after the time given, reports it changed, and removes one changed at it", async () => {
+		const store = await seeded();
+		const at = Number(remote.git(["show", "-s", "--format=%ct", remote.tip()!])) * 1000;
+		const seen = new Map([[changeset, treeOf(changeset)]]);
+		const merged = new Set([changeset]);
+		expect(await store.retire(seen, merged, new Date(at - 1000))).toEqual(retirement({ changed: [changeset] }));
+		expect(await store.retire(seen, merged, new Date(at))).toEqual(retirement({ removed: [changeset] }));
+	});
+
 	it("reports a changeset with no folder at the tip as absent, and pushes nothing", async () => {
 		const store = await seeded();
 		const tip = remote.tip();
