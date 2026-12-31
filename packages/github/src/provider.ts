@@ -81,6 +81,9 @@ async function call<T>(what: string, request: () => Promise<T>): Promise<T> {
 	}
 }
 
+// How GitHub writes a time. `Date` reads much else, such as 0 or "2000", as a time long ago.
+const timestamp = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/;
+
 function firstLine(body: string | null | undefined): string {
 	return (body ?? "").split(/\r?\n/, 1)[0]!;
 }
@@ -270,7 +273,8 @@ export class GitHubProvider implements ReviewProvider {
 			this.octokit.rest.pulls.get({ owner: this.owner, repo: this.repo, pull_number: number }),
 		);
 		if (data.number === number && data.merged === false && data.merged_at === null) return undefined;
-		const at = new Date(data.merged_at ?? Number.NaN);
+		const given: unknown = data.merged_at;
+		const at = new Date(typeof given === "string" && timestamp.test(given) ? given : Number.NaN);
 		if (data.number !== number || data.merged !== true || Number.isNaN(at.getTime()))
 			throw new GitHubError("failed", `${what}: GitHub does not say whether it merged`);
 		return at;

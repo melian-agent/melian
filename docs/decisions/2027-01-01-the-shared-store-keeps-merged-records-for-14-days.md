@@ -16,7 +16,7 @@ At 30 days it would settle at 176 to 218 MiB. That is always past half, so the w
 
 **`melian records prune` finds them, and `--apply` removes them.** A folder's name is a hash of its pull request's number. So the command hashes every number up to the newest, matches the names, and asks GitHub for each one it matched. It reads no list of pull requests, so no page of one can be missing. `GitRecordStore.retire` does the removal, as the November decision sets out.
 
-**It removes what it may, then fails where a person is needed.** That is a folder that is no pull request's, one GitHub gives no answer for, one with a cell or a stray, and a tip still past half of any limit.
+**It removes what it may, then fails where a person is needed.** That is a folder that is no pull request's, one GitHub gives no answer for, one with a cell, any file Melian did not write, wherever it sits, and a tip still past half of any limit.
 
 **A daily workflow runs it,** `.github/workflows/melian-state-prune.yml`, on the default branch's code. It holds a token that writes contents and reads pull requests, no secret and no Environment. The check that rulesets keep the default branch and `melian/state` moves to `scripts/state-rulesets.sh`, which this job and the round's record job both run.
 

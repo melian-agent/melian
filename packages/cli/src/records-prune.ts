@@ -17,7 +17,10 @@ const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ?
 // something it met needs a person, or the branch is still past half a limit.
 export async function pruneRecords(io: Io, { apply }: { readonly apply: boolean }): Promise<number> {
 	const provider = createGitHubProvider(await gitHubAccess(io.cwd, io.env));
-	const { repository, number: newest } = await provider.newestPullRequest();
+	// What GitHub or a proxy answered can hold anything, which a public log must not carry.
+	const { repository, number: newest } = await provider.newestPullRequest().catch(() => {
+		throw new CliError("GitHub did not say which pull requests there are, so nothing was removed");
+	});
 	const repoRoot = await git(io.cwd, ["rev-parse", "--show-toplevel"]);
 	const source = await RecordSource.ofRepository("git:origin", repository, "the clone's origin", repoRoot, io.cwd);
 	const store = await source.open(repoRoot, io.env);
@@ -86,7 +89,6 @@ async function prune(io: Io, store: GitRecordStore, apply: boolean, pulls: PullR
 			removed,
 			kept,
 			changed: written,
-			strays,
 			deferred,
 		} = await store.retire(
 			new Map(due.map(({ changeset }) => [changeset, folders.get(changeset)!])),
@@ -98,8 +100,6 @@ async function prune(io: Io, store: GitRecordStore, apply: boolean, pulls: PullR
 		if (written.length > 0) io.stdout(`Written to just now, so kept: ${numbered(written)}\n`);
 		if (deferred.length > 0) io.stdout(`Left for the next run, which has room for them: ${numbered(deferred)}\n`);
 		if (kept.length > 0) problems.push(`a lease or a disposal keeps the records of ${numbered(kept)}`);
-		if (strays.length > 0)
-			problems.push(`a file Melian did not write keeps the records of ${numbered(strays)}; melian doctor names it`);
 	}
 	if (apply) {
 		const after = await store.size();
@@ -108,6 +108,12 @@ async function prune(io: Io, store: GitRecordStore, apply: boolean, pulls: PullR
 		if (past.length > 0)
 			problems.push(
 				`melian/state is still past half of what it may hold, in ${past.join(" and ")}; a full one stops every merge`,
+			);
+		// One past a limit cannot be read whole, and has a person called already.
+		const strays = past.length > 0 ? [] : await store.strays();
+		if (strays.length > 0)
+			problems.push(
+				`a writer must remove what Melian did not write, since it stops reads: ${strays.map((path) => visibleText(path)).join(", ")}`,
 			);
 	}
 	for (const problem of problems) io.stderr(`melian: ${problem}\n`);

@@ -116,6 +116,23 @@ describe("when the branch last changed a folder", { timeout: 60_000 }, () => {
 		expect(await store.lastChanged([changeset])).toEqual(new Map([[changeset, at(3000)]]));
 	});
 
+	it("is when the branch itself took a change in, not when a side branch it merged made it", async () => {
+		const store = await remote.open();
+		await store.add([check("a")]);
+		dated(1000);
+		const base = remote.tip()!;
+		const commit = (tree: string, seconds: number, ...parents: string[]) =>
+			remote.git(["commit-tree", tree, ...parents.flatMap((each) => ["-p", each]), "-m", "x"], remote.path, {
+				env: at(seconds),
+			});
+		const without = commit("4b825dc642cb6eb9a060e54bf8d69288fbee4904", 1500, base);
+		const own = commit(`${base}^{tree}`, 1600, base);
+		const merge = commit(`${without}^{tree}`, 9000, own, without);
+		remote.git(["update-ref", `refs/heads/${remote.branch}`, merge]);
+		expect(await store.lastChanged([changeset])).toEqual(new Map([[changeset, new Date(9_000_000)]]));
+		expect((await store.left(changeset))?.commit).toBe(merge);
+	});
+
 	it("is nothing where the branch does not exist, and is refused once closed", async () => {
 		const store = await remote.open();
 		expect(await store.lastChanged([changeset])).toEqual(new Map());

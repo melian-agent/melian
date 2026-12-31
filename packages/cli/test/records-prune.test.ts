@@ -230,6 +230,10 @@ describe("melian records prune", { timeout: 60_000 }, () => {
 		["knows no such pull request", { state: 404 }],
 		["answers for another", { body: { number: 4, merged: true, merged_at: ago(20) } }],
 		["says it merged and not when", { body: { number: 3, merged: true, merged_at: null } }],
+		["dates its merge with a number", { body: { number: 3, merged: true, merged_at: 0 } }],
+		["dates its merge with false", { body: { number: 3, merged: true, merged_at: false } }],
+		["dates its merge with a year alone", { body: { number: 3, merged: true, merged_at: "2000" } }],
+		["dates its merge on no day there is", { body: { number: 3, merged: true, merged_at: "2026-13-45T00:00:00Z" } }],
 		["says when it merged and not that it did", { body: { number: 3, merged: false, merged_at: ago(20) } }],
 		["says neither", { body: { number: 3 } }],
 		["says another has not merged", { body: { number: 4, merged: false, merged_at: null } }],
@@ -258,7 +262,17 @@ describe("melian records prune", { timeout: 60_000 }, () => {
 		expect(await prune("--apply")).toBe(1);
 		expect(await left()).toEqual(names(3, 4));
 		expect(err).toBe(
-			"melian: a lease or a disposal keeps the records of #3\nmelian: a file Melian did not write keeps the records of #4; melian doctor names it\n",
+			`melian: a lease or a disposal keeps the records of #3\nmelian: a writer must remove what Melian did not write, since it stops reads: changesets/${of(4)}/stray.txt\n`,
+		);
+	});
+
+	it("fails where a file Melian did not write sits outside every pull request's records, which stops every read", async () => {
+		await holding({ 3: { merged: ago(20) }, 8: {} });
+		remote.plant({ "notes.txt": { bytes: "x" }, "changesets/Not a name/a.json": { bytes: "{}" } });
+		expect(await prune("--apply")).toBe(1);
+		expect(await left()).toEqual(names(8));
+		expect(err).toBe(
+			"melian: a writer must remove what Melian did not write, since it stops reads: changesets/Not a name/a.json, notes.txt\n",
 		);
 	});
 
@@ -297,6 +311,15 @@ describe("melian records prune", { timeout: 60_000 }, () => {
 		expect(await prune("--apply")).toBe(0);
 		expect(out).toContain("0 pull requests merged, and last written to, more than 14 days ago\n");
 		expect(retire).not.toHaveBeenCalled();
+	});
+
+	it("quotes nothing GitHub answered where it cannot say which pull requests there are", async () => {
+		vi.spyOn(targets, "gitHubAccess").mockResolvedValue({
+			...{ owner: "old", repo: "name", token: "t" },
+			fetch: async () => json({ message: "a proxy's page, with SECRET in it" }, 403),
+		});
+		expect(await prune("--apply")).toBe(1);
+		expect(err).toBe("melian: GitHub did not say which pull requests there are, so nothing was removed\n");
 	});
 
 	it("names a store's failure by its code alone, since git's own words can hold a login", async () => {
@@ -352,6 +375,8 @@ describe("melian records prune", { timeout: 60_000 }, () => {
 	it("takes no pull request, and leaves relay without --apply", async () => {
 		expect(await prune("#3")).toBe(64);
 		expect(err).toContain("records prune takes no pull request");
+		expect(await prune("--apply", "--check")).toBe(64);
+		expect(err).toContain("--check is only available for records relay");
 		const io = {
 			cwd: directory,
 			env: {},

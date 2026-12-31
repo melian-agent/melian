@@ -418,7 +418,8 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
 			);
 		const expectBase = values["expect-base"];
 		const expectHead = values["expect-head"];
-		if (name !== "records" && values.check) throw new UsageError("--check is only available for records relay");
+		if (!(name === "records" && rest[0] === "relay") && values.check)
+			throw new UsageError("--check is only available for records relay");
 		if (!["review", "records", "status"].includes(name) && (expectBase !== undefined || expectHead !== undefined))
 			throw new UsageError(
 				"--expect-base and --expect-head are only available for review, records relay and status review",

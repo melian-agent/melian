@@ -50,6 +50,11 @@ describe("the melian state prune workflow", () => {
 	});
 
 	it("runs only for the default branch, whatever it is called", () => {
+		expect(steps[0].env).toEqual({
+			GH_TOKEN: actions("github.token"),
+			REPOSITORY: actions("github.repository"),
+			REF: actions("github.ref"),
+		});
 		const dir = mkdtempSync(join(tmpdir(), "state-prune-"));
 		try {
 			writeFileSync(
@@ -85,15 +90,21 @@ describe("the melian state prune workflow", () => {
 		const dir = mkdtempSync(join(tmpdir(), "state-prune-"));
 		try {
 			for (const name of ["gh", "node"]) {
-				writeFileSync(join(dir, name), `#!/bin/sh\necho ${name} "$@" "$MELIAN_STATE_DIR"\n`);
+				writeFileSync(
+					join(dir, name),
+					`#!/bin/sh\necho ${name} "$@" "$MELIAN_STATE_DIR"\n[ ${name} = gh ] || exit "$CODE"\n`,
+				);
 				chmodSync(join(dir, name), 0o755);
 			}
 			mkdirSync(join(dir, "temp"));
-			const step = (APPLY) =>
+			const ran = (APPLY, CODE = "0") =>
 				spawnSync("bash", ["-e", "-c", run], {
 					encoding: "utf8",
-					env: { PATH: `${dir}:${process.env.PATH}`, RUNNER_TEMP: join(dir, "temp"), APPLY },
-				}).stdout.split("\n");
+					env: { PATH: `${dir}:${process.env.PATH}`, RUNNER_TEMP: join(dir, "temp"), APPLY, CODE },
+				});
+			const step = (APPLY) => ran(APPLY).stdout.split("\n");
+			// The run fails as the command does, which is how a person hears of it.
+			expect([ran("--apply").status, ran("--apply", "1").status, ran("", "1").status]).toEqual([0, 1, 1]);
 			const state = join(dir, "temp/state");
 			const command = "node packages/cli/bin/melian.js records prune";
 			expect(step("--apply")).toEqual([
