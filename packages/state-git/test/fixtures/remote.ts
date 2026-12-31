@@ -17,10 +17,10 @@ const isolated = {
 	LC_ALL: "C",
 };
 
-/** An entry a test writes to the branch by hand: a file's bytes, at a mode, or `null` to remove it. */
+// An entry a test writes to the branch by hand: a file's bytes, at a mode, or `null` to remove it.
 export type Planted = { readonly bytes: string | Buffer; readonly mode?: "100644" | "100755" | "120000" } | null;
 
-/** A bare repository in a temporary directory, standing for the remote, with a host directory per handle. */
+// A bare repository in a temporary directory, standing for the remote, with a host directory per handle.
 export class Remote {
 	readonly root: string;
 	readonly path: string;
@@ -55,7 +55,7 @@ export class Remote {
 			.trim();
 	}
 
-	/** A new host's directory, as a second clone's state directory would be. */
+	// A new host's directory, as a second clone's state directory would be.
 	host(): string {
 		return join(this.root, `host-${++this.#hosts}`);
 	}
@@ -79,7 +79,7 @@ export class Remote {
 		}
 	}
 
-	/** Commits `entries` onto the branch by hand, as a writer outside Melian would, and returns the commit. */
+	// Commits `entries` onto the branch by hand, as a writer outside Melian would, and returns the commit.
 	plant(entries: Readonly<Record<string, Planted>>, branch = this.branch): string {
 		return this.plantRaw(
 			Object.entries(entries).map(([path, entry]) => [Buffer.from(path), entry]),
@@ -87,7 +87,7 @@ export class Remote {
 		);
 	}
 
-	/** Commits entries at raw paths, which need not be UTF-8, onto the branch, and returns the commit. */
+	// Commits entries at raw paths, which need not be UTF-8, onto the branch, and returns the commit.
 	plantRaw(entries: readonly (readonly [Buffer, Planted])[], branch = this.branch): string {
 		const index = join(this.root, `plant-index-${process.pid}-${Date.now()}`);
 		const env = { GIT_INDEX_FILE: index };
@@ -115,12 +115,12 @@ export class Remote {
 		return commit;
 	}
 
-	/** The object ID of the file at `path` on the branch's tip. */
+	// The object ID of the file at `path` on the branch's tip.
 	oid(path: string, branch = this.branch): string {
 		return this.git(["rev-parse", `refs/heads/${branch}:${path}`]);
 	}
 
-	/** The paths of every file on the branch's tip. */
+	// The paths of every file on the branch's tip.
 	files(branch = this.branch): string[] {
 		const tip = this.tip(branch);
 		if (tip === undefined) return [];
@@ -136,12 +136,12 @@ export class Remote {
 export const changeset = "pull-0123456789abcdef";
 export const other = "range-0123456789abcdef";
 
-/** A check record in `within`, keyed by the key {@link recordKey} makes from `label`. */
+// A check record in `within`, keyed by the key `recordKey` makes from `label`.
 export function check(label: string, within = changeset, payload: RecordJson = {}): RecordEnvelope {
 	return { v: 1, changeset: within, kind: "check", key: recordKey(label), payload };
 }
 
-/** The path and bytes a store files `envelope` under. */
+// The path and bytes a store files `envelope` under.
 export function filed(envelope: RecordEnvelope): { path: string; bytes: string } {
 	const record = SharedRecord.parse(envelope, testPayloads);
 	return { path: record.path, bytes: record.bytes };
