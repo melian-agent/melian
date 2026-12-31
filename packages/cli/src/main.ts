@@ -33,6 +33,7 @@ import { MergeGroupStatus } from "./merge-group.ts";
 import { listMutants, sampleMutants } from "./mutants.ts";
 import { probe } from "./probe.ts";
 import { PullRequestComparison } from "./pull-request-comparison.ts";
+import { pruneRecords } from "./records-prune.ts";
 import { relayRecords } from "./relay.ts";
 import { PullRequestStatus } from "./review-status.ts";
 import { storePrune } from "./store.ts";
@@ -73,6 +74,11 @@ Commands:
                          refusing the whole batch unless the head's job may hand over every record in it. --check
                          checks the batch the same way and writes nothing. The clone's origin must be an https or ssh
                          remote, and is pushed to at its own address, whatever a pushInsteadOf rule says.
+  records prune [--apply]
+                         List the pull requests whose records melian/state holds and that merged, and were last
+                         written to, more than 14 days ago; --apply removes them in one commit, which the branch's
+                         history keeps. Exits 0, or 1 once it has removed what it may where something needs a person,
+                         such as a branch still past half of what it may hold.
   telemetry <range|#pr>  Read durable stage timings without running tasks. --json prints JSON.
   coverage <range|#pr> [--records dir:<path>|git:<remote>] [--plan <file>]
                          List each changed file and each lens of the review, as covered by the store's records or owed
@@ -188,7 +194,7 @@ Options:
   --round <id>          Read a stored verdict; select a range comparison by ID or unattributed; for status review, the
                          round the records must hold.
   --accept              Accept rejected members (compare refresh only).
-  --apply               Remove what the dry run lists (store prune).
+  --apply               Remove what the dry run lists (store prune, records prune).
   --rounds              List a target's stored rounds (findings).
   --post                Set the status it decided on the pull request's head (status review).
   --reason <text>        Dismissal reason, or owned-missed, no-owner, needs-execution, out-of-scope (adjudicate).
@@ -360,7 +366,8 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
 		if (values.workspace !== undefined && name !== "doctor")
 			throw new UsageError("--workspace is only available for doctor");
 		if (values.post && name !== "status") throw new UsageError("--post is only available for status review");
-		if (values.apply && name !== "store") throw new UsageError("--apply is only available for store prune");
+		if (values.apply && name !== "store" && !(name === "records" && rest[0] === "prune"))
+			throw new UsageError("--apply is only available for store prune and records prune");
 		const scoped: Io = { ...io, color: io.color && values.color };
 		if (name !== "mutants" && values.limit !== undefined)
 			throw new UsageError("--limit is only available for mutants list");
@@ -485,7 +492,11 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
 			}
 			case "records": {
 				const [subcommand, ...targets] = rest;
-				if (subcommand !== "relay") throw new UsageError("records takes a subcommand: relay");
+				if (subcommand === "prune") {
+					if (targets.length > 0) throw new UsageError("records prune takes no pull request");
+					return await pruneRecords(scoped, { apply: values.apply });
+				}
+				if (subcommand !== "relay") throw new UsageError("records takes a subcommand: relay or prune");
 				const target = one(targets, "records relay", "pull request");
 				if (parseTarget(target).kind !== "pullRequest")
 					throw new UsageError('records relay takes a pull request such as "#12", not a range');

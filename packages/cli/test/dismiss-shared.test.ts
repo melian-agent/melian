@@ -904,6 +904,20 @@ describe("melian status review", { timeout: 60_000 }, () => {
 		expect(reviewed.said.err).toContain("could not be settled: Not reviewed: the record store holds no round of");
 	});
 
+	it("says the records of a pull request are archived, and which commit took them off, once they are removed", async () => {
+		const reviewed = await reviewedElsewhere();
+		const { said, repo, status } = reviewed;
+		const git = (...args: string[]) => gitIn(repo, "--git-dir", reviewed.remote, ...args);
+		const tip = git("rev-parse", "melian/state");
+		const gone = git("commit-tree", "4b825dc642cb6eb9a060e54bf8d69288fbee4904", "-p", tip, "-m", "melian: retire");
+		git("update-ref", "refs/heads/melian/state", gone);
+		const day = git("show", "-s", "--format=%cd", "--date=format-local:%Y-%m-%d", gone);
+		expect(await status(...shared, "--post", "--round", "a".repeat(64))).toBe(1);
+		expect(said.err).toBe(
+			`melian: the records of #7 are archived: commit ${gone} took them off melian/state on ${day}, and git keeps them in the commit before it\n`,
+		);
+	});
+
 	it("sets error where the store holds no round of the version", async () => {
 		const reviewed = await reviewedElsewhere();
 		const { said, github, status } = reviewed;

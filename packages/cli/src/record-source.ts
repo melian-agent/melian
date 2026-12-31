@@ -233,6 +233,11 @@ export class RecordSource {
 		});
 	}
 
+	// The commit that took `changeset`'s records off a `git:` store, or `undefined` where none did.
+	async left(changeset: Changeset, env: NodeJS.ProcessEnv): Promise<{ commit: string; at: Date } | undefined> {
+		return this.#withStore(changeset, env, (store) => store.left(changeset.id));
+	}
+
 	// The records of `changeset` as a `git:` store's `commit` held them, within the history of `tip`, a commit an earlier
 	// read gave, or `undefined` when `commit` is not `tip` or an ancestor of it.
 	async readWithin(

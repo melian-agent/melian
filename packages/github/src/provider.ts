@@ -250,6 +250,32 @@ export class GitHubProvider implements ReviewProvider {
 		});
 	}
 
+	/** The newest pull request's number, or 0 where there is none, and the repository GitHub says they are in. */
+	async newestPullRequest(): Promise<{
+		readonly repository: { owner: string; name: string };
+		readonly number: number;
+	}> {
+		const { owner, repo } = this;
+		const { data: found } = await call("read the repository", () => this.octokit.rest.repos.get({ owner, repo }));
+		const { data } = await call("read the newest pull request", () =>
+			this.octokit.rest.pulls.list({ owner, repo, state: "all", sort: "created", direction: "desc", per_page: 1 }),
+		);
+		return { repository: { owner: found.owner.login, name: found.name }, number: data[0]?.number ?? 0 };
+	}
+
+	/** When pull request `number` merged, or `undefined` for one that has not. Throws where GitHub does not say. */
+	async mergedAt(number: number): Promise<Date | undefined> {
+		const what = `read pull request #${number}`;
+		const { data } = await call(what, () =>
+			this.octokit.rest.pulls.get({ owner: this.owner, repo: this.repo, pull_number: number }),
+		);
+		if (data.number === number && data.merged === false && data.merged_at === null) return undefined;
+		const at = new Date(data.merged_at ?? Number.NaN);
+		if (data.number !== number || data.merged !== true || Number.isNaN(at.getTime()))
+			throw new GitHubError("failed", `${what}: GitHub does not say whether it merged`);
+		return at;
+	}
+
 	beginPublish(): void {
 		this.threads = undefined;
 	}
