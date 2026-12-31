@@ -454,6 +454,20 @@ export class RecordRepository {
 		return entries;
 	}
 
+	// The last commit of `tip`'s first-parent history dated no later than `time`.
+	async asOf(tip: string, time: Date, deadline: Deadline): Promise<string | undefined> {
+		const seconds = Math.floor(time.getTime() / 1000);
+		const args = ["rev-list", "-1", "--first-parent", `--min-age=${seconds}`, "--end-of-options", tip];
+		return (await this.#succeed(args, deadline)).trim() || undefined;
+	}
+
+	// The last commit of `tip`'s history to change `path`, and its date.
+	async lastChange(tip: string, path: string, deadline: Deadline): Promise<{ commit: string; at: Date } | undefined> {
+		const args = ["log", "-1", "--first-parent", "--format=%H %cI", "--end-of-options", tip, "--", path];
+		const [commit, at] = (await this.#succeed(args, deadline)).trim().split(" ");
+		return commit && at ? { commit, at: new Date(at) } : undefined;
+	}
+
 	// The parents of `commit`, in order.
 	async parents(commit: string, deadline: Deadline): Promise<string[]> {
 		const line = await this.#succeed(["rev-list", "--parents", "-n", "1", "--end-of-options", commit], deadline);

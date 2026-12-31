@@ -18,6 +18,7 @@ import {
 import { type Clock, Deadline, systemClock } from "./deadline.ts";
 import { RecordRepository, type Sweep, type TreeChange } from "./repository.ts";
 import { type Cell, cellBytes, cellPath, type Judged, StateTree } from "./state-tree.ts";
+import { TipSize } from "./tip-size.ts";
 
 /** Where a {@link GitRecordStore} keeps its repository and which branch of which remote it holds. */
 export type GitRecordStoreOptions = {
@@ -311,14 +312,36 @@ export class GitRecordStore implements RecordStore {
 	}
 
 	/**
-	 * Each changeset folder at the branch's tip, by its name, with its tree's object ID. It reads only the top level of
-	 * `changesets/`, so it answers on a tip past the store's limits. Reads and never pushes.
+	 * Each changeset folder at the branch's tip, by its name, with its tree's object ID, or, given `time`, as the branch
+	 * stood then by its commits' dates. It reads only the top level of `changesets/`, so it answers on a tip past the
+	 * store's limits. Reads and never pushes.
 	 */
-	async folders(): Promise<Map<string, string>> {
+	async folders(time?: Date): Promise<Map<string, string>> {
 		if (this.#closed) throw new RecordError("closed", "the record store is closed");
 		const deadline = this.#deadline();
 		const tip = await this.#repository.fetch(this.#remote, this.#branch, deadline);
-		return tip === undefined ? new Map() : StateTree.folders(this.#repository, tip, deadline);
+		if (tip === undefined) return new Map();
+		const commit = time === undefined ? tip : await this.#repository.asOf(tip, time, deadline);
+		return commit === undefined ? new Map() : StateTree.folders(this.#repository, commit, deadline);
+	}
+
+	/** How much the branch's tip holds. It answers past the limit on record bytes, which every read refuses. Never pushes. */
+	async size(): Promise<TipSize> {
+		if (this.#closed) throw new RecordError("closed", "the record store is closed");
+		const deadline = this.#deadline();
+		const tip = await this.#repository.fetch(this.#remote, this.#branch, deadline);
+		if (tip === undefined) return new TipSize({ entries: 0, bytes: 0, listing: 0 });
+		return new TipSize(await StateTree.size(this.#repository, this.#branch, tip, deadline));
+	}
+
+	/** The commit that took `changeset`'s records off the branch, and its date; `undefined` for one still there or never written. */
+	async left(changeset: string): Promise<{ readonly commit: string; readonly at: Date } | undefined> {
+		this.#check(changeset);
+		const deadline = this.#deadline();
+		const tip = await this.#repository.fetch(this.#remote, this.#branch, deadline);
+		if (tip === undefined || (await StateTree.folders(this.#repository, tip, deadline)).has(changeset))
+			return undefined;
+		return this.#repository.lastChange(tip, `changesets/${changeset}`, deadline);
 	}
 
 	/**
