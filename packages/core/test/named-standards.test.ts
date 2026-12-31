@@ -76,15 +76,35 @@ describe("splitStandard", () => {
 		expect(carried).toEqual({ path: "AGENTS.md", content: rules.replace(learnings, ""), importedBy: "x.md" });
 	});
 
-	it("takes a last section to the end, a repeated heading each time, and one inside another once", () => {
-		const text = "## B\n\nb\n\n## A\n\none\n\n### B\n\ninner\n\n## A\n\ntwo";
-		const { carried, named } = splitStandard({ path: "a.md", content: text }, ["a.md#A", "a.md#B"]);
-		expect(named.map(({ content }) => content)).toEqual([
-			"## B\n\nb\n\n",
-			"## A\n\none\n\n### B\n\ninner\n\n",
-			"## A\n\ntwo",
+	it("takes a last section to the end, and one inside another once", () => {
+		const text = "## B\n\nb\n\n## A\n\none\n\n### C\n\ninner";
+		const { carried, named } = splitStandard({ path: "a.md", content: text }, ["a.md#A", "a.md#C", "a.md#B"]);
+		expect(named.map(({ name, content }) => [name, content])).toEqual([
+			["a.md#B", "## B\n\nb\n\n"],
+			["a.md#A", "## A\n\none\n\n### C\n\ninner"],
 		]);
 		expect(carried!.content).toBe("");
+	});
+
+	it("carries each section of a heading the file has twice, since one name could give only one of them", () => {
+		const text = "## API\n\n### Rules\n\none\n\n## DB\n\n### Rules\n\ntwo\n\n## Notes\n\nn\n";
+		const { carried, named } = splitStandard({ path: "a.md", content: text }, ["a.md#Rules", "a.md#Notes"]);
+		expect(named.map(({ name }) => name)).toEqual(["a.md#Notes"]);
+		expect(carried!.content).toBe(text.slice(0, text.indexOf("## Notes")));
+	});
+
+	it("splits a file once, however many changed files it applies to", async () => {
+		const directory = temporaryDirectory();
+		try {
+			writeFiles(directory, { "AGENTS.md": rules });
+			const loaded = await Standards.load(directory, { kind: "worktree" }, ["src/a.ts", "lib/b.ts"]);
+			const named = (file: string, names: string[]) => loaded.forFiles([file], names).named[0];
+			// The very object, so nothing was parsed or hashed again.
+			expect(named("lib/b.ts", ["AGENTS.md#Learnings"])).toBe(named("src/a.ts", ["AGENTS.md#Learnings"]));
+			expect(named("lib/b.ts", ["AGENTS.md#Code"])?.name).toBe("AGENTS.md#Code");
+		} finally {
+			removeDirectory(directory);
+		}
 	});
 
 	it("names a whole file once when the list also names a section of it", () => {

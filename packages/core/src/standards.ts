@@ -310,7 +310,7 @@ const namedStandard = (path: string, title: string, content: string, heading?: s
 /**
  * Splits a standards file by a lens's list of names: `carried` is what the lens still carries, absent when the list
  * names the whole file, and `named` what it looks up. A name is a path glob, with `#` and a heading for one section. A
- * heading the file does not have names nothing, so its text stays carried.
+ * heading the file does not have, or has twice, names nothing, so its text stays carried.
  */
 export function splitStandard(
 	section: StandardsSection,
@@ -323,8 +323,9 @@ export function splitStandard(
 		return { named: [namedStandard(section.path, found[0]?.title ?? section.path, section.content)] };
 	const wanted = new Set(asked.map(({ heading }) => heading));
 	const taken: typeof found = [];
+	const once = ({ title }: (typeof found)[number]) => found.filter((other) => other.title === title).length === 1;
 	for (const each of found)
-		if (wanted.has(each.title) && taken.every(({ end }) => end <= each.start)) taken.push(each);
+		if (wanted.has(each.title) && once(each) && taken.every(({ end }) => end <= each.start)) taken.push(each);
 	let kept = "";
 	let from = 0;
 	for (const { start, end } of taken) {
@@ -382,7 +383,8 @@ export class StandardsReading {
 
 	/**
 	 * Unions sections in their first-seen order and keeps nearest chains where possible within 1 MiB of rendered text and
-	 * 1024 sections. What `names` names, as {@link splitStandard} reads it, is left out of both and listed in `named`.
+	 * 1024 sections. What `names` names, as {@link splitStandard} reads it, is left out of both and listed in `named`. `split`
+	 * may answer for {@link splitStandard} from what it answered before.
 	 */
 	static from(
 		sections: readonly StandardsSection[],
@@ -390,16 +392,17 @@ export class StandardsReading {
 		nearest: readonly string[] = [],
 		oversized: readonly string[] = [],
 		names: readonly string[] = [],
+		split: typeof splitStandard = splitStandard,
 	): StandardsReading {
 		const seen = new Set<string>();
-		const split = sections
+		const parts = sections
 			.filter((section) => {
 				if (seen.has(section.path)) return false;
 				seen.add(section.path);
 				return true;
 			})
-			.map((section) => splitStandard(section, names));
-		const unique = split.flatMap(({ carried }) => (carried === undefined ? [] : [carried]));
+			.map((section) => split(section, names));
+		const unique = parts.flatMap(({ carried }) => (carried === undefined ? [] : [carried]));
 		const bytes = (section: StandardsSection) =>
 			Buffer.byteLength(`### ${section.path}\n\n${section.content.trim()}`) + 128;
 		let total = 1024 + unique.reduce((total, section) => total + bytes(section), 0);
@@ -430,7 +433,7 @@ export class StandardsReading {
 			[...omitted],
 			[...new Set(refused)],
 			[...new Set(oversized)],
-			split.flatMap(({ named }) => named),
+			parts.flatMap(({ named }) => named),
 		);
 	}
 
@@ -467,6 +470,8 @@ export class Standards {
 	readonly #chains: ReadonlyMap<string, readonly StandardsSection[]>;
 	readonly #refused: ReadonlyMap<string, readonly string[]>;
 	readonly #oversized: ReadonlyMap<string, readonly string[]>;
+	// Each file as each list of names split it: a policy is read for each changed file, and most share their standards.
+	readonly #splits = new Map<string, ReturnType<typeof splitStandard>>();
 	readonly #rootErrors: ReadonlyMap<string, readonly StandardsError[]>;
 	readonly #directories: ReadonlyMap<string, string>;
 	/** Whether `path` is a file a loaded standards file imports, found or not, or a `.gitignore` once one kept an import out. */
@@ -575,7 +580,15 @@ export class Standards {
 				return this.#oversized.get(this.#directories.get(target) ?? posix.dirname(target)) ?? [];
 			}),
 			names,
+			(section) => this.#split(section, names),
 		);
+	}
+
+	#split(section: StandardsSection, names: readonly string[]): ReturnType<typeof splitStandard> {
+		const key = JSON.stringify([section.path, section.importedBy ?? null, names]);
+		const split = this.#splits.get(key) ?? splitStandard(section, names);
+		this.#splits.set(key, split);
+		return split;
 	}
 }
 
