@@ -310,14 +310,15 @@ const namedStandard = (path: string, title: string, content: string, heading?: s
 /**
  * Splits a standards file by a lens's list of names: `carried` is what the lens still carries, absent when the list
  * names the whole file, and `named` what it looks up. A name is a path glob, with `#` and a heading for one section. A
- * heading the file does not have, or has twice, names nothing, so its text stays carried.
+ * heading the file does not have, or has twice, names nothing, so its text stays carried. So does a file with `#` in
+ * its path, whose name another file's section could share.
  */
 export function splitStandard(
 	section: StandardsSection,
 	names: readonly string[],
 ): { readonly carried?: StandardsSection; readonly named: readonly NamedStandard[] } {
 	const asked = names.map(naming).filter(({ glob }) => matchesGlobs([glob], section.path));
-	if (asked.length === 0) return { carried: section, named: [] };
+	if (asked.length === 0 || section.path.includes("#")) return { carried: section, named: [] };
 	const found = headings(section.content);
 	if (asked.some(({ heading }) => heading === undefined))
 		return { named: [namedStandard(section.path, found[0]?.title ?? section.path, section.content)] };

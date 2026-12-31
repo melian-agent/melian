@@ -399,7 +399,7 @@ function named(file: string, standards: LensStandards | undefined): LensStandard
 					? ", which names no heading after its #"
 					: globProblem(glob!);
 		if (problem !== undefined)
-			throw new LensError("invalidValue", file, `${file}: "standards" names ${name}${problem}`, {
+			throw new LensError("invalidValue", file, `${file}: "standards" names ${visibleText(name)}${problem}`, {
 				field: "standards",
 			});
 	}
@@ -1215,7 +1215,7 @@ export class Lens {
 	#lookups(named: readonly NamedStandard[], fixed: boolean, quote: (text: string) => string): string[] {
 		if (named.length === 0) return [];
 		return [
-			"## Standards to look up",
+			"### Standards to look up",
 			standardsLookup(fixed),
 			quote(named.map(({ name, title }) => `- \`${visibleText(name)}\`: ${visibleText(title)}`).join("\n")),
 		];

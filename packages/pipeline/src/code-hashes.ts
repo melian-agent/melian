@@ -66,7 +66,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/lease.ts": "1cb397fc53982d08fad19e8ec54a8032bb30e3c7d7720e9582b0458a2f1bfa4a",
 
-	"packages/core/src/lens.ts": "e2dc956a1b39a8d8489825974543c9eb76e674c7aa4fe57ec2d42c9c4ef307e1",
+	"packages/core/src/lens.ts": "1a1efccba1b7322ae98bf21e5dd9d21ce012090d1a2a93caac78f0fb7b0c3c8d",
 
 	"packages/core/src/line-map.ts": "edb1fb2f791e84461bc174e7b2d5b4e73db90d6b035e3f0c3a69769034aa146f",
 
@@ -118,7 +118,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/source.ts": "d9686f90568590c83f4fcbf64adc7d63c36b2e22c3eab35e2abc493556d13007",
 
-	"packages/core/src/standards.ts": "577dba9fcf36466588ed9ada0655742a03c8f13c4b95cbdccf014d178dc188d3",
+	"packages/core/src/standards.ts": "b706d99915d73bf2ea885fdfff5edd4a9761cf733241320f579ef05104d937de",
 
 	"packages/core/src/static.ts": "f9cc54e743fe170b7d344c5cd519bcb4b8da0850de320d00f352231fae57d587",
 

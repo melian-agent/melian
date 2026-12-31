@@ -93,6 +93,15 @@ describe("splitStandard", () => {
 		expect(carried!.content).toBe(text.slice(0, text.indexOf("## Notes")));
 	});
 
+	it("carries a file with # in its path, which a section of another file could share its name with", () => {
+		const content = "# Whole\n\n## Rules\n\nr\n";
+		const section = { path: "a.md#Rules", content };
+		expect(splitStandard(section, ["*"])).toEqual({ carried: section, named: [] });
+		expect(splitStandard({ path: "a.md", content }, ["*#Rules"]).named.map(({ name }) => name)).toEqual([
+			"a.md#Rules",
+		]);
+	});
+
 	it("splits a file once, however many changed files it applies to", async () => {
 		const directory = temporaryDirectory();
 		try {
@@ -201,7 +210,8 @@ describe.each(sourceKinds)("a lens that names standards, from the %s", (kind) =>
 		);
 		const list = "- `docs/app.md`: App guide\n- `AGENTS.md#Learnings`: Learnings";
 		expect(told.endsWith(kind === "worktree" ? `<standards>${list}</standards>` : list)).toBe(true);
-		expect(told).toContain("## Standards to look up\n\n");
+		// Inside the section that the conventions lens is told holds its only rules.
+		expect(told).toContain("\n### Standards to look up\n\n");
 		expect(told).toContain("Run the gate.");
 		expect(told).not.toContain("The table.");
 		expect(told).not.toContain("A lesson");
@@ -251,6 +261,7 @@ describe.each(sourceKinds)("a lens that names standards, from the %s", (kind) =>
 		[`docs/${"a".repeat(2_000)}`, "which is not a safe glob: the pattern compiles to more than"],
 		["/docs/a.md", "no path from the repository's root"],
 		["docs/../../a.md", "no path from the repository's root"],
+		["/a\u001b[2J\nok.md", "names /a\\u001b[2J\\u000aok.md, which is no path"],
 	])("refuses the name %j", async (name, problem) => {
 		const refused = await lensWith("standards:", `  name: [${JSON.stringify(name)}]`).then(
 			() => undefined,
