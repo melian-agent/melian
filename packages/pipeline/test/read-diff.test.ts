@@ -498,7 +498,7 @@ describe("a lens reads each file's diff with read_diff", { timeout: 60_000 }, ()
 
 		const { results } = await review([readDiff("")]);
 
-		expect(results[0]).toContain("paths.0: must not have fewer than 1 characters");
+		expect(results[0]).toContain("paths.0: expected at least 1 characters");
 	});
 
 	it("refuses a startLine below 1 before the tool runs", async () => {
