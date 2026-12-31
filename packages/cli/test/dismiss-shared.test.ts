@@ -600,6 +600,59 @@ describe("melian dismiss on a pull request's own store", { timeout: 60_000 }, ()
 // Issue #806: the status comes from the shared records, and a dismissal moves it with no review.
 describe("melian status review", { timeout: 60_000 }, () => {
 	const shared = ["--records", "git:origin"];
+	it.each(["head", "policy"])("keeps the captured verdict when another command refreshes the %s", async (change) => {
+		const { repo, github, provider, changeset, status, said } = await reviewedElsewhere();
+		const { base, head } = changeset.revision;
+		expect(await status(...shared), said.err).toBe(0);
+		expect(JSON.parse(said.out)).toMatchObject({ head, base, state: "failure", description: "Blocked by 1 finding" });
+		said.out = "";
+		const policy = change === "policy";
+		if (policy) gitIn(repo, "checkout", "--quiet", "main");
+		const next = commit(
+			repo,
+			policy
+				? {
+						"melian.yaml":
+							"trust:\n  writers: true\ntiers:\n  full: [static.biome]\nresolution: { P1: acknowledge }\n",
+					}
+				: { "a.ts": "3\n" },
+		);
+		const movedBase = policy ? next : base;
+		const movedHead = policy ? head : next;
+		const moved = (await Changeset.resolve(repo, `${movedBase}...${movedHead}`)).withId(changeset.id);
+		// The first caller has the write target. A read-only status refreshes both refs before it opens the records.
+		const open = RecordSource.ofPullRequest;
+		vi.spyOn(RecordSource, "ofPullRequest").mockImplementationOnce(async (...args) => {
+			github.pull.base.sha = movedBase;
+			github.pull.head.sha = movedHead;
+			vi.mocked(targets.fetchedPullRequest).mockImplementationOnce(async () => {
+				gitIn(repo, "update-ref", "refs/melian/pull/7/base", movedBase);
+				gitIn(repo, "update-ref", "refs/melian/pull/7/head", movedHead);
+				return { pullRequest: await provider.pullRequest(7), changeset: moved };
+			});
+			expect(await status(...shared), said.err).toBe(0);
+			expect(JSON.parse(said.out)).toMatchObject({
+				head: movedHead,
+				base,
+				state: policy ? "success" : "error",
+				description: policy ? "Passed; 1 finding to acknowledge" : expect.stringContaining(movedHead.slice(0, 12)),
+			});
+			said.out = "";
+			// A later fetch can see the original target again. A corrective write cannot undo the first one.
+			github.pull.base.sha = base;
+			github.pull.head.sha = head;
+			return open(...args);
+		});
+		expect(await status(...shared, "--post"), said.err).toBe(0);
+		expect(github.statuses.length).toBeGreaterThan(0);
+		expect(github.statuses).toMatchObject(
+			github.statuses.map(() => ({
+				sha: head,
+				state: "failure",
+				description: `Blocked by 1 finding; base ${base}`,
+			})),
+		);
+	});
 
 	it("prints what the records decide, whose they are and what was read, and sets nothing", async () => {
 		const { said, github, changeset, status } = await reviewedElsewhere();
