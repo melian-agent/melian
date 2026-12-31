@@ -46,3 +46,4 @@ The own-build round's design and probing reviewers ran, once a withdrawn model n
 - **A refused name reached the terminal as it was written.** It is escaped.
 - **The list sat outside the section that the conventions lens is told holds its only rules.** It is inside.
 
+[The inventory of those fixes](2026-12-31-issue-969-second-reviews-mutants.json) holds 76 mutants: 74 killed, two equivalent. One of the 74 survived first, and showed that no test held a named section inside the first one named.
