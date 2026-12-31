@@ -2,7 +2,7 @@
 	"melianMutants": 2,
 	"range": {
 		"base": "2589a8933a575218fa2589f2edb605f4ad403232",
-		"head": "dcac0fde2c27f65cb4ce219c1cc44da6c9246ae6"
+		"head": "27fcdfc5b1db306d69995ea30497487c96c6d5fe"
 	},
 	"claimsIn": [
 		"packages/state-git/src/git-record-store.ts",
@@ -1047,12 +1047,12 @@
 			"file": "packages/cli/src/main.ts",
 			"line": 496,
 			"column": 32,
-			"endLine": 499,
+			"endLine": 501,
 			"endColumn": 5,
 			"mutatorName": "BlockStatement",
 			"replacement": "{}",
 			"status": "generated",
-			"id": "01ce369d1425a6be7aa400e5285c56c1af6ee6d69270d3f2433c9e2585446bff"
+			"id": "a5f17b5c9610dc443e42b3bafe7986fb7283374aae4399968ac81c75f3432618"
 		},
 		{
 			"file": "packages/cli/src/main.ts",
@@ -1125,83 +1125,195 @@
 		{
 			"file": "packages/cli/src/main.ts",
 			"line": 498,
-			"column": 39,
+			"column": 9,
 			"endLine": 498,
+			"endColumn": 98,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "1cf493c92cde929705438e24406b1e070e82b6950970c1c1d1f8246dde805b96"
+		},
+		{
+			"file": "packages/cli/src/main.ts",
+			"line": 498,
+			"column": 9,
+			"endLine": 498,
+			"endColumn": 98,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "89e2870bf1523aeeb602de7c08b6bf74b0921e92aeaad0524193a82f1dd6ee10"
+		},
+		{
+			"file": "packages/cli/src/main.ts",
+			"line": 498,
+			"column": 9,
+			"endLine": 498,
+			"endColumn": 98,
+			"mutatorName": "MethodExpression",
+			"replacement": "[expected, values.head, values.base, values.from[0]].every(given => given !== undefined)",
+			"status": "generated",
+			"id": "ad732990427cef96e9cbb07e8f48a0527271f14f9e563bce52408e1bbdb4ece7"
+		},
+		{
+			"file": "packages/cli/src/main.ts",
+			"line": 498,
+			"column": 9,
+			"endLine": 498,
+			"endColumn": 61,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "2998b6386df68e2bfe89ed2a90ed47e58fbf604f472dc952fc28d61d051c74b9"
+		},
+		{
+			"file": "packages/cli/src/main.ts",
+			"line": 498,
+			"column": 67,
+			"endLine": 498,
+			"endColumn": 97,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "04a6b02b98bf4fe53e7170cc3f0d4c49e3de08d3dd37c8f3ccb23944412e8a38"
+		},
+		{
+			"file": "packages/cli/src/main.ts",
+			"line": 498,
+			"column": 78,
+			"endLine": 498,
+			"endColumn": 97,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "c2535c050127fb9513520151edb69328347a986fe479fbbe28192bd6343991d7"
+		},
+		{
+			"file": "packages/cli/src/main.ts",
+			"line": 498,
+			"column": 78,
+			"endLine": 498,
+			"endColumn": 97,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "f94d2572139d267a6fcdf581cc15be321d30f9562cb607075462bc058aa73332"
+		},
+		{
+			"file": "packages/cli/src/main.ts",
+			"line": 498,
+			"column": 78,
+			"endLine": 498,
+			"endColumn": 97,
+			"mutatorName": "EqualityOperator",
+			"replacement": "given === undefined",
+			"status": "generated",
+			"id": "84114ebac0a26ab3b8f5a5767f8002ea31f3cf6f9ce7e1c0bc2dd3813ba826ed"
+		},
+		{
+			"file": "packages/cli/src/main.ts",
+			"line": 499,
+			"column": 6,
+			"endLine": 499,
+			"endColumn": 64,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "6dc383a8a9bd4c9012d66afc1b1360cc6e73e65edd5846cd84bad93e390abff1"
+		},
+		{
+			"file": "packages/cli/src/main.ts",
+			"line": 499,
+			"column": 27,
+			"endLine": 499,
+			"endColumn": 62,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "34f48a4e5ccbd1a25942bc05fce902e77d2c4f6be38a1f7a4f219655db8ece48"
+		},
+		{
+			"file": "packages/cli/src/main.ts",
+			"line": 500,
+			"column": 39,
+			"endLine": 500,
 			"endColumn": 62,
 			"mutatorName": "ObjectLiteral",
 			"replacement": "{}",
 			"status": "generated",
-			"id": "5a111caff2d8c2ca2c4178509ca3b7dda53784564c2dc43df9e8ecfd2922a539"
+			"id": "1bde1978b04475313e711cd634b419d6d3cd1bcbf11318a47e2021423ffd4575"
 		},
 		{
 			"file": "packages/cli/src/main.ts",
-			"line": 500,
+			"line": 502,
 			"column": 8,
-			"endLine": 500,
+			"endLine": 502,
 			"endColumn": 30,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "6f1aa91dc9e7b734b69a0e78c08c30403b7f0e524580ebeec75b6b36aa4811a0"
+			"id": "493f29294bf0fac7f0b9ac646ca22fde607c9ae68098bbf13a397bc7ddbfaa3f"
 		},
 		{
 			"file": "packages/cli/src/main.ts",
-			"line": 500,
+			"line": 502,
 			"column": 8,
-			"endLine": 500,
+			"endLine": 502,
 			"endColumn": 30,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "32e6b8fb618c3d2f1935996ceaebd3ae7fb5b35dc184fb3dad899b58a8a37681"
+			"id": "0df4b6cc58a0314d8dfc95bcd0bfd9bcf87f815c47eb05ec378b386b2c386bff"
 		},
 		{
 			"file": "packages/cli/src/main.ts",
-			"line": 500,
+			"line": 502,
 			"column": 8,
-			"endLine": 500,
+			"endLine": 502,
 			"endColumn": 30,
 			"mutatorName": "EqualityOperator",
 			"replacement": "subcommand === \"relay\"",
 			"status": "generated",
-			"id": "25ee98b1d6286aec9680ec96dc02f8744e9f21c5a858f33b43e7016297da4c93"
+			"id": "e5baf18a097c11e399b77325ff4443bcd31621744ec1d9c2c1f5ebc836946b9a"
 		},
 		{
 			"file": "packages/cli/src/main.ts",
-			"line": 500,
+			"line": 502,
 			"column": 23,
-			"endLine": 500,
+			"endLine": 502,
 			"endColumn": 30,
 			"mutatorName": "StringLiteral",
 			"replacement": "\"\"",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "5348d9d1e037fbc3c3ecd3c6d404b7c4cdd695283c7bb02d7df0e5fc624af6ae"
+			"id": "7e51b2e59acdff0c74b95bc13a2b03969173cd218399b2ca72ed94df2af1af3f"
 		},
 		{
 			"file": "packages/cli/src/main.ts",
-			"line": 500,
+			"line": 502,
 			"column": 32,
-			"endLine": 500,
+			"endLine": 502,
 			"endColumn": 99,
 			"mutatorName": "CallExpression",
 			"replacement": ";",
 			"status": "generated",
-			"id": "bf37a6bafd13efd6de91fe2c850b86288f2a4b7234f3662cd1c5fc1fda3c5bfd"
+			"id": "74c2ab63f50c16dc5829be1c3c16737c256aa74b4faeb5f4aec97446c1be1ef0"
 		},
 		{
 			"file": "packages/cli/src/main.ts",
-			"line": 500,
+			"line": 502,
 			"column": 53,
-			"endLine": 500,
+			"endLine": 502,
 			"endColumn": 97,
 			"mutatorName": "StringLiteral",
 			"replacement": "\"\"",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "8d4d87a4ebd396ad28f3c412c49a85f93105c0cea7383b77ac38fd4d4ae85f58"
+			"id": "07c939a8a918d3e460927e47f40d76d6958eb74985e54931dfeae6c8a223e317"
 		},
 		{
 			"file": "packages/cli/src/record-source.ts",
@@ -1935,12 +2047,12 @@
 			"file": "packages/cli/src/records-prune.ts",
 			"line": 50,
 			"column": 106,
-			"endLine": 121,
+			"endLine": 122,
 			"endColumn": 1,
 			"mutatorName": "BlockStatement",
 			"replacement": "{}",
 			"status": "generated",
-			"id": "1c00b61276693eca096127a7f43a16658f4451b08ec100e0b935e629dbc6bc57",
+			"id": "5d0728521620187ec4cdb0ebae1c32a34e15c938071668f5149aecc58da74df5",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -3311,12 +3423,12 @@
 			"file": "packages/cli/src/records-prune.ts",
 			"line": 86,
 			"column": 26,
-			"endLine": 103,
+			"endLine": 104,
 			"endColumn": 2,
 			"mutatorName": "BlockStatement",
 			"replacement": "{}",
 			"status": "generated",
-			"id": "68d204f863c975e75e6fced735ee77497db41c5f80da139d2572a1a2f551542f",
+			"id": "3e2066cd71f9d4ffad9b144d32cccad8282adc0ad357a476f3f7c6193c165512",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -3467,14 +3579,14 @@
 		},
 		{
 			"file": "packages/cli/src/records-prune.ts",
-			"line": 97,
+			"line": 98,
 			"column": 2,
-			"endLine": 99,
+			"endLine": 100,
 			"endColumn": 4,
 			"mutatorName": "CallExpression",
 			"replacement": ";",
 			"status": "generated",
-			"id": "3200d7bfc25626560c0cb95fc7f005378952e77f007c90b3c1580f64bd4e3a6b",
+			"id": "8c2588b57d07218b18eb8c51676cd2d5803fd49184397efa5c0a718d77c5340d",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -3489,40 +3601,40 @@
 		},
 		{
 			"file": "packages/cli/src/records-prune.ts",
-			"line": 98,
+			"line": 99,
 			"column": 3,
-			"endLine": 98,
+			"endLine": 99,
 			"endColumn": 107,
 			"mutatorName": "StringLiteral",
 			"replacement": "``",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "a3cf62f726617a1309b3c6bb8a8848016b5fdd45d92044bfdb5e61e85e936051"
+			"id": "982dd7d3b121bf7bf35620329be448457a59247c29f0c0a70002fd7ea9499202"
 		},
 		{
 			"file": "packages/cli/src/records-prune.ts",
-			"line": 98,
+			"line": 99,
 			"column": 52,
-			"endLine": 98,
+			"endLine": 99,
 			"endColumn": 66,
 			"mutatorName": "StringLiteral",
 			"replacement": "\"\"",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "8e090f5747e4f6ce01f87e0bb76c833ccde27de380a45c3ea4446d6fd24f7b37"
+			"id": "bebfb9dad27b3061361ba99e1afffd341bc2fe352e23731453f65cb0d10d3165"
 		},
 		{
 			"file": "packages/cli/src/records-prune.ts",
-			"line": 100,
+			"line": 101,
 			"column": 6,
-			"endLine": 100,
+			"endLine": 101,
 			"endColumn": 24,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "71112ad028569b427a32f95729ebb3ea43a8eb4217c64c17e43dd027676f7b94",
+			"id": "3ec765a100998117c23b055dc9bb90591f2c03f44c3a8ec91b9a5705ad8e7e23",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -3537,14 +3649,14 @@
 		},
 		{
 			"file": "packages/cli/src/records-prune.ts",
-			"line": 100,
+			"line": 101,
 			"column": 6,
-			"endLine": 100,
+			"endLine": 101,
 			"endColumn": 24,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "37a6c4654761c0f44c19d44059c7dc83d2a160b51d73de7b84b013fda7a6cbaa",
+			"id": "7a137d7c42323cbd1f414f3b06a0b64eaf83ba28b28624055d300ec48a77da57",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -3559,14 +3671,14 @@
 		},
 		{
 			"file": "packages/cli/src/records-prune.ts",
-			"line": 100,
+			"line": 101,
 			"column": 6,
-			"endLine": 100,
+			"endLine": 101,
 			"endColumn": 24,
 			"mutatorName": "EqualityOperator",
 			"replacement": "written.length >= 0",
 			"status": "generated",
-			"id": "0b651ad82a83a16c7a55222bbd8af991e22e4b7f5ab4b0bffc5079f3f5f9b2cc",
+			"id": "034d67b5746b49015b71c214bae674119ff82c787c6291bf3dfc96218a626cd4",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -3581,14 +3693,14 @@
 		},
 		{
 			"file": "packages/cli/src/records-prune.ts",
-			"line": 100,
+			"line": 101,
 			"column": 6,
-			"endLine": 100,
+			"endLine": 101,
 			"endColumn": 24,
 			"mutatorName": "EqualityOperator",
 			"replacement": "written.length <= 0",
 			"status": "generated",
-			"id": "ac1fefbb1a2e4a48241a3ef41c9d091a4f0065dd33ee605217bb62fd72faef2a",
+			"id": "aa27964455a1c9481523963a9ee0b3ac0571285402322c8f3f0b4e95cba4c7a9",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -3603,14 +3715,14 @@
 		},
 		{
 			"file": "packages/cli/src/records-prune.ts",
-			"line": 100,
+			"line": 101,
 			"column": 26,
-			"endLine": 100,
+			"endLine": 101,
 			"endColumn": 92,
 			"mutatorName": "CallExpression",
 			"replacement": ";",
 			"status": "generated",
-			"id": "94ed8e876adc129ac41bc56cc83ec15eaf22d86db6cc689172bfcf9e5f5729ca",
+			"id": "7d1c04d80da1396e6ab0cf00825238c4b58d8de36317745df90eb66c09ffd41d",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -3625,27 +3737,27 @@
 		},
 		{
 			"file": "packages/cli/src/records-prune.ts",
-			"line": 100,
+			"line": 101,
 			"column": 36,
-			"endLine": 100,
+			"endLine": 101,
 			"endColumn": 90,
 			"mutatorName": "StringLiteral",
 			"replacement": "``",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "fc5572e9ba3f91500edb48c6eab1ed99daf2835800a445ccdba321c725ea1d75"
+			"id": "003c05c514489f175a2ab7c03db56d587bf4ebf51807033e3730e82ff0dcea0e"
 		},
 		{
 			"file": "packages/cli/src/records-prune.ts",
-			"line": 101,
+			"line": 102,
 			"column": 6,
-			"endLine": 101,
+			"endLine": 102,
 			"endColumn": 25,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "35eb7c6ff403d450d98e35cf3b4659c699d8627fbc73399ec9cfbd3fe8ba65f2",
+			"id": "bd065ba2f784bd91294c779bf6bb05a449a16d61501c59c5474abe96daa31596",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -3660,14 +3772,14 @@
 		},
 		{
 			"file": "packages/cli/src/records-prune.ts",
-			"line": 101,
+			"line": 102,
 			"column": 6,
-			"endLine": 101,
+			"endLine": 102,
 			"endColumn": 25,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "6fbc4b4af223a31d82b8a2e6933fc7fbeab9d88cd8bb12985b41de42af7f7381",
+			"id": "75067e27a1f9008472ef2297696d75ee7ce31f0adb8273a90f5365d2ef280d4a",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -3682,14 +3794,14 @@
 		},
 		{
 			"file": "packages/cli/src/records-prune.ts",
-			"line": 101,
+			"line": 102,
 			"column": 6,
-			"endLine": 101,
+			"endLine": 102,
 			"endColumn": 25,
 			"mutatorName": "EqualityOperator",
 			"replacement": "deferred.length >= 0",
 			"status": "generated",
-			"id": "4af896d8657de57f1e13f463fdeec2e3c9a5e58c7cb01196ec87009f6549d5d8",
+			"id": "8e33c4415014da997e75049507335876caf99083aea79b3a94ec0c36055fdcd3",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -3704,14 +3816,14 @@
 		},
 		{
 			"file": "packages/cli/src/records-prune.ts",
-			"line": 101,
+			"line": 102,
 			"column": 6,
-			"endLine": 101,
+			"endLine": 102,
 			"endColumn": 25,
 			"mutatorName": "EqualityOperator",
 			"replacement": "deferred.length <= 0",
 			"status": "generated",
-			"id": "5084a7668621cf250b4c56ee1d789757c481c65d75d72cd0e23dacee751c32a8",
+			"id": "5b34e40d0cb4c3d5c98ac67a5a0b2834822914a4b8f9d7ce66266719d379c889",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -3726,14 +3838,14 @@
 		},
 		{
 			"file": "packages/cli/src/records-prune.ts",
-			"line": 101,
+			"line": 102,
 			"column": 27,
-			"endLine": 101,
+			"endLine": 102,
 			"endColumn": 112,
 			"mutatorName": "CallExpression",
 			"replacement": ";",
 			"status": "generated",
-			"id": "d253947a74eb537096521dc1282b753643b9e811f0b6370dd36c27c0a04648b3",
+			"id": "b5ecdeda7127e586cf65d6f5c60ad45fe2c5f0c67f3d027f1f53181938b405e3",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -3748,27 +3860,27 @@
 		},
 		{
 			"file": "packages/cli/src/records-prune.ts",
-			"line": 101,
+			"line": 102,
 			"column": 37,
-			"endLine": 101,
+			"endLine": 102,
 			"endColumn": 110,
 			"mutatorName": "StringLiteral",
 			"replacement": "``",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "64bdc5d52b5e3b854ff0fa20fb8d3e2941fcd3c50d1f0886704654ea552fa85d"
+			"id": "9433576789660ae3ae420ffec3021e30db58d5008d48daf44a45d9401960425f"
 		},
 		{
 			"file": "packages/cli/src/records-prune.ts",
-			"line": 102,
+			"line": 103,
 			"column": 6,
-			"endLine": 102,
+			"endLine": 103,
 			"endColumn": 21,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "7cd6e757557b536f0600b98b79af6f823c7df09afe5cb3fe5924cf2a4b9be5c9",
+			"id": "e7d0399b35a6c779efaa8067207ad743179a0200fffc5c2810e1fdc3b3326450",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -3783,14 +3895,14 @@
 		},
 		{
 			"file": "packages/cli/src/records-prune.ts",
-			"line": 102,
+			"line": 103,
 			"column": 6,
-			"endLine": 102,
+			"endLine": 103,
 			"endColumn": 21,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "38d5a34d4c3436eee1386158e2b29658d58d02a04556e1a3588a626e6fc0460d",
+			"id": "a2956dc684b3feb9cf3938a6e8a20967087bddcae2edaa895d0bd6352fe5bf35",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -3805,14 +3917,14 @@
 		},
 		{
 			"file": "packages/cli/src/records-prune.ts",
-			"line": 102,
+			"line": 103,
 			"column": 6,
-			"endLine": 102,
+			"endLine": 103,
 			"endColumn": 21,
 			"mutatorName": "EqualityOperator",
 			"replacement": "kept.length >= 0",
 			"status": "generated",
-			"id": "923f4bbd30942ba56bc77faf72f3150598ce2295e8f889c98131572f10121054",
+			"id": "16a22b029a5ffda9fcacf9e1e33d9a5a8b28a9eb11210c49f83f5ba7b1a0ad88",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -3827,14 +3939,14 @@
 		},
 		{
 			"file": "packages/cli/src/records-prune.ts",
-			"line": 102,
+			"line": 103,
 			"column": 6,
-			"endLine": 102,
+			"endLine": 103,
 			"endColumn": 21,
 			"mutatorName": "EqualityOperator",
 			"replacement": "kept.length <= 0",
 			"status": "generated",
-			"id": "c8b81cd83d9e8264535a33714bb50c7e99cacc3a1ef1a95fce66d080a6c8285a",
+			"id": "aeb81f4d90622ba7bd35bb4ca4364b6b6614776b4b700848549ba1c2c12f1c5c",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -3849,14 +3961,14 @@
 		},
 		{
 			"file": "packages/cli/src/records-prune.ts",
-			"line": 102,
+			"line": 103,
 			"column": 23,
-			"endLine": 102,
+			"endLine": 103,
 			"endColumn": 101,
 			"mutatorName": "CallExpression",
 			"replacement": ";",
 			"status": "generated",
-			"id": "2c654d993221b092033290daef24404823f44ad5b73507ecf62f50c6a36f2f9f",
+			"id": "7e9efd5d025a132a72a9a2e0b8d2cb85271e84ef7eb904c82993ed117ca6acac",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -3871,27 +3983,27 @@
 		},
 		{
 			"file": "packages/cli/src/records-prune.ts",
-			"line": 102,
+			"line": 103,
 			"column": 37,
-			"endLine": 102,
+			"endLine": 103,
 			"endColumn": 99,
 			"mutatorName": "StringLiteral",
 			"replacement": "``",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "ebbf9cc5e7424fb06fc02e17dafdf1659743c357df6e1a789b9746ec6addd098"
+			"id": "d5095c0d8375a88294941c687e4882289dcdb2d75b823cba54fe56dfdc3db0e8"
 		},
 		{
 			"file": "packages/cli/src/records-prune.ts",
-			"line": 104,
+			"line": 105,
 			"column": 5,
-			"endLine": 104,
+			"endLine": 105,
 			"endColumn": 10,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "890a652f8104b0b44a7b8e62aad46418543c1d1ac6ea084a8bee073458cfff77",
+			"id": "a0bca912b4eea659277b3017eacb435b71d098bbf9f6cde94a0d987682ba4419",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -3906,14 +4018,14 @@
 		},
 		{
 			"file": "packages/cli/src/records-prune.ts",
-			"line": 104,
+			"line": 105,
 			"column": 5,
-			"endLine": 104,
+			"endLine": 105,
 			"endColumn": 10,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "917708df86f18415010bc729500370ae5e4e7e5c277ef8696796b93ae88f5434",
+			"id": "1caa4a0e1b9ad6ff2ff4774e09711075c98f6c41e4f3bb53ff8c27a35c2d7ca3",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -3928,14 +4040,14 @@
 		},
 		{
 			"file": "packages/cli/src/records-prune.ts",
-			"line": 104,
+			"line": 105,
 			"column": 12,
-			"endLine": 118,
+			"endLine": 119,
 			"endColumn": 2,
 			"mutatorName": "BlockStatement",
 			"replacement": "{}",
 			"status": "generated",
-			"id": "88dea3aa6b5a37427928425005660db053dab79609a4e8f4d9d95b7b03fdaaee",
+			"id": "b9ad831c5fd09f988e690c63ae299713d640bc7f348d8896a4012669f3ce2644",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -3950,27 +4062,27 @@
 		},
 		{
 			"file": "packages/cli/src/records-prune.ts",
-			"line": 106,
+			"line": 107,
 			"column": 12,
-			"endLine": 106,
+			"endLine": 107,
 			"endColumn": 71,
 			"mutatorName": "StringLiteral",
 			"replacement": "``",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "713506e1f63ec612e56d89e79e03020f4e6f492f32d957625868e3735d92b730"
+			"id": "94a091e6dd303fdcc4bdc8c75aa423c4b377b4c29a2b58754b6a39dbd211a237"
 		},
 		{
 			"file": "packages/cli/src/records-prune.ts",
-			"line": 106,
+			"line": 107,
 			"column": 38,
-			"endLine": 106,
+			"endLine": 107,
 			"endColumn": 66,
 			"mutatorName": "LogicalOperator",
 			"replacement": "after?.render() && uncounted",
 			"status": "generated",
-			"id": "aa3f760b309ba9bbc63a72e67fc0502ddffe33b1a85d0fad45c081aaa86ef215",
+			"id": "b7c3831bcfc3dbf65f2c2ae6904da04825c0e5baad9907e346390ecce9278bd6",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -3985,14 +4097,14 @@
 		},
 		{
 			"file": "packages/cli/src/records-prune.ts",
-			"line": 106,
+			"line": 107,
 			"column": 38,
-			"endLine": 106,
+			"endLine": 107,
 			"endColumn": 51,
 			"mutatorName": "OptionalChaining",
 			"replacement": "after.render",
 			"status": "generated",
-			"id": "828ac756d86c9b36645b75f58b394f35e159cbd2cb361bff6a67ebed6a842d3e",
+			"id": "827bba6f1e8a0c20e55e6d8c6bd12c1f2ad39a1ca7dabc6384afea224fd8cb77",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -4007,14 +4119,14 @@
 		},
 		{
 			"file": "packages/cli/src/records-prune.ts",
-			"line": 107,
+			"line": 108,
 			"column": 15,
-			"endLine": 107,
+			"endLine": 108,
 			"endColumn": 45,
 			"mutatorName": "LogicalOperator",
 			"replacement": "after?.pastHalf() && [\"files\"]",
 			"status": "generated",
-			"id": "6d5a7ead4678171483e8edfe5427d1318c9822ceb7431cd00ae16d69b30a1b85",
+			"id": "ed898727fd0059c8ea5800a235d2999dabc9081131f731b2defcece29cebd1a2",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -4029,14 +4141,14 @@
 		},
 		{
 			"file": "packages/cli/src/records-prune.ts",
-			"line": 107,
+			"line": 108,
 			"column": 15,
-			"endLine": 107,
+			"endLine": 108,
 			"endColumn": 30,
 			"mutatorName": "OptionalChaining",
 			"replacement": "after.pastHalf",
 			"status": "generated",
-			"id": "99c114141cddfafc73b9fa5f49ddf4495a3e94d4981e88ef114a48e1865d6ed6",
+			"id": "9efd83cd4d2986573c034ce2682e8a6252a0f98f8d96a49a6f54d0f0e55b29b4",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -4051,14 +4163,14 @@
 		},
 		{
 			"file": "packages/cli/src/records-prune.ts",
-			"line": 107,
+			"line": 108,
 			"column": 36,
-			"endLine": 107,
+			"endLine": 108,
 			"endColumn": 45,
 			"mutatorName": "ArrayDeclaration",
 			"replacement": "[]",
 			"status": "generated",
-			"id": "3b4196aff21f83ab2cb1127297fccf9a644ee18a1fe102d8793754a24fc05189",
+			"id": "1f45fd83840e7f2560d6fd992c3526d26253b4b50b5275eefb409f9d09331242",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -4073,93 +4185,27 @@
 		},
 		{
 			"file": "packages/cli/src/records-prune.ts",
-			"line": 107,
+			"line": 108,
 			"column": 37,
-			"endLine": 107,
+			"endLine": 108,
 			"endColumn": 44,
 			"mutatorName": "StringLiteral",
 			"replacement": "\"\"",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "b1c82286d2363a93d0a9c467a181a6430a86f6286519aa1189a64d2f4d204509"
+			"id": "9e9938488ae3143e373464b48aa8d75a432b5dfce2580b60efe18cf2c482184f"
 		},
 		{
 			"file": "packages/cli/src/records-prune.ts",
-			"line": 108,
+			"line": 109,
 			"column": 6,
-			"endLine": 108,
+			"endLine": 109,
 			"endColumn": 21,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "249958254059bed15d6b9a75c6def8b7b251dc59e09ed36614f4c36098931306",
-			"claim": "killed",
-			"evidence": {
-				"test": {
-					"file": "packages/cli/test/records-prune.test.ts",
-					"path": [
-						"melian records prune",
-						"removes those in one commit with --apply, and leaves open, unmerged and recent ones"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/cli/src/records-prune.ts",
-			"line": 108,
-			"column": 6,
-			"endLine": 108,
-			"endColumn": 21,
-			"mutatorName": "ConditionalExpression",
-			"replacement": "false",
-			"status": "generated",
-			"id": "0cf73186e302414fb9013c0dda52de801b729d3215e872f81e37678fd4a3c413",
-			"claim": "killed",
-			"evidence": {
-				"test": {
-					"file": "packages/cli/test/records-prune.test.ts",
-					"path": [
-						"melian records prune",
-						"fails once it has removed what it may where the branch is still past half, and says of what"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/cli/src/records-prune.ts",
-			"line": 108,
-			"column": 6,
-			"endLine": 108,
-			"endColumn": 21,
-			"mutatorName": "EqualityOperator",
-			"replacement": "past.length >= 0",
-			"status": "generated",
-			"id": "21d3f955a799be71c7745a2eb84e105d4e47e5f6b72063eb5629c1aae26675e7",
-			"claim": "killed",
-			"evidence": {
-				"test": {
-					"file": "packages/cli/test/records-prune.test.ts",
-					"path": [
-						"melian records prune",
-						"removes those in one commit with --apply, and leaves open, unmerged and recent ones"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/cli/src/records-prune.ts",
-			"line": 108,
-			"column": 6,
-			"endLine": 108,
-			"endColumn": 21,
-			"mutatorName": "EqualityOperator",
-			"replacement": "past.length <= 0",
-			"status": "generated",
-			"id": "a953b576ec3598a8575a5acc309ea195ac7afcfcf9e4aef2f41f001d739c3572",
+			"id": "120e98100749ac4804f90b7b12e59713e75f2d14fcfd02a08667f8257a96276c",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -4175,13 +4221,13 @@
 		{
 			"file": "packages/cli/src/records-prune.ts",
 			"line": 109,
-			"column": 3,
-			"endLine": 111,
-			"endColumn": 5,
-			"mutatorName": "CallExpression",
-			"replacement": ";",
+			"column": 6,
+			"endLine": 109,
+			"endColumn": 21,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
 			"status": "generated",
-			"id": "5790d4eae1eacfd4a0979077064aaa4e204cceb73eed0f470b2c70f54ecea4a7",
+			"id": "9c1a94b8282ed4e7f066e25fc02e4864f95649e56533136bf7a2123bc5581173",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -4196,40 +4242,106 @@
 		},
 		{
 			"file": "packages/cli/src/records-prune.ts",
+			"line": 109,
+			"column": 6,
+			"endLine": 109,
+			"endColumn": 21,
+			"mutatorName": "EqualityOperator",
+			"replacement": "past.length >= 0",
+			"status": "generated",
+			"id": "fbc76c9b89d62042a0c023feb3635705e64e76210bcaea67440f47cded6eb1d2",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/records-prune.test.ts",
+					"path": [
+						"melian records prune",
+						"removes those in one commit with --apply, and leaves open, unmerged and recent ones"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/records-prune.ts",
+			"line": 109,
+			"column": 6,
+			"endLine": 109,
+			"endColumn": 21,
+			"mutatorName": "EqualityOperator",
+			"replacement": "past.length <= 0",
+			"status": "generated",
+			"id": "1f4cbe5e85248a762b2957b09a2cc53413e062046f50ae5852039c17cf429e31",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/records-prune.test.ts",
+					"path": [
+						"melian records prune",
+						"removes those in one commit with --apply, and leaves open, unmerged and recent ones"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/records-prune.ts",
 			"line": 110,
+			"column": 3,
+			"endLine": 112,
+			"endColumn": 5,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "fe7c8a3400f7912bbc1c35bc9bb7a94ea7091e4cc8437cde3989f4491d6be483",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/records-prune.test.ts",
+					"path": [
+						"melian records prune",
+						"fails once it has removed what it may where the branch is still past half, and says of what"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/records-prune.ts",
+			"line": 111,
 			"column": 4,
-			"endLine": 110,
+			"endLine": 111,
 			"endColumn": 113,
 			"mutatorName": "StringLiteral",
 			"replacement": "``",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "d168a7aa3d400b95ae3b8bb53710792cf4209e398f2009fea273505a24373890"
+			"id": "9591e2988101d3021af8ed094cfa0abcee555c408998ad39d8ff1a81a71a299d"
 		},
 		{
 			"file": "packages/cli/src/records-prune.ts",
-			"line": 110,
+			"line": 111,
 			"column": 73,
-			"endLine": 110,
+			"endLine": 111,
 			"endColumn": 80,
 			"mutatorName": "StringLiteral",
 			"replacement": "\"\"",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "35a88a507cb4a8b671f86278cffac359f14c5a9e72c1cdc8a6e804b809376b0c"
+			"id": "3a541643bf8bf1b6e43fff5683e999f2ae9b921f48202bad6190089b4669f902"
 		},
 		{
 			"file": "packages/cli/src/records-prune.ts",
-			"line": 113,
+			"line": 114,
 			"column": 17,
-			"endLine": 113,
+			"endLine": 114,
 			"endColumn": 32,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "c9bbc8ac42a3d10493df1e14794310f30a02ee15b1298a0fd86562e1f6bc57c1",
+			"id": "75678911d907aee688fbbbfa7a838fc4c6d1900f8fcfbf82e0e291f3fa8a2862",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -4244,14 +4356,14 @@
 		},
 		{
 			"file": "packages/cli/src/records-prune.ts",
-			"line": 113,
+			"line": 114,
 			"column": 17,
-			"endLine": 113,
+			"endLine": 114,
 			"endColumn": 32,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "91f85992ec96d5e28cf80f88d938103595b5344b6edb81d20d4ccc8cfce11797",
+			"id": "2aa6762f3b9fd231f79e57393f90b620c7d10c957f1785e309d8b7fe34cfc7b7",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -4266,14 +4378,14 @@
 		},
 		{
 			"file": "packages/cli/src/records-prune.ts",
-			"line": 113,
+			"line": 114,
 			"column": 17,
-			"endLine": 113,
+			"endLine": 114,
 			"endColumn": 32,
 			"mutatorName": "EqualityOperator",
 			"replacement": "past.length >= 0",
 			"status": "generated",
-			"id": "92ffaaee4f28a6d5fa90ead4a6362fbf503e1cb6bdf6c51b8085a000dd644c1c",
+			"id": "01d4ac89869e86ee06e39d5294cae647febb25250062ce4d85442c6ea3029a7d",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -4288,14 +4400,14 @@
 		},
 		{
 			"file": "packages/cli/src/records-prune.ts",
-			"line": 113,
+			"line": 114,
 			"column": 17,
-			"endLine": 113,
+			"endLine": 114,
 			"endColumn": 32,
 			"mutatorName": "EqualityOperator",
 			"replacement": "past.length <= 0",
 			"status": "generated",
-			"id": "570ee1d2f01d04669eebd01539ee2ba31ba5df46f379509e8e50af614700af69",
+			"id": "1f0d70c1487e533cae6aed8806fe69f1107975d79a715216b57849aa078f7279",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -4310,14 +4422,14 @@
 		},
 		{
 			"file": "packages/cli/src/records-prune.ts",
-			"line": 113,
+			"line": 114,
 			"column": 35,
-			"endLine": 113,
+			"endLine": 114,
 			"endColumn": 37,
 			"mutatorName": "ArrayDeclaration",
 			"replacement": "[\"Stryker was here\"]",
 			"status": "generated",
-			"id": "fb8603ae484c2371232eedf40a5e3ea1340ada2b8dbdd5d03b97321e03102b6c",
+			"id": "d1525bf0d4738186f19ad36b020465788a3f07e2fbff7a5904bdd75b871ffaa3",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -4332,14 +4444,14 @@
 		},
 		{
 			"file": "packages/cli/src/records-prune.ts",
-			"line": 114,
+			"line": 115,
 			"column": 6,
-			"endLine": 114,
+			"endLine": 115,
 			"endColumn": 23,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "f097130985c33f0a1459431ca8ab5c42fad3876a93b2f40eef1803c2748952cb",
+			"id": "aa25c5839a10c18a526685689424bd8541827bf62f1551848b65faa75e0230ed",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -4354,14 +4466,14 @@
 		},
 		{
 			"file": "packages/cli/src/records-prune.ts",
-			"line": 114,
+			"line": 115,
 			"column": 6,
-			"endLine": 114,
+			"endLine": 115,
 			"endColumn": 23,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "ed0bbf27de7729162016f92f89be047a93baf526bd20cebc4d06b1c6e34e42a7",
+			"id": "a122651bfd18c3830060b166584c743c010d26a97378d99b0a7b33a23ff85280",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -4376,14 +4488,14 @@
 		},
 		{
 			"file": "packages/cli/src/records-prune.ts",
-			"line": 114,
+			"line": 115,
 			"column": 6,
-			"endLine": 114,
+			"endLine": 115,
 			"endColumn": 23,
 			"mutatorName": "EqualityOperator",
 			"replacement": "strays.length >= 0",
 			"status": "generated",
-			"id": "012c60431afc01f980be2de62ad786cd990456aa8ff98f4efefbf703b65940e2",
+			"id": "658594bc4b8dd22425945ca01fdaab920741f7b80f65a2bbe2ec22e942a37ca3",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -4398,14 +4510,14 @@
 		},
 		{
 			"file": "packages/cli/src/records-prune.ts",
-			"line": 114,
+			"line": 115,
 			"column": 6,
-			"endLine": 114,
+			"endLine": 115,
 			"endColumn": 23,
 			"mutatorName": "EqualityOperator",
 			"replacement": "strays.length <= 0",
 			"status": "generated",
-			"id": "842196849def89c6eb0cc362585bbc9e7968a4c59438b2a486c2714ab3e7bc79",
+			"id": "1c4f8a421a8c8876ad9956a2d4c7e463d35735d35cb2a2b84ae26ee47071cfd6",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -4420,27 +4532,27 @@
 		},
 		{
 			"file": "packages/cli/src/records-prune.ts",
-			"line": 116,
+			"line": 117,
 			"column": 4,
-			"endLine": 116,
+			"endLine": 117,
 			"endColumn": 129,
 			"mutatorName": "StringLiteral",
 			"replacement": "``",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "8a0c739efc51ad62b45fa580fd01492e2cf046d999043d6cdb263d7acb26b7bd"
+			"id": "09ee03b54a3168f407a3e3bd12e8df91551b0f5b6557527202e66df089c47866"
 		},
 		{
 			"file": "packages/cli/src/records-prune.ts",
-			"line": 116,
+			"line": 117,
 			"column": 88,
-			"endLine": 116,
+			"endLine": 117,
 			"endColumn": 115,
 			"mutatorName": "ArrowFunction",
 			"replacement": "() => undefined",
 			"status": "generated",
-			"id": "19be1b9387a9743b44a0113c554fa85d9a5be9e69c722fc9fd64d56567db17ca",
+			"id": "743de9bca0e89c4fc466b3e7e559cebf2b51784e71412a7f9dac413f1dda4616",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -4455,27 +4567,27 @@
 		},
 		{
 			"file": "packages/cli/src/records-prune.ts",
-			"line": 116,
+			"line": 117,
 			"column": 122,
-			"endLine": 116,
+			"endLine": 117,
 			"endColumn": 126,
 			"mutatorName": "StringLiteral",
 			"replacement": "\"\"",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "114951c74f84115e9c291f231103002d9c9238c951a0c0529d51c76c988a58c6"
+			"id": "dfeec612100eae6fadb6b608e62f00c80bfbc5a2c1c6e261280c01a01edb6dad"
 		},
 		{
 			"file": "packages/cli/src/records-prune.ts",
-			"line": 119,
+			"line": 120,
 			"column": 33,
-			"endLine": 119,
+			"endLine": 120,
 			"endColumn": 67,
 			"mutatorName": "CallExpression",
 			"replacement": ";",
 			"status": "generated",
-			"id": "0c3a675e9a0d4d0ab86f1b6ab3f8eeca25e8a71ffd2506b4c8aa6857e59b8864",
+			"id": "df04552b1c0441f12c46e88b2be85a896c13257a1fc0cf655ee79ef6fbe8421c",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -4490,27 +4602,27 @@
 		},
 		{
 			"file": "packages/cli/src/records-prune.ts",
-			"line": 119,
+			"line": 120,
 			"column": 43,
-			"endLine": 119,
+			"endLine": 120,
 			"endColumn": 65,
 			"mutatorName": "StringLiteral",
 			"replacement": "``",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "66c0868ca4a75b057a88d235e4cfd676986a4b0c1bc9a8b7f6eb9f1510d33f8d"
+			"id": "7c76a15340ea4c993a6aa994a4bdf6ff06f2241d2cd423d8c180251a3e79640d"
 		},
 		{
 			"file": "packages/cli/src/records-prune.ts",
-			"line": 120,
+			"line": 121,
 			"column": 8,
-			"endLine": 120,
+			"endLine": 121,
 			"endColumn": 29,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "b6702cf929c5a22eb2b4fabc760de80a1ade602b0630727da50d805eafbb67ab",
+			"id": "a6441b2b566ef556194d7d6781bf8166103ec1f83a9d1dbd8423dbe3014a890f",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -4525,14 +4637,14 @@
 		},
 		{
 			"file": "packages/cli/src/records-prune.ts",
-			"line": 120,
+			"line": 121,
 			"column": 8,
-			"endLine": 120,
+			"endLine": 121,
 			"endColumn": 29,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "815abd1656b5b1d0c7d2d3227beee36ba741892deefa81b7dcab14aea16fa0c7",
+			"id": "cf8e6352df9f7586a592f7ffd5c0a03d4de00d0f290072b9516de11e80460387",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -4547,14 +4659,14 @@
 		},
 		{
 			"file": "packages/cli/src/records-prune.ts",
-			"line": 120,
+			"line": 121,
 			"column": 8,
-			"endLine": 120,
+			"endLine": 121,
 			"endColumn": 29,
 			"mutatorName": "EqualityOperator",
 			"replacement": "problems.length !== 0",
 			"status": "generated",
-			"id": "ecffd736cd458c641e7a957d5beaf978b222fd5b0c62d2e22bcbd8764913f5a0",
+			"id": "9846c41f42a471b00026e496310419b6a2bfc9e85cecda6d66ff8c0c7c0a7592",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -4929,52 +5041,14 @@
 		},
 		{
 			"file": "packages/github/src/provider.ts",
-			"line": 85,
-			"column": 18,
-			"endLine": 85,
-			"endColumn": 66,
-			"mutatorName": "Regex",
-			"replacement": "/\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$/",
+			"line": 257,
+			"column": 4,
+			"endLine": 264,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
 			"status": "generated",
-			"id": "ef5c6455a563306e5b87c30dbbdb4f3b1d228decf2968b73514cf631ed540479",
-			"claim": "killed",
-			"evidence": {
-				"test": {
-					"file": "packages/cli/test/records-prune.test.ts",
-					"path": [
-						"melian records prune",
-						"keeps one where GitHub dates its merge in a longer year, removes the rest, and then fails"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/github/src/provider.ts",
-			"line": 85,
-			"column": 18,
-			"endLine": 85,
-			"endColumn": 66,
-			"mutatorName": "Regex",
-			"replacement": "/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z/",
-			"status": "generated",
-			"id": "2a7987e32f7187fe1c101f3306ea2964937f44ecc2cf08f89c42c08507e0ec71",
-			"claim": "equivalent",
-			"evidence": {
-				"reason": "Date refuses an ISO time with anything after its Z, so the next check still throws."
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/github/src/provider.ts",
-			"line": 85,
-			"column": 18,
-			"endLine": 85,
-			"endColumn": 66,
-			"mutatorName": "Regex",
-			"replacement": "/^\\d-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$/",
-			"status": "generated",
-			"id": "7835f7e7f1e4feaf69a40cda0a0612215503e6d8f44654d7d4f23e9760df8edf",
+			"id": "019c778d0ec96a0761da4b8e0d48190107b196860a30f75e6b30f25138f03fce",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -4989,14 +5063,27 @@
 		},
 		{
 			"file": "packages/github/src/provider.ts",
-			"line": 85,
-			"column": 18,
-			"endLine": 85,
-			"endColumn": 66,
-			"mutatorName": "Regex",
-			"replacement": "/^\\D{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$/",
+			"line": 259,
+			"column": 37,
+			"endLine": 259,
+			"endColumn": 58,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "344165726223039fb1b9e01d958dc310aada58f188d3b099cfc9fe532521c1ac"
+		},
+		{
+			"file": "packages/github/src/provider.ts",
+			"line": 259,
+			"column": 60,
+			"endLine": 259,
+			"endColumn": 110,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
 			"status": "generated",
-			"id": "6baadef9588e2a2efc6cf96ce988722ac4c4f3094c21bcf832f25005d889c735",
+			"id": "41d8e33243d62c4655c2bb7fa3cb83a4f15ace7056902f139f98dd8ac196355c",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -5011,278 +5098,14 @@
 		},
 		{
 			"file": "packages/github/src/provider.ts",
-			"line": 85,
-			"column": 18,
-			"endLine": 85,
-			"endColumn": 66,
-			"mutatorName": "Regex",
-			"replacement": "/^\\d{4}-\\d-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$/",
+			"line": 259,
+			"column": 94,
+			"endLine": 259,
+			"endColumn": 109,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
 			"status": "generated",
-			"id": "ddd8ddc846b50cffaf61d386c2fde6762a9c4276f05274bb6e847dd9573efea1",
-			"claim": "killed",
-			"evidence": {
-				"test": {
-					"file": "packages/cli/test/records-prune.test.ts",
-					"path": [
-						"melian records prune",
-						"names what merged more than 14 days ago, oldest first, and removes nothing without --apply"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/github/src/provider.ts",
-			"line": 85,
-			"column": 18,
-			"endLine": 85,
-			"endColumn": 66,
-			"mutatorName": "Regex",
-			"replacement": "/^\\d{4}-\\D{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$/",
-			"status": "generated",
-			"id": "e220997e9079194691c5442bacaf0fe90c142d55ca77ff93b1db1cdf25d99416",
-			"claim": "killed",
-			"evidence": {
-				"test": {
-					"file": "packages/cli/test/records-prune.test.ts",
-					"path": [
-						"melian records prune",
-						"names what merged more than 14 days ago, oldest first, and removes nothing without --apply"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/github/src/provider.ts",
-			"line": 85,
-			"column": 18,
-			"endLine": 85,
-			"endColumn": 66,
-			"mutatorName": "Regex",
-			"replacement": "/^\\d{4}-\\d{2}-\\dT\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$/",
-			"status": "generated",
-			"id": "921019383249ba9319805fd4fa6ac55efe0c1996e5d9f8226516cecded8206af",
-			"claim": "killed",
-			"evidence": {
-				"test": {
-					"file": "packages/cli/test/records-prune.test.ts",
-					"path": [
-						"melian records prune",
-						"names what merged more than 14 days ago, oldest first, and removes nothing without --apply"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/github/src/provider.ts",
-			"line": 85,
-			"column": 18,
-			"endLine": 85,
-			"endColumn": 66,
-			"mutatorName": "Regex",
-			"replacement": "/^\\d{4}-\\d{2}-\\D{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$/",
-			"status": "generated",
-			"id": "29e12a0f64fd519327eeb7610910f42387ce6155d1494acded691b78ddcbceab",
-			"claim": "killed",
-			"evidence": {
-				"test": {
-					"file": "packages/cli/test/records-prune.test.ts",
-					"path": [
-						"melian records prune",
-						"names what merged more than 14 days ago, oldest first, and removes nothing without --apply"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/github/src/provider.ts",
-			"line": 85,
-			"column": 18,
-			"endLine": 85,
-			"endColumn": 66,
-			"mutatorName": "Regex",
-			"replacement": "/^\\d{4}-\\d{2}-\\d{2}T\\d:\\d{2}:\\d{2}(\\.\\d+)?Z$/",
-			"status": "generated",
-			"id": "5dc07d31d97a11217373a76a63b685aa87583fd2bc63ea8a181bc153e504ab24",
-			"claim": "killed",
-			"evidence": {
-				"test": {
-					"file": "packages/cli/test/records-prune.test.ts",
-					"path": [
-						"melian records prune",
-						"names what merged more than 14 days ago, oldest first, and removes nothing without --apply"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/github/src/provider.ts",
-			"line": 85,
-			"column": 18,
-			"endLine": 85,
-			"endColumn": 66,
-			"mutatorName": "Regex",
-			"replacement": "/^\\d{4}-\\d{2}-\\d{2}T\\D{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$/",
-			"status": "generated",
-			"id": "bb41b237d11f813609602a6afc60e9f85999088cdccbc485d6102fb08e042673",
-			"claim": "killed",
-			"evidence": {
-				"test": {
-					"file": "packages/cli/test/records-prune.test.ts",
-					"path": [
-						"melian records prune",
-						"names what merged more than 14 days ago, oldest first, and removes nothing without --apply"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/github/src/provider.ts",
-			"line": 85,
-			"column": 18,
-			"endLine": 85,
-			"endColumn": 66,
-			"mutatorName": "Regex",
-			"replacement": "/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d:\\d{2}(\\.\\d+)?Z$/",
-			"status": "generated",
-			"id": "c2e5b69858b456152cefab67bbeaff7efa28551593ab6b8bd22b452f8b915eb4",
-			"claim": "killed",
-			"evidence": {
-				"test": {
-					"file": "packages/cli/test/records-prune.test.ts",
-					"path": [
-						"melian records prune",
-						"names what merged more than 14 days ago, oldest first, and removes nothing without --apply"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/github/src/provider.ts",
-			"line": 85,
-			"column": 18,
-			"endLine": 85,
-			"endColumn": 66,
-			"mutatorName": "Regex",
-			"replacement": "/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\D{2}:\\d{2}(\\.\\d+)?Z$/",
-			"status": "generated",
-			"id": "b056641ab66c5686d4410a99c073958e039e88a7e495e2253ed6f560a1a15860",
-			"claim": "killed",
-			"evidence": {
-				"test": {
-					"file": "packages/cli/test/records-prune.test.ts",
-					"path": [
-						"melian records prune",
-						"names what merged more than 14 days ago, oldest first, and removes nothing without --apply"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/github/src/provider.ts",
-			"line": 85,
-			"column": 18,
-			"endLine": 85,
-			"endColumn": 66,
-			"mutatorName": "Regex",
-			"replacement": "/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d(\\.\\d+)?Z$/",
-			"status": "generated",
-			"id": "8ef901a88d3291bb17b38104a3122fcbd75ebb5c77ebf2873b535004d3f2082e",
-			"claim": "killed",
-			"evidence": {
-				"test": {
-					"file": "packages/cli/test/records-prune.test.ts",
-					"path": [
-						"melian records prune",
-						"names what merged more than 14 days ago, oldest first, and removes nothing without --apply"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/github/src/provider.ts",
-			"line": 85,
-			"column": 18,
-			"endLine": 85,
-			"endColumn": 66,
-			"mutatorName": "Regex",
-			"replacement": "/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\D{2}(\\.\\d+)?Z$/",
-			"status": "generated",
-			"id": "9a4c4fc80f2843baf166786c85f11bbe2d382f4b8aa559bffc84a1b470b2645a",
-			"claim": "killed",
-			"evidence": {
-				"test": {
-					"file": "packages/cli/test/records-prune.test.ts",
-					"path": [
-						"melian records prune",
-						"names what merged more than 14 days ago, oldest first, and removes nothing without --apply"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/github/src/provider.ts",
-			"line": 85,
-			"column": 18,
-			"endLine": 85,
-			"endColumn": 66,
-			"mutatorName": "Regex",
-			"replacement": "/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)Z$/",
-			"status": "generated",
-			"id": "0c3bfee4994f335e80b8cf2e5aefe9577a2e3c213da097eb1316f197057f92bf",
-			"claim": "killed",
-			"evidence": {
-				"test": {
-					"file": "packages/cli/test/records-prune.test.ts",
-					"path": [
-						"melian records prune",
-						"takes a date as GitHub writes it, with no fraction of a second"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/github/src/provider.ts",
-			"line": 85,
-			"column": 18,
-			"endLine": 85,
-			"endColumn": 66,
-			"mutatorName": "Regex",
-			"replacement": "/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d)?Z$/",
-			"status": "generated",
-			"id": "b45309c45dc0279a2d499d7cca45f972184c7803953ea41c460f75eb66f0bd5e",
-			"claim": "killed",
-			"evidence": {
-				"test": {
-					"file": "packages/cli/test/records-prune.test.ts",
-					"path": [
-						"melian records prune",
-						"names what merged more than 14 days ago, oldest first, and removes nothing without --apply"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/github/src/provider.ts",
-			"line": 85,
-			"column": 18,
-			"endLine": 85,
-			"endColumn": 66,
-			"mutatorName": "Regex",
-			"replacement": "/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\D+)?Z$/",
-			"status": "generated",
-			"id": "9af3f48903c225aa99cd8a4b5b940a157db4920b982b28230ab0f258701a727c",
+			"id": "3caae4ec0218cf75dbb72ac7544fefd03ce083992e90f44088b69bc0ae22af1a",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -5298,105 +5121,26 @@
 		{
 			"file": "packages/github/src/provider.ts",
 			"line": 260,
-			"column": 4,
-			"endLine": 267,
-			"endColumn": 2,
-			"mutatorName": "BlockStatement",
-			"replacement": "{}",
-			"status": "generated",
-			"id": "c2f95d9bde460579c8ac52f3d3c56d54d1293654a5aca8a5eaf8954a449a7483",
-			"claim": "killed",
-			"evidence": {
-				"test": {
-					"file": "packages/cli/test/records-prune.test.ts",
-					"path": [
-						"melian records prune",
-						"names what merged more than 14 days ago, oldest first, and removes nothing without --apply"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/github/src/provider.ts",
-			"line": 262,
-			"column": 37,
-			"endLine": 262,
-			"endColumn": 58,
-			"mutatorName": "StringLiteral",
-			"replacement": "\"\"",
-			"status": "ignored",
-			"ignoredBy": "config",
-			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "81eb9b6ba16c320d4c277cfb0de28ecb391acb84156967252e57d8616f288fa5"
-		},
-		{
-			"file": "packages/github/src/provider.ts",
-			"line": 262,
-			"column": 60,
-			"endLine": 262,
-			"endColumn": 110,
-			"mutatorName": "ArrowFunction",
-			"replacement": "() => undefined",
-			"status": "generated",
-			"id": "cd74f361ab309ecf3bd961f537910b76d997a77a066dff8ce120c7a16eae456d",
-			"claim": "killed",
-			"evidence": {
-				"test": {
-					"file": "packages/cli/test/records-prune.test.ts",
-					"path": [
-						"melian records prune",
-						"names what merged more than 14 days ago, oldest first, and removes nothing without --apply"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/github/src/provider.ts",
-			"line": 262,
-			"column": 94,
-			"endLine": 262,
-			"endColumn": 109,
-			"mutatorName": "ObjectLiteral",
-			"replacement": "{}",
-			"status": "generated",
-			"id": "7bea047a45ba27a481f04d7c4c6face132aa2c5257c395842135c7aee6b6638b",
-			"claim": "killed",
-			"evidence": {
-				"test": {
-					"file": "packages/cli/test/records-prune.test.ts",
-					"path": [
-						"melian records prune",
-						"names what merged more than 14 days ago, oldest first, and removes nothing without --apply"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/github/src/provider.ts",
-			"line": 263,
 			"column": 30,
-			"endLine": 263,
+			"endLine": 260,
 			"endColumn": 60,
 			"mutatorName": "StringLiteral",
 			"replacement": "\"\"",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "a302111380f4a41c0299ec01cb33fe51b7d392e02cf64c5976c062823703e8d8"
+			"id": "1a2b0bbb62626e8800b795a4676b30b6b42b96e9d149b042a6e90824b39824d4"
 		},
 		{
 			"file": "packages/github/src/provider.ts",
-			"line": 263,
+			"line": 260,
 			"column": 62,
-			"endLine": 264,
+			"endLine": 261,
 			"endColumn": 111,
 			"mutatorName": "ArrowFunction",
 			"replacement": "() => undefined",
 			"status": "generated",
-			"id": "01e490b5c16790ce66c0f46cee6255418cd6ebf8fe1bafc1ab35540a40152df5",
+			"id": "208e2137e148f7d9f749593a969710208acf0627fdc0494ff0e7d391a6a19b5b",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -5411,14 +5155,14 @@
 		},
 		{
 			"file": "packages/github/src/provider.ts",
-			"line": 264,
+			"line": 261,
 			"column": 32,
-			"endLine": 264,
+			"endLine": 261,
 			"endColumn": 110,
 			"mutatorName": "ObjectLiteral",
 			"replacement": "{}",
 			"status": "generated",
-			"id": "76eee48af9aa820d1f14ec259e907bc96a10e82f98086d4b6d298b43d26b8300",
+			"id": "5c454420ceecdcd52291b80fc5de9110dfbb8a98c07f57805082f50687aefb90",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -5433,53 +5177,53 @@
 		},
 		{
 			"file": "packages/github/src/provider.ts",
-			"line": 264,
+			"line": 261,
 			"column": 54,
-			"endLine": 264,
+			"endLine": 261,
 			"endColumn": 59,
 			"mutatorName": "StringLiteral",
 			"replacement": "\"\"",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "5032ccf15bcd3b8e51be756450a00be1e31855e5b4b455a0f2616b1b6127d2df"
+			"id": "e5a06fc4a242835ed63dcb0a3d0e5bbcf015136830f4ccfc46acabe2bda52368"
 		},
 		{
 			"file": "packages/github/src/provider.ts",
-			"line": 264,
+			"line": 261,
 			"column": 67,
-			"endLine": 264,
+			"endLine": 261,
 			"endColumn": 76,
 			"mutatorName": "StringLiteral",
 			"replacement": "\"\"",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "7382bedaa71976870dabcd8aa8eb269898d9c643f71d675ec017962838d73f37"
+			"id": "a03920d2f97418079598243bce6aa4832c71f781af3aefb5304c8c7645529129"
 		},
 		{
 			"file": "packages/github/src/provider.ts",
-			"line": 264,
+			"line": 261,
 			"column": 89,
-			"endLine": 264,
+			"endLine": 261,
 			"endColumn": 95,
 			"mutatorName": "StringLiteral",
 			"replacement": "\"\"",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "d14a9b75baee385723b92dc040ef1c513ec2619843b737ebea0bf0d236c1f93a"
+			"id": "559941478bf660099da19da80e3bde2cf658631ad9bd204be4da486fcd5d5e6a"
 		},
 		{
 			"file": "packages/github/src/provider.ts",
-			"line": 266,
+			"line": 263,
 			"column": 9,
-			"endLine": 266,
+			"endLine": 263,
 			"endColumn": 101,
 			"mutatorName": "ObjectLiteral",
 			"replacement": "{}",
 			"status": "generated",
-			"id": "81556fa194ee34c520089ce8a28b5d2d97261d85862fdd09c917c0d384612a01",
+			"id": "81af738128e324ff958dc4e873e209ca6f374689a995d7edd66b245fac17a438",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -5494,14 +5238,14 @@
 		},
 		{
 			"file": "packages/github/src/provider.ts",
-			"line": 266,
+			"line": 263,
 			"column": 23,
-			"endLine": 266,
+			"endLine": 263,
 			"endColumn": 69,
 			"mutatorName": "ObjectLiteral",
 			"replacement": "{}",
 			"status": "generated",
-			"id": "c1481a7bdd943bc2b100ccf19f67416e69de43aa2dd9cf611ce92dfe5da5c2f0",
+			"id": "600b478bf5877688d3f2584216a6b92622eb14cb10395d8af4d9ea00bd07846b",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -5516,14 +5260,14 @@
 		},
 		{
 			"file": "packages/github/src/provider.ts",
-			"line": 266,
+			"line": 263,
 			"column": 79,
-			"endLine": 266,
+			"endLine": 263,
 			"endColumn": 99,
 			"mutatorName": "LogicalOperator",
 			"replacement": "data[0]?.number && 0",
 			"status": "generated",
-			"id": "a0271539b13f62689c8e67d47a6bd86df039aa918f60a28946695b09dadaf7e3",
+			"id": "77f4782bcc881b88448cf787ce7f9805dcfdd280834bf2cce6c8484e00a017b4",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -5538,14 +5282,14 @@
 		},
 		{
 			"file": "packages/github/src/provider.ts",
-			"line": 266,
+			"line": 263,
 			"column": 79,
-			"endLine": 266,
+			"endLine": 263,
 			"endColumn": 94,
 			"mutatorName": "OptionalChaining",
 			"replacement": "data[0].number",
 			"status": "generated",
-			"id": "038d8bef66e8d5186d62658b1489fd2c54f1320f240e4958d77855ce8b072d15",
+			"id": "0049adce36efa821ea0703a5304e66849b8e26503b9dab1f703ad7c71451c7a1",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -5560,14 +5304,14 @@
 		},
 		{
 			"file": "packages/github/src/provider.ts",
-			"line": 270,
+			"line": 267,
 			"column": 59,
-			"endLine": 281,
+			"endLine": 280,
 			"endColumn": 2,
 			"mutatorName": "BlockStatement",
 			"replacement": "{}",
 			"status": "generated",
-			"id": "48e1d198d089959cd52241433bd2ff538ab6f7187dd99cdf97f693b9c573951a",
+			"id": "4d7822581e822525b19a5a1916fe73d583b6b37fae5e0c354ff4f14975e2fcbe",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -5582,27 +5326,27 @@
 		},
 		{
 			"file": "packages/github/src/provider.ts",
-			"line": 271,
+			"line": 268,
 			"column": 15,
-			"endLine": 271,
+			"endLine": 268,
 			"endColumn": 45,
 			"mutatorName": "StringLiteral",
 			"replacement": "``",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "3ea36c4dc047004d3ac290dfe2fbe6645d1cba4f3bac3ecf0f079b974b7a5fce"
+			"id": "a534ac7a62590f153fb84130ef0a760286718a4f6cc9fd4d418da3549c597129"
 		},
 		{
 			"file": "packages/github/src/provider.ts",
-			"line": 272,
+			"line": 269,
 			"column": 36,
-			"endLine": 273,
+			"endLine": 270,
 			"endColumn": 91,
 			"mutatorName": "ArrowFunction",
 			"replacement": "() => undefined",
 			"status": "generated",
-			"id": "358d68addaeb3292ab4da2657ffa71d0b53c5e0aa5e7393922e7782fd88a21bd",
+			"id": "9932b18f57844cdc49c0147597d6d8eee2bf66cf73473eb0de74e9159eec9fba",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -5617,14 +5361,14 @@
 		},
 		{
 			"file": "packages/github/src/provider.ts",
-			"line": 273,
+			"line": 270,
 			"column": 31,
-			"endLine": 273,
+			"endLine": 270,
 			"endColumn": 90,
 			"mutatorName": "ObjectLiteral",
 			"replacement": "{}",
 			"status": "generated",
-			"id": "40b2ca39791a02e3d6d8dc7f20a99329eb5f2ab76e5be76a0c75dc75ec3689d4",
+			"id": "44075509f3ff7dd1b9cdf07ce0aea4d5ea2ff1266f15fe9f87ed32cf1ff9cb6d",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -5639,14 +5383,14 @@
 		},
 		{
 			"file": "packages/github/src/provider.ts",
-			"line": 275,
+			"line": 272,
 			"column": 6,
-			"endLine": 275,
+			"endLine": 272,
 			"endColumn": 80,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "461f5958da90ed2ef64f4d6a043ca88b46237b269ae0b1db0cd4066c391c079b",
+			"id": "f12e7111ef63931ab6d4ee80969dff7e56ef8937cbc9963c5ba526ff12661b2d",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -5661,14 +5405,14 @@
 		},
 		{
 			"file": "packages/github/src/provider.ts",
-			"line": 275,
+			"line": 272,
 			"column": 6,
-			"endLine": 275,
+			"endLine": 272,
 			"endColumn": 80,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "9dc192a4a9c7bf4303c961e532e50e36af04e23a95f9ed62fa80238ad2f018c7",
+			"id": "e2dfc96df59912f13bb1a42c18cba3727bea3ab304eebd84caa7c40b1ec488e2",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -5683,14 +5427,14 @@
 		},
 		{
 			"file": "packages/github/src/provider.ts",
-			"line": 275,
+			"line": 272,
 			"column": 6,
-			"endLine": 275,
+			"endLine": 272,
 			"endColumn": 80,
 			"mutatorName": "LogicalOperator",
 			"replacement": "data.number === number && data.merged === false || data.merged_at === null",
 			"status": "generated",
-			"id": "832515826d41d003c85e4765716b9a43031d22fc30cb752d56406541f4d82c35",
+			"id": "701a32e19ed2330cbf2b5da4eef5abb0f8275b8537dc88d54337ffbed3fdf4a6",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -5705,14 +5449,14 @@
 		},
 		{
 			"file": "packages/github/src/provider.ts",
-			"line": 275,
+			"line": 272,
 			"column": 6,
-			"endLine": 275,
+			"endLine": 272,
 			"endColumn": 53,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "4fd15ea3d2e0d38f3c8cb77260f7873461013618893f2aee56f13cb3164a7757",
+			"id": "fa6874d2acb38bd3d30808c4955fb89e34aa4c026d2b95065d2df5b0eb5e49a0",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -5727,14 +5471,14 @@
 		},
 		{
 			"file": "packages/github/src/provider.ts",
-			"line": 275,
+			"line": 272,
 			"column": 6,
-			"endLine": 275,
+			"endLine": 272,
 			"endColumn": 53,
 			"mutatorName": "LogicalOperator",
 			"replacement": "data.number === number || data.merged === false",
 			"status": "generated",
-			"id": "5881fa6de319a884dd016fd9e7b7e9b792eb717434ef9e42747e83a970c2f5e5",
+			"id": "513b8bfb48aceaa34aa42894cd356f0383f3769876f7bc63e2d087bcaf9a4033",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -5749,14 +5493,14 @@
 		},
 		{
 			"file": "packages/github/src/provider.ts",
-			"line": 275,
+			"line": 272,
 			"column": 6,
-			"endLine": 275,
+			"endLine": 272,
 			"endColumn": 28,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "589fa17d8bab6bff16f4958fc33e983e8e198c76fcd6993d3e7d960d37abf34b",
+			"id": "c2037614c959445ee722925018c6a2af84e604516b408f96c501e4d19cde8839",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -5771,14 +5515,14 @@
 		},
 		{
 			"file": "packages/github/src/provider.ts",
-			"line": 275,
+			"line": 272,
 			"column": 6,
-			"endLine": 275,
+			"endLine": 272,
 			"endColumn": 28,
 			"mutatorName": "EqualityOperator",
 			"replacement": "data.number !== number",
 			"status": "generated",
-			"id": "76d9c01245e89df760f4530bf6507c9ac157c69bd7205ec8abd794add9dbbb48",
+			"id": "028ca5cc93f8b838a625daef4a8c416f40f72c959b9dfac935637aa050661574",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -5793,14 +5537,14 @@
 		},
 		{
 			"file": "packages/github/src/provider.ts",
-			"line": 275,
+			"line": 272,
 			"column": 32,
-			"endLine": 275,
+			"endLine": 272,
 			"endColumn": 53,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "c145f915391147c20844281c08ac6e7b6db12fd44cbbb1ee6c31c76f660a31a0",
+			"id": "eba7c25ca57071939516768c85efc12f0d56cdac9e07b6914436ccceda567759",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -5815,14 +5559,14 @@
 		},
 		{
 			"file": "packages/github/src/provider.ts",
-			"line": 275,
+			"line": 272,
 			"column": 32,
-			"endLine": 275,
+			"endLine": 272,
 			"endColumn": 53,
 			"mutatorName": "EqualityOperator",
 			"replacement": "data.merged !== false",
 			"status": "generated",
-			"id": "6fbbb1aeb233799cdf1b35cef832ea5a66b884d7bdebf76cf6621b3fbd0013b7",
+			"id": "af84efdf758aa6f9b559440bee0d7db328747c8edca90346a807a2f5adbbc0b2",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -5837,14 +5581,14 @@
 		},
 		{
 			"file": "packages/github/src/provider.ts",
-			"line": 275,
+			"line": 272,
 			"column": 48,
-			"endLine": 275,
+			"endLine": 272,
 			"endColumn": 53,
 			"mutatorName": "BooleanLiteral",
 			"replacement": "true",
 			"status": "generated",
-			"id": "03a91b347d60e8c6bc333d95164398a5586f8e0bfd525ae843277b48fe8e22a8",
+			"id": "d29705c84b46ebe9f4e25c69108a633120d0e790330b808a76bbcadb29bded1d",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -5859,14 +5603,14 @@
 		},
 		{
 			"file": "packages/github/src/provider.ts",
-			"line": 275,
+			"line": 272,
 			"column": 57,
-			"endLine": 275,
+			"endLine": 272,
 			"endColumn": 80,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "bc0c7d45ded36bc50ea19298a267a01438c15922c0dbafe76c3b1ca103227333",
+			"id": "3edb8487135d2217c5bc2cef8875ac5eee3481fc94709ea63085424f06456bb0",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -5881,14 +5625,14 @@
 		},
 		{
 			"file": "packages/github/src/provider.ts",
-			"line": 275,
+			"line": 272,
 			"column": 57,
-			"endLine": 275,
+			"endLine": 272,
 			"endColumn": 80,
 			"mutatorName": "EqualityOperator",
 			"replacement": "data.merged_at !== null",
 			"status": "generated",
-			"id": "990550879116bc855034e7edd952bb7f936118c7708852da7eacec4c31fb53f4",
+			"id": "f5173774d440a97416cf093c1191db0d163ae6fe64aa01032df7d9aa406d55cc",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -5903,14 +5647,87 @@
 		},
 		{
 			"file": "packages/github/src/provider.ts",
-			"line": 277,
+			"line": 274,
 			"column": 22,
-			"endLine": 277,
-			"endColumn": 72,
+			"endLine": 274,
+			"endColumn": 47,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "c7232cab39e1c58ed12d07c213b5b331b12541602e88a5420c5389a11f3d2960",
+			"id": "f333c6c69cc25e016ba67a1f6c00e78ad5f6ffe274b7d814c8294fa27e4111ac",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "Without it a number has no slice and a list's slice equals no text, so the call still throws."
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/github/src/provider.ts",
+			"line": 274,
+			"column": 22,
+			"endLine": 274,
+			"endColumn": 47,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "e43ffea22a2e15e0f042cdac4d1f38bc29d61764f358ba73daf161a1e2f100db",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/records-prune.test.ts",
+					"path": [
+						"melian records prune",
+						"names what merged more than 14 days ago, oldest first, and removes nothing without --apply"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/github/src/provider.ts",
+			"line": 274,
+			"column": 22,
+			"endLine": 274,
+			"endColumn": 47,
+			"mutatorName": "EqualityOperator",
+			"replacement": "typeof given !== \"string\"",
+			"status": "generated",
+			"id": "309bfb83e8b0f1d19f0412010376953dddc809085288fa31d7628cdc1e68b801",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/records-prune.test.ts",
+					"path": [
+						"melian records prune",
+						"names what merged more than 14 days ago, oldest first, and removes nothing without --apply"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/github/src/provider.ts",
+			"line": 274,
+			"column": 39,
+			"endLine": 274,
+			"endColumn": 47,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "2a1a631354d49b918f668df91889d291b5f4c43e2c0ed657cfbdc7f4758d7188"
+		},
+		{
+			"file": "packages/github/src/provider.ts",
+			"line": 276,
+			"column": 16,
+			"endLine": 276,
+			"endColumn": 111,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "7e13715a30545181cecfc5ee1bc213600c1478b0dfef7f5742d4208b6942bb55",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -5925,14 +5742,14 @@
 		},
 		{
 			"file": "packages/github/src/provider.ts",
-			"line": 277,
-			"column": 22,
-			"endLine": 277,
-			"endColumn": 72,
+			"line": 276,
+			"column": 16,
+			"endLine": 276,
+			"endColumn": 111,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "f66663d673c32baf1f8a8b05acf7595c4366dde7bb54b6758da14f95ca292f32",
+			"id": "5d10a2b920181106cd8b193d646d361dea98c9cad1654e6e353ae706c4b94bef",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -5947,14 +5764,14 @@
 		},
 		{
 			"file": "packages/github/src/provider.ts",
-			"line": 277,
-			"column": 22,
-			"endLine": 277,
-			"endColumn": 72,
+			"line": 276,
+			"column": 16,
+			"endLine": 276,
+			"endColumn": 111,
 			"mutatorName": "LogicalOperator",
-			"replacement": "typeof given === \"string\" || timestamp.test(given)",
+			"replacement": "!Number.isNaN(at.getTime()) || at.toISOString().slice(0, 19) === (given as string).slice(0, 19)",
 			"status": "generated",
-			"id": "e8fb382fb389db30a5b5b24ffe2f37bf0c7f3ea28331ff7e606f982070a8786d",
+			"id": "fbee57462ba8ec530b82f25ff70db7b874ac3f79a2e819e5ea0581b34cbd8cf8",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -5969,21 +5786,21 @@
 		},
 		{
 			"file": "packages/github/src/provider.ts",
-			"line": 277,
-			"column": 22,
-			"endLine": 277,
-			"endColumn": 47,
-			"mutatorName": "ConditionalExpression",
-			"replacement": "true",
+			"line": 276,
+			"column": 16,
+			"endLine": 276,
+			"endColumn": 43,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "Number.isNaN(at.getTime())",
 			"status": "generated",
-			"id": "0c603ee73ef35afe761a839be80fffc96e4c39dac2a96f398407a4d6737c8dac",
+			"id": "e092cbbedebafc64c9e2d6c149957635c12593ce4dd4f32978dd5ea114f593dd",
 			"claim": "killed",
 			"evidence": {
 				"test": {
 					"file": "packages/cli/test/records-prune.test.ts",
 					"path": [
 						"melian records prune",
-						"keeps one where GitHub dates its merge in a list, removes the rest, and then fails"
+						"names what merged more than 14 days ago, oldest first, and removes nothing without --apply"
 					]
 				}
 			},
@@ -5991,14 +5808,80 @@
 		},
 		{
 			"file": "packages/github/src/provider.ts",
-			"line": 277,
-			"column": 22,
-			"endLine": 277,
-			"endColumn": 47,
+			"line": 276,
+			"column": 47,
+			"endLine": 276,
+			"endColumn": 111,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "90f565d77a232b455fa2ec7a8b7f049debca9237de0b0076a5857eac24f66ebb",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/records-prune.test.ts",
+					"path": [
+						"melian records prune",
+						"keeps one where GitHub dates its merge with a year alone, removes the rest, and then fails"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/github/src/provider.ts",
+			"line": 276,
+			"column": 47,
+			"endLine": 276,
+			"endColumn": 111,
 			"mutatorName": "EqualityOperator",
-			"replacement": "typeof given !== \"string\"",
+			"replacement": "at.toISOString().slice(0, 19) !== (given as string).slice(0, 19)",
 			"status": "generated",
-			"id": "3b161226345f416893f5b03cf87ef2fd7218885468f8948580ab1156e82a7d40",
+			"id": "1de5aa6e1be410d642d03ef0c59334bb4e65890c7dc478096a613fe500dee718",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/records-prune.test.ts",
+					"path": [
+						"melian records prune",
+						"names what merged more than 14 days ago, oldest first, and removes nothing without --apply"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/github/src/provider.ts",
+			"line": 276,
+			"column": 47,
+			"endLine": 276,
+			"endColumn": 76,
+			"mutatorName": "MethodExpression",
+			"replacement": "at.toISOString()",
+			"status": "generated",
+			"id": "9d9b83f37540d5b73276c330cf87b5f18e5ed8127fbe15c61fe13dd269f5febf",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/records-prune.test.ts",
+					"path": [
+						"melian records prune",
+						"names what merged more than 14 days ago, oldest first, and removes nothing without --apply"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/github/src/provider.ts",
+			"line": 276,
+			"column": 81,
+			"endLine": 276,
+			"endColumn": 111,
+			"mutatorName": "MethodExpression",
+			"replacement": "given as string",
+			"status": "generated",
+			"id": "29450ba8ae517303b8ab83c8a699f60d6afa9fcbd591bb4459efdb0388f84ca2",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -6014,26 +5897,13 @@
 		{
 			"file": "packages/github/src/provider.ts",
 			"line": 277,
-			"column": 39,
-			"endLine": 277,
-			"endColumn": 47,
-			"mutatorName": "StringLiteral",
-			"replacement": "\"\"",
-			"status": "ignored",
-			"ignoredBy": "config",
-			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "84d9195cc622ab2092247313ffe73ddf9a93c04c5471e2f14a8c95882decf389"
-		},
-		{
-			"file": "packages/github/src/provider.ts",
-			"line": 278,
 			"column": 6,
-			"endLine": 278,
-			"endColumn": 82,
+			"endLine": 277,
+			"endColumn": 62,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "04fe308a99655d6ff25ff8d9191a96ce2f920bd21efc3aa29c9ce7f647f6c8ea",
+			"id": "75ccf9d7f36d500924d511c6615102048433fc98a6240ad023cd3b1c2e19d0db",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -6048,14 +5918,14 @@
 		},
 		{
 			"file": "packages/github/src/provider.ts",
-			"line": 278,
+			"line": 277,
 			"column": 6,
-			"endLine": 278,
-			"endColumn": 82,
+			"endLine": 277,
+			"endColumn": 62,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "24c7b01906f09a723c0f6d486b8613f524a5c346674d8306d08df49f8728e031",
+			"id": "3deedd6d68274744ce5a23cf094c1d0cd8b9670b81b56437fbeec994fd7b6429",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -6070,14 +5940,14 @@
 		},
 		{
 			"file": "packages/github/src/provider.ts",
-			"line": 278,
+			"line": 277,
 			"column": 6,
-			"endLine": 278,
-			"endColumn": 82,
+			"endLine": 277,
+			"endColumn": 62,
 			"mutatorName": "LogicalOperator",
-			"replacement": "(data.number !== number || data.merged !== true) && Number.isNaN(at.getTime())",
+			"replacement": "(data.number !== number || data.merged !== true) && !dated",
 			"status": "generated",
-			"id": "be6a6f2fdc0ac2f605b2ddf7bd79053a84a717f949a007821bfe5f36127b9eff",
+			"id": "d01fd37f251a58dc140cf24df90087638b41af4911c052a0373b4385bac1aa64",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -6092,14 +5962,14 @@
 		},
 		{
 			"file": "packages/github/src/provider.ts",
-			"line": 278,
+			"line": 277,
 			"column": 6,
-			"endLine": 278,
+			"endLine": 277,
 			"endColumn": 52,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "ea25c80a2072d17a45669ddf18f95fa6e97df545d7cb82202cde48c1c69e7a8b",
+			"id": "7bc7e00b0f1311f629b71a445a4d4fa967d6cf8a82c52113bfb56c585e084aba",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -6114,14 +5984,14 @@
 		},
 		{
 			"file": "packages/github/src/provider.ts",
-			"line": 278,
+			"line": 277,
 			"column": 6,
-			"endLine": 278,
+			"endLine": 277,
 			"endColumn": 52,
 			"mutatorName": "LogicalOperator",
 			"replacement": "data.number !== number && data.merged !== true",
 			"status": "generated",
-			"id": "282cba40e269c510236ee1aba663e0ca6c58c9882a43f7c21461c4162fe7ffe2",
+			"id": "1e6cc4cc877a97f2837d71038550fef4f9970e731fdffac2e2acf4a99801dd3b",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -6136,14 +6006,14 @@
 		},
 		{
 			"file": "packages/github/src/provider.ts",
-			"line": 278,
+			"line": 277,
 			"column": 6,
-			"endLine": 278,
+			"endLine": 277,
 			"endColumn": 28,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "e87df89a66b3329ccacb15a2cf052f6612a67fed89d3dc7a84468d6c49f7494f",
+			"id": "ff79a5d6bd3ac71f9fdb4081f8b2f6c5964e10c89df7c3b982cb4f02c260d92d",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -6158,14 +6028,14 @@
 		},
 		{
 			"file": "packages/github/src/provider.ts",
-			"line": 278,
+			"line": 277,
 			"column": 6,
-			"endLine": 278,
+			"endLine": 277,
 			"endColumn": 28,
 			"mutatorName": "EqualityOperator",
 			"replacement": "data.number === number",
 			"status": "generated",
-			"id": "f6380979169f7704f4d9564fa99243a5f16a2adc608c1913dd4974cd656701c6",
+			"id": "c3de5f597c5d40d08c16afdf11ef07f8547adbbfc42570f9e98e941a52b12fc1",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -6180,14 +6050,14 @@
 		},
 		{
 			"file": "packages/github/src/provider.ts",
-			"line": 278,
+			"line": 277,
 			"column": 32,
-			"endLine": 278,
+			"endLine": 277,
 			"endColumn": 52,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "77c992f583679222c8236412ee7a82b7cce9bbe966c0f058280f7314594aeacc",
+			"id": "37846ce24849085885eff489699299e5b72bd34f443a5223ed12c248524f828d",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -6202,14 +6072,58 @@
 		},
 		{
 			"file": "packages/github/src/provider.ts",
-			"line": 278,
+			"line": 277,
 			"column": 32,
-			"endLine": 278,
+			"endLine": 277,
 			"endColumn": 52,
 			"mutatorName": "EqualityOperator",
 			"replacement": "data.merged === true",
 			"status": "generated",
-			"id": "6da7236154f29d54fc6d43518b64763d0f2097bc9992d3ba71d65b790250dba4",
+			"id": "07d480a1ded77145405c741b037148b764886ce5ddcb0b843436cb7f1965190e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/records-prune.test.ts",
+					"path": [
+						"melian records prune",
+						"names what merged more than 14 days ago, oldest first, and removes nothing without --apply"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/github/src/provider.ts",
+			"line": 277,
+			"column": 48,
+			"endLine": 277,
+			"endColumn": 52,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "false",
+			"status": "generated",
+			"id": "9f8c124c6d09ef4cae7107425e74612bd276c2e14872dc820ec55aaf3d8c9a4a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/records-prune.test.ts",
+					"path": [
+						"melian records prune",
+						"names what merged more than 14 days ago, oldest first, and removes nothing without --apply"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/github/src/provider.ts",
+			"line": 277,
+			"column": 56,
+			"endLine": 277,
+			"endColumn": 62,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "dated",
+			"status": "generated",
+			"id": "2a14964cb68d875fdfc882581c6e232bb470988beefcbcbb4317596cc8cc741c",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -6225,35 +6139,13 @@
 		{
 			"file": "packages/github/src/provider.ts",
 			"line": 278,
-			"column": 48,
-			"endLine": 278,
-			"endColumn": 52,
-			"mutatorName": "BooleanLiteral",
-			"replacement": "false",
-			"status": "generated",
-			"id": "fa881b181f73b8bc018c2b0b7c780bf88eb7b1c0ffcf88def872f5746d3f0df4",
-			"claim": "killed",
-			"evidence": {
-				"test": {
-					"file": "packages/cli/test/records-prune.test.ts",
-					"path": [
-						"melian records prune",
-						"names what merged more than 14 days ago, oldest first, and removes nothing without --apply"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/github/src/provider.ts",
-			"line": 279,
 			"column": 3,
-			"endLine": 279,
+			"endLine": 278,
 			"endColumn": 85,
 			"mutatorName": "CallExpression",
 			"replacement": ";",
 			"status": "generated",
-			"id": "234a7b58b5b54fbe3944035d8bb0fe9531b097821e99462592b49d825d580059",
+			"id": "f9efa9bcea4f746b5923a9759a479b0ea034bf60b34d8aaa73d31e6829a8ce7f",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -6268,40 +6160,40 @@
 		},
 		{
 			"file": "packages/github/src/provider.ts",
-			"line": 279,
+			"line": 278,
 			"column": 25,
-			"endLine": 279,
+			"endLine": 278,
 			"endColumn": 33,
 			"mutatorName": "StringLiteral",
 			"replacement": "\"\"",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "590076ac1902da19d57b570bbf75757ad3200339caea00eebfc263bf1e0d51f9"
+			"id": "8d8d93edd361f22b6c8c34d2b1b280c26809d0bdc91d37a64513d9e3e08d5f8e"
 		},
 		{
 			"file": "packages/github/src/provider.ts",
-			"line": 279,
+			"line": 278,
 			"column": 35,
-			"endLine": 279,
+			"endLine": 278,
 			"endColumn": 83,
 			"mutatorName": "StringLiteral",
 			"replacement": "``",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "bbc13ca2d569d65d32c68658b0c10efafc7737c1b838000ee0b4ed0666a85b87"
+			"id": "6116cf30eede52fcf87a3e5a9738351786ce9714650d27cfd1f898009d7a8117"
 		},
 		{
 			"file": "packages/state-git/src/git-record-store.ts",
 			"line": 329,
 			"column": 78,
-			"endLine": 340,
+			"endLine": 341,
 			"endColumn": 2,
 			"mutatorName": "BlockStatement",
 			"replacement": "{}",
 			"status": "generated",
-			"id": "34b086369241fe6ae5a7101efb8c7adbf967c5b5538582bd32934f8de2de9452",
+			"id": "82258308f760431dcb090bd29dd3ec8536351ce1a0ed156973f400ee5f212bd1",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -6317,35 +6209,13 @@
 		{
 			"file": "packages/state-git/src/git-record-store.ts",
 			"line": 330,
-			"column": 38,
-			"endLine": 330,
-			"endColumn": 61,
-			"mutatorName": "CallExpression",
-			"replacement": ";",
-			"status": "generated",
-			"id": "9d8212f76f9b19e30e534c97c7bd3506f9b2b10cc42178d7c09031d11a831fa3",
-			"claim": "killed",
-			"evidence": {
-				"test": {
-					"file": "packages/state-git/test/tip-size.test.ts",
-					"path": [
-						"when the branch last changed a folder",
-						"is nothing where the branch does not exist, and is refused once closed"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/state-git/src/git-record-store.ts",
-			"line": 334,
 			"column": 6,
-			"endLine": 334,
-			"endColumn": 23,
+			"endLine": 330,
+			"endColumn": 18,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "f56ea7f46ee34b008a7ef3bf8198d7c90b238059b33a7c698b5e1331373a5ebe",
+			"id": "108355d3d26e9479da1a2dc0d3bacc595ef704d01a3918645c2ef2ca35acc867",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -6360,14 +6230,14 @@
 		},
 		{
 			"file": "packages/state-git/src/git-record-store.ts",
-			"line": 334,
+			"line": 330,
 			"column": 6,
-			"endLine": 334,
-			"endColumn": 23,
+			"endLine": 330,
+			"endColumn": 18,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "7832803fac5a6f9a64ad75f6495e22e096ed6f11475d80f84761701cb9fdb48e",
+			"id": "b13bae65e248f478ce30fa456f1db7dfa130d8c75ab0ea29da7d3c9ed6b6970d",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -6382,14 +6252,84 @@
 		},
 		{
 			"file": "packages/state-git/src/git-record-store.ts",
-			"line": 334,
-			"column": 6,
-			"endLine": 334,
-			"endColumn": 23,
-			"mutatorName": "EqualityOperator",
-			"replacement": "tip !== undefined",
+			"line": 330,
+			"column": 20,
+			"endLine": 330,
+			"endColumn": 82,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
 			"status": "generated",
-			"id": "23e3e983260f7420b28b580003d103c65add730bf043cbc7f65a80968e3b5963",
+			"id": "595e8f1e34c3c988bc5bd12a6c86d06c03e13ab1be59cf2f6f94dc80a912fceb",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/state-git/test/tip-size.test.ts",
+					"path": [
+						"when the branch last changed a folder",
+						"is nothing where the branch does not exist, and is refused once closed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/state-git/src/git-record-store.ts",
+			"line": 330,
+			"column": 42,
+			"endLine": 330,
+			"endColumn": 50,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "e384e13e389ea9eda56fc7dbd8ccd445f57a2c7899e176399d419eaf7d50b187"
+		},
+		{
+			"file": "packages/state-git/src/git-record-store.ts",
+			"line": 330,
+			"column": 52,
+			"endLine": 330,
+			"endColumn": 80,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "e27f0990ce0b7e3c23f2305088449c84676e42629173544fa11173f3ac786458"
+		},
+		{
+			"file": "packages/state-git/src/git-record-store.ts",
+			"line": 331,
+			"column": 38,
+			"endLine": 331,
+			"endColumn": 64,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "df5eb2e5e9d35f2fd6d348d2b73677c359958d65135d884dfd762c6a6b6ee130",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/state-git/test/tip-size.test.ts",
+					"path": [
+						"when the branch last changed a folder",
+						"refuses a name no changeset bears, which would name another path"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/state-git/src/git-record-store.ts",
+			"line": 335,
+			"column": 6,
+			"endLine": 335,
+			"endColumn": 23,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "0fa7f60c83946a3940340bbd30ece6f742bd3fb4183a69a7b9db6b9e4e9f6fa3",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -6405,13 +6345,35 @@
 		{
 			"file": "packages/state-git/src/git-record-store.ts",
 			"line": 335,
-			"column": 38,
-			"endLine": 338,
-			"endColumn": 3,
-			"mutatorName": "BlockStatement",
-			"replacement": "{}",
+			"column": 6,
+			"endLine": 335,
+			"endColumn": 23,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
 			"status": "generated",
-			"id": "f7028964f3238e6498ed7fbfdbbfbf6e66e37f7264b9d07afc22d560025cd0be",
+			"id": "3d505ff232a33d6d934344bf57c43cab0aa7087c47571deee82cc37577ae5cdf",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/state-git/test/tip-size.test.ts",
+					"path": [
+						"when the branch last changed a folder",
+						"is nothing where the branch does not exist, and is refused once closed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/state-git/src/git-record-store.ts",
+			"line": 335,
+			"column": 6,
+			"endLine": 335,
+			"endColumn": 23,
+			"mutatorName": "EqualityOperator",
+			"replacement": "tip !== undefined",
+			"status": "generated",
+			"id": "f622ccad86f1b2a989d4ba2237098434785efc19a2abb7083901c5c689082f23",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -6427,26 +6389,48 @@
 		{
 			"file": "packages/state-git/src/git-record-store.ts",
 			"line": 336,
+			"column": 38,
+			"endLine": 339,
+			"endColumn": 3,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "c485fb1bc7e0394b0232314420640a601a57f41dbaded6daa5ac91168e968421",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/state-git/test/tip-size.test.ts",
+					"path": [
+						"when the branch last changed a folder",
+						"is its last write, or its removal, by the commit's date, whatever another folder did since"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/state-git/src/git-record-store.ts",
+			"line": 337,
 			"column": 55,
-			"endLine": 336,
+			"endLine": 337,
 			"endColumn": 80,
 			"mutatorName": "StringLiteral",
 			"replacement": "``",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "f4edbb160d0026a42696342e9a4f9051f7be3fe6dd169e0a0f3e546decb3c4a8"
+			"id": "8adefe430d14d4f4c8c3be30d7a0ea94b4de94e675d1b73cceab438c981bf920"
 		},
 		{
 			"file": "packages/state-git/src/git-record-store.ts",
-			"line": 337,
+			"line": 338,
 			"column": 7,
-			"endLine": 337,
+			"endLine": 338,
 			"endColumn": 25,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "4068027feb1d38784a0d32eb943e549317dfd140174bd92014070921c093fc43",
+			"id": "2de8975d038c944605dc959acbd6995ee60ceb2f4f8c922222b82b76da16710b",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -6461,14 +6445,14 @@
 		},
 		{
 			"file": "packages/state-git/src/git-record-store.ts",
-			"line": 337,
+			"line": 338,
 			"column": 7,
-			"endLine": 337,
+			"endLine": 338,
 			"endColumn": 25,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "c2f79a5086f2f6c4e5d9b18acc9588459fd6bd55f1fd07693160115e9c09cadc",
+			"id": "c14fdb6beb65246e0f48d3d635ff1a457859a6fe6cc1cf4f4e8fa36032a89011",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -6483,14 +6467,14 @@
 		},
 		{
 			"file": "packages/state-git/src/git-record-store.ts",
-			"line": 337,
+			"line": 338,
 			"column": 7,
-			"endLine": 337,
+			"endLine": 338,
 			"endColumn": 25,
 			"mutatorName": "EqualityOperator",
 			"replacement": "last === undefined",
 			"status": "generated",
-			"id": "e06829553807b84ec9d0f8096af71bda82e568fb96bdd71680e9ea72f8707a3d",
+			"id": "88f00ee1e376fa96196076bc636a71798a4b3625194317b75ac628b8ba3eaf83",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -6505,14 +6489,14 @@
 		},
 		{
 			"file": "packages/state-git/src/git-record-store.ts",
-			"line": 337,
+			"line": 338,
 			"column": 27,
-			"endLine": 337,
+			"endLine": 338,
 			"endColumn": 59,
 			"mutatorName": "CallExpression",
 			"replacement": ";",
 			"status": "generated",
-			"id": "f6fcefe90a4258d488fd2de30a3df27a22080028c272cb6ede18674e73e2c393",
+			"id": "4c3c789919d33b5818cf1fde6dfce42c727c888ebbeae0f254489f807599ed0c",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -6527,14 +6511,14 @@
 		},
 		{
 			"file": "packages/state-git/src/git-record-store.ts",
-			"line": 346,
+			"line": 347,
 			"column": 44,
-			"endLine": 353,
+			"endLine": 354,
 			"endColumn": 2,
 			"mutatorName": "BlockStatement",
 			"replacement": "{}",
 			"status": "generated",
-			"id": "c76ac0867a705b52582b52197e6d01d2b91be7ee53510b404742b9e6ac85b6a0",
+			"id": "3e17e61d85eadd33e9985abf428d27401727e6b16664367051635f0f5676674a",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -6549,14 +6533,14 @@
 		},
 		{
 			"file": "packages/state-git/src/git-record-store.ts",
-			"line": 347,
+			"line": 348,
 			"column": 6,
-			"endLine": 347,
+			"endLine": 348,
 			"endColumn": 18,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "1fb6647c6ccfa3afcbdf0848fd568fbc7c7f5b9ac65854ba7eb8ccec5565d507",
+			"id": "dff0be2e2389987d3324fe40a3b7b9af7a8db34320cc02b46dc6c6d3522217a9",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -6571,14 +6555,14 @@
 		},
 		{
 			"file": "packages/state-git/src/git-record-store.ts",
-			"line": 347,
+			"line": 348,
 			"column": 6,
-			"endLine": 347,
+			"endLine": 348,
 			"endColumn": 18,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "19cc38160d24e1f6bcc9798b04a7bdbc80df7c3649aa923336a96146c21eb8eb",
+			"id": "94103376a2e86c918c760982ae0ce1c491d59edfb754c91da61bc8fb9bf91c45",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -6593,14 +6577,14 @@
 		},
 		{
 			"file": "packages/state-git/src/git-record-store.ts",
-			"line": 347,
+			"line": 348,
 			"column": 20,
-			"endLine": 347,
+			"endLine": 348,
 			"endColumn": 82,
 			"mutatorName": "CallExpression",
 			"replacement": ";",
 			"status": "generated",
-			"id": "7533d8e6158b3ae306c964fff3b006b9cff5a6f77733701ab3190e34a2259e83",
+			"id": "6f4ff0e51e946a7b0fd14cb666da1f65c2801affd50d04745b5f2a9310207a8d",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -6615,40 +6599,40 @@
 		},
 		{
 			"file": "packages/state-git/src/git-record-store.ts",
-			"line": 347,
+			"line": 348,
 			"column": 42,
-			"endLine": 347,
+			"endLine": 348,
 			"endColumn": 50,
 			"mutatorName": "StringLiteral",
 			"replacement": "\"\"",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "ced12433953220ac4e2c7ed15dda232c992c835f14e787f0a546f5dc6a78ce1c"
+			"id": "78fe28b39432a103461fc9a1390d7e078a4b32a9f83d02a70fb51e8cf7a06dfd"
 		},
 		{
 			"file": "packages/state-git/src/git-record-store.ts",
-			"line": 347,
+			"line": 348,
 			"column": 52,
-			"endLine": 347,
+			"endLine": 348,
 			"endColumn": 80,
 			"mutatorName": "StringLiteral",
 			"replacement": "\"\"",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "394c484fcacfbbd3f93e6875398d452fe0a6473fa9a333db67c4b3ca6317daf2"
+			"id": "e2bf4cf9dbbe958ec11a6acecebe005985c435fb5ddb29c809ca01bbc4a231fd"
 		},
 		{
 			"file": "packages/state-git/src/git-record-store.ts",
-			"line": 350,
+			"line": 351,
 			"column": 6,
-			"endLine": 350,
+			"endLine": 351,
 			"endColumn": 23,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "5e9477a52448617bfec38f2d3dc2606ce09e5adbf1d29d3955fcb272831e505d",
+			"id": "cf75e47225e404251c518832519dbbfd84b28134fe89537ad7143c2b117b6c90",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -6663,14 +6647,14 @@
 		},
 		{
 			"file": "packages/state-git/src/git-record-store.ts",
-			"line": 350,
+			"line": 351,
 			"column": 6,
-			"endLine": 350,
+			"endLine": 351,
 			"endColumn": 23,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "8d2b072763bf37ecd8678dfdd96ed35951b51374de5d492753eccc5796600a8b",
+			"id": "91d61f7197a2f290cc9b25a856ab3f767046777eed111e632c2d3108ae68626f",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -6685,14 +6669,14 @@
 		},
 		{
 			"file": "packages/state-git/src/git-record-store.ts",
-			"line": 350,
+			"line": 351,
 			"column": 6,
-			"endLine": 350,
+			"endLine": 351,
 			"endColumn": 23,
 			"mutatorName": "EqualityOperator",
 			"replacement": "tip !== undefined",
 			"status": "generated",
-			"id": "5aa84e24da0e5713834a40832628923a7ce372731d187c0a88d24676d3c8a67a",
+			"id": "d800bf11c32ea356aa99b8113b4e1c3324b5fe0396fe02fc9104446aca6d9adc",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -6707,14 +6691,14 @@
 		},
 		{
 			"file": "packages/state-git/src/git-record-store.ts",
-			"line": 350,
+			"line": 351,
 			"column": 44,
-			"endLine": 350,
+			"endLine": 351,
 			"endColumn": 80,
 			"mutatorName": "ObjectLiteral",
 			"replacement": "{}",
 			"status": "generated",
-			"id": "f5f6a2a26acc79952b91c377bd8ec3027271b9bbec337fbc99ae90feccc77bdc",
+			"id": "bd64dd7cb8fc5f0b167075cc6aff7ceaac3a54d4c76df0fab9b827a887ab02b0",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -6729,14 +6713,14 @@
 		},
 		{
 			"file": "packages/state-git/src/git-record-store.ts",
-			"line": 352,
+			"line": 353,
 			"column": 9,
-			"endLine": 352,
+			"endLine": 353,
 			"endColumn": 34,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "71d449d4d89a362e1a0762256e86086489a324cfadf15778d2b7ad75d993e9d3",
+			"id": "65339a16e4f31e2d4ede1ee25d2bceaff67215b5e6cf709fee536c56495e845c",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -6751,14 +6735,14 @@
 		},
 		{
 			"file": "packages/state-git/src/git-record-store.ts",
-			"line": 352,
+			"line": 353,
 			"column": 9,
-			"endLine": 352,
+			"endLine": 353,
 			"endColumn": 34,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "f7c6a7237b6fbeb2e962073a6e01515743e74dda9625f1082334882d4bb41541",
+			"id": "2a2eb6063a4de3e4ddf146ec8777941afeaf0b12bb3164cb75920660f57a83c0",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -6773,14 +6757,14 @@
 		},
 		{
 			"file": "packages/state-git/src/git-record-store.ts",
-			"line": 352,
+			"line": 353,
 			"column": 9,
-			"endLine": 352,
+			"endLine": 353,
 			"endColumn": 34,
 			"mutatorName": "LogicalOperator",
 			"replacement": "size || new TipSize(size)",
 			"status": "generated",
-			"id": "ed7262ae5967b51a028a2643468a3ba9a81fc4529ddd27e07bbebf44bd8b8d8d",
+			"id": "07a3ca11ee18551e05a91e5feb51fd5e28b93530864cd110680e6498df65a321",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -6795,14 +6779,14 @@
 		},
 		{
 			"file": "packages/state-git/src/git-record-store.ts",
-			"line": 356,
+			"line": 357,
 			"column": 100,
-			"endLine": 363,
+			"endLine": 364,
 			"endColumn": 2,
 			"mutatorName": "BlockStatement",
 			"replacement": "{}",
 			"status": "generated",
-			"id": "d84ab350b7377b00c75e0f87e2a425f42e7ae776ccadd137cb0b5352a8a538b7",
+			"id": "1227605220f1cf473eb6652fdc88a639b5aeb651535d505d2065c68754b797a7",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -6817,14 +6801,14 @@
 		},
 		{
 			"file": "packages/state-git/src/git-record-store.ts",
-			"line": 357,
+			"line": 358,
 			"column": 2,
-			"endLine": 357,
+			"endLine": 358,
 			"endColumn": 25,
 			"mutatorName": "CallExpression",
 			"replacement": ";",
 			"status": "generated",
-			"id": "6eb55cb074a8915e8befa63956b371ded117ae61702639639664d04c1130b31e",
+			"id": "d82cd348af59ce89d18ebf4b550f04b96f14afc9d0af5bcc59569259ea7b05ba",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -6839,14 +6823,14 @@
 		},
 		{
 			"file": "packages/state-git/src/git-record-store.ts",
-			"line": 360,
+			"line": 361,
 			"column": 6,
-			"endLine": 360,
+			"endLine": 361,
 			"endColumn": 100,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "60aec811e9de3e6c070e18c16bfd93f913b0b8e56394991f06d82281abe42efc",
+			"id": "b3e35abba857a4fee43602ff197bdb9c4e42edad0c8ed9dc0bfe0015f234016d",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -6861,14 +6845,14 @@
 		},
 		{
 			"file": "packages/state-git/src/git-record-store.ts",
-			"line": 360,
+			"line": 361,
 			"column": 6,
-			"endLine": 360,
+			"endLine": 361,
 			"endColumn": 100,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "9079fec8e351db8729b70a50d3e89342b5d5eb3a79de9d0bf740c35a7e8c0516",
+			"id": "32804e69e39fa3be0a72b14edf558d623fd08ce1fcd6434df56877886d29524b",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -6883,14 +6867,14 @@
 		},
 		{
 			"file": "packages/state-git/src/git-record-store.ts",
-			"line": 360,
+			"line": 361,
 			"column": 6,
-			"endLine": 360,
+			"endLine": 361,
 			"endColumn": 100,
 			"mutatorName": "LogicalOperator",
 			"replacement": "tip === undefined && (await StateTree.folders(this.#repository, tip, deadline)).has(changeset)",
 			"status": "generated",
-			"id": "b95d9a4a260c070fe5c8e07dc65c69600285bce14a85479d950b6e6400ba104a",
+			"id": "6874979328ace6c65df7109427693bf82257a6aff0494c6a947655ed2b5983bc",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -6905,14 +6889,14 @@
 		},
 		{
 			"file": "packages/state-git/src/git-record-store.ts",
-			"line": 360,
+			"line": 361,
 			"column": 6,
-			"endLine": 360,
+			"endLine": 361,
 			"endColumn": 23,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "2c6a21fa40a6911eb7c6da66a767513b92d3c98a04c4ca838c1db27a9b2146f4",
+			"id": "c1cfd89319e1ca7df3e3329bd815a950e0ecdd4927001b79644f5de280791c7d",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -6927,14 +6911,14 @@
 		},
 		{
 			"file": "packages/state-git/src/git-record-store.ts",
-			"line": 360,
+			"line": 361,
 			"column": 6,
-			"endLine": 360,
+			"endLine": 361,
 			"endColumn": 23,
 			"mutatorName": "EqualityOperator",
 			"replacement": "tip !== undefined",
 			"status": "generated",
-			"id": "45279cbb2e6382f0343f1d5b4625e261b771103205c4b56146ababff299ca517",
+			"id": "33bb231bae073b066700981cad09e783b7d20737045bf65976281b55b1c73b9c",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -6949,34 +6933,523 @@
 		},
 		{
 			"file": "packages/state-git/src/git-record-store.ts",
-			"line": 362,
+			"line": 363,
 			"column": 42,
-			"endLine": 362,
+			"endLine": 363,
 			"endColumn": 67,
 			"mutatorName": "StringLiteral",
 			"replacement": "``",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "6b42987e6a9d612acdc32dbe9195193a86ea73346a39eeea49d5c5b64cbf8136"
+			"id": "5f5c6b64003c1cc53fdb7ba4e0b533f7c5a52e61ab6fc473c5840949cc3e898a"
 		},
 		{
-			"file": "packages/state-git/src/repository.ts",
-			"line": 458,
-			"column": 116,
-			"endLine": 464,
-			"endColumn": 2,
+			"file": "packages/state-git/src/git-record-store.ts",
+			"line": 399,
+			"column": 46,
+			"endLine": 403,
+			"endColumn": 4,
 			"mutatorName": "BlockStatement",
 			"replacement": "{}",
 			"status": "generated",
-			"id": "827200ed73a80137ff098da0c7c5355f350a0e7c59cd656d3c1c7eeadc1f418c",
+			"id": "defbb31daa0d3cd203d4ab1eb8f546034f3e8075cf961215a0692b0b89f602b7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/state-git/test/retire.test.ts",
+					"path": [
+						"what a retire is given",
+						"keeps a folder the branch changed after the time given, reports it changed, and removes one changed at it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/state-git/src/git-record-store.ts",
+			"line": 400,
+			"column": 8,
+			"endLine": 400,
+			"endColumn": 57,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "e4527dcdef9481f789331ada3b805572b2d64f0a5adac010436bd61accaf46a7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/state-git/test/retire.test.ts",
+					"path": [
+						"what a retire is given",
+						"keeps a folder the branch changed after the time given, reports it changed, and removes one changed at it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/state-git/src/git-record-store.ts",
+			"line": 400,
+			"column": 8,
+			"endLine": 400,
+			"endColumn": 57,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "caf373be6c614f914b5e024d1a894827bb9d21b745759fac806fbd76793e4398",
 			"claim": "killed",
 			"evidence": {
 				"test": {
 					"file": "packages/state-git/test/tip-size.test.ts",
 					"path": [
-						"when a changeset's records left",
-						"names the commit that removed them, and nothing for one still there or never written"
+						"when the branch last changed a folder",
+						"is its last write, or its removal, by the commit's date, whatever another folder did since"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/state-git/src/git-record-store.ts",
+			"line": 400,
+			"column": 8,
+			"endLine": 400,
+			"endColumn": 57,
+			"mutatorName": "LogicalOperator",
+			"replacement": "tip === undefined && unchangedSince === undefined",
+			"status": "generated",
+			"id": "e5b63fd351e91f0f568a2d6450e90962d11e53c21ec7a3ca364a04cbe2ea0fc4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/state-git/test/tip-size.test.ts",
+					"path": [
+						"when the branch last changed a folder",
+						"is its last write, or its removal, by the commit's date, whatever another folder did since"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/state-git/src/git-record-store.ts",
+			"line": 400,
+			"column": 8,
+			"endLine": 400,
+			"endColumn": 25,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "dedeaec92ffe166ac0c61bb1439e2e719586b305daccb58c5633be3bbcecb0f1",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "The branch holds the folder asked about, so it has a tip."
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/state-git/src/git-record-store.ts",
+			"line": 400,
+			"column": 8,
+			"endLine": 400,
+			"endColumn": 25,
+			"mutatorName": "EqualityOperator",
+			"replacement": "tip !== undefined",
+			"status": "generated",
+			"id": "887e08c27e934f1f150750d32239a8d120e2e7271490356efcafb1a8f6f03ad9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/state-git/test/retire.test.ts",
+					"path": [
+						"what a retire is given",
+						"keeps a folder the branch changed after the time given, reports it changed, and removes one changed at it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/state-git/src/git-record-store.ts",
+			"line": 400,
+			"column": 29,
+			"endLine": 400,
+			"endColumn": 57,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "2b212edc6ffd3b63e62e922812d4e773a56c390123479c2adf4671e14a0960b4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/state-git/test/tip-size.test.ts",
+					"path": [
+						"when the branch last changed a folder",
+						"is its last write, or its removal, by the commit's date, whatever another folder did since"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/state-git/src/git-record-store.ts",
+			"line": 400,
+			"column": 29,
+			"endLine": 400,
+			"endColumn": 57,
+			"mutatorName": "EqualityOperator",
+			"replacement": "unchangedSince !== undefined",
+			"status": "generated",
+			"id": "ae4bcca3dfecb56320dbaa41f5213df968ec8dcccbac286290c42a8226d72ff4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/state-git/test/tip-size.test.ts",
+					"path": [
+						"when the branch last changed a folder",
+						"is its last write, or its removal, by the commit's date, whatever another folder did since"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/state-git/src/git-record-store.ts",
+			"line": 400,
+			"column": 66,
+			"endLine": 400,
+			"endColumn": 71,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "true",
+			"status": "generated",
+			"id": "4830c70bc7f98687d7a1df1367cd24eb72a184379125c2810d173916e0373f5d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/state-git/test/tip-size.test.ts",
+					"path": [
+						"when the branch last changed a folder",
+						"is its last write, or its removal, by the commit's date, whatever another folder did since"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/state-git/src/git-record-store.ts",
+			"line": 401,
+			"column": 56,
+			"endLine": 401,
+			"endColumn": 81,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "3c5ae547448677076c736f9e84e9f1ef7ce64ba34768d6c49269d99ecd4d0f97"
+		},
+		{
+			"file": "packages/state-git/src/git-record-store.ts",
+			"line": 402,
+			"column": 11,
+			"endLine": 402,
+			"endColumn": 61,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "471325875518e24a90c3373d82c31b280d3a7005a63efe1aa6cf01fdc2872d34",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/state-git/test/retire.test.ts",
+					"path": [
+						"what a retire is given",
+						"keeps a folder the branch changed after the time given, reports it changed, and removes one changed at it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/state-git/src/git-record-store.ts",
+			"line": 402,
+			"column": 11,
+			"endLine": 402,
+			"endColumn": 61,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "b293fc346341a667147eaf9b5aaf1ab6411a58ac1ef8a9d2c1f7ff974115ef39",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/state-git/test/retire.test.ts",
+					"path": [
+						"what a retire is given",
+						"keeps a folder the branch changed after the time given, reports it changed, and removes one changed at it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/state-git/src/git-record-store.ts",
+			"line": 402,
+			"column": 11,
+			"endLine": 402,
+			"endColumn": 61,
+			"mutatorName": "LogicalOperator",
+			"replacement": "last === undefined && !(last.at <= unchangedSince)",
+			"status": "generated",
+			"id": "c8d4160b4982b1774f4c7cdca8230bb7ffc008ed9182c4ab500ffada4d5154ca",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/state-git/test/retire.test.ts",
+					"path": [
+						"what a retire is given",
+						"keeps a folder the branch changed after the time given, reports it changed, and removes one changed at it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/state-git/src/git-record-store.ts",
+			"line": 402,
+			"column": 11,
+			"endLine": 402,
+			"endColumn": 29,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "71bda3000b6e1b9a37d2d45d2d4bf344044bfd218ffa2ff6427018fc9b7b0e31",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "The branch holds the folder asked about, so some commit put it there."
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/state-git/src/git-record-store.ts",
+			"line": 402,
+			"column": 11,
+			"endLine": 402,
+			"endColumn": 29,
+			"mutatorName": "EqualityOperator",
+			"replacement": "last !== undefined",
+			"status": "generated",
+			"id": "cfcb6f1f80c1f32d0d772e33592a6dc01a4f4bf9fd536e800cdc8eb0f01f52f9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/state-git/test/retire.test.ts",
+					"path": [
+						"what a retire is given",
+						"keeps a folder the branch changed after the time given, reports it changed, and removes one changed at it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/state-git/src/git-record-store.ts",
+			"line": 402,
+			"column": 33,
+			"endLine": 402,
+			"endColumn": 61,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "last.at <= unchangedSince",
+			"status": "generated",
+			"id": "ebcc290166f14be941b2bae1ef2bba483b43810624198f964b97f2ce2101641f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/state-git/test/retire.test.ts",
+					"path": [
+						"what a retire is given",
+						"keeps a folder the branch changed after the time given, reports it changed, and removes one changed at it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/state-git/src/git-record-store.ts",
+			"line": 402,
+			"column": 35,
+			"endLine": 402,
+			"endColumn": 60,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "206153f25ce5ff889cc70529bd7a5dd7f443b554e15c9c0c62329d2bd691061f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/state-git/test/retire.test.ts",
+					"path": [
+						"what a retire is given",
+						"keeps a folder the branch changed after the time given, reports it changed, and removes one changed at it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/state-git/src/git-record-store.ts",
+			"line": 402,
+			"column": 35,
+			"endLine": 402,
+			"endColumn": 60,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "57a7a13d9b1381ef6dfbc735668d45e3e50018dbc1c8b2da802720580a493a4b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/state-git/test/retire.test.ts",
+					"path": [
+						"what a retire is given",
+						"keeps a folder the branch changed after the time given, reports it changed, and removes one changed at it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/state-git/src/git-record-store.ts",
+			"line": 402,
+			"column": 35,
+			"endLine": 402,
+			"endColumn": 60,
+			"mutatorName": "EqualityOperator",
+			"replacement": "last.at < unchangedSince",
+			"status": "generated",
+			"id": "92cf37a4650fc5d5a2ca2d96cacc3a7acd8aa8f729f574b0c4abc483f73b3ff2",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/state-git/test/retire.test.ts",
+					"path": [
+						"what a retire is given",
+						"keeps a folder the branch changed after the time given, reports it changed, and removes one changed at it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/state-git/src/git-record-store.ts",
+			"line": 402,
+			"column": 35,
+			"endLine": 402,
+			"endColumn": 60,
+			"mutatorName": "EqualityOperator",
+			"replacement": "last.at > unchangedSince",
+			"status": "generated",
+			"id": "6a806225c5734900a922c680f75d98b0eed0eb8088ec88d51c7678e9607ea471",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/state-git/test/retire.test.ts",
+					"path": [
+						"what a retire is given",
+						"keeps a folder the branch changed after the time given, reports it changed, and removes one changed at it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/state-git/src/git-record-store.ts",
+			"line": 409,
+			"column": 13,
+			"endLine": 409,
+			"endColumn": 35,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "5c51b2944c8dde1e34d52630048b0004dd950737520bfdbe5baf95c99f73c0df",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/state-git/test/tip-size.test.ts",
+					"path": [
+						"when the branch last changed a folder",
+						"is its last write, or its removal, by the commit's date, whatever another folder did since"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/state-git/src/git-record-store.ts",
+			"line": 409,
+			"column": 13,
+			"endLine": 409,
+			"endColumn": 35,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "be2404f6400196c92b3e5600fbd8064c80e96a6ecfe69087c771975eca1b66c8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/state-git/test/retire.test.ts",
+					"path": [
+						"what a retire is given",
+						"keeps a folder the branch changed after the time given, reports it changed, and removes one changed at it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/state-git/src/git-record-store.ts",
+			"line": 409,
+			"column": 37,
+			"endLine": 409,
+			"endColumn": 67,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "cc6c4144701befc1c3f09036ed883bf3460d9b56f8669a2269d6078efee5a751",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/state-git/test/retire.test.ts",
+					"path": [
+						"what a retire is given",
+						"keeps a folder the branch changed after the time given, reports it changed, and removes one changed at it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/state-git/src/repository.ts",
+			"line": 458,
+			"column": 116,
+			"endLine": 474,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "ad004377778dff2b8f21da89e7d8e871fbb5c2f4d6d85f7be17ac0c598d31300",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/state-git/test/tip-size.test.ts",
+					"path": [
+						"when the branch last changed a folder",
+						"is its last write, or its removal, by the commit's date, whatever another folder did since"
 					]
 				}
 			},
@@ -6986,19 +7459,19 @@
 			"file": "packages/state-git/src/repository.ts",
 			"line": 459,
 			"column": 15,
-			"endLine": 459,
-			"endColumn": 102,
+			"endLine": 469,
+			"endColumn": 3,
 			"mutatorName": "ArrayDeclaration",
 			"replacement": "[]",
 			"status": "generated",
-			"id": "7e5572a097437bb33fe96823012fedd3afe04db1a43ef3273ed43ac003de300f",
+			"id": "4641776200454e9f4f4f5bde7e88de53b28f7f211fc3d0843f1de695d1e6cb92",
 			"claim": "killed",
 			"evidence": {
 				"test": {
 					"file": "packages/state-git/test/tip-size.test.ts",
 					"path": [
-						"when a changeset's records left",
-						"names the commit that removed them, and nothing for one still there or never written"
+						"when the branch last changed a folder",
+						"is its last write, or its removal, by the commit's date, whatever another folder did since"
 					]
 				}
 			},
@@ -7006,92 +7479,105 @@
 		},
 		{
 			"file": "packages/state-git/src/repository.ts",
-			"line": 459,
-			"column": 16,
-			"endLine": 459,
+			"line": 460,
+			"column": 3,
+			"endLine": 460,
+			"endColumn": 8,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "29b1e2753eb3689e3ec77ff0be93e639c83dc0d79c8338adb9d1177253cd34d0"
+		},
+		{
+			"file": "packages/state-git/src/repository.ts",
+			"line": 461,
+			"column": 3,
+			"endLine": 461,
+			"endColumn": 7,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "61b6f8943cb74bcd134371c0cc96097510bcb2ce1c78bc279c6eb20c9162b7cb"
+		},
+		{
+			"file": "packages/state-git/src/repository.ts",
+			"line": 462,
+			"column": 3,
+			"endLine": 462,
+			"endColumn": 24,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "878c94179ed4a7dc87125cdd106a48df19fe8085a0a7ae2772edc915f01b5d8a"
+		},
+		{
+			"file": "packages/state-git/src/repository.ts",
+			"line": 463,
+			"column": 3,
+			"endLine": 463,
+			"endColumn": 19,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "b0b52f3e6ed7cb6da7edb575fa315c392bbb3fe0bb6340b3c2c94398384a9893"
+		},
+		{
+			"file": "packages/state-git/src/repository.ts",
+			"line": 464,
+			"column": 3,
+			"endLine": 464,
+			"endColumn": 20,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "07beefd200cff2de6b82820efffe3ef24d90ea8cb60b4cef9efe9b10930d053f"
+		},
+		{
+			"file": "packages/state-git/src/repository.ts",
+			"line": 465,
+			"column": 3,
+			"endLine": 465,
 			"endColumn": 21,
 			"mutatorName": "StringLiteral",
 			"replacement": "\"\"",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "2c42927cbb133ecb4c477add2015c6824c86456bac7ae530948ea115f27801a4"
+			"id": "2fb0d31113623e03855790daac7c93fa037e95d2e3ecbeaa3b33823931a25664"
 		},
 		{
 			"file": "packages/state-git/src/repository.ts",
-			"line": 459,
-			"column": 23,
-			"endLine": 459,
-			"endColumn": 27,
+			"line": 467,
+			"column": 3,
+			"endLine": 467,
+			"endColumn": 7,
 			"mutatorName": "StringLiteral",
 			"replacement": "\"\"",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "be25854928fd6aeecae472d10bbd2bba63d42d02e0fa30e810bb5fdcddd2b5ad"
+			"id": "d0fa7aab4d605d09cac24a7f21c5dde96e7602a167d1b5c17b00d8e02369ae75"
 		},
 		{
 			"file": "packages/state-git/src/repository.ts",
-			"line": 459,
-			"column": 29,
-			"endLine": 459,
-			"endColumn": 45,
-			"mutatorName": "StringLiteral",
-			"replacement": "\"\"",
-			"status": "ignored",
-			"ignoredBy": "config",
-			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "fe11866f1538eb7b95e3889487dd4b9a21bdd764ff9b1ba58750815621c551b4"
-		},
-		{
-			"file": "packages/state-git/src/repository.ts",
-			"line": 459,
-			"column": 47,
-			"endLine": 459,
-			"endColumn": 64,
-			"mutatorName": "StringLiteral",
-			"replacement": "\"\"",
-			"status": "ignored",
-			"ignoredBy": "config",
-			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "d9aa1ba8bdb250694ecda885144bdbe1e5ffd89da93fd0f539e8dc901d126404"
-		},
-		{
-			"file": "packages/state-git/src/repository.ts",
-			"line": 459,
-			"column": 66,
-			"endLine": 459,
-			"endColumn": 84,
-			"mutatorName": "StringLiteral",
-			"replacement": "\"\"",
-			"status": "ignored",
-			"ignoredBy": "config",
-			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "d5c24aa5fdb8c0e9291654996d9b87ca6515e6a9b6b146b50d2264dbd648cffb"
-		},
-		{
-			"file": "packages/state-git/src/repository.ts",
-			"line": 459,
-			"column": 91,
-			"endLine": 459,
-			"endColumn": 95,
-			"mutatorName": "StringLiteral",
-			"replacement": "\"\"",
-			"status": "ignored",
-			"ignoredBy": "config",
-			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "6e6abca9fe4e5a10ec7132ec2b638cf2c969427dd3330c95c2c9221caaecd458"
-		},
-		{
-			"file": "packages/state-git/src/repository.ts",
-			"line": 460,
+			"line": 470,
 			"column": 15,
-			"endLine": 460,
+			"endLine": 470,
 			"endColumn": 59,
 			"mutatorName": "MethodExpression",
 			"replacement": "await this.#succeed(args, deadline)",
 			"status": "generated",
-			"id": "9635f3b64f34b13f19296b3aec44ad3235ce511810674b100791fb681dda832c",
+			"id": "f511e2cf9b8a7fd714b16041082a3ec5cc55777631327f56713c1df035c0ae61",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -7106,14 +7592,14 @@
 		},
 		{
 			"file": "packages/state-git/src/repository.ts",
-			"line": 461,
+			"line": 471,
 			"column": 6,
-			"endLine": 461,
+			"endLine": 471,
 			"endColumn": 17,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "390b0df8e50993979a749742ff48048037a729f1b4854a28efa976941a8782db",
+			"id": "1119832ba5c72c618c6a3a68c482bf5c5a34bd6553a1f1f6ccb74b17c3ee5ffd",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -7128,14 +7614,14 @@
 		},
 		{
 			"file": "packages/state-git/src/repository.ts",
-			"line": 461,
+			"line": 471,
 			"column": 6,
-			"endLine": 461,
+			"endLine": 471,
 			"endColumn": 17,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "c849c8080d9522813c8210fff14434422af058effa08325e59ddd7d38bd95191",
+			"id": "9ffceeb04b90af5cfd5a63e4ad63f6ce45cd79887ed2fa53ce63cd11e77cf671",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -7150,14 +7636,14 @@
 		},
 		{
 			"file": "packages/state-git/src/repository.ts",
-			"line": 461,
+			"line": 471,
 			"column": 6,
-			"endLine": 461,
+			"endLine": 471,
 			"endColumn": 17,
 			"mutatorName": "EqualityOperator",
 			"replacement": "line !== \"\"",
 			"status": "generated",
-			"id": "7a6876568b271646170497a2cd11aa7c3683712272cbf6c611fea53d5d2b0873",
+			"id": "22d2b4d952396bb7eaae885c8051640bee66190f61b015cd7e737af31314664c",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -7172,27 +7658,27 @@
 		},
 		{
 			"file": "packages/state-git/src/repository.ts",
-			"line": 461,
+			"line": 471,
 			"column": 15,
-			"endLine": 461,
+			"endLine": 471,
 			"endColumn": 17,
 			"mutatorName": "StringLiteral",
 			"replacement": "\"Stryker was here!\"",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "5322c62195da331ca23bc0059e1597cfdd4345ad131130efeb6f56cd9142783d"
+			"id": "45b10fc53e14d0005fe37d95246296b0447e1fa3cb42772ad4be474ab37ed68f"
 		},
 		{
 			"file": "packages/state-git/src/repository.ts",
-			"line": 463,
+			"line": 473,
 			"column": 9,
-			"endLine": 463,
+			"endLine": 473,
 			"endColumn": 37,
 			"mutatorName": "ObjectLiteral",
 			"replacement": "{}",
 			"status": "generated",
-			"id": "5f0845698d8fbce1374dd395fee96db0b8bf00e4eb8c9c5da6dc1dd9c018c3e9",
+			"id": "4bfece6e53e0894967ff11305a467c07c09d48c790df40b59afcbdfb49d9cd5f",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -7209,12 +7695,12 @@
 			"file": "packages/state-git/src/state-tree.ts",
 			"line": 296,
 			"column": 85,
-			"endLine": 303,
+			"endLine": 306,
 			"endColumn": 2,
 			"mutatorName": "BlockStatement",
 			"replacement": "{}",
 			"status": "generated",
-			"id": "b008ead84188940f16f072056358a07d73a89f122aea73f143230a296faadfa1",
+			"id": "8831ab1b6c07a4dbaa9a50ed01026f165d942f9bca0bfa983840b568536fc505",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -7405,102 +7891,14 @@
 		},
 		{
 			"file": "packages/state-git/src/state-tree.ts",
-			"line": 301,
-			"column": 15,
-			"endLine": 301,
-			"endColumn": 113,
+			"line": 302,
+			"column": 3,
+			"endLine": 302,
+			"endColumn": 101,
 			"mutatorName": "ArrowFunction",
 			"replacement": "() => undefined",
 			"status": "generated",
-			"id": "9a9a93ff6f69f1a96e49c1bd6be1a6239607db8f750acee662ec9fb0c9c8fc8b",
-			"claim": "killed",
-			"evidence": {
-				"test": {
-					"file": "packages/state-git/test/tip-size.test.ts",
-					"path": [
-						"a tip's size",
-						"counts every file, the bytes of the records, and the listing git gives"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/state-git/src/state-tree.ts",
-			"line": 301,
-			"column": 57,
-			"endLine": 301,
-			"endColumn": 113,
-			"mutatorName": "ArithmeticOperator",
-			"replacement": "mode.length + type.length + oid.length + path.length - 4",
-			"status": "generated",
-			"id": "c484c2abf369811df89c3aed3c12e461c3c422c72dfc34161fffa63bfcd1c7fc",
-			"claim": "killed",
-			"evidence": {
-				"test": {
-					"file": "packages/state-git/test/tip-size.test.ts",
-					"path": [
-						"a tip's size",
-						"counts every file, the bytes of the records, and the listing git gives"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/state-git/src/state-tree.ts",
-			"line": 301,
-			"column": 57,
-			"endLine": 301,
-			"endColumn": 109,
-			"mutatorName": "ArithmeticOperator",
-			"replacement": "mode.length + type.length + oid.length - path.length",
-			"status": "generated",
-			"id": "8d90e5425040dc6fd2ef81ba6fe206bea324056c79048cd4743b237fa12a0853",
-			"claim": "killed",
-			"evidence": {
-				"test": {
-					"file": "packages/state-git/test/tip-size.test.ts",
-					"path": [
-						"a tip's size",
-						"counts every file, the bytes of the records, and the listing git gives"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/state-git/src/state-tree.ts",
-			"line": 301,
-			"column": 57,
-			"endLine": 301,
-			"endColumn": 95,
-			"mutatorName": "ArithmeticOperator",
-			"replacement": "mode.length + type.length - oid.length",
-			"status": "generated",
-			"id": "18d77a38ea797de984e4dcd9e5643b2dff9bd186aa14141cd209cd6a81cc56e8",
-			"claim": "killed",
-			"evidence": {
-				"test": {
-					"file": "packages/state-git/test/tip-size.test.ts",
-					"path": [
-						"a tip's size",
-						"counts every file, the bytes of the records, and the listing git gives"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/state-git/src/state-tree.ts",
-			"line": 301,
-			"column": 57,
-			"endLine": 301,
-			"endColumn": 82,
-			"mutatorName": "ArithmeticOperator",
-			"replacement": "mode.length - type.length",
-			"status": "generated",
-			"id": "ace4b2fba7c1138ec1660763578db5ca2ba740f6ed9abc080658b317e80e3181",
+			"id": "ddb362afe3a31b25ab0108ccf55ff4864320024458f5f4ff1bfb93e7746a69c6",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -7516,13 +7914,123 @@
 		{
 			"file": "packages/state-git/src/state-tree.ts",
 			"line": 302,
-			"column": 9,
+			"column": 39,
 			"endLine": 302,
-			"endColumn": 113,
+			"endColumn": 101,
+			"mutatorName": "ArithmeticOperator",
+			"replacement": "sum + mode.length + type.length + oid.length + path.length - 4",
+			"status": "generated",
+			"id": "ebe1160949ae696a7499cc3f68a9a6af485de47a24af48687e83c9399ce8ffc9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/state-git/test/tip-size.test.ts",
+					"path": [
+						"a tip's size",
+						"counts every file, the bytes of the records, and the listing git gives"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/state-git/src/state-tree.ts",
+			"line": 302,
+			"column": 39,
+			"endLine": 302,
+			"endColumn": 97,
+			"mutatorName": "ArithmeticOperator",
+			"replacement": "sum + mode.length + type.length + oid.length - path.length",
+			"status": "generated",
+			"id": "cc0f78745cf2929dada4a26923602858e874251bb3b32a2e377e586effea77d2",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/state-git/test/tip-size.test.ts",
+					"path": [
+						"a tip's size",
+						"counts every file, the bytes of the records, and the listing git gives"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/state-git/src/state-tree.ts",
+			"line": 302,
+			"column": 39,
+			"endLine": 302,
+			"endColumn": 83,
+			"mutatorName": "ArithmeticOperator",
+			"replacement": "sum + mode.length + type.length - oid.length",
+			"status": "generated",
+			"id": "3fde857e9cf9f4347fe8fed57b1fdbba7e91e9e304b3b1033595c5e2605ea37f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/state-git/test/tip-size.test.ts",
+					"path": [
+						"a tip's size",
+						"counts every file, the bytes of the records, and the listing git gives"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/state-git/src/state-tree.ts",
+			"line": 302,
+			"column": 39,
+			"endLine": 302,
+			"endColumn": 70,
+			"mutatorName": "ArithmeticOperator",
+			"replacement": "sum + mode.length - type.length",
+			"status": "generated",
+			"id": "da81d6440c5d87a0c959dac0d0e9dde24a2024858af582dfd8c510477fe66f30",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/state-git/test/tip-size.test.ts",
+					"path": [
+						"a tip's size",
+						"counts every file, the bytes of the records, and the listing git gives"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/state-git/src/state-tree.ts",
+			"line": 302,
+			"column": 39,
+			"endLine": 302,
+			"endColumn": 56,
+			"mutatorName": "ArithmeticOperator",
+			"replacement": "sum - mode.length",
+			"status": "generated",
+			"id": "1031f1fdfb75450ac1c48e77ab018a3ef6e77493ad3381ad7a9e999cda82e2db",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/state-git/test/tip-size.test.ts",
+					"path": [
+						"a tip's size",
+						"counts every file, the bytes of the records, and the listing git gives"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/state-git/src/state-tree.ts",
+			"line": 305,
+			"column": 9,
+			"endLine": 305,
+			"endColumn": 59,
 			"mutatorName": "ObjectLiteral",
 			"replacement": "{}",
 			"status": "generated",
-			"id": "e36a3417094684ca487c7ba61e82d5e59c4408e1368c1307d2e7a45c95c19cf0",
+			"id": "18dd703de52f633341840ec27c904e8f0d83cf5087595382918b9b78626d92c0",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -7537,58 +8045,14 @@
 		},
 		{
 			"file": "packages/state-git/src/state-tree.ts",
-			"line": 302,
-			"column": 74,
-			"endLine": 302,
-			"endColumn": 107,
-			"mutatorName": "ArrowFunction",
-			"replacement": "() => undefined",
-			"status": "generated",
-			"id": "6a952530ca5e6bef2d8cb2aa76d259a75a72a41c34bac25044e8f265d2045cc8",
-			"claim": "killed",
-			"evidence": {
-				"test": {
-					"file": "packages/state-git/test/tip-size.test.ts",
-					"path": [
-						"a tip's size",
-						"counts every file, the bytes of the records, and the listing git gives"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/state-git/src/state-tree.ts",
-			"line": 302,
-			"column": 90,
-			"endLine": 302,
-			"endColumn": 107,
-			"mutatorName": "ArithmeticOperator",
-			"replacement": "sum - line(entry)",
-			"status": "generated",
-			"id": "53f7efc83cd71861344c56d49a29f7aebc596481c3f7de26fa40f64444cc1e9a",
-			"claim": "killed",
-			"evidence": {
-				"test": {
-					"file": "packages/state-git/test/tip-size.test.ts",
-					"path": [
-						"a tip's size",
-						"counts every file, the bytes of the records, and the listing git gives"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/state-git/src/state-tree.ts",
-			"line": 332,
+			"line": 335,
 			"column": 6,
-			"endLine": 332,
+			"endLine": 335,
 			"endColumn": 22,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "f1157314a7831e24c9b5927f7975ca5ff558c9723e1a0120a598eb999fa7d2e1",
+			"id": "a44cdf671f9d02d84c2532a41679c0b16610c22a60931257988cf242bdede045",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -7603,14 +8067,14 @@
 		},
 		{
 			"file": "packages/state-git/src/state-tree.ts",
-			"line": 332,
+			"line": 335,
 			"column": 6,
-			"endLine": 332,
+			"endLine": 335,
 			"endColumn": 22,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "48427d91255684e3449b39c40bfa5f5fdaaa2b3a0bd5841a0dd24cda119ae9ca",
+			"id": "278cf9136c72e11348008de7a108a3b5540e2d250c979381de085e292ddd3769",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -7625,14 +8089,14 @@
 		},
 		{
 			"file": "packages/state-git/src/state-tree.ts",
-			"line": 332,
+			"line": 335,
 			"column": 6,
-			"endLine": 332,
+			"endLine": 335,
 			"endColumn": 22,
 			"mutatorName": "EqualityOperator",
 			"replacement": "total >= tipLimit",
 			"status": "generated",
-			"id": "4dd5cfb91cd779cea099de022ed5b887c8b8bcaf3090d5b982b185c4ccd797d5",
+			"id": "c5ec5aa6f3016a20941dfb335867a081f977ebca3b1585da2027eaf78cee579f",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -7647,14 +8111,14 @@
 		},
 		{
 			"file": "packages/state-git/src/state-tree.ts",
-			"line": 332,
+			"line": 335,
 			"column": 6,
-			"endLine": 332,
+			"endLine": 335,
 			"endColumn": 22,
 			"mutatorName": "EqualityOperator",
 			"replacement": "total <= tipLimit",
 			"status": "generated",
-			"id": "66a5c645745d7e3346db546ca9ccdb59ad86f6a6c6975304146282c71724ce18",
+			"id": "fc80a979288606bf525082cfe6c32e55ee5245de876db628994559211723ef46",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -7669,40 +8133,40 @@
 		},
 		{
 			"file": "packages/state-git/src/state-tree.ts",
-			"line": 334,
+			"line": 337,
 			"column": 4,
-			"endLine": 334,
+			"endLine": 337,
 			"endColumn": 17,
 			"mutatorName": "StringLiteral",
 			"replacement": "\"\"",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "69f2c0456dd363811b6305b200f9f6f827e3b32ee6fcdf065619379513e414c8"
+			"id": "722eca00211a47cf793b5eaa4368f1a4f07830c44ab0550d3633c0e36deccdb0"
 		},
 		{
 			"file": "packages/state-git/src/state-tree.ts",
-			"line": 335,
+			"line": 338,
 			"column": 4,
-			"endLine": 335,
+			"endLine": 338,
 			"endColumn": 128,
 			"mutatorName": "StringLiteral",
 			"replacement": "``",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "3402ee5bd556db1ae7bfa5b94547d2a020be8a3e98c210b871258f904e882463"
+			"id": "23366be1f7dcdd38c1176a03d388979722af5808b234edbb01f78e3725268b44"
 		},
 		{
 			"file": "packages/state-git/src/state-tree.ts",
-			"line": 335,
+			"line": 338,
 			"column": 120,
-			"endLine": 335,
+			"endLine": 338,
 			"endColumn": 125,
 			"mutatorName": "BooleanLiteral",
 			"replacement": "true",
 			"status": "generated",
-			"id": "e0abf0183820cbd11bcf7a9825df67060a68a0b3580416e0037719f77fec3084",
+			"id": "9588abb434143bb3a6862367f6b99c05a02773127bca619f27fd0f1c051c8b9e",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -7717,14 +8181,14 @@
 		},
 		{
 			"file": "packages/state-git/src/state-tree.ts",
-			"line": 337,
+			"line": 340,
 			"column": 9,
-			"endLine": 337,
+			"endLine": 340,
 			"endColumn": 27,
 			"mutatorName": "ObjectLiteral",
 			"replacement": "{}",
 			"status": "generated",
-			"id": "6f81000569406188937db698cc047bce89ca3f6cbb4a0f2d2ee641370467162a",
+			"id": "270ef90bb4acf73226e03a0e912c14a3a6c11aaaf397d9ac379ef893ec6227ca",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -7739,14 +8203,14 @@
 		},
 		{
 			"file": "packages/state-git/src/state-tree.ts",
-			"line": 355,
+			"line": 358,
 			"column": 9,
-			"endLine": 355,
+			"endLine": 358,
 			"endColumn": 25,
 			"mutatorName": "ObjectLiteral",
 			"replacement": "{}",
 			"status": "generated",
-			"id": "6a337b1d1b52daf727fac431cb16953182914c516c213dea979446d1b14d7857",
+			"id": "217b4e976d3ef7ea60f36a37a6f5efcd7f4ceea912c5409c96ec7532333a3397",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -8555,7 +9019,7 @@
 			"id": "1df472e0c9ec7d2fa551943cc778da04ff2f9951b240874eb5353f1ae5acd6b3"
 		}
 	],
-	"total": 459,
+	"total": 487,
 	"omitted": 0,
 	"unmutated": [
 		{

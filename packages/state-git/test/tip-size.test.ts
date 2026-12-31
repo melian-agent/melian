@@ -1,4 +1,4 @@
-import { recordLimit } from "@melian-agent/core";
+import { RecordError, recordLimit } from "@melian-agent/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RecordRepository } from "../src/repository.ts";
 import { entryLimit, listingLimit, tipLimit } from "../src/state-tree.ts";
@@ -154,6 +154,12 @@ describe("when the branch last changed a folder", { timeout: 60_000 }, () => {
 		await store.close();
 		await expect(store.lastChanged([changeset])).rejects.toMatchObject({ code: "closed" });
 		await expect(store.lastChanged([])).rejects.toMatchObject({ code: "closed" });
+	});
+
+	it("refuses a name no changeset bears, which would name another path", async () => {
+		const store = await remote.open();
+		await store.add([check("a")]);
+		await expect(store.lastChanged(["../changesets"])).rejects.toBeInstanceOf(RecordError);
 	});
 });
 
