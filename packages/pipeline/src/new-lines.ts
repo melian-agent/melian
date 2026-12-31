@@ -38,7 +38,7 @@ export class NewLines {
 				if (changed?.status !== "modified" || changed.oldMode !== changed.newMode || changed.binary) continue;
 				const file = reviewFiles([changed])[0]!;
 				const count = diffRowCount(file);
-				if (file.hunks.length === 0 || count >= (best?.count ?? whole.get(key)!)) continue;
+				if (count >= (best?.count ?? whole.get(key)!)) continue;
 				best = { step: { file, since: head, changes: changes! }, count };
 			}
 			if (best !== undefined) steps.set(rowKey({ name: lens, version }, key), best.step);

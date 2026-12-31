@@ -58,6 +58,12 @@ describe("a lens record's payload", () => {
 		const shown = (fields: object) => ({ ...delivery, shown: [{ ...delivery.shown[0], ...fields }] });
 		const v5 = { ...v4, v: 5, delivery: shown({ since: earlier }) };
 
+		// The same file, with a second one whose record holds `fields`.
+		const beside = (fields: object) => ({
+			...v5.delivery,
+			shown: [v5.delivery.shown[0], { ...v5.delivery.shown[0], path: "src/z.ts", ...fields }],
+		});
+
 		it("is taken, and gives the findings its sightings hold", () => {
 			expect(check(v5)).toBeUndefined();
 			expect(lensFindings(v5 as unknown as Parameters<typeof lensFindings>[0])).toEqual([sighted]);
@@ -74,6 +80,12 @@ describe("a lens record's payload", () => {
 			["when nothing is new", { delivery: shown({ since: blob }) }, /holds none/],
 			["when the file is gone", { delivery: shown({ since: earlier, head: null }) }, /holds none/],
 			["when its mode changed", { delivery: shown({ since: { ...earlier, mode: "100755" } }) }, /mode changed/],
+			["when nothing is new in one of two files", { delivery: beside({ since: blob }) }, /holds none/],
+			[
+				"when one of two files changed mode",
+				{ delivery: beside({ since: { ...earlier, mode: "100755" } }) },
+				/mode changed/,
+			],
 			[
 				"out of path order",
 				{ delivery: { ...v5.delivery, shown: [v5.delivery.shown[0], v5.delivery.shown[0]] } },

@@ -616,9 +616,7 @@ function lensPolicy(
 		...((lens.level as ScrutinyLevel | undefined) === undefined ? {} : { level: lens.level }),
 		review: input.root,
 		revision: input.revision,
-		...(role === "prober" || lens.news === undefined
-			? {}
-			: { news: lens.news.map(({ file }) => structuredClone(file)) }),
+		...(lens.news === undefined ? {} : { news: lens.news.map(({ file }) => structuredClone(file)) }),
 		tools: [...lens.tools],
 		severities: [...lens.severities],
 		rules: lens.rules.map((rule) => ({ ...rule })),

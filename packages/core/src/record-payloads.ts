@@ -996,7 +996,8 @@ export const reviewPayloads: PayloadChecks = {
 		if (delivery !== null && !ordered(delivery.shown, (a, b) => byText(a.path, b.path)))
 			return "lists the files it was shown at /delivery/shown out of path order, or one twice";
 		if (named === 4) return undefined;
-		const stepped = (delivery?.shown ?? []).filter(({ since }) => since !== undefined);
+		// Version 5's schema takes no null delivery.
+		const stepped = delivery!.shown.filter(({ since }) => since !== undefined);
 		if (stepped.length === 0) return "holds no file it was shown only the new lines of, which version 4 states";
 		if (stepped.some(({ since, head }) => head === null || head.oid === since!.oid))
 			return "states new lines of a file at /delivery/shown that holds none";

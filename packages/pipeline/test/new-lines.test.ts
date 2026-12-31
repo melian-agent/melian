@@ -1,5 +1,5 @@
 import { Changeset, TreeEntries } from "@melian-agent/core";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { OwedRow } from "../src/change-lenses.ts";
 import { NewLines } from "../src/new-lines.ts";
 import { baseAndHead, commit, gitIn, removeRepository } from "./fixtures/repo.ts";
@@ -20,9 +20,15 @@ async function step(commits: readonly string[], path = "a.ts") {
 			return { commit, head: { mode: entry?.mode ?? "100644", oid: entry?.oid ?? "0".repeat(40) } };
 		}),
 	);
-	const rows: OwedRow[] = [{ key: path, lens: lens.name, version: lens.version, owed: true, read }];
+	// A row for a file its lens never read stands beside it.
+	const row = { lens: lens.name, version: lens.version, owed: true };
+	const rows: OwedRow[] = [
+		{ ...row, key: "never.ts" },
+		{ ...row, key: path, read },
+	];
 	const news = await NewLines.read(changeset, rows);
 	expect(news.of({ ...lens, version: "2" }, [path])).toEqual([]);
+	expect(news.of(lens, ["never.ts"])).toEqual([]);
 	return { step: news.of(lens, [path])[0], read, news };
 }
 const head = () => gitIn(repo, "rev-parse", "feature");
@@ -37,6 +43,29 @@ describe("NewLines", () => {
 		const { step: chosen, read } = await step([first]);
 		expect(added(chosen)).toEqual(["-line 9", "+nine"]);
 		expect(chosen!.since).toEqual(read[0]!.head);
+	});
+
+	it("takes its own file's lines, among others that changed", async () => {
+		repo = baseAndHead({ "b.ts": "b\n" }, { "a.ts": lines(), "z.ts": lines().replaceAll("line", "row") });
+		const first = head();
+		commit(repo, { "a.ts": lines({ 9: "nine" }), "z.ts": lines({ 7: "seven" }).replaceAll("line", "row") });
+		expect(added((await step([first], "z.ts")).step)).toEqual(["-row 7", "+seven"]);
+	});
+
+	it("lets any other failure of git's escape", async () => {
+		repo = baseAndHead({ "b.ts": "b\n" }, { "a.ts": lines() });
+		const first = head();
+		commit(repo, { "a.ts": lines({ 9: "nine" }) });
+		const changeset = await Changeset.resolve(repo, "main...feature");
+		const read = [{ commit: first, head: { mode: "100644", oid: "0".repeat(40) } }];
+		vi.spyOn(Changeset, "resolve").mockRejectedValue(new TypeError("broken"));
+		try {
+			await expect(
+				NewLines.read(changeset, [{ key: "a.ts", lens: "correctness", version: "1", owed: true, read }]),
+			).rejects.toThrow("broken");
+		} finally {
+			vi.restoreAllMocks();
+		}
 	});
 
 	it("takes the fewest lines, whatever order the versions come in", async () => {
@@ -72,10 +101,7 @@ describe("NewLines", () => {
 	});
 
 	it("leaves out a file whose mode changed, one with nothing new, a binary one and one that is gone", async () => {
-		repo = baseAndHead(
-			{ "gone.ts": lines() },
-			{ "a.ts": lines(), "b.bin": "\u0000one", "gone.ts": lines({ 1: "x" }) },
-		);
+		repo = baseAndHead({ "gone.ts": "gone\n" }, { "a.ts": lines(), "b.bin": "\u0000one", "gone.ts": "going\n" });
 		const first = head();
 		expect((await step([first])).step).toBeUndefined();
 		commit(repo, { "a.ts": lines({ 9: "nine" }), "b.bin": "\u0000two" });
@@ -98,5 +124,7 @@ describe("NewLines", () => {
 		expect(rest).toEqual([]);
 		expect(around!.paths).toEqual(["a.ts"]);
 		expect(around!.functions.functions.map(({ name }) => name)).toEqual(["two"]);
+		// Parsed once, however many lenses ask.
+		expect((await news.functions(lens, ["a.ts"]))[0]!.functions).toBe(around!.functions);
 	});
 });
