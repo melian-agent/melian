@@ -54,6 +54,7 @@ describe("pageOf", () => {
 	});
 
 	it("numbers and pages from the line the text starts at in its file, and from there when asked for less", () => {
+		expect(numbered("a\nb\n", 8)).toEqual(["8\ta", "9\tb"]);
 		expect(numbered("a\nb\n", 9)).toEqual([" 9\ta", "10\tb"]);
 		expect(pageOf("a\nb\nc", { name: "", startLine: 10, maxLines: 1 }, 9)).toEqual({ body: "10\tb", next: 11 });
 		expect(pageOf("a\nb\nc", { name: "", startLine: 11 }, 9)).toEqual({ body: "11\tc" });

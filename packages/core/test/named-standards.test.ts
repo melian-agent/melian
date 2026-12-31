@@ -147,6 +147,8 @@ describe("splitStandard", () => {
 		// A cut inside a letter of two units leaves half of it, which no record or request key may hold.
 		const face = splitStandard({ path: "a.md", content: `# ${"t".repeat(199)}\u{1F600}\n` }, ["a.md"]).named[0]!;
 		expect(face.title).toBe(`${"t".repeat(199)}\u2026`);
+		const early = splitStandard({ path: "a.md", content: `# \u{1F600}${"t".repeat(199)}\n` }, ["a.md"]).named[0]!;
+		expect(early.title).toBe(`\u{1F600}${"t".repeat(198)}\u2026`);
 	});
 
 	it("splits the largest file of nothing but headings without comparing each with each", () => {
