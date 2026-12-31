@@ -15,7 +15,7 @@ import {
 export const plannerMatch = "Your role at this level: the attack planner";
 export const proberMatch = "You are the prober for the trust-boundary lens";
 
-/** The replies each provider gives each role; `planner` answers what it is told of unread files only when `reminded`. */
+// The replies each provider gives each role; `planner` answers what it is told of unread files only when `reminded`.
 export type ProbingReplies = Record<
 	"first" | "second",
 	{ planner: ScriptedReply[]; prober: ScriptedReply[]; reminded?: true }

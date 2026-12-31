@@ -1,0 +1,571 @@
+{
+	"packages/cli/src/commands.ts": [
+		"PublicationAttestations"
+	],
+	"packages/cli/src/compare.ts": [
+		"comparisonEvidence",
+		"exportMisses"
+	],
+	"packages/cli/src/coverage.ts": [
+		"coverage"
+	],
+	"packages/cli/src/decision-index.ts": [
+		"DecisionIndexWarning",
+		"DecisionIndexWarning.from"
+	],
+	"packages/cli/src/evidence.ts": [
+		"CloneEvidence",
+		"CloneEvidence.keep",
+		"CloneEvidence.open",
+		"CloneEvidence.print",
+		"CloneEvidence.unkept"
+	],
+	"packages/cli/src/models.ts": [
+		"ReviewSetup.retry",
+		"Triage.unlockModels"
+	],
+	"packages/cli/src/owed-answer.ts": [
+		"OwedAnswer",
+		"OwedAnswer.checkPlan",
+		"OwedAnswer.forReview",
+		"OwedAnswer.hash",
+		"OwedAnswer.plan",
+		"OwedAnswer.policy",
+		"OwedAnswer.policyCommit",
+		"OwedAnswer.read",
+		"OwedAnswer.store"
+	],
+	"packages/cli/src/probe.ts": [
+		"probe",
+		"probeExitCodes"
+	],
+	"packages/cli/src/pull-request-comparison.ts": [
+		"PullRequestComparison.misses"
+	],
+	"packages/cli/src/record-source.ts": [
+		"RecordSource",
+		"RecordSource.resolve",
+		"StoreRead",
+		"StoreRead.commit"
+	],
+	"packages/cli/src/relay.ts": [
+		"relayRecords"
+	],
+	"packages/cli/src/repository.ts": [
+		"stateDirectoryVariable"
+	],
+	"packages/core/src/analyser.ts": [
+		"SwitchOff",
+		"switchOffs"
+	],
+	"packages/core/src/comparison-set.ts": [
+		"ComparisonSet.causes"
+	],
+	"packages/core/src/diff.ts": [
+		"gitQuoted"
+	],
+	"packages/core/src/models.ts": [
+		"RouteEntry",
+		"routeEntries"
+	],
+	"packages/core/src/pattern.ts": [
+		"LinearPattern",
+		"compileGlob",
+		"compilePattern",
+		"maxDepth",
+		"maxProgram",
+		"maxRepeat"
+	],
+	"packages/core/src/plan.ts": [
+		"LensJudgement",
+		"LineageLevel",
+		"PlannedLevel"
+	],
+	"packages/core/src/record-payloads.ts": [
+		"deliverySchema",
+		"lensPayloadV2Schema",
+		"lensPayloadV3Schema",
+		"receiptPattern",
+		"verificationPayloadV2Schema",
+		"verificationPayloadV3Schema",
+		"verificationPayloadV4Schema"
+	],
+	"packages/evals/src/goldens.ts": [
+		"LiveGoldenMode",
+		"ProbingRoute",
+		"RangeRun",
+		"ReviewTarget",
+		"ReviewTarget.policy",
+		"ReviewTarget.scope",
+		"VerifierVerdicts",
+		"buildGraph",
+		"graphCached",
+		"runRange",
+		"verifierScriptSchema"
+	],
+	"packages/evals/src/live.ts": [
+		"(no name)"
+	],
+	"packages/evals/src/parity-live.ts": [
+		"(no name)"
+	],
+	"packages/evals/src/parity.ts": [
+		"CommittedArm",
+		"ParityArm",
+		"ParityArm.shares",
+		"ParityArm.total",
+		"ParityAttempt",
+		"ParityAttempt.graph",
+		"ParityAttempt.overrun",
+		"ParityAttempt.pending",
+		"ParityAttempt.reviewed",
+		"ParityAttempt.stopped",
+		"ParityAttempt.store",
+		"ParityAttempt.total",
+		"ParityMiss",
+		"ParityResults",
+		"ParityResults.host",
+		"ParityResults.misses",
+		"ParityResults.policyCommit",
+		"ParityResults.verifier",
+		"ParityRunners",
+		"ParityRunners.commit",
+		"ParityRunners.graph",
+		"ParityRunners.graphCached",
+		"ParityRunners.host",
+		"ParityStage",
+		"ParityStage.budgetTokens",
+		"ParityStage.effort",
+		"ParityStage.level",
+		"ParityStage.models",
+		"ParityStage.openAttacks",
+		"ParityStage.tokens",
+		"ParityStage.unread",
+		"checkoutCommit",
+		"graphGuidance",
+		"measureParity",
+		"parityArmName"
+	],
+	"packages/evals/src/probing-live.ts": [
+		"(no name)"
+	],
+	"packages/evals/src/probing.ts": [
+		"Miss",
+		"Miss.headCommit",
+		"Miss.judge",
+		"Miss.load",
+		"Miss.locate",
+		"Miss.match",
+		"Miss.reviewers",
+		"Miss.rules",
+		"Miss.target",
+		"Miss.unscoped",
+		"Miss.unseenReason",
+		"MissFinding",
+		"MissFinding.evidence",
+		"MissFinding.hunks",
+		"MissFinding.verification",
+		"MissLocation",
+		"MissMatch",
+		"MissRefusal",
+		"MissReview",
+		"MissUnseen",
+		"ProbeLensRefusal",
+		"ProbeTrust",
+		"ProbeTrust.parse",
+		"ProbingCombination",
+		"ProbingCombination.lenses",
+		"ProbingCombination.parse",
+		"ProbingCombinationResult",
+		"ProbingCombinationResult.sharedProberTier",
+		"ProbingPass",
+		"ProbingReview",
+		"ProbingReview.foundBy",
+		"ProbingReview.hunks",
+		"ProbingReview.probedBy",
+		"ProbingReview.probers",
+		"ProbingReview.unseen",
+		"ProbingRunners",
+		"ProbingSet",
+		"ProbingSettings",
+		"ProbingSettings.parse",
+		"ProbingSettings.policy",
+		"measureProbing",
+		"probingGoldenPrefix"
+	],
+	"packages/evals/src/thinking.ts": [
+		"parseEvalFallbacks"
+	],
+	"packages/pipeline/src/adjudication.ts": [
+		"adjudicationInput.options.walkthrough",
+		"readDecision"
+	],
+	"packages/pipeline/src/callers.ts": [
+		"CoverageSource"
+	],
+	"packages/pipeline/src/carried.ts": [
+		"CarriedInput",
+		"CarriedInput.candidates",
+		"CarriedInput.records",
+		"CarriedInput.relied"
+	],
+	"packages/pipeline/src/check-request.ts": [
+		"AnalyserFacts",
+		"CheckRequestInput",
+		"CheckRequestInput.install",
+		"CheckRequestInput.mutation",
+		"CheckRequestInput.packages",
+		"CheckRequestInput.policy",
+		"CheckRequestInput.tools",
+		"checkRequest",
+		"checkReusable",
+		"maxKeyedPolicyBytes",
+		"writesFixedText"
+	],
+	"packages/pipeline/src/checks.ts": [
+		"identityKey"
+	],
+	"packages/pipeline/src/compiler-graph.ts": [
+		"HeadProgram",
+		"HeadProgram.close",
+		"HeadProgram.open",
+		"HeadProgram.source"
+	],
+	"packages/pipeline/src/container-workspace.ts": [
+		"ContainerAdapterOptions.call",
+		"ContainerAdapterOptions.name",
+		"ContainerAdapterOptions.network",
+		"ContainerAdapterOptions.paths",
+		"ContainerAdapterOptions.spawn"
+	],
+	"packages/pipeline/src/coverage-plan.ts": [
+		"planSchema"
+	],
+	"packages/pipeline/src/coverage-reader.ts": [
+		"Awaited",
+		"CountedRead.finished",
+		"CountedRead.speaksFor",
+		"CountedRecords",
+		"CountedRecords.naming",
+		"CountedRecords.sightings",
+		"CountedRecords.vouchers",
+		"Judgements",
+		"Judgements.dismissed",
+		"Judgements.waiving",
+		"MissingRecord",
+		"PlantedReport",
+		"ReadCheck",
+		"RemovedReport",
+		"SettledSighting",
+		"SettledSighting.claims",
+		"SettledSighting.dismissals",
+		"SettledSighting.sighting",
+		"Sighting.stands",
+		"Sighting.stored",
+		"SightingState",
+		"stoppedShort"
+	],
+	"packages/pipeline/src/dependency-reads.ts": [
+		"DependencyReads",
+		"DependencyReads.dependencies",
+		"DependencyReads.fetch",
+		"DependencyReads.pin",
+		"DependencyRefusal",
+		"ReadableDependency",
+		"defaultDependencySources",
+		"dependencyHeading",
+		"dependencyKey",
+		"maxDependenciesPerLens"
+	],
+	"packages/pipeline/src/diff-reads.ts": [
+		"DiffReads",
+		"DiffReads.add",
+		"DiffReads.of",
+		"DiffReads.shown",
+		"DiffReads.whole"
+	],
+	"packages/pipeline/src/enclosing-functions.ts": [
+		"EnclosingFunction",
+		"EnclosingFunction.lines",
+		"EnclosingFunctions",
+		"EnclosingFunctions.blocks",
+		"EnclosingFunctions.capped",
+		"EnclosingFunctions.none",
+		"EnclosingFunctions.read",
+		"EnclosingFunctions.unavailable",
+		"cutDiffNote",
+		"enclosingLimits"
+	],
+	"packages/pipeline/src/findings.ts": [
+		"CheckStamp",
+		"DismissedRoot",
+		"Inheritance",
+		"Producer",
+		"Restating",
+		"SharedDismissal",
+		"VerificationClaim",
+		"inheritedDismisser",
+		"mergeSightings",
+		"recordInheritances",
+		"replaceCheckFindings",
+		"replaceInheritances",
+		"sharedDismissalHolds",
+		"sharedVerdict",
+		"siteAt",
+		"stampOf",
+		"verificationClaims"
+	],
+	"packages/pipeline/src/graph-cache.ts": [
+		"GraphEntryClass"
+	],
+	"packages/pipeline/src/harness.ts": [
+		"(no name)"
+	],
+	"packages/pipeline/src/installed-packages.ts": [
+		"InstallEntry",
+		"PastBound"
+	],
+	"packages/pipeline/src/lens-request.ts": [
+		"LensRequestInput",
+		"LensRequestInput.escalation",
+		"LensRequestInput.mutants",
+		"LensRequestInput.owed",
+		"LensRequestInput.run",
+		"LensRequestInput.standards",
+		"LensRequestInput.tree",
+		"LensRequestRun",
+		"handoverWording",
+		"lensRequest"
+	],
+	"packages/pipeline/src/lens-reuse.ts": [
+		"LensCopy",
+		"ReusableOutcome",
+		"ReusableRun",
+		"lensCopies"
+	],
+	"packages/pipeline/src/lens-tools.ts": [
+		"ReviewState.tree",
+		"diffRowsDigest",
+		"lensReadToolsFor",
+		"lensToolLimits",
+		"readDiff",
+		"runProbeTool"
+	],
+	"packages/pipeline/src/models.ts": [
+		"hasCredentials"
+	],
+	"packages/pipeline/src/mutation-enumeration.ts": [
+		"MutationGate"
+	],
+	"packages/pipeline/src/mutation-static.ts": [
+		"InstallDigests"
+	],
+	"packages/pipeline/src/npm-source.ts": [
+		"allowedNpmrc",
+		"maxFetchMilliseconds",
+		"strongHashes"
+	],
+	"packages/pipeline/src/policy-digest.ts": [
+		"coveragePaths"
+	],
+	"packages/pipeline/src/probe-git.ts": [
+		"HostAsk",
+		"ProbeGit",
+		"probeGit"
+	],
+	"packages/pipeline/src/probe-process.ts": [
+		"ProbeExit.error",
+		"ProbeProcessOptions.record",
+		"ProbeProcessOptions.timeoutMs"
+	],
+	"packages/pipeline/src/probe.ts": [
+		"PolicyPaths.tools",
+		"ProbeHead",
+		"ProbeHead.checkout",
+		"ProbeHead.commit",
+		"ProbeHead.read",
+		"fileBytes"
+	],
+	"packages/pipeline/src/probing.ts": [
+		"Attack",
+		"CarriedFinding",
+		"ClaimProbe",
+		"EarlierFinding",
+		"ProbeEvidence",
+		"ProbeRecord",
+		"ProbeReruns",
+		"ProbeRun",
+		"ProbesTried",
+		"ProbingEnvironment",
+		"StoredProbeResult",
+		"boundProbeEvidence",
+		"carriedFindings",
+		"earlierLimits",
+		"fill",
+		"headRefusal",
+		"headTreeLimits",
+		"keepEnds",
+		"plannerContext",
+		"plannerInstructions",
+		"probeClaimKey",
+		"probeConclusive",
+		"probeEvidenceBudget",
+		"probeEvidenceCutWording",
+		"probeEvidenceRenderings",
+		"probeFailed",
+		"proberInstructions",
+		"probesConclusive",
+		"probingLimits",
+		"probingWording",
+		"recordPlanPrompt",
+		"renderPlan",
+		"renderProbeEvidence",
+		"rerunKey",
+		"runHeadProbe",
+		"sharedEvidenceWording"
+	],
+	"packages/pipeline/src/restatement.ts": [
+		"Predecessors",
+		"Predecessors.of",
+		"Predecessors.recordOf"
+	],
+	"packages/pipeline/src/review-records.ts": [
+		"CitedSighting",
+		"LensDelivery",
+		"LensRunIdentity",
+		"ReviewRecords",
+		"ReviewRecords.account",
+		"ReviewRecords.check",
+		"ReviewRecords.lens",
+		"ReviewRecords.of",
+		"ReviewRecords.round",
+		"ReviewRecords.sharedDismissal",
+		"ReviewRecords.telemetry",
+		"ReviewRecords.triage",
+		"ReviewRecords.verification",
+		"ReviewRecords.walkthrough",
+		"VerificationFacts",
+		"VerificationOutcome",
+		"accountKey",
+		"inManifestOrder"
+	],
+	"packages/pipeline/src/review.ts": [
+		"createLensExtension",
+		"probeRerunTask",
+		"runStands"
+	],
+	"packages/pipeline/src/sandbox-workspace.ts": [
+		"SandboxHost",
+		"SandboxHost.execPath",
+		"SandboxHost.home",
+		"SandboxHost.otherHomes",
+		"SandboxHost.uid",
+		"SandboxProcess",
+		"deniedRegions",
+		"genericNames",
+		"listedPaths",
+		"openedDirectories",
+		"preparesUnruled",
+		"sandboxWorkspaceSettings",
+		"sandboxWorkspaceSettings.grace",
+		"sandboxWorkspaceSettings.launchText",
+		"sandboxWorkspaceSettings.shared",
+		"sandboxWorkspaceSettings.walk"
+	],
+	"packages/pipeline/src/static-proof.ts": [
+		"StaticProof",
+		"StaticProof.asks",
+		"StaticProof.keyedFully",
+		"StaticProof.proves",
+		"StaticProof.read",
+		"StaticProof.recorded"
+	],
+	"packages/pipeline/src/static.ts": [
+		"staticToolVersion"
+	],
+	"packages/pipeline/src/summarize.ts": [
+		"SummaryInput.fallbacks",
+		"SummaryInput.key",
+		"WalkthroughPrompt",
+		"WalkthroughPrompt.read",
+		"WalkthroughPrompt.render",
+		"WalkthroughRequestInput",
+		"WalkthroughRequestInput.fallbacks",
+		"publishedWalkthrough",
+		"publishedWalkthroughNote",
+		"walkthroughRequest"
+	],
+	"packages/pipeline/src/telemetry.ts": [
+		"TelemetryError"
+	],
+	"packages/pipeline/src/testing.ts": [
+		"(no name)"
+	],
+	"packages/pipeline/src/triage-request.ts": [
+		"TriageRequestInput",
+		"TriageRequestInput.change",
+		"triageRequest"
+	],
+	"packages/pipeline/src/untrusted.ts": [
+		"otherDefectRule"
+	],
+	"packages/pipeline/src/verification-waves.ts": [
+		"VerificationWaves",
+		"VerificationWaves.of",
+		"VerificationWaves.open",
+		"VerificationWaves.owns",
+		"VerificationWaves.standing",
+		"claimKey"
+	],
+	"packages/pipeline/src/verification.ts": [
+		"candidateIdentity",
+		"candidateKey",
+		"leftUnjudged",
+		"startWave",
+		"verificationRequest",
+		"verifierMissedDependency",
+		"waveIdentity",
+		"waveVersion"
+	],
+	"packages/pipeline/src/workspace-files.ts": [
+		"WorkspaceCleanup",
+		"WorkspaceFile",
+		"WorkspaceRead",
+		"WorkspaceTree",
+		"WorkspaceTree.at",
+		"WorkspaceTree.clone",
+		"WorkspaceTree.empty",
+		"WorkspaceTree.fromHead",
+		"WorkspaceTree.read",
+		"WorkspaceTree.remove",
+		"WorkspaceTree.usage",
+		"WorkspaceTree.write"
+	],
+	"packages/pipeline/src/workspace.ts": [
+		"AdapterCommand",
+		"AdapterCommand.end",
+		"AdapterCommand.wait",
+		"AdapterExit",
+		"AdapterRequest",
+		"AdapterRequest.directory",
+		"AdapterRequest.reach",
+		"CommandStarter",
+		"WorkspaceBound",
+		"WorkspaceHead",
+		"WorkspaceOptions.freeSpace",
+		"WorkspaceOptions.head",
+		"WorkspaceOptions.interval",
+		"WorkspaceOptions.keep",
+		"WorkspaceOptions.size",
+		"WorkspaceOptions.trustWriters",
+		"WorkspaceOptions.writer",
+		"WorkspaceRunLimits",
+		"prepareRequest"
+	],
+	"packages/pipeline/test/fixtures/naming-dismissals.ts": [
+		"Naming",
+		"Reading.naming",
+		"Reading.store",
+		"dismiss2"
+	]
+}

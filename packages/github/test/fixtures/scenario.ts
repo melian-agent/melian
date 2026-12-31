@@ -172,14 +172,14 @@ export function openPublishHarness(storage: Storage, fake: FakeModels, provider:
 	return openHarness(storage, { models: fake.models, registry, settings: { retry: { enabled: false } } });
 }
 
-/** How {@link reviewScenario} reviews: by default `main...feature` as pull request #7, under the base's policy. */
+// How `reviewScenario` reviews: by default `main...feature` as pull request #7, under the base's policy.
 export interface ScenarioReview {
 	readonly range?: string;
 	readonly origin?: "range";
 	readonly policy?: "worktree";
-	/** The records of the checks that run without a model; all `ran` by default. */
+	// The records of the checks that run without a model; all `ran` by default.
 	readonly checks?: CheckRecord[];
-	/** The fake model every tier routes to, `scripted` by default. Another one changes every lens's request. */
+	// The fake model every tier routes to, `scripted` by default. Another one changes every lens's request.
 	readonly model?: string;
 }
 
