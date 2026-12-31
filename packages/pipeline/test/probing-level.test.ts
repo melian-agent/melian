@@ -4152,12 +4152,15 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		for (const stage of verifier) expect(stage).not.toHaveProperty("role");
 	});
 
-	it("moves a prober whose model hits its usage limit to its next model", async () => {
+	it.each([
+		["hits its usage limit", "usage_limit_reached"],
+		["is no longer served", "The 'gpt-5.6-terra' model is not supported when using Codex with a ChatGPT account."],
+	])("moves a prober whose model %s to its next model", async (_, errorMessage) => {
 		const fake = createFakeModels({ models: [{ id: "planning" }, { id: "first" }, { id: "second" }] });
 		const seen: string[] = [];
 		const limited: ScriptedReply = (_, model) => {
 			seen.push(model);
-			return fauxAssistantMessage("", { stopReason: "error", errorMessage: "usage_limit_reached" });
+			return fauxAssistantMessage("", { stopReason: "error", errorMessage });
 		};
 		const on =
 			(reply: ScriptedReply): ScriptedReply =>
