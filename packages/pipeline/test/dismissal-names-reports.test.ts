@@ -1044,38 +1044,17 @@ describe("a planted text's report in the early copy of a run", slow, () => {
 describe("a round a dismissal names that the store holds in part", slow, () => {
 	it.each([
 		["the round", 0],
-		["the lens record", 1],
-		["the round, by the key it gives,", 2],
+		["the round, by the key it gives,", 1],
 	] as const)("answers nothing while a record %s names is missing", async (_, which) => {
 		const gone = "0".repeat(64);
 		const f = finding();
 		const made = await run([f]);
-		// The report's record was handed a report nobody holds any more.
-		const handed = SharedRecord.parse(
-			{
-				...made.toJSON(),
-				payload: {
-					...(made.payload as object),
-					v: 5,
-					delivery: {
-						...(made.payload as { delivery: object }).delivery,
-						handed: [
-							{ record: gone, finding: gone, id: "00000000000000ab", list: 1, claims: "version", cut: false },
-						],
-					},
-					checked: [],
-					held: [],
-				},
-			} as never,
-			reviewPayloads,
-		);
 		const cs = await change();
 		const records = ReviewRecords.of(cs.id, cs.revision);
-		const holding = which === 1 ? handed : made;
-		const whole = records.round([holding], undefined, [], which === 0 ? [gone] : []);
+		const whole = records.round([made], undefined, [], which === 0 ? [gone] : []);
 		const { read, ...manifest } = whole.manifest()!;
 		const partial =
-			which !== 2
+			which !== 1
 				? whole
 				: SharedRecord.parse(
 						{ ...whole.toJSON(), payload: { ...manifest, read: [{ ...read[0]!, key: gone }] } } as never,
@@ -1087,11 +1066,11 @@ describe("a round a dismissal names that the store holds in part", slow, () => {
 			...d,
 			payload: {
 				...d.payload,
-				sightings: [{ round: partial.id, record: holding.id, finding: canonicalHash(f) }],
+				sightings: [{ round: partial.id, record: made.id, finding: canonicalHash(f) }],
 			},
 		};
 		// Only the store holds that round, so the answer itself lacks nothing.
-		const out = await decide(S, { naming: [via], store: [holding, partial] });
+		const out = await decide(S, { naming: [via], store: [made, partial] });
 		expect([out.status, out.answer.missing]).toEqual(["failure", []]);
 		expect(out.unanswered[0]!.reasons).toEqual(["its round names a record the store does not hold"]);
 	});

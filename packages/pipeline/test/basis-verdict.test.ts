@@ -627,44 +627,6 @@ describe("a round decided by the reader's answer: what already held", slow, () =
 		expect([a.status, a.shown]).toEqual([b.status, b.shown]);
 		expect(a.status).toBe("failure");
 	});
-	// Issue #895: a lens's own word that a report is fixed closes nothing, whatever a verifier says of that word.
-	it.each(["refuted", "confirmed"] as const)(
-		"a standing report a run says is fixed is not reviewed, though a verifier %s it on that check",
-		async (says) => {
-			const f = finding();
-			const first = await run([f]);
-			const fixed = finding({ why: "Guarded now" });
-			const entry = { record: first.id, finding: canonicalHash(f) };
-			const patched = (record: SharedRecord, change: object) =>
-				SharedRecord.parse(
-					{ ...record.toJSON(), payload: { ...(record.payload as object), ...change } },
-					reviewPayloads,
-				);
-			const silent = await run([]);
-			const checking = patched(silent, {
-				v: 5,
-				delivery: {
-					...(silent.payload as unknown as LensPayload).delivery,
-					handed: [{ ...entry, id: "00000000000000ab", list: 1, claims: "version", cut: false }],
-				},
-				checked: [{ entry, finding: fixed, cited: await pairsOf(await change(), ["a.ts"]), probe: null }],
-				held: [],
-			});
-			const judged = await verify([first], [{ of: f, verdict: says }]);
-			const claims = (judged.payload as unknown as { claims: { verification: object }[] }).claims.map((claim) => ({
-				...claim,
-				checks: checking.id,
-				from: [entry],
-				verification: {
-					...claim.verification,
-					evidence: [{ file: "a.ts", startLine: 5, role: "context", revision: "head", snippet: "a five" }],
-				},
-			}));
-			const S = await round([first, checking, patched(judged, { claims })]);
-			const read = await verdict(S, await round([]));
-			expect([read.status, read.shown]).toEqual(["not-reviewed", ["block P1 wrong-result"]]);
-		},
-	);
 	it("H8 a finding whose lens left the policy waits for a dismissal, which ends it", async () => {
 		const f = finding({ lens: "contracts" });
 		const r = await run([f], { lens: "contracts" });

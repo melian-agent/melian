@@ -1,7 +1,7 @@
 import { Changeset, type CheckRecord, type RecordEnvelope, type Verdict } from "@melian-agent/core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { ReviewRecords } from "../../pipeline/src/review-records.ts";
-import { baseAndHead, removeRepository } from "../../pipeline/test/fixtures/repo.ts";
+import { baseAndHead, gitIn, removeRepository } from "../../pipeline/test/fixtures/repo.ts";
 import type { DecidedRounds } from "../src/commands.ts";
 import { pooled } from "../src/review-status.ts";
 
@@ -10,7 +10,11 @@ import { pooled } from "../src/review-status.ts";
 let repo: string;
 let changeset: Changeset;
 beforeAll(async () => {
-	repo = baseAndHead({ "a.ts": "1\n", "b.ts": "1\n", "c.ts": "1\n" }, { "a.ts": "2\n", "b.ts": "2\n", "c.ts": "2\n" });
+	// b.ts is a renamed file, which is one file changed.
+	const text = "one\ntwo\nthree\n";
+	repo = baseAndHead({ "a.ts": "1\n", "old.ts": text, "c.ts": "1\n" }, { "a.ts": "2\n", "b.ts": text, "c.ts": "2\n" });
+	gitIn(repo, "rm", "--quiet", "old.ts");
+	gitIn(repo, "commit", "--quiet", "--amend", "--no-edit");
 	changeset = await Changeset.resolve(repo, "main...feature");
 });
 afterAll(() => removeRepository(repo));
@@ -190,7 +194,7 @@ describe("the status several rounds give together", () => {
 		const other = (await Changeset.resolve(repo, "main...main")).revision;
 		const held = [
 			lens(["a.ts"], "a"),
-			lens(["a.ts", "b.ts", "outside.ts"], "b"),
+			lens(["a.ts", "old.ts", "b.ts", "outside.ts"], "b"),
 			lens(undefined, "c"),
 			lens(["c.ts"], "d", other),
 			ReviewRecords.of(changeset.id, changeset.revision).check(

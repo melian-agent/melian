@@ -149,7 +149,7 @@ export function pooled(
 			// Only a lens record states a delivery.
 			.flatMap(({ payload }) => (payload as Partial<LensPayload>).delivery?.shown.map(({ path }) => path) ?? []),
 	);
-	const files = { changed: revision.paths().length, read: revision.paths().filter((path) => read.has(path)).length };
+	const files = { changed: revision.files.length, read: revision.files.filter(({ path }) => read.has(path)).length };
 	const verdicts = rounds.map((round) => round.read.verdict);
 	// A check that is not a lens reports in its own round alone, so each count is of every round's, once.
 	const distinct = (each: (verdict: Verdict) => readonly string[]) => new Set(verdicts.flatMap(each)).size;
