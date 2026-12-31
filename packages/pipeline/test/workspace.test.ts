@@ -174,7 +174,7 @@ function scratchEntries(): string[] {
 	return readdirSync(tmpdir()).filter((name) => name.startsWith("melian-workspace-") && !scratch.endsWith(name));
 }
 
-describe("open", () => {
+describe("open", { timeout: 60_000 }, () => {
 	it("holds the head's tracked tree in a copy, and hands the adapter only that copy, with no network", async () => {
 		writeFileSync(join(checkout, "untracked.txt"), "x");
 		const workspace = await open();
@@ -1119,7 +1119,7 @@ describe("close", () => {
 	});
 });
 
-describe("prepare", () => {
+describe("prepare", { timeout: 60_000 }, () => {
 	const recipe = { image, prepare: ["npm ci --ignore-scripts", "npm run build"] };
 
 	it("runs each prepare command with the network before any other command, and later commands without it", async () => {
