@@ -134,9 +134,7 @@ export class PullRequestStatus {
 	static async shares(io: Io, number: number, changeset: Changeset, head: string): Promise<boolean> {
 		const { store } = await RecordSource.ofTarget("git:origin", `#${number}`, io, changeset.repoRoot);
 		const { records } = await store.read(changeset, io.env);
-		return records
-			.map((each) => SharedRecord.parseEnvelope(each))
-			.some(({ kind, revision }) => kind === "round" && revision?.endsWith(`..${head}`));
+		return records.some((each) => `${SharedRecord.parseEnvelope(each).revision}`.endsWith(`..${head}`));
 	}
 
 	// The findings `own`, a review this machine holds, would post and that the shared reviews do not hold as strictly, nor a

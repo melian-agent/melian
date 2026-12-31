@@ -1312,6 +1312,17 @@ describe("melian publish where reviews are shared", { timeout: 60_000 }, () => {
 		expect(reviewed.github.statuses.map(({ sha }) => sha)).toEqual([head, head]);
 	});
 
+	it("compares nothing with the reviews of a head pushed before it asks for them", async () => {
+		const reviewed = await reviewedElsewhere();
+		await reviewed.own([other]);
+		const { pullRequest, changeset } = await targets.fetchedPullRequest("", {} as never, 7);
+		const sha = commit(reviewed.repo, { "a.ts": "3\n" });
+		const fetched = async () => ({ pullRequest: { ...pullRequest, head: { ...pullRequest.head, sha } }, changeset });
+		expect(await reviewed.publish(undefined, changeset.revision.base, fetched)).toBe(1);
+		expect(reviewed.said.err).toContain("so its status was not decided");
+		expect(reviewed.said.err).not.toContain("share this review");
+	});
+
 	it("sets no status on a head pushed while it publishes", async () => {
 		const reviewed = await reviewedElsewhere();
 		await reviewed.own([]);
@@ -1403,6 +1414,20 @@ describe("melian publish where reviews are shared", { timeout: 60_000 }, () => {
 		expect(await reviewed.publish(), reviewed.said.err).toBe(0);
 		expect(states(reviewed)).toEqual(["failure"]);
 		expect(reviewed.said.out).not.toContain("shares decides it together");
+	});
+
+	it("asks for a new review there, where the repository shares one of an earlier head alone", async () => {
+		const reviewed = await reviewedElsewhere();
+		reviewed.github.defaultBranch = "trunk";
+		const { github, repo } = reviewed;
+		const answered = await targets.fetchedPullRequest("", {} as never, 7);
+		commit(repo, { "b.ts": "3\n" });
+		const next = (await Changeset.resolve(repo, "main...feature")).withId(answered.changeset.id);
+		moveTo(github, next);
+		await reviewed.own([]);
+		// This machine reviewed the earlier head, so it is asked to review again, and not told of a shared review.
+		expect(await reviewed.publish()).toBe(1);
+		expect(reviewed.said.err).toContain("but Melian reviewed");
 	});
 
 	it("refuses there a head the repository shares a review of, whose status it would replace", async () => {
