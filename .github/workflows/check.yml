@@ -106,7 +106,7 @@ jobs:
   # until check (macos, 26) is required.
   test-macos:
     name: test (macos, 26)
-    runs-on: macos-latest
+    runs-on: macos-26-intel
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
