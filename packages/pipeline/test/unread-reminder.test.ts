@@ -430,6 +430,9 @@ it("marks a file read before with its new lines, explains the mark, and shows th
 	expect(render(true)).toMatch(/modified src\/b\.ts \+\d+ -\d+\n/);
 	expect(render(true)).toContain("read_diff returns only the lines changed since");
 	expect(render(true)).toMatch(/whole: src\/b\.ts\n\nnew: src\/a\.ts$/);
+	const every = changeset.revision.files.map(({ path }) => ({ file: { ...(file as object), path } as never, since }));
+	const all = prompt.render(undefined, { functions: functions("whole"), news: { files: every, functions: [] } });
+	expect(all.endsWith("read any lines with read_file.")).toBe(true);
 	expect(render(false)).not.toContain("last read it");
 	expect(render(false)).toMatch(/whole: src\/a\.ts src\/b\.ts$/);
 });

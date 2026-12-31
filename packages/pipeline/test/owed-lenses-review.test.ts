@@ -85,12 +85,15 @@ async function review(
 	hash = "e".repeat(64),
 	again = false,
 	lensesStarted?: () => unknown,
+	// The correctness lens with `tools`, held to `level`.
+	lens: { readonly tools?: readonly []; readonly level?: "deep" } = {},
 ) {
 	const route = (id: string) => ({ model: `${fake.ref(id).provider}/${id}` });
 	const config: MelianConfig = {
 		...defaultConfig,
 		tiers: { ...defaultConfig.tiers, full: ["guardrails", "static", "lens.correctness"] },
 		models: { light: route("light"), medium: route("medium"), heavy: route("heavy") },
+		...(lens.level === undefined ? {} : { lenses: { correctness: { level: { floor: lens.level } } } }),
 	};
 	if (!again) {
 		reviewHarness = await ReviewHarness.open(createMemoryStorage(), fake.review, { retry: false });
@@ -109,7 +112,9 @@ async function review(
 	]);
 	const changeset = await Changeset.resolve(repo, "main...feature");
 	const policy = { kind: "revision", commit: changeset.revision.base } as const;
-	const lenses = await Lens.load(repo, policy, changeset.revision.paths());
+	const lenses = (await Lens.load(repo, policy, changeset.revision.paths())).map((each) =>
+		lens.tools === undefined ? each : Lens.from({ ...each.toJSON(), tools: lens.tools }),
+	);
 	const version = Lens.select(lenses, config, changeset.revision.paths()).find(
 		({ lens }) => lens.name === "correctness",
 	)!.lens.version;
@@ -122,7 +127,8 @@ async function review(
 		standards: await Standards.load(repo, policy, changeset.revision.paths()),
 		models: fake.review,
 		checks: ran,
-		policy,
+		// With a policy, a band is read from the base's own files, which name none here.
+		...(lens.level === undefined ? { policy } : {}),
 		records,
 		...(lensesStarted === undefined ? {} : { lensesStarted }),
 		...(rows === undefined ? {} : { owed: { rows, hash, basis: null } }),
@@ -355,6 +361,42 @@ describe("a review with an owed answer", { timeout: 60_000 }, () => {
 			expect(v).toBe(5);
 			expect(delivery!.shown).toMatchObject([{ path: "src/a.ts", whole: true, since: rows[0]!.read![0]!.head }]);
 			expect((await owing()).rows.map(({ owed }) => owed)).toEqual([false, false]);
+		});
+
+		// Two files, each read at the commit before the last, whatever the store holds.
+		async function step(lens: Parameters<typeof review>[5]) {
+			const body = (value: string) =>
+				`export function one() {\n\treturn 1;\n}\n\nexport function two() {\n\treturn ${value};\n}\n${long().replaceAll("export", "// export")}`;
+			const before = commit({ "src/a.ts": body("2"), "src/b.ts": body("2") });
+			commit({ "src/a.ts": body("3"), "src/b.ts": body("3") });
+			const rows = (version: string): OwedRow[] =>
+				["src/a.ts", "src/b.ts"].map((key) => ({
+					key,
+					lens: "correctness",
+					version,
+					owed: true,
+					read: [{ commit: before, head: { mode: "100644", oid: gitIn(repo, "rev-parse", `${before}:${key}`) } }],
+				}));
+			return review(rows, [done, done], undefined, false, undefined, lens);
+		}
+
+		it("quotes the functions around the new lines alone, at a level that reads functions, and counts each file", async () => {
+			const deep = await step({ level: "deep" });
+			const prompt = listed(deep.requests[0]!);
+			expect(prompt).toMatch(/src\/a\.ts:\d+-\d+ two/);
+			expect(prompt).toMatch(/src\/b\.ts:\d+-\d+ two/);
+			expect(prompt).not.toMatch(/\d one/);
+			expect(deep.result.newLines).toBe(2);
+		});
+
+		it("quotes no function at a level that reads hunks", async () => {
+			expect(listed((await step({})).requests[0]!)).not.toMatch(/ two/);
+		});
+
+		it("shows a lens with no tools every diff whole, since it cannot ask for the rest", async () => {
+			const { requests, result } = await step({ tools: [] });
+			expect(listed(requests[0]!)).toContain("+export function one()");
+			expect(result.newLines).toBe(0);
 		});
 
 		it("records the whole diff once the lens asked for it, and nothing it started from", async () => {

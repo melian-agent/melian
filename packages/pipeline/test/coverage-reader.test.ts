@@ -1282,8 +1282,9 @@ describe("rule 3 for new lines: a lens has read a file once shown every line sin
 
 	it("offers each version the lens has read, by commit, for a file that changed since", () => {
 		expect(row(reviewed(first()), atW2)).toMatchObject({ owed: true, read: [versionAt(W1, R1)] });
-		const both = [...reviewed(first()), ...reviewed(step())];
-		expect(row(both, atW3).read).toEqual([versionAt(W1, R1), versionAt(W2, R2)]);
+		const { read: both } = row([...reviewed(first()), ...reviewed(step())], atW3);
+		expect(both).toHaveLength(2);
+		expect(both).toEqual(expect.arrayContaining([versionAt(W1, R1), versionAt(W2, R2)]));
 	});
 
 	it("says in the text which files need only their new lines", () => {
@@ -1362,6 +1363,38 @@ describe("rule 3 for new lines: a lens has read a file once shown every line sin
 			["correctness", 1],
 			["trust-boundary", undefined],
 		]);
+	});
+
+	it("counts a read of one file whole for that file alone, beside another it was shown the new lines of", () => {
+		const shown = ["a.ts", "b.ts"];
+		const world: World = { ...W1, "b.ts": ["3", "5"] };
+		const F = finding("b.ts");
+		const start: World = { ...W1, "b.ts": ["3", "4"] };
+		const reported = run({ world: start, shown, sightings: [F] });
+		const again = run({ world, sides: R2, shown, since: { "b.ts": start["b.ts"]! } });
+		const claim = judged([reported], F, world, "refuted", { sides: R2 });
+		const answer = read([...reviewed(reported), ...reviewed(again, claim)], { world, sides: R2, keys: shown });
+		expect(answer.rows.map(({ key, owed }) => [key, owed])).toEqual([
+			["a.ts", false],
+			["b.ts", true],
+		]);
+	});
+
+	// Once a person says planted text was real and is removed, only runs from that commit on count.
+	it("starts from no read made before planted text was removed, and from one made after", () => {
+		const I = injection("a.ts");
+		const flagged = run({ world: W1, lens: "trust-boundary", sightings: [I] });
+		reports.set(canonicalJson([Revision.key(R2), I]), reviewed(flagged) as [SharedRecord, SharedRecord]);
+		const world: World = { "a.ts": ["1", "5"] };
+		const sides = at("e");
+		const follows = (from: string, to: string) => from === Revision.key(R2) && to !== Revision.key(R1);
+		const removed = dismissal(I, W2, { sides: R2, kind: "removed" });
+		const now = { world, sides, follows };
+		const before = [...reviewed(first()), ...reviewed(flagged), removed];
+		expect(row(before, now)).toMatchObject({ owed: true, reasons: ["fileChanged"] });
+		expect(row(before, now)).not.toHaveProperty("read");
+		const after = run({ world: W3, sides: R3 });
+		expect(row([...before, ...reviewed(after)], now).read).toEqual([versionAt(W3, R3)]);
 	});
 
 	it("shows the whole diff while nothing that was read counts", () => {

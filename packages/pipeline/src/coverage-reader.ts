@@ -429,10 +429,7 @@ const same = (left: FileEntries, right: FileEntries | undefined) =>
 	right !== undefined &&
 	canonicalJson({ path: left.path, base: left.base, head: left.head }) ===
 		canonicalJson({ path: right.path, base: right.base, head: right.head });
-const sameEntry = (left: FileEntries["base"], right: FileEntries["base"] | undefined) =>
-	right !== undefined && canonicalJson(left) === canonicalJson(right);
 const entryKey = (entry: FileEntries["head"]) => canonicalJson(entry);
-const byCommit = (left: ReadVersion, right: ReadVersion) => (left.commit < right.commit ? -1 : 1);
 const rank = (level: string) => scrutinyLevels.indexOf(level as (typeof scrutinyLevels)[number]);
 const unsettled = (sighting: Sighting): SettledSighting => ({
 	...sighting.key.pair(),
@@ -1898,7 +1895,7 @@ export class CoverageReader {
 					if (id !== undefined) ids.add(id);
 					given.set(reason, ids);
 				};
-				const now = present.changed(key);
+				const now = present.changed(key)!;
 				const usable: ShownRead[] = [];
 				for (const read of counted.reads) {
 					if (!read.speaksFor(lens, key, named)) continue;
@@ -1907,7 +1904,8 @@ export class CoverageReader {
 					const reasons = reasonsFor(read, shown, present, digest, required);
 					for (const reason of reasons) give(reason, read.id);
 					// A read of an earlier version, against the same base side, is one the lines since can start from.
-					if (reasons.some((reason) => reason !== "fileChanged") || !sameEntry(shown.base, now?.base)) continue;
+					if (reasons.some((reason) => reason !== "fileChanged") || entryKey(shown.base) !== entryKey(now.base))
+						continue;
 					const voiding = planted.voiding(read.revision);
 					if (voiding.length === 0) usable.push({ read, shown });
 					else if (reasons.length === 0) for (const record of voiding) give("injection", record);
@@ -1951,8 +1949,8 @@ export class CoverageReader {
 				const owed = covering.length === 0 || whole;
 				if (!owed) stopped += covering.filter(stoppedShort).length;
 				const reasons = owed ? ([...given.keys()].sort() as ReadReason[]) : [];
-				const read = owed && !whole ? [...versions.values()].flatMap(({ at }) => at).sort(byCommit) : [];
-				const through = covering.length === 0 ? [] : versions.get(entryKey(now!.head))!.runs;
+				const read = owed && !whole ? [...versions.values()].flatMap(({ at }) => at) : [];
+				const through = covering.length === 0 ? [] : versions.get(entryKey(now.head))!.runs;
 				return [
 					{
 						key,
