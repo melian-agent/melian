@@ -73,13 +73,13 @@ const gitHub: typeof fetch = async (input) => {
 };
 
 // Dates the branch's last commit, as if it had been written then.
-function written(at: Date): void {
+function written(at: Date, authored = at): void {
 	const [tip, ...parents] = remote.git(["rev-list", "--parents", "-n", "1", remote.tip()!]).split(" ");
-	const date = `@${Math.floor(at.getTime() / 1000)} +0000`;
+	const date = (when: Date) => `@${Math.floor(when.getTime() / 1000)} +0000`;
 	const commit = remote.git(
 		["commit-tree", `${tip}^{tree}`, ...parents.flatMap((each) => ["-p", each]), "-m", "dated"],
 		remote.path,
-		{ env: { GIT_COMMITTER_DATE: date, GIT_AUTHOR_DATE: date } },
+		{ env: { GIT_COMMITTER_DATE: date(at), GIT_AUTHOR_DATE: date(authored) } },
 	);
 	remote.git(["update-ref", `refs/heads/${remote.branch}`, commit]);
 }
@@ -192,11 +192,21 @@ describe("melian records prune", { timeout: 60_000 }, () => {
 		await holding({ 3: { merged: ago(15) }, 4: { merged: ago(15) } });
 		await store.add([check("late", of(3))]);
 		written(ago(14, -1000));
+		expect(await prune()).toBe(0);
+		expect(out).toContain("1 pull request merged, and last written to, more than 14 days ago:\n  #4, merged");
+		expect(out).not.toContain("#3");
 		expect(await prune("--apply")).toBe(0);
 		expect(await left()).toEqual(names(3));
 		vi.setSystemTime(now.getTime() + 1000);
 		expect(await prune("--apply")).toBe(0);
 		expect(await left()).toEqual([]);
+	});
+
+	it("goes by when a write was committed, not by an older date its author gave it", async () => {
+		await holding({ 3: { merged: ago(30) } });
+		written(ago(1), ago(30));
+		expect(await prune("--apply")).toBe(0);
+		expect(await left()).toEqual(names(3));
 	});
 
 	it("keeps one whose same records were removed and written back since, though it looks as it did then", async () => {
@@ -342,6 +352,16 @@ describe("melian records prune", { timeout: 60_000 }, () => {
 		);
 	});
 
+	it("passes where what it removed brings the branch back under half", async () => {
+		await holding({ 3: { merged: ago(20) }, 8: {} });
+		vi.spyOn(GitRecordStore.prototype, "size").mockResolvedValueOnce(
+			new TipSize({ entries: 40_000, bytes: 2 ** 28, listing: 1 }),
+		);
+		expect(await prune("--apply")).toBe(0);
+		expect(await left()).toEqual(names(8));
+		expect(err).toBe("");
+	});
+
 	it("still removes from a branch past its limit on files, which nothing can count, and then fails", async () => {
 		await holding({ 3: { merged: ago(20) }, 8: {} });
 		vi.spyOn(GitRecordStore.prototype, "size").mockResolvedValue(undefined);
@@ -427,6 +447,7 @@ describe("melian records prune", { timeout: 60_000 }, () => {
 			["--expect-base", sha, "--expect-head", sha],
 			["--from", "dir:/x"],
 			["--head", sha],
+			["--base", sha],
 			["--json"],
 			["--model", "a/b"],
 			["--all"],

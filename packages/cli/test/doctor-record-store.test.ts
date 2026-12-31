@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
-import { ProcessTable } from "@melian-agent/core";
+import { ProcessTable, RecordError } from "@melian-agent/core";
 import * as pipeline from "@melian-agent/pipeline";
 import { GitRecordStore, TipSize } from "@melian-agent/state-git";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -149,6 +149,27 @@ describe("doctor's record store line", { timeout: 60_000 }, () => {
 			/^warn records \S.*; melian\/state is past half of what it may hold, in files, .*; it holds more files than Melian counts; /,
 		);
 		expect(whole()).not.toContain("holds only records");
+	});
+
+	it("says why it could not read the branch, and no size, unless its size may be why", async () => {
+		origin(remote.url);
+		await (await remote.open()).add([check("a")]);
+		const strays = vi.spyOn(GitRecordStore.prototype, "strays");
+		const failed = async (error: Error) => {
+			strays.mockRejectedValueOnce(error);
+			output = "";
+			expect(await doctor(io)).toBe(0);
+			return whole();
+		};
+		expect(await failed(new RecordError("unreachable", "read failed"))).toBe(
+			`warn records read failed; ${writersTrusted("origin/main", trusted)}`,
+		);
+		vi.spyOn(GitRecordStore.prototype, "size").mockResolvedValue(
+			new TipSize({ entries: 1, bytes: 2 ** 27 + 1, listing: 0 }),
+		);
+		expect(await failed(new Error("a fault"))).toBe(
+			`warn records a fault; ${writersTrusted("origin/main", trusted)}`,
+		);
 	});
 
 	it("names five files and counts the rest", async () => {

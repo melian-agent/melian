@@ -37,7 +37,7 @@ jobs:
         run: |
           default=$(gh api "repos/$REPOSITORY" --jq .default_branch) || default=""
           if [ -z "$default" ] || [ "$REF" != "refs/heads/$default" ]; then
-            echo "::error::this run is from $REF, and the default branch is ${default:-unreadable}, so nothing is removed"
+            echo "::error::this run is not known to be of the default branch, so nothing is removed"
             exit 1
           fi
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0

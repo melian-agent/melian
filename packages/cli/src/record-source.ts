@@ -239,10 +239,10 @@ export class RecordSource {
 	async archived(argument: string, changeset: Changeset, env: NodeJS.ProcessEnv): Promise<string | undefined> {
 		if (this.kind !== "git") return undefined;
 		const left = await this.#withStore(changeset, env, (store) => store.left(changeset.id));
-		return (
-			left &&
-			`the records of ${visibleText(argument)} are archived: commit ${left.commit} took them off melian/state on ${left.at.toISOString().slice(0, 10)}, and git keeps them in the commit before it`
-		);
+		if (left === undefined) return undefined;
+		// Git takes a date past year 9999, which `Date` cannot read.
+		const on = Number.isNaN(left.at.getTime()) ? "" : ` on ${left.at.toISOString().slice(0, 10)}`;
+		return `the records of ${visibleText(argument)} are archived: commit ${left.commit} took them off melian/state${on}, and git keeps them in the commit before it`;
 	}
 
 	// The records of `changeset` as a `git:` store's `commit` held them, within the history of `tip`, a commit an earlier

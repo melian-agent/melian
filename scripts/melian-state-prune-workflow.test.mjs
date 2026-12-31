@@ -67,15 +67,13 @@ describe("the melian state prune workflow", () => {
 				const ran = spawnSync("bash", ["-e", "-c", steps[0].run], { encoding: "utf8", env });
 				return [ran.status, ran.stdout];
 			};
-			const refused = (ref, name) => [
-				1,
-				`::error::this run is from ${ref}, and the default branch is ${name}, so nothing is removed\n`,
-			];
+			// It names neither branch, since a name can hold characters that make a public log misread.
+			const refused = [1, "::error::this run is not known to be of the default branch, so nothing is removed\n"];
 			expect(step("refs/heads/main", "main")).toEqual([0, ""]);
 			expect(step("refs/heads/trunk", "trunk")).toEqual([0, ""]);
-			expect(step("refs/heads/feature", "main")).toEqual(refused("refs/heads/feature", "main"));
-			expect(step("refs/tags/main", "main")).toEqual(refused("refs/tags/main", "main"));
-			expect(step("refs/heads/", "")).toEqual(refused("refs/heads/", "unreadable"));
+			expect(step("refs/heads/feature", "main")).toEqual(refused);
+			expect(step("refs/tags/main", "main")).toEqual(refused);
+			expect(step("refs/heads/", "")).toEqual(refused);
 		} finally {
 			rmSync(dir, { recursive: true, force: true });
 		}
@@ -170,7 +168,7 @@ describe("the rulesets a job that writes contents needs", () => {
 			for (const type of ["deletion", "non_fast_forward", "pull_request", "merge_queue"])
 				expect(step({ MAIN: main.filter((line) => !line.startsWith(`${type} `)).join("\n") })).toEqual([
 					1,
-					`::error::no ruleset applies ${type} to main, so nothing is written\n`,
+					`::error::no ruleset applies ${type} to the default branch, so nothing is written\n`,
 				]);
 			for (const type of ["deletion", "non_fast_forward"])
 				expect(step({ STATE: state.filter((line) => !line.startsWith(`${type} `)).join("\n") })).toEqual([
@@ -183,19 +181,20 @@ describe("the rulesets a job that writes contents needs", () => {
 			]);
 			expect(step({ MAIN: "fail" })).toEqual([
 				1,
-				"::error::GitHub did not answer which rules apply to main, so nothing is written\n",
+				"::error::GitHub did not answer which rules apply to the default branch, so nothing is written\n",
 			]);
 			for (const [odd, bypass] of [
 				["2", "always"],
 				["3", "pull_requests_only"],
+				["2", "\u001b[2K\n::error::forged"],
 			])
 				expect(step({ ODD: odd, ODD_BYPASS: bypass })).toEqual([
 					1,
-					`::error::ruleset ${odd} on ${odd === "2" ? "main" : "melian/state"} lets this job's token bypass it (${bypass}), so nothing is written\n`,
+					`::error::ruleset ${odd} on ${odd === "2" ? "the default branch" : "melian/state"} is not known to keep this job's token from bypassing it, so nothing is written\n`,
 				]);
 			expect(step({ ODD: "1", ODD_BYPASS: "" })).toEqual([
 				1,
-				"::error::ruleset 1 on main lets this job's token bypass it (unreadable), so nothing is written\n",
+				"::error::ruleset 1 on the default branch is not known to keep this job's token from bypassing it, so nothing is written\n",
 			]);
 			expect(step({ STATE: [...state, "deletion x"].join("\n") })).toEqual([
 				1,
@@ -204,14 +203,14 @@ describe("the rulesets a job that writes contents needs", () => {
 			// The rules that keep the token from pushing are the default branch's, whatever its name.
 			expect(step({ DEFAULT: "trunk" })).toEqual([
 				1,
-				"::error::no ruleset applies deletion to trunk, so nothing is written\n",
+				"::error::no ruleset applies deletion to the default branch, so nothing is written\n",
 			]);
 			expect(step({ DEFAULT: "trunk", RULED: "trunk" })).toEqual([0, ""]);
 			// A rule that names no ruleset proves nothing, and a name's own marks reach GitHub as part of the name.
 			for (const id of ["", "\t", "x", "1 x"])
 				expect(step({ MAIN: [`deletion ${id}`, ...main.slice(1)].join("\n") }), id).toEqual([
 					1,
-					"::error::no ruleset applies deletion to main, so nothing is written\n",
+					"::error::no ruleset applies deletion to the default branch, so nothing is written\n",
 				]);
 			expect(step({ DEFAULT: "a#b?c%d", RULED: "a%23b%3Fc%25d" })).toEqual([0, ""]);
 			expect(
@@ -220,7 +219,7 @@ describe("the rulesets a job that writes contents needs", () => {
 					RULED: "trunk",
 					MAIN: main.filter((line) => !line.startsWith("merge_queue ")).join("\n"),
 				}),
-			).toEqual([1, "::error::no ruleset applies merge_queue to trunk, so nothing is written\n"]);
+			).toEqual([1, "::error::no ruleset applies merge_queue to the default branch, so nothing is written\n"]);
 			expect(step({ DEFAULT: "fail" })).toEqual([
 				1,
 				"::error::GitHub did not answer which branch is the default, so nothing is written\n",

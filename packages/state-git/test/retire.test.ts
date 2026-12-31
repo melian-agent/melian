@@ -674,10 +674,12 @@ describe("what a retire keeps", { timeout: 60_000 }, () => {
 	it("keeps an unmerged folder without reading its records, so it spends nothing of the call's limits", async () => {
 		const store = await seeded();
 		const judge = vi.spyOn(StateTree, "judgeFolder");
+		const history = vi.spyOn(RecordRepository.prototype, "lastChange");
 		expect(await store.retire(await store.folders(), new Set([other]), whenever)).toEqual(
 			retirement({ removed: [other], kept: [changeset] }),
 		);
 		expect(judge.mock.calls.map((call) => call[1])).toEqual([other]);
+		expect(history.mock.calls.map((call) => call[1])).toEqual([`changesets/${other}`]);
 	});
 
 	it("reports a folder that holds a cell and a stray as holding a stray", async () => {

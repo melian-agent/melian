@@ -926,6 +926,19 @@ describe("melian status review", { timeout: 60_000 }, () => {
 		expect(said.err).toBe("");
 	});
 
+	it("says records are archived, and leaves out a date no calendar here holds", async () => {
+		const { said, repo, remote, dismiss } = await reviewedElsewhere();
+		const git = (...args: string[]) => gitIn(repo, "--git-dir", remote, ...args);
+		const tip = git("rev-parse", "melian/state");
+		vi.stubEnv("GIT_COMMITTER_DATE", "@253402300800 +0000");
+		const gone = git("commit-tree", "4b825dc642cb6eb9a060e54bf8d69288fbee4904", "-p", tip, "-m", "melian: retire");
+		git("update-ref", "refs/heads/melian/state", gone);
+		expect(await dismiss()).toBe(1);
+		expect(said.err).toBe(
+			`melian: the records of #7 are archived: commit ${gone} took them off melian/state, and git keeps them in the commit before it\n`,
+		);
+	});
+
 	it("says nothing is archived where the store holds other records of the pull request, or never held any", async () => {
 		const { said, repo, remote, dismiss, io, status } = await reviewedElsewhere();
 		// Fetches the pull request, which coverage does not.
