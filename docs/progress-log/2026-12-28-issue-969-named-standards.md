@@ -32,3 +32,5 @@ The four first reviews of [pull request #985](https://github.com/melian-agent/me
 [The inventory](2026-12-28-issue-969-named-standards-mutants.json) covers `92e13d5e0...` to the head it names. 323 mutants owe a claim: 315 are killed by a named test that passes unmutated, and 8 are equivalent, each with its reason. 317 ran at `d54bc43ac` and six at the commit after it, which changes tests alone. One mutant, `??` for `&&` in `lens.ts`, is a syntax error as the instrumenter writes it, so it ran with parentheses around it.
 
 `round-account.ts` and `recorded-round.ts` change types alone and owe none.
+
+[The inventory of the first reviews' fixes](2026-12-31-issue-969-first-reviews-mutants.json) holds 54 mutants, all killed. 53 fell at `ca89b335e`. The last showed that no test held which file had imported a split standard, and the commit after it adds one.
