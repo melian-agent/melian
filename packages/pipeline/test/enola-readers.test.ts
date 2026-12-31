@@ -10,8 +10,9 @@ import {
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { commit, createRepository, removeRepository } from "./fixtures/repo.ts";
 
-// Supply the platform archive from tools.yaml. Melian verifies its digest before running it.
+// Actions downloads the pinned tool. A local archive keeps offline test runs independent of GitHub.
 const archive = process.env.MELIAN_ENOLA_ARCHIVE;
+const offline = !archive && process.env.GITHUB_ACTIONS !== "true";
 const policy = "enola/constraints/readers.yaml";
 const rules = readFileSync(new URL(`../../../${policy}`, import.meta.url), "utf8");
 const source = "packages/pipeline/src/";
@@ -25,7 +26,7 @@ const sources = Object.fromEntries(
 		stub,
 	]),
 );
-describe.skipIf(!archive)("direct imports from stored evidence readers", { timeout: 60_000 }, () => {
+describe.skipIf(offline)("direct imports from stored evidence readers", { timeout: 60_000 }, () => {
 	let repo: string;
 	let base: string;
 	let tools: ToolProvisioning;
@@ -33,7 +34,7 @@ describe.skipIf(!archive)("direct imports from stored evidence readers", { timeo
 		repo = createRepository();
 		tools = await ToolProvisioning.open(repo, {
 			root: join(repo, ".git", "tools"),
-			fetch: async () => new Response(readFileSync(archive!)),
+			...(archive ? { fetch: async () => new Response(readFileSync(archive)) } : { env: process.env }),
 		});
 		base = commit(repo, {
 			[policy]: rules,

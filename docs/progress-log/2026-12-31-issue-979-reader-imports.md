@@ -14,7 +14,7 @@ A new violation gives a **P2** finding on the import line. Melian renders it as 
 
 ## Reproduce the check
 
-Use the archive for this platform from [tools.yaml](../../tools.yaml). The [integration test](../../packages/pipeline/test/enola-readers.test.ts) supplies its bytes to Melian’s normal digest check. Without the archive the suite skips so ordinary tests need no download.
+Use the archive for this platform from [tools.yaml](../../tools.yaml). The [integration test](../../packages/pipeline/test/enola-readers.test.ts) supplies its bytes to Melian’s normal digest check. GitHub Actions fetches the pinned tool through the same verifier. Outside Actions the suite skips without a local archive.
 
 ```sh
 MELIAN_ENOLA_ARCHIVE=/path/to/enola-0.4.40-linux-amd64.tar.gz \
