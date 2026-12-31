@@ -751,10 +751,11 @@ export function recordsNamed(record: SharedRecord): string[] {
 	if (record.kind === "account") return [...(record.payload as AccountPayload).records];
 	if (record.kind !== "verification") return [];
 	const claims = (record.payload as unknown as { claims: readonly Partial<VerificationClaimV6>[] }).claims;
-	return claims.flatMap(({ from = [], probed = [], doubts = [] }) => [
+	return claims.flatMap(({ from = [], probed = [], doubts = [], proofs = [] }) => [
 		...from.map((report) => report.record),
 		...probed,
 		...doubts,
+		...proofs.map(({ record }) => record),
 	]);
 }
 export type VerificationPayload = Static<typeof verificationPayloadSchema>;

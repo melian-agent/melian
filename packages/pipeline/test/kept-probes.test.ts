@@ -49,7 +49,7 @@ import { baseAndHead, commit, gitIn, isolatedGitEnv, writeFiles } from "./fixtur
 const planner = "Your role at this level: the attack planner";
 const prober = "You are the prober for the trust-boundary lens";
 const load = (body: string) => `export function load(path) {\n\t${body}\n}\n`;
-const open = "return `read ${path}`;";
+const open = 'return "read " + path;';
 const attack = (target: string) => ({
 	target,
 	reason: "an author's path is read as it is",
@@ -282,7 +282,7 @@ const sortedRecords = (envelope: RecordEnvelope): RecordEnvelope => {
 	return { ...envelope, payload: Object.fromEntries(payload) as never };
 };
 
-const confined = 'if (path.includes("..")) throw new Error("outside");\n\treturn `read ${path}`;';
+const confined = 'if (path.includes("..")) throw new Error("outside");\n\treturn "read " + path;';
 
 describe("the runs a review may spend on earlier reports' probes", () => {
 	const attacked = attack("load");
@@ -484,7 +484,7 @@ describe("a finding a probe proved, once its code changes", { timeout: 60_000 },
 		// The fix confines another way, and the old probe takes its polite answer for an escape.
 		const { store, id, carried } = await proved(
 			["../secret"],
-			'return path.includes("..") ? "refused" : `read ${path}`;',
+			'return path.includes("..") ? "refused" : "read " + path;',
 		);
 		const second = await round(store, { carried, verifier: gone(id) });
 		expect(second.ran).toEqual(["here"]);
@@ -499,7 +499,7 @@ describe("a finding a probe proved, once its code changes", { timeout: 60_000 },
 	});
 
 	it("stays open while a verifier says it is still there, and counts then", async () => {
-		const { store, id, carried } = await proved(["../secret"], "return `read: ${path}`;");
+		const { store, id, carried } = await proved(["../secret"], "return 'read: ' + path;");
 		const second = await round(store, { carried, verifier: { [id]: "confirmed" } });
 		expect(second.claims).toMatchObject([{ proofs: [{ probes: "failed" }], verification: { verdict: "confirmed" } }]);
 		expect((await answerOf(second.stored)).findings[0]).toMatchObject({ verified: [expect.any(String)] });
