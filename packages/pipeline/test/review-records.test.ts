@@ -268,6 +268,44 @@ describe("ReviewRecords", () => {
 		expect(payload.claims[0]?.probed).toEqual(shown.map(({ id }) => id).reverse());
 	});
 
+	it("names the earlier reports whose own probes its verifier was shown run again, and no list for none", () => {
+		const severe = finding("lens.security", "0123456789ab@careful", "one");
+		const [proved, read] = ["8", "9"].map((digit) =>
+			records().lens(
+				{ ...lensRun, request: digit.repeat(64), probe: digit === "8" },
+				{ status: "unanswered", reason: "no reply" },
+				[cited(severe)],
+			),
+		) as [SharedRecord, SharedRecord];
+		const pair = ({ id }: SharedRecord) => ({ record: id, finding: canonicalHash(severe) });
+		const claimed = (reran?: readonly ReturnType<typeof pair>[]) => {
+			const source = { check: "lens.security", version: "0123456789ab@careful" };
+			const verification = {
+				verdict: "refuted" as const,
+				reason: "Traced it.",
+				executor: "llm" as const,
+				model: "openai/sol",
+				version: "0123456789abcdef",
+			};
+			const { payload } = records().verification(request, {
+				claims: [{ id: severe.properties.id, source, verification, cited: cited(severe).cited, earlier: true }],
+				dismissals: [],
+				outcomes: [],
+				shown: [],
+				carried: {
+					records: [proved, read],
+					sightings: [pair(proved), pair(read)],
+					...(reran === undefined ? {} : { reran }),
+				},
+			});
+			return (payload as unknown as { claims: { from: unknown[] }[] }).claims[0]!;
+		};
+		expect(claimed([pair(proved)])).toMatchObject({ reran: [pair(proved)], probed: [] });
+		expect(claimed([pair(proved)]).from).toHaveLength(2);
+		expect(claimed([])).not.toHaveProperty("reran");
+		expect(claimed()).not.toHaveProperty("reran");
+	});
+
 	it("names only the texts of the claim's own source, never another level's or lens's sighting of the finding", () => {
 		const deep = finding("lens.security", "0123456789ab@careful", "one");
 		const quick = finding("lens.security", "0123456789ab@quick", "one");

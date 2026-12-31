@@ -158,7 +158,7 @@ import {
 	UsageDoc,
 } from "./harness.ts";
 import { JudgingFiles } from "./judging-files.ts";
-import { RerunReports, type RunAt } from "./kept-probes.ts";
+import { type RunAt, rerunReports } from "./kept-probes.ts";
 import { handoverWording, lensRequest, type MutantLister } from "./lens-request.ts";
 import { type LensCopy, lensCopies } from "./lens-reuse.ts";
 import {
@@ -207,7 +207,6 @@ import {
 	type ProbesTried,
 	ProbingDocument,
 	type ProbingEnvironment,
-	type ProbingState,
 	plannerContext,
 	plannerInstructions,
 	probeClaimKey,
@@ -2068,20 +2067,6 @@ async function probeRefusal(
 	return refused === undefined ? { tools } : { cause: "head-refuses", reason: `the head refuses probes: ${refused}` };
 }
 
-// What a probing run's planner planned and its prober ran, read from their conversations; nothing for a run that did not
-// probe.
-async function probedBy(
-	harness: Harness,
-	outcome: LensResult[string] | undefined,
-	context: Context,
-): Promise<{ plan: Attack[]; state: ProbingState } | undefined> {
-	if (outcome?.conversation === undefined || outcome.prober === undefined) return undefined;
-	return {
-		plan: (await harness.snapshot(ProbingDocument, outcome.conversation, context))?.plan ?? [],
-		state: (await harness.snapshot(ProbingDocument, outcome.prober, context)) ?? {},
-	};
-}
-
 // The probe each claim of a probing run rests on, read from its planner's and its prober's conversations, with what its
 // own run ran probes under, for its verifier to run each again. Nothing for a candidate no probing run reported.
 async function claimProbes(
@@ -2098,14 +2083,18 @@ async function claimProbes(
 			const [source] = lensSources(each.name, each.version, each.level);
 			return source!.check === claim.source.check && source!.version === claim.source.version;
 		});
-		const probed = run === undefined ? undefined : await probedBy(harness, result?.[run.key], context);
-		const id = probed?.state.findings?.[claim.id];
-		const probe = id === undefined ? undefined : probed?.state.probes?.[id];
-		if (run === undefined || probed === undefined || id === undefined || probe === undefined) continue;
+		const outcome = run === undefined ? undefined : result?.[run.key];
+		const prober = outcome?.prober;
+		if (run === undefined || outcome?.conversation === undefined || prober === undefined) continue;
+		const plan = (await harness.snapshot(ProbingDocument, outcome.conversation, context))?.plan ?? [];
+		const state = (await harness.snapshot(ProbingDocument, prober, context)) ?? {};
+		const id = state.findings?.[claim.id];
+		const probe = id === undefined ? undefined : state.probes?.[id];
+		if (id === undefined || probe === undefined) continue;
 		probes[probeClaimKey(claim)] = {
 			id,
 			attack: probe.attack,
-			plan: structuredClone(probed.plan),
+			plan: structuredClone(plan),
 			probe: structuredClone(probe),
 			environment: structuredClone(run.probe!.environment),
 			...(run.probe!.probesAs === undefined ? {} : { probesAs: run.probe!.probesAs }),
@@ -2114,22 +2103,29 @@ async function claimProbes(
 	return Object.keys(probes).length === 0 ? {} : { probes };
 }
 
-// The probes a lens record keeps of `finding`, every one that proved it or none: a fix is checked against them all. None
+// The probes a lens record keeps of each finding `run`'s prober reported, by finding ID: every one it was reported on. None
 // where the policy let a probe read past the install, since a script can quote what the team keeps out of git.
-function keptProbes(
+async function keptProbes(
+	harness: Harness,
 	run: LensRun,
-	probed: { readonly plan: readonly Attack[]; readonly state: ProbingState } | undefined,
-	finding: string,
-): { probes?: KeptProbe[] } {
-	if (run.probe === undefined || run.probe.environment.read.some((path) => path !== "node_modules")) return {};
-	const proofs = (probed?.state.proofs?.[finding] ?? []).map((id) => probed?.state.probes?.[id]);
-	const probes = proofs.flatMap((proof) => {
-		const attack = proof && probed?.plan[proof.attack - 1];
-		const exit = proof?.result.exitCode;
-		if (proof === undefined || attack === undefined || !exit) return [];
-		return [structuredClone({ attack, script: proof.script, files: proof.files, exit })];
-	});
-	return probes.length === 0 || probes.length < proofs.length ? {} : { probes };
+	outcome: LensResult[string],
+	context: Context,
+): Promise<ReadonlyMap<string, KeptProbe[]>> {
+	const { conversation, prober } = outcome;
+	if (conversation === undefined || prober === undefined) return new Map();
+	if (run.probe!.environment.read.some((path) => path !== "node_modules")) return new Map();
+	const { plan } = (await harness.snapshot(ProbingDocument, conversation, context))!;
+	const { proofs = {}, probes } = (await harness.snapshot(ProbingDocument, prober, context))!;
+	return new Map(
+		Object.entries(proofs).map(([finding, ids]) => [
+			finding,
+			// `report_finding` takes only a probe of the plan's that ran to its end and failed.
+			ids.map((id) => {
+				const { attack, script, files, result } = probes![id]!;
+				return structuredClone({ attack: plan![attack - 1]!, script, files, exit: result.exitCode! });
+			}),
+		]),
+	);
 }
 
 // Runs a kept probe at a commit under the policy of now, as this review's own probes run, whatever ran it first.
@@ -2148,10 +2144,8 @@ async function headProbes(
 		...probeToolsOf(found),
 		host: await probingHost(sandbox),
 	};
-	const source =
-		found.tools.length > 0 && request.harness instanceof ReviewHarness
-			? await request.harness.probeToolSource(repoRoot)
-			: undefined;
+	// The review has read each pinned tool once already, so none needs a download here.
+	const source = request.harness instanceof ReviewHarness ? request.harness.probeTools : undefined;
 	return (probe, head) => runHeadProbe(probe, { repoRoot, head }, environment, sandbox, undefined, source);
 }
 
@@ -3731,18 +3725,24 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		);
 	};
 	// `dismissed` is what the review read before its reopen commit; an earlier wave reads its own.
-	const rerun = await RerunReports.of(
+	const carriedReports = CarriedFindings.from(options.owed?.carried, changeset.id);
+	const proved = carriedReports.proved();
+	const reruns = await rerunReports(
 		harness,
 		root,
 		{ base, head },
-		options.owed?.carried,
+		proved,
 		async () => {
 			const found = await probeRefused();
 			return "tools" in found ? await headProbes(options, repoRoot, await baseConfig(), found) : found.cause;
 		},
 		context,
 	);
-	const earlier = CarriedFindings.from(rerun.asked(options.owed?.carried), changeset.id, rerun.shown);
+	const earlier = carriedReports.after(reruns);
+	// Why no verifier is asked about each earlier report whose own probes gave no answer, by finding ID.
+	const waiting = new Map(
+		reruns.flatMap((each, index) => ("why" in each ? [[proved[index]!.finding, each.why] as const] : [])),
+	);
 	const basisReader = options.owed?.basis == null ? undefined : options.owed.reader;
 	if (options.owed?.basis != null && basisReader === undefined)
 		throw new TypeError("a round that names a basis needs the reader of the store there, which decides it");
@@ -4146,9 +4146,11 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 				),
 			),
 		);
-		const probed = new Map(
+		const kept = new Map(
 			await Promise.all(
-				runsOf(runs).map(async (run) => [run.key, await probedBy(harness, outcomes[run.key], context)] as const),
+				runsOf(runs).map(
+					async (run) => [run.key, await keptProbes(harness, run, outcomes[run.key] ?? {}, context)] as const,
+				),
 			),
 		);
 		return runsOf(runs).flatMap((run) => {
@@ -4165,7 +4167,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 						sighted.get(run.key)!.map(({ finding, paths, prober }) => ({
 							finding,
 							cited: paths.map((path) => entries.entries(path)),
-							...(prober ? keptProbes(run, probed.get(run.key), finding.properties.id) : {}),
+							...(prober ? { probes: kept.get(run.key)!.get(finding.properties.id) } : {}),
 						})),
 						check,
 						delivered.get(run.key)!,
@@ -4944,7 +4946,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 							carried: {
 								records: earlier.records,
 								sightings: verified.sightings,
-								reran: rerun.shown.map(({ report }) => report),
+								reran: reruns.flatMap((each) => ("why" in each ? [] : [each.report])),
 							},
 						});
 		return await roundRecords(
@@ -4984,7 +4986,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		);
 		const policies =
 			options.policy === undefined ? undefined : await configsFor(repoRoot, options.policy, fingerprinted(counted));
-		const gap = owing(answer, rerun.waiting);
+		const gap = owing(answer, waiting);
 		return {
 			made,
 			counted,

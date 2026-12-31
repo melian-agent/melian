@@ -139,7 +139,7 @@ const caveat = (text: string): typeof blindCallers | typeof lightTriage | typeof
 export type CitedSighting = {
 	readonly finding: StoredFinding;
 	readonly cited: readonly FileEntries[];
-	readonly probes?: readonly KeptProbe[];
+	readonly probes?: readonly KeptProbe[] | undefined;
 };
 
 /**

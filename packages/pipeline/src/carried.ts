@@ -6,6 +6,7 @@ import {
 	FindingKey,
 	type FindingPair,
 	type FindingSource,
+	type KeptProbe,
 	type LensPayload,
 	type MemberClaim,
 	type RecordEnvelope,
@@ -20,7 +21,7 @@ import {
 } from "@melian-agent/core";
 import type { ReadCandidate } from "./coverage-reader.ts";
 import { type Context, type ConversationId, type DocumentReader, defineDoc, type Tx } from "./harness.ts";
-import type { RerunReport } from "./kept-probes.ts";
+import type { ProvedReport, RerunReport } from "./kept-probes.ts";
 import { claimKey } from "./verification-waves.ts";
 
 /** What a review that acts on a coverage answer carries from earlier rounds. */
@@ -83,6 +84,9 @@ type Earlier = {
 	readonly finding: Finding;
 	readonly text: ClaimText;
 	readonly finder: string | undefined;
+	// The probes that proved it, where its record keeps them, and what they did when this review ran them again.
+	readonly probes?: readonly KeptProbe[];
+	readonly reran?: RerunReport;
 };
 
 // Every answer `reports` had, each once, in the order a claim names them, with the lines of each report it was about.
@@ -127,17 +131,11 @@ function answersTo(name: FindingPair, record: SharedRecord): Earlier["answers"] 
 export class CarriedFindings {
 	// The lens records those reports are in.
 	readonly records: readonly SharedRecord[];
-	readonly #reran: readonly RerunReport[];
 	// By claim key, each claim's reports from the strictest down, then by record and hash, so no arrival order shows.
 	readonly #claims: ReadonlyMap<string, readonly Earlier[]>;
 
-	private constructor(
-		records: readonly SharedRecord[],
-		claims: ReadonlyMap<string, readonly Earlier[]>,
-		reran: readonly RerunReport[] = [],
-	) {
+	private constructor(records: readonly SharedRecord[], claims: ReadonlyMap<string, readonly Earlier[]>) {
 		this.records = records;
-		this.#reran = reran;
 		this.#claims = claims;
 	}
 
@@ -145,11 +143,7 @@ export class CarriedFindings {
 
 	// The reports `input` carries into a review of `changeset`. Throws for a record of another changeset, and for a report
 	// no record of `input` holds, since no claim could then name it.
-	static from(
-		input: CarriedInput | undefined,
-		changeset: string,
-		reran: readonly RerunReport[] = [],
-	): CarriedFindings {
+	static from(input: CarriedInput | undefined, changeset: string): CarriedFindings {
 		if (input === undefined) return CarriedFindings.none;
 		const records = input.records.map((each) => SharedRecord.parseEnvelope(each));
 		const foreign = records.find((record) => record.changeset !== changeset);
@@ -160,10 +154,8 @@ export class CarriedFindings {
 				const report = FindingKey.of(id, stored);
 				const record = records.find((record) => record.id === id && record.kind === "lens");
 				const payload = record?.payload as LensPayload | undefined;
-				if (
-					payload === undefined ||
-					!payload.sightings.some((sighting) => FindingKey.of(id, sighting.finding).equals(report))
-				)
+				const sighting = payload?.sightings.find((each) => FindingKey.of(id, each.finding).equals(report));
+				if (payload === undefined || sighting === undefined)
 					throw new TypeError(`the answer carries a report of lens record ${id} that no record given holds`);
 				const finding = Finding.parse(stored);
 				const { severity: _, verification: __, ...text } = finding.claimAs();
@@ -184,6 +176,7 @@ export class CarriedFindings {
 						finding,
 						text: structuredClone(text),
 						finder: finder ?? undefined,
+						...(sighting.probes === undefined ? {} : { probes: sighting.probes }),
 					},
 				]);
 			}
@@ -196,8 +189,31 @@ export class CarriedFindings {
 		return new CarriedFindings(
 			records.filter(({ kind }) => kind === "lens"),
 			claims,
-			reran,
 		);
+	}
+
+	// The reports a probe proved, which no verifier is asked about before those probes are run again. A review carries one
+	// only from a commit the present one has in its history, so its record names a commit.
+	proved(): ProvedReport[] {
+		return this.#all().flatMap(({ name, finding, head, probes }) =>
+			probes === undefined ? [] : [{ report: name, finding: finding.id, head: head!, probes }],
+		);
+	}
+
+	// These reports without those of `proved` that `outcomes`, in its order, says keep waiting, and with what each other
+	// one's probes did.
+	after(outcomes: readonly (RerunReport | { readonly why: string })[]): CarriedFindings {
+		const claims = new Map<string, readonly Earlier[]>();
+		let next = 0;
+		for (const [key, reports] of this.#claims) {
+			const kept = reports.flatMap((each): Earlier[] => {
+				if (each.probes === undefined) return [each];
+				const outcome = outcomes[next++]!;
+				return "why" in outcome ? [] : [{ ...each, reran: outcome }];
+			});
+			if (kept.length > 0) claims.set(key, kept);
+		}
+		return new CarriedFindings(this.records, claims);
 	}
 
 	// The strictest report of each claim, which speaks for a claim this revision holds no report of.
@@ -223,10 +239,8 @@ export class CarriedFindings {
 		if (reports === undefined) return undefined;
 		const texts = new Map(reports.map(({ text }) => [canonicalJson(text), text]));
 		texts.delete(canonicalJson(claim));
-		const reran = reports.flatMap(({ name, finding }) =>
-			this.#reran
-				.filter(({ report }) => report.record === name.record && report.finding === name.finding)
-				.map((each) => ({ ...structuredClone(each), regions: finding.regions() })),
+		const reran = reports.flatMap(({ reran, finding }) =>
+			reran === undefined ? [] : [{ ...structuredClone(reran), regions: finding.regions() }],
 		);
 		return {
 			alone: reported === undefined,

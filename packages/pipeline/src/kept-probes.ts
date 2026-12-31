@@ -1,13 +1,4 @@
-import {
-	canonicalHash,
-	FindingKey,
-	type FindingPair,
-	type KeptProbe,
-	type LensPayload,
-	Revision,
-	SharedRecord,
-} from "@melian-agent/core";
-import type { CarriedInput } from "./carried.ts";
+import { canonicalHash, type FindingPair, type KeptProbe, Revision } from "@melian-agent/core";
 import { type Context, type ConversationId, defineDoc, type Harness } from "./harness.ts";
 import {
 	type ProbeRun,
@@ -44,142 +35,80 @@ export const KeptProbeRuns = defineDoc<{ runs: Record<string, Record<string, Pro
 	initial: () => ({ runs: {} }),
 });
 
-const ended = (run: ProbeRun): run is Extract<ProbeRun, { result: unknown }> =>
-	"result" in run && probeConclusive(run.result);
-
-type Proved = {
+// An earlier report a probe proved: its finding's ID, the commit it was made at, and the probes its record keeps.
+export type ProvedReport = {
 	readonly report: FindingPair;
 	readonly finding: string;
 	readonly head: string;
 	readonly probes: readonly KeptProbe[];
 };
 
-// The reports `input` carries that a probe proved, with the commit each was made at, in the order it carries them. Only a
-// run that probes keeps probes, which core checks of every record it reads.
-function provedIn(input: CarriedInput): Proved[] {
-	const records = new Map(
-		input.records.map((each) => SharedRecord.parseEnvelope(each)).map((each) => [each.id, each]),
-	);
-	return input.candidates.flatMap(({ id: finding, sightings }) =>
-		sightings.flatMap(({ record: id, finding: stored }): Proved[] => {
-			const report = FindingKey.of(id, stored);
-			const record = records.get(id);
-			const probes = (record?.payload as LensPayload | undefined)?.sightings.find((each) =>
-				FindingKey.of(id, each.finding).equals(report),
-			)?.probes;
-			const sides = record?.revision === undefined ? undefined : Revision.parseKey(record.revision);
-			return probes === undefined || sides === undefined
-				? []
-				: [{ report: report.pair(), finding, head: sides.head, probes }];
-		}),
-	);
-}
-
-// The earlier reports a probe proved, once this review has run each one's own probes again.
-export class RerunReports {
-	// Those a verifier may be asked about.
-	readonly shown: readonly RerunReport[];
-	// Why each other one keeps waiting, by finding ID.
-	readonly waiting: ReadonlyMap<string, string>;
-	readonly #waiting: readonly FindingPair[];
-
-	private constructor(shown: readonly RerunReport[], waiting: readonly (Proved & { readonly why: string })[]) {
-		this.shown = shown;
-		this.waiting = new Map(waiting.map(({ finding, why }) => [finding, why]));
-		this.#waiting = waiting.map(({ report }) => report);
-	}
-
-	static readonly none = new RerunReports([], []);
-
-	// Runs the probes of each report `input` carries. `run` runs one, or says why none can run here.
-	static async of(
-		harness: Harness,
-		root: ConversationId,
-		revision: { readonly base: string; readonly head: string },
-		input: CarriedInput | undefined,
-		run: () => Promise<RunAt | string>,
-		context: Context,
-	): Promise<RerunReports> {
-		const proved = input === undefined ? [] : provedIn(input);
-		if (proved.length === 0) return RerunReports.none;
-		const runs = await run();
-		if (typeof runs === "string")
-			return new RerunReports(
-				[],
-				proved.map((each) => ({ ...each, why: `its probes cannot run here: ${runs}` })),
-			);
-		const at = Revision.key(revision);
-		const stored = { ...(await harness.snapshot(KeptProbeRuns, root, context))?.runs[at] };
-		let left: number = probingLimits.probes;
-		const shown: RerunReport[] = [];
-		const waiting: (Proved & { why: string })[] = [];
-		for (const each of proved) {
-			left -= each.probes.length * (rerunPasses + 1);
-			if (left < 0) {
-				waiting.push({ ...each, why: `this review already ran the ${probingLimits.probes} probes it may` });
-				continue;
-			}
-			const once = async (index: number, name: string, head: string) => {
-				const { script, files } = each.probes[index]!;
-				const key = JSON.stringify([canonicalHash({ script, files }), head, name]);
-				const known = stored[key];
-				if (known !== undefined && ended(known)) return known;
-				const made = await runs({ script, files }, head);
-				stored[key] = made;
-				await (await harness.root(context)).commit(async (tx) => {
-					const document = await tx.doc(KeptProbeRuns, root);
-					document.runs = { ...document.runs, [at]: { ...document.runs[at], [key]: made } };
-				}, context);
-				return made;
-			};
-			const outcome = await rerun(each, revision.head, once);
-			if (typeof outcome === "string") waiting.push({ ...each, why: outcome });
-			else shown.push({ report: each.report, head: each.head, probes: outcome });
+// Each of `proved` once this review has run its own probes again: what a verifier is shown of it, or why it keeps waiting.
+// `run` runs one probe, or says why none can run here.
+export async function rerunReports(
+	harness: Harness,
+	root: ConversationId,
+	revision: { readonly base: string; readonly head: string },
+	proved: readonly ProvedReport[],
+	run: () => Promise<RunAt | string>,
+	context: Context,
+): Promise<(RerunReport | { readonly why: string })[]> {
+	if (proved.length === 0) return [];
+	const runs = await run();
+	if (typeof runs === "string") return proved.map(() => ({ why: `its probes cannot run here: ${runs}` }));
+	const at = Revision.key(revision);
+	const stored = { ...(await harness.snapshot(KeptProbeRuns, root, context))?.runs[at] };
+	let left: number = probingLimits.probes;
+	const outcomes: (RerunReport | { why: string })[] = [];
+	for (const { report, head, probes } of proved) {
+		left -= probes.length * (rerunPasses + 1);
+		if (left < 0) {
+			outcomes.push({ why: `this review already ran the ${probingLimits.probes} probes it may` });
+			continue;
 		}
-		return new RerunReports(shown, waiting);
-	}
-
-	// `input` without the reports that keep waiting, which no verifier is asked about.
-	asked(input: CarriedInput | undefined): CarriedInput | undefined {
-		if (input === undefined || this.#waiting.length === 0) return input;
-		const waits = (record: string, finding: unknown) => {
-			const key = FindingKey.of(record, finding);
-			return this.#waiting.some((pair) => key.names(pair));
+		const once = async ({ script, files }: KeptProbe, name: string, head: string) => {
+			const key = JSON.stringify([canonicalHash({ script, files }), head, name]);
+			const known = stored[key];
+			if (known !== undefined && "result" in known && probeConclusive(known.result)) return known;
+			const made = await runs({ script, files }, head);
+			stored[key] = made;
+			await (await harness.root(context)).commit(async (tx) => {
+				const document = await tx.doc(KeptProbeRuns, root);
+				document.runs = { ...document.runs, [at]: { ...document.runs[at], [key]: made } };
+			}, context);
+			return made;
 		};
-		const candidates = input.candidates
-			.map((each) => ({
-				...each,
-				sightings: each.sightings.filter(({ record, finding }) => !waits(record, finding)),
-			}))
-			.filter(({ sightings }) => sightings.length > 0);
-		return { ...input, candidates };
+		const ran = await rerun(head, probes, revision.head, once);
+		outcomes.push(typeof ran === "string" ? { why: ran } : { report, head, probes: ran });
 	}
+	return outcomes;
 }
 
 // How each of a report's probes ended then and now, or why no verifier is asked: the present head first, since a probe
 // that still fails there needs no other run.
 async function rerun(
-	{ head, probes }: Proved,
+	found: string,
+	probes: readonly KeptProbe[],
 	present: string,
-	once: (index: number, name: string, head: string) => Promise<ProbeRun>,
+	once: (probe: KeptProbe, name: string, head: string) => Promise<ProbeRun>,
 ): Promise<RerunProbe[] | string> {
-	const here: StoredProbeResult[] = [];
-	for (let pass = 1; pass <= rerunPasses; pass++)
-		for (const index of probes.keys()) {
-			const run = await once(index, `now ${pass}`, present);
+	const here = new Map<KeptProbe, StoredProbeResult>();
+	for (const pass of Array(rerunPasses).keys())
+		for (const probe of probes) {
+			const run = await once(probe, `here ${pass}`, present);
 			// Why is the head's own text at times, so it stays out of what the review says.
 			if ("refused" in run) return "its probe could not run at this commit";
 			if (!probeConclusive(run.result)) return "its probe did not run to an end at this commit, which shows nothing";
 			if (run.result.exitCode !== 0) return "its probe still fails at this commit";
-			here[index] ??= run.result;
+			here.set(probe, run.result);
 		}
 	const both: RerunProbe[] = [];
-	for (const [index, probe] of probes.entries()) {
-		const run = await once(index, "then", head);
-		if ("refused" in run) return `its probe could not run at ${head.slice(0, 12)}, where it was found`;
+	for (const probe of probes) {
+		const run = await once(probe, "found", found);
+		if ("refused" in run) return `its probe could not run at ${found.slice(0, 12)}, where it was found`;
 		if (!probeConclusive(run.result) || run.result.exitCode !== probe.exit)
-			return `its probe did not fail at ${head.slice(0, 12)} as it did when it was found, so its passing now shows nothing`;
-		both.push({ ...probe, found: run.result, here: here[index]! });
+			return `its probe did not fail at ${found.slice(0, 12)} as it did when it was found, so its passing now shows nothing`;
+		both.push({ ...probe, found: run.result, here: here.get(probe)! });
 	}
 	return both;
 }

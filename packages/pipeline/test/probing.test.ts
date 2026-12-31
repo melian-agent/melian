@@ -42,6 +42,7 @@ import {
 	renderEarlierFindings,
 	renderPlan,
 	renderProbeEvidence,
+	renderRerunReport,
 	rerunKey,
 	runHeadProbe,
 	type StoredProbeResult,
@@ -825,6 +826,50 @@ describe("the fixed wording each role reads", () => {
 			)
 			.filter(([, text]) => /\b(ignore|disregard)\b/i.test(text));
 		expect(told.map(([name]) => name)).toEqual([]);
+	});
+
+	it("shows an earlier report's probes whole, with what each printed at both commits cut to its ends", () => {
+		const attack = { target: "load()", reason: "any path", passing: "held", failing: "LEAK" };
+		const ended = (exitCode: number, output: string) => ({
+			exitCode,
+			signal: null,
+			output,
+			truncated: false,
+			timedOut: false,
+		});
+		const head = "c".repeat(40);
+		const long = `first${"x".repeat(5000)}last`;
+		const shown = renderRerunReport(
+			"c2",
+			{
+				head,
+				probes: [
+					{
+						attack,
+						script: "run()",
+						files: [{ path: "note.txt", text: "a fixture" }],
+						exit: 1,
+						found: ended(1, long),
+						here: ended(0, ""),
+					},
+				],
+			},
+			"n".repeat(24),
+		);
+		expect(shown).toContain(`Claim c2, its probes run again. The lens proved this claim at ${head} with each probe`);
+		expect(shown).toContain("at the present head it passed 3 times.");
+		expect(shown).toContain(`a line at the head that is new since ${head} and ends the failure`);
+		expect(shown).toContain(
+			"1. load()\n   Why: any path\n   A passing probe shows: held\n   A failing probe shows: LEAK",
+		);
+		expect(shown).toContain("script:\nrun()\n\nfile note.txt:\na fixture\n\n");
+		expect(shown).toMatch(
+			new RegExp(
+				`at ${head} it failed, exiting 1 and printed:\nfirstx+\n\\[Melian cut 9[0-9]{2} bytes here\\]\nx+last\n\nat the present head`,
+			),
+		);
+		expect(shown).toContain("at the present head it passed, exiting 0 and printed:\n(nothing)");
+		expect(shown).not.toMatch(/\{\w+\}/);
 	});
 
 	it("holds no wording in probing.ts outside its four tables, but in code that renders no prompt", () => {

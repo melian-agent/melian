@@ -824,6 +824,14 @@ describe("a version 4 lens record's refusal", () => {
 			expect(holding({ ...kept, files: [] })).toBeUndefined();
 		});
 
+		it("are left out rather than listed empty", () => {
+			const { sightings } = lensSample as unknown as { sightings: Record<string, unknown>[] };
+			const empty = { ...lensSample, probe: true, sightings: [{ ...sightings[0]!, probes: [] }] };
+			expect(refusal(envelope("lens", empty as unknown as RecordJson))).toMatch(
+				/does not match its schema at \/sightings\/0\/probes/,
+			);
+		});
+
 		it("are refused from a run that does not, and beside a planner's sighting", () => {
 			const refused = `${lensRefused}holds probes at /sightings/0/probes that its producer did not run`;
 			expect(holding(kept, `${lensVersion}@careful`, false)).toBe(refused);

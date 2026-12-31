@@ -2,6 +2,7 @@ import {
 	canonicalHash,
 	canonicalJson,
 	Finding,
+	type KeptProbe,
 	reviewPayloads,
 	type Severity,
 	SharedRecord,
@@ -62,7 +63,19 @@ let requests = 0;
 const none = (path: string) => ({ path, base: null, head: null });
 function lens(
 	sightings: readonly StoredFinding[],
-	{ model = "fake/one", ended = false, probe = false, level = "careful" as "careful" | "deep" } = {},
+	{
+		model = "fake/one",
+		ended = false,
+		probe = false,
+		level = "careful" as "careful" | "deep",
+		probes,
+	}: {
+		model?: string;
+		ended?: boolean;
+		probe?: boolean;
+		level?: "careful" | "deep";
+		probes?: readonly KeptProbe[];
+	} = {},
 ): SharedRecord {
 	return ReviewRecords.of(changeset, at).lens(
 		{
@@ -73,7 +86,7 @@ function lens(
 			probe,
 		},
 		ended ? { status: "exhausted", tried: ["fake/one", "fake/two"], reason: "gone" } : { status: "done", model },
-		sightings.map((each) => ({ finding: each, cited: Finding.from(each).cited().map(none) })),
+		sightings.map((each) => ({ finding: each, cited: Finding.from(each).cited().map(none), probes })),
 		undefined,
 	);
 }
@@ -103,6 +116,47 @@ describe("the reports earlier rounds left for this review's verifier", () => {
 		expect(carried.speaking()).toEqual([]);
 		expect(carried.under(claimOf(finding("a.ts")), undefined)).toBeUndefined();
 		expect(carried.finder({ id: "0".repeat(16), source: source() })).toBeUndefined();
+	});
+
+	it("asks about a report a probe proved only after its probes ran again, with what they did, and not one that waits", () => {
+		const attack = { target: "a", reason: "b", passing: "c", failing: "d" };
+		const proof = (script: string) => ({ attack, script, files: [], exit: 1 });
+		const proving = (why: string, script: string) => {
+			const stored = finding("a.ts", { severity: "P1", why });
+			return { stored, record: lens([stored], { probe: true, probes: [proof(script)] }) };
+		};
+		const read = finding("a.ts", { severity: "P3", why: "Read" });
+		const reading = lens([read]);
+		const [one, two] = [proving("One", "1"), proving("Two", "2")];
+		const carried = CarriedFindings.from(input([one.record, two.record, reading]), changeset);
+		const proved = carried.proved();
+		const reportOf = ({ record, stored }: typeof one) => name(record, stored);
+		expect(new Set(proved.map(({ report }) => report))).toEqual(new Set([reportOf(one), reportOf(two)]));
+		expect(proved[0]).toMatchObject({ finding: read.properties.id, head: at.head });
+		const at1 = proved[0]!.report.record === one.record.id ? one : two;
+		expect(proved[0]!.probes).toEqual([proof(at1 === one ? "1" : "2")]);
+
+		const result = { exitCode: 0, signal: null, output: "", truncated: false, timedOut: false };
+		const ran = {
+			report: proved[1]!.report,
+			head: at.head,
+			probes: [{ ...proved[1]!.probes[0]!, found: { ...result, exitCode: 1 }, here: result }],
+		};
+		const asked = carried.after([{ why: "it still fails" }, ran]).under(claimOf(read), undefined)!;
+		expect(asked.sightings).toEqual([proved[1]!.report, name(reading, read)]);
+		const regions = [{ path: "a.ts", side: "head", startLine: 1, endLine: 1 }];
+		expect(asked.reran).toMatchObject([
+			{ ...ran, regions: [expect.objectContaining({ path: "a.ts", side: "head" })] },
+		]);
+		void regions;
+		// With only reports that wait, the claim has nothing to ask.
+		const waits = CarriedFindings.from(input([one.record]), changeset).after([{ why: "it still fails" }]);
+		expect(waits.under(claimOf(one.stored), undefined)).toBeUndefined();
+		expect(waits.speaking()).toEqual([]);
+		// A report no probe proved is asked about as before.
+		const plain = CarriedFindings.from(input([reading]), changeset);
+		expect(plain.proved()).toEqual([]);
+		expect(plain.after([]).under(claimOf(read), undefined)).not.toHaveProperty("reran");
 	});
 
 	it("gives a claim every earlier report of it from the strictest down, whatever order they came in", () => {

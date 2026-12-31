@@ -237,7 +237,7 @@ export type ProbeRecord = {
 // A planner's conversation holds the plan it recorded. A prober's holds a copy of the plan it was given, every probe it
 // ran by ID, each attack it skipped with why, each failed probe it closed with why, the probe each finding it reported
 // rests on, by finding ID, and each attack a finding was reported on one of its probes.
-export type ProbingState = {
+type ProbingState = {
 	plan?: Attack[];
 	probes?: Record<string, ProbeRecord>;
 	// Each run_probe call's ID, recorded before its probe starts, so a refused probe counts toward the limit too.
@@ -247,8 +247,7 @@ export type ProbingState = {
 	closed?: Record<string, string>;
 	// The first probe each finding rests on, which its verifier reruns.
 	findings?: Record<string, string>;
-	// Every probe each finding was reported on, in order. Absent for a finding an older Melian stored, whose other probes
-	// nothing names.
+	// Every probe each finding was reported on, in order. Absent from what an older Melian stored.
 	proofs?: Record<string, string[]>;
 	// Kept apart from `findings`, since two attacks can fail on one defect and so report one finding ID.
 	answered?: number[];

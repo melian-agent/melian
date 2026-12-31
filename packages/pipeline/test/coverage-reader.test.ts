@@ -5168,6 +5168,13 @@ describe("an open finding closes once a verifier says the problem is gone", () =
 			);
 		});
 
+		it("and is a verifier's at once when a report no probe proved is asked about beside it", () => {
+			const milder = finding("a.ts", { severity: "P3", why: "Read", lens: "trust-boundary" });
+			const records = [...reviewed(proved(), run({ world: W1, lens: "trust-boundary", sightings: [milder] }))];
+			const { findings } = read(records, now, ["correctness", "trust-boundary"]);
+			expect(findings).toMatchObject([{ candidate: true, awaits: "verifier" }]);
+		});
+
 		it.each<{ name: string; first: () => SharedRecord; at?: Now }>([
 			{ name: "whose record keeps no probe", first: () => proved({ proofs: undefined }) },
 			{ name: "made at a commit this one's history lacks", first: proved, at: { ...now, follows: () => false } },

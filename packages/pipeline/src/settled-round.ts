@@ -87,11 +87,7 @@ export function owing(answer: CoverageAnswer, waiting: ReadonlyMap<string, strin
 		: undefined;
 	return `still owes ${owed.key} to lens.${owed.lens} (${owed.reasons.join(", ")})${
 		finding?.awaits == null ? "" : `. Finding ${finding.id} is open: ${waysOut[finding.awaits]}`
-	}${answer.findings
-		.flatMap(({ id, awaits }) =>
-			awaits === "probes" && waiting.has(id) ? [`. Finding ${id}: ${waiting.get(id)}`] : [],
-		)
-		.join("")}`;
+	}${[...waiting].map(([id, why]) => `. Finding ${id}: ${why}`).join("")}`;
 }
 
 // Why a round that counts `counted` decides nothing, or `undefined`: a sighting nothing settled, whichever round made it.

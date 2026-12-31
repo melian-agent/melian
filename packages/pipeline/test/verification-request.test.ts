@@ -9,7 +9,7 @@ import { keyCoverage } from "@melian-agent/core/testing";
 import { describe, expect, it } from "vitest";
 import { codeVersion, melianInstall } from "../src/code-version.ts";
 import { reportVerdict } from "../src/lens-tools.ts";
-import { type ClaimProbe, evidenceWordingOf, probeClaimKey } from "../src/probing.ts";
+import { type ClaimProbe, evidenceWordingOf, probeClaimKey, rerunWording } from "../src/probing.ts";
 import {
 	candidateKey,
 	type VerificationCandidate,
@@ -77,6 +77,20 @@ const vary = (_path: string, value: unknown) =>
 	Array.isArray(value) ? ["x"] : typeof value === "object" && value !== null ? { x: "x" } : undefined;
 
 describe("verificationRequest", () => {
+	it("holds the words on a report's own probes only when some candidate shows them", () => {
+		const words = (...reran: (readonly unknown[] | undefined)[]) => {
+			const candidates = reran.map((each) => ({
+				...candidate,
+				carried: { claim: { alone: true, ...(each === undefined ? {} : { reran: each }) } },
+			}));
+			const { request } = verificationRequest({ ...sample, candidates: candidates as never });
+			return (request as Record<string, unknown>).rerunWording;
+		};
+		expect(words(undefined)).toBeUndefined();
+		expect(words(undefined, [])).toEqual({ ...rerunWording });
+		expect((verificationRequest(sample).request as Record<string, unknown>).rerunWording).toBeUndefined();
+	});
+
 	it("keys every input but the root, the checkout, the nonce, the reused outcomes, the shown dismissals, the verdicts and the speaker's body", () => {
 		const excluded = [
 			"root",

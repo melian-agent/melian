@@ -455,6 +455,31 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 			]);
 		});
 
+		it("are each once, and none beside the planner's own report of the finding", async () => {
+			const records = new MemoryRecordStore({ payloads: reviewPayloads });
+			const { probe: _, ...read } = finding("p0");
+			let id = "";
+			const { run, changeset } = await review(
+				{
+					planner: [call("report_finding", read), ...plan],
+					prober: [
+						call("run_probe", { attack: 1, script: failing }),
+						(messages) => {
+							id = /probe (p[0-9]+)/.exec(lastResults(messages))![1]!;
+							return call("report_finding", finding(id));
+						},
+						() => call("report_finding", { ...finding(id), failureScenario: "said again, more clearly" }),
+						fauxAssistantMessage("Reported 1 finding."),
+					],
+				},
+				{ records },
+			);
+			await run;
+			const lens = (await records.list(changeset.id)).filter(({ kind }) => kind === "lens").at(-1)!;
+			const { sightings } = lens.payload as LensPayload;
+			expect(sightings.map(({ probes }) => probes?.length).sort()).toEqual([1, undefined]);
+		});
+
 		it("are none where the policy lets a probe read more than the install", async () => {
 			withBasePolicy("probe:\n  read: [node_modules, local.txt]\n");
 			writeFileSync(join(repo, "local.txt"), "kept out of git\n");
