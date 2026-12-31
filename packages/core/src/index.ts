@@ -643,6 +643,7 @@ export {
 	lightTriage,
 	noTriage,
 	objectIdPattern,
+	type ProofResult,
 	recordCodes,
 	recordsNamed,
 	reviewPayloads,

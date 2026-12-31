@@ -9,7 +9,7 @@ import type {
 } from "@melian-agent/core";
 import { canonicalJson, KeyedRequest, type RecordJson, Revision, requestJson } from "@melian-agent/core";
 import { builtBy, builtHere } from "./built-by.ts";
-import { type CarriedClaim, CarriedVerdicts } from "./carried.ts";
+import { type CarriedClaim, CarriedVerdicts, type Proof } from "./carried.ts";
 import { codeVersion, melianInstall } from "./code-version.ts";
 import { clearVerifications, FindingsDocument, sightingIn, sightingVerification } from "./findings.ts";
 import {
@@ -24,7 +24,6 @@ import {
 	type TaskId,
 	type Tx,
 } from "./harness.ts";
-import type { RerunReport } from "./kept-probes.ts";
 import {
 	budgetEnded,
 	dependenciesUnread,
@@ -47,7 +46,7 @@ import {
 	probeFailed,
 	probingWording,
 	renderProbeEvidence,
-	renderRerunReport,
+	renderProof,
 	rerunKey,
 	rerunWording,
 	type StoredProbeResult,
@@ -224,9 +223,8 @@ export const VerificationTask = defineTask<VerificationInput, Checkpoint, Verifi
 											answers: earlier.answers.length,
 										},
 										// One whose record names no commit is compared with the head itself, where nothing is new.
-										// A report whose probes pass now is held to the same rule, since a probe can pass for a reason that
-										// is no fix.
-										answers: [...earlier.answers, ...(earlier.reran ?? [])].map(
+										// A refutation must outweigh a probe's proof as it must an answer that the problem was there.
+										answers: [...earlier.answers, ...(earlier.proofs ?? [])].map(
 											({ head = task.input.revision.head, lapsed }) => ({ head, lapsed: lapsed === true }),
 										),
 									}),
@@ -679,7 +677,7 @@ type Shown = {
 	readonly texts: readonly unknown[];
 	readonly changes?: string;
 	readonly answers: readonly { readonly head?: string; readonly verdict: string; readonly reason: string }[];
-	readonly reran?: readonly Pick<RerunReport, "head" | "probes">[];
+	readonly proofs?: readonly Pick<Proof, "head" | "rerun">[];
 };
 
 // What a claim's earlier rounds gave it, a block each: its further texts, what changed since, and each answer it had.
@@ -700,7 +698,7 @@ function earlierBlocks(label: string, shown: Shown | undefined, nonce: string): 
 				JSON.stringify({ verdict, reason }),
 			),
 		),
-		...(shown.reran ?? []).map((each) => renderRerunReport(label, each, nonce)),
+		...(shown.proofs ?? []).map((each) => renderProof(label, each, nonce)),
 	];
 }
 
@@ -866,8 +864,8 @@ export function verificationRequest(
 			...(judged.length === 0
 				? {}
 				: { judges: Object.fromEntries(judged.map((lens) => [lens, evidenceWordingOf(lens).judge])) }),
-			// A request that shows no earlier report's probes keeps the key it had before Melian ran them again.
-			...(candidates.some(({ carried }) => Object.values(carried ?? {}).some(({ reran }) => reran !== undefined))
+			// A request with no earlier report a probe proved keeps the key it had before Melian ran such probes again.
+			...(candidates.some(({ carried }) => Object.values(carried ?? {}).some(({ proofs }) => proofs !== undefined))
 				? { rerunWording }
 				: {}),
 			// A request with no cut candidate keeps the key it had before cuts.

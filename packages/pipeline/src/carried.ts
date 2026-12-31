@@ -19,7 +19,7 @@ import {
 	type VerificationPayloadV6,
 	VerificationRecord,
 } from "@melian-agent/core";
-import type { ReadCandidate } from "./coverage-reader.ts";
+import { provedByProbe, type ReadCandidate } from "./coverage-reader.ts";
 import { type Context, type ConversationId, type DocumentReader, defineDoc, type Tx } from "./harness.ts";
 import type { ProvedReport, RerunReport } from "./kept-probes.ts";
 import { claimKey } from "./verification-waves.ts";
@@ -52,12 +52,20 @@ export type CarriedClaim = {
 	answers: EarlierAnswer[];
 	// What git says changed since the commits those reports and answers were made at; absent when none is another commit.
 	changes?: string;
-	// The reports whose own probes this review ran again, which the verifier is shown; absent when there is none.
-	reran?: (RerunReport & {
-		// The lines the report cites, and whether git alone shows one was deleted since. Set once the present head is read.
-		regions: CitedRegion[];
-		lapsed?: boolean;
-	})[];
+	// Each report a probe proved: the commit it was made at, what its probes did when this review ran them again, and the
+	// lines it cites; absent when there is none.
+	proofs?: Proof[];
+};
+
+// A probe's proof of an earlier report. Like an answer that the problem was there, a refutation must outweigh it.
+export type Proof = {
+	report: FindingPair;
+	head?: string;
+	rerun: RerunReport;
+	regions: CitedRegion[];
+	// Whether git alone shows it no longer holds, as an answer's `lapsed` does. Set once the present head is read.
+	lapsed?: boolean;
+	cited: FileEntries[];
 };
 
 // What a verifier said of a carried report before: that the problem was there, or could be. `head` is what it read, and
@@ -84,9 +92,8 @@ type Earlier = {
 	readonly finding: Finding;
 	readonly text: ClaimText;
 	readonly finder: string | undefined;
-	// The probes that proved it, where its record keeps them, and what they did when this review ran them again.
-	readonly probes?: readonly KeptProbe[];
-	readonly reran?: RerunReport;
+	// Present where a probe proved it: the probes its record keeps, and what they did when this review ran them again.
+	readonly proof?: { readonly probes: readonly KeptProbe[] | undefined; readonly rerun?: RerunReport };
 };
 
 // Every answer `reports` had, each once, in the order a claim names them, with the lines of each report it was about.
@@ -176,7 +183,7 @@ export class CarriedFindings {
 						finding,
 						text: structuredClone(text),
 						finder: finder ?? undefined,
-						...(sighting.probes === undefined ? {} : { probes: sighting.probes }),
+						...(provedByProbe(payload, finding) ? { proof: { probes: sighting.probes } } : {}),
 					},
 				]);
 			}
@@ -192,28 +199,21 @@ export class CarriedFindings {
 		);
 	}
 
-	// The reports a probe proved, which no verifier is asked about before those probes are run again. A review carries one
-	// only from a commit the present one has in its history, so its record names a commit.
+	// The reports a probe proved, with the probes each record keeps.
 	proved(): ProvedReport[] {
-		return this.#all().flatMap(({ name, finding, head, probes }) =>
-			probes === undefined ? [] : [{ report: name, finding: finding.id, head: head!, probes }],
-		);
+		return this.#all().flatMap(({ head, proof }) => (proof === undefined ? [] : [{ head, probes: proof.probes }]));
 	}
 
-	// These reports without those of `proved` that `outcomes`, in its order, says keep waiting, and with what each other
-	// one's probes did.
-	after(outcomes: readonly (RerunReport | { readonly why: string })[]): CarriedFindings {
-		const claims = new Map<string, readonly Earlier[]>();
-		let next = 0;
-		for (const [key, reports] of this.#claims) {
-			const kept = reports.flatMap((each): Earlier[] => {
-				if (each.probes === undefined) return [each];
-				const outcome = outcomes[next++]!;
-				return "why" in outcome ? [] : [{ ...each, reran: outcome }];
-			});
-			if (kept.length > 0) claims.set(key, kept);
-		}
-		return new CarriedFindings(this.records, claims);
+	// These reports, each of `proved` with what `reruns`, in its order, says of its probes.
+	with(reruns: readonly RerunReport[]): CarriedFindings {
+		const next = reruns.values();
+		const claims = [...this.#claims].map(([key, reports]): [string, readonly Earlier[]] => [
+			key,
+			reports.map((each) =>
+				each.proof === undefined ? each : { ...each, proof: { ...each.proof, rerun: next.next().value! } },
+			),
+		]);
+		return new CarriedFindings(this.records, new Map(claims));
 	}
 
 	// The strictest report of each claim, which speaks for a claim this revision holds no report of.
@@ -239,8 +239,18 @@ export class CarriedFindings {
 		if (reports === undefined) return undefined;
 		const texts = new Map(reports.map(({ text }) => [canonicalJson(text), text]));
 		texts.delete(canonicalJson(claim));
-		const reran = reports.flatMap(({ reran, finding }) =>
-			reran === undefined ? [] : [{ ...structuredClone(reran), regions: finding.regions() }],
+		const proofs = reports.flatMap(({ name, proof, head, finding, cited }) =>
+			proof?.rerun === undefined
+				? []
+				: [
+						{
+							report: name,
+							...(head && { head }),
+							rerun: proof.rerun,
+							regions: finding.regions(),
+							cited: [...cited],
+						},
+					],
 		);
 		return {
 			alone: reported === undefined,
@@ -252,7 +262,7 @@ export class CarriedFindings {
 			sightings: reports.map(({ name }) => ({ ...name })),
 			texts: [...texts.values()],
 			answers: answersOf(reports),
-			...(reran.length === 0 ? {} : { reran }),
+			...(proofs.length === 0 ? {} : { proofs: structuredClone(proofs) }),
 		};
 	}
 

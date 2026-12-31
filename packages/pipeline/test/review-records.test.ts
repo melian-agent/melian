@@ -268,7 +268,7 @@ describe("ReviewRecords", () => {
 		expect(payload.claims[0]?.probed).toEqual(shown.map(({ id }) => id).reverse());
 	});
 
-	it("names the earlier reports whose own probes its verifier was shown run again, and no list for none", () => {
+	it("says what the probes that proved each earlier report of a claim do now, and nothing for none", () => {
 		const severe = finding("lens.security", "0123456789ab@careful", "one");
 		const [proved, read] = ["8", "9"].map((digit) =>
 			records().lens(
@@ -278,7 +278,7 @@ describe("ReviewRecords", () => {
 			),
 		) as [SharedRecord, SharedRecord];
 		const pair = ({ id }: SharedRecord) => ({ record: id, finding: canonicalHash(severe) });
-		const claimed = (reran?: readonly ReturnType<typeof pair>[]) => {
+		const claimed = (proofs?: readonly (ReturnType<typeof pair> & { probes: "passed" | "none" })[]) => {
 			const source = { check: "lens.security", version: "0123456789ab@careful" };
 			const verification = {
 				verdict: "refuted" as const,
@@ -295,15 +295,23 @@ describe("ReviewRecords", () => {
 				carried: {
 					records: [proved, read],
 					sightings: [pair(proved), pair(read)],
-					...(reran === undefined ? {} : { reran }),
+					...(proofs === undefined ? {} : { proofs }),
 				},
 			});
 			return (payload as unknown as { claims: { from: unknown[] }[] }).claims[0]!;
 		};
-		expect(claimed([pair(proved)])).toMatchObject({ reran: [pair(proved)], probed: [] });
-		expect(claimed([pair(proved)]).from).toHaveLength(2);
-		expect(claimed([])).not.toHaveProperty("reran");
-		expect(claimed()).not.toHaveProperty("reran");
+		const [first, second] = [proved, read].sort((a, b) => (a.id < b.id ? -1 : 1)) as [SharedRecord, SharedRecord];
+		const said = [
+			{ ...pair(first), probes: "passed" as const },
+			{ ...pair(second), probes: "none" as const },
+		];
+		expect(claimed([...said].reverse())).toMatchObject({ proofs: said, probed: [] });
+		// One about another claim's report is not this claim's.
+		expect(claimed([said[0]!, { ...pair(second), finding: "0".repeat(64), probes: "none" }])).toMatchObject({
+			proofs: [said[0]],
+		});
+		expect(claimed([])).not.toHaveProperty("proofs");
+		expect(claimed()).not.toHaveProperty("proofs");
 	});
 
 	it("names only the texts of the claim's own source, never another level's or lens's sighting of the finding", () => {

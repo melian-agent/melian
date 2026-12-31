@@ -118,45 +118,33 @@ describe("the reports earlier rounds left for this review's verifier", () => {
 		expect(carried.finder({ id: "0".repeat(16), source: source() })).toBeUndefined();
 	});
 
-	it("asks about a report a probe proved only after its probes ran again, with what they did, and not one that waits", () => {
+	it("gives each report a probe proved what its probes do now, and leaves the others as they were", () => {
 		const attack = { target: "a", reason: "b", passing: "c", failing: "d" };
 		const proof = (script: string) => ({ attack, script, files: [], exit: 1 });
-		const proving = (why: string, script: string) => {
-			const stored = finding("a.ts", { severity: "P1", why });
-			return { stored, record: lens([stored], { probe: true, probes: [proof(script)] }) };
-		};
+		const kept = finding("a.ts", { severity: "P1", why: "Kept" });
+		const bare = finding("a.ts", { severity: "P2", why: "Bare" });
 		const read = finding("a.ts", { severity: "P3", why: "Read" });
+		const planned = finding("a.ts", { severity: "P3", why: "Planned", level: "careful@planner" });
+		const proving = lens([kept], { probe: true, probes: [proof("1")] });
+		const unkept = lens([bare, planned], { probe: true });
 		const reading = lens([read]);
-		const [one, two] = [proving("One", "1"), proving("Two", "2")];
-		const carried = CarriedFindings.from(input([one.record, two.record, reading]), changeset);
-		const proved = carried.proved();
-		const reportOf = ({ record, stored }: typeof one) => name(record, stored);
-		expect(new Set(proved.map(({ report }) => report))).toEqual(new Set([reportOf(one), reportOf(two)]));
-		expect(proved[0]).toMatchObject({ finding: read.properties.id, head: at.head });
-		const at1 = proved[0]!.report.record === one.record.id ? one : two;
-		expect(proved[0]!.probes).toEqual([proof(at1 === one ? "1" : "2")]);
-
-		const result = { exitCode: 0, signal: null, output: "", truncated: false, timedOut: false };
-		const ran = {
-			report: proved[1]!.report,
-			head: at.head,
-			probes: [{ ...proved[1]!.probes[0]!, found: { ...result, exitCode: 1 }, here: result }],
-		};
-		const asked = carried.after([{ why: "it still fails" }, ran]).under(claimOf(read), undefined)!;
-		expect(asked.sightings).toEqual([proved[1]!.report, name(reading, read)]);
-		const regions = [{ path: "a.ts", side: "head", startLine: 1, endLine: 1 }];
-		expect(asked.reran).toMatchObject([
-			{ ...ran, regions: [expect.objectContaining({ path: "a.ts", side: "head" })] },
+		const carried = CarriedFindings.from(input([proving, unkept, reading]), changeset);
+		expect(carried.proved()).toEqual([
+			{ head: at.head, probes: [proof("1")] },
+			{ head: at.head, probes: undefined },
 		]);
-		void regions;
-		// With only reports that wait, the claim has nothing to ask.
-		const waits = CarriedFindings.from(input([one.record]), changeset).after([{ why: "it still fails" }]);
-		expect(waits.under(claimOf(one.stored), undefined)).toBeUndefined();
-		expect(waits.speaking()).toEqual([]);
-		// A report no probe proved is asked about as before.
-		const plain = CarriedFindings.from(input([reading]), changeset);
-		expect(plain.proved()).toEqual([]);
-		expect(plain.after([]).under(claimOf(read), undefined)).not.toHaveProperty("reran");
+
+		const ran = { probes: [{ ...proof("1"), passes: 0 }] };
+		const asked = carried.with([ran, { none: "kept" }]);
+		const { sightings, proofs } = asked.under(claimOf(read), undefined)!;
+		expect(sightings).toEqual([name(proving, kept), name(unkept, bare), name(reading, read)]);
+		const regions = [expect.objectContaining({ path: "a.ts", side: "head", startLine: 1 })];
+		expect(proofs).toEqual([
+			{ report: name(proving, kept), head: at.head, rerun: ran, regions, cited: [] },
+			{ report: name(unkept, bare), head: at.head, rerun: { none: "kept" }, regions, cited: [] },
+		]);
+		expect(asked.under(claimOf(planned), undefined)).not.toHaveProperty("proofs");
+		expect(carried.under(claimOf(read), undefined)).not.toHaveProperty("proofs");
 	});
 
 	it("gives a claim every earlier report of it from the strictest down, whatever order they came in", () => {

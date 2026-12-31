@@ -75,38 +75,39 @@ export async function withChangesSince(
 	claim: CarriedClaim,
 	cited: { readonly paths: readonly string[]; readonly heads: readonly (string | undefined)[] },
 ): Promise<CarriedClaim> {
-	const rested = claim.answers.flatMap(({ cited }) => cited.map(({ path }) => path));
+	const rested = [...claim.answers, ...(claim.proofs ?? [])].flatMap(({ cited }) => cited.map(({ path }) => path));
 	const entries = await TreePairs.ofPaths(repoRoot, at.base, at.head, [...new Set(rested)]);
 	const compare = comparing(repoRoot);
+	// As the coverage reader asks of each report alone, or a verdict taken here would close only some of them.
+	const lapses = async (
+		head: string | undefined,
+		rested: readonly FileEntries[],
+		about: readonly { head?: string; regions: readonly CitedRegion[] }[],
+	) => {
+		const edited = rested.filter((entry) => editedInPlace(entry, entries.entries(entry.path)));
+		const lapsed =
+			head === undefined || (await lacksCommit(repoRoot, head))
+				? about.map(({ regions }) => regions.some(({ path }) => edited.some((entry) => entry.path === path)))
+				: await Promise.all(
+						about.map(
+							async ({ head: reported, regions }) =>
+								reported !== undefined &&
+								(await lostSince(compare, { reported, answered: head, now: at.head }, regions)),
+						),
+					);
+		return !lapsed.includes(false);
+	};
 	const answers = await Promise.all(
-		claim.answers.map(async (answer) => {
-			const { head, about } = answer;
-			const edited = answer.cited.filter((entry) => editedInPlace(entry, entries.entries(entry.path)));
-			// As the coverage reader asks of each report alone, or a verdict taken here would close only some of them.
-			const lapsed =
-				head === undefined || (await lacksCommit(repoRoot, head))
-					? about.map(({ regions }) => regions.some(({ path }) => edited.some((entry) => entry.path === path)))
-					: await Promise.all(
-							about.map(
-								async ({ head: reported, regions }) =>
-									reported !== undefined &&
-									(await lostSince(compare, { reported, answered: head, now: at.head }, regions)),
-							),
-						);
-			return { ...answer, lapsed: !lapsed.includes(false) };
-		}),
+		claim.answers.map(async (each) => ({ ...each, lapsed: await lapses(each.head, each.cited, each.about) })),
 	);
-	const reran = await Promise.all(
-		(claim.reran ?? []).map(async (each) => ({
-			...each,
-			lapsed: await lostSince(compare, { reported: each.head, answered: each.head, now: at.head }, each.regions),
-		})),
+	const proofs = await Promise.all(
+		(claim.proofs ?? []).map(async (each) => ({ ...each, lapsed: await lapses(each.head, each.cited, [each]) })),
 	);
 	const heads = new Set([...cited.heads, ...answers.map(({ head }) => head)]);
 	heads.delete(at.head);
 	heads.delete(undefined);
 	const changes = await changesSince(repoRoot, at, [...heads].sort() as string[], cited.paths);
-	return { ...claim, answers, ...(reran.length === 0 ? {} : { reran }), ...(changes === "" ? {} : { changes }) };
+	return { ...claim, answers, ...(proofs.length === 0 ? {} : { proofs }), ...(changes === "" ? {} : { changes }) };
 }
 
 async function changesSince(

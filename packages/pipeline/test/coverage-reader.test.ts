@@ -13,8 +13,6 @@ import {
 	everyRecordCounts,
 	type FileEntries,
 	Finding,
-	type FindingPair,
-	type KeptProbe,
 	Lens,
 	type LensPayload,
 	LevelBand,
@@ -219,8 +217,6 @@ type Run = {
 	readonly budgetEnded?: boolean | "outcome" | "check";
 	readonly changeset?: string;
 	readonly probe?: boolean;
-	// The probes the record keeps of each of its sightings, which its prober proved.
-	readonly proofs?: readonly KeptProbe[];
 };
 
 // A lens run's record as the review writes it, its sightings citing their files at the run's world.
@@ -245,7 +241,6 @@ function run(fields: Run): SharedRecord {
 			cited: Finding.from(each)
 				.cited()
 				.map((path) => entries(fields.world, path)),
-			...(fields.proofs === undefined ? {} : { probes: fields.proofs }),
 		})),
 		fields.check === null
 			? undefined
@@ -1534,7 +1529,7 @@ describe("the plan a round acts on", () => {
 				dismissed: [],
 				open: named(probing, F),
 				advice: [],
-				candidate: false,
+				candidate: true,
 			},
 		]);
 	});
@@ -4414,53 +4409,18 @@ describe("one rule for every sighting: each open sighting is closed on its own",
 		});
 	});
 
-	it("closes a probing sighting only by a claim whose probed names its own record", () => {
+	it("closes a report a probe proved on its own round's refutation, whether or not its verifier was shown the probe", () => {
 		const probing = run({ world: W1, sightings: [P0()], probe: true });
-		const unprobed = read(reviewed(probing, judged([probing], P0(), W1, "refuted")), { world: W1 });
-		expect(state(unprobed)).toMatchObject({ refuted: 0, open: [probing.id] });
-		const probed = read(reviewed(probing, judged([probing], P0(), W1, "refuted", { probed: true })), { world: W1 });
-		expect(state(probed)).toEqual({ verified: 0, refuted: 1, dismissed: 0, candidate: false, open: [] });
-	});
-
-	it("2fcc5754: closes a probing sighting only by a claim whose verification's round also names its record", () => {
-		const probing = run({ world: W1, sightings: [P0()], probe: true });
-		const elsewhere = judged([probing], P0(), W1, "refuted", { probed: true, sides: R2 });
-		const records = [...reviewed(probing), elsewhere, round(R2, [elsewhere])];
-		expect(state(read(records, { world: W1, sides: R2 }))).toEqual({
-			verified: 0,
-			refuted: 0,
-			dismissed: 0,
-			candidate: false,
-			open: [probing.id],
-		});
-		const both = [...reviewed(probing), elsewhere, round(R2, [probing, elsewhere])];
-		expect(state(read(both, { world: W1, sides: R2 }))).toMatchObject({ refuted: 1, open: [] });
-		// A round naming the verification alone takes nothing away. The reader takes records in ID order, so each order is
-		// built by varying a run both rounds name until their IDs sort that way.
-		const rounds = (aloneFirst: boolean): SharedRecord[] => {
-			const silent = run({ world: W1, sides: R2 });
-			const alone = round(R2, [silent, elsewhere]);
-			const naming = round(R2, [silent, probing, elsewhere]);
-			return alone.id < naming.id === aloneFirst ? [silent, alone, naming] : rounds(aloneFirst);
-		};
-		for (const aloneFirst of [true, false])
-			expect(
-				state(read([...reviewed(probing), elsewhere, ...rounds(aloneFirst)], { world: W1, sides: R2 })),
-			).toMatchObject({ refuted: 1, open: [] });
-	});
-
-	it("1197b464: lets no round of another revision vouch for the probes of a claim it does not count", () => {
-		const probing = run({ world: W1, sightings: [P0()], probe: true });
-		const claim = judged([probing], P0(), W1, "refuted", { probed: true, sides: R2 });
-		const own = [...reviewed(probing), claim, round(R2, [claim])];
-		const other = round(at("d"), [probing, claim]);
-		expect(state(read([...own, other], { world: W1, sides: R2 }))).toEqual({
-			verified: 0,
-			refuted: 0,
-			dismissed: 0,
-			candidate: false,
-			open: [probing.id],
-		});
+		for (const probed of [true, false]) {
+			const claim = judged([probing], P0(), W1, "refuted", { probed });
+			expect(state(read(reviewed(probing, claim), { world: W1 }))).toEqual({
+				verified: 0,
+				refuted: 1,
+				dismissed: 0,
+				candidate: false,
+				open: [],
+			});
+		}
 	});
 
 	it("12ff6db9: closes nothing with a claim citing a file beyond the sighting's that changed since", () => {
@@ -4503,7 +4463,7 @@ describe("one rule for every sighting: each open sighting is closed on its own",
 		const one = judged([L1], P0(), W1, "refuted", { probed: true });
 		const two = judged([L2], P0(), W1, "refuted", { probed: true, sides: R2 });
 		expect(state(read([...reviewed(L1, one), ...reviewed(L2)], { world: W1, sides: R2 }))).toMatchObject({
-			candidate: false,
+			candidate: true,
 			open: [L2.id],
 		});
 		const answer = read([...reviewed(L1, one), ...reviewed(L2, two)], { world: W1, sides: R2 });
@@ -4515,10 +4475,10 @@ describe("one rule for every sighting: each open sighting is closed on its own",
 		const L2 = run({ world: W1, sides: R2, sightings: [P0()], probe: true });
 		const later = judged([L2], P0(), W1, "refuted", { probed: true, sides: R2 });
 		const answer = read([...reviewed(L1), ...reviewed(L2, later)], { world: W1, sides: R2 });
-		expect(state(answer)).toEqual({ verified: 0, refuted: 0, dismissed: 0, candidate: false, open: [L1.id] });
+		expect(state(answer)).toEqual({ verified: 0, refuted: 0, dismissed: 0, candidate: true, open: [L1.id] });
 	});
 
-	it("asks the verifier about round 2's sighting alone while round 1's unjudged probing sighting stays open", () => {
+	it("asks the verifier about each round's report, one a probe proved included, until each is answered", () => {
 		const probing = run({ world: W1, sightings: [P0()], probe: true });
 		const B = finding("a.ts", { lens: "trust-boundary", why: "A P0 text" });
 		const other = run({ world: W1, sides: R2, lens: "trust-boundary", sightings: [B] });
@@ -4527,14 +4487,16 @@ describe("one rule for every sighting: each open sighting is closed on its own",
 			"trust-boundary",
 		]);
 		expect(state(answer)).toMatchObject({ candidate: true, open: [probing.id, other.id].sort() });
-		expect(answer.candidates.map(({ sightings }) => sightings.map(({ record }) => record))).toEqual([[other.id]]);
+		expect(answer.candidates.map(({ sightings }) => sightings.map(({ record }) => record).sort())).toEqual([
+			[probing.id, other.id].sort(),
+		]);
 		const judgedB = judged([other], B, W1, "refuted", { sides: R2 });
 		const after = read([...reviewed(probing), ...reviewed(other, judgedB)], { world: W1, sides: R2 }, [
 			"correctness",
 			"trust-boundary",
 		]);
-		expect(state(after)).toEqual({ verified: 0, refuted: 0, dismissed: 0, candidate: false, open: [probing.id] });
-		expect(after.candidates).toEqual([]);
+		expect(state(after)).toEqual({ verified: 0, refuted: 0, dismissed: 0, candidate: true, open: [probing.id] });
+		expect(after.candidates.map(({ sightings }) => sightings.map(({ record }) => record))).toEqual([[probing.id]]);
 	});
 
 	it("b48717a5: keeps owing an edited file whose unjudged probing sighting fell, after a rerun reports nothing", () => {
@@ -4546,21 +4508,14 @@ describe("one rule for every sighting: each open sighting is closed on its own",
 		expect(answer.findings[0]!.open).toEqual(named(probing, P0()));
 	});
 
-	it("8a1987c1: leaves a lapsed probing sighting open and no candidate, and asks again about a plain one", () => {
-		const probing = run({ world: W1, sightings: [P0()], probe: true });
-		const lapsed = judged([probing], P0(), W1, "refuted", { probed: true, version: "0123456789abcdef" });
-		expect(state(read(reviewed(probing, lapsed), { world: W1 }))).toEqual({
-			verified: 0,
-			refuted: 0,
-			dismissed: 0,
-			candidate: false,
-			open: [probing.id],
-		});
-		const plain = run({ world: W1, sightings: [P0()] });
-		const again = judged([plain], P0(), W1, "refuted", { version: "0123456789abcdef" });
-		const answer = read(reviewed(plain, again), { world: W1 });
-		expect(state(answer)).toEqual({ verified: 0, refuted: 0, dismissed: 0, candidate: true, open: [plain.id] });
-		expect(answer.candidates.map(({ sightings }) => sightings.map(({ record }) => record))).toEqual([[plain.id]]);
+	it("8a1987c1: asks again about a report whose judgement lapsed, whether or not a probe proved it", () => {
+		for (const probe of [true, false]) {
+			const first = run({ world: W1, sightings: [P0()], probe });
+			const lapsed = judged([first], P0(), W1, "refuted", { probed: probe, version: "0123456789abcdef" });
+			const answer = read(reviewed(first, lapsed), { world: W1 });
+			expect(state(answer)).toEqual({ verified: 0, refuted: 0, dismissed: 0, candidate: true, open: [first.id] });
+			expect(answer.candidates.map(({ sightings }) => sightings.map(({ record }) => record))).toEqual([[first.id]]);
+		}
 	});
 
 	describe("a fallen sighting's debt", () => {
@@ -4891,25 +4846,25 @@ describe("one rule for every sighting: each open sighting is closed on its own",
 		expect(state(answer)).toEqual({ verified: 0, refuted: 1, dismissed: 0, candidate: false, open: [] });
 	});
 
-	it("offers the verifier no sighting already closed, though its record's probing sighting stays open", () => {
+	it("offers the verifier no sighting already closed, though its record's other one stays open", () => {
 		const planned = finding("a.ts", { level: "careful@planner" });
 		const record = run({ world: W1, sightings: [P0(), planned], probe: true });
 		expect(P0().properties.id).toBe(planned.properties.id);
 		const unjudged = read(reviewed(record), { world: W1 });
-		expect(unjudged.candidates.map(({ sightings }) => sightings.map((each) => each.finding))).toEqual([[planned]]);
+		expect(unjudged.candidates[0]!.sightings).toHaveLength(2);
 		const answer = read(reviewed(record, judged([record], planned, W1, "refuted")), { world: W1 });
-		expect(state(answer)).toEqual({ verified: 0, refuted: 0, dismissed: 0, candidate: false, open: [record.id] });
-		expect(answer.candidates).toEqual([]);
+		expect(state(answer)).toEqual({ verified: 0, refuted: 0, dismissed: 0, candidate: true, open: [record.id] });
+		expect(answer.candidates.map(({ sightings }) => sightings.map((each) => each.finding))).toEqual([[P0()]]);
 		expect(answer.findings[0]!.open).toEqual(named(record, P0()));
 		expect(answer.findings[0]!.sightings).toEqual(named(record, P0(), planned));
 		expect(unjudged.findings[0]!.open).toEqual(named(record, P0(), planned));
 	});
 
 	it("prints a record once though two of its sightings stay open", () => {
-		const record = run({ world: W1, sightings: [P0(), P3()], probe: true });
-		const answer = read(reviewed(record), { world: W1 });
+		const record = run({ world: W1, sightings: [P0(), P3()] });
+		const answer = read(reviewed(record), { world: W2 });
 		expect(answer.findings[0]!.open).toEqual(named(record, P0(), P3()));
-		expect(answer.render((text) => text)).toContain(`: not reviewed while ${record.id} stays open`);
+		expect(answer.render((text) => text)).toContain(`; not reviewed while ${record.id} stays open`);
 	});
 
 	it("offers the verifier no sighting a dismissal closed, though another in its record stays open", () => {
@@ -4962,12 +4917,12 @@ describe("one rule for every sighting: each open sighting is closed on its own",
 		});
 	});
 
-	it("renders an open finding as not reviewed, standing or fallen", () => {
-		const probing = run({ world: W1, sightings: [P0()], probe: true });
+	it("renders an open finding as not reviewed once its code changed, and as a candidate while it has not", () => {
+		const first = run({ world: W1, sightings: [P0()], probe: true });
 		const id = P0().properties.id;
-		const text = (world: World) => read(reviewed(probing), { world }).render((line) => line);
-		expect(text(W1)).toContain(`finding ${id}: not reviewed while ${probing.id} stays open`);
-		expect(text(W2)).toContain(`finding ${id}: no sighting stands; not reviewed while ${probing.id} stays open`);
+		const text = (world: World) => read(reviewed(first), { world }).render((line) => line);
+		expect(text(W1)).toContain(`finding ${id}: a candidate for the verifier`);
+		expect(text(W2)).toContain(`finding ${id}: no sighting stands; not reviewed while ${first.id} stays open`);
 		const candidate = read(reviewed(run({ world: W1, sightings: [P0()] })), { world: W1 }).render((line) => line);
 		expect(candidate).toContain(`finding ${id}: a candidate for the verifier`);
 	});
@@ -5095,8 +5050,8 @@ describe("an open finding closes once a verifier says the problem is gone", () =
 		outcome: "confirmed" | "plausible" | "refuted",
 		fields: {
 			doubts?: readonly SharedRecord[];
-			// The reports whose own probes the verifier was shown run again.
-			reran?: readonly FindingPair[];
+			// What the verifier was told the probe of each report it judges does now.
+			proof?: "passed" | "failed" | "unrun" | "none";
 			named?: string;
 			cited?: readonly string[];
 			report?: StoredFinding;
@@ -5116,7 +5071,9 @@ describe("an open finding closes once a verifier says the problem is gone", () =
 			claims: (stored.claims as Record<string, unknown>[]).map((claim) => ({
 				...claim,
 				...(fields.doubts === undefined ? {} : { doubts: fields.doubts.map(({ id }) => id).sort() }),
-				...(fields.reran === undefined ? {} : { reran: [...fields.reran] }),
+				...(fields.proof === undefined
+					? {}
+					: { proofs: (claim.from as object[]).map((pair) => ({ ...pair, probes: fields.proof })) }),
 				verification: {
 					...(claim.verification as object),
 					evidence: [
@@ -5138,86 +5095,102 @@ describe("an open finding closes once a verifier says the problem is gone", () =
 	const closed = ["a.ts correctness: covered", "F: "];
 	const lines = (records: readonly SharedRecord[], now: Now = atW2) => summary(read(records, now), { F: F() });
 
-	describe("that a probe proved, whose code changed", () => {
-		const attack = { target: "a.ts", reason: "an author's path", passing: "held", failing: "LEAK" };
-		const proofs = [{ attack, script: "process.exit(1);\n", files: [], exit: 1 }];
+	// By the maintainer's answer of 2026-12-31, a proof is evidence and no gate. It counts as an answer that the problem was
+	// there, so a later refutation must name what changed since.
+	describe("that a probe proved", () => {
 		const proved = (fields: Partial<Run> = {}) => {
 			answeredIn.set(Revision.key(R1), W1);
-			return run({ world: W1, sightings: [F()], probe: true, proofs, ...fields });
+			return run({ world: W1, sightings: [F()], probe: true, ...fields });
 		};
 		const look = () => reread({ probe: true });
-		// The report's commit is in the present one's history.
-		const follows = (from: string, to: string) => from === Revision.key(R1) && to === Revision.key(R2);
-		const now: Now = { ...atW2, follows };
-		const of = (records: readonly SharedRecord[], at: Now = now) => read(records, at).findings[0]!;
+		const of = (records: readonly SharedRecord[], at: Now = atW2) => read(records, at).findings[0]!;
 
-		it("once its own probes were run again too, and its lens read the file again", () => {
+		it("once a verifier names what changed since, and its lens read the file again", () => {
 			const first = proved();
-			const claim = answered(first, W2, R2, gone, { reran: named(first, F()) });
+			expect(of(reviewed(first))).toMatchObject({ candidate: true, awaits: "verifier" });
+			const claim = answered(first, W2, R2, gone, { proof: "failed" });
+			expect(of([...reviewed(first), ...reviewed(claim)])).toMatchObject({
+				open: named(first, F()),
+				awaits: "read",
+			});
 			expect(of([...reviewed(first), ...reviewed(look(), claim)])).toMatchObject({ open: [], candidate: false });
-			const told = of([...reviewed(first), ...reviewed(claim)]);
-			expect(told).toMatchObject({ open: named(first, F()), awaits: "read" });
 		});
 
-		it("and is a verifier's to answer only after its probes, which it says", () => {
-			const answer = read(reviewed(proved()), now);
-			expect(answer.findings[0]).toMatchObject({ candidate: true, awaits: "probes" });
-			expect(answer.candidates.map(({ id }) => id)).toEqual([F().properties.id]);
-			expect(answer.render((text) => text)).toContain(
-				"its own probes must fail at the commit it was reported on and pass at this one before a verifier is asked",
+		it("not on an answer that names no line new since it was reported, unless a line it cites was deleted", () => {
+			const first = proved();
+			const claim = answered(first, W2, R2, gone, { proof: "passed", lines: [2, 2] });
+			const records = [...reviewed(first), ...reviewed(look(), claim)];
+			expect(of(records, { ...atW2, kept: ["a.ts"] })).toMatchObject({ open: named(first, F()), candidate: true });
+			expect(of(records).open).toEqual([]);
+			// A report no probe proved, or that its planner made by reading, asks for no such line.
+			const planned = finding("a.ts", { level: "careful@planner" });
+			for (const [reading, each] of [
+				[report(), F()],
+				[run({ world: W1, sightings: [planned], probe: true }), planned],
+			] as const) {
+				const says = answered(reading, W2, R2, gone, { proof: "passed", lines: [2, 2] });
+				const at: Now = { ...atW2, kept: ["a.ts"] };
+				expect(of([...reviewed(reading), ...reviewed(look(), says)], at)).toMatchObject({
+					id: each.properties.id,
+					open: [],
+				});
+			}
+		});
+
+		it("not while nothing changed since, whichever later round a verifier answers in", () => {
+			const first = proved();
+			const at: Now = { world: W1, sides: R2 };
+			const claim = answered(first, W1, R2, gone, { proof: "none" });
+			expect(of([...reviewed(first), ...reviewed(claim)], at)).toMatchObject({
+				open: named(first, F()),
+				candidate: true,
+			});
+		});
+
+		it("on a fix in a file it does not cite, whose line the verifier names", () => {
+			const first = proved();
+			const [then, now]: World[] = [["5"], ["6"]].map(([head]) => ({ ...W1, "x.ts": ["5", head!] }));
+			answeredIn.set(Revision.key(R1), then!);
+			const claim = answered(first, now!, R2, gone, { proof: "unrun", named: "x.ts" });
+			const at: Now = { world: now!, sides: R2, keys: ["a.ts", "x.ts"] };
+			expect(of([...reviewed(first), ...reviewed(claim)], at).open).toEqual([]);
+		});
+
+		it("on an edit of a file it cites where the clone lacks the commit it was made at", () => {
+			const first = proved();
+			const claim = answered(first, W2, R2, gone, { proof: "passed", lines: [2, 2] });
+			const lacks = [Revision.key(R1)];
+			const records = [...reviewed(first), ...reviewed(look(), claim)];
+			expect(of(records, { ...atW2, kept: ["a.ts"], lacks }).open).toEqual([]);
+			const still = answered(first, W1, R2, gone, { proof: "none" });
+			expect(of([...reviewed(first), ...reviewed(still)], { world: W1, sides: R2, lacks }).open).toEqual(
+				named(first, F()),
 			);
 		});
 
-		it("and is a verifier's at once when a report no probe proved is asked about beside it", () => {
-			const milder = finding("a.ts", { severity: "P3", why: "Read", lens: "trust-boundary" });
-			const records = [...reviewed(proved(), run({ world: W1, lens: "trust-boundary", sightings: [milder] }))];
-			const { findings } = read(records, now, ["correctness", "trust-boundary"]);
-			expect(findings).toMatchObject([{ candidate: true, awaits: "verifier" }]);
-		});
-
-		it.each<{ name: string; first: () => SharedRecord; at?: Now }>([
-			{ name: "whose record keeps no probe", first: () => proved({ proofs: undefined }) },
-			{ name: "made at a commit this one's history lacks", first: proved, at: { ...now, follows: () => false } },
-		])("and waits for a person when it is one $name", ({ first, at }) => {
-			const report = first();
-			expect(of(reviewed(report), at)).toMatchObject({ candidate: false, awaits: "undo" });
-			const claim = answered(report, W2, R2, gone, { reran: named(report, F()) });
-			expect(of([...reviewed(report), ...reviewed(look(), claim)], at).open).toEqual(named(report, F()));
-		});
-
-		it("and not while its code is as it was, which no lens reads again", () => {
+		it("not on an answer that does not say it knew of the proof, as an earlier Melian's does not", () => {
 			const first = proved();
-			const at: Now = { world: W1, sides: R2, follows };
-			expect(of(reviewed(first), at)).toMatchObject({ candidate: false, awaits: "person" });
-			const claim = answered(first, W1, R2, gone, { reran: named(first, F()) });
-			expect(of([...reviewed(first), ...reviewed(claim)], at).open).toEqual(named(first, F()));
+			const claim = answered(first, W2, R2, gone);
+			expect(of([...reviewed(first), ...reviewed(look(), claim)]).open).toEqual(named(first, F()));
 		});
 
-		it("and not on an answer that names no report whose probes ran, or another report of its record", () => {
-			const other = finding("a.ts", { why: "Another way in", severity: "P3" });
-			expect(other.properties.id).toBe(F().properties.id);
-			const first = proved({ sightings: [F(), other] });
-			const rerun = (reran?: readonly FindingPair[]) => {
-				const claim = answered(first, W2, R2, gone, reran === undefined ? {} : { reran });
-				return of([...reviewed(first), ...reviewed(look(), claim)]).open;
-			};
-			const both = [...named(first, F()), ...named(first, other)];
-			expect(new Set(rerun())).toEqual(new Set(both));
-			expect(rerun(named(first, F()))).toEqual(named(first, other));
-			expect(rerun(named(first, other))).toEqual(named(first, F()));
+		it.each([
+			["passed", "; its probe passes now"],
+			["failed", "; closed though its probe did not pass there, for the reason that verification gives"],
+			["unrun", "; closed though its probe could not be run again"],
+			["none", "; closed with no probe kept to run again"],
+			[undefined, "read its file again and did not report it\n"],
+		] as const)("and says so of a finding that closed with its probe %s", (proof, said) => {
+			const first = proof === undefined ? report() : proved();
+			const claim = answered(first, W2, R2, gone, proof === undefined ? {} : { proof });
+			const answer = read([...reviewed(first), ...reviewed(look(), claim)], atW2);
+			expect(answer.checks.map(({ probes }) => probes)).toEqual([proof]);
+			expect(`${answer.render((text) => text)}\n`).toContain(said);
 		});
 
-		it("and not on an answer that names no line new since it was reported, unless a line it cites is gone", () => {
+		it("and counts while a verifier says it is still there", () => {
 			const first = proved();
-			const claim = answered(first, W2, R2, gone, { reran: named(first, F()), lines: [2, 2] });
-			const records = [...reviewed(first), ...reviewed(look(), claim)];
-			expect(of(records, { ...now, kept: ["a.ts"] }).open).toEqual(named(first, F()));
-			expect(of(records).open).toEqual([]);
-		});
-
-		it("and counts while a verifier shown its probes says it is still there", () => {
-			const first = proved();
-			const claim = answered(first, W2, R2, "confirmed", { reran: named(first, F()) });
+			const claim = answered(first, W2, R2, "confirmed");
 			expect(of([...reviewed(first), ...reviewed(look(), claim)])).toMatchObject({ verified: [claim.id], open: [] });
 		});
 	});
@@ -5580,13 +5553,6 @@ describe("an open finding closes once a verifier says the problem is gone", () =
 					"counts for nothing while a report of planted text is unanswered; answering that report frees it",
 				);
 			}
-			// Answering it would not free one a probe proved, which only a person can answer.
-			const probed = run({
-				...{ world: W2, sides: R2, probe: true },
-				sightings: [finding("a.ts", { severity: "P3", why: "Again" })],
-			});
-			const both = read([...records, ...reviewed(probed)], atW2).findings.find(({ id }) => id === F().properties.id);
-			expect(both).toMatchObject({ awaits: "person" });
 		});
 
 		describe("and that a person had dismissed, its own lines untouched since", () => {
@@ -5682,22 +5648,6 @@ describe("an open finding closes once a verifier says the problem is gone", () =
 			expect(open({ [R1.head]: { "a.ts": "b.ts" } })).toBe(1);
 			expect(open({ [R1.head]: null })).toBe(1);
 			expect(open({ [R1.head]: {} })).toBe(0);
-		});
-
-		it("not for a report a probe proved, which only a probe or a person answers", () => {
-			const first = run({ world: W1, sightings: [F()], probe: true });
-			const answer = read([...reviewed(first), ...reviewed(reread(), answered(first, W2, R2, gone))], atW2);
-			expect(answer.rows[0]!.reasons).toContain("changedFinding");
-			expect(answer.findings[0]).toMatchObject({ candidate: false, awaits: "undo", open: named(first, F()) });
-			expect(answer.render((text) => text)).toContain(
-				"undoing the change to its files ends it, and so does melian dismiss",
-			);
-			// While its code is as the probe saw it, a person can dismiss it.
-			const standing = read(reviewed(first), { world: W1 });
-			expect(standing.findings[0]!.awaits).toBe("person");
-			expect(standing.render((text) => text)).toContain(
-				"only a person can answer it now, with melian dismiss '<range or #N>' <finding> --kind <kind> --reason <text> --records <store>",
-			);
 		});
 	});
 

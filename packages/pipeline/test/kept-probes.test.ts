@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, readFileSync, rmSync, symlinkSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
 	Changeset,
@@ -36,10 +37,10 @@ import {
 	type VerifierScript,
 } from "@melian-agent/pipeline/testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { CarriedFindings, type CarriedInput } from "../src/carried.ts";
+import type { CarriedInput } from "../src/carried.ts";
 import { ChangeLenses } from "../src/change-lenses.ts";
 import { type CoverageAnswer, CoverageReader, PresentChange } from "../src/coverage-reader.ts";
-import { KeptProbeRuns, rerunReports } from "../src/kept-probes.ts";
+import { proofResult, rerunReports } from "../src/kept-probes.ts";
 import { FilePolicies } from "../src/policy-digest.ts";
 import type { ProbeRun } from "../src/probing.ts";
 import { verifierMarker } from "../src/verification-instructions.ts";
@@ -284,81 +285,112 @@ const sortedRecords = (envelope: RecordEnvelope): RecordEnvelope => {
 const confined = 'if (path.includes("..")) throw new Error("outside");\n\treturn `read ${path}`;';
 
 describe("the runs a review may spend on earlier reports' probes", () => {
-	// `count` reports of one finding, each proved by a probe of its own, as records an answer carries.
-	async function carrying(count: number, script = (index: number) => `process.exit(${index} + 1);\n`) {
-		const store = new MemoryRecordStore({ payloads: reviewPayloads });
-		const first = await round(store, { proves: ["../secret"] });
-		commit(repo, { "src/load.mjs": load(confined) });
-		const { candidates, records, relied } = await carry(first.stored);
-		const [lens] = records.filter(({ kind }) => kind === "lens");
-		const { sightings } = lens!.payload as LensPayload;
-		const made = Array.from({ length: count }, (_, index) =>
-			SharedRecord.parse(
-				{
-					...lens!,
-					key: index.toString(16).padStart(64, "0"),
-					payload: {
-						...(lens!.payload as LensPayload),
-						sightings: [{ ...sightings[0]!, probes: [{ ...sightings[0]!.probes![0]!, script: script(index) }] }],
-					} as never,
-				},
-				reviewPayloads,
-			),
-		);
-		const finding = candidates[0]!.sightings[0]!;
-		const input: CarriedInput = {
-			candidates: [{ ...candidates[0]!, sightings: made.map(({ id }) => ({ ...finding, record: id })) }],
-			records: made.map((record) => record.toJSON()),
-			relied,
-		};
-		const { harness } = first.harness;
-		const at = (await Changeset.resolve(repo, "main...feature")).revision;
-		const carried = CarriedFindings.from(input, (await Changeset.resolve(repo, "main...feature")).id);
+	const attacked = attack("load");
+	const ended = (exitCode: number): ProbeRun => ({
+		result: { exitCode, signal: null, output: `exited ${exitCode}`, truncated: false, timedOut: false },
+		milliseconds: 1,
+	});
+	const harnesses = async () => {
+		const harness = await openReviewHarness(createMemoryStorage(), createFakeModels().review, { retry: false });
+		opened.push(harness);
+		return harness.harness;
+	};
+	// What `rerunReports` makes of reports made at `head`, each keeping one probe of its own script, and where it ran each.
+	async function rerunning(
+		reports: readonly { readonly head: string | undefined; readonly scripts?: readonly string[] }[],
+		run: (at: "here" | "found", script: string) => ProbeRun,
+		harness?: Awaited<ReturnType<typeof harnesses>>,
+	) {
+		const { base, head } = (await Changeset.resolve(repo, "main...feature")).revision;
 		const calls: string[] = [];
-		const of = (run: (head: string) => ProbeRun) =>
-			rerunReports(
-				harness,
-				ROOT_CONVERSATION_ID,
-				at,
-				carried.proved(),
-				async () => async (_, head) => {
-					calls.push(head === at.head ? "here" : "found");
-					return run(head);
+		const outcomes = await rerunReports(
+			harness ?? (await harnesses()),
+			ROOT_CONVERSATION_ID,
+			{ repoRoot: repo, base, head },
+			reports.map(({ head: at, scripts }) => ({
+				head: at,
+				probes: scripts?.map((script) => ({ attack: attacked, script, files: [], exit: 1 })),
+			})),
+			async () =>
+				async ({ script }, commit) => {
+					const at = commit === head ? "here" : "found";
+					calls.push(at);
+					return run(at, script);
 				},
-				context,
-			);
-		const ended = (exitCode: number): ProbeRun => ({
-			result: { exitCode, signal: null, output: "", truncated: false, timedOut: false },
-			milliseconds: 1,
-		});
-		return { of, at, calls, ended };
+			context,
+		);
+		return { outcomes, calls };
 	}
+	const parent = () => gitIn(repo, "rev-parse", "main");
+	const fixed = (at: "here" | "found") => ended(at === "here" ? 0 : 1);
 
-	it("are 48, four to a probe, and the reports past them wait", { timeout: 60_000 }, async () => {
-		const { of, at, calls, ended } = await carrying(13);
-		const outcomes = await of((head) => ended(head === at.head ? 0 : 1));
+	it("are 48, four to a probe, and the reports past them are left", { timeout: 60_000 }, async () => {
+		const reports = Array.from({ length: 13 }, (_, index) => ({ head: parent(), scripts: [`run(${index})`] }));
+		const { outcomes, calls } = await rerunning(reports, fixed);
 		expect(calls).toHaveLength(48);
-		expect(outcomes.map((each) => "why" in each)).toEqual([...Array(12).fill(false), true]);
-		expect(outcomes.at(-1)).toEqual({ why: "this review already ran the 48 probes it may" });
+		expect(outcomes.map((each) => "none" in each)).toEqual([...Array(12).fill(false), true]);
+		expect(outcomes.at(-1)).toEqual({ none: "left" });
 	});
 
-	it("are none again for a script two reports share", { timeout: 60_000 }, async () => {
-		const { of, at, calls, ended } = await carrying(2, () => "process.exit(1);\n");
-		const outcomes = await of((head) => ended(head === at.head ? 0 : 1));
-		expect([outcomes.filter((each) => "probes" in each).length, calls.length]).toEqual([2, 4]);
+	it("are none again for a script two reports share, or for one that already ended", async () => {
+		const harness = await harnesses();
+		const reports = [1, 2].map(() => ({ head: parent(), scripts: ["run()"] }));
+		const first = await rerunning(reports, fixed, harness);
+		expect([first.outcomes[1], first.calls]).toEqual([first.outcomes[0], ["here", "here", "here", "found"]]);
+		const again = await rerunning(reports, () => ended(9), harness);
+		expect([again.outcomes, again.calls]).toEqual([first.outcomes, []]);
 	});
 
-	it("give no answer when one is refused, which a repeat then tries again", { timeout: 60_000 }, async () => {
-		const { of, at, calls, ended } = await carrying(1);
-		expect(await of(() => ({ refused: "/home/someone/secret" }))).toEqual([
-			{ why: "its probe could not run at this commit" },
+	it("stop at the first that does not pass, and go no further than the present head", async () => {
+		let runs = 0;
+		const { outcomes, calls } = await rerunning([{ head: parent(), scripts: ["race()"] }], () =>
+			ended(++runs === 3 ? 1 : 0),
+		);
+		expect(calls).toEqual(["here", "here", "here"]);
+		expect(outcomes).toMatchObject([{ probes: [{ passes: 2, here: { exitCode: 1 } }] }]);
+		expect(proofResult(outcomes[0]!)).toBe("failed");
+		const untestable = await rerunning([{ head: parent(), scripts: ["cannot()"] }], () => ended(125));
+		expect([untestable.calls, proofResult(untestable.outcomes[0]!)]).toEqual([["here"], "failed"]);
+	});
+
+	it("say nothing where one is refused, which a repeat tries again", async () => {
+		const harness = await harnesses();
+		const reports = [{ head: parent(), scripts: ["run()"] }];
+		const refused = await rerunning(reports, () => ({ refused: "/home/someone/secret" }), harness);
+		expect(refused.outcomes).toEqual([
+			{ probes: [{ attack: attacked, script: "run()", files: [], exit: 1, passes: 0 }] },
 		]);
-		expect(await of((head) => (head === at.head ? ended(0) : { refused: "no such commit" }))).toEqual([
-			{ why: expect.stringMatching(/^its probe could not run at [0-9a-f]{12}, where it was found$/) },
-		]);
-		expect(calls).toEqual(["here", "here", "here", "here", "found"]);
-		expect(await of(() => ended(1))).toMatchObject([
-			{ head: expect.any(String), probes: [{ here: { exitCode: 0 } }] },
+		expect(proofResult(refused.outcomes[0]!)).toBe("failed");
+		const lost = await rerunning(reports, (at) => (at === "here" ? ended(0) : { refused: "gone" }), harness);
+		expect(lost.outcomes).toMatchObject([{ probes: [{ passes: 2, here: { exitCode: 0 } }] }]);
+		expect(lost.outcomes[0]).not.toHaveProperty("probes.0.found");
+		expect(proofResult(lost.outcomes[0]!)).toBe("passed");
+		expect((await rerunning(reports, fixed, harness)).calls).toEqual(["found"]);
+	});
+
+	it("reach no commit outside the change's history, or one no record names", async () => {
+		gitIn(repo, "checkout", "--quiet", "--orphan", "elsewhere");
+		const elsewhere = commit(repo, { "src/load.mjs": load("return 1;") });
+		gitIn(repo, "checkout", "--quiet", "feature");
+		for (const head of [elsewhere, "0".repeat(40), undefined]) {
+			const { outcomes, calls } = await rerunning([{ head, scripts: ["run()"] }], fixed);
+			expect(calls).toEqual(["here", "here", "here"]);
+			expect(outcomes[0]).not.toHaveProperty("probes.0.found");
+		}
+	});
+
+	it("are none for a report whose record keeps no probe, and are said to pass only when every one did", async () => {
+		const { outcomes, calls } = await rerunning(
+			[{ head: parent() }, { head: parent(), scripts: ["one()", "two()"] }],
+			(at, script) => (at === "here" && script === "two()" ? ended(1) : fixed(at)),
+		);
+		expect(outcomes[0]).toEqual({ none: "kept" });
+		expect(calls).toEqual(["here", "here", "here", "found", "here"]);
+		expect(outcomes.map(proofResult)).toEqual(["none", "failed"]);
+		expect((["allowed", "refused", "left"] as const).map((none) => proofResult({ none }))).toEqual([
+			"unrun",
+			"failed",
+			"failed",
 		]);
 	});
 });
@@ -384,7 +416,13 @@ describe("a finding a probe proved, once its code changes", { timeout: 60_000 },
 
 		const [report] = first.claims![0]!.from;
 		expect(second.claims).toMatchObject([
-			{ id, from: [report], reran: [report], probed: [], verification: { verdict: "refuted" } },
+			{
+				id,
+				from: [report],
+				proofs: [{ ...report, probes: "passed" }],
+				probed: [],
+				verification: { verdict: "refuted" },
+			},
 		]);
 		expect(await openIn(second.stored)).toBe(0);
 		expect(second.outcome).toBe("passed");
@@ -393,12 +431,14 @@ describe("a finding a probe proved, once its code changes", { timeout: 60_000 },
 	it("shows the verifier the script, and what it printed where it was found and here", async () => {
 		const { store, first, id, carried } = await proved(["../secret"], confined);
 		const [shown] = (await round(store, { carried, verifier: gone(id) })).shown;
-		expect(shown).toContain(`Claim c1, its probes run again. The lens proved this claim at ${first.head} with`);
+		expect(shown).toContain(`Claim c1, how it was proved. At ${first.head} the lens showed this problem`);
 		expect(shown).toContain('said = load("../secret");');
-		expect(shown).toContain(`at ${first.head} it failed, exiting 1 and printed:\nESCAPED read ../secret`);
-		expect(shown).toContain("at the present head it passed, exiting 0 and printed:\nheld outside");
-		expect(shown).toContain("load refuses the path and the probe prints held");
-		expect(shown).toContain("A pass is no proof of a fix.");
+		expect(shown).toContain(
+			"at the present head it passed, exiting 0, after 2 earlier passes, and printed:\nheld outside",
+		);
+		expect(shown).toContain(
+			`at ${first.head}, where it was found, it failed, exiting 1 and printed:\nESCAPED read ../secret`,
+		);
 	});
 
 	it("runs under the policy of now: its conditions, its pinned tools and the install", async () => {
@@ -423,22 +463,54 @@ describe("a finding a probe proved, once its code changes", { timeout: 60_000 },
 		expect(shown!.split("printed:\nthe dev way pinned\n")).toHaveLength(3);
 	});
 
-	it("asks no verifier while its probe still fails, and says so", async () => {
-		const { store, id, carried } = await proved(["../secret"], "return `read: ${path}`;");
+	it("closes though its probe still fails, once a verifier says why that shows nothing, and says so", async () => {
+		// The fix confines another way, and the old probe takes its polite answer for an escape.
+		const { store, id, carried } = await proved(
+			["../secret"],
+			'return path.includes("..") ? "refused" : `read ${path}`;',
+		);
 		const second = await round(store, { carried, verifier: gone(id) });
-		expect(second.shown).toEqual([]);
-		expect(second.outcome).toContain(`Finding ${id}: its probe still fails at this commit`);
-		expect(await openIn(second.stored)).toBe(1);
+		expect(second.ran).toEqual(["here"]);
+		expect(second.shown[0]).toContain(
+			"at the present head it failed, exiting 1, after 0 earlier passes, and printed:\nESCAPED refused",
+		);
+		expect(second.claims).toMatchObject([{ proofs: [{ probes: "failed" }] }]);
+		expect(await openIn(second.stored)).toBe(0);
+		expect((await answerOf(second.stored)).render((text) => text)).toContain(
+			"closed though its probe did not pass there",
+		);
 	});
 
-	it("stays open while any of the probes that proved it still fails", async () => {
+	it("stays open while a verifier says it is still there, and counts then", async () => {
+		const { store, id, carried } = await proved(["../secret"], "return `read: ${path}`;");
+		const second = await round(store, { carried, verifier: { [id]: "confirmed" } });
+		expect(second.claims).toMatchObject([{ proofs: [{ probes: "failed" }], verification: { verdict: "confirmed" } }]);
+		expect((await answerOf(second.stored)).findings[0]).toMatchObject({ verified: [expect.any(String)] });
+	});
+
+	it("says one of two probes that proved it still fails", async () => {
 		const { store, first, id, carried } = await proved(["../secret", "link/secret"], confined);
 		const [kept] = (
 			SharedRecord.parseEnvelope(first.stored.filter(({ kind }) => kind === "lens").at(-1)!).payload as LensPayload
 		).sightings;
 		expect(kept!.probes).toHaveLength(2);
+		const second = await round(store, { carried, verifier: { [id]: "confirmed" } });
+		expect(second.shown[0]!.match(/at the present head it (?:passed|failed)/g)).toEqual([
+			"at the present head it passed",
+			"at the present head it failed",
+		]);
+		expect(second.claims).toMatchObject([{ proofs: [{ probes: "failed" }] }]);
+	});
+
+	it("closes when no probe was kept, once a verifier who was told so names the fix", async () => {
+		// Text shaped like a token keeps a probe out of its record. Built here, so no literal in this repository has the shape.
+		prelude = `// ghp_${"a".repeat(36)}\n`;
+		const { store, id, carried } = await proved(["../secret"], confined);
 		const second = await round(store, { carried, verifier: gone(id) });
-		expect([second.shown, await openIn(second.stored)]).toEqual([[], 1]);
+		expect(second.ran).toEqual([]);
+		expect(second.shown[0]).toContain("The probe that failed then was not kept, so judge the fix by reading.");
+		expect(second.claims).toMatchObject([{ proofs: [{ probes: "none" }] }]);
+		expect(await openIn(second.stored)).toBe(0);
 	});
 
 	it("stays open on a pass the verifier says shows nothing", async () => {
@@ -505,68 +577,33 @@ describe("a finding a probe proved, once its code changes", { timeout: 60_000 },
 		expect(await openIn(second.stored)).toBe(1);
 	});
 
-	it("runs nothing where probes may not run, and says so", async () => {
+	it("runs nothing where probes may not run, tells the verifier so, and closes on its word", async () => {
 		const { store, id, carried } = await proved(["../secret"], confined);
 		const second = await round(store, { carried, verifier: gone(id), trusted: false });
-		expect([second.ran, second.shown]).toEqual([[], []]);
-		expect(second.outcome).toContain(`Finding ${id}: its probes cannot run here: untrusted-writer`);
-		expect(await openIn(second.stored)).toBe(1);
+		expect(second.ran).toEqual([]);
+		expect(second.shown[0]).toContain("Melian may not run its probes here, so judge the fix by reading.");
+		expect(second.claims).toMatchObject([{ proofs: [{ probes: "unrun" }] }]);
 	});
 
-	it.each([
-		["passes", " "],
-		["fails in another way", "process.exit(3)"],
-		["cannot test its attack", "process.exit(125)"],
-	])(
-		"asks no verifier when the probe now %s where it was found, since its pass here shows nothing",
-		async (_, script) => {
-			const { store, first, id, carried } = await proved(["../secret"], confined);
-			const second = await round(store, {
-				carried,
-				verifier: gone(id),
-				running: (at) => (at === "found" ? script : undefined),
-			});
-			expect([second.ran, second.shown]).toEqual([["here", "here", "here", "found"], []]);
-			expect(second.outcome).toContain(
-				`Finding ${id}: its probe did not fail at ${first.head.slice(0, 12)} as it did when it was found`,
-			);
-		},
-	);
-
-	it("asks no verifier when one of its three runs here fails, as a race it won by luck would", async () => {
-		const { store, id, carried } = await proved(["../secret"], confined);
-		let runs = 0;
-		const running = (at: string) => (at === "here" && ++runs === 3 ? "process.exit(1)" : undefined);
-		const second = await round(store, { carried, verifier: gone(id), running });
-		expect([second.ran, second.shown]).toEqual([["here", "here", "here"], []]);
-		expect(second.outcome).toContain(`Finding ${id}: its probe still fails at this commit`);
+	it("counts a change that keeps every probe from running on it as one whose probe did not pass", async () => {
+		const { store, id, first } = await proved(["../secret"], confined);
+		symlinkSync(tmpdir(), join(repo, "outside"));
+		commit(repo, {});
+		const second = await round(store, { carried: await carry(first.stored), verifier: gone(id) });
+		expect(second.shown[0]).toContain("The change holds something that keeps every probe from running on it");
+		expect(second.claims).toMatchObject([{ proofs: [{ probes: "failed" }] }]);
 	});
 
-	it("asks no verifier when its probe ends without an answer here", async () => {
-		const { store, id, carried } = await proved(["../secret"], confined);
-		const second = await round(store, { carried, verifier: gone(id), running: () => "process.exit(125)" });
-		expect([second.ran, second.shown]).toEqual([["here"], []]);
-		expect(second.outcome).toContain(`Finding ${id}: its probe did not run to an end at this commit`);
-	});
-
-	it("reads the runs it stored when the review repeats, and runs none again", async () => {
-		const { store, id, carried } = await proved(["../secret"], confined);
-		const second = await round(store, { carried, verifier: gone(id) });
-		const runs = Object.values(
-			(await second.harness.harness.snapshot(KeptProbeRuns, ROOT_CONVERSATION_ID, context))!.runs,
-		);
-		expect(runs).toHaveLength(1);
-		expect(Object.keys(runs[0]!)).toHaveLength(4);
-		expect(second.ran).toHaveLength(4);
-		await round(store, { carried, verifier: gone(id), on: second.harness });
-		expect(second.ran).toHaveLength(4);
-	});
-
-	it("waits for a person once its commit has left the change's history", async () => {
+	it("closes after a rebase, on an edit of the file it cites, though its first commit is not run", async () => {
 		const { store, first, id } = await proved(["../secret"], confined);
 		gitIn(repo, "reset", "--quiet", "--soft", "main");
 		gitIn(repo, "commit", "--quiet", "-m", "squashed");
-		expect((await answerOf(first.stored)).findings).toMatchObject([{ id, candidate: false, awaits: "undo" }]);
-		void store;
+		gitIn(repo, "reflog", "expire", "--expire=now", "--all");
+		gitIn(repo, "gc", "--quiet", "--prune=now");
+		expect(() => gitIn(repo, "cat-file", "-e", first.head)).toThrow();
+		const second = await round(store, { carried: await carry(first.stored), verifier: gone(id) });
+		expect(second.ran).toEqual(["here", "here", "here"]);
+		expect(second.shown[0]).toContain(`it was not run again at ${first.head}, where it was found`);
+		expect(await openIn(second.stored)).toBe(0);
 	});
 });

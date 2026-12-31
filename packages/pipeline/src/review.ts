@@ -40,6 +40,7 @@ import {
 	type ModelReference,
 	type ModelRoute,
 	ModelRoutingError,
+	type ProofResult,
 	parseModelReference,
 	type RecordEnvelope,
 	RecordError,
@@ -158,7 +159,7 @@ import {
 	UsageDoc,
 } from "./harness.ts";
 import { JudgingFiles } from "./judging-files.ts";
-import { type RunAt, rerunReports } from "./kept-probes.ts";
+import { proofResult, type RunAt, rerunReports } from "./kept-probes.ts";
 import { handoverWording, lensRequest, type MutantLister } from "./lens-request.ts";
 import { type LensCopy, lensCopies } from "./lens-reuse.ts";
 import {
@@ -3726,22 +3727,19 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 	};
 	// `dismissed` is what the review read before its reopen commit; an earlier wave reads its own.
 	const carriedReports = CarriedFindings.from(options.owed?.carried, changeset.id);
-	const proved = carriedReports.proved();
-	const reruns = await rerunReports(
-		harness,
-		root,
-		{ base, head },
-		proved,
-		async () => {
-			const found = await probeRefused();
-			return "tools" in found ? await headProbes(options, repoRoot, await baseConfig(), found) : found.cause;
-		},
-		context,
-	);
-	const earlier = carriedReports.after(reruns);
-	// Why no verifier is asked about each earlier report whose own probes gave no answer, by finding ID.
-	const waiting = new Map(
-		reruns.flatMap((each, index) => ("why" in each ? [[proved[index]!.finding, each.why] as const] : [])),
+	const earlier = carriedReports.with(
+		await rerunReports(
+			harness,
+			root,
+			{ repoRoot, base, head },
+			carriedReports.proved(),
+			async () => {
+				const found = await probeRefused();
+				if ("tools" in found) return await headProbes(options, repoRoot, await baseConfig(), found);
+				return found.cause === "head-refuses" ? "refused" : "allowed";
+			},
+			context,
+		),
 	);
 	const basisReader = options.owed?.basis == null ? undefined : options.owed.reader;
 	if (options.owed?.basis != null && basisReader === undefined)
@@ -4657,8 +4655,9 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 				result: VerificationResult;
 				dismissals: { finding: string; record: string }[];
 				probed: ReadonlySet<string>;
-				// The earlier rounds' reports its verifier was shown.
+				// The earlier rounds' reports its verifier was shown, and what it was told of the probes that proved some.
 				sightings: FindingPair[];
+				proofs: (FindingPair & { probes: ProofResult })[];
 				// The claims each candidate asked its verifier about.
 				asked: { id: string; source: FindingSource }[][];
 		  }
@@ -4797,6 +4796,11 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 						probed: new Set(asked.flatMap((candidate) => Object.keys(candidate.probes ?? {}))),
 						sightings: asked.flatMap((candidate) =>
 							Object.values(candidate.carried ?? {}).flatMap(({ sightings }) => sightings),
+						),
+						proofs: asked.flatMap((candidate) =>
+							Object.values(candidate.carried ?? {}).flatMap(({ proofs = [] }) =>
+								proofs.map(({ report, rerun }) => ({ ...report, probes: proofResult(rerun) })),
+							),
 						),
 						asked: asked.map(({ state }) => state.claims.map(({ id, source }) => ({ id, source }))),
 					};
@@ -4943,11 +4947,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 							check: verificationCheck,
 							shown,
 							probed: verified.probed,
-							carried: {
-								records: earlier.records,
-								sightings: verified.sightings,
-								reran: reruns.flatMap((each) => ("why" in each ? [] : [each.report])),
-							},
+							carried: { records: earlier.records, sightings: verified.sightings, proofs: verified.proofs },
 						});
 		return await roundRecords(
 			run,
@@ -4986,7 +4986,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		);
 		const policies =
 			options.policy === undefined ? undefined : await configsFor(repoRoot, options.policy, fingerprinted(counted));
-		const gap = owing(answer, waiting);
+		const gap = owing(answer);
 		return {
 			made,
 			counted,

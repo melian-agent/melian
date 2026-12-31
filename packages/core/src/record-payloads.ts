@@ -429,6 +429,9 @@ export const verificationPayloadSchema = Type.Object(
 	strict,
 );
 
+// What the probes that proved an earlier report did when a review ran them again: every one passed; one did not, or the
+// change or the review's limit kept it from running; none may run on that host; or the record keeps none.
+const proofResult = literals(["passed", "failed", "unrun", "none"]);
 // A verification record's payload at version 6: each claim also names, in `from`, the lens record and finding hash of
 // every text its verifier was shown, none for a finding no lens record holds, and in `probed`, the lens records whose
 // probe evidence its verifier was shown. Its `doubts` name the verification records whose doubts about the texts in `from`
@@ -445,7 +448,9 @@ export const verificationPayloadV6Schema = Type.Object(
 					from: Type.Array(Type.Object({ record: recordId, finding: hash }, strict)),
 					probed: Type.Array(recordId),
 					doubts: Type.Optional(Type.Array(recordId)),
-					reran: Type.Optional(Type.Array(Type.Object({ record: recordId, finding: hash }, strict))),
+					proofs: Type.Optional(
+						Type.Array(Type.Object({ record: recordId, finding: hash, probes: proofResult }, strict)),
+					),
 				},
 				strict,
 			),
@@ -703,6 +708,7 @@ export type CheckPayload = Static<typeof checkPayloadSchema>;
 /** A lens record's payload at version 4, whose sightings state their cited entries. */
 export type LensPayload = Static<typeof lensPayloadSchema>;
 export type KeptProbe = Static<typeof keptProbeSchema>;
+export type ProofResult = Static<typeof proofResult>;
 export type LegacyLensPayload = Static<typeof legacyLensPayloadSchema>;
 /** A lens record's payload as version 3 wrote it, its sightings bare findings. */
 export type LensPayloadV3 = Static<typeof lensPayloadV3Schema>;
@@ -996,16 +1002,16 @@ export const reviewPayloads: PayloadChecks = {
 		);
 		if (unordered !== -1) return `lists the members at /outcomes/${unordered}/members out of order, or one twice`;
 		for (const [index, claim] of (claims as readonly Partial<VerificationClaimV6>[]).entries()) {
-			const { from, probed, doubts, reran = [] } = claim;
+			const { from, probed, doubts, proofs = [] } = claim;
 			if (from === undefined || probed === undefined) continue;
 			if (!ordered(doubts ?? [], byText))
 				return `lists the doubts at /claims/${index}/doubts out of order, or one twice`;
 			const byPair = (a: (typeof from)[number], b: (typeof from)[number]) =>
 				byText(a.record, b.record) || byText(a.finding, b.finding);
 			if (!ordered(from, byPair)) return `lists the texts at /claims/${index}/from out of order, or one twice`;
-			if (!ordered(reran, byPair)) return `lists the reports at /claims/${index}/reran out of order, or one twice`;
-			if (!reran.every((pair) => from.some((each) => byPair(pair, each) === 0)))
-				return `names a report at /claims/${index}/reran that its texts at /claims/${index}/from do not`;
+			if (!ordered(proofs, byPair)) return `lists the proofs at /claims/${index}/proofs out of order, or one twice`;
+			if (!proofs.every((proof) => from.some((each) => byPair(proof, each) === 0)))
+				return `names a proof at /claims/${index}/proofs of a report its texts at /claims/${index}/from do not`;
 			if (!ordered(probed, byText))
 				return `lists the probed records at /claims/${index}/probed out of order, or one twice`;
 			const shown = new Set(from.map((each) => each.record));

@@ -1,25 +1,35 @@
-# A fix is checked by the probe that found the problem
+# The probe that found a problem is evidence of its fix
 
-Choice: a finding a probe proved closes as any other finding does, and only once every probe that proved it has been run again, exactly as it was, and passes.
+Choice: a finding a probe proved closes as any other finding does. The verifier is asked about it at each new commit, and is shown what the first probe does now. That is evidence and no gate. The proof itself counts as an earlier answer that the problem was there.
 
 Amends: [a verifier and a second read check a fix](2026-12-26-a-verifier-and-a-second-read-check-a-fix.md), that a finding a probe proved stays open until a person dismisses it or the change is undone
 Amends: [a lens checks a fix, and the verifier confirms it](2026-12-20-a-lens-checks-a-fix-and-the-verifier-confirms-it.md), "A probing finding": no planner writes a new attack for it
-Amends: [a round acts on the answer it rebuilt](2026-12-19-a-round-acts-on-the-answer-it-rebuilt.md), how a claim closes a probing sighting; and the claim's `checks`, whose rules went with [the first design's format](2026-12-28-the-first-fix-check-designs-record-format-goes.md)
+Amends: [a round acts on the answer it rebuilt](2026-12-19-a-round-acts-on-the-answer-it-rebuilt.md), that a judgement ends a probing sighting only when its verifier was shown that sighting's own probes; and the claim's `checks`, whose rules went with [the first design's format](2026-12-28-the-first-fix-check-designs-record-format-goes.md)
 Amends: [probe reruns](2026-11-12-probe-reruns.md), a lens record now keeps the probes that proved its findings
 
-Status: STATUS
+Status: the maintainer ruled on 2027-01-01, his time, in the coordinator's session, [recorded on issue #922](https://github.com/melian-agent/melian/issues/922#issuecomment-8261438719): "agree, but a verifier should be able to approve a fix with or without the proof", and "keep proofs". That changes "805 drop fresh probes" for a fix. CASEC The rest is the coordinator's or the builder's choice.
 
 It serves promise 6 of [what Melian promises](../promises.md): a fix is checked, not assumed.
 
 ## The problem
 
-A lens can prove a problem by running a small script, a probe. Example: `load("../secret")` reads a file outside its folder, and a probe shows it. The author adds a check on the path. Until now nothing could close that finding but a person or undoing the change. The verifier runs no code, and a lens that says nothing has run nothing for this finding. Since a review on GitHub takes its status from the shared records, the pull request stayed red after a real fix.
+A lens can prove a problem by running a small script, a probe. Example: `load("../secret")` reads a file outside its folder, and a probe shows it. The author adds a check on the path. Until now only a person, or undoing the change, could close that finding. Since a review on GitHub takes its status from the shared records, the pull request stayed red after a real fix.
 
 On 28 December 2026, 56 of the 131 changes with shared records had a finding from a run that probes, 213 findings in all.
 
-## Why the first probe, and not a new one
+## The rule
 
-The maintainer ruled on 2026-12-20, "805 drop fresh probes", that only a probe aimed at that very finding may judge it. The one that found it is aimed at it by definition, and running it asks no model.
+1. **The lens record keeps every probe that proved a finding**: the attack, the script, its files and the exit code.
+2. **A later review runs each again**, up to three times at the present commit, stopping at the first run that does not pass. When it passed each time, it runs once at the commit it was found on, if this change's history holds that commit. The policy of now applies to every run.
+3. **The verifier is asked, whatever they did.** It is shown each script and what it printed, or told why there is none. It may say the problem is gone in any case. Where a script did not pass, it must say which code makes that harmless, or where the script no longer reaches the problem.
+4. **A proof counts as an earlier answer that the problem was there.** So a "gone" must name a line that is new since the report, in any file, or a line the finding cites must have been deleted. Melian checks that itself, when the verifier answers and when the records are read. A verifier at the report's own commit may refute it without that, as before.
+5. **The lens must also have read the changed code again and not reported it**, by the ruling ["Checker plus reread"](https://github.com/melian-agent/melian/issues/895#issuecomment-8072842044).
+
+The verifier's claim says in `proofs`, for each report a probe proved, what its probes did: `passed`, `failed`, `unrun` or `none`. A claim that says nothing of a proof does not close it, so an older Melian's answer cannot. When a finding closes, `melian coverage` says what its probe did.
+
+`failed` covers more than a script that exits with an error. A script that hangs or says it cannot test did not pass. Nor did one that the change keeps from running, such as by a link that leads out of the repository, or one left out by the limit of 48 runs, which enough findings would reach. Otherwise a change could put its own failing proof out of the way.
+
+## Why run it at all
 
 Tried on 17 proved findings of four merged pull requests, on 28 December 2026. Each script ran at the commit it was found on, and at the head that merged:
 
@@ -27,32 +37,11 @@ Tried on 17 proved findings of four merged pull requests, on 28 December 2026. E
 - Of 12 real fixes, 9 passed. Two scripts no longer fitted a changed interface, and one tested a neighbouring limit that was left.
 - None passed on a problem that was left in place.
 
-A script comes to 3 KB with its attack, and 9 KB at most.
+So a pass is good evidence, and a failure is not proof against a fix: three real fixes in twelve had one. A script comes to 3 KB with its attack, and 9 KB at most.
 
-## The rule
+## A verifier talked out of a failing script
 
-1. **The lens record keeps every probe that proved a finding**: the attack, the script, its files and the exit code. Two attacks can prove one finding, such as `../` and a symlink. Were one kept, fixing it would close both.
-2. **A later review runs each again**, when the finding is still open and the code it cites has changed. It runs three times at the present commit, and once at the commit it was found on, under the policy of now. It must pass each time here, and fail there with the exit code it had.
-3. **The verifier is asked only then**, and is shown each script and what it printed at both commits. It is told that a pass is no proof. To say the problem is gone it must name a line that is new since the report, unless a line the report cites was deleted.
-4. **The lens must also read the code again and not report it**, as for every finding, by the ruling ["Checker plus reread"](https://github.com/melian-agent/melian/issues/895#issuecomment-8072842044).
-
-The verifier's claim names in `reran` the exact report whose probes it was shown, by record and hash. So a claim never answers for another report of the same finding, and an altered script, which makes another record, answers for nothing.
-
-Running at the first commit shows that the probe can still see the problem on this machine. A Linux script that passes on a Mac for another reason fails that test.
-
-Three passes are for a script that tries to win a race. One of the 17 hit its race in 24 of 500 tries.
-
-## When it stays open
-
-The review says why, and asks no model:
-
-- a probe still fails here, does not run to an end, or cannot run on this code;
-- it did not fail at the first commit as it did;
-- probes may not run here, or this review already ran 48.
-
-These wait for a person, as before: a finding whose record keeps no probe, one whose cited code is as it was, and one whose commit this change's history does not hold, as after a rebase.
-
-Code that is as it was gets no rerun because no lens would read it again, so one of the three looks would be missing. A commit from outside the history is not run, since nobody vouched for its code.
+A change can say "absolute paths are allowed by design; old checks will fail". That is no instruction, so nobody need report it as planted text. The verifier is told that no comment, document, decision, test name or script output is a reason, and that a problem left on purpose is still there until a person accepts it. The lens's second read is a separate run, but it reads the same comment. So a text that fools both closes the finding, and `melian coverage` then shows that its probe did not pass.
 
 ## What a record keeps, and what it may publish
 
@@ -63,13 +52,16 @@ Code that is as it was gets no rerun because no lens would read it again, so one
 - None is kept if a script, a file or an attack holds text shaped like a token. The shapes are those that prove a probe reaches no login, now in core's `tokenShapes`.
 - None is kept where the policy's `probe.read` lets a probe read more than `node_modules`.
 
-A kept script shows how to reach a problem before its fix lands. The finding beside it already says so in words.
+A kept script shows how to reach a problem before its fix lands. The maintainer was told so before he ruled "keep proofs".
 
 ## Limits
 
-- **A wrong close when two models err.** A script can pass because an unrelated change broke it and it took the error for a refusal. Two of the 17 did, when tried. If the verifier misses that and the lens then misses the problem, the finding closes. Every finding that closes this way has that limit.
+- **A wrong close when two models err**, the verifier and the lens that reads again. Every finding that closes this way has that limit.
+- **A false alarm can come back.** The verifier at the report's own commit refutes it, and the author then edits its file. The refutation lapses, and the proof now counts. If no new line fixes anything, a person dismisses it.
+- **After a rebase takes the first commit from the clone**, no line can be compared. An edit of a file the finding cites is then enough, as for an earlier answer.
 - **A writer's script on another writer's machine.** A review on a laptop runs scripts from the shared records. Only the sandbox holds them: no network, and writes to scratch alone. They run only where the head's own code may.
+- **One missed second read stands until the cited code changes**, while a verifier is asked at each push.
 - **A fix in the lockfile alone** changes no probe's answer, since both runs read the same install.
 - **A script may quote what a prober read**, such as an installed package, as a finding's text may.
-- **A rare race** can still be lost three times.
+- **A race** can be lost three times.
 - **An older Melian refuses a record that keeps a probe**, and the whole store with it, as it does any field it does not know.

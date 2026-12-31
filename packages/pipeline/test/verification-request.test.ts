@@ -77,11 +77,11 @@ const vary = (_path: string, value: unknown) =>
 	Array.isArray(value) ? ["x"] : typeof value === "object" && value !== null ? { x: "x" } : undefined;
 
 describe("verificationRequest", () => {
-	it("holds the words on a report's own probes only when some candidate shows them", () => {
-		const words = (...reran: (readonly unknown[] | undefined)[]) => {
-			const candidates = reran.map((each) => ({
+	it("holds the words on a probe's proof only when some candidate shows one", () => {
+		const words = (...proofs: (readonly unknown[] | undefined)[]) => {
+			const candidates = proofs.map((each) => ({
 				...candidate,
-				carried: { claim: { alone: true, ...(each === undefined ? {} : { reran: each }) } },
+				carried: { claim: { alone: true, ...(each === undefined ? {} : { proofs: each }) } },
 			}));
 			const { request } = verificationRequest({ ...sample, candidates: candidates as never });
 			return (request as Record<string, unknown>).rerunWording;
