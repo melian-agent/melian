@@ -102,6 +102,36 @@ describe("splitStandard", () => {
 		]);
 	});
 
+	it("carries text whose name read_standards could not be asked for as it is listed", () => {
+		// A tool call holds 8 KiB, so a name at the bound can be asked for whatever its letters.
+		const longest = "x".repeat(1_000 - "a.md#".length);
+		const split = (heading: string, path = "a.md") =>
+			splitStandard({ path, content: `## ${heading}\n\nr\n` }, [`*#${heading}`]).named.map(({ name }) => name);
+		expect(split(longest)).toEqual([`a.md#${longest}`]);
+		expect(split(`${longest}x`)).toEqual([]);
+		expect(split("a\u202eb")).toEqual([]);
+		const whole = (path: string) => splitStandard({ path, content: "r" }, ["*"]).named.length;
+		expect([whole("a".repeat(1_000)), whole("a".repeat(1_001)), whole("a\u0007.md")]).toEqual([1, 0, 0]);
+	});
+
+	it("names a section by its heading's text, without its markup, and lists a long title cut", () => {
+		const { named } = splitStandard({ path: "a.md", content: "## API *Rules* for `x`\n\nr\n" }, [
+			"a.md#API Rules for x",
+		]);
+		expect(named).toMatchObject([{ name: "a.md#API Rules for x", title: "API Rules for x" }]);
+		const title = (length: number) =>
+			splitStandard({ path: "a.md", content: `# ${"t".repeat(length)}\n` }, ["a.md"]).named[0]!.title;
+		expect([title(200), title(201)]).toEqual(["t".repeat(200), `${"t".repeat(200)}\u2026`]);
+	});
+
+	it("splits the largest file of nothing but headings without comparing each with each", () => {
+		const content = "# x\n".repeat(standardsLimits.fileBytes / 4);
+		const started = performance.now();
+		expect(splitStandard({ path: "a.md", content }, ["a.md#x"]).carried!.content).toBe(content);
+		// Four billion comparisons take far longer than a parse on the slowest runner.
+		expect(performance.now() - started).toBeLessThan(15_000);
+	}, 60_000);
+
 	it("splits a file once, however many changed files it applies to", async () => {
 		const directory = temporaryDirectory();
 		try {
@@ -145,6 +175,23 @@ describe("splitStandard", () => {
 });
 
 describe("a reading with names", () => {
+	it("counts the line that lists a named standard against that bound", () => {
+		const small = { path: "docs/a.md", content: "# A\n" };
+		const line = Buffer.byteLength("- `docs/a.md`: A\n");
+		const filling = (spare: number) => {
+			const free = standardsLimits.totalBytes - 1024 - 128 - Buffer.byteLength("### big.md\n\n");
+			return StandardsReading.from(
+				[{ path: "big.md", content: "x".repeat(free - spare) }, small],
+				[],
+				[],
+				[],
+				["docs/*"],
+			);
+		};
+		expect(filling(line).omitted).toEqual([]);
+		expect(filling(line - 1).omitted).toEqual(["big.md"]);
+	});
+
 	it("counts no named text against the bound on what a lens carries", () => {
 		const big = { path: "docs/big.md", content: "x".repeat(standardsLimits.totalBytes) };
 		const reading = StandardsReading.from([section, big], [], [], [], ["docs/big.md"]);
@@ -245,6 +292,11 @@ describe.each(sourceKinds)("a lens that names standards, from the %s", (kind) =>
 		expect(plain.standardNames()).toEqual([]);
 		expect(plain.renderInstructions([section])).not.toContain("Standards to look up");
 		expect(plain.renderInstructions([section]).endsWith("Run the gate.")).toBe(true);
+	});
+
+	it("refuses a field beside the names", async () => {
+		const refused = lensWith("standards:", "  name: [AGENTS.md]", "  extra: true");
+		await expect(refused).rejects.toMatchObject({ code: "unknownField", field: "standards.extra" });
 	});
 
 	it("refuses an empty list", async () => {

@@ -5,6 +5,7 @@ import { toString as textOf } from "mdast-util-to-string";
 import { StandardsError } from "./errors.ts";
 import { directoriesUpToRoot, melianPaths, repoPath } from "./paths.ts";
 import { matchesGlobs } from "./pattern.ts";
+import { visibleText } from "./render.ts";
 import {
 	type Entry,
 	type EntryKind,
@@ -286,12 +287,16 @@ function listedPaths(paths: readonly string[]): string {
 // The root headings of a Markdown text, each with the span of its section: up to the next heading of its depth or less.
 function headings(content: string): { depth: number; title: string; start: number; end: number }[] {
 	const found = fromMarkdown(content).children.flatMap((node) =>
-		node.type === "heading" ? [{ depth: node.depth, title: textOf(node), start: node.position!.start.offset! }] : [],
+		node.type === "heading"
+			? [{ depth: node.depth, title: textOf(node), start: node.position!.start.offset!, end: content.length }]
+			: [],
 	);
-	return found.map((heading, index) => ({
-		...heading,
-		end: found.slice(index + 1).find(({ depth }) => depth <= heading.depth)?.start ?? content.length,
-	}));
+	const open: typeof found = [];
+	for (const heading of found) {
+		while (open.length > 0 && open.at(-1)!.depth >= heading.depth) open.pop()!.end = heading.start;
+		open.push(heading);
+	}
+	return found;
 }
 
 const naming = (name: string) => {
@@ -299,34 +304,48 @@ const naming = (name: string) => {
 	return mark === -1 ? { glob: name } : { glob: name.slice(0, mark), heading: name.slice(mark + 1).trim() };
 };
 
+// Whether read_standards can be asked for `name` as it is listed: every character shows, and it fits a call's 8 KiB.
+const askable = (name: string) => name.length <= 1_000 && visibleText(name) === name;
+
+const maxTitle = 200;
+
 const namedStandard = (path: string, title: string, content: string, heading?: string): NamedStandard => ({
 	name: heading === undefined ? path : `${path}#${heading}`,
 	path,
-	title,
+	title: title.length > maxTitle ? `${title.slice(0, maxTitle)}\u2026` : title,
 	content,
 	digest: createHash("sha256").update(content).digest("hex"),
 });
 
 /**
  * Splits a standards file by a lens's list of names: `carried` is what the lens still carries, absent when the list
- * names the whole file, and `named` what it looks up. A name is a path glob, with `#` and a heading for one section. A
- * heading the file does not have, or has twice, names nothing, so its text stays carried. So does a file with `#` in
- * its path, whose name another file's section could share.
+ * names the whole file, and `named` what it looks up. A name is a path glob, with `#` and a heading for one section.
+ * Text leaves `carried` only under a name that is sure to give it back, and otherwise the list names nothing: the file
+ * holds the heading once, its path has no `#`, which would let it share a section's name, and a lookup can ask for the
+ * name.
  */
 export function splitStandard(
 	section: StandardsSection,
 	names: readonly string[],
 ): { readonly carried?: StandardsSection; readonly named: readonly NamedStandard[] } {
 	const asked = names.map(naming).filter(({ glob }) => matchesGlobs([glob], section.path));
-	if (asked.length === 0 || section.path.includes("#")) return { carried: section, named: [] };
+	if (asked.length === 0 || section.path.includes("#") || !askable(section.path))
+		return { carried: section, named: [] };
 	const found = headings(section.content);
 	if (asked.some(({ heading }) => heading === undefined))
 		return { named: [namedStandard(section.path, found[0]?.title ?? section.path, section.content)] };
 	const wanted = new Set(asked.map(({ heading }) => heading));
 	const taken: typeof found = [];
-	const once = ({ title }: (typeof found)[number]) => found.filter((other) => other.title === title).length === 1;
+	const times = new Map<string, number>();
+	for (const { title } of found) times.set(title, (times.get(title) ?? 0) + 1);
 	for (const each of found)
-		if (wanted.has(each.title) && once(each) && taken.every(({ end }) => end <= each.start)) taken.push(each);
+		if (
+			wanted.has(each.title) &&
+			times.get(each.title) === 1 &&
+			askable(`${section.path}#${each.title}`) &&
+			(taken.at(-1)?.end ?? 0) <= each.start
+		)
+			taken.push(each);
 	let kept = "";
 	let from = 0;
 	for (const { start, end } of taken) {
@@ -384,7 +403,7 @@ export class StandardsReading {
 
 	/**
 	 * Unions sections in their first-seen order and keeps nearest chains where possible within 1 MiB of rendered text and
-	 * 1024 sections. What `names` names, as {@link splitStandard} reads it, is left out of both and listed in `named`. `split`
+	 * 1024 sections. The text of what `names` names, as {@link splitStandard} reads it, is left out of both and listed in `named`. `split`
 	 * may answer for {@link splitStandard} from what it answered before.
 	 */
 	static from(
@@ -406,7 +425,12 @@ export class StandardsReading {
 		const unique = parts.flatMap(({ carried }) => (carried === undefined ? [] : [carried]));
 		const bytes = (section: StandardsSection) =>
 			Buffer.byteLength(`### ${section.path}\n\n${section.content.trim()}`) + 128;
-		let total = 1024 + unique.reduce((total, section) => total + bytes(section), 0);
+		const named = parts.flatMap((part) => part.named);
+		const listed = named.reduce(
+			(total, { name, title }) => total + Buffer.byteLength(`- \`${name}\`: ${title}\n`),
+			0,
+		);
+		let total = 1024 + listed + unique.reduce((total, section) => total + bytes(section), 0);
 		let count = unique.length;
 		const preferred = new Set(nearest);
 		const depth = (section: StandardsSection) => {
@@ -434,7 +458,7 @@ export class StandardsReading {
 			[...omitted],
 			[...new Set(refused)],
 			[...new Set(oversized)],
-			parts.flatMap(({ named }) => named),
+			named,
 		);
 	}
 

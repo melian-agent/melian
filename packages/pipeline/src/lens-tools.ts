@@ -758,7 +758,7 @@ async function markUnread(api: ToolExecutionApi, context: Context, key: string):
 	}, context);
 }
 
-// The dependencies a lens asked to read and could not, for a reason a later review may not meet; empty when none.
+// The dependencies and standards a lens asked to read and could not, for a reason a later review may not meet; empty when none.
 export async function dependenciesUnread(
 	reader: DocumentReader,
 	conversationId: ConversationId,
@@ -1523,18 +1523,19 @@ export const readStandards = defineLensTool({
 		budgeted(api, context, "read_standards", async (review, lens) => {
 			const { source, trusted, files } = lens.named!;
 			const quote = (body: string) => (trusted ? body : quoteUntrusted("standards", body, review.nonce));
-			const standard =
-				files.find(({ name }) => name === args.name) ?? files.find(({ name }) => visibleText(name) === args.name);
+			const standard = files.find(({ name }) => name === args.name);
 			if (standard === undefined)
 				return text(
-					files.map(({ name }) => visibleText(name)),
+					files.map(({ name }) => name),
 					(body) => `[no standard is listed under that name; these are]\n${quote(body)}`,
 				);
 			const content = await readNamedStandard(review.repoRoot, source, standard);
-			if (content === undefined)
+			if (content === undefined) {
+				await markUnread(api, context, `standard ${standard.name}`);
 				return text(
 					"[that standard could not be read, so nothing here says what rules it holds. Do not take this for no rule: say in your last line that you could not read it]",
 				);
+			}
 			const lines = content.split("\n");
 			if (lines.at(-1) === "") lines.pop();
 			const width = String(lines.length).length;

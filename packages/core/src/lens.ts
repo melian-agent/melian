@@ -1217,7 +1217,7 @@ export class Lens {
 		return [
 			"### Standards to look up",
 			standardsLookup(fixed),
-			quote(named.map(({ name, title }) => `- \`${visibleText(name)}\`: ${visibleText(title)}`).join("\n")),
+			quote(named.map(({ name, title }) => `- \`${name}\`: ${visibleText(title)}`).join("\n")),
 		];
 	}
 

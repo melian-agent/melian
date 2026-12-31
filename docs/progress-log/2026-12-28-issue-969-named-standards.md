@@ -35,11 +35,14 @@ The four first reviews of [pull request #985](https://github.com/melian-agent/me
 
 [The inventory of the first reviews' fixes](2026-12-31-issue-969-first-reviews-mutants.json) holds 54 mutants, all killed. 53 fell at `ca89b335e`. The last showed that no test held which file had imported a split standard, and the commit after it adds one.
 
-## The two reviewers that had failed
+## The reviews of `ef119428e`
 
-The own-build round's design and probing reviewers ran on `ef119428e`, once a withdrawn model no longer failed them. Two findings are fixed at `e0f66303d`, each with a test that failed first.
+The own-build round's design and probing reviewers ran, once a withdrawn model no longer failed them, and then a round on GitHub. Each fix has a test that failed first.
 
-- **A file with `#` in its path could share a name with another file's section,** and then only one could be read. Such a file is carried.
+- **One class came back three times:** text left the prompt under a name that could not fetch it. First a heading held twice, then a file with `#` in its path that shared a section's name, then a name too long for a tool call. So the rule is now one, in `splitStandard`: text leaves only under a name that is sure to give it back. It covers a fourth case that no reviewer raised, two names that print alike.
+- **A standards file of nothing but headings took 53 seconds to split.** It takes under two.
+- **The list of standards to look up was in no bound.** It counts against the bound on carried text now, and a long title is cut.
+- **A lens that could not read a standard still stood for later reviews.** Its run is marked unread, as for a dependency. That mark is not in the shared records, for either.
 - **A refused name reached the terminal as it was written.** It is escaped.
+- **The list sat outside the section that the conventions lens is told holds its only rules.** It is inside.
 
-The list of standards to look up is now inside the section that the conventions lens is told holds its only rules, since its brief said to use nothing else. [The inventory](2026-12-31-issue-969-probing-fixes-mutants.json) holds seven mutants: six killed, one equivalent.

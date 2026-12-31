@@ -1,4 +1,4 @@
-import { rmSync } from "node:fs";
+import { renameSync, rmSync } from "node:fs";
 import { SharedRecord } from "@melian-agent/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { backgroundContext as context, createMemoryStorage } from "../src/harness.ts";
@@ -111,19 +111,27 @@ describe("read_standards", { timeout: 60_000 }, () => {
 	});
 
 	it("says plainly that a standard could not be read", async () => {
+		let blob = "";
 		const made = await opened([
 			everything(),
 			() => {
 				// The blob goes missing between the review's reading and the lookup, as a pruned clone's can.
 				const oid = gitIn(repo, "rev-parse", "main:docs/guide.md").trim();
-				rmSync(`${repo}/.git/objects/${oid.slice(0, 2)}/${oid.slice(2)}`, { force: true });
+				blob = `${repo}/.git/objects/${oid.slice(0, 2)}/${oid.slice(2)}`;
+				renameSync(blob, `${blob}.gone`);
 				return looks({ name: "docs/guide.md" });
 			},
 			done(),
+			done(),
 		]);
 		await made.review();
+		expect(asked(made)).toBe(3);
 		expect(results(made)[1]).toContain("could not be read, so nothing here says what rules it holds");
 		expect(results(made)[1]).toContain("Do not take this for no rule");
+		// The run stands for no later review, as one that could not read a dependency does not.
+		renameSync(`${blob}.gone`, blob);
+		await made.review();
+		expect(asked(made)).toBeGreaterThan(3);
 	});
 
 	it("is offered to no lens that names nothing", async () => {
@@ -152,12 +160,12 @@ describe("what read_standards serves", { timeout: 60_000 }, () => {
 		expect(results(other)[1]).toMatch(/^<untrusted-\w+ label="standards">\n1\t# Guide\n[\s\S]*\n<\/untrusted-\w+>$/);
 	});
 
-	it("reads the last line, a file with no last newline, and a name as it is printed", async () => {
+	it("reads the last line, and a file with no last newline", async () => {
 		gitIn(repo, "checkout", "--quiet", "main");
 		writeFiles(repo, {
-			"docs/b\u202e.md": "one\ntwo",
+			"docs/b.md": "one\ntwo",
 			"docs/c.md": "one\ntwo\n",
-			"AGENTS.md": lines("# Rules", "@docs/b\u202e.md @docs/c.md"),
+			"AGENTS.md": lines("# Rules", "@docs/b.md @docs/c.md"),
 		});
 		gitIn(repo, "add", "--all");
 		gitIn(repo, "commit", "--quiet", "-m", "odd");
@@ -165,9 +173,9 @@ describe("what read_standards serves", { timeout: 60_000 }, () => {
 		const made = await opened(
 			[
 				everything(),
-				looks({ name: "docs/b\\u202e.md", startLine: 2 }),
-				looks({ name: "docs/b\u202e.md", startLine: 3 }),
-				looks({ name: "docs/b\u202e.md", maxLines: 2 }),
+				looks({ name: "docs/b.md", startLine: 2 }),
+				looks({ name: "docs/b.md", startLine: 3 }),
+				looks({ name: "docs/b.md", maxLines: 2 }),
 				looks({ name: "docs/c.md", startLine: 3 }),
 				done(),
 			],
