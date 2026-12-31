@@ -2,7 +2,7 @@
 	"melianMutants": 2,
 	"range": {
 		"base": "c82ed797374c48360a8174141432ce30e8e0cbe3",
-		"head": "bc56a827438b921808f4e6d21f82a3a6986d6a18"
+		"head": "80fc52fe97f8444c427fab09a86800eafcb7431e"
 	},
 	"claimsIn": [
 		"packages/pipeline/src/harness.ts"
@@ -32,14 +32,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/harness.ts",
-			"line": 127,
+			"line": 128,
 			"column": 1,
-			"endLine": 127,
-			"endColumn": 101,
+			"endLine": 128,
+			"endColumn": 199,
 			"mutatorName": "Regex",
-			"replacement": "/(?:Codex error: )?The '[^'\\s]+' model is not supported when using Codex with a ChatGPT account\\.$/",
+			"replacement": "/(?:(?:Codex error: )?The '[^'\\s]+' model is not supported when using Codex with a ChatGPT account\\.|\\{\"detail\":\"The '[^'\\s]+' model is not supported when using Codex with a ChatGPT account\\.\"\\})$/",
 			"status": "generated",
-			"id": "6267261c718a7d16a75503de8eaa5f51e8c136b38f16aaf566f69fccb46a1b4d",
+			"id": "442db98f0ca7acf83a83534c30ffbf00560990e75e6a351ddf02826ea3db2e5a",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -54,14 +54,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/harness.ts",
-			"line": 127,
+			"line": 128,
 			"column": 1,
-			"endLine": 127,
-			"endColumn": 101,
+			"endLine": 128,
+			"endColumn": 199,
 			"mutatorName": "Regex",
-			"replacement": "/^(?:Codex error: )?The '[^'\\s]+' model is not supported when using Codex with a ChatGPT account\\./",
+			"replacement": "/^(?:(?:Codex error: )?The '[^'\\s]+' model is not supported when using Codex with a ChatGPT account\\.|\\{\"detail\":\"The '[^'\\s]+' model is not supported when using Codex with a ChatGPT account\\.\"\\})/",
 			"status": "generated",
-			"id": "32c49a1a7987ae0caf21976eaf9ada95de7bc843ddeb974d2fe39722d2db462f",
+			"id": "eb8dfa292d40f6bdfcb688dc3bbc16e368a49a900efa3b440c432c5884f81985",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -76,14 +76,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/harness.ts",
-			"line": 127,
+			"line": 128,
 			"column": 1,
-			"endLine": 127,
-			"endColumn": 101,
+			"endLine": 128,
+			"endColumn": 199,
 			"mutatorName": "Regex",
-			"replacement": "/^(?:Codex error: )The '[^'\\s]+' model is not supported when using Codex with a ChatGPT account\\.$/",
+			"replacement": "/^(?:(?:Codex error: )The '[^'\\s]+' model is not supported when using Codex with a ChatGPT account\\.|\\{\"detail\":\"The '[^'\\s]+' model is not supported when using Codex with a ChatGPT account\\.\"\\})$/",
 			"status": "generated",
-			"id": "84c4a805481cb1d18c70a1b6ef5499d03f56209397feb4cff39ce278be242760",
+			"id": "cb9974af96d0857faff541e71640db25cd0acca507a74ed73c41ede376086707",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -98,14 +98,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/harness.ts",
-			"line": 127,
+			"line": 128,
 			"column": 1,
-			"endLine": 127,
-			"endColumn": 101,
+			"endLine": 128,
+			"endColumn": 199,
 			"mutatorName": "Regex",
-			"replacement": "/^(?:Codex error: )?The '[^'\\s]' model is not supported when using Codex with a ChatGPT account\\.$/",
+			"replacement": "/^(?:(?:Codex error: )?The '[^'\\s]' model is not supported when using Codex with a ChatGPT account\\.|\\{\"detail\":\"The '[^'\\s]+' model is not supported when using Codex with a ChatGPT account\\.\"\\})$/",
 			"status": "generated",
-			"id": "ac81946661810804035fc33d2737d7b2a886015b5228ffe5729807be5b2437b8",
+			"id": "fa2079305e01770d98a45c47bd53bcb281aece43ce2ce1652163649af34f2eb9",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -120,14 +120,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/harness.ts",
-			"line": 127,
+			"line": 128,
 			"column": 1,
-			"endLine": 127,
-			"endColumn": 101,
+			"endLine": 128,
+			"endColumn": 199,
 			"mutatorName": "Regex",
-			"replacement": "/^(?:Codex error: )?The '['\\s]+' model is not supported when using Codex with a ChatGPT account\\.$/",
+			"replacement": "/^(?:(?:Codex error: )?The '['\\s]+' model is not supported when using Codex with a ChatGPT account\\.|\\{\"detail\":\"The '[^'\\s]+' model is not supported when using Codex with a ChatGPT account\\.\"\\})$/",
 			"status": "generated",
-			"id": "124e8f908fee9ba3b7f1cae4cbafd6c0d62e57cb0f9366c8591d06b6772f5ef1",
+			"id": "2e05864041060389193d7116671aa5d8068a51589fd0fa44264d64aed2f0165b",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -142,14 +142,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/harness.ts",
-			"line": 127,
+			"line": 128,
 			"column": 1,
-			"endLine": 127,
-			"endColumn": 101,
+			"endLine": 128,
+			"endColumn": 199,
 			"mutatorName": "Regex",
-			"replacement": "/^(?:Codex error: )?The '[^'\\S]+' model is not supported when using Codex with a ChatGPT account\\.$/",
+			"replacement": "/^(?:(?:Codex error: )?The '[^'\\S]+' model is not supported when using Codex with a ChatGPT account\\.|\\{\"detail\":\"The '[^'\\s]+' model is not supported when using Codex with a ChatGPT account\\.\"\\})$/",
 			"status": "generated",
-			"id": "0917e14d1041145d72057aef1559bb37e91f971b2dbf35262bf78f4222f9f3bc",
+			"id": "b1c0780b68108c433798ae15e7e36451176799a11f725267b0e02d072ff44d86",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -157,13 +157,79 @@
 					"path": [
 						"isFailoverError",
 						"moves on from a model its provider no longer serves: \"The 'gpt-5.6-sol' model is not supported when using Codex with a ChatGPT account.\""
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/harness.ts",
+			"line": 128,
+			"column": 1,
+			"endLine": 128,
+			"endColumn": 199,
+			"mutatorName": "Regex",
+			"replacement": "/^(?:(?:Codex error: )?The '[^'\\s]+' model is not supported when using Codex with a ChatGPT account\\.|\\{\"detail\":\"The '[^'\\s]' model is not supported when using Codex with a ChatGPT account\\.\"\\})$/",
+			"status": "generated",
+			"id": "d68f198a87fe2091b3e1a4723a5a69dbec6f0e726e648f945f18f0b132db5524",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/harness-failover.test.ts",
+					"path": [
+						"isFailoverError",
+						"moves on from a model its provider no longer serves: \"{\\\"detail\\\":\\\"The 'gpt-5.6-sol' model is not supported when using Codex with a ChatGPT account.\\\"}\""
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/harness.ts",
+			"line": 128,
+			"column": 1,
+			"endLine": 128,
+			"endColumn": 199,
+			"mutatorName": "Regex",
+			"replacement": "/^(?:(?:Codex error: )?The '[^'\\s]+' model is not supported when using Codex with a ChatGPT account\\.|\\{\"detail\":\"The '['\\s]+' model is not supported when using Codex with a ChatGPT account\\.\"\\})$/",
+			"status": "generated",
+			"id": "33a664d3d74fd06e120e05ad1c2ef62151725fff70fb1b09a5802c14a30371f5",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/harness-failover.test.ts",
+					"path": [
+						"isFailoverError",
+						"moves on from a model its provider no longer serves: \"{\\\"detail\\\":\\\"The 'gpt-5.6-sol' model is not supported when using Codex with a ChatGPT account.\\\"}\""
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/harness.ts",
+			"line": 128,
+			"column": 1,
+			"endLine": 128,
+			"endColumn": 199,
+			"mutatorName": "Regex",
+			"replacement": "/^(?:(?:Codex error: )?The '[^'\\s]+' model is not supported when using Codex with a ChatGPT account\\.|\\{\"detail\":\"The '[^'\\S]+' model is not supported when using Codex with a ChatGPT account\\.\"\\})$/",
+			"status": "generated",
+			"id": "7bcf15a66e7d57e69984f2b435a29b5e3d3884bdffa06444dd25610de38c331a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/harness-failover.test.ts",
+					"path": [
+						"isFailoverError",
+						"moves on from a model its provider no longer serves: \"{\\\"detail\\\":\\\"The 'gpt-5.6-sol' model is not supported when using Codex with a ChatGPT account.\\\"}\""
 					]
 				}
 			},
 			"survivorClasses": []
 		}
 	],
-	"total": 7,
+	"total": 10,
 	"omitted": 0,
 	"unmutated": []
 }
