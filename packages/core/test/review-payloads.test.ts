@@ -539,8 +539,7 @@ describe("review payload checks", () => {
 	});
 
 	it.each(samples)("refuses a %s payload of another version, sample %#", (kind, payload) => {
-		const known =
-			kind === "verification" || kind === "lens" ? 4 : kind === "account" ? 3 : kind === "dismissal" ? 2 : 1;
+		const known = { verification: 4, lens: 5, account: 3, dismissal: 2 }[kind as string] ?? 1;
 		for (const v of [0, known + 1])
 			expect(check(kind, { ...(payload as Record<string, RecordJson>), v })).toMatch(/schema/);
 	});

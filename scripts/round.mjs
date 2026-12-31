@@ -212,12 +212,17 @@ function decidedLines(text) {
 		return [];
 	}
 	if (typeof field(status, "state") !== "string" || typeof status.description !== "string") return [];
-	const [changed, read] = ["changed", "read"].map((key) => amount(field(status.files, key)));
+	const [changed, read, news] = ["changed", "read", "news"].map((key) => amount(field(status.files, key)));
 	const files =
 		changed === undefined || read === undefined
 			? []
 			: [
 					`Read ${read} of ${plural(changed, "changed file")} at this version.${read < changed && status.state === "success" ? " Earlier reviews cover the rest." : ""}`,
+					...(news === undefined || news === 0
+						? []
+						: [
+								`In ${plural(news, "file")}, a reviewer that had read it before was shown only what changed since. To have every file read whole again, start the workflow with its review input at full.`,
+							]),
 				];
 	const owed = Array.isArray(status.owed) ? status.owed.filter((each) => typeof each === "string") : [];
 	const left =

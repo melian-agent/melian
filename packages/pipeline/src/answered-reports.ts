@@ -223,4 +223,4 @@ export function keptBy({ outcome }: LensPayload, beside: readonly SharedRecord[]
 }
 
 // Whether a lens record's payload is of a version whose sightings state their cited entries.
-export const citesEntries = (payload: { v?: unknown }) => payload.v === 4;
+export const citesEntries = (payload: { v?: unknown }) => payload.v === 4 || payload.v === 5;

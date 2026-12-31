@@ -334,6 +334,17 @@ export const deliverySchema = Type.Object(
 	},
 	strict,
 );
+// A file a run was shown only the new lines of also states `since`, the head entry its diff was taken from. `whole` then
+// says the run was shown every one of those lines, and `rows` is still the hash of the whole diff's.
+const deliveryV5Schema = Type.Object(
+	{
+		...deliverySchema.properties,
+		shown: Type.Array(
+			Type.Object({ ...deliverySchema.properties.shown.items.properties, since: Type.Optional(entry) }, strict),
+		),
+	},
+	strict,
+);
 /** The most bytes of canonical JSON a lens record keeps of the probes that proved one sighting. */
 export const keptProbesBytes = 16 * 1024;
 /**
@@ -379,6 +390,15 @@ export const lensPayloadSchema = Type.Object(
 		delivery: nullable(deliverySchema),
 		check: nullable(lensCheckSchema),
 	},
+	strict,
+);
+
+/**
+ * A lens record's payload as version 5 writes it: a run shown only the new lines of some file. Every other run writes
+ * version 4, so an older Melian still reads those, and refuses this one rather than count a few lines as a whole diff.
+ */
+export const lensPayloadV5Schema = Type.Object(
+	{ ...lensPayloadSchema.properties, v: Type.Literal(5), delivery: deliveryV5Schema },
 	strict,
 );
 
@@ -705,8 +725,11 @@ export const accountPayloadV2Schema = Type.Object({ v: Type.Literal(2), ...accou
 export const legacyAccountPayloadSchema = Type.Object({ v, ...accountFields }, strict);
 
 export type CheckPayload = Static<typeof checkPayloadSchema>;
-/** A lens record's payload at version 4, whose sightings state their cited entries. */
-export type LensPayload = Static<typeof lensPayloadSchema>;
+/** A lens record's payload at version 4 or 5, whose sightings state their cited entries. Only version 5 states `since`. */
+export type LensPayload = Omit<Static<typeof lensPayloadV5Schema>, "v" | "delivery"> & {
+	v: 4 | 5;
+	delivery: Static<typeof deliveryV5Schema> | null;
+};
 export type KeptProbe = Static<typeof keptProbeSchema>;
 export type ProofResult = Static<typeof proofResult>;
 export type LegacyLensPayload = Static<typeof legacyLensPayloadSchema>;
@@ -724,7 +747,7 @@ export function keepsProbes(probes: readonly KeptProbe[]): boolean {
 
 /** The findings a lens record's payload of any version holds, without the entries a version 4 sighting states. */
 export function lensFindings(payload: LensPayload | LensPayloadV3 | LegacyLensPayload): unknown[] {
-	return payload.v === 4 ? payload.sightings.map(({ finding }) => finding) : payload.sightings;
+	return payload.v === 4 || payload.v === 5 ? payload.sightings.map(({ finding }) => finding) : payload.sightings;
 }
 
 /**
@@ -892,7 +915,7 @@ function namingRefusal(payload: RecordJson): string | undefined {
 // below take a schema from nowhere else, so none can hold a record ID that test never sees.
 export const payloadSchemas = {
 	check: [checkPayloadSchema],
-	lens: [legacyLensPayloadSchema, lensPayloadV2Schema, lensPayloadV3Schema, lensPayloadSchema],
+	lens: [legacyLensPayloadSchema, lensPayloadV2Schema, lensPayloadV3Schema, lensPayloadSchema, lensPayloadV5Schema],
 	verification: [
 		legacyVerificationPayloadSchema,
 		verificationPayloadV2Schema,
@@ -949,7 +972,7 @@ export const reviewPayloads: PayloadChecks = {
 		// Only a run that probes has a planner of its own, so only its record holds the planner's sightings.
 		const run = `${version}@${level}`;
 		const versions = probe ? [run, `${run}@${plannerRole}`] : [run];
-		if (named !== 4) return sightingsOf(sightings, `lens.${name}`, versions);
+		if (named !== 4 && named !== 5) return sightingsOf(sightings, `lens.${name}`, versions);
 		const cited = (payload as LensPayload).sightings;
 		const foreign = sightingsOf(
 			cited.map(({ finding }) => finding),
@@ -972,6 +995,13 @@ export const reviewPayloads: PayloadChecks = {
 		const { delivery } = payload as LensPayload;
 		if (delivery !== null && !ordered(delivery.shown, (a, b) => byText(a.path, b.path)))
 			return "lists the files it was shown at /delivery/shown out of path order, or one twice";
+		if (named === 4) return undefined;
+		const stepped = (delivery?.shown ?? []).filter(({ since }) => since !== undefined);
+		if (stepped.length === 0) return "holds no file it was shown only the new lines of, which version 4 states";
+		if (stepped.some(({ since, head }) => head === null || head.oid === since!.oid))
+			return "states new lines of a file at /delivery/shown that holds none";
+		if (stepped.some(({ since, head }) => head!.mode !== since!.mode))
+			return "states only new lines of a file at /delivery/shown whose mode changed too";
 		return undefined;
 	},
 	verification: (payload) => {

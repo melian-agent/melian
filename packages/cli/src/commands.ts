@@ -525,9 +525,10 @@ export async function review(
 		let verdict: Verdict;
 		let decisionIndexWarning: string | undefined;
 		let unshared: Review["unshared"] = [];
+		let newLines = 0;
 		const gaps: ProbeGap[] = [];
 		try {
-			({ verdict, decisionIndexWarning, unshared } = await reviewChangeset({
+			({ verdict, decisionIndexWarning, unshared, newLines } = await reviewChangeset({
 				harness: reviewHarness,
 				changeset,
 				config: loaded,
@@ -573,10 +574,14 @@ export async function review(
 			...unshared.map(({ finding, code }) => `the dismissal of ${finding} is not shared with the records (${code})`),
 		];
 		for (const text of texts) io.stderr(`melian: ${text}\n`);
+		if (newLines > 0)
+			io.stderr(
+				`melian: ${newLines === 1 ? "1 file was" : `${newLines} files were`} read before, so a reviewer that had read one was shown only what changed since; to have every file read whole again, review without --owed-from\n`,
+			);
 		const warnings = texts.length === 0 ? {} : { warnings: texts };
 		io.stdout(
 			options.json
-				? `${JSON.stringify({ ...JSON.parse(verdict.renderJson()), ...warnings, telemetry: timings.report() }, null, 2)}\n`
+				? `${JSON.stringify({ ...JSON.parse(verdict.renderJson()), ...warnings, ...(newLines === 0 ? {} : { newLines }), telemetry: timings.report() }, null, 2)}\n`
 				: outcome.render(
 						io.color,
 						await terminalEmoji(io, repoRoot),

@@ -154,6 +154,8 @@ export type LensDelivery = {
 		readonly rows: string;
 		readonly whole: boolean;
 		readonly policy: string | null;
+		/** The head entry the run read the file at before, when it was shown only the lines new since. */
+		readonly since?: NonNullable<FileEntries["head"]>;
 	})[];
 };
 
@@ -209,7 +211,7 @@ export class ReviewRecords {
 		delivery: LensDelivery | null = null,
 	): SharedRecord {
 		const payload: LensPayload = {
-			v: 4,
+			v: delivery?.shown.some(({ since }) => since !== undefined) ? 5 : 4,
 			name: run.name,
 			version: run.version,
 			level: run.level,
@@ -235,6 +237,7 @@ export class ReviewRecords {
 									rows: file.rows,
 									whole: file.whole,
 									policy: file.policy,
+									...(file.since === undefined ? {} : { since: file.since }),
 								})),
 						},
 			check:

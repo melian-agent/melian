@@ -139,7 +139,7 @@ type ReviewHunk = {
 
 // A changed file as the review document keeps it: enough to classify cause, without the hunks' text. `oldPath` names a
 // renamed file at the base, where evidence on its deleted lines points.
-type ReviewFile = {
+export type ReviewFile = {
 	path: string;
 	oldPath?: string;
 	status: ChangedFile["status"];
@@ -235,6 +235,8 @@ export type LensPolicy = {
 	// The revision this lens reviews. Each lens carries its own, so a later review of the same changeset, whose lens task
 	// may start while a crashed one resumes, never moves an earlier lens to a different head.
 	revision: ReviewState;
+	// Each file it has read before, as its diff from then; read_diff returns that unless asked for the whole diff.
+	news?: ReviewFile[];
 	tools: LensToolName[];
 	severities: Severity[];
 	rules: LensRule[];
@@ -286,6 +288,8 @@ type LensSpend = {
 	found?: Record<string, "kept" | "replaced">;
 };
 
+// Version 4 lets a lens hold `news`, and mark what it read of them with `since`: an older Melian refuses it, so it never
+// takes a few new lines for a whole diff.
 // Version 3 marks the reports that answered an attack, those whose text was too large, and the findings corrected to a
 // lower severity. A version-2 document marks none, so every report after a finding's first counts as a correction there,
 // as it did when it was written; an older Melian refuses version 3, so it never counts an answer as one.
@@ -303,7 +307,7 @@ type StoredLens = {
 
 export const LensDocument = defineDoc<StoredLens>({
 	kind: "melian.lens",
-	version: 3,
+	version: 4,
 	scope: "conversation",
 	history: "latest",
 	fork: "current",
@@ -1272,6 +1276,8 @@ export function diffRowsDigest(file: ReviewState["files"][number]): string {
 		.digest("hex");
 }
 
+export const diffRowCount = (file: ReviewFile): number => diffRows(file).length;
+
 function diffRows(file: ReviewState["files"][number]): string[] {
 	if (file.binary) return ["(binary)"];
 	const range = (start: number, count: number) => (count === 1 ? `${start}` : `${start},${count}`);
@@ -1315,17 +1321,15 @@ export async function unreadDiffs(
 	const { lens, spend, diffRead } = (await reader.snapshot(LensDocument, conversation, context))!;
 	const used = tokensUsed(await reader.snapshot(UsageDoc, conversation, context));
 	if (spentBy(lens!, spend?.calls ?? [], { round: [], reads: true, used }) !== undefined) return [];
-	const read = new Set(
-		DiffReads.of(structuredClone(diffRead ?? []))
-			.whole()
-			.map(({ path }) => path),
-	);
+	const reads = DiffReads.of(structuredClone(diffRead ?? []));
+	const read = new Set([...reads.whole(), ...reads.news()].map(({ path }) => path));
+	const news = new Map(lens!.news?.map((file) => [file.path, file]));
 	return lens!.revision.files
 		.filter(
 			(file) =>
 				given.includes(file.path) &&
 				!read.has(file.path) &&
-				diffRows(file).every((row) => Buffer.byteLength(row) <= maxShownBytes),
+				diffRows(news.get(file.path) ?? file).every((row) => Buffer.byteLength(row) <= maxShownBytes),
 		)
 		.map(({ path }) => path);
 }
@@ -1366,7 +1370,7 @@ export const unreadWording = {
 export const readDiff = defineLensTool(
 	{
 		name: "read_diff",
-		description: `Read the diffs of changed files, naming each by its path in the change's file list, its head path for a renamed file: each hunk's @@ header and its removed and added lines, with no context lines. Name several files a call, up to ${maxDiffPaths}: they return in the order named, each whole, up to ${maxReadLines} rows a call, fewer when they are long. A file that does not fit whole is left for the next call, and the result names it. The first file named may return in part: read the rest of a long diff from startLine, which counts its rows from 1, naming that file alone. A file counts as read only once every row of its diff has been returned whole.`,
+		description: `Read the diffs of changed files, naming each by its path in the change's file list, its head path for a renamed file: each hunk's @@ header and its removed and added lines, with no context lines. Name several files a call, up to ${maxDiffPaths}: they return in the order named, each whole, up to ${maxReadLines} rows a call, fewer when they are long. A file that does not fit whole is left for the next call, and the result names it. The first file named may return in part: read the rest of a long diff from startLine, which counts its rows from 1, naming that file alone. A file counts as read only once every row of its diff has been returned whole. For a file the list says you have read before, the diff holds only the lines changed since; set whole to read its full diff against the base instead.`,
 		parameters: Type.Object({
 			paths: Type.Array(
 				Type.String({
@@ -1382,6 +1386,9 @@ export const readDiff = defineLensTool(
 					description: "First row of the diff to return, when paths names one file; 1 when absent",
 				}),
 			),
+			whole: Type.Optional(
+				Type.Boolean({ description: "Return the full diff against the base of files you have read before too" }),
+			),
 		}),
 		replay: "safe",
 		// Above the shared limits by what a call of many files adds: a boundary tag pair per file and the listing.
@@ -1390,7 +1397,12 @@ export const readDiff = defineLensTool(
 			maxLines: outputLimits.maxLines + 3 * maxDiffPaths + 10,
 		},
 		execute: (args, api, context) =>
-			budgeted(api, context, "read_diff", async (review) => {
+			budgeted(api, context, "read_diff", async (review, lens) => {
+				const news = new Map(args.whole === true ? [] : lens.news?.map((file) => [file.path, file]));
+				const rowsOf = (file: ReviewFile) => diffRows(news.get(file.path) ?? file);
+				const since = (file: ReviewFile) => news.has(file.path);
+				const heading = (file: ReviewFile) =>
+					`${paths(file)} (${file.status}${since(file) ? "; only the lines changed since you last read it" : ""})`;
 				if (args.startLine !== undefined && args.paths.length > 1)
 					return text("startLine reads one file in parts: name that file alone, or leave startLine out.");
 				// A file's key is its path: the head path, or the base path of a deletion. The file list prints it as
@@ -1417,21 +1429,27 @@ export const readDiff = defineLensTool(
 				const paths = (file: ReviewState["files"][number]) =>
 					`${file.oldPath === undefined ? "" : `${visibleText(file.oldPath)} -> `}${visibleText(file.path)}`;
 				const blocks: string[] = [];
-				const delivered: { path: string; rows: number; first: number; last: number }[] = [];
+				const delivered: { path: string; rows: number; first: number; last: number; since: boolean }[] = [];
 				const notes: string[] = [];
 				const [first, ...rest] = wanted;
 				let rows = 0;
 				let bytes = 0;
 				let reached = 0;
 				if (first !== undefined) {
-					const all = diffRows(first);
+					const all = rowsOf(first);
 					const start = args.startLine ?? 1;
 					if (start > all.length) return text(`[the diff of that file has ${all.length} rows]`);
 					const { body, count, lineCut } = fitting(all.slice(start - 1));
 					const end = start - 1 + count;
-					delivered.push({ path: first.path, rows: all.length, first: start, last: lineCut ? start - 1 : end });
+					delivered.push({
+						path: first.path,
+						rows: all.length,
+						first: start,
+						last: lineCut ? start - 1 : end,
+						since: since(first),
+					});
 					// The body fills the shown bound, and two paths of `maxPathBytes`, however escaped, fit what the output limit leaves.
-					blocks.push(quoteUntrusted("diff", `${paths(first)} (${first.status})\n${body}`, review.nonce));
+					blocks.push(quoteUntrusted("diff", `${heading(first)}\n${body}`, review.nonce));
 					if (lineCut)
 						notes.push(
 							`[diff row ${start} is too long to show whole and was cut; this file does not count as read]`,
@@ -1443,12 +1461,12 @@ export const readDiff = defineLensTool(
 					reached = 1;
 					// Each later file joins only whole, and only while the shared bound holds it with what came before.
 					for (const file of rest) {
-						const all = diffRows(file);
-						const block = `${paths(file)} (${file.status})\n${all.join("\n")}`;
+						const all = rowsOf(file);
+						const block = `${heading(file)}\n${all.join("\n")}`;
 						const size = Buffer.byteLength(block) + 1;
 						if (rows + 1 + all.length > maxReadLines || bytes + size > maxShownBytes) break;
 						blocks.push(quoteUntrusted("diff", block, review.nonce));
-						delivered.push({ path: file.path, rows: all.length, first: 1, last: all.length });
+						delivered.push({ path: file.path, rows: all.length, first: 1, last: all.length, since: since(file) });
 						rows += 1 + all.length;
 						bytes += size;
 						reached++;
@@ -1459,7 +1477,7 @@ export const readDiff = defineLensTool(
 						const document = await tx.doc(LensDocument, api.conversationId);
 						document.diffRead ??= [];
 						const reads = DiffReads.of(document.diffRead);
-						for (const each of delivered) reads.add(each.path, each.rows, each.first, each.last);
+						for (const { path, rows, first, last, since } of delivered) reads.add(path, rows, first, last, since);
 					}, context);
 				const left = [
 					...wanted

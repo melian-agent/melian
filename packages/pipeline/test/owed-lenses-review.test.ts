@@ -5,19 +5,25 @@ import {
 	Changeset,
 	type CheckRecord,
 	defaultConfig,
+	everyRecordCounts,
 	Lens,
 	type LensPayload,
 	type MelianConfig,
 	MemoryRecordStore,
+	RecordSet,
 	Revision,
 	reviewPayloads,
 	Standards,
 } from "@melian-agent/core";
 import {
+	ChangeLenses,
+	CoverageReader,
 	backgroundContext as context,
 	createMemoryStorage,
+	FilePolicies,
 	type Harness,
 	type OwedRow,
+	PresentChange,
 	ReviewHarness,
 	reviewChangeset,
 	type TaskId,
@@ -267,6 +273,128 @@ describe("a review with an owed answer", { timeout: 60_000 }, () => {
 
 		expect(first.result.findings.map(({ ruleId }) => ruleId)).toEqual(["null-dereference"]);
 		expect([first, other].map(({ verifier }) => verifier.length > 0)).toEqual([true, true]);
+	});
+
+	// The reader says what will do, the review shows it, and the reader must then count what the review recorded.
+	describe("for a file the lens has read before", () => {
+		const long = (edit: Record<number, string> = {}) =>
+			`${Array.from({ length: 30 }, (_, index) => edit[index + 1] ?? `export const a${index + 1} = 2;`).join("\n")}\n`;
+		const read = (paths: string[], more: object = {}) =>
+			fauxAssistantMessage(fauxToolCall("read_diff", { paths, ...more }), { stopReason: "toolUse" });
+		const done = fauxAssistantMessage("Done.");
+		const commit = (files: Record<string, string>) => {
+			writeFiles(repo, files);
+			gitIn(repo, "add", "--all");
+			gitIn(repo, "commit", "--quiet", "-m", "more");
+			return gitIn(repo, "rev-parse", "feature");
+		};
+
+		// What the store's records owe now, as `melian review --owed-from` computes it.
+		async function owing() {
+			const changeset = await Changeset.resolve(repo, "main...feature");
+			const policy = { kind: "revision", commit: changeset.revision.base } as const;
+			const route = (id: string) => ({ model: `${fake.ref(id).provider}/${id}` });
+			const config: MelianConfig = {
+				...defaultConfig,
+				tiers: { ...defaultConfig.tiers, full: ["guardrails", "static", "lens.correctness"] },
+				models: { light: route("light"), medium: route("medium"), heavy: route("heavy") },
+			};
+			const paths = changeset.revision.paths();
+			const floor = "careful" as const;
+			const lenses = await ChangeLenses.read({
+				changeset,
+				lenses: await Lens.load(repo, policy, paths),
+				config,
+				tier: "full",
+				policy,
+				floor,
+			});
+			const set = RecordSet.of(await records.list(changeset.id), {
+				counts: everyRecordCounts,
+				payloads: reviewPayloads,
+			});
+			const policies = await FilePolicies.read({
+				changeset,
+				policy,
+				lenses,
+				config,
+				standards: await Standards.load(repo, policy, paths),
+				floor,
+				named: new Set(["correctness"]),
+				unchanged: new Map(),
+			});
+			return CoverageReader.of(set, changeset.id).read(await PresentChange.read(changeset, set), policies);
+		}
+		const shownAt = async (head: string) =>
+			(await records.list((await Changeset.resolve(repo, "main...feature")).id))
+				.filter(({ kind, revision }) => kind === "lens" && revision!.endsWith(head))
+				.map(({ payload }) => payload as LensPayload)
+				.at(-1)!;
+
+		it("shows its new lines alone, and the reader then counts it read", async () => {
+			commit({ "src/a.ts": long(), "src/b.ts": long() });
+			await review(() => undefined, [read(["src/a.ts", "src/b.ts"]), done]);
+			expect((await owing()).rows.map(({ owed }) => owed)).toEqual([false, false]);
+			const head = commit({ "src/a.ts": long({ 20: "export const a20 = 3;" }) });
+			const { rows } = await owing();
+			expect(rows.map(({ key, owed, read }) => [key, owed, read?.length])).toEqual([
+				["src/a.ts", true, 1],
+				["src/b.ts", false, undefined],
+			]);
+
+			const { requests, result } = await review(() => [...rows], [read(["src/a.ts"]), done], "f".repeat(64), true);
+
+			expect(listed(requests[0]!)).toContain("modified src/a.ts +30 -1, and since you last read it +1 -1");
+			expect(listed(requests[0]!)).toContain("read_diff returns only the lines changed since");
+			const tool = JSON.stringify(requests[1]!.filter(({ role }) => role === "toolResult"));
+			expect(tool).toContain("only the lines changed since you last read it");
+			expect(tool).toContain("+export const a20 = 3;");
+			expect(tool).not.toContain("a19 = 2");
+			expect(result.newLines).toBe(1);
+			const { v, delivery } = await shownAt(head);
+			expect(v).toBe(5);
+			expect(delivery!.shown).toMatchObject([{ path: "src/a.ts", whole: true, since: rows[0]!.read![0]!.head }]);
+			expect((await owing()).rows.map(({ owed }) => owed)).toEqual([false, false]);
+		});
+
+		it("records the whole diff once the lens asked for it, and nothing it started from", async () => {
+			commit({ "src/a.ts": long() });
+			await review(() => undefined, [read(["src/a.ts", "src/b.ts"]), done]);
+			const head = commit({ "src/a.ts": long({ 20: "export const a20 = 3;" }) });
+			const { rows } = await owing();
+			const { requests } = await review(
+				() => [...rows],
+				[read(["src/a.ts"]), read(["src/a.ts"], { whole: true }), done],
+				"f".repeat(64),
+				true,
+			);
+			expect(JSON.stringify(requests[2]!)).toContain("a19 = 2");
+			const { v, delivery } = await shownAt(head);
+			expect(v).toBe(4);
+			expect(delivery!.shown[0]).toMatchObject({ path: "src/a.ts", whole: true });
+			expect(delivery!.shown[0]).not.toHaveProperty("since");
+		});
+
+		it("leaves the file owed when the lens read none of its new lines", async () => {
+			commit({ "src/a.ts": long(), "src/b.ts": long() });
+			await review(() => undefined, [read(["src/a.ts", "src/b.ts"]), done]);
+			commit({ "src/a.ts": long({ 20: "export const a20 = 3;" }) });
+			const { rows } = await owing();
+			await review(() => [...rows], [done, done], "f".repeat(64), true);
+			expect((await owing()).rows.map(({ owed, read }) => [owed, read?.length])).toEqual([
+				[true, 1],
+				[false, undefined],
+			]);
+		});
+
+		it("shows every diff whole to a review that acts on no answer", async () => {
+			commit({ "src/a.ts": long() });
+			await review(() => undefined, [read(["src/a.ts", "src/b.ts"]), done]);
+			commit({ "src/a.ts": long({ 20: "export const a20 = 3;" }) });
+			const { requests, result } = await review(() => undefined, [done, done], undefined, true);
+			expect(listed(requests[0]!)).not.toContain("since you last read it");
+			expect(result.newLines).toBe(0);
+		});
 	});
 
 	it("runs every lens over every file without an answer", async () => {

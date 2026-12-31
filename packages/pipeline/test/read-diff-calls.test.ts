@@ -1,9 +1,9 @@
 import { maxPathBytes, visibleText } from "@melian-agent/core";
 import { backgroundContext as context } from "@melian-agent/pipeline";
 import { describe, expect, it } from "vitest";
-import type { StoredDiffRead } from "../src/diff-reads.ts";
+import { DiffReads, type StoredDiffRead } from "../src/diff-reads.ts";
 import type { ToolExecutionApi } from "../src/harness.ts";
-import { LensDocument, lensToolLimits, maxDiffPaths, readDiff } from "../src/lens-tools.ts";
+import { LensDocument, lensToolLimits, maxDiffPaths, readDiff, unreadDiffs } from "../src/lens-tools.ts";
 
 const nonce = "0123456789abcdef01234567";
 
@@ -23,7 +23,7 @@ function changed(path: string, rows: string[], extra: { oldPath?: string; status
 // A lens conversation's document holding `files`, behind the snapshot and commit `read_diff` uses.
 function lensApi(
 	files: ReturnType<typeof changed | typeof hunkless>[],
-	lens: { role?: string; tools?: string[] } = {},
+	lens: { role?: string; tools?: string[]; news?: ReturnType<typeof changed>[] } = {},
 ) {
 	const document: { lens: object; diffRead?: StoredDiffRead[] } = {
 		lens: {
@@ -32,6 +32,7 @@ function lensApi(
 			review: 1,
 			tools: lens.tools ?? ["read_file"],
 			...(lens.role === undefined ? {} : { role: lens.role }),
+			...(lens.news === undefined ? {} : { news: lens.news }),
 			severities: ["P2"],
 			rules: [],
 			budget: 8,
@@ -57,7 +58,10 @@ function hunkless(path: string, status: string, oldPath?: string) {
 	return { ...changed(path, [], { status, ...(oldPath === undefined ? {} : { oldPath }) }), hunks: [] };
 }
 
-async function call(api: ToolExecutionApi, args: { paths: string[]; startLine?: number }): Promise<string> {
+async function call(
+	api: ToolExecutionApi,
+	args: { paths: string[]; startLine?: number; whole?: boolean },
+): Promise<string> {
 	const result = (await readDiff.execute(args, api, context)) as {
 		content?: { text: string }[];
 		diagnostics?: { message: string }[];
@@ -98,6 +102,73 @@ const rowsOf = (count: number, prefix = "+x") => Array.from({ length: count }, (
 // The bytes a file after the first costs a call: its title line and its rows, and the line break before it.
 const cost = (path: string, rows: string[]) =>
 	Buffer.byteLength(`${path} (modified)\n${["@@ -1 +1 @@", ...rows].join("\n")}`) + 1;
+
+describe("read_diff of a file the lens has read before", () => {
+	const files = () => [changed("src/a.ts", ["+one", "+two", "+three"]), changed("src/b.ts", ["+b"])];
+	const news = () => [changed("src/a.ts", ["+two", "+three"])];
+	const row = (path: string, rows: number, covered: [number, number][], since?: true) => ({
+		path,
+		rows,
+		covered,
+		...(since === undefined ? {} : { since }),
+	});
+
+	it("returns its new lines alone, says so, and marks what it read of them", async () => {
+		const { api, document } = lensApi(files(), { news: news() });
+		const shown = await call(api, { paths: ["src/b.ts", "src/a.ts"] });
+		expect(shown).toContain("src/b.ts (modified)\n@@ -1 +1 @@\n+b\n");
+		expect(shown).toContain(
+			"src/a.ts (modified; only the lines changed since you last read it)\n@@ -1 +1 @@\n+two\n+three\n",
+		);
+		expect(document.diffRead).toEqual([row("src/b.ts", 2, [[1, 2]]), row("src/a.ts", 3, [[1, 3]], true)]);
+	});
+
+	it("reads them in parts, from startLine, against their own number of rows", async () => {
+		const { api, document } = lensApi(files(), { news: news() });
+		await call(api, { paths: ["src/a.ts"], startLine: 3 });
+		expect(document.diffRead).toEqual([row("src/a.ts", 3, [[3, 3]], true)]);
+		expect(await call(api, { paths: ["src/a.ts"], startLine: 4 })).toContain("has 3 rows");
+		const reads = DiffReads.of(document.diffRead!);
+		expect([reads.news(), reads.whole()]).toEqual([[], []]);
+		reads.add("src/a.ts", 3, 1, 2, true);
+		expect([reads.news(), reads.whole()]).toEqual([[{ path: "src/a.ts" }], []]);
+	});
+
+	it("returns the whole diff when asked, and keeps the two apart", async () => {
+		const { api, document } = lensApi(files(), { news: news() });
+		await call(api, { paths: ["src/a.ts"] });
+		const shown = await call(api, { paths: ["src/a.ts"], whole: true });
+		expect(shown).toContain("src/a.ts (modified)\n@@ -1 +1 @@\n+one\n+two\n+three\n");
+		expect(document.diffRead).toEqual([row("src/a.ts", 3, [[1, 3]], true), row("src/a.ts", 4, [[1, 4]])]);
+		const reads = DiffReads.of(document.diffRead!);
+		expect([reads.news(), reads.whole(), reads.shown()]).toEqual([
+			[{ path: "src/a.ts" }],
+			[{ path: "src/a.ts" }],
+			["src/a.ts"],
+		]);
+	});
+});
+
+describe("unreadDiffs of a file the lens has read before", () => {
+	const long = `+${"x".repeat(lensToolLimits.shownBytes)}`;
+	const unread = (api: ToolExecutionApi) => unreadDiffs(api, 1 as never, ["src/a.ts"], context);
+
+	it("names it until its new lines are read, or its whole diff", async () => {
+		for (const whole of [false, true]) {
+			const { api } = lensApi([changed("src/a.ts", ["+one", "+two"])], { news: [changed("src/a.ts", ["+two"])] });
+			expect(await unread(api)).toEqual(["src/a.ts"]);
+			await call(api, { paths: ["src/a.ts"], whole });
+			expect(await unread(api)).toEqual([]);
+		}
+	});
+
+	it("names one whose new lines a call can show, though its whole diff has a row none can", async () => {
+		const names = (news: string) =>
+			unread(lensApi([changed("src/a.ts", [long, "+two"])], { news: [changed("src/a.ts", [news])] }).api);
+		expect(await names("+two")).toEqual(["src/a.ts"]);
+		expect(await names(long)).toEqual([]);
+	});
+});
 
 describe("read_diff over several files", () => {
 	it("returns the files named in order, each in its own block, and records each whole", async () => {

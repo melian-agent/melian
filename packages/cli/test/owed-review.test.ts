@@ -57,7 +57,8 @@ const started = vi.hoisted(() => ({
 	checks: 0,
 	reviews: 0,
 	owed: [] as unknown[],
-	decide: false as boolean | "throwing",
+	decide: false as boolean | "throwing" | "newLines",
+	newLines: 0,
 }));
 vi.mock("@melian-agent/pipeline", async (importOriginal) => {
 	const actual = await importOriginal<typeof Pipeline>();
@@ -71,6 +72,8 @@ vi.mock("@melian-agent/pipeline", async (importOriginal) => {
 			started.reviews += 1;
 			started.owed.push(options.owed);
 			if (started.decide === true) return actual.reviewChangeset(options);
+			if (started.decide === "newLines")
+				return { ...(await actual.reviewChangeset(options)), newLines: started.newLines };
 			if (started.decide === false) throw new Error("the review started");
 			// A review that decided and then failed, as one whose export or verifier failed after its verdict does.
 			const { verdict } = await actual.reviewChangeset(options);
@@ -239,6 +242,27 @@ describe("melian review --owed-from", { timeout: 60_000 }, () => {
 		expect(carried!.candidates.map(({ id }) => id).sort()).toEqual(ids);
 		expect(carried!.records.map((record) => SharedRecord.parseEnvelope(record).kind)).toEqual(["lens"]);
 	});
+
+	it.each([
+		[0, undefined],
+		[1, "1 file was"],
+		[2, "2 files were"],
+	])(
+		"says when a reviewer was shown only new lines in %i files, and how to have them read whole",
+		async (count, files) => {
+			const owed = join(repo, "owed");
+			await stage(owed, []);
+			gitIn(repo, "checkout", "--quiet", "--detach", "main");
+			started.decide = "newLines";
+			started.newLines = count;
+			await main(["review", "main...feature", "--owed-from", `dir:${owed}`, "--json"], io);
+			const said = `melian: ${files} read before, so a reviewer that had read one was shown only what changed since; to have every file read whole again, review without --owed-from\n`;
+			if (files === undefined) expect(errors()).not.toContain("read before");
+			else expect(errors()).toContain(said);
+			const json = JSON.parse(io.stdout.mock.calls.map(([text]) => text).join(""));
+			expect(json.newLines).toBe(count === 0 ? undefined : count);
+		},
+	);
 
 	it("goes on to the checks, and hands the review the answer's rows, when no finding stands", async () => {
 		const owed = join(repo, "owed");
@@ -945,7 +969,7 @@ describe("melian review --plan", { timeout: 60_000 }, () => {
 				rewritten(plan.path, (value) => Object.assign(value, { extra: true })),
 			),
 		).toBe(2);
-		expect(errors()).toContain("does not fit version 4 of its schema");
+		expect(errors()).toContain("does not fit version 5 of its schema");
 	});
 
 	it.each([

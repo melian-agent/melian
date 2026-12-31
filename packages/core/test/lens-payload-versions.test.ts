@@ -48,10 +48,40 @@ describe("a lens record's payload", () => {
 	});
 
 	// Version 5 belonged to the first fix-check design. Nothing wrote it, by issue #961.
-	it("is refused at version 5, with the fields that had or without", () => {
+	it("is refused at version 5 with that design's fields", () => {
 		const fields = { delivery: { ...delivery, handed: [] }, checked: [], held: [] };
-		expect(check({ ...v4, v: 5 })).toMatch(/^does not match its schema/);
 		expect(check({ ...v4, ...fields, v: 5 })).toMatch(/^does not match its schema/);
+	});
+
+	describe("at version 5, of a run shown only a file's new lines", () => {
+		const earlier = { mode: "100644", oid: "e".repeat(40) };
+		const shown = (fields: object) => ({ ...delivery, shown: [{ ...delivery.shown[0], ...fields }] });
+		const v5 = { ...v4, v: 5, delivery: shown({ since: earlier }) };
+
+		it("is taken, and gives the findings its sightings hold", () => {
+			expect(check(v5)).toBeUndefined();
+			expect(lensFindings(v5 as unknown as Parameters<typeof lensFindings>[0])).toEqual([sighted]);
+		});
+
+		// An older Melian would read such a version 4 record as one shown the whole diff.
+		it("is refused at version 4", () => {
+			expect(check({ ...v5, v: 4 })).toMatch(/^does not match its schema/);
+		});
+
+		it.each([
+			["with no such file", { delivery }, /only the new lines of/],
+			["with no delivery", { delivery: null }, /schema at \/delivery/],
+			["when nothing is new", { delivery: shown({ since: blob }) }, /holds none/],
+			["when the file is gone", { delivery: shown({ since: earlier, head: null }) }, /holds none/],
+			["when its mode changed", { delivery: shown({ since: { ...earlier, mode: "100755" } }) }, /mode changed/],
+			[
+				"out of path order",
+				{ delivery: { ...v5.delivery, shown: [v5.delivery.shown[0], v5.delivery.shown[0]] } },
+				/path order/,
+			],
+		])("is refused %s", (_, fields, why) => {
+			expect(check({ ...v5, ...fields })).toMatch(why);
+		});
 	});
 
 	it.each([
