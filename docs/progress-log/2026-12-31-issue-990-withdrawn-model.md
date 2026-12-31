@@ -5,3 +5,4 @@ For [issue #990](https://github.com/melian-agent/melian/issues/990), its first p
 - **Before,** a review whose design lens is routed to `gpt-5.6-sol`, then Opus, ended with "lenses did not finish". **After,** Opus answers.
 - One rule changed, in `isFailoverError`. Each caller asks it, so none keeps an answer of its own.
 - Four tests failed first: the two forms of the message, a lens in a whole review, and a prober in a whole review. Three messages that only resemble it hold the match narrow.
+- `packages/pipeline/src/harness.ts` guards trust, since it decides which model judges. [The inventory](2026-12-31-issue-990-withdrawn-model-mutants.json) holds six mutants, all killed at `bc56a8274`. The enumerator lists none for the call itself; the four tests above failed without it.
