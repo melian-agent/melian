@@ -3824,13 +3824,28 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		expect(unrecorded).toMatch(/probe p[0-9]+ ended with no record of how, which shows nothing/);
 	});
 
-	it("says how a probe ended: timed out, cut, ended by a signal, or silent", { tags: ["macos"] }, async () => {
+	it("reports a probe that exceeds its one-second deadline", { tags: ["macos"] }, async () => {
+		const { run, requests } = await review(
+			{
+				planner: plan,
+				prober: [
+					round([["run_probe", { attack: 1, script: "setInterval(() => {}, 1000);\n" }]]),
+					fauxAssistantMessage("Done."),
+				],
+			},
+			{ lens: probingWith({ timeout: 1000 }) },
+		);
+		await expect(run).rejects.toMatchObject({ code: "lensFailed" });
+		const [timed] = resultsOf(requests[prober]![1]!);
+		expect(timed).toMatch(/probe p[0-9]+ timed out after 1 second, which shows nothing/);
+	});
+
+	it("says how a probe ended: cut, ended by a signal, or silent", { tags: ["macos"] }, async () => {
 		const { run, requests } = await review(
 			{
 				planner: plan,
 				prober: [
 					round([
-						["run_probe", { attack: 1, script: "setInterval(() => {}, 1000);\n" }],
 						[
 							"run_probe",
 							{ attack: 1, script: 'process.stdout.write("x".repeat(20000));\nsetInterval(() => {}, 1000);\n' },
@@ -3842,11 +3857,10 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 					fauxAssistantMessage("Done."),
 				],
 			},
-			{ lens: probingWith({ timeout: 1000 }) },
+			{ lens: probingWith({ timeout: 5_000 }) },
 		);
 		await run;
-		const [timed, cut, killed, silent, spoke] = resultsOf(requests[prober]![1]!);
-		expect(timed).toMatch(/probe p[0-9]+ timed out after 1 second, which shows nothing/);
+		const [cut, killed, silent, spoke] = resultsOf(requests[prober]![1]!);
 		expect(cut).toMatch(
 			/probe p[0-9]+'s output passed its limit, so it was cut and the probe ended, which shows nothing/,
 		);
