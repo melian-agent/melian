@@ -172,9 +172,12 @@ describe("the status several rounds give together", () => {
 	it("names the findings only a person can close, from the round that waits for them", () => {
 		const waits = ["0123456789abcdef"];
 		const waiting = { ...unread, notRun: [records("still owes b.ts")], waits };
+		const refused = { ...unread, notRun: [records("a record was refused")] };
 		for (const rounds of [
 			[unread, waiting],
 			[waiting, unread],
+			[refused, waiting],
+			[waiting, refused],
 		]) {
 			expect(of(rounds)).toMatchObject({ description: "Not reviewed: still owes b.ts", waits });
 			expect(of(rounds)).not.toHaveProperty("owed");

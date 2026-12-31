@@ -49,3 +49,5 @@ The third round read `d939ab5d1`. Four of its reviewers and its verifier failed,
 [The inventory](2026-12-28-issue-941-first-reviews-mutants.json) covers `d12e0d62f` to `d090d2292`: 141 mutants, all killed. A first run at `0a20278c7` left 10. Four fell with simpler code, and the others showed gaps: no test had a report merged in without a severity, a dismissed report that a finding only lists, or a machine that had published nothing. The last run left one, a finding with two open reports of which one holds the file. That test came after it, and the mutant then failed three tests.
 
 [The inventory of the second round's fixes](2026-12-28-issue-941-second-round-mutants.json) covers `88d1ede5f` to `f87698a28`: 16 mutants, all killed.
+
+[The inventory of the third round's fixes](2026-12-31-issue-941-third-round-mutants.json) covers `18e91a4a8` to `f1f9669fb`: 29 mutants, all killed. One had survived, and showed that no test put a refused round before one that waits for a person. That test came after it, and fails with the mutant.
