@@ -103,7 +103,7 @@ describe.skipIf(!availability.available && !required)(
 				{ timeout: 30_000 },
 			);
 			expect(ending(result)).toEqual({ exitCode: null, signal: null, timedOut: false, truncated: false });
-			expect(Date.now() - started).toBeLessThan(20_000);
+			expect(Date.now() - started).toBeLessThan(10_000);
 		});
 
 		it("reads a probe that leaves exit 0 without its exit handler as an ending with no record of how", async () => {
