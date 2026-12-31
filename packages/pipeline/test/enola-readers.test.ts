@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { Changeset, defaultConfig, staticFindings } from "@melian-agent/core";
 import {
@@ -20,21 +20,35 @@ const execution = "enola/readers-no-execution";
 const entrypoint = "enola/readers-no-entrypoint";
 const stub = "export const value = 1;\n";
 
+const readers = ["recorded-round", "settled-round", "coverage-reader"];
+it("protects the existing reader files when offline too", () => {
+	for (const reader of readers) {
+		const path = `${source}${reader}.ts`;
+		expect(rules).toContain(path);
+		expect(statSync(new URL(`../../../${path}`, import.meta.url)).isFile()).toBe(true);
+	}
+});
+
 const sources = Object.fromEntries(
-	["recorded-round", "settled-round", "coverage-reader", "review", "publish", "task-timing"].map((name) => [
-		`${source}${name}.ts`,
-		stub,
-	]),
+	[...readers, "review", "publish", "task-timing"].map((name) => [`${source}${name}.ts`, stub]),
 );
-describe.skipIf(offline)("direct imports from stored evidence readers", { timeout: 60_000 }, () => {
+describe("direct imports from stored evidence readers", { timeout: 60_000 }, () => {
 	let repo: string;
 	let base: string;
 	let tools: ToolProvisioning;
 	beforeAll(async () => {
 		repo = createRepository();
+		if (offline) return;
 		tools = await ToolProvisioning.open(repo, {
 			root: join(repo, ".git", "tools"),
-			...(archive ? { fetch: async () => new Response(readFileSync(archive)) } : { env: process.env }),
+			...(archive
+				? {
+						async fetch(url: string) {
+							expect(url).toBe(tools.manifest.artifact("enola", tools.platform).url);
+							return new Response(readFileSync(archive));
+						},
+					}
+				: { env: process.env }),
 		});
 		base = commit(repo, {
 			[policy]: rules,
@@ -46,22 +60,33 @@ describe.skipIf(offline)("direct imports from stored evidence readers", { timeou
 	});
 	afterAll(() => removeRepository(repo));
 
-	it.each([
+	it.for([
 		["recorded-round", "./publish.ts", execution],
 		["settled-round", "./review.ts", execution],
-		["settled-round", "../../github/src/provider.ts", execution],
-		["coverage-reader", "../../cli/src/main.ts", execution],
+		["settled-round", "../../github/src/provider.ts", entrypoint],
+		["coverage-reader", "../../cli/src/main.ts", entrypoint],
 		["coverage-reader", "@melian-agent/github", entrypoint],
 		["recorded-round", "@melian-agent/cli", entrypoint],
 		["settled-round", "@melian-agent/github/testing", entrypoint],
 		["coverage-reader", "@melian-agent/cli/main", entrypoint],
 		["recorded-round", "./index.ts", execution],
+		["recorded-round", "./publish.js", entrypoint],
+		["settled-round", "./review.js", entrypoint],
+		["coverage-reader", "./index.js", entrypoint],
+		["coverage-reader", "../../cli/src/main.js", entrypoint],
+		["settled-round", "../../github/src/provider.js", entrypoint],
 		["settled-round", "@melian-agent/pipeline", entrypoint],
 		["recorded-round", "@melian-agent/pipeline/coverage", null],
+		["recorded-round", "@melian-agent/core", null],
 		["recorded-round", "./task-timing.ts", null],
 		["review", "./publish.ts", null],
 		["recorded-round", null, null],
-	] as const)("%s importing %s", async (reader, target, rule) => {
+	] as const)("%s importing %s", async ([reader, target, rule], test) => {
+		if (offline) {
+			const reason = "set MELIAN_ENOLA_ARCHIVE to the pinned Enola archive outside GitHub Actions";
+			process.stderr.write(`skipped: ${reason}\n`);
+			test.skip(reason);
+		}
 		const file = `${source}${reader}.ts`;
 		// Restore all readers between cases. The head cannot waive the base policy.
 		const head = commit(repo, {
@@ -85,7 +110,11 @@ describe.skipIf(offline)("direct imports from stored evidence readers", { timeou
 			head: result.log,
 		});
 
-		// Package names can also produce an unlocated note from the path rule.
+		// The path rule sometimes cannot resolve a name, even for an allowed package.
+		for (const note of findings.filter((f) => f.properties.path === "enola-intent.yaml")) {
+			expect(note).toMatchObject({ ruleId: execution, properties: { cause: "introduced", severity: "P3" } });
+			expect(note.message.text).toContain("reached no verdict");
+		}
 		// Only a finding on the changed source line proves the import was caught.
 		expect(findings.filter((f) => f.properties.path !== "enola-intent.yaml")).toMatchObject(
 			rule
