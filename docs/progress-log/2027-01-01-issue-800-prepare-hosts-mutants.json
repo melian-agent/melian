@@ -2,7 +2,7 @@
 	"melianMutants": 2,
 	"range": {
 		"base": "a0896ddd3b3fc43ba620fb899892610f61efe480",
-		"head": "2331a4eb0de5f876f8f6f5bc66c3025c4c16ad19"
+		"head": "c2e5222dca960d4da9add8f0f6bd1e6aa932240a"
 	},
 	"claimsIn": [
 		"packages/core/src/config.ts",
@@ -522,6 +522,17 @@
 			"id": "f95bf4a2552d6813558ebd5d3796d4d650a0abc6ef791cc440aaee62dcd3d248"
 		},
 		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 158,
+			"column": 18,
+			"endLine": 158,
+			"endColumn": 22,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "false",
+			"status": "generated",
+			"id": "127945c193d504a3f66769248eeba256fa36fffae6df6edc7af83ead0c041af2"
+		},
+		{
 			"file": "packages/pipeline/src/docker-workspace.ts",
 			"line": 337,
 			"column": 37,
@@ -536,29 +547,40 @@
 		},
 		{
 			"file": "packages/pipeline/src/docker-workspace.ts",
-			"line": 458,
+			"line": 338,
+			"column": 18,
+			"endLine": 338,
+			"endColumn": 22,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "false",
+			"status": "generated",
+			"id": "57d2fa80c82bbf84587d7d444ec8df75115f2777aa29f1edc8b66ba375a91af2"
+		},
+		{
+			"file": "packages/pipeline/src/docker-workspace.ts",
+			"line": 459,
 			"column": 43,
-			"endLine": 458,
+			"endLine": 459,
 			"endColumn": 56,
 			"mutatorName": "StringLiteral",
 			"replacement": "\"\"",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "9031e113e22253fcb9005a1c1cae0faf7097301e589f32c2275fd33795e0bdc6"
+			"id": "e928e153e2a0764f1bbb3ce8fa1e88f073569790a9684b923b1e6ae6e718dd83"
 		},
 		{
 			"file": "packages/pipeline/src/docker-workspace.ts",
-			"line": 458,
+			"line": 459,
 			"column": 58,
-			"endLine": 458,
+			"endLine": 459,
 			"endColumn": 111,
 			"mutatorName": "StringLiteral",
 			"replacement": "\"\"",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "c17135065ec2a1df0d3749cec49bb207275a53e7476a98a69c93089a0baa84f6"
+			"id": "082d4ecf8ca7d733260883ac1fbd783ebf30533cbd04008c1b81ed38e7dca060"
 		},
 		{
 			"file": "packages/pipeline/src/probe.ts",
@@ -1652,14 +1674,81 @@
 		},
 		{
 			"file": "packages/pipeline/src/workspace.ts",
-			"line": 521,
+			"line": 420,
+			"column": 15,
+			"endLine": 420,
+			"endColumn": 58,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "4170659934b0807378ccc8343c824c665fbfcbee267e6b2018a39649cd78cb9a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/workspace.test.ts",
+					"path": [
+						"prepare",
+						"neither keeps nor takes a kept result where the adapter says that none may serve again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/workspace.ts",
+			"line": 420,
+			"column": 15,
+			"endLine": 420,
+			"endColumn": 58,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "6982fd44c04cf9c42dc748443d2e45b4e3612339ee7619145feedaa7bffd9ed8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/workspace.test.ts",
+					"path": [
+						"open",
+						"a head's size, from git, before anything of it is written",
+						"refuses a kept prepare result larger than the workspace's size"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/workspace.ts",
+			"line": 420,
+			"column": 15,
+			"endLine": 420,
+			"endColumn": 58,
+			"mutatorName": "LogicalOperator",
+			"replacement": "install.identified || options.adapter.keeps",
+			"status": "generated",
+			"id": "ce4dff9d382fadb9c6e4685458c08be003c40f198263be3fcfa02c6559901e7d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/workspace.test.ts",
+					"path": [
+						"prepare",
+						"neither keeps nor takes a kept result where the adapter says that none may serve again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/workspace.ts",
+			"line": 523,
 			"column": 19,
-			"endLine": 521,
+			"endLine": 523,
 			"endColumn": 46,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "197d8d63683667b67b3071190f4c2139f798eb55f5f43431c93f3ada01c2ec21",
+			"id": "5b9ba73b10510628fca6ec71fd94ece577f64d1f7a0b968a478951ca640198d6",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -1674,14 +1763,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/workspace.ts",
-			"line": 521,
+			"line": 523,
 			"column": 19,
-			"endLine": 521,
+			"endLine": 523,
 			"endColumn": 46,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "9ddcd09acfabadda56988bc05698e13afd3753e506594f71155432944c361591",
+			"id": "f66df6b456ae2fe95b9a3a6aff7c312607cf5519b8adce8595f1ea92c0837308",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -1696,14 +1785,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/workspace.ts",
-			"line": 521,
+			"line": 523,
 			"column": 19,
-			"endLine": 521,
+			"endLine": 523,
 			"endColumn": 46,
 			"mutatorName": "EqualityOperator",
 			"replacement": "recipe.prepare.length !== 0",
 			"status": "generated",
-			"id": "329f567a68a7821033c76074c1e6f29ad693dbda89dad18864088cceed762086",
+			"id": "64e945bc413c861e46c68b126b34406426ceb4167521075c42b91f0740fa0df3",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -1717,7 +1806,7 @@
 			"survivorClasses": []
 		}
 	],
-	"total": 94,
+	"total": 99,
 	"omitted": 0,
 	"unmutated": [
 		{
