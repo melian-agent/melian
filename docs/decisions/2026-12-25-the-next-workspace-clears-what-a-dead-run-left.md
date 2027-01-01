@@ -51,7 +51,6 @@ Melian then asks the disk before it writes a head, and before each copy: for pre
 - **A copy that would share its storage,** as on APFS, is charged its whole size, so a nearly full disk refuses one that would have fitted. macOS's `cp -c` makes a full copy, and does not say so, where it cannot share.
 - **A folder's own list of names** is not in the head's sum. The copy that follows measures the head as written, and refuses one past the size.
 - **Leftovers stay until the next open.** If no workspace opens again, they stay. A folder an earlier build made names no owner, and stays too.
-- **macOS keeps its leftovers.** Apple's `container` adapter does not list its machines by owner yet, so nothing there is swept.
 - **A deleted file a command still writes** is not counted. Only the floor of 2 GiB ends that command, and its space comes back when it ends. The maintainer ruled to leave it.
 - **A process number in use again** keeps its leftover until that process ends.
 - **sandbox-runtime's own proxy helper** outlives a killed Melian. It holds no command.

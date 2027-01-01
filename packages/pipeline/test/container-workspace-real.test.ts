@@ -1,9 +1,10 @@
-import { execFileSync } from "node:child_process";
+import { type ChildProcess, execFileSync, spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import {
 	existsSync,
 	mkdirSync,
 	mkdtempSync,
+	readdirSync,
 	readFileSync,
 	realpathSync,
 	rmSync,
@@ -13,6 +14,7 @@ import {
 import { createServer, type Server } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { gitIn, rejection } from "../../core/test/fixtures/repo.ts";
 import { ContainerAdapter, containerSettings } from "../src/container-workspace.ts";
@@ -22,10 +24,12 @@ import { Workspace, WorkspaceError, type WorkspaceOptions } from "../src/workspa
 // small image. Where the tool is absent, as on CI's runners and in cloud sessions, the suite skips with the reason on
 // standard error; run it on a Mac with the tool. Each machine is named melian-ws-<this run's prefix>-<n>, and each prepare
 // network melian-prepare-<this run's prefix>-<n>; every one this suite made is deleted by name after each test. The image
-// is pulled only if absent, and then removed afterwards; nothing else of the tool's is touched.
+// is pulled only if absent, and then removed afterwards; nothing else of the tool's is touched. Homebrew puts the tool
+// where Melian itself does not look, so the suite names that place too.
 
 const image = "docker.io/library/alpine@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f";
-const tool = containerSettings.paths[0];
+const paths = [...containerSettings.paths, "/opt/homebrew/bin/container"];
+const tool = paths.find((path) => existsSync(path)) ?? paths[0]!;
 const prefix = `melian-ws-t${randomBytes(4).toString("hex")}`;
 let count = 0;
 const names: string[] = [];
@@ -56,7 +60,7 @@ function call(...args: string[]): { status: number | null; stdout: string } {
 }
 
 const reason = await (async () => {
-	const found = await ContainerAdapter.find();
+	const found = await ContainerAdapter.find({ paths });
 	const missing = await found.unavailable({ image: `example.invalid/x@sha256:${"0".repeat(64)}`, prepare: [] });
 	return missing?.includes("is not on this machine") === true ? undefined : missing;
 })();
@@ -119,7 +123,7 @@ async function open(overrides: Partial<WorkspaceOptions> = {}): Promise<Workspac
 	const workspace = await Workspace.open({
 		head: { checkout, commit },
 		recipe: { image, prepare: [] },
-		adapter: await ContainerAdapter.find({ name, network }),
+		adapter: await ContainerAdapter.find({ paths, name, network }),
 		writer: { trusted: true, by: "reviewer" },
 		trustWriters: true,
 		...overrides,
@@ -314,7 +318,7 @@ real("a workspace in Apple's container tool", { timeout: 120_000 }, () => {
 
 	// Review of record R2: someone deletes the network by hand between two prepare commands, as doctor's line says how.
 	it("takes a prepare network someone already deleted as deleted", async () => {
-		const adapter = await ContainerAdapter.find({ name, network });
+		const adapter = await ContainerAdapter.find({ paths, name, network });
 		const scope = await adapter.prepare();
 		expect(networks()).toEqual(networkNames);
 		expect(call("network", "delete", networkNames[0]!).status).toBe(0);
@@ -322,22 +326,116 @@ real("a workspace in Apple's container tool", { timeout: 120_000 }, () => {
 		expect(networks()).toEqual([]);
 	});
 
-	// The maintainer's ruling of 2026-12-13: a crash mid-prepare may leave a machine on its network until someone
-	// removes it, so doctor lists what the tool still holds.
+	// A crash mid-prepare leaves a machine on its network until the next open, so doctor lists what the tool still holds.
 	it("lists a prepare network a crash left, with the machine still on it", async () => {
 		const left = network();
 		const machine = name();
 		expect(call("network", "create", left).status).toBe(0);
 		expect(call("run", "-d", "--name", machine, "--network", left, image, "sleep", "60").status).toBe(0);
-		const adapter = await ContainerAdapter.find({ name, network });
+		const adapter = await ContainerAdapter.find({ paths, name, network });
 		const found = (await adapter.leftovers())?.filter((each) => each.network.startsWith(networkPrefix));
 		expect(found).toEqual([{ network: left, machines: [machine] }]);
 	});
 
 	it("says a workspace can open here, its recipe's prepare commands included, and makes no network to say so", async () => {
-		const adapter = await ContainerAdapter.find({ name, network });
+		const adapter = await ContainerAdapter.find({ paths, name, network });
 		expect(await Workspace.availability({ image, prepare: [] }, adapter)).toEqual({ available: true });
 		expect(await Workspace.availability({ image, prepare: ["npm ci"] }, adapter)).toEqual({ available: true });
 		expect(networkNames).toEqual([]);
+	});
+});
+
+real("a Melian killed mid-command", { timeout: 120_000 }, () => {
+	const fixture = fileURLToPath(new URL("fixtures/container-workspace-crash.ts", import.meta.url));
+	const children: ChildProcess[] = [];
+
+	afterEach(() => {
+		for (const child of children.splice(0)) child.kill("SIGKILL");
+	});
+
+	const until = async (holds: () => boolean) => {
+		const end = Date.now() + 60_000;
+		while (!holds()) {
+			if (Date.now() > end) throw new Error("the wait ran out of time");
+			await new Promise((resolve) => setTimeout(resolve, 100));
+		}
+	};
+	const folders = (pid: number) =>
+		readdirSync(tmpdir()).filter((each) => each.startsWith("melian-workspace-") && each.includes(`-${pid}-`));
+	// The folder holds a copy per command, and the command that never ends writes `started` into its own.
+	const started = (pid: number) =>
+		folders(pid).some((each) =>
+			readdirSync(join(tmpdir(), each)).some((copy) => existsSync(join(tmpdir(), each, copy, "started"))),
+		);
+
+	// Another Melian whose command never ends, in prepare or after it, and what it made.
+	async function another(during: "prepare" | "run") {
+		const made = { machine: name(), network: network() };
+		const child = spawn(
+			process.execPath,
+			["--conditions=@melian-agent/source", fixture, tool, image, made.machine, made.network, during],
+			{ stdio: ["ignore", "ignore", "inherit"] },
+		);
+		children.push(child);
+		await until(() => started(child.pid!));
+		const kill = async () => {
+			child.kill("SIGKILL");
+			await until(() => child.signalCode === "SIGKILL");
+		};
+		return { ...made, pid: child.pid!, kill };
+	}
+
+	// Issue 940: nothing ended the machine of a Melian that died, so its command ran on, in prepare with the host in reach.
+	it.each(["prepare", "run"] as const)(
+		"leaves during %s a machine, its network and a folder that two opens at once clear, and a live Melian's stay",
+		async (during) => {
+			const [dead, alive] = [await another(during), await another(during)];
+			await dead.kill();
+			expect(machines()).toContain(dead.machine);
+
+			await Promise.all([open(), open()]);
+
+			expect(machines()).toEqual([alive.machine]);
+			expect(networks()).toEqual(during === "prepare" ? [alive.network] : []);
+			expect(folders(dead.pid)).toEqual([]);
+			expect(folders(alive.pid)).toHaveLength(1);
+		},
+	);
+
+	// A machine of this test's own, beside the one a dead Melian left.
+	function make(id: string, on: string, owner: string): string {
+		names.push(id);
+		const args = ["--memory", "256M", "--label", `melian.test=${prefix}`, "--label", `melian.owner=${owner}`];
+		expect(call("run", "-d", "--name", id, "--network", on, ...args, image, "sleep", "100").status).toBe(0);
+		return id;
+	}
+	const ids = () =>
+		(JSON.parse(call("ls", "-a", "--format", "json").stdout) as { id: string }[]).map((each) => each.id);
+
+	it("removes neither a machine another's label names, nor a network a machine is on", async () => {
+		const dead = await another("prepare");
+		const gone = folders(dead.pid)[0]!.replace("melian-workspace-", "");
+		const bystander = make(name(), dead.network, "unknown");
+		const forged = make(name(), "none", `x\n${bystander} ${gone}`);
+		await dead.kill();
+
+		await open();
+
+		expect(machines().sort()).toEqual([bystander, forged].sort());
+		expect(networks()).toEqual([dead.network]);
+	});
+
+	it.each([
+		["an owner with a space after it", () => name(), (gone: string) => `${gone} `],
+		["a name Melian did not give", () => `other-${prefix}`, (gone: string) => gone],
+	])("leaves a machine with %s", async (_, named, owner) => {
+		const dead = await another("run");
+		const kept = make(named(), "none", owner(folders(dead.pid)[0]!.replace("melian-workspace-", "")));
+		await dead.kill();
+
+		await open();
+
+		expect(ids()).toContain(kept);
+		expect(ids()).not.toContain(dead.machine);
 	});
 });

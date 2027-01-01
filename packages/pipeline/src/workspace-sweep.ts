@@ -16,6 +16,10 @@ export const workspaceFolders = {
 	npm: "melian-npm-",
 	staging: ".staging-",
 } as const;
+
+// The label that names the owner of what an adapter's tool makes.
+export const ownerLabel = "melian.owner";
+
 const mounted: readonly string[] = [workspaceFolders.workspace, workspaceFolders.check];
 
 // One command an adapter's tool still lists: the owner its label records, and the way to end it for good, which rejects

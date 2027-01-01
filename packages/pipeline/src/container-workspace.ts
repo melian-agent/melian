@@ -13,6 +13,7 @@ import {
 	WorkspaceError,
 	type WorkspaceRecipe,
 } from "./workspace.ts";
+import { type LeftCommand, ownedName, ownerLabel } from "./workspace-sweep.ts";
 
 export type { ToolProcess, ToolResult } from "./container-command.ts";
 
@@ -44,6 +45,10 @@ export const containerSettings = {
 	made: { machine: /^melian-ws-[0-9a-f]{16}$/, network: /^melian-prepare-[0-9a-f]{16}$/ },
 } as const;
 
+// Every name the adapter gives what it makes, a caller's own included. The tool takes a machine's and a network's name
+// as its ID, and no name of this form can read as one of the tool's options.
+const given = { machine: /^melian-ws-[a-z0-9-]{1,64}$/, network: /^melian-prepare-[a-z0-9-]{1,64}$/ };
+
 /** A prepare network the tool still lists, and the machines on it. */
 export interface PrepareLeftover {
 	readonly network: string;
@@ -57,6 +62,21 @@ function listedEntries(result: ToolResult, what: string): Record<string, unknown
 	if (!Array.isArray(entries) || !entries.every((entry) => typeof entry?.id === "string"))
 		throw new Error(`the tool's list of ${what} is not a list of entries with IDs`);
 	return entries;
+}
+
+// The entries whose ID has the form `name` and whose label names an owner. Anyone who starts a machine writes its
+// labels and its name, so an owner is believed only of the entry that carries it.
+function ownedEntries(entries: readonly Record<string, unknown>[], name: RegExp): { id: string; owner: string }[] {
+	return entries
+		.map((entry) => ({ id: entry.id as string, configuration: entry.configuration }))
+		.filter(({ id }) => name.test(id))
+		.flatMap(({ id, configuration }) => {
+			const labels = (configuration as { labels?: unknown } | null | undefined)?.labels;
+			if (typeof labels !== "object" || labels === null)
+				throw new Error(`the tool's list names ${id}, whose labels Melian cannot read`);
+			const owner = (labels as Record<string, unknown>)[ownerLabel];
+			return typeof owner === "string" ? [{ id, owner }] : [];
+		});
 }
 
 export interface ContainerAdapterOptions {
@@ -83,6 +103,12 @@ function called(tool: string, args: readonly string[], timeout: number): Promise
 			resolve({ code, stdout, stderr });
 		});
 	});
+}
+
+// Which Melian made a thing, so a later run can tell one whose maker is gone. A label that names no owner is never
+// judged gone.
+function ownLabel(): string[] {
+	return ["--label", `${ownerLabel}=${ownedName() ?? "unknown"}`];
 }
 
 function spawned(tool: string, args: readonly string[]): ToolProcess {
@@ -170,14 +196,8 @@ export class ContainerAdapter implements WorkspaceAdapter {
 	async leftovers(): Promise<readonly PrepareLeftover[] | undefined> {
 		const tool = this.#tool;
 		if (tool === undefined) return undefined;
-		const networks = listedEntries(
-			await this.#call(tool, ["network", "list", "--format", "json"], containerSettings.callTimeout),
-			"its networks",
-		);
-		const machines = listedEntries(
-			await this.#call(tool, ["ls", "-a", "--format", "json"], containerSettings.callTimeout),
-			"its machines",
-		);
+		const networks = await this.#networks(tool);
+		const machines = await this.#machines(tool);
 		// The tool lists a machine with no network as `networks: []`, so a machine whose networks cannot be read could be on
 		// any of them, and reading it as on none would call a network in use empty.
 		const attached = machines.map((machine) => {
@@ -196,6 +216,51 @@ export class ContainerAdapter implements WorkspaceAdapter {
 	}
 
 	/**
+	 * Every machine Melian made that names an owner, running or not, then every such prepare network, since the tool
+	 * deletes no network a machine is on. Rejects when the tool cannot say which machines there are. A network holds no
+	 * command, so one that cannot be listed or deleted keeps nothing else, and `melian doctor` still shows it.
+	 */
+	async left(): Promise<readonly LeftCommand[]> {
+		const tool = this.#tool;
+		if (tool === undefined) throw new Error("there is no container tool to ask");
+		const machines = ownedEntries(await this.#machines(tool), given.machine);
+		const networks = await this.#networks(tool)
+			.then((entries) => ownedEntries(entries, given.network))
+			.catch(() => []);
+		return [
+			...machines.map(({ id, owner }) => ({
+				owner,
+				end: async () => {
+					const deleted = await this.#call(tool, ["delete", "--force", id], containerSettings.callTimeout);
+					// Another Melian's sweep may have deleted it first, so the listing decides.
+					if (deleted.code !== 0 && (await this.#machines(tool)).some((entry) => entry.id === id))
+						throw new Error(`the machine ${id} could not be deleted`);
+				},
+			})),
+			...networks.map(({ id, owner }) => ({
+				owner,
+				end: async () => {
+					await this.#call(tool, ["network", "delete", id], containerSettings.callTimeout);
+				},
+			})),
+		];
+	}
+
+	async #machines(tool: string): Promise<Record<string, unknown>[]> {
+		return listedEntries(
+			await this.#call(tool, ["ls", "-a", "--format", "json"], containerSettings.callTimeout),
+			"its machines",
+		);
+	}
+
+	async #networks(tool: string): Promise<Record<string, unknown>[]> {
+		return listedEntries(
+			await this.#call(tool, ["network", "list", "--format", "json"], containerSettings.callTimeout),
+			"its networks",
+		);
+	}
+
+	/**
 	 * Creates a network of the prepare's own, labelled with its owner, and refuses one whose name exists: a network
 	 * Melian did not make is never adopted.
 	 */
@@ -203,12 +268,11 @@ export class ContainerAdapter implements WorkspaceAdapter {
 		const tool = this.#tool;
 		if (tool === undefined) throw new WorkspaceError("unavailable", this.#reason ?? "no container tool");
 		const network = this.#network();
-		if (!/^melian-prepare-[a-z0-9-]{1,64}$/.test(network))
+		if (!given.network.test(network))
 			throw new WorkspaceError("invalid", `${network} is not a name Melian gives a network`);
-		const owner = `melian.owner=${process.pid}@${Math.trunc(performance.timeOrigin)}`;
 		const created = await this.#call(
 			tool,
-			["network", "create", "--label", owner, network],
+			["network", "create", ...ownLabel(), network],
 			containerSettings.callTimeout,
 		);
 		if (created.code !== 0)
@@ -229,19 +293,8 @@ export class ContainerAdapter implements WorkspaceAdapter {
 				const deleted = await this.#call(tool, ["network", "delete", network], containerSettings.callTimeout);
 				if (deleted.code === 0) return;
 				// The tool prints the same failure for a network already gone as for one in use, so the listing decides.
-				const listing = await this.#call(
-					tool,
-					["network", "list", "--format", "json"],
-					containerSettings.callTimeout,
-				);
-				const listed = (() => {
-					try {
-						return listedEntries(listing, "its networks").some((entry) => entry.id === network);
-					} catch {
-						return true;
-					}
-				})();
-				if (listed)
+				const networks = await this.#networks(tool).catch(() => undefined);
+				if (networks?.some((entry) => entry.id === network) !== false)
 					throw new Error(
 						`the prepare network ${network} could not be deleted: ${deleted.stderr.trim()}; delete it with \`container network delete ${network}\``,
 					);
@@ -258,7 +311,7 @@ export class ContainerAdapter implements WorkspaceAdapter {
 		if (!isAbsolute(request.directory) || /[,=\n]/.test(request.directory))
 			throw new WorkspaceError("invalid", `the workspace's path ${request.directory} cannot be mounted`);
 		const name = this.#name();
-		if (!/^melian-ws-[a-z0-9-]{1,64}$/.test(name))
+		if (!given.machine.test(name))
 			throw new WorkspaceError("invalid", `${name} is not a name Melian gives a machine`);
 		const marker = randomBytes(16).toString("hex");
 		const { user, processes, memory, cpus, mount, home } = containerSettings;
@@ -267,6 +320,7 @@ export class ContainerAdapter implements WorkspaceAdapter {
 			"--rm",
 			"--name",
 			name,
+			...ownLabel(),
 			"--progress",
 			"none",
 			"--network",

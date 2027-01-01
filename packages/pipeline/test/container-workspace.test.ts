@@ -1,6 +1,10 @@
 import { EventEmitter } from "node:events";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { PassThrough } from "node:stream";
-import { describe, expect, it } from "vitest";
+import { Owner, type ProcessEntry } from "@melian-agent/core";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { rejection } from "../../core/test/fixtures/repo.ts";
 import {
 	ContainerAdapter,
@@ -10,6 +14,7 @@ import {
 	type ToolResult,
 } from "../src/container-workspace.ts";
 import { WorkspaceError, workspaceLimits } from "../src/workspace.ts";
+import { sweepWorkspaces } from "../src/workspace-sweep.ts";
 
 // The adapter against a fake tool. The fake process has no kill method, as ToolProcess has none: the adapter can end a
 // command only by asking the tool to kill its machine by name, and these tests prove each path that does.
@@ -76,6 +81,12 @@ const notFound: ToolResult = {
 	stdout: "",
 	stderr: 'Error: notFound: "container with ID melian-ws-test not found"',
 };
+
+// A label that names this process as the owner, as a later sweep reads it.
+const ownLabel = expect.toSatisfy(
+	(label: string) =>
+		label.startsWith("melian.owner=") && Owner.parse(label.slice("melian.owner=".length))?.pid === process.pid,
+);
 
 function marker(args: readonly string[]): string {
 	return args.at(-2)!;
@@ -174,18 +185,10 @@ describe("prepare", () => {
 		const adapter = await ContainerAdapter.find(tool.options());
 		tool.calls.length = 0;
 		const scope = await adapter.prepare();
-		expect(tool.calls).toEqual([
-			[
-				"network",
-				"create",
-				"--label",
-				`melian.owner=${process.pid}@${Math.trunc(performance.timeOrigin)}`,
-				"melian-prepare-test",
-			],
-		]);
+		expect(tool.calls).toEqual([["network", "create", "--label", ownLabel, "melian-prepare-test"]]);
 		scope.start({ ...request, reach: "internet-and-host" }, () => {});
 		const args = tool.spawns[0]!;
-		expect(args.slice(6, 8)).toEqual(["--network", "melian-prepare-test"]);
+		expect(args.slice(8, 10)).toEqual(["--network", "melian-prepare-test"]);
 		expect(args.filter((arg) => arg === "--network")).toHaveLength(1);
 		tool.calls.length = 0;
 		await scope.close();
@@ -205,15 +208,9 @@ describe("prepare", () => {
 	// A name another process made is never adopted: the tool refuses to create it again, and Melian fails.
 	it("fails on any refusal to create its network, naming it, and starts nothing", async () => {
 		const tool = new FakeTool();
-		tool.answers.set(
-			`network create --label melian.owner=${process.pid}@${Math.trunc(performance.timeOrigin)} melian-prepare-test`,
-			{
-				code: 1,
-				stdout: "",
-				stderr: "Error: network melian-prepare-test already exists\n",
-			},
-		);
-		const adapter = await ContainerAdapter.find(tool.options());
+		const refused = { code: 1, stdout: "", stderr: "Error: network melian-prepare-test already exists\n" };
+		const call = async (_: string, args: readonly string[]) => (args[1] === "create" ? refused : version);
+		const adapter = await ContainerAdapter.find(tool.options({ call }));
 		expect(await rejection(adapter.prepare(), WorkspaceError)).toMatchObject({
 			code: "unavailable",
 			message:
@@ -312,6 +309,8 @@ describe("start", () => {
 			"--rm",
 			"--name",
 			"melian-ws-test",
+			"--label",
+			ownLabel,
 			"--progress",
 			"none",
 			"--network",
@@ -600,6 +599,174 @@ describe("leftovers", () => {
 		const tool = new FakeTool();
 		expect(await (await ContainerAdapter.find(tool.options({ platform: "linux" }))).leftovers()).toBeUndefined();
 		expect(tool.calls).toEqual([]);
+	});
+});
+
+describe("what an earlier Melian left", () => {
+	const self: ProcessEntry = { pid: process.pid, ppid: process.ppid, start: "" };
+	const [live, dead] = [4_000_001, 4_000_002];
+	const table = { list: (): ProcessEntry[] => [self, { pid: live, ppid: 1, start: "" }] };
+	const by = (pid: number) => Owner.current([self])!.name().replace(`-${process.pid}-`, `-${pid}-`);
+	const labelled = (id: string, labels: unknown) => ({ id, configuration: { id, labels } });
+	const owned = (id: string, owner: string) => labelled(id, { "melian.owner": owner });
+	const list = (entries: unknown[]): ToolResult => ({ code: 0, stdout: JSON.stringify(entries), stderr: "" });
+
+	let folders: string;
+	beforeEach(() => {
+		folders = mkdtempSync(join(tmpdir(), "melian-container-left-"));
+	});
+	afterEach(() => {
+		rmSync(folders, { recursive: true, force: true });
+	});
+
+	async function holding(machines: unknown[], networks: unknown[] = []) {
+		const tool = new FakeTool();
+		tool.answers.set("ls -a --format json", list(machines));
+		tool.answers.set("network list --format json", list(networks));
+		const adapter = await ContainerAdapter.find(tool.options());
+		tool.calls.length = 0;
+		return { tool, adapter, removals: () => tool.calls.filter((args) => args.includes("delete")) };
+	}
+
+	// Issue 940: nothing ended the machine of a Melian that died, so its command ran until a person stopped it.
+	it("is ended by the next sweep, each network after the machines, and a live Melian's stays", async () => {
+		const { adapter, removals } = await holding(
+			[owned("melian-ws-live", by(live)), owned("melian-ws-dead", by(dead))],
+			[owned("melian-prepare-live", by(live)), owned("melian-prepare-dead", by(dead))],
+		);
+		await sweepWorkspaces(adapter, table, folders);
+		expect(removals()).toEqual([
+			["delete", "--force", "melian-ws-dead"],
+			["network", "delete", "melian-prepare-dead"],
+		]);
+	});
+
+	it("ends what the adapter's own labels name, once their maker is gone", async () => {
+		const maker = await holding([]);
+		maker.adapter.start(request, () => {});
+		await maker.adapter.prepare();
+		const label = (args: readonly string[]) => {
+			const [key, value] = args[args.indexOf("--label") + 1]!.split("=");
+			return { [key!]: value!.replace(`-${process.pid}-`, `-${dead}-`) };
+		};
+		const { adapter, removals } = await holding(
+			[labelled("melian-ws-test", label(maker.tool.spawns[0]!))],
+			[labelled("melian-prepare-test", label(maker.tool.calls[0]!))],
+		);
+		await sweepWorkspaces(adapter, table, folders);
+		expect(removals()).toHaveLength(2);
+	});
+
+	// A label is whatever its writer chose, and the tool would read a machine named --all as every machine.
+	it.each([
+		["a name Melian gives no machine", owned("database", by(dead))],
+		["a name that holds one Melian gives", owned("my-melian-ws-1", by(dead))],
+		["a name that reads as an option", owned("--all", by(dead))],
+		["a name past the length Melian gives", owned(`melian-ws-${"a".repeat(65)}`, by(dead))],
+		["no label", labelled("melian-ws-1", {})],
+		["an owner of an earlier form", owned("melian-ws-1", `${dead}@1766000000000`)],
+		["an owner on another host", owned("melian-ws-1", by(dead).replace(/^.{16}/, "0".repeat(16)))],
+		["an owner with a line added", owned("melian-ws-1", `${by(dead)}\nmelian-ws-2`)],
+		["an owner that is not text", labelled("melian-ws-1", { "melian.owner": [by(dead)] })],
+		["the owner under another label", labelled("melian-ws-1", { owner: by(dead) })],
+		["an owner whose pid is in use again", owned("melian-ws-1", by(live))],
+	])("leaves a machine with %s, and ends the dead run's beside it", async (_, machine) => {
+		const { adapter, removals } = await holding([machine, owned("melian-ws-dead", by(dead))]);
+		await sweepWorkspaces(adapter, table, folders);
+		expect(removals()).toEqual([["delete", "--force", "melian-ws-dead"]]);
+	});
+
+	it.each([
+		["a name Melian gives no network", owned("default", by(dead))],
+		["a name that reads as an option", owned("--all", by(dead))],
+		["a name past the length Melian gives", owned(`melian-prepare-${"a".repeat(65)}`, by(dead))],
+		["no label", labelled("melian-prepare-1", {})],
+		["an owner of an earlier form", owned("melian-prepare-1", `${dead}@1766000000000`)],
+	])("leaves a network with %s", async (_, network) => {
+		const { adapter, removals } = await holding([], [network, owned("melian-prepare-dead", by(dead))]);
+		await sweepWorkspaces(adapter, table, folders);
+		expect(removals()).toEqual([["network", "delete", "melian-prepare-dead"]]);
+	});
+
+	it("takes names of the longest form Melian gives", async () => {
+		const [machine, network] = [`melian-ws-${"a".repeat(64)}`, `melian-prepare-${"a".repeat(64)}`];
+		const { adapter, removals } = await holding([owned(machine, by(dead))], [owned(network, by(dead))]);
+		await sweepWorkspaces(adapter, table, folders);
+		expect(removals()).toEqual([
+			["delete", "--force", machine],
+			["network", "delete", network],
+		]);
+	});
+
+	it.each([
+		["the tool fails", { code: 1, stdout: "[]", stderr: "XPC error\n" }, "could not list its machines: XPC error"],
+		["the tool prints no list", list([{}]), "is not a list of entries with IDs"],
+		["a machine of Melian's has no configuration", list([{ id: "melian-ws-1" }]), "whose labels Melian cannot read"],
+		[
+			"a machine of Melian's has a null configuration",
+			list([{ id: "melian-ws-1", configuration: null }]),
+			"whose labels Melian cannot read",
+		],
+		[
+			"a machine of Melian's has null labels",
+			list([labelled("melian-ws-1", null)]),
+			"whose labels Melian cannot read",
+		],
+		["a machine of Melian's has text for labels", list([labelled("melian-ws-1", "x")]), "melian-ws-1, whose labels"],
+	])("rejects when %s, so no folder reads as free", async (_, answer, message) => {
+		const { tool, adapter } = await holding([]);
+		tool.answers.set("ls -a --format json", answer);
+		await expect(adapter.left()).rejects.toThrow(message);
+	});
+
+	it("asks nothing of a machine that is not Melian's, whatever its shape", async () => {
+		const { adapter } = await holding([{ id: "database" }, owned("melian-ws-dead", by(dead))]);
+		expect(await adapter.left()).toHaveLength(1);
+	});
+
+	it.each([
+		["cannot be listed", { code: 1, stdout: "", stderr: "XPC error\n" }],
+		["cannot be read", list([{ id: "melian-prepare-1" }])],
+	])("still ends the machines when the networks %s", async (_, answer) => {
+		const { tool, adapter, removals } = await holding([owned("melian-ws-dead", by(dead))]);
+		tool.answers.set("network list --format json", answer);
+		await sweepWorkspaces(adapter, table, folders);
+		expect(removals()).toEqual([["delete", "--force", "melian-ws-dead"]]);
+	});
+
+	it("takes a machine another Melian deleted first as ended, and rejects for one the tool still lists", async () => {
+		const { tool, adapter } = await holding([owned("melian-ws-1", by(dead)), owned("melian-ws-2", by(dead))]);
+		const [first, second] = await adapter.left();
+		const failed = { code: 1, stdout: "", stderr: "failed to delete one or more containers\n" };
+		tool.answers.set("delete --force melian-ws-1", failed);
+		tool.answers.set("delete --force melian-ws-2", failed);
+		tool.answers.set("ls -a --format json", list([owned("melian-ws-2", by(dead))]));
+		await first!.end();
+		await expect(second!.end()).rejects.toThrow("the machine melian-ws-2 could not be deleted");
+		tool.answers.set("ls -a --format json", { code: 1, stdout: "", stderr: "XPC error\n" });
+		await expect(first!.end()).rejects.toThrow("could not list its machines");
+	});
+
+	it("does not ask again about a machine the tool deleted", async () => {
+		const { tool, adapter } = await holding([owned("melian-ws-1", by(dead))]);
+		const [only] = await adapter.left();
+		tool.calls.length = 0;
+		await only!.end();
+		expect(tool.calls).toEqual([["delete", "--force", "melian-ws-1"]]);
+	});
+
+	// A network holds no command, so a dead run's folder does not wait for it.
+	it("takes a network the tool will not delete as no command still running", async () => {
+		const { tool, adapter } = await holding([], [owned("melian-prepare-1", by(dead))]);
+		tool.answers.set("network delete melian-prepare-1", { code: 1, stdout: "", stderr: "in use\n" });
+		const [only] = await adapter.left();
+		await only!.end();
+		expect(tool.calls.at(-1)).toEqual(["network", "delete", "melian-prepare-1"]);
+	});
+
+	it("rejects with no tool to ask, off macOS", async () => {
+		const adapter = await ContainerAdapter.find(new FakeTool().options({ platform: "linux" }));
+		await expect(adapter.left()).rejects.toThrow("there is no container tool to ask");
 	});
 });
 
