@@ -1,8 +1,8 @@
 {
 	"melianMutants": 2,
 	"range": {
-		"base": "c1b5ff5d62c986a46c7698616e2cadd17982cb3a",
-		"head": "d3f21f6e787c6651c9d11c3c6ff17e9559667ac2"
+		"base": "34e69d461c4382adc0699ad648b19b6e9a2513c2",
+		"head": "6cfa10907d58421335e54fe6c15c83a2b0ad4f03"
 	},
 	"claimsIn": [
 		"packages/cli/src/relay.ts",
@@ -16,7 +16,7 @@
 			"source": "checkout"
 		}
 	],
-	"installation": "889815dbc411ef48e0448956f77f1baf18c27b6d038a6145e3794865414a9654",
+	"installation": "e9fab575a333cddd59e336a7ac9af048d5753447e4c3916cd7895800f887b329",
 	"mutants": [
 		{
 			"file": "packages/cli/src/relay.ts",
@@ -166,7 +166,7 @@
 					"file": "packages/cli/test/relay-covered.test.ts",
 					"path": [
 						"melian records relay, with a lens skipped as covered",
-						"relays a skip under dismissals that landed after its basis, one of them during its push"
+						"relays a skip under dismissals in its basis, landed after it, and landed while its push is lost to one"
 					]
 				}
 			},
@@ -210,7 +210,7 @@
 					"file": "packages/cli/test/relay-covered.test.ts",
 					"path": [
 						"melian records relay, with a lens skipped as covered",
-						"relays a skip under dismissals that landed after its basis, one of them during its push"
+						"relays a skip under dismissals in its basis, landed after it, and landed while its push is lost to one"
 					]
 				}
 			},
@@ -320,7 +320,7 @@
 					"file": "packages/cli/test/relay-covered.test.ts",
 					"path": [
 						"melian records relay, with a lens skipped as covered",
-						"relays a skip under dismissals that landed after its basis, one of them during its push"
+						"relays a skip under dismissals in its basis, landed after it, and landed while its push is lost to one"
 					]
 				}
 			},
@@ -342,7 +342,7 @@
 					"file": "packages/cli/test/relay-covered.test.ts",
 					"path": [
 						"melian records relay, with a lens skipped as covered",
-						"relays a skip under dismissals that landed after its basis, one of them during its push"
+						"relays a skip under dismissals in its basis, landed after it, and landed while its push is lost to one"
 					]
 				}
 			},
@@ -386,7 +386,7 @@
 					"file": "packages/cli/test/relay-covered.test.ts",
 					"path": [
 						"melian records relay, with a lens skipped as covered",
-						"relays a skip under dismissals that landed after its basis, one of them during its push"
+						"relays a skip under dismissals in its basis, landed after it, and landed while its push is lost to one"
 					]
 				}
 			},
@@ -408,7 +408,7 @@
 					"file": "packages/cli/test/relay-covered.test.ts",
 					"path": [
 						"melian records relay, with a lens skipped as covered",
-						"refuses a skip under a dismissal of an earlier version that landed after its basis"
+						"refuses a skip under a dismissal of version 1 that landed after its basis"
 					]
 				}
 			},
@@ -452,7 +452,7 @@
 					"file": "packages/cli/test/relay-covered.test.ts",
 					"path": [
 						"melian records relay, with a lens skipped as covered",
-						"relays a skip under dismissals that landed after its basis, one of them during its push"
+						"relays a skip under dismissals in its basis, landed after it, and landed while its push is lost to one"
 					]
 				}
 			},
@@ -487,7 +487,7 @@
 					"file": "packages/cli/test/relay-covered.test.ts",
 					"path": [
 						"melian records relay, with a lens skipped as covered",
-						"refuses a skip under a dismissal of an earlier version that landed after its basis"
+						"refuses a skip under a dismissal of version 1 that landed after its basis"
 					]
 				}
 			},
@@ -509,7 +509,7 @@
 					"file": "packages/cli/test/relay-covered.test.ts",
 					"path": [
 						"melian records relay, with a lens skipped as covered",
-						"relays a skip under dismissals that landed after its basis, one of them during its push"
+						"relays a skip under dismissals in its basis, landed after it, and landed while its push is lost to one"
 					]
 				}
 			},
@@ -555,14 +555,14 @@
 		},
 		{
 			"file": "packages/state-git/src/git-record-store.ts",
-			"line": 207,
+			"line": 208,
 			"column": 8,
-			"endLine": 207,
+			"endLine": 208,
 			"endColumn": 82,
 			"mutatorName": "BooleanLiteral",
 			"replacement": "onto.holds(tree.records(onto.changeset).map(record => record.toJSON()))",
 			"status": "generated",
-			"id": "eb3f4ef19a25111b42f44d09f781c24e3e36e9bbdbecc38acabfa5f772e57588",
+			"id": "96fb585cb31799775aa611b992bdb09c6f6577b618c5d6db80fdda26f45e4867",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -577,14 +577,14 @@
 		},
 		{
 			"file": "packages/state-git/src/git-record-store.ts",
-			"line": 207,
+			"line": 208,
 			"column": 8,
-			"endLine": 207,
+			"endLine": 208,
 			"endColumn": 82,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "3552e4aad309cdfbb1ff41d20152d648da80265ec4b78f8c0b3d1e379b7f20b9",
+			"id": "20bd2719e24527c43287558d58afccddbdfc7bd2884579b2695a60c7596e1ab7",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -599,14 +599,14 @@
 		},
 		{
 			"file": "packages/state-git/src/git-record-store.ts",
-			"line": 207,
+			"line": 208,
 			"column": 8,
-			"endLine": 207,
+			"endLine": 208,
 			"endColumn": 82,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "ffb341e6cbfa4bfe8a0843a6d45b2fcf8ce9379fcac4dedd4a65d99ec937d9c9",
+			"id": "c35f5ea756ac68d68be7eb63350067a986a873aed705d36a531ccad3f347c2ff",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -621,14 +621,14 @@
 		},
 		{
 			"file": "packages/state-git/src/git-record-store.ts",
-			"line": 207,
+			"line": 208,
 			"column": 53,
-			"endLine": 207,
+			"endLine": 208,
 			"endColumn": 80,
 			"mutatorName": "ArrowFunction",
 			"replacement": "() => undefined",
 			"status": "generated",
-			"id": "40ca4aa6cc1e95420e8722b2c726a1368e880905a6f5ef7933be54e420a3c595",
+			"id": "2b46b8024376648713417f0ee0d8e185382eac493ce8a45f7d302d9333b9eecb",
 			"claim": "killed",
 			"evidence": {
 				"test": {
