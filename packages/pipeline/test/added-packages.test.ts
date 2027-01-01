@@ -196,6 +196,20 @@ describe("a module tsc cannot find", { timeout: 60_000 }, () => {
 		).toEqual([`a.ts:1 ${uninstalled}`, "a.ts:2 TS7006", "a.ts:3 TS2322"]);
 	});
 
+	// Melian reads no node_modules git tracks, so the package is in the checkout's folder and in no install.
+	it("counts a package the head commits in node_modules as not installed", async () => {
+		expect(
+			await rules(
+				{ "package-lock.json": lockfile(), ".gitignore": "" },
+				{
+					"package-lock.json": lockfile("node_modules/tar"),
+					"node_modules/tar/index.d.ts": "export const a: number;\n",
+					"a.ts": 'export * from "tar";\n',
+				},
+			),
+		).toEqual([`a.ts:1 ${uninstalled}`]);
+	});
+
 	it("names a workspace package the change adds", async () => {
 		expect(
 			await rules(

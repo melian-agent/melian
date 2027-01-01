@@ -23,7 +23,7 @@ A change to `package-lock.json` still draws its policy notice, so a person reads
 ## What it gives up
 
 - **Nothing in the review checks how the change uses the new package.** tsc treats all of it as `any`. Only the pull request's own CI can tell, and Melian does not ask whether it has one.
-- **An error the missing package causes elsewhere still blocks.** Example: in `list((entry) => entry)`, where `list` comes from the new package, tsc says `entry` has no type. The ruling covers the missing module alone.
+- **An error the missing package causes elsewhere still blocks.** Example: in `list((entry) => entry)`, where `list` comes from the new package, tsc says `entry` has no type. The ruling covers the missing module alone, and the coordinator left this blocking on 1 January 2027 until a pull request meets it. A person can dismiss such a finding with a reason.
 - **A newer version of a package already there still blocks,** where the change imports a part only the newer version has.
 - **A package that only brings types, such as `@types/node`, still blocks,** since no import names it.
 
