@@ -32,7 +32,7 @@ Three things differ from Docker:
 | A machine of Melian's name mounts a folder above, below or beside a run's copy, or the tool does not say what it mounts | Leaves it, and keeps every mounted folder. Still deletes what it can tell is a dead run's |
 | A machine of Melian's name mounts nothing from this Mac | Leaves it. It can write no folder, so it keeps none |
 | A machine has a label written to mislead | Ignores the label |
-| A machine has another name, whatever it mounts | Leaves it |
+| A machine with any other name mounts a run's folder, or a folder inside it, or the tool does not say what it mounts | Never ends it, and keeps that run's folder, or every mounted folder where the tool does not say |
 | A person gives a machine a name like Melian's and mounts a dead run's copy alone | Deletes that machine, and nothing else |
 | A network's label names no owner, as an earlier build's does | Leaves it, and keeps every mounted folder, since a machine may still be joining it |
 | The machine is a live Melian's | Leaves it |
@@ -44,12 +44,13 @@ Three things differ from Docker:
 | Only the networks cannot be listed | Still deletes the machines, and keeps every mounted folder |
 | The tool hangs | Ends each call after 30 seconds, and reads it as a failure |
 | A machine cannot be deleted | Keeps its run's folders, and the next open tries again |
-| A name is used again between the list and the delete | Cannot happen by chance: each name holds 64 random bits, drawn for one machine or network. Reading the entry again first would only narrow that gap, since the tool has no delete that checks an owner |
+| A name is used again between the list and the delete | Cannot happen by chance: each name holds 64 random bits, drawn for one machine or network, and nothing in Melian names one itself. A caller that does must never give a name twice. Reading the entry again first would only narrow that gap, since the tool has no delete that checks an owner |
 
 ## Known limits
 
 - **A Mac can change its host name** when it joins another network. What was made under the old name then reads as another host's, and stays.
-- **A machine still being made with no network** when Melian dies can appear after both listings. Its folder is then gone, and the open after that deletes it. One being made for prepare has a network, which keeps the folder.
+- **A command's machine still being made** when Melian dies can appear after both listings. The tool refuses a folder that is not there, so this takes a crash after it has looked for the folder and before it lists the machine. The dead run's folder then goes, and the machine runs on, with no network and no files, until the next open deletes it. A machine for prepare has a network, which keeps the folder.
+- **A person's own machine that mounts a folder above** the temporary directory, such as the whole disk, keeps no run's folder.
 - **One thing whose owner Melian cannot read keeps every mounted folder** until someone removes it, and no review says so. A person sees the disk fill. The likely one is a network that an earlier build left. `melian doctor` lists it already, with the command that removes it, so doctor gained nothing here. A machine is unlikely, since each one Melian makes mounts one copy. `container ls -a` shows it, by a name that starts `melian-ws-`, and `container delete --force` with that name removes it.
 - **Each call that hangs costs an open 30 seconds,** one after another.
 

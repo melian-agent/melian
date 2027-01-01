@@ -99,14 +99,30 @@ describe("find", () => {
 		expect(await adapter.unavailable({ image, prepare: [] })).toBeUndefined();
 	});
 
-	it("gives the tool 30 seconds to name its version", async () => {
-		const timeouts: number[] = [];
-		const call = async (_: string, __: readonly string[], timeout: number) => {
-			timeouts.push(timeout);
-			return version;
-		};
-		await ContainerAdapter.find(new FakeTool().options({ call }));
-		expect(timeouts).toEqual([30_000]);
+	// Findings 8ddab78d11d420b2, 8948e656b433e89d, afd71040935af3a0 and 48964347b2d61dbc.
+	it("gives every call outside a sweep 30 seconds", async () => {
+		const tool = new FakeTool();
+		const { call, ...options } = tool.options();
+		const timeouts: [string, number][] = [];
+		const adapter = await ContainerAdapter.find({
+			...options,
+			call: (path, args, timeout) => {
+				timeouts.push([args.slice(0, 2).join(" "), timeout]);
+				return call!(path, args, timeout);
+			},
+		});
+		await adapter.unavailable({ image, prepare: [] });
+		await (await adapter.prepare()).close();
+		await adapter.start(request, () => {}).end();
+		expect(timeouts).toEqual([
+			["--version", 30_000],
+			["system status", 30_000],
+			["image inspect", 30_000],
+			["network create", 30_000],
+			["network delete", 30_000],
+			["kill melian-ws-test", 30_000],
+			["delete --force", 30_000],
+		]);
 	});
 
 	it("opens nothing off macOS, without asking the tool", async () => {
@@ -820,8 +836,37 @@ describe("what an earlier Melian left", () => {
 		expect(readdirSync(folders)).toEqual([name]);
 	});
 
+	// Finding 830924a5bf2d4c40: a machine without a name of Melian's was not seen at all, so a folder it mounts went.
 	it.each([
-		["is not Melian's, whatever its shape", { id: "database" }],
+		["a run's copy", mounting("database", "tmpfs", `${ofDead}/copy-1`)],
+		["a run's whole folder", mounting("database", ofDead)],
+		["a folder inside a run's copy", mounting("database", `${ofDead}/copy-1/src`)],
+		["a run's copy beside a folder of its own", mounting("database", "/Users/someone/data", `${ofDead}/copy-1`)],
+		["what the tool does not say", { id: "database" }],
+		["something with no source", { id: "database", configuration: { mounts: [null] } }],
+	])("never ends a machine of another name that mounts %s, and keeps the folder", async (_, machine) => {
+		const name = folder();
+		const { adapter, removals } = await holding([machine]);
+		await sweepWorkspaces(adapter, table, folders);
+		expect(removals()).toEqual([]);
+		expect(readdirSync(folders)).toEqual([name]);
+	});
+
+	it("keeps the folder that a machine of another name mounts, and removes another run's", async () => {
+		const name = folder();
+		folder(dead + 1);
+		const { adapter } = await holding([mounting("database", `${ofDead}/copy-1`)]);
+		await sweepWorkspaces(adapter, table, folders);
+		expect(readdirSync(folders)).toEqual([name]);
+	});
+
+	it.each([
+		["is another's and mounts a folder of theirs", mounting("database", "tmpfs", "/Users/someone/data")],
+		[
+			"is another's and mounts a folder named like a run's",
+			mounting("database", "/Users/someone/melian-workspace-notes"),
+		],
+		["is another's and mounts nothing", mounting("database")],
 		["mounts nothing", mounting("melian-ws-1")],
 		["mounts its own memory alone", mounting("melian-ws-1", "tmpfs", "tmpfs")],
 		[

@@ -3,6 +3,7 @@ import { randomBytes } from "node:crypto";
 import { existsSync } from "node:fs";
 import { platform as hostPlatform } from "node:os";
 import { basename, dirname, isAbsolute } from "node:path";
+import { Owner } from "@melian-agent/core";
 import { ContainerCommand, type ToolProcess, type ToolResult } from "./container-command.ts";
 import {
 	type AdapterCommand,
@@ -66,17 +67,35 @@ function listedEntries(result: ToolResult, what: string): ListedEntry[] {
 	return entries;
 }
 
-// The owner that the workspace folder a machine mounts is named for, which says both whose the machine is and what it may
-// write. Empty, which is no owner, unless the one thing it mounts from this Mac is a copy in such a folder, as Melian's
-// own do; `undefined` when it mounts nothing of this Mac's.
-function mountedFor(entry: ListedEntry): string | undefined {
+// What a machine mounts from this Mac, or `undefined` when the tool does not say.
+function mountedBy(entry: ListedEntry): unknown[] | undefined {
 	const mounts = (entry.configuration as { mounts?: unknown } | null | undefined)?.mounts;
-	if (!Array.isArray(mounts)) return "";
-	const sources: unknown[] = mounts.map((each) => each?.source).filter((source) => source !== "tmpfs");
-	if (sources.length === 0) return undefined;
+	if (!Array.isArray(mounts)) return undefined;
+	return mounts.map((each) => each?.source).filter((source) => source !== "tmpfs");
+}
+
+function runOf(folder: string): string | undefined {
+	return folder.startsWith(workspaceFolders.workspace) ? folder.slice(workspaceFolders.workspace.length) : undefined;
+}
+
+// The owners of a machine with a name of Melian's: the one whose workspace folder holds the copy it mounts, and mounts
+// alone, as Melian's own do. Any other mount gives an empty name, which is no owner, and no mount gives none.
+function ownersOf(entry: ListedEntry): string[] {
+	const sources = mountedBy(entry) ?? [""];
+	if (sources.length === 0) return [];
 	const [source, ...others] = sources;
-	const folder = typeof source === "string" && others.length === 0 ? basename(dirname(source)) : "";
-	return folder.startsWith(workspaceFolders.workspace) ? folder.slice(workspaceFolders.workspace.length) : "";
+	return [(typeof source === "string" && others.length === 0 ? runOf(basename(dirname(source))) : undefined) ?? ""];
+}
+
+// The runs whose folders a machine of any other name can write, with an empty name where the tool does not say.
+function writtenBy(entry: ListedEntry): string[] {
+	return (mountedBy(entry) ?? [undefined]).flatMap((source) => {
+		if (typeof source !== "string") return [""];
+		return source.split("/").flatMap((part) => {
+			const run = runOf(part);
+			return run !== undefined && Owner.parse(run) !== undefined ? [run] : [];
+		});
+	});
 }
 
 // The owner that a network's label names, or empty when it names none.
@@ -94,18 +113,16 @@ export interface ContainerAdapterOptions {
 	readonly call?: (tool: string, args: readonly string[], timeout: number) => Promise<ToolResult>;
 	/** Starts the tool with `args`, its output on pipes. */
 	readonly spawn?: (tool: string, args: readonly string[]) => ToolProcess;
-	/** Names each command's machine; every name starts `melian-ws-`. */
+	/** Names each command's machine; every name starts `melian-ws-`, and none may come twice. */
 	readonly name?: () => string;
-	/** Names each prepare's network; every name starts `melian-prepare-`. */
+	/** Names each prepare's network; every name starts `melian-prepare-`, and none may come twice. */
 	readonly network?: () => string;
 	readonly grace?: number;
-	// How long one call to the tool may take, in place of containerSettings' own.
-	readonly callTimeout?: number;
 }
 
 // The tool runs with no variable of the reviewer's, so none can reach a machine: `--env NAME` without a value would
 // copy the host's, and Melian never passes one.
-function called(tool: string, args: readonly string[], timeout: number): Promise<ToolResult> {
+export function called(tool: string, args: readonly string[], timeout: number): Promise<ToolResult> {
 	return new Promise((resolve) => {
 		execFile(tool, args, { env: {}, timeout, maxBuffer: 1_048_576 }, (error, stdout, stderr) => {
 			const code = error === null ? 0 : typeof error.code === "number" ? error.code : 1;
@@ -141,7 +158,6 @@ export class ContainerAdapter implements WorkspaceAdapter {
 	readonly #name: () => string;
 	readonly #network: () => string;
 	readonly #grace: number;
-	readonly #callTimeout: number;
 
 	private constructor(
 		kind: string,
@@ -157,7 +173,6 @@ export class ContainerAdapter implements WorkspaceAdapter {
 		this.#name = options.name ?? (() => `melian-ws-${randomBytes(8).toString("hex")}`);
 		this.#network = options.network ?? (() => `melian-prepare-${randomBytes(8).toString("hex")}`);
 		this.#grace = options.grace ?? containerSettings.grace;
-		this.#callTimeout = options.callTimeout ?? containerSettings.callTimeout;
 	}
 
 	/** Finds the tool and its version. An adapter that found none opens no workspace, and says why. */
@@ -173,11 +188,7 @@ export class ContainerAdapter implements WorkspaceAdapter {
 				`Apple's container tool is not at ${paths.join(" or ")}`,
 				options,
 			);
-		const version = await (options.call ?? called)(
-			tool,
-			["--version"],
-			options.callTimeout ?? containerSettings.callTimeout,
-		);
+		const version = await (options.call ?? called)(tool, ["--version"], containerSettings.callTimeout);
 		const found = /version (\d+\.\d+\.\d+)/.exec(version.stdout)?.[1];
 		if (version.code !== 0 || found === undefined)
 			return new ContainerAdapter("container", undefined, `${tool} --version did not name a version`, options);
@@ -186,9 +197,9 @@ export class ContainerAdapter implements WorkspaceAdapter {
 
 	async unavailable(recipe: WorkspaceRecipe): Promise<string | undefined> {
 		if (this.#tool === undefined) return this.#reason;
-		const status = await this.#call(this.#tool, ["system", "status"], this.#callTimeout);
+		const status = await this.#call(this.#tool, ["system", "status"], containerSettings.callTimeout);
 		if (status.code !== 0) return "the container service is not running; start it with `container system start`";
-		const image = await this.#call(this.#tool, ["image", "inspect", recipe.image], this.#callTimeout);
+		const image = await this.#call(this.#tool, ["image", "inspect", recipe.image], containerSettings.callTimeout);
 		if (image.code !== 0)
 			return `the image ${recipe.image} is not on this machine; pull it with \`container image pull ${recipe.image}\``;
 		return undefined;
@@ -225,43 +236,47 @@ export class ContainerAdapter implements WorkspaceAdapter {
 	}
 
 	/**
-	 * Every machine with a name of Melian's that mounts something of this Mac's, then every prepare network, since the
-	 * tool deletes no network a machine is on. A network the tool still lists may have a machine on it that the tool is
-	 * still making and does not list yet, so the networks are read first. Networks that cannot be listed leave an entry
-	 * that names no owner. Rejects when the tool cannot say which machines there are.
+	 * Every machine that may write a run's folder, then every prepare network, since the tool deletes no network a machine
+	 * is on. Only a machine with a name of Melian's can be ended; another's is listed for the folder it mounts. A network
+	 * the tool still lists may have a machine on it that the tool is still making and does not list yet, so the networks
+	 * are read first. Networks that cannot be listed leave an entry that names no owner. Rejects when the tool cannot say
+	 * which machines there are.
 	 */
 	async left(): Promise<readonly LeftCommand[]> {
 		const tool = this.#tool;
 		if (tool === undefined) throw new Error("there is no container tool to ask");
 		const networks = await this.#networks(tool).catch(() => undefined);
 		const machines = await this.#machines(tool);
+		const unended = (owner: string): LeftCommand => ({ owner, end: async () => {} });
 		const left = (owner: string, ...args: readonly string[]): LeftCommand => ({
 			owner,
 			end: async () => {
-				await this.#call(tool, args, this.#callTimeout);
+				await this.#call(tool, args, containerSettings.callTimeout);
 			},
 		});
 		return [
-			...machines
-				.filter((entry) => given.machine.test(entry.id))
-				.flatMap((entry) => {
-					const owner = mountedFor(entry);
-					return owner === undefined ? [] : [left(owner, "delete", "--force", entry.id)];
-				}),
+			...machines.flatMap((entry) =>
+				given.machine.test(entry.id)
+					? ownersOf(entry).map((owner) => left(owner, "delete", "--force", entry.id))
+					: writtenBy(entry).map(unended),
+			),
 			...(networks?.filter((entry) => given.network.test(entry.id)) ?? []).map((entry) =>
 				left(labelled(entry), "network", "delete", entry.id),
 			),
-			...(networks === undefined ? [{ owner: "", end: async () => {} }] : []),
+			...(networks === undefined ? [unended("")] : []),
 		];
 	}
 
 	async #machines(tool: string): Promise<ListedEntry[]> {
-		return listedEntries(await this.#call(tool, ["ls", "-a", "--format", "json"], this.#callTimeout), "its machines");
+		return listedEntries(
+			await this.#call(tool, ["ls", "-a", "--format", "json"], containerSettings.callTimeout),
+			"its machines",
+		);
 	}
 
 	async #networks(tool: string): Promise<ListedEntry[]> {
 		return listedEntries(
-			await this.#call(tool, ["network", "list", "--format", "json"], this.#callTimeout),
+			await this.#call(tool, ["network", "list", "--format", "json"], containerSettings.callTimeout),
 			"its networks",
 		);
 	}
@@ -279,7 +294,7 @@ export class ContainerAdapter implements WorkspaceAdapter {
 		const created = await this.#call(
 			tool,
 			["network", "create", "--label", `${ownerLabel}=${ownedName() ?? "unknown"}`, network],
-			this.#callTimeout,
+			containerSettings.callTimeout,
 		);
 		if (created.code !== 0)
 			throw new WorkspaceError(
@@ -296,7 +311,7 @@ export class ContainerAdapter implements WorkspaceAdapter {
 				return this.#launch(request, output, network);
 			},
 			async () => {
-				const deleted = await this.#call(tool, ["network", "delete", network], this.#callTimeout);
+				const deleted = await this.#call(tool, ["network", "delete", network], containerSettings.callTimeout);
 				if (deleted.code === 0) return;
 				// The tool prints the same failure for a network already gone as for one in use, so the listing decides.
 				const networks = await this.#networks(tool).catch(() => undefined);
@@ -373,7 +388,11 @@ export class ContainerAdapter implements WorkspaceAdapter {
 				// A call the tool answers with "not found" found nothing left to end.
 				gone: (result) => result.code === 0 || result.stderr.includes("notFound"),
 				kill: (what) =>
-					this.#call(tool, what === "kill" ? ["kill", name] : ["delete", "--force", name], this.#callTimeout),
+					this.#call(
+						tool,
+						what === "kill" ? ["kill", name] : ["delete", "--force", name],
+						containerSettings.callTimeout,
+					),
 			},
 		});
 	}

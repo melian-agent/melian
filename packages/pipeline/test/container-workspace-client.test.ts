@@ -13,7 +13,7 @@ import { join } from "node:path";
 import { Owner } from "@melian-agent/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { rejection } from "../../core/test/fixtures/repo.ts";
-import { ContainerAdapter } from "../src/container-workspace.ts";
+import { ContainerAdapter, called } from "../src/container-workspace.ts";
 import { Workspace, WorkspaceError } from "../src/workspace.ts";
 import { sweepWorkspaces } from "../src/workspace-sweep.ts";
 
@@ -197,7 +197,11 @@ esac
 			);
 			const folder = join(scratch, `melian-workspace-${owner}`);
 			mkdirSync(folder);
-			const adapter = await ContainerAdapter.find({ platform: "darwin", paths: [tool], callTimeout: 1_000 });
+			const adapter = await ContainerAdapter.find({
+				platform: "darwin",
+				paths: [tool],
+				call: (path, args) => called(path, args, 1_000),
+			});
 			await sweepWorkspaces(adapter, { list: () => [self] }, scratch);
 			expect(existsSync(folder)).toBe(true);
 		},
