@@ -1,0 +1,1022 @@
+[
+ {
+  "id": "945-01",
+  "verdict": "real",
+  "severity": "P2",
+  "why": "publish.ts:1057 and 1073 pass an `error` status, and review-status.ts:97 drops it and posts the pooled one. The record and message then say an error was set that GitHub never shows."
+ },
+ {
+  "id": "945-02",
+  "verdict": "duplicate",
+  "of": "945-01",
+  "why": "Same dropped argument at review-status.ts:97, same two callers."
+ },
+ {
+  "id": "945-03",
+  "verdict": "style",
+  "why": "review-status.ts:91-94 is TSDoc on a class the package does not export. True, and a comment rule alone."
+ },
+ {
+  "id": "945-04",
+  "verdict": "duplicate",
+  "of": "945-01",
+  "why": "Same dropped argument, same abandoned-round path."
+ },
+ {
+  "id": "945-05",
+  "verdict": "duplicate",
+  "of": "945-01",
+  "why": "Same dropped argument, same two statuses."
+ },
+ {
+  "id": "945-06",
+  "verdict": "duplicate",
+  "of": "945-01",
+  "why": "Same dropped argument. Its extra point, the lost ledger link, is 945-20."
+ },
+ {
+  "id": "945-07",
+  "verdict": "real",
+  "severity": "P2",
+  "why": "commands.ts:709 compares repository names alone, while relay.ts:39 treats any untrusted pusher's head as a fork's and refuses its lens records. A bot-pushed head with a finding can be neither shared nor published, though cli.md says an author without write permission does not block a maintainer."
+ },
+ {
+  "id": "945-08",
+  "verdict": "real",
+  "severity": "P2",
+  "why": "target.ts:147 refuses a base that is not the default branch, and `shares` at commands.ts:709 does not ask. A stacked pull request with a finding can no longer be published, and the printed remedy always refuses."
+ },
+ {
+  "id": "945-09",
+  "verdict": "duplicate",
+  "of": "945-01",
+  "why": "The same dropped argument, seen from the ledger refusal. Passing an `error` status through ends both."
+ },
+ {
+  "id": "945-10",
+  "verdict": "duplicate",
+  "of": "945-03",
+  "why": "945-03 already names the block on `unshared`."
+ },
+ {
+  "id": "945-11",
+  "verdict": "real",
+  "severity": "P2",
+  "why": "review-status.ts:126-131 collects every dismissal's key and tests nothing else, so a merged report passes line 141 by a dismissal that no longer applies. A blocking comment can then sit under a green status."
+ },
+ {
+  "id": "945-12",
+  "verdict": "duplicate",
+  "of": "945-11",
+  "why": "Same unchecked key set at review-status.ts:126-142."
+ },
+ {
+  "id": "945-13",
+  "verdict": "real",
+  "severity": "P3",
+  "why": "design.md:367 and the skill still say the status links to the ledger, and review-status.ts:160-163 links it to the pull request."
+ },
+ {
+  "id": "945-14",
+  "verdict": "real",
+  "severity": "P3",
+  "why": "publish.ts:734-737 posts a pending round of the same revision as planned, and commands.ts:725 checks the current verdict alone. It needs a failed publish and then a refutation in the shared reviews, since the first publish had to pass the check."
+ },
+ {
+  "id": "945-15",
+  "verdict": "duplicate",
+  "of": "945-01",
+  "why": "Its main point is the same dropped argument. The point about acknowledge findings is the decision's choice, not a defect."
+ },
+ {
+  "id": "945-16",
+  "verdict": "real",
+  "severity": "P3",
+  "why": "walkthrough.test.ts:445 writes no trust line for the `true` case, and the shared tests publish with `--no-walkthrough` (dismiss-shared.test.ts:267). Nothing publishes a walkthrough through the proxy."
+ },
+ {
+  "id": "945-17",
+  "verdict": "real",
+  "severity": "P3",
+  "why": "cli.md:110 says unresolved acknowledgements fail the status, and review-status.ts:216-231 gives `success` for them where reviews are shared."
+ },
+ {
+  "id": "945-18",
+  "verdict": "duplicate",
+  "of": "945-08",
+  "why": "Same refusal for a base that is not the default branch."
+ },
+ {
+  "id": "945-19",
+  "verdict": "real",
+  "severity": "P3",
+  "why": "`held` at review-status.ts:133-136 is filled from standing findings alone, so one the shared reviews refuted is refused for ever, with advice to share again. A fresh review gets past it."
+ },
+ {
+  "id": "945-20",
+  "verdict": "real",
+  "severity": "P3",
+  "why": "review-status.ts:97 takes no arguments, so the `ledgerUrl` publish.ts:661 passes is lost and the Details link opens the pull request."
+ },
+ {
+  "id": "945-21",
+  "verdict": "duplicate",
+  "of": "945-11",
+  "why": "Same key set, seen with a dismissal made on other lines."
+ },
+ {
+  "id": "945-22",
+  "verdict": "duplicate",
+  "of": "945-01",
+  "why": "Same dropped argument, seen from the ledger refusal."
+ },
+ {
+  "id": "945-23",
+  "verdict": "duplicate",
+  "of": "945-13",
+  "why": "The same omission in design.md, at step 10. One update of how publishing sets the status ends both."
+ },
+ {
+  "id": "956-01",
+  "verdict": "real",
+  "severity": "P2",
+  "why": "Run: the inherited melian.yaml that drops static.biome exits 0, passed, with guardrails alone and no notice; the same edit made openly exits 3 with policy-change-review. Only a checked-out range is open to it, but it is the class this change says it closes, and the decision does not name it."
+ },
+ {
+  "id": "956-02",
+  "verdict": "real",
+  "severity": "P3",
+  "why": "Run: with the import ignored at the merge base, requireHeld goes on, where the same rewrite without .gitignore stops. standards.ts refuses an ignored import before this.imported.add. A checked-out range then loses the rule, with a refused-import note; a pull request takes its standards from main and does not."
+ },
+ {
+  "id": "956-03",
+  "verdict": "style",
+  "why": "True that the flag is missing and that ignore = all hides a gitlink's change: a plain diff-tree printed nothing. But it hides only a gitlink that stays a gitlink, which holds no text to judge by, and a file that becomes one is still reported. So it breaks the guideline's rule and lets nothing through."
+ },
+ {
+  "id": "956-04",
+  "verdict": "real",
+  "severity": "P3",
+  "why": "Run: with requireHeld moved below the runChecks block, all 29 tests of judging-files.test.ts pass. The order in reviewChangeset is promised and not held; the CLI asks first by a call of its own, so only another host would pay."
+ },
+ {
+  "id": "956-05",
+  "verdict": "real",
+  "severity": "P3",
+  "why": "Run on a changeset rebuilt with Changeset.from: once main points at unrelated history, requireHeld goes on for a base it refused before; once main is reset to an ancestor of the merge base, it throws an untyped TypeError. A main force-pushed to a line that left before the merge base is still refused, so 'divergent' says too much. Library callers only."
+ },
+ {
+  "id": "956-06",
+  "verdict": "duplicate",
+  "of": "956-02",
+  "why": "The same ignored import, refused before it is recorded. One fix ends both. Its account of what is lost at the head is right, by my run."
+ },
+ {
+  "id": "956-07",
+  "verdict": "style",
+  "why": "True: mutationPolicyPath has a TSDoc block and packages/pipeline/src/index.ts does not export it. It breaks the rule on TSDoc and nothing else."
+ },
+ {
+  "id": "956-08",
+  "verdict": "real",
+  "severity": "P3",
+  "why": "Run: a 400,004-byte docs/design.md with no lens selected stops a change from an earlier branch with SourceError tooLarge, and one from main goes on. It fails closed, and needs a design past 320 KiB."
+ },
+ {
+  "id": "956-09",
+  "verdict": "real",
+  "severity": "P3",
+  "why": "Run: requireHeld goes on, and the head's standards hold the weakened docs/rules.md. JudgingFiles lists the merge base's imports alone. Only a checked-out range reads standards at the head, and the new import line is in its diff."
+ },
+ {
+  "id": "956-10",
+  "verdict": "duplicate",
+  "of": "956-05",
+  "why": "The same unchecked ancestry, with both of its outcomes. One check ends both."
+ },
+ {
+  "id": "956-11",
+  "verdict": "real",
+  "severity": "P2",
+  "why": "Run with guardrails alone: an inherited biome.json with the linter off passes with no notice, with main or the feature checked out, and the same edit made openly blocks. I did not run Biome itself. It reaches a pull request too, which 956-01 does not, and the decision does not name it."
+ },
+ {
+  "id": "956-12",
+  "verdict": "duplicate",
+  "of": "956-05",
+  "why": "The reset to an ancestor is 956-05's second case. Its two-dot point is right as well: with X moved to main's newest commit, a stored X..feature got MergeBaseFirstError. With X on unrelated history it went on."
+ },
+ {
+  "id": "960-01",
+  "verdict": "real",
+  "severity": "P3",
+  "why": "findings.ts:1416 exempts planted text on every path, and a host dismissal may be of any kind, so the stated reason is false there. It is the same text on the same lines under a new severity, so little is lost."
+ },
+ {
+  "id": "960-02",
+  "verdict": "real",
+  "severity": "P3",
+  "why": "The comment at dismiss.ts:170, core.md:299 and identity.md's `snippetHash` row list what ends a dismissal, and none names a worse report."
+ },
+ {
+  "id": "960-03",
+  "verdict": "noise",
+  "why": "The decision chooses this and says why: the more severe report counts, even one a verifier refuted. The person is shown it, as \"lowered from P0\" (findings.ts:1253), so the main case is no surprise. The race in its last part is possible and was not shown."
+ },
+ {
+  "id": "960-04",
+  "verdict": "real",
+  "severity": "P3",
+  "why": "I compared with `lifecycle.dismissedSeverity` instead of the frozen report: dismissal-regions and dismiss tests all passed, 112 of 112."
+ },
+ {
+  "id": "965-01",
+  "verdict": "real",
+  "severity": "P3",
+  "why": "`doubts` at coverage-reader.ts:1279 reads claims of any version, so an unlisted one can hold a finding open, and line 20 of the decision says it counts for nothing. It fails safe."
+ },
+ {
+  "id": "965-02",
+  "verdict": "real",
+  "severity": "P3",
+  "why": "Claims under every listed version count and the strictest speaks, so an old plain confirmation beats a new lowering. The decision names only old mild answers as a cost. It errs strict."
+ },
+ {
+  "id": "965-03",
+  "verdict": "real",
+  "severity": "P3",
+  "why": "probing.ts:30 says a changed plan row has stored claims judged again. That now holds only for this machine's own keys, not for claims in the shared store."
+ },
+ {
+  "id": "965-04",
+  "verdict": "style",
+  "why": "basis-round.test.ts:67 uses an inline `import()` type, which AGENTS.md bans. Nothing else follows."
+ },
+ {
+  "id": "965-05",
+  "verdict": "real",
+  "severity": "P3",
+  "why": "coverage-reader.ts:1446 says such a claim lapses with each verifier version, and `answerCounts` now keeps it for every listed one."
+ },
+ {
+  "id": "965-06",
+  "verdict": "duplicate",
+  "of": "965-05",
+  "why": "Same comment."
+ },
+ {
+  "id": "965-07",
+  "verdict": "style",
+  "why": "verification-instructions.ts:82 is TSDoc on a name no entry point exports."
+ },
+ {
+  "id": "965-08",
+  "verdict": "duplicate",
+  "of": "965-05",
+  "why": "Same comment."
+ },
+ {
+  "id": "965-09",
+  "verdict": "duplicate",
+  "of": "965-05",
+  "why": "Same comment."
+ },
+ {
+  "id": "965-10",
+  "verdict": "noise",
+  "why": "This is the ruling the change carries out. The decision's last section names this cost, and a test fails until the author of a new version visits the list."
+ },
+ {
+  "id": "965-11",
+  "verdict": "real",
+  "severity": "P3",
+  "why": "`answerCounts` is false for a version not yet listed, so such a build ignores its own verifier's answers and pays again each round. It fails closed, and the list test says what to add."
+ },
+ {
+  "id": "966-01",
+  "verdict": "real",
+  "severity": "P3",
+  "why": "AGENTS.md:145 links learning 2, and the npm 11 step is in learning 1. The sentence itself already gives the command."
+ },
+ {
+  "id": "966-02",
+  "verdict": "real",
+  "severity": "P3",
+  "why": "Lines 189, 337, 409, 497, 513, 565 and 645 name AGENTS.md sections by title alone, from another file."
+ },
+ {
+  "id": "966-03",
+  "verdict": "real",
+  "severity": "P3",
+  "why": "\"the top of this file\" (learnings.md:29), \"the writing rules above\" (425) and \"the Learnings below\" (AGENTS.md:147 and 279) no longer point anywhere true, though the decision says such words were changed."
+ },
+ {
+  "id": "966-04",
+  "verdict": "duplicate",
+  "of": "966-03",
+  "why": "The AGENTS.md half of the same stale place words."
+ },
+ {
+  "id": "966-05",
+  "verdict": "duplicate",
+  "of": "966-01",
+  "why": "Same wrong link."
+ },
+ {
+  "id": "966-06",
+  "verdict": "real",
+  "severity": "P2",
+  "why": "`isPolicyFile` (paths.ts:80) matches no docs/learnings.md, and melian.yaml:80 does not list it. Text every agent follows lost the maintainer's read, and the decision does not say so."
+ },
+ {
+  "id": "966-07",
+  "verdict": "duplicate",
+  "of": "966-03",
+  "why": "Same stale place words."
+ },
+ {
+  "id": "966-08",
+  "verdict": "duplicate",
+  "of": "966-03",
+  "why": "Same stale place words."
+ },
+ {
+  "id": "966-09",
+  "verdict": "real",
+  "severity": "P3",
+  "why": "Lines 52 and 21 of the list give no symptom, so an agent that meets SIGXFSZ, or a login that reads as absent, finds nothing to match."
+ },
+ {
+  "id": "966-10",
+  "verdict": "real",
+  "severity": "P3",
+  "why": "Rules on writing into a head's tree (129, 131) and on migrations (41, 89) do harm before any symptom, and the list at AGENTS.md:319-331 leaves them out."
+ },
+ {
+  "id": "966-11",
+  "verdict": "duplicate",
+  "of": "966-03",
+  "why": "Same stale place words."
+ },
+ {
+  "id": "966-12",
+  "verdict": "duplicate",
+  "of": "966-01",
+  "why": "Same wrong link."
+ },
+ {
+  "id": "966-13",
+  "verdict": "duplicate",
+  "of": "966-09",
+  "why": "The same missing symptom, entry 52."
+ },
+ {
+  "id": "966-14",
+  "verdict": "duplicate",
+  "of": "966-03",
+  "why": "Same stale place words."
+ },
+ {
+  "id": "966-15",
+  "verdict": "duplicate",
+  "of": "966-03",
+  "why": "Same stale place words, AGENTS.md:147."
+ },
+ {
+  "id": "966-16",
+  "verdict": "duplicate",
+  "of": "966-03",
+  "why": "Same stale place words, learning 6."
+ },
+ {
+  "id": "966-17",
+  "verdict": "duplicate",
+  "of": "966-03",
+  "why": "Same stale place words."
+ },
+ {
+  "id": "966-18",
+  "verdict": "duplicate",
+  "of": "966-06",
+  "why": "Same lost policy notice."
+ },
+ {
+  "id": "966-19",
+  "verdict": "duplicate",
+  "of": "966-03",
+  "why": "Its main point is the same place words. The bare section titles are 966-02."
+ },
+ {
+  "id": "966-20",
+  "verdict": "duplicate",
+  "of": "966-03",
+  "why": "Same stale place words."
+ },
+ {
+  "id": "966-21",
+  "verdict": "duplicate",
+  "of": "966-03",
+  "why": "Same stale place words."
+ },
+ {
+  "id": "966-22",
+  "verdict": "real",
+  "severity": "P3",
+  "why": "The split at learnings.test.mjs:16 takes a bare number alone, so `## 169: a title` joins entry 168 and both tests pass."
+ },
+ {
+  "id": "966-23",
+  "verdict": "duplicate",
+  "of": "966-01",
+  "why": "Same wrong link."
+ },
+ {
+  "id": "966-24",
+  "verdict": "real",
+  "severity": "P3",
+  "why": "Entries 119, 92 and 146 also do their harm before a symptom shows, and the list omits them. Other entries than 966-10's, so another fix."
+ },
+ {
+  "id": "966-25",
+  "verdict": "duplicate",
+  "of": "966-03",
+  "why": "Its main point is learning 6's place words. The bare titles are 966-02."
+ },
+ {
+  "id": "966-26",
+  "verdict": "style",
+  "why": "`line` at learnings.test.mjs:26 is a one-line helper used once. Its second point, the split, is 966-22."
+ },
+ {
+  "id": "966-27",
+  "verdict": "duplicate",
+  "of": "966-01",
+  "why": "Same wrong link."
+ },
+ {
+  "id": "966-28",
+  "verdict": "duplicate",
+  "of": "966-10",
+  "why": "966-10 already names 129 and 131."
+ },
+ {
+  "id": "968-01",
+  "verdict": "real",
+  "severity": "P3",
+  "why": "The test reads breaches and list from the same head, so a breach and its entry pass together, though the decision says the list can only shrink. Also true: with `visibleText(path)` made `path`, all 7 tests passed."
+ },
+ {
+  "id": "968-02",
+  "verdict": "duplicate",
+  "of": "968-01",
+  "why": "Same list that can grow."
+ },
+ {
+  "id": "968-03",
+  "verdict": "real",
+  "severity": "P3",
+  "why": "I ran it: `export * as w` and `import * as w` then `export { w }` both report the module's documented export as internal."
+ },
+ {
+  "id": "968-04",
+  "verdict": "real",
+  "severity": "P3",
+  "why": "I ran it: a documented field of an unexported interface inside an exported type is reported. 23 `ReviewSettings` fields are on the list for this, and the message says to delete their text."
+ },
+ {
+  "id": "968-05",
+  "verdict": "duplicate",
+  "of": "968-01",
+  "why": "Same list that can grow."
+ },
+ {
+  "id": "968-06",
+  "verdict": "real",
+  "severity": "P3",
+  "why": "I ran it: with `export class C extends Base`, `Base.go` is reported. `RangeRun`'s fields are on the list for this."
+ },
+ {
+  "id": "968-07",
+  "verdict": "real",
+  "severity": "P3",
+  "why": "AGENTS.md:37 tells every review to leave the rule out in every package, and the check reads no scripts, no .mjs file and no bin. Such a breach now has no reader."
+ },
+ {
+  "id": "968-08",
+  "verdict": "style",
+  "why": "The two blocks at check-tsdoc.mjs:19 and 97 break the comment rule in a script."
+ },
+ {
+  "id": "968-09",
+  "verdict": "duplicate",
+  "of": "968-01",
+  "why": "Same list that can grow."
+ },
+ {
+  "id": "968-10",
+  "verdict": "duplicate",
+  "of": "968-07",
+  "why": "Same gap between what AGENTS.md says and what the check reads."
+ },
+ {
+  "id": "968-11",
+  "verdict": "duplicate",
+  "of": "968-01",
+  "why": "Same list that can grow."
+ },
+ {
+  "id": "968-12",
+  "verdict": "duplicate",
+  "of": "968-08",
+  "why": "The second of the same two blocks."
+ },
+ {
+  "id": "968-13",
+  "verdict": "real",
+  "severity": "P3",
+  "why": "I ran it: a re-exported nameless default and an exported destructured constant are reported as internal. Its other points are 968-03 and 968-14. Repeated names do fold: `a.b.a` became `a.b`."
+ },
+ {
+  "id": "968-14",
+  "verdict": "real",
+  "severity": "P3",
+  "why": "I ran it: a comment in `() => ({ ... })` passes, and the same in a block body is reported."
+ },
+ {
+  "id": "968-15",
+  "verdict": "duplicate",
+  "of": "968-01",
+  "why": "Same list that can grow."
+ },
+ {
+  "id": "968-16",
+  "verdict": "real",
+  "severity": "P3",
+  "why": "I ran it: a file at packages/.DS_Store throws ENOTDIR, and .gitignore hides that file from git."
+ },
+ {
+  "id": "968-17",
+  "verdict": "noise",
+  "why": "I opened a folder with no tsconfig.json and one with a broken one: `updateSnapshot` threw for neither, and the error that follows is inside the `try`. The leak needs a throw nobody showed."
+ },
+ {
+  "id": "968-18",
+  "verdict": "duplicate",
+  "of": "968-14",
+  "why": "Same arrow body. Its test point is right too: `.some` made `.every` passes all 7 tests."
+ },
+ {
+  "id": "968-19",
+  "verdict": "duplicate",
+  "of": "968-01",
+  "why": "Same list that can grow."
+ },
+ {
+  "id": "968-20",
+  "verdict": "duplicate",
+  "of": "968-07",
+  "why": "Same gap. Its namespace point is also true: I ran it, and the comment passes."
+ },
+ {
+  "id": "972-01",
+  "verdict": "real",
+  "severity": "P3",
+  "why": "No caller passes `list` to `sightingsOf` (record-payloads.ts:784), and the comment at coverage-reader.ts:972 lost the word that made it a sentence."
+ },
+ {
+  "id": "972-02",
+  "verdict": "real",
+  "severity": "P3",
+  "why": "Line 151 of the plan still describes version 5 with `handed` and `checked`, which this change removes."
+ },
+ {
+  "id": "972-03",
+  "verdict": "noise",
+  "why": "No such record exists: the decision counted 6,810 lens records at versions 1 to 4, and no build ever wrote version 5 or `checks`."
+ },
+ {
+  "id": "972-04",
+  "verdict": "real",
+  "severity": "P3",
+  "why": "Lines 109, 173, 233 and 241 of the 19 December decision still promise `checks`, and nothing amends them on it."
+ },
+ {
+  "id": "985-01",
+  "verdict": "real",
+  "severity": "P2",
+  "why": "commands.ts:358 reads standards from the head commit when a range is checked out, so pipeline.md:172's \"never the change\" is false there, and so are the lens's instruction and the tool's description. The lens is told to trust a rule the change may have rewritten."
+ },
+ {
+  "id": "985-02",
+  "verdict": "real",
+  "severity": "P2",
+  "why": "`splitStandard` takes every section of that heading under one name, and `files.find` at lens-tools.ts:1526 serves the first alone. The second's rules vanish from the review, and nothing says so. Melian's own names have no repeat today."
+ },
+ {
+  "id": "985-03",
+  "verdict": "duplicate",
+  "of": "985-01",
+  "why": "Same false promise, in the lens's instruction."
+ },
+ {
+  "id": "985-04",
+  "verdict": "real",
+  "severity": "P2",
+  "why": "I ran it on 80 files of this repository: 24 ms with no names and 4,709 ms with the conventions lens's five, all on the event loop."
+ },
+ {
+  "id": "985-05",
+  "verdict": "duplicate",
+  "of": "985-01",
+  "why": "Same false promise."
+ },
+ {
+  "id": "985-06",
+  "verdict": "duplicate",
+  "of": "985-01",
+  "why": "Same false promise."
+ },
+ {
+  "id": "985-07",
+  "verdict": "real",
+  "severity": "P3",
+  "why": "lens-tools.ts:1533 returns text alone when a standard cannot be read, so the run passes, can be reused, and the gap shows only if the model mentions it. It needs a damaged or pruned clone."
+ },
+ {
+  "id": "985-08",
+  "verdict": "real",
+  "severity": "P3",
+  "why": "I made the catch in `namedStandardsCheck` return nothing: all 139 doctor tests passed."
+ },
+ {
+  "id": "985-09",
+  "verdict": "duplicate",
+  "of": "985-02",
+  "why": "Same hidden second section."
+ },
+ {
+  "id": "985-10",
+  "verdict": "duplicate",
+  "of": "985-02",
+  "why": "Same hidden second section."
+ },
+ {
+  "id": "985-11",
+  "verdict": "duplicate",
+  "of": "985-01",
+  "why": "Same false promise."
+ },
+ {
+  "id": "985-12",
+  "verdict": "real",
+  "severity": "P3",
+  "why": "The test's second step moves the policy commit as well as the text, and the commit is in the key, so it cannot show that the text's hash is. A unit test does cover the hash."
+ },
+ {
+  "id": "985-13",
+  "verdict": "duplicate",
+  "of": "985-02",
+  "why": "Same hidden second section."
+ },
+ {
+  "id": "985-14",
+  "verdict": "real",
+  "severity": "P3",
+  "why": "`.catch(() => undefined)` at standards.ts:353 makes a refused link, a missing object and a permission error look alike, and names none."
+ },
+ {
+  "id": "985-15",
+  "verdict": "style",
+  "why": "A doubled space and a missing one in a table row of cli.md."
+ },
+ {
+  "id": "985-16",
+  "verdict": "duplicate",
+  "of": "985-15",
+  "why": "Same two spaces."
+ },
+ {
+  "id": "985-17",
+  "verdict": "duplicate",
+  "of": "985-02",
+  "why": "Same hidden second section."
+ },
+ {
+  "id": "985-18",
+  "verdict": "real",
+  "severity": "P3",
+  "why": "record-relay.ts:321 holds `basis.policy` to the approved base and never looks at the new `policy`. Nothing decides on it, but a wrong commit would be kept as the record of what was read."
+ },
+ {
+  "id": "985-19",
+  "verdict": "duplicate",
+  "of": "985-02",
+  "why": "Same hidden second section."
+ },
+ {
+  "id": "985-20",
+  "verdict": "duplicate",
+  "of": "985-18",
+  "why": "Same unchecked field."
+ },
+ {
+  "id": "986-01",
+  "verdict": "real",
+  "severity": "P3",
+  "why": "I ran it with the pinned Enola: importing `@melian-agent/core` from a reader gives a P3 note at enola-intent.yaml, and line 90 of the test filters it out."
+ },
+ {
+  "id": "986-02",
+  "verdict": "real",
+  "severity": "P3",
+  "why": "`describe.skipIf(offline)` prints no reason, so a local gate looks as if it checked the rules. Learning 122 says how to say so."
+ },
+ {
+  "id": "986-03",
+  "verdict": "noise",
+  "why": "Catching direct imports alone is the limit the change states for itself. Its guesses on dynamic import and re-export are wrong: I ran both and both are caught. Its `.js` point is right, and is 986-07."
+ },
+ {
+  "id": "986-04",
+  "verdict": "noise",
+  "why": "I added manifests with workspaces and exports to the fixture, and the package rule still caught `@melian-agent/github`. The rest supposes a later Enola that resolves otherwise."
+ },
+ {
+  "id": "986-05",
+  "verdict": "real",
+  "severity": "P3",
+  "why": "I ran it: with the reader renamed, its import of ./publish.ts draws nothing, and no test says a listed path is gone."
+ },
+ {
+  "id": "986-06",
+  "verdict": "duplicate",
+  "of": "986-02",
+  "why": "Same silent skip."
+ },
+ {
+  "id": "986-07",
+  "verdict": "real",
+  "severity": "P3",
+  "why": "I ran it: `./publish.js`, `./review.js` and `./index.js` draw only the P3 note, never the P2. The repository writes `.ts`, so it takes a slip or intent."
+ },
+ {
+  "id": "992-01",
+  "verdict": "real",
+  "severity": "P2",
+  "why": "records-prune.ts:43-46 turns every `unreachable` into \"past the limit on files\", and a failed fetch has that code. A network fault then mails a false alarm that the store is nearly full, or ends a dry run with 0."
+ },
+ {
+  "id": "992-02",
+  "verdict": "noise",
+  "why": "It needs GitHub to answer `merged: true` with a number or false for a date, which its API never does. Even then only the tip loses the records, and history keeps them."
+ },
+ {
+  "id": "992-03",
+  "verdict": "real",
+  "severity": "P3",
+  "why": "A branch name may hold U+202E or %0A, and the step echoes it into an `::error::` line. Only a writer can start that run. The forged `::error::` in its example cannot be: git refuses a colon in a branch name."
+ },
+ {
+  "id": "992-04",
+  "verdict": "real",
+  "severity": "P3",
+  "why": "records-prune.ts:77 compares the folder now with the folder 14 days ago, and a folder removed and written back the same has the same ID. It leaves early, against the 14 days promised, and history keeps it."
+ },
+ {
+  "id": "992-05",
+  "verdict": "duplicate",
+  "of": "992-04",
+  "why": "Same test on equal tree IDs."
+ },
+ {
+  "id": "992-06",
+  "verdict": "real",
+  "severity": "P2",
+  "why": "cli.md:24 says `coverage` names the archive commit, and only `decideRecords` (commands.ts:1062) asks. A pruned pull request reads there as never reviewed, with exit 0."
+ },
+ {
+  "id": "992-07",
+  "verdict": "real",
+  "severity": "P3",
+  "why": "The history in tip-size.test.ts is one line, so `asOf` without `--first-parent` gives the same answers. Nothing of Melian's merges into that branch today."
+ },
+ {
+  "id": "992-08",
+  "verdict": "noise",
+  "why": "The comment it cites is about git's own words, which can hold an address with a login. GitHub's error text is what every other command prints, and nobody showed a secret in it."
+ },
+ {
+  "id": "992-09",
+  "verdict": "real",
+  "severity": "P2",
+  "why": "main.ts:421 lets `--check` through for every `records` command and the prune branch never reads it, so `--apply --check` removes records where the caller asked for a check."
+ },
+ {
+  "id": "992-10",
+  "verdict": "duplicate",
+  "of": "992-09",
+  "why": "Same ignored flag."
+ },
+ {
+  "id": "992-11",
+  "verdict": "duplicate",
+  "of": "992-06",
+  "why": "Same missing archive answer in `coverage`."
+ },
+ {
+  "id": "992-12",
+  "verdict": "real",
+  "severity": "P3",
+  "why": "The same test gap as 992-07 in the other method, `lastChange`, which needs a test of its own."
+ },
+ {
+  "id": "992-13",
+  "verdict": "duplicate",
+  "of": "992-06",
+  "why": "Same missing archive answer. Its point on `dismiss` is right too."
+ },
+ {
+  "id": "992-14",
+  "verdict": "real",
+  "severity": "P3",
+  "why": "The helper at lines 88-92 of the workflow test returns the output alone, so a step that swallows the command's failure passes. That failure is the warning a person relies on."
+ },
+ {
+  "id": "992-15",
+  "verdict": "real",
+  "severity": "P3",
+  "why": "design.md:378 says 30 days, and 14 days further down the same paragraph."
+ },
+ {
+  "id": "992-16",
+  "verdict": "real",
+  "severity": "P3",
+  "why": "I ran it with TZ=America/Los_Angeles at 01:58 UTC and it failed: the test formats the day in local time and the code in UTC. CI runs in UTC."
+ },
+ {
+  "id": "992-17",
+  "verdict": "duplicate",
+  "of": "992-02",
+  "why": "Same impossible answer."
+ },
+ {
+  "id": "992-18",
+  "verdict": "style",
+  "why": "`at` in tip-size.test.ts is a one-line helper used once."
+ },
+ {
+  "id": "992-19",
+  "verdict": "duplicate",
+  "of": "992-04",
+  "why": "Same test on equal tree IDs."
+ },
+ {
+  "id": "992-20",
+  "verdict": "noise",
+  "why": "It needs a default branch with `#` in its name. This script guards this repository's own job, whose default branch is `main`."
+ },
+ {
+  "id": "992-21",
+  "verdict": "real",
+  "severity": "P3",
+  "why": "Prune looks for strays only in the folders it removes, so a stray at the root ends with exit 0 while every read refuses the branch. Doctor names it, and the next review fails aloud."
+ },
+ {
+  "id": "992-22",
+  "verdict": "duplicate",
+  "of": "992-15",
+  "why": "Same 30 days in design.md."
+ },
+ {
+  "id": "992-23",
+  "verdict": "duplicate",
+  "of": "992-04",
+  "why": "Same test on equal tree IDs."
+ },
+ {
+  "id": "992-24",
+  "verdict": "duplicate",
+  "of": "992-18",
+  "why": "The same pair of one-use helpers; 992-18 names both."
+ },
+ {
+  "id": "992-25",
+  "verdict": "duplicate",
+  "of": "992-02",
+  "why": "Same impossible answer."
+ },
+ {
+  "id": "992-26",
+  "verdict": "duplicate",
+  "of": "992-01",
+  "why": "Same mapping of `unreachable`."
+ },
+ {
+  "id": "992-27",
+  "verdict": "real",
+  "severity": "P2",
+  "why": "I logged git while doctor.test.ts ran: 132 tests passed and git was sent to https://github.com/test/repo.git hundreds of times. The fixture stubs `strays` and not the new `size`, so these tests now lean on the network."
+ },
+ {
+  "id": "992-28",
+  "verdict": "real",
+  "severity": "P3",
+  "why": "The test builds the step's environment itself and never reads the YAML's, so a lost `REF` line would stop every run and fail no test."
+ },
+ {
+  "id": "992-29",
+  "verdict": "duplicate",
+  "of": "992-21",
+  "why": "Same strays outside the removed folders."
+ },
+ {
+  "id": "992-30",
+  "verdict": "duplicate",
+  "of": "992-03",
+  "why": "Same echoed branch name."
+ },
+ {
+  "id": "992-31",
+  "verdict": "duplicate",
+  "of": "992-01",
+  "why": "Same mapping of `unreachable`."
+ },
+ {
+  "id": "992-32",
+  "verdict": "duplicate",
+  "of": "992-01",
+  "why": "Same mapping of `unreachable`."
+ },
+ {
+  "id": "992-33",
+  "verdict": "duplicate",
+  "of": "992-06",
+  "why": "Same missing archive answer, with the test that would show it."
+ },
+ {
+  "id": "992-34",
+  "verdict": "duplicate",
+  "of": "992-21",
+  "why": "Its main point is the same strays. Its test point, a final check skipped when nothing is due, stands beside it."
+ },
+ {
+  "id": "992-35",
+  "verdict": "duplicate",
+  "of": "992-06",
+  "why": "Same missing archive answer."
+ },
+ {
+  "id": "992-36",
+  "verdict": "duplicate",
+  "of": "992-04",
+  "why": "Same test on equal tree IDs."
+ },
+ {
+  "id": "992-37",
+  "verdict": "duplicate",
+  "of": "992-09",
+  "why": "Same ignored flag."
+ },
+ {
+  "id": "992-38",
+  "verdict": "real",
+  "severity": "P3",
+  "why": "`RecordSource.add` (record-source.ts:259) writes with no check that what it answers is still there, and the decision says such a write is refused."
+ },
+ {
+  "id": "992-39",
+  "verdict": "duplicate",
+  "of": "992-04",
+  "why": "Same test on equal tree IDs."
+ },
+ {
+  "id": "992-40",
+  "verdict": "duplicate",
+  "of": "992-15",
+  "why": "Same 30 days in design.md."
+ },
+ {
+  "id": "992-41",
+  "verdict": "real",
+  "severity": "P3",
+  "why": "doctor.ts:627 says a daily workflow removes old records, and only this repository has that workflow. Another team would wait for a job that never runs."
+ },
+ {
+  "id": "992-42",
+  "verdict": "duplicate",
+  "of": "992-06",
+  "why": "Same missing archive answer."
+ },
+ {
+  "id": "992-43",
+  "verdict": "duplicate",
+  "of": "992-06",
+  "why": "Same missing archive answer. Its point on `dismiss` is right too."
+ },
+ {
+  "id": "992-44",
+  "verdict": "duplicate",
+  "of": "992-41",
+  "why": "Same promise of a workflow other repositories lack."
+ }
+]

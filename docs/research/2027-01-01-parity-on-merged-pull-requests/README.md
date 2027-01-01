@@ -26,4 +26,10 @@ For [issue #1007](https://github.com/melian-agent/melian/issues/1007). Each `<pu
 
 One JSON file for each pull request: a list of `{ "id", "verdict", "severity", "of", "why" }`. `severity` is for `real` alone and `of` for `duplicate` alone. `why` is one or two sentences naming the line or the run that settles it.
 
-The key that says who raised what has the SHA-256 `72a67fdeef2ae346288085050e00ba7c2d0e05c8bb672a5bfd05d7417ff74ac9`. It is published once every verdict is.
+The key that says who raised what has the SHA-256 `72a67fdeef2ae346288085050e00ba7c2d0e05c8bb672a5bfd05d7417ff74ac9`. It was published once every verdict was.
+
+## The result
+
+- `verdicts.json`: every verdict, as the judges posted it on [issue #1007](https://github.com/melian-agent/melian/issues/1007). builders-3 judged [#956](https://github.com/melian-agent/melian/pull/956), and builders-4 the rest.
+- `key.json`: who raised each finding, and how severe they said it was. `record` is Claude's review of record.
+- `defects.md`: each real defect, who raised it, and why Melian missed the ones it did.

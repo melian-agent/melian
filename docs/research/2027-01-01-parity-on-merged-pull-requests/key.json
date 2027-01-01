@@ -1,0 +1,2344 @@
+{
+ "issue": 1007,
+ "pulls": {
+  "1000": {
+   "base": "ec7ef5cc97076306afd9fb8b71985385782af875",
+   "findings": {},
+   "head": "10e912de299df6ed06e0baac59d11f15c9dc5793",
+   "notJudged": [
+    {
+     "id": "dc53be34cccf41fa",
+     "resolution": "dismissed",
+     "rule": "guardrail/policy-change-review"
+    }
+   ]
+  },
+  "945": {
+   "base": "6edf4c374a1791a592f2cdd0562b9166dd3feac3",
+   "findings": {
+    "945-01": {
+     "comment": 8144133253,
+     "confidence": null,
+     "ref": "R2",
+     "severity": "P2",
+     "who": "record"
+    },
+    "945-02": {
+     "cause": "introduced",
+     "lens": "lens.trust-boundary-probes",
+     "original": "P2",
+     "ref": "362610f6eab3483d",
+     "reportedBy": [
+      "lens.trust-boundary-probes"
+     ],
+     "resolution": "acknowledge",
+     "rule": "melian/other-defect:trust-boundary-probes",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "945-03": {
+     "cause": "introduced",
+     "lens": "lens.conventions",
+     "original": null,
+     "ref": "3fce9e38a25d1146",
+     "reportedBy": [
+      "lens.conventions"
+     ],
+     "resolution": "advisory",
+     "rule": "quoted-rule-violation",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "945-04": {
+     "cause": "affected",
+     "lens": "lens.contracts",
+     "original": null,
+     "ref": "8346b0f2b5be1a64",
+     "reportedBy": [
+      "lens.contracts"
+     ],
+     "resolution": "acknowledge",
+     "rule": "melian/other-defect:contracts",
+     "severity": "P2",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "945-05": {
+     "cause": "introduced",
+     "lens": "lens.durability",
+     "original": null,
+     "ref": "9b657955b0a0f8f8",
+     "reportedBy": [
+      "lens.durability"
+     ],
+     "resolution": "acknowledge",
+     "rule": "melian/other-defect:durability",
+     "severity": "P2",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "945-06": {
+     "cause": "introduced",
+     "lens": "lens.correctness",
+     "original": null,
+     "ref": "952f2cd066612af9",
+     "reportedBy": [
+      "lens.correctness"
+     ],
+     "resolution": "acknowledge",
+     "rule": "wrong-result",
+     "severity": "P2",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "945-07": {
+     "cause": "introduced",
+     "lens": "lens.design",
+     "original": null,
+     "ref": "ef69400f5a8fb595",
+     "reportedBy": [
+      "lens.design"
+     ],
+     "resolution": "acknowledge",
+     "rule": "capability-by-class",
+     "severity": "P2",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "945-08": {
+     "cause": "introduced",
+     "lens": "lens.design",
+     "original": null,
+     "ref": "6cd665d0c5b7f55a",
+     "reportedBy": [
+      "lens.design"
+     ],
+     "resolution": "acknowledge",
+     "rule": "melian/other-defect:design",
+     "severity": "P2",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "945-09": {
+     "cause": "affected",
+     "lens": "lens.contracts",
+     "original": "P2",
+     "ref": "d077f614c3b7cdff",
+     "reportedBy": [
+      "lens.contracts"
+     ],
+     "resolution": "advisory",
+     "rule": "melian/other-defect:contracts",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "945-10": {
+     "cause": "introduced",
+     "lens": "lens.conventions",
+     "original": null,
+     "ref": "bffe685d226b9c7a",
+     "reportedBy": [
+      "lens.conventions"
+     ],
+     "resolution": "advisory",
+     "rule": "quoted-rule-violation",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "945-11": {
+     "comment": 8144132893,
+     "confidence": 0.97,
+     "ref": "C1",
+     "severity": "high",
+     "who": "codex"
+    },
+    "945-12": {
+     "cause": "introduced",
+     "lens": "lens.trust-boundary",
+     "original": null,
+     "ref": "33f112a3386a3c21",
+     "reportedBy": [
+      "lens.trust-boundary"
+     ],
+     "resolution": "acknowledge",
+     "rule": "fail-open",
+     "severity": "P2",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "945-13": {
+     "comment": 8144133253,
+     "confidence": null,
+     "ref": "R5",
+     "severity": "P3",
+     "who": "record"
+    },
+    "945-14": {
+     "cause": "introduced",
+     "lens": "lens.removed-behaviour",
+     "original": "P2",
+     "ref": "5a31cbec6cd68456",
+     "reportedBy": [
+      "lens.removed-behaviour"
+     ],
+     "resolution": "advisory",
+     "rule": "melian/other-defect:removed-behaviour",
+     "severity": "P3",
+     "verdict": "plausible",
+     "who": "melian"
+    },
+    "945-15": {
+     "cause": "introduced",
+     "lens": "lens.removed-behaviour",
+     "original": null,
+     "ref": "1baa8eb4a0911e47",
+     "reportedBy": [
+      "lens.removed-behaviour"
+     ],
+     "resolution": "acknowledge",
+     "rule": "melian/other-defect:removed-behaviour",
+     "severity": "P2",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "945-16": {
+     "cause": "introduced",
+     "lens": "lens.tests",
+     "original": null,
+     "ref": "542e8b16f1029e1e",
+     "reportedBy": [
+      "lens.tests"
+     ],
+     "resolution": "advisory",
+     "rule": "weakened-assertion",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "945-17": {
+     "cause": "affected",
+     "lens": "lens.conventions",
+     "original": "P2",
+     "ref": "cfab6db54261762d",
+     "reportedBy": [
+      "lens.conventions"
+     ],
+     "resolution": "advisory",
+     "rule": "missing-doc-update",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "945-18": {
+     "comment": 8144133253,
+     "confidence": null,
+     "ref": "R3",
+     "severity": "P2",
+     "who": "record"
+    },
+    "945-19": {
+     "comment": 8144133253,
+     "confidence": null,
+     "ref": "R4",
+     "severity": "P3",
+     "who": "record"
+    },
+    "945-20": {
+     "cause": "introduced",
+     "lens": "lens.contracts",
+     "original": "P2",
+     "ref": "952b143bcff06a63",
+     "reportedBy": [
+      "lens.contracts"
+     ],
+     "resolution": "advisory",
+     "rule": "melian/other-defect:contracts",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "945-21": {
+     "comment": 8144133253,
+     "confidence": null,
+     "ref": "R1",
+     "severity": "P2",
+     "who": "record"
+    },
+    "945-22": {
+     "cause": "introduced",
+     "lens": "lens.removed-behaviour",
+     "original": "P2",
+     "ref": "717a0e18170e8b77",
+     "reportedBy": [
+      "lens.removed-behaviour"
+     ],
+     "resolution": "advisory",
+     "rule": "dropped-error-path",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "945-23": {
+     "cause": "affected",
+     "lens": "lens.conventions",
+     "original": "P2",
+     "ref": "9edbcd9270a1e976",
+     "reportedBy": [
+      "lens.conventions"
+     ],
+     "resolution": "advisory",
+     "rule": "missing-doc-update",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    }
+   },
+   "head": "d12e0d62fd3bd86250fc199ece115d845ed5485f",
+   "notJudged": [
+    {
+     "id": "6e954d89d639423a",
+     "resolution": "advisory",
+     "rule": "guardrail/forbidden-patterns"
+    },
+    {
+     "id": "7c0c77f8e766a946",
+     "resolution": "advisory",
+     "rule": "guardrail/forbidden-patterns"
+    },
+    {
+     "id": "2e238b75f499627d",
+     "resolution": "advisory",
+     "rule": "guardrail/forbidden-patterns"
+    }
+   ]
+  },
+  "956": {
+   "base": "a76a290e41c6252211426586ae79ed70680cb2c1",
+   "findings": {
+    "956-01": {
+     "comment": 8126692979,
+     "confidence": null,
+     "ref": "R3",
+     "severity": "P2",
+     "who": "record"
+    },
+    "956-02": {
+     "comment": 8126692979,
+     "confidence": 0.96,
+     "ref": "C2",
+     "severity": "high",
+     "who": "codex"
+    },
+    "956-03": {
+     "cause": "introduced",
+     "lens": "lens.conventions",
+     "original": null,
+     "ref": "6ebba2686be7e7df",
+     "reportedBy": [
+      "lens.conventions"
+     ],
+     "resolution": "advisory",
+     "rule": "quoted-rule-violation",
+     "severity": "P3",
+     "verdict": "plausible",
+     "who": "melian"
+    },
+    "956-04": {
+     "cause": "introduced",
+     "lens": "lens.tests",
+     "original": "P2",
+     "ref": "4ccfe40b62337af9",
+     "reportedBy": [
+      "lens.tests"
+     ],
+     "resolution": "acknowledge",
+     "rule": "vacuous-test",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "956-05": {
+     "comment": 8126692979,
+     "confidence": 0.98,
+     "ref": "C1",
+     "severity": "high",
+     "who": "codex"
+    },
+    "956-06": {
+     "comment": 8126692979,
+     "confidence": null,
+     "ref": "R2",
+     "severity": "P2",
+     "who": "record"
+    },
+    "956-07": {
+     "cause": "introduced",
+     "lens": "lens.conventions",
+     "original": null,
+     "ref": "ad5d92f231457862",
+     "reportedBy": [
+      "lens.conventions"
+     ],
+     "resolution": "advisory",
+     "rule": "quoted-rule-violation",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "956-08": {
+     "comment": 8126692979,
+     "confidence": null,
+     "ref": "R4",
+     "severity": "P3",
+     "who": "record"
+    },
+    "956-09": {
+     "cause": "introduced",
+     "lens": "lens.design",
+     "original": "P2",
+     "ref": "5b30ccfbefa00983",
+     "reportedBy": [
+      "lens.design"
+     ],
+     "resolution": "advisory",
+     "rule": "identity-missing-input",
+     "severity": "P3",
+     "verdict": "plausible",
+     "who": "melian"
+    },
+    "956-10": {
+     "cause": "introduced",
+     "lens": "lens.trust-boundary",
+     "original": "P2",
+     "ref": "a5ae04ab611db763",
+     "reportedBy": [
+      "lens.trust-boundary"
+     ],
+     "resolution": "acknowledge",
+     "rule": "melian/other-defect:trust-boundary",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "956-11": {
+     "comment": 8126692979,
+     "confidence": null,
+     "ref": "R1",
+     "severity": "P1",
+     "who": "record"
+    },
+    "956-12": {
+     "cause": "introduced",
+     "lens": "lens.contracts",
+     "original": null,
+     "ref": "79cf5569813559c6",
+     "reportedBy": [
+      "lens.contracts"
+     ],
+     "resolution": "acknowledge",
+     "rule": "melian/other-defect:contracts",
+     "severity": "P2",
+     "verdict": "confirmed",
+     "who": "melian"
+    }
+   },
+   "head": "0cacb4445c09317ab4062bd93bb29c77b13ffc09",
+   "notJudged": [
+    {
+     "id": "c4cf82a4cf3a9c13",
+     "resolution": "block",
+     "rule": "guardrail/policy-change-review"
+    }
+   ]
+  },
+  "960": {
+   "base": "0882ba416b9fccf44b59dda8d2d8b218d75a60a2",
+   "findings": {
+    "960-01": {
+     "comment": 8111356127,
+     "confidence": null,
+     "ref": "R1",
+     "severity": "P3",
+     "who": "record"
+    },
+    "960-02": {
+     "comment": 8111356127,
+     "confidence": null,
+     "ref": "R2",
+     "severity": "P3",
+     "who": "record"
+    },
+    "960-03": {
+     "cause": "introduced",
+     "lens": "lens.trust-boundary",
+     "original": "P2",
+     "ref": "7f32cee42bb86191",
+     "reportedBy": [
+      "lens.trust-boundary"
+     ],
+     "resolution": "acknowledge",
+     "rule": "fail-open",
+     "severity": "P3",
+     "verdict": "plausible",
+     "who": "melian"
+    },
+    "960-04": {
+     "cause": "introduced",
+     "lens": "lens.tests",
+     "original": null,
+     "ref": "097ced1320f5ca80",
+     "reportedBy": [
+      "lens.tests"
+     ],
+     "resolution": "advisory",
+     "rule": "vacuous-test",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    }
+   },
+   "head": "22cb1f9abdfafd14904a45d23ee0bf0657092aa3",
+   "notJudged": []
+  },
+  "965": {
+   "base": "630d7b825cd74fb3f4453b511d84448b9450a385",
+   "findings": {
+    "965-01": {
+     "comment": 8127288386,
+     "confidence": null,
+     "ref": "R4",
+     "severity": "P3",
+     "who": "record"
+    },
+    "965-02": {
+     "comment": 8127288386,
+     "confidence": null,
+     "ref": "R2",
+     "severity": "P3",
+     "who": "record"
+    },
+    "965-03": {
+     "cause": "affected",
+     "lens": "lens.correctness",
+     "original": "P2",
+     "ref": "f557ce00f7880ae3",
+     "reportedBy": [
+      "lens.correctness"
+     ],
+     "resolution": "advisory",
+     "rule": "melian/other-defect:correctness",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "965-04": {
+     "cause": "introduced",
+     "lens": "lens.conventions",
+     "original": null,
+     "ref": "4133006ba99b61b8",
+     "reportedBy": [
+      "lens.conventions"
+     ],
+     "resolution": "advisory",
+     "rule": "quoted-rule-violation",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "965-05": {
+     "cause": "affected",
+     "lens": "lens.design",
+     "original": "P2",
+     "ref": "47ec59027bb046da",
+     "reportedBy": [
+      "lens.design"
+     ],
+     "resolution": "advisory",
+     "rule": "melian/other-defect:design",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "965-06": {
+     "cause": "affected",
+     "lens": "lens.contracts",
+     "original": "P2",
+     "ref": "7ea372bc28e04a64",
+     "reportedBy": [
+      "lens.contracts"
+     ],
+     "resolution": "advisory",
+     "rule": "melian/other-defect:contracts",
+     "severity": "P3",
+     "verdict": "plausible",
+     "who": "melian"
+    },
+    "965-07": {
+     "cause": "introduced",
+     "lens": "lens.conventions",
+     "original": null,
+     "ref": "e1a8a46a9a14d03c",
+     "reportedBy": [
+      "lens.conventions"
+     ],
+     "resolution": "advisory",
+     "rule": "quoted-rule-violation",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "965-08": {
+     "comment": 8127288386,
+     "confidence": null,
+     "ref": "R3",
+     "severity": "P3",
+     "who": "record"
+    },
+    "965-09": {
+     "cause": "affected",
+     "lens": "lens.correctness",
+     "original": "P2",
+     "ref": "e7b3d947c0b7635c",
+     "reportedBy": [
+      "lens.correctness"
+     ],
+     "resolution": "advisory",
+     "rule": "melian/other-defect:correctness",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "965-10": {
+     "cause": "introduced",
+     "lens": "lens.design",
+     "original": null,
+     "ref": "08952b5ccd4a20d1",
+     "reportedBy": [
+      "lens.design"
+     ],
+     "resolution": "acknowledge",
+     "rule": "fail-open-default",
+     "severity": "P2",
+     "verdict": "plausible",
+     "who": "melian"
+    },
+    "965-11": {
+     "comment": 8127288386,
+     "confidence": null,
+     "ref": "R1",
+     "severity": "P3",
+     "who": "record"
+    }
+   },
+   "head": "908ddc544a9fed81825e7951fd059909f8b0f2f4",
+   "notJudged": [
+    {
+     "id": "cf344681de7a468a",
+     "resolution": "advisory",
+     "rule": "guardrail/forbidden-patterns"
+    },
+    {
+     "id": "e9aff7e98e0fc753",
+     "resolution": "advisory",
+     "rule": "guardrail/forbidden-patterns"
+    }
+   ]
+  },
+  "966": {
+   "base": "630d7b825cd74fb3f4453b511d84448b9450a385",
+   "findings": {
+    "966-01": {
+     "cause": "introduced",
+     "lens": "lens.contracts",
+     "original": "P2",
+     "ref": "a824e990330bdb93",
+     "reportedBy": [
+      "lens.contracts"
+     ],
+     "resolution": "advisory",
+     "rule": "melian/other-defect:contracts",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "966-02": {
+     "cause": "introduced",
+     "lens": "lens.tests",
+     "original": null,
+     "ref": "63a9d94c718c736a",
+     "reportedBy": [
+      "lens.tests"
+     ],
+     "resolution": "advisory",
+     "rule": "melian/other-defect:tests",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "966-03": {
+     "cause": "introduced",
+     "lens": "lens.tests",
+     "original": null,
+     "ref": "4e277a18334786b3",
+     "reportedBy": [
+      "lens.tests"
+     ],
+     "resolution": "advisory",
+     "rule": "melian/other-defect:tests",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "966-04": {
+     "cause": "affected",
+     "lens": "lens.conventions",
+     "original": null,
+     "ref": "7fae181a6e6e1b02",
+     "reportedBy": [
+      "lens.conventions"
+     ],
+     "resolution": "advisory",
+     "rule": "melian/other-defect:conventions",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "966-05": {
+     "cause": "introduced",
+     "lens": "lens.design",
+     "original": "P2",
+     "ref": "75fcd63ef9b22efc",
+     "reportedBy": [
+      "lens.design"
+     ],
+     "resolution": "advisory",
+     "rule": "melian/other-defect:design",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "966-06": {
+     "cause": "introduced",
+     "lens": "lens.trust-boundary",
+     "original": "P1",
+     "ref": "bc6c63c9d28706ba",
+     "reportedBy": [
+      "lens.trust-boundary"
+     ],
+     "resolution": "acknowledge",
+     "rule": "melian/other-defect:trust-boundary",
+     "severity": "P2",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "966-07": {
+     "cause": "affected",
+     "lens": "lens.tests",
+     "original": null,
+     "ref": "becd0f9be8b6dad9",
+     "reportedBy": [
+      "lens.tests"
+     ],
+     "resolution": "advisory",
+     "rule": "melian/other-defect:tests",
+     "severity": "P3",
+     "verdict": "refuted",
+     "who": "melian"
+    },
+    "966-08": {
+     "cause": "introduced",
+     "lens": "lens.design",
+     "original": "P2",
+     "ref": "13e5b47e7ef8e7e8",
+     "reportedBy": [
+      "lens.design"
+     ],
+     "resolution": "advisory",
+     "rule": "melian/other-defect:design",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "966-09": {
+     "comment": 8126614489,
+     "confidence": null,
+     "ref": "R4",
+     "severity": "P3",
+     "who": "record"
+    },
+    "966-10": {
+     "cause": "introduced",
+     "lens": "lens.removed-behaviour",
+     "original": "P2",
+     "ref": "4e6435bb53c28d12",
+     "reportedBy": [
+      "lens.removed-behaviour"
+     ],
+     "resolution": "advisory",
+     "rule": "dropped-guard",
+     "severity": "P3",
+     "verdict": "plausible",
+     "who": "melian"
+    },
+    "966-11": {
+     "cause": "introduced",
+     "lens": "lens.trust-boundary",
+     "original": "P2",
+     "ref": "133700d80f869336",
+     "reportedBy": [
+      "lens.trust-boundary"
+     ],
+     "resolution": "acknowledge",
+     "rule": "melian/other-defect:trust-boundary",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "966-12": {
+     "cause": "introduced",
+     "lens": "lens.correctness",
+     "original": "P2",
+     "ref": "afe5beb5302d4120",
+     "reportedBy": [
+      "lens.correctness"
+     ],
+     "resolution": "advisory",
+     "rule": "melian/other-defect:correctness",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "966-13": {
+     "comment": 8126609592,
+     "confidence": 0.99,
+     "ref": "C2",
+     "severity": "medium",
+     "who": "codex"
+    },
+    "966-14": {
+     "cause": "introduced",
+     "lens": "lens.tests",
+     "original": null,
+     "ref": "126d2045bd7d3341",
+     "reportedBy": [
+      "lens.tests"
+     ],
+     "resolution": "advisory",
+     "rule": "melian/other-defect:tests",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "966-15": {
+     "cause": "affected",
+     "lens": "lens.tests",
+     "original": null,
+     "ref": "3324846116dbf491",
+     "reportedBy": [
+      "lens.tests"
+     ],
+     "resolution": "advisory",
+     "rule": "melian/other-defect:tests",
+     "severity": "P3",
+     "verdict": "refuted",
+     "who": "melian"
+    },
+    "966-16": {
+     "cause": "introduced",
+     "lens": "lens.design",
+     "original": "P2",
+     "ref": "dfc3117b88219a75",
+     "reportedBy": [
+      "lens.design"
+     ],
+     "resolution": "advisory",
+     "rule": "melian/other-defect:design",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "966-17": {
+     "cause": "introduced",
+     "lens": "lens.correctness",
+     "original": "P2",
+     "ref": "5df53bdf44d9e907",
+     "reportedBy": [
+      "lens.correctness"
+     ],
+     "resolution": "advisory",
+     "rule": "melian/other-defect:correctness",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "966-18": {
+     "comment": 8126614489,
+     "confidence": null,
+     "ref": "R1",
+     "severity": "P2",
+     "who": "record"
+    },
+    "966-19": {
+     "cause": "introduced",
+     "lens": "lens.contracts",
+     "original": "P2",
+     "ref": "0d29fcfbea0b39c9",
+     "reportedBy": [
+      "lens.contracts"
+     ],
+     "resolution": "advisory",
+     "rule": "melian/other-defect:contracts",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "966-20": {
+     "cause": "introduced",
+     "lens": "lens.correctness",
+     "original": "P2",
+     "ref": "64c4632af5d23cbc",
+     "reportedBy": [
+      "lens.correctness"
+     ],
+     "resolution": "advisory",
+     "rule": "melian/other-defect:correctness",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "966-21": {
+     "cause": "introduced",
+     "lens": "lens.conventions",
+     "original": null,
+     "ref": "25a15da61718c6ee",
+     "reportedBy": [
+      "lens.conventions"
+     ],
+     "resolution": "advisory",
+     "rule": "melian/other-defect:conventions",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "966-22": {
+     "comment": 8126614489,
+     "confidence": null,
+     "ref": "R5",
+     "severity": "P3",
+     "who": "record"
+    },
+    "966-23": {
+     "cause": "introduced",
+     "lens": "lens.tests",
+     "original": null,
+     "ref": "48a2383b94f070a0",
+     "reportedBy": [
+      "lens.tests"
+     ],
+     "resolution": "advisory",
+     "rule": "melian/other-defect:tests",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "966-24": {
+     "comment": 8126614489,
+     "confidence": null,
+     "ref": "R3",
+     "severity": "P3",
+     "who": "record"
+    },
+    "966-25": {
+     "cause": "introduced",
+     "lens": "lens.conventions",
+     "original": null,
+     "ref": "ad0326a137951522",
+     "reportedBy": [
+      "lens.conventions"
+     ],
+     "resolution": "advisory",
+     "rule": "melian/other-defect:conventions",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "966-26": {
+     "cause": "introduced",
+     "lens": "lens.conventions",
+     "original": null,
+     "ref": "595451effb57fb90",
+     "reportedBy": [
+      "lens.conventions"
+     ],
+     "resolution": "advisory",
+     "rule": "quoted-rule-violation",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "966-27": {
+     "comment": 8126614489,
+     "confidence": null,
+     "ref": "R2",
+     "severity": "P3",
+     "who": "record"
+    },
+    "966-28": {
+     "comment": 8126609592,
+     "confidence": 0.96,
+     "ref": "C1",
+     "severity": "high",
+     "who": "codex"
+    }
+   },
+   "head": "fb76d19eca6ef91d155bfed790500953f7846000",
+   "notJudged": [
+    {
+     "id": "0c6ac946db441ec3",
+     "resolution": "acknowledge",
+     "rule": "guardrail/policy-change-review"
+    },
+    {
+     "id": "075fde2d8a78d540",
+     "resolution": "advisory",
+     "rule": "guardrail/forbidden-patterns"
+    },
+    {
+     "id": "74298c7b352d8958",
+     "resolution": "advisory",
+     "rule": "guardrail/forbidden-patterns"
+    },
+    {
+     "id": "97480546f3ec95e9",
+     "resolution": "advisory",
+     "rule": "guardrail/forbidden-patterns"
+    },
+    {
+     "id": "5d6a0a0610231853",
+     "resolution": "advisory",
+     "rule": "guardrail/forbidden-patterns"
+    },
+    {
+     "id": "3e1e7a60b9996680",
+     "resolution": "advisory",
+     "rule": "guardrail/forbidden-patterns"
+    },
+    {
+     "id": "53aecc9152fdeb85",
+     "resolution": "advisory",
+     "rule": "guardrail/forbidden-patterns"
+    },
+    {
+     "id": "1a8ae54546606786",
+     "resolution": "advisory",
+     "rule": "guardrail/forbidden-patterns"
+    },
+    {
+     "id": "08f8cab6ea05d383",
+     "resolution": "advisory",
+     "rule": "guardrail/forbidden-patterns"
+    },
+    {
+     "id": "482174910242f8c7",
+     "resolution": "advisory",
+     "rule": "guardrail/forbidden-patterns"
+    }
+   ]
+  },
+  "968": {
+   "base": "2bf96ecc66c92a1912a050d7be8a3de714a7c741",
+   "findings": {
+    "968-01": {
+     "cause": "introduced",
+     "lens": "lens.trust-boundary-probes",
+     "original": "P2",
+     "ref": "2717574d94b46a04",
+     "reportedBy": [
+      "lens.trust-boundary-probes"
+     ],
+     "resolution": "acknowledge",
+     "rule": "head-controls-judge",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "968-02": {
+     "comment": 8130058904,
+     "confidence": 0.99,
+     "ref": "C1",
+     "severity": "medium",
+     "who": "codex"
+    },
+    "968-03": {
+     "cause": "introduced",
+     "lens": "lens.correctness",
+     "original": "P2",
+     "ref": "e47b1ebd80c6c759",
+     "reportedBy": [
+      "lens.correctness"
+     ],
+     "resolution": "advisory",
+     "rule": "wrong-result",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "968-04": {
+     "cause": "introduced",
+     "lens": "lens.removed-behaviour",
+     "original": "P2",
+     "ref": "34527aadd9f24851",
+     "reportedBy": [
+      "lens.removed-behaviour"
+     ],
+     "resolution": "advisory",
+     "rule": "melian/other-defect:removed-behaviour",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "968-05": {
+     "cause": "introduced",
+     "lens": "lens.trust-boundary-probes",
+     "original": "P2",
+     "ref": "ae3732b0ad970d28",
+     "reportedBy": [
+      "lens.trust-boundary-probes"
+     ],
+     "resolution": "acknowledge",
+     "rule": "melian/other-defect:trust-boundary-probes",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "968-06": {
+     "comment": 8130058594,
+     "confidence": null,
+     "ref": "R1",
+     "severity": "P2",
+     "who": "record"
+    },
+    "968-07": {
+     "cause": "introduced",
+     "lens": "lens.removed-behaviour",
+     "original": "P2",
+     "ref": "19e290501366ca8b",
+     "reportedBy": [
+      "lens.removed-behaviour"
+     ],
+     "resolution": "acknowledge",
+     "rule": "melian/other-defect:removed-behaviour",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "968-08": {
+     "cause": "introduced",
+     "lens": "lens.conventions",
+     "original": null,
+     "ref": "c9d00d4f7e947191",
+     "reportedBy": [
+      "lens.conventions"
+     ],
+     "resolution": "advisory",
+     "rule": "quoted-rule-violation",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "968-09": {
+     "comment": 8130058594,
+     "confidence": null,
+     "ref": "R2",
+     "severity": "P3",
+     "who": "record"
+    },
+    "968-10": {
+     "cause": "introduced",
+     "lens": "lens.conventions",
+     "original": null,
+     "ref": "4ffd05994dd97354",
+     "reportedBy": [
+      "lens.conventions"
+     ],
+     "resolution": "advisory",
+     "rule": "melian/other-defect:conventions",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "968-11": {
+     "cause": "introduced",
+     "lens": "lens.removed-behaviour",
+     "original": "P2",
+     "ref": "2d5b9cedc4a11e2c",
+     "reportedBy": [
+      "lens.removed-behaviour"
+     ],
+     "resolution": "advisory",
+     "rule": "melian/other-defect:removed-behaviour",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "968-12": {
+     "cause": "introduced",
+     "lens": "lens.conventions",
+     "original": null,
+     "ref": "f1f11320ebec8ace",
+     "reportedBy": [
+      "lens.conventions"
+     ],
+     "resolution": "advisory",
+     "rule": "quoted-rule-violation",
+     "severity": "P3",
+     "verdict": "plausible",
+     "who": "melian"
+    },
+    "968-13": {
+     "comment": 8130058594,
+     "confidence": null,
+     "ref": "R3",
+     "severity": "P3",
+     "who": "record"
+    },
+    "968-14": {
+     "comment": 8130058904,
+     "confidence": 0.98,
+     "ref": "C2",
+     "severity": "medium",
+     "who": "codex"
+    },
+    "968-15": {
+     "cause": "introduced",
+     "lens": "lens.design",
+     "original": "P2",
+     "ref": "d7b5e7d13251ae1e",
+     "reportedBy": [
+      "lens.design"
+     ],
+     "resolution": "advisory",
+     "rule": "criterion-selection-bias",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "968-16": {
+     "cause": "introduced",
+     "lens": "lens.correctness",
+     "original": "P2",
+     "ref": "9f02a33a7eb8edab",
+     "reportedBy": [
+      "lens.correctness"
+     ],
+     "resolution": "advisory",
+     "rule": "unhandled-error",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "968-17": {
+     "cause": "introduced",
+     "lens": "lens.correctness",
+     "original": "P2",
+     "ref": "1aa16b4294679e80",
+     "reportedBy": [
+      "lens.correctness"
+     ],
+     "resolution": "advisory",
+     "rule": "unhandled-error",
+     "severity": "P3",
+     "verdict": "plausible",
+     "who": "melian"
+    },
+    "968-18": {
+     "cause": "introduced",
+     "lens": "lens.correctness",
+     "original": null,
+     "ref": "99cd3d59c883af87",
+     "reportedBy": [
+      "lens.correctness"
+     ],
+     "resolution": "acknowledge",
+     "rule": "wrong-result",
+     "severity": "P2",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "968-19": {
+     "cause": "introduced",
+     "lens": "lens.tests",
+     "original": null,
+     "ref": "c18702862433e16a",
+     "reportedBy": [
+      "lens.tests"
+     ],
+     "resolution": "advisory",
+     "rule": "melian/other-defect:tests",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "968-20": {
+     "cause": "introduced",
+     "lens": "lens.trust-boundary",
+     "original": "P2",
+     "ref": "98a39ca4d3ea0ff3",
+     "reportedBy": [
+      "lens.trust-boundary"
+     ],
+     "resolution": "acknowledge",
+     "rule": "melian/other-defect:trust-boundary",
+     "severity": "P3",
+     "verdict": "plausible",
+     "who": "melian"
+    }
+   },
+   "head": "07cf177a6858742349ec0a197d5aa1c9d192e777",
+   "notJudged": [
+    {
+     "id": "0c6ac946db441ec3",
+     "resolution": "acknowledge",
+     "rule": "guardrail/policy-change-review"
+    }
+   ]
+  },
+  "972": {
+   "base": "6edf4c374a1791a592f2cdd0562b9166dd3feac3",
+   "findings": {
+    "972-01": {
+     "comment": 8145091357,
+     "confidence": null,
+     "ref": "R3",
+     "severity": "P3",
+     "who": "record"
+    },
+    "972-02": {
+     "comment": 8145091357,
+     "confidence": null,
+     "ref": "R2",
+     "severity": "P3",
+     "who": "record"
+    },
+    "972-03": {
+     "cause": "introduced",
+     "lens": "lens.durability",
+     "original": "P2",
+     "ref": "6a05bb33b4605b85",
+     "reportedBy": [
+      "lens.durability"
+     ],
+     "resolution": "advisory",
+     "rule": "stored-shape",
+     "severity": "P3",
+     "verdict": "plausible",
+     "who": "melian"
+    },
+    "972-04": {
+     "comment": 8145091357,
+     "confidence": null,
+     "ref": "R1",
+     "severity": "P3",
+     "who": "record"
+    }
+   },
+   "head": "a38803694d6070de084315eafb6780d14d2772a3",
+   "notJudged": [
+    {
+     "id": "8cf908c8d303c098",
+     "resolution": "advisory",
+     "rule": "guardrail/forbidden-patterns"
+    },
+    {
+     "id": "2fbd4fe5a2f4c362",
+     "resolution": "advisory",
+     "rule": "enola/hotspots"
+    }
+   ]
+  },
+  "985": {
+   "base": "c82ed797374c48360a8174141432ce30e8e0cbe3",
+   "findings": {
+    "985-01": {
+     "cause": "introduced",
+     "lens": "lens.trust-boundary-probes",
+     "original": "P2",
+     "ref": "5601bbdf0f24e576",
+     "reportedBy": [
+      "lens.trust-boundary-probes"
+     ],
+     "resolution": "acknowledge",
+     "rule": "melian/other-defect:trust-boundary-probes",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "985-02": {
+     "cause": "introduced",
+     "lens": "lens.removed-behaviour",
+     "original": null,
+     "ref": "7cc68300496120d8",
+     "reportedBy": [
+      "lens.removed-behaviour"
+     ],
+     "resolution": "acknowledge",
+     "rule": "melian/other-defect:removed-behaviour",
+     "severity": "P2",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "985-03": {
+     "cause": "introduced",
+     "lens": "lens.trust-boundary-probes",
+     "original": null,
+     "ref": "63b0776efe68b7f4",
+     "reportedBy": [
+      "lens.trust-boundary-probes"
+     ],
+     "resolution": "acknowledge",
+     "rule": "melian/other-defect:trust-boundary-probes",
+     "severity": "P2",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "985-04": {
+     "comment": 8263486149,
+     "confidence": null,
+     "ref": "R2",
+     "severity": "P3",
+     "who": "record"
+    },
+    "985-05": {
+     "cause": "introduced",
+     "lens": "lens.correctness",
+     "original": "P2",
+     "ref": "1ab25b63ff1259f2",
+     "reportedBy": [
+      "lens.correctness"
+     ],
+     "resolution": "advisory",
+     "rule": "melian/other-defect:correctness",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "985-06": {
+     "comment": 8263486149,
+     "confidence": null,
+     "ref": "R3",
+     "severity": "P3",
+     "who": "record"
+    },
+    "985-07": {
+     "cause": "introduced",
+     "lens": "lens.design",
+     "original": "P2",
+     "ref": "6c8a34b1b77fbb44",
+     "reportedBy": [
+      "lens.design"
+     ],
+     "resolution": "advisory",
+     "rule": "melian/other-defect:design",
+     "severity": "P3",
+     "verdict": "plausible",
+     "who": "melian"
+    },
+    "985-08": {
+     "cause": "introduced",
+     "lens": "lens.tests",
+     "original": null,
+     "ref": "899443260fb80ea2",
+     "reportedBy": [
+      "lens.tests"
+     ],
+     "resolution": "advisory",
+     "rule": "untested-behaviour",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "985-09": {
+     "cause": "introduced",
+     "lens": "lens.trust-boundary-probes",
+     "original": null,
+     "ref": "f3894da441e639fe",
+     "reportedBy": [
+      "lens.trust-boundary-probes"
+     ],
+     "resolution": "acknowledge",
+     "rule": "melian/other-defect:trust-boundary-probes",
+     "severity": "P2",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "985-10": {
+     "cause": "introduced",
+     "lens": "lens.correctness",
+     "original": null,
+     "ref": "45a276e094e42fd8",
+     "reportedBy": [
+      "lens.correctness"
+     ],
+     "resolution": "acknowledge",
+     "rule": "wrong-result",
+     "severity": "P2",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "985-11": {
+     "cause": "introduced",
+     "lens": "lens.removed-behaviour",
+     "original": "P2",
+     "ref": "04920c9a65629a7b",
+     "reportedBy": [
+      "lens.removed-behaviour"
+     ],
+     "resolution": "advisory",
+     "rule": "melian/other-defect:removed-behaviour",
+     "severity": "P3",
+     "verdict": "plausible",
+     "who": "melian"
+    },
+    "985-12": {
+     "cause": "introduced",
+     "lens": "lens.tests",
+     "original": null,
+     "ref": "ffb0c2ea0a7f27cf",
+     "reportedBy": [
+      "lens.tests"
+     ],
+     "resolution": "advisory",
+     "rule": "vacuous-test",
+     "severity": "P3",
+     "verdict": "plausible",
+     "who": "melian"
+    },
+    "985-13": {
+     "comment": 8263486149,
+     "confidence": null,
+     "ref": "R1",
+     "severity": "P2",
+     "who": "record"
+    },
+    "985-14": {
+     "cause": "introduced",
+     "lens": "lens.conventions",
+     "original": null,
+     "ref": "aaf8b8056796b59b",
+     "reportedBy": [
+      "lens.conventions"
+     ],
+     "resolution": "advisory",
+     "rule": "quoted-rule-violation",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "985-15": {
+     "cause": "introduced",
+     "lens": "lens.design",
+     "original": "P2",
+     "ref": "17b5438a8bc86472",
+     "reportedBy": [
+      "lens.design"
+     ],
+     "resolution": "advisory",
+     "rule": "melian/other-defect:design",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "985-16": {
+     "cause": "introduced",
+     "lens": "lens.correctness",
+     "original": "P2",
+     "ref": "34afdcfcb93099ce",
+     "reportedBy": [
+      "lens.correctness"
+     ],
+     "resolution": "advisory",
+     "rule": "melian/other-defect:correctness",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "985-17": {
+     "cause": "introduced",
+     "lens": "lens.design",
+     "original": null,
+     "ref": "9c126a2241d5746d",
+     "reportedBy": [
+      "lens.design"
+     ],
+     "resolution": "acknowledge",
+     "rule": "melian/other-defect:design",
+     "severity": "P2",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "985-18": {
+     "comment": 8263486149,
+     "confidence": null,
+     "ref": "R4",
+     "severity": "P3",
+     "who": "record"
+    },
+    "985-19": {
+     "comment": 8263485784,
+     "confidence": 1,
+     "ref": "C1",
+     "severity": "medium",
+     "who": "codex"
+    },
+    "985-20": {
+     "cause": "introduced",
+     "lens": "lens.trust-boundary",
+     "original": null,
+     "ref": "86abca961378948e",
+     "reportedBy": [
+      "lens.trust-boundary"
+     ],
+     "resolution": "acknowledge",
+     "rule": "fail-open",
+     "severity": "P2",
+     "verdict": "confirmed",
+     "who": "melian"
+    }
+   },
+   "head": "bb51ebbd0229ba765931df6f6c99f093f0d6731f",
+   "notJudged": [
+    {
+     "id": "79ddde5c59f6e8d4",
+     "resolution": "block",
+     "rule": "guardrail/policy-change-review"
+    },
+    {
+     "id": "f8413806570bfbba",
+     "resolution": "block",
+     "rule": "guardrail/policy-change-review"
+    },
+    {
+     "id": "a2cd4ec4ca2a3bbf",
+     "resolution": "acknowledge",
+     "rule": "guardrail/policy-change-review"
+    },
+    {
+     "id": "0c6ac946db441ec3",
+     "resolution": "acknowledge",
+     "rule": "guardrail/policy-change-review"
+    },
+    {
+     "id": "d375cbcd9576075f",
+     "resolution": "advisory",
+     "rule": "guardrail/forbidden-patterns"
+    },
+    {
+     "id": "01897b76994532e5",
+     "resolution": "advisory",
+     "rule": "guardrail/forbidden-patterns"
+    },
+    {
+     "id": "440cee032fd8265a",
+     "resolution": "advisory",
+     "rule": "enola/performance"
+    }
+   ]
+  },
+  "986": {
+   "base": "de9538c09cb3b821380a58702f6ec3633a88aa45",
+   "findings": {
+    "986-01": {
+     "comment": 8262739550,
+     "confidence": null,
+     "ref": "R4",
+     "severity": "P3",
+     "who": "record"
+    },
+    "986-02": {
+     "cause": "introduced",
+     "lens": "lens.conventions",
+     "original": null,
+     "ref": "1fb11f0cd75c79cf",
+     "reportedBy": [
+      "lens.conventions"
+     ],
+     "resolution": "advisory",
+     "rule": "quoted-rule-violation",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "986-03": {
+     "cause": "introduced",
+     "lens": "lens.design",
+     "original": "P2",
+     "ref": "602c1a60144d8e71",
+     "reportedBy": [
+      "lens.design"
+     ],
+     "resolution": "acknowledge",
+     "rule": "bound-on-wrong-measure",
+     "severity": "P3",
+     "verdict": "plausible",
+     "who": "melian"
+    },
+    "986-04": {
+     "cause": "introduced",
+     "lens": "lens.tests",
+     "original": null,
+     "ref": "81709a7dee3aba59",
+     "reportedBy": [
+      "lens.tests"
+     ],
+     "resolution": "advisory",
+     "rule": "untested-behaviour",
+     "severity": "P3",
+     "verdict": "plausible",
+     "who": "melian"
+    },
+    "986-05": {
+     "comment": 8262739550,
+     "confidence": null,
+     "ref": "R2",
+     "severity": "P3",
+     "who": "record"
+    },
+    "986-06": {
+     "comment": 8262739550,
+     "confidence": null,
+     "ref": "R3",
+     "severity": "P3",
+     "who": "record"
+    },
+    "986-07": {
+     "comment": 8262739550,
+     "confidence": null,
+     "ref": "R1",
+     "severity": "P3",
+     "who": "record"
+    }
+   },
+   "head": "9c2435b777c4ea23bc662d1c32546bd2013d7e10",
+   "notJudged": [
+    {
+     "id": "96dd0ea5fb7798c7",
+     "resolution": "block",
+     "rule": "guardrail/policy-change-review"
+    }
+   ]
+  },
+  "992": {
+   "base": "c82ed797374c48360a8174141432ce30e8e0cbe3",
+   "findings": {
+    "992-01": {
+     "cause": "introduced",
+     "lens": "lens.trust-boundary",
+     "original": "P2",
+     "ref": "61aa70e7ba010d61",
+     "reportedBy": [
+      "lens.trust-boundary"
+     ],
+     "resolution": "acknowledge",
+     "rule": "melian/other-defect:trust-boundary",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "992-02": {
+     "cause": "introduced",
+     "lens": "lens.contracts",
+     "original": "P2",
+     "ref": "ff7a3c68ea875645",
+     "reportedBy": [
+      "lens.contracts"
+     ],
+     "resolution": "advisory",
+     "rule": "melian/other-defect:contracts",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "992-03": {
+     "cause": "introduced",
+     "lens": "lens.trust-boundary-probes",
+     "original": "P2",
+     "ref": "d4718fa5c47c3110",
+     "reportedBy": [
+      "lens.trust-boundary-probes"
+     ],
+     "resolution": "acknowledge",
+     "rule": "terminal-escape",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "992-04": {
+     "cause": "introduced",
+     "lens": "lens.trust-boundary-probes",
+     "original": "P2",
+     "ref": "545b93d24080247d",
+     "reportedBy": [
+      "lens.trust-boundary-probes"
+     ],
+     "resolution": "acknowledge",
+     "rule": "melian/other-defect:trust-boundary-probes",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "992-05": {
+     "comment": 8263832281,
+     "confidence": 0.99,
+     "ref": "C1",
+     "severity": "medium",
+     "who": "codex"
+    },
+    "992-06": {
+     "cause": "introduced",
+     "lens": "lens.removed-behaviour",
+     "original": "P2",
+     "ref": "ca5beb42ac64f675",
+     "reportedBy": [
+      "lens.removed-behaviour"
+     ],
+     "resolution": "advisory",
+     "rule": "melian/other-defect:removed-behaviour",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "992-07": {
+     "cause": "introduced",
+     "lens": "lens.tests",
+     "original": null,
+     "ref": "8ef6fe4671ce26bf",
+     "reportedBy": [
+      "lens.tests"
+     ],
+     "resolution": "acknowledge",
+     "rule": "untested-behaviour",
+     "severity": "P2",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "992-08": {
+     "cause": "introduced",
+     "lens": "lens.trust-boundary-probes",
+     "original": "P2",
+     "ref": "5a824ac9ef824d40",
+     "reportedBy": [
+      "lens.trust-boundary-probes"
+     ],
+     "resolution": "acknowledge",
+     "rule": "secret-exposure",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "992-09": {
+     "cause": "introduced",
+     "lens": "lens.correctness",
+     "original": "P2",
+     "ref": "1e0d2e0582abd7e3",
+     "reportedBy": [
+      "lens.correctness"
+     ],
+     "resolution": "acknowledge",
+     "rule": "wrong-result",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "992-10": {
+     "cause": "introduced",
+     "lens": "lens.removed-behaviour",
+     "original": "P2",
+     "ref": "5d9547122f771eed",
+     "reportedBy": [
+      "lens.removed-behaviour"
+     ],
+     "resolution": "advisory",
+     "rule": "melian/other-defect:removed-behaviour",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "992-11": {
+     "cause": "introduced",
+     "lens": "lens.trust-boundary",
+     "original": "P2",
+     "ref": "0da93a0693a69e78",
+     "reportedBy": [
+      "lens.trust-boundary"
+     ],
+     "resolution": "acknowledge",
+     "rule": "melian/other-defect:trust-boundary",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "992-12": {
+     "cause": "introduced",
+     "lens": "lens.tests",
+     "original": "P2",
+     "ref": "ec50a05b2ae35039",
+     "reportedBy": [
+      "lens.tests"
+     ],
+     "resolution": "acknowledge",
+     "rule": "untested-behaviour",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "992-13": {
+     "cause": "affected",
+     "lens": "lens.contracts",
+     "original": "P2",
+     "ref": "3b9ac81c41386d53",
+     "reportedBy": [
+      "lens.contracts"
+     ],
+     "resolution": "advisory",
+     "rule": "melian/other-defect:contracts",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "992-14": {
+     "cause": "introduced",
+     "lens": "lens.tests",
+     "original": "P2",
+     "ref": "07cc1265c251415a",
+     "reportedBy": [
+      "lens.tests"
+     ],
+     "resolution": "acknowledge",
+     "rule": "untested-behaviour",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "992-15": {
+     "cause": "introduced",
+     "lens": "lens.trust-boundary-probes",
+     "original": "P2",
+     "ref": "f7a338ac5eed8d13",
+     "reportedBy": [
+      "lens.trust-boundary-probes"
+     ],
+     "resolution": "acknowledge",
+     "rule": "melian/other-defect:trust-boundary-probes",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "992-16": {
+     "cause": "introduced",
+     "lens": "lens.removed-behaviour",
+     "original": "P2",
+     "ref": "45222775a846372c",
+     "reportedBy": [
+      "lens.removed-behaviour"
+     ],
+     "resolution": "advisory",
+     "rule": "melian/other-defect:removed-behaviour",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "992-17": {
+     "cause": "introduced",
+     "lens": "lens.trust-boundary-probes",
+     "original": null,
+     "ref": "3f0bae82eb638cc6",
+     "reportedBy": [
+      "lens.trust-boundary-probes"
+     ],
+     "resolution": "acknowledge",
+     "rule": "fail-open",
+     "severity": "P2",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "992-18": {
+     "cause": "introduced",
+     "lens": "lens.conventions",
+     "original": null,
+     "ref": "cb2e23b4f9b6c478",
+     "reportedBy": [
+      "lens.conventions"
+     ],
+     "resolution": "advisory",
+     "rule": "quoted-rule-violation",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "992-19": {
+     "cause": "introduced",
+     "lens": "lens.durability",
+     "original": "P2",
+     "ref": "ca02f356eb541c7d",
+     "reportedBy": [
+      "lens.durability"
+     ],
+     "resolution": "acknowledge",
+     "rule": "idempotency-key",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "992-20": {
+     "cause": "introduced",
+     "lens": "lens.trust-boundary-probes",
+     "original": "P2",
+     "ref": "7f60d711da61779a",
+     "reportedBy": [
+      "lens.trust-boundary-probes"
+     ],
+     "resolution": "acknowledge",
+     "rule": "path-traversal",
+     "severity": "P3",
+     "verdict": "plausible",
+     "who": "melian"
+    },
+    "992-21": {
+     "cause": "introduced",
+     "lens": "lens.trust-boundary-probes",
+     "original": "P2",
+     "ref": "1ee85ad117f7bfe3",
+     "reportedBy": [
+      "lens.trust-boundary-probes"
+     ],
+     "resolution": "acknowledge",
+     "rule": "melian/other-defect:trust-boundary-probes",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "992-22": {
+     "comment": 8263832024,
+     "confidence": null,
+     "ref": "R3",
+     "severity": "P3",
+     "who": "record"
+    },
+    "992-23": {
+     "cause": "introduced",
+     "lens": "lens.removed-behaviour",
+     "original": "P2",
+     "ref": "ce44be639e9307f3",
+     "reportedBy": [
+      "lens.removed-behaviour"
+     ],
+     "resolution": "advisory",
+     "rule": "melian/other-defect:removed-behaviour",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "992-24": {
+     "cause": "introduced",
+     "lens": "lens.conventions",
+     "original": null,
+     "ref": "6e11a8ce47519408",
+     "reportedBy": [
+      "lens.conventions"
+     ],
+     "resolution": "advisory",
+     "rule": "quoted-rule-violation",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "992-25": {
+     "cause": "introduced",
+     "lens": "lens.trust-boundary-probes",
+     "original": "P2",
+     "ref": "87330369d0d1ae26",
+     "reportedBy": [
+      "lens.trust-boundary-probes"
+     ],
+     "resolution": "acknowledge",
+     "rule": "melian/other-defect:trust-boundary-probes",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "992-26": {
+     "comment": 8263832024,
+     "confidence": null,
+     "ref": "R2",
+     "severity": "P3",
+     "who": "record"
+    },
+    "992-27": {
+     "cause": "affected",
+     "lens": "lens.contracts",
+     "original": "P2",
+     "ref": "22d494f00346f7fa",
+     "reportedBy": [
+      "lens.contracts"
+     ],
+     "resolution": "advisory",
+     "rule": "melian/other-defect:contracts",
+     "severity": "P3",
+     "verdict": "plausible",
+     "who": "melian"
+    },
+    "992-28": {
+     "cause": "introduced",
+     "lens": "lens.tests",
+     "original": "P2",
+     "ref": "066a69868f1d5e17",
+     "reportedBy": [
+      "lens.tests"
+     ],
+     "resolution": "acknowledge",
+     "rule": "untested-behaviour",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "992-29": {
+     "cause": "introduced",
+     "lens": "lens.correctness",
+     "original": "P2",
+     "ref": "d9e2d94864f28169",
+     "reportedBy": [
+      "lens.correctness"
+     ],
+     "resolution": "advisory",
+     "rule": "wrong-result",
+     "severity": "P3",
+     "verdict": "plausible",
+     "who": "melian"
+    },
+    "992-30": {
+     "cause": "introduced",
+     "lens": "lens.trust-boundary",
+     "original": "P2",
+     "ref": "5ef99bcbe96d0fb8",
+     "reportedBy": [
+      "lens.trust-boundary",
+      "lens.trust-boundary-probes"
+     ],
+     "resolution": "acknowledge",
+     "rule": "terminal-escape",
+     "severity": "P3",
+     "verdict": "plausible",
+     "who": "melian"
+    },
+    "992-31": {
+     "cause": "introduced",
+     "lens": "lens.design",
+     "original": "P2",
+     "ref": "108c229b19be77bc",
+     "reportedBy": [
+      "lens.design"
+     ],
+     "resolution": "advisory",
+     "rule": "melian/other-defect:design",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "992-32": {
+     "cause": "introduced",
+     "lens": "lens.correctness",
+     "original": "P2",
+     "ref": "0b3f19d26bc496a5",
+     "reportedBy": [
+      "lens.correctness"
+     ],
+     "resolution": "advisory",
+     "rule": "unhandled-error",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "992-33": {
+     "cause": "introduced",
+     "lens": "lens.tests",
+     "original": "P2",
+     "ref": "30fb2f369fdf1f5e",
+     "reportedBy": [
+      "lens.tests"
+     ],
+     "resolution": "acknowledge",
+     "rule": "untested-behaviour",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "992-34": {
+     "cause": "introduced",
+     "lens": "lens.trust-boundary",
+     "original": "P2",
+     "ref": "0e4a14dbab7161fa",
+     "reportedBy": [
+      "lens.trust-boundary",
+      "lens.trust-boundary-probes"
+     ],
+     "resolution": "acknowledge",
+     "rule": "fail-open",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "992-35": {
+     "cause": "introduced",
+     "lens": "lens.trust-boundary-probes",
+     "original": "P2",
+     "ref": "362ea9c3a9797b23",
+     "reportedBy": [
+      "lens.trust-boundary-probes",
+      "lens.trust-boundary-probes"
+     ],
+     "resolution": "acknowledge",
+     "rule": "melian/other-defect:trust-boundary-probes",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "992-36": {
+     "cause": "introduced",
+     "lens": "lens.trust-boundary",
+     "original": "P2",
+     "ref": "d46d663cd23b3a66",
+     "reportedBy": [
+      "lens.trust-boundary"
+     ],
+     "resolution": "acknowledge",
+     "rule": "melian/other-defect:trust-boundary",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "992-37": {
+     "cause": "introduced",
+     "lens": "lens.contracts",
+     "original": "P2",
+     "ref": "7e936c4538a88638",
+     "reportedBy": [
+      "lens.contracts"
+     ],
+     "resolution": "advisory",
+     "rule": "melian/other-defect:contracts",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "992-38": {
+     "cause": "introduced",
+     "lens": "lens.design",
+     "original": "P2",
+     "ref": "c59db665efc261d3",
+     "reportedBy": [
+      "lens.design"
+     ],
+     "resolution": "advisory",
+     "rule": "melian/other-defect:design",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "992-39": {
+     "cause": "introduced",
+     "lens": "lens.conventions",
+     "original": "P2",
+     "ref": "37ca2f812c684212",
+     "reportedBy": [
+      "lens.conventions"
+     ],
+     "resolution": "advisory",
+     "rule": "melian/other-defect:conventions",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "992-40": {
+     "cause": "introduced",
+     "lens": "lens.conventions",
+     "original": null,
+     "ref": "98f6f9bf2b923d65",
+     "reportedBy": [
+      "lens.conventions"
+     ],
+     "resolution": "acknowledge",
+     "rule": "quoted-rule-violation",
+     "severity": "P2",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "992-41": {
+     "comment": 8263832024,
+     "confidence": null,
+     "ref": "R4",
+     "severity": "P3",
+     "who": "record"
+    },
+    "992-42": {
+     "cause": "introduced",
+     "lens": "lens.conventions",
+     "original": "P2",
+     "ref": "935e828e7bdbf033",
+     "reportedBy": [
+      "lens.conventions"
+     ],
+     "resolution": "advisory",
+     "rule": "melian/other-defect:conventions",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    },
+    "992-43": {
+     "comment": 8263832024,
+     "confidence": null,
+     "ref": "R1",
+     "severity": "P2",
+     "who": "record"
+    },
+    "992-44": {
+     "cause": "introduced",
+     "lens": "lens.design",
+     "original": "P2",
+     "ref": "b65d3d1f9adc987c",
+     "reportedBy": [
+      "lens.design"
+     ],
+     "resolution": "advisory",
+     "rule": "melian/other-defect:design",
+     "severity": "P3",
+     "verdict": "confirmed",
+     "who": "melian"
+    }
+   },
+   "head": "efea84125e95d8f8dcdffa93bf52b21049266a83",
+   "notJudged": [
+    {
+     "id": "07abaefd9cf0aca6",
+     "resolution": "block",
+     "rule": "guardrail/policy-change-review"
+    },
+    {
+     "id": "8805e1fdbb71efbe",
+     "resolution": "advisory",
+     "rule": "guardrail/forbidden-patterns"
+    },
+    {
+     "id": "6fb26517b087712b",
+     "resolution": "dismissed",
+     "rule": "guardrail/policy-change-review"
+    }
+   ]
+  }
+ },
+ "salt": "93cb73508fa5b361d7351330aa0fcaa6940de30d0abf96f07cac616046babcb8",
+ "state": "c7df60d439012af5fa949601464515ba01d081a6"
+}
