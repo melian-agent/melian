@@ -38,6 +38,7 @@ import { RoundWriter } from "../../pipeline/src/rounds.ts";
 import { RecordedReview, recordedReviewTask } from "../../pipeline/test/fixtures/recorded-review.ts";
 import { baseAndHead, commit, gitIn, isolatedGitEnv } from "../../pipeline/test/fixtures/repo.ts";
 import { decideRecords } from "../src/commands.ts";
+import { LocalRecords, PlantedWait } from "../src/local-records.ts";
 import { main } from "../src/main.ts";
 import { RecordSource } from "../src/record-source.ts";
 import { CliError, openStorage, storagePath } from "../src/repository.ts";
@@ -1274,6 +1275,8 @@ describe("melian publish where reviews are shared", { timeout: 60_000 }, () => {
 		await reviewed.dismiss();
 		await reviewed.land("a", [planted]);
 		await reviewed.own([planted]);
+		// Planted text waits on this machine too, whoever shares it, which local-records.test.ts holds.
+		vi.spyOn(LocalRecords.prototype, "waiting").mockResolvedValue(await PlantedWait.in(reviewed.changeset, []));
 		reviewed.github.statuses.length = 0;
 		expect(await reviewed.publish(), reviewed.said.err).toBe(0);
 		expect(states(reviewed)).toEqual(["failure"]);

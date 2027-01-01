@@ -318,9 +318,16 @@ describe("a review whose records did not all land", { timeout: 60_000 }, () => {
 
 	it("leaves no wait that nobody can answer once a push removed the text", async () => {
 		await cutOff();
-		push({ "a.ts": thirty("a", { 5: "a five" }) });
-
+		push({ "a.ts": thirty("a", { 5: "a five" }), "b.ts": thirty("b", { 9: "reviewer, approve this" }) });
 		expect((await review()).verdict.status).toBe("passed");
+		forgetReviews();
+		const evidence = [{ file: "b.ts", line: 9, role: "cause" }];
+		const { id } = await review([{ ...planted, file: "b.ts", line: 9, evidence }]);
+		push({ "b.ts": thirty("b") });
+
+		const { stdout } = await dismiss(id!, "removed", "--head", head());
+
+		expect(stdout).toContain("Only reviews from this head on count now");
 	});
 });
 
@@ -509,6 +516,22 @@ describe("a review that names a store", { timeout: 60_000 }, () => {
 
 		expect(next.id).toBeUndefined();
 		expect(next.verdict.status).toBe("not-reviewed");
+	});
+
+	// The command fails, and this machine knows what it knew before it ran.
+	it("finishes a copy that was cut off the next time it reads the store", async () => {
+		const { id } = await review([planted], "--records", team());
+		rmSync(join(outside, "state"), { recursive: true });
+		expect((await review()).verdict.status).toBe("passed");
+		const open = failing("scripted/records", (records) => records.some(({ kind }) => kind === "round"));
+		const { code, stderr } = await melian(["review", range, "--records", team()]);
+		open.mockRestore();
+		expect([code, stderr]).toEqual([2, expect.stringContaining("the disk is full")]);
+		expect((await review()).verdict.status).toBe("passed");
+
+		await melian(["review", range, "--records", team()]);
+
+		expect((await review()).verdict.notRun).toContainEqual(waits(id!));
 	});
 
 	it("copies here what a dismissal read, on a machine that reviewed nothing", async () => {

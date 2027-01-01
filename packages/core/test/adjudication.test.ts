@@ -106,7 +106,11 @@ describe("Verdict.planted", () => {
 			...ordinary.toJSON(),
 			properties: {
 				...ordinary.properties,
-				alsoReportedAs: [injection.report(), dismissed(text("two"), "false-positive").report()],
+				alsoReportedAs: [
+					finding({ snippet: "beside" }).report(),
+					injection.report(),
+					dismissed(text("two"), "false-positive").report(),
+				],
 			},
 		});
 		expect(
