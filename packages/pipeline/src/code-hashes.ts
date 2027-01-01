@@ -260,7 +260,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/probe-tools.ts": "da15d96e43e7260c4fefa61530e6c99601cc3452811ed73399b3fb5108b09afa",
 
-	"packages/pipeline/src/probe.ts": "9a629b00d1ca306ea600201d9be6e8762152bc15dec0f14b508c5822fef178a8",
+	"packages/pipeline/src/probe.ts": "282242b570edff854b831262aeda76f7a42d45ab995e890547c787528872fde0",
 
 	"packages/pipeline/src/probing.ts": "e2f821c4fb9ef4e9ccd1ff9ce99e13edfe8100580a74243b5b9d4dfc0a814ff2",
 

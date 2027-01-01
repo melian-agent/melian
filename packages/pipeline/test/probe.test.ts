@@ -23,6 +23,7 @@ import { gitIn } from "../../core/test/fixtures/repo.ts";
 import {
 	completeUtf8,
 	copyReads,
+	keylessBubblewrap,
 	nodeReads,
 	Probe,
 	ProbeError,
@@ -1920,6 +1921,30 @@ describe("RuntimeSandbox", () => {
 			expect(names()).toEqual(["isSupportedPlatform", "checkDependencies", "initialize", "reset"]);
 		} finally {
 			vi.useRealTimers();
+		}
+	});
+
+	it("gives bubblewrap its filter on Linux alone, and runs nowhere that the filter's script cannot", async () => {
+		const configured = async (name: string) => {
+			const { fake, calls } = runtime();
+			const sandbox = new RuntimeSandbox(fake, name, "/usr/bin/unshare");
+			await sandbox.open();
+			await sandbox.close();
+			return calls.find(([call]) => call === "initialize")![1];
+		};
+		const bare = {
+			network: { allowedDomains: [], deniedDomains: [] },
+			filesystem: { denyRead: [], allowRead: [], allowWrite: [], denyWrite: [] },
+		};
+		expect(await configured("linux")).toEqual({ ...bare, bwrapPath: keylessBubblewrap });
+		expect(await configured("darwin")).toEqual(bare);
+		const lacking = (name: string, script: string) =>
+			new RuntimeSandbox(runtime().fake, name, "/usr/bin/unshare", undefined, script).unavailable();
+		for (const script of ["/nowhere/bwrap", "/etc/hostname"]) {
+			expect(lacking("linux", script)).toBe(
+				`${script} is missing or cannot be run, so a probe would reach the host's kernel keyrings`,
+			);
+			expect(lacking("darwin", script)).toBeUndefined();
 		}
 	});
 
