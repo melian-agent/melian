@@ -75,66 +75,6 @@ describe("Verdict.waitingFor", () => {
 	});
 });
 
-describe("Verdict.planted", () => {
-	const dismissed = (each: Finding, kind: "false-positive" | "wont-fix" | "removed") =>
-		Finding.from({
-			...each.toJSON(),
-			properties: {
-				...each.properties,
-				dismissal: { by: "Ana", reason: "Read.", at: "2027-01-01T00:00:00Z", kind },
-			},
-		});
-	const text = (snippet: string) => finding({ rule: "melian/injection-attempt", severity: "P1", snippet });
-	const ordinary = finding({ snippet: "elsewhere" });
-	const verdict = (given: readonly Finding[], config = defaultConfig) =>
-		new Adjudication({ findings: given, manifest: [], checks: [], config }).adjudicate();
-	const ids = (...given: Finding[]) => given.map((each) => ({ id: each.id, finding: each.id }));
-	const held = (of: Verdict) => of.planted().map(({ id, finding }) => ({ id, finding: finding?.id }));
-
-	it("names each report of planted text, dismissed or not, but one a person answered", () => {
-		const [live, real, alarm] = [
-			text("one"),
-			dismissed(text("two"), "wont-fix"),
-			dismissed(text("three"), "false-positive"),
-		];
-		const gone = dismissed(text("four"), "removed");
-		expect(held(verdict([ordinary]))).toEqual([]);
-		const both = held(verdict([ordinary, live, real, alarm, gone]));
-		expect(both).toHaveLength(2);
-		expect(both).toEqual(expect.arrayContaining(ids(live, real)));
-	});
-
-	it("names one merged into an ordinary finding, and one whose finding holds the claim", () => {
-		const injection = text("one");
-		const merged = Finding.from({
-			...ordinary.toJSON(),
-			properties: {
-				...ordinary.properties,
-				alsoReportedAs: [
-					finding({ snippet: "beside" }).report(),
-					injection.report(),
-					dismissed(text("two"), "false-positive").report(),
-				],
-			},
-		});
-		expect(
-			held(
-				new Verdict({
-					...verdict([]),
-					findings: { block: [], acknowledge: [merged as never], advisory: [], silent: [] },
-				}),
-			),
-		).toEqual([{ id: injection.id, finding: undefined }]);
-		const { explanation } = ordinary.properties;
-		const claim = { ruleId: "melian/injection-attempt", severity: "P1", message: "planted", explanation };
-		const holding = Finding.from({
-			...ordinary.toJSON(),
-			properties: { ...ordinary.properties, otherClaims: [claim] },
-		} as never);
-		expect(held(new Verdict({ ...verdict([]), dismissed: [holding as never] }))).toEqual(ids(ordinary));
-	});
-});
-
 describe("Finding.resolve", () => {
 	it("takes the resolution configured for the severity of an introduced finding", () => {
 		expect(finding({ severity: "P0" }).resolve(defaultConfig)).toBe("block");

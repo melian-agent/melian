@@ -45,7 +45,7 @@ import {
 	visibleText,
 } from "./render.ts";
 import type { ResolutionSource } from "./resolution.ts";
-import { injectionAttemptRuleId, otherDefectRuleId, VerificationState } from "./verification.ts";
+import { otherDefectRuleId, VerificationState } from "./verification.ts";
 
 /** What adjudication reads at one path: what resolution reads there, and the path's `ruleAliases`. */
 export type PolicyAt = ResolutionSource & Pick<MelianConfig, "ruleAliases">;
@@ -619,21 +619,6 @@ export class Verdict {
 			status: "not-reviewed",
 			notRun: [...this.notRun, { name: "records", status: "failed", reason }],
 		});
-	}
-
-	/**
-	 * Each report of planted text this verdict holds, but one a person answered: its ID, and the finding, which a report
-	 * merged into another finding no longer has.
-	 */
-	planted(): { readonly id: string; readonly finding: Finding | undefined }[] {
-		const reports = [...Object.values(this.findings).flat(), ...this.dismissed].flatMap((finding) => [
-			...(finding.injectionAttempt() ? [{ ...finding.report(), ruleId: injectionAttemptRuleId, finding }] : []),
-			...(finding.properties.alsoReportedAs ?? []).map((other) => ({ ...other, finding: undefined })),
-		]);
-		return reports
-			.filter(({ ruleId }) => ruleId === injectionAttemptRuleId)
-			.filter(({ dismissal }) => dismissal?.kind !== "false-positive" && dismissal?.kind !== "removed")
-			.map(({ id, finding }) => ({ id, finding }));
 	}
 
 	/** The findings that need attention: those that resolve to `block`, `acknowledge`, or `advisory`. */

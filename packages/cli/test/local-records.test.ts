@@ -1,7 +1,7 @@
 import { cpSync, existsSync, mkdtempSync, readdirSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Changeset, DirectoryRecordStore, reviewPayloads, SharedRecord, type Verdict } from "@melian-agent/core";
+import { Changeset, DirectoryRecordStore, reviewPayloads, SharedRecord } from "@melian-agent/core";
 import { createGitHubProvider } from "@melian-agent/github";
 import * as pipeline from "@melian-agent/pipeline";
 import { CoverageReader } from "@melian-agent/pipeline";
@@ -41,6 +41,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+	contracts = [];
 	vi.restoreAllMocks();
 	removeRepository(repo);
 	rmSync(outside, { recursive: true, force: true });
@@ -57,21 +58,19 @@ function push(files: Record<string, string>): void {
 	if (was === "HEAD") gitIn(repo, "checkout", "--quiet", "--detach", "main");
 }
 
+// What the contracts lens reports, where a test's policy runs it.
+let contracts: readonly Report[] = [];
 async function melian(args: readonly string[], reports: readonly Report[] = [], scripted = true) {
 	const script = join(outside, "script.json");
 	const calls = (name: string, each: readonly object[]) => ({
 		calls: each.map((given) => ({ name, arguments: given })),
 	});
-	writeFileSync(
-		script,
-		JSON.stringify({
-			correctness: [
-				calls("read_diff", [{ paths: ["a.ts"] }]),
-				...(reports.length === 0 ? [] : [calls("report_finding", reports)]),
-				{ text: "Done." },
-			],
-		}),
-	);
+	const lens = (each: readonly Report[]) => [
+		calls("read_diff", [{ paths: ["a.ts"] }]),
+		...(each.length === 0 ? [] : [calls("report_finding", each)]),
+		{ text: "Done." },
+	];
+	writeFileSync(script, JSON.stringify({ correctness: lens(reports), contracts: lens(contracts) }));
 	let stdout = "";
 	let stderr = "";
 	const code = await main([...args], {
@@ -96,6 +95,7 @@ async function melian(args: readonly string[], reports: readonly Report[] = [], 
 	return { code, stdout, stderr };
 }
 
+type Merged = { ruleId: string; properties: { alsoReportedAs: { id: string; ruleId: string }[] } };
 type Printed = {
 	status: string;
 	notRun: { name: string; reason?: string }[];
@@ -278,6 +278,14 @@ it("keeps nothing where no review wrote, and reads nothing as waiting", { timeou
 	expect(existsSync(records)).toBe(false);
 });
 
+it("makes nothing here for a machine that reviewed nothing", { timeout: 60_000 }, async () => {
+	expect(await dismiss("0123456789abcdef", "false-positive")).toMatchObject({
+		code: 1,
+		stderr: expect.stringContaining("Melian has no review of"),
+	});
+	expect(existsSync(join(folder(), "scripted/records"))).toBe(false);
+});
+
 describe("a review whose records did not all land", { timeout: 60_000 }, () => {
 	// As one killed there leaves it: each lens's record landed as the lens ended, and the round that names them did not.
 	const round = (records: readonly { kind: string }[]) => records.some(({ kind }) => kind === "round");
@@ -290,16 +298,43 @@ describe("a review whose records did not all land", { timeout: 60_000 }, () => {
 		return Object.values(findings).flat()[0]!.properties.id;
 	};
 
-	it("waits for the report its own verdict holds, where no record landed, and says to run it again", async () => {
-		const id = await cutOff((records) => records.length > 0);
+	const none = (records: readonly unknown[]) => records.length > 0;
 
-		const { stdout, stderr } = await melian(["findings", range, "--json"]);
+	it.each([
+		["a record that landed", round],
+		["a record made again", none],
+	])("says the same of a report from %s", async (_, refuses) => {
+		const id = await cutOff(refuses);
+		const said = async () => {
+			const { stdout, stderr } = await melian(["findings", range, "--json"]);
+			expect(stderr).not.toContain("can no longer be made");
+			return [(JSON.parse(stdout) as Printed).notRun, stderr.includes(`finding ${id} in a.ts line 5`)];
+		};
+		expect(await said()).toEqual([[waits(id)], true]);
+		push({ "b.ts": thirty("b", { 5: "b five" }) });
+		expect((await review()).verdict.notRun).toEqual([waits(id)]);
+		expect((await dismiss(id, "wont-fix")).code).toBe(0);
+		expect(await said()).toEqual([[waits(id)], true]);
+		push({ "a.ts": thirty("a", { 5: "a five" }) });
+		expect((await dismiss(id, "removed", "--head", head())).stdout).toContain("Only reviews from this head on count");
+		expect((await review()).verdict.status).toBe("passed");
+	});
 
-		expect((JSON.parse(stdout) as Printed).notRun).toContainEqual(waits(id));
-		expect(stderr).toContain(`finding ${id}, in this machine's last review`);
-		expect(stderr).toContain(`Run melian review ${range} again`);
-		expect((await dismiss(id, "wont-fix")).stdout).toContain("Verdict now: not reviewed.");
-		expect((await review([planted])).stderr).toContain(`finding ${id} in a.ts line 5`);
+	it("starts no later review, which could clear the report, while its record cannot be written", async () => {
+		const id = await cutOff(none);
+		const open = failing("records", none);
+
+		expect(await melian(["review", range])).toMatchObject({
+			code: 2,
+			stderr: expect.stringContaining("disk is full"),
+		});
+		expect(await dismiss(id, "false-positive")).toMatchObject({
+			code: 1,
+			stderr: expect.stringContaining("this machine's record store failed: the disk is full"),
+		});
+		expect(await status()).toBe("not-reviewed");
+
+		open.mockRestore();
 		expect((await dismiss(id, "false-positive")).stdout).toContain("Verdict now: passed.");
 	});
 
@@ -322,6 +357,47 @@ describe("a review whose records did not all land", { timeout: 60_000 }, () => {
 		expect(next.verdict.notRun).toContainEqual(waits(id));
 		expect((await dismiss(id, "false-positive")).code).toBe(0);
 		expect(await status()).toBe("passed");
+	});
+
+	it("says so where the commit of a report whose record never landed is gone, and not where it landed", async () => {
+		const reviewed = async (refuses: typeof round) => {
+			const id = await cutOff(refuses);
+			const was = head();
+			gitIn(repo, "checkout", "--quiet", "feature");
+			gitIn(repo, "commit", "--quiet", "--amend", "-m", `amended ${id} ${refuses === none}`);
+			gitIn(repo, "reflog", "expire", "--expire=now", "--expire-unreachable=now", "--all");
+			gitIn(repo, "update-ref", "-d", "ORIG_HEAD");
+			gitIn(repo, "gc", "--quiet", "--prune=now");
+			const { stderr } = await review();
+			return stderr.includes(`..${was} reported text that looks planted to steer a reviewer, finding ${id}`);
+		};
+		expect(await reviewed(none)).toBe(true);
+		rmSync(join(outside, "state"), { recursive: true });
+		expect(await reviewed(round)).toBe(false);
+	});
+
+	it("keeps a report whatever the base says of a store's writers", async () => {
+		basePolicy(`${policy}trust:\n  writers: false\n`);
+		const { id } = await review([planted]);
+		rmSync(
+			join(folder(), "scripted", readdirSync(join(folder(), "scripted")).find((each) => each.endsWith(".sqlite"))!),
+		);
+		push({ "b.ts": thirty("b", { 5: "b five" }) });
+
+		expect((await review()).verdict.notRun).toContainEqual(waits(id!));
+	});
+
+	it("shows no verdict where the records here cannot be read", async () => {
+		await review([planted]);
+		forgetReviews();
+		push({ "b.ts": thirty("b", { 5: "b five" }) });
+		await review();
+		vi.spyOn(DirectoryRecordStore.prototype, "list").mockRejectedValue(new Error("the disk is gone"));
+
+		const { code, stdout, stderr } = await melian(["findings", range]);
+
+		expect([code, stdout]).toEqual([1, ""]);
+		expect(stderr).toContain("the disk is gone");
 	});
 
 	it("waits for a report that cites more than the one of its ID a person answered", async () => {
@@ -349,10 +425,12 @@ describe("a review whose records did not all land", { timeout: 60_000 }, () => {
 	});
 
 	it("waits for the report its verdict holds beside an ordinary one, once the records are gone", async () => {
-		await review([planted, ordinary]);
+		const { id } = await review([planted, ordinary]);
 		rmSync(join(folder(), "scripted/records"), { recursive: true });
 
 		expect(await status()).toBe("not-reviewed");
+		expect((await dismiss(id!, "false-positive")).code).toBe(0);
+		expect(await status()).toBe("findings");
 	});
 
 	it("is answered once a push removed the text, and the commit then counts", async () => {
@@ -416,7 +494,11 @@ it("writes a dismissal in the same words once, and says nothing of a store", { t
 	const { id } = await review([planted]);
 	await dismiss(id!, "false-positive");
 
+	const open = vi.spyOn(pipeline.DismissHarness, "open");
+	const close = vi.spyOn(pipeline.DismissHarness.prototype, "close");
+
 	const { stdout } = await dismiss(id!, "false-positive");
+	expect(close).toHaveBeenCalledTimes(open.mock.calls.length);
 
 	expect(stdout).toContain("Verdict now: passed.");
 	expect(stdout).not.toContain("The record store already holds");
@@ -442,26 +524,27 @@ it("refuses to call removed what is no planted text", { timeout: 60_000 }, async
 	});
 });
 
-// Has the base write `trust.writers: true` out, and the branch under review take it in.
-function trustWriters(): void {
+// Has the base hold `written`, and the branch under review take it in.
+function basePolicy(written: string): void {
 	gitIn(repo, "checkout", "--quiet", "main");
-	commit(repo, { "melian.yaml": `${policy}trust:\n  writers: true\n` });
+	commit(repo, { "melian.yaml": written });
 	gitIn(repo, "checkout", "--quiet", "feature");
 	gitIn(repo, "merge", "--quiet", "--no-edit", "main");
 	gitIn(repo, "checkout", "--quiet", "--detach", "main");
 }
+
+const trustWriters = () => basePolicy(`${policy}trust:\n  writers: true\n`);
 
 it.each([
 	["where this machine's review decides the status", {}],
 	["once the head moved", { moved: true }],
 	["once the base moved", { rebased: true }],
 	["where every shared review decides the status", { shares: true }],
-	["where only its own verdict holds the report", { lost: true }],
-	["where only a publication that was cut off holds the report", { lost: true, pending: true }],
-] as [string, { moved?: true; rebased?: true; shares?: true; lost?: true; pending?: true }][])(
+	["where the report's record never landed", { lost: true }],
+] as [string, { moved?: true; rebased?: true; shares?: true; lost?: true }][])(
 	"publishes nothing over planted text a person has not answered, %s",
 	{ timeout: 60_000 },
-	async (_, { moved = false, rebased = false, shares = false, lost = false, pending = false }) => {
+	async (_, { moved = false, rebased = false, shares = false, lost = false }) => {
 		if (shares) trustWriters();
 		gitIn(repo, "checkout", "--quiet", "--detach", "main");
 		const state = pullRequestState();
@@ -482,19 +565,13 @@ it.each([
 		cpSync(join(folder, "scripted"), folder, { recursive: true });
 		if (moved) state.pull.head.sha = "0".repeat(40);
 		if (lost) rmSync(join(folder, "records"), { recursive: true });
-		const verdict = { planted: () => [{ id: id!, finding: undefined }] } as unknown as Verdict;
-		if (pending)
-			vi.spyOn(pipeline, "readVerdict").mockResolvedValue({
-				planted: () => [] as ReturnType<Verdict["planted"]>,
-			} as Verdict);
-		if (pending) vi.spyOn(pipeline, "interruptedVerdict").mockResolvedValue(verdict);
 
 		const { code, stderr } = await melian(["publish", "#7"], [], false);
 		// One cut off once GitHub had taken the status sets no second one.
 		await melian(["publish", "#7"], [], false);
 
 		expect(code).toBe(1);
-		const why = `finding ${id}${lost ? ", in this machine's last review" : " in a.ts line 5"}`;
+		const why = `finding ${id} in a.ts line 5`;
 		if (moved) expect(stderr).toContain("pull request #7 is at 000000000000");
 		else if (rebased) expect(stderr).toContain("111111111111");
 		else expect(stderr).toContain(why);
@@ -508,41 +585,43 @@ it.each([
 	},
 );
 
-it.each([false, true])(
-	"says so where a report lands while it publishes, the repository sharing its reviews: %s",
-	{ timeout: 60_000 },
-	async (shares) => {
-		if (shares) trustWriters();
-		gitIn(repo, "checkout", "--quiet", "--detach", "main");
-		const { id } = await review([planted]);
-		const late = join(outside, "late");
-		cpSync(join(folder(), "scripted/records"), late, { recursive: true });
-		rmSync(join(folder(), "scripted/records"), { recursive: true });
-		forgetReviews();
-		expect((await review()).verdict.status).toBe("passed");
-		cpSync(join(folder(), "scripted"), folder(), { recursive: true });
-		const state = pullRequestState();
-		const changeset = await Changeset.resolve(repo, range);
-		moveTo(state, changeset);
-		const { owner, repo: name } = state;
-		const provider = createGitHubProvider({ owner, repo: name, token: "test-token", fetch: fakeGitHub(state) });
-		vi.spyOn(targets, "gitHubFor").mockResolvedValue(provider);
-		vi.spyOn(targets, "pullRequestChangeset").mockResolvedValue(changeset);
-		vi.spyOn(targets, "currentBase").mockResolvedValue(changeset.revision.base);
-		// Another review's report lands once this one is posted.
-		vi.spyOn(pipeline, "publishReview").mockImplementation(async () => {
-			cpSync(late, join(folder(), "records"), { recursive: true });
-			return {} as pipeline.Publication;
-		});
+it.each([
+	["and sets error", { shares: false, fails: false }],
+	["and leaves a shared status", { shares: true, fails: false }],
+	["and sets error where publishing then fails", { shares: false, fails: true }],
+])("says so where a report lands while it publishes, %s", { timeout: 60_000 }, async (_, { shares, fails }) => {
+	if (shares) trustWriters();
+	gitIn(repo, "checkout", "--quiet", "--detach", "main");
+	const { id } = await review([planted]);
+	const late = join(outside, "late");
+	cpSync(join(folder(), "scripted/records"), late, { recursive: true });
+	rmSync(join(folder(), "scripted/records"), { recursive: true });
+	forgetReviews();
+	expect((await review()).verdict.status).toBe("passed");
+	cpSync(join(folder(), "scripted"), folder(), { recursive: true });
+	const state = pullRequestState();
+	const changeset = await Changeset.resolve(repo, range);
+	moveTo(state, changeset);
+	const { owner, repo: name } = state;
+	const provider = createGitHubProvider({ owner, repo: name, token: "test-token", fetch: fakeGitHub(state) });
+	vi.spyOn(targets, "gitHubFor").mockResolvedValue(provider);
+	vi.spyOn(targets, "pullRequestChangeset").mockResolvedValue(changeset);
+	vi.spyOn(targets, "currentBase").mockResolvedValue(changeset.revision.base);
+	// Another review's report lands once this one is posted.
+	vi.spyOn(pipeline, "publishReview").mockImplementation(async () => {
+		cpSync(late, join(folder(), "records"), { recursive: true });
+		if (fails) throw new Error("GitHub is down");
+		return {} as pipeline.Publication;
+	});
 
-		const { code, stderr } = await melian(["publish", "#7"], [], false);
+	const { code, stderr } = await melian(["publish", "#7"], [], false);
 
-		expect(code).toBe(1);
-		expect(stderr).toContain(`finding ${id} in a.ts line 5`);
-		expect(stderr).toContain("the review was published before a report of planted text landed");
-		expect(state.statuses.map(({ state }) => state)).toEqual(shares ? [] : ["error"]);
-	},
-);
+	expect(code).toBe(1);
+	expect(stderr).toContain(`finding ${id} in a.ts line 5`);
+	expect(stderr).toContain("a report of planted text landed while this review was published");
+	expect(stderr.includes("GitHub is down")).toBe(fails);
+	expect(state.statuses.map(({ state }) => state)).toEqual(shares ? [] : ["error"]);
+});
 
 describe("a review that names a store", { timeout: 60_000 }, () => {
 	beforeEach(trustWriters);
@@ -610,6 +689,27 @@ describe("a review that names a store", { timeout: 60_000 }, () => {
 		expect(await status()).not.toBe("not-reviewed");
 	});
 
+	it("takes a colleague's answer to a report merged into an ordinary finding", async () => {
+		basePolicy("tiers:\n  full: [lens.correctness, lens.contracts]\ntrust:\n  writers: true\n");
+		contracts = [planted];
+		const { verdict, stderr } = await review([{ ...ordinary, severity: "P0" }], "--records", team());
+		const [speaker] = Object.values(verdict.findings).flat() as unknown as [Merged];
+		const [member] = speaker.properties.alsoReportedAs;
+		expect([speaker.ruleId, member?.ruleId]).toEqual([ordinary.rule, planted.rule]);
+		expect(stderr.match(/waits for a person/g)).toHaveLength(1);
+		const mine = join(outside, "mine");
+		renameSync(join(outside, "state"), mine);
+		expect(await dismiss(member!.id, "false-positive", "--records", team())).toMatchObject({ code: 0 });
+		// That machine reviewed nothing, and can answer again from the records it copied.
+		expect(await dismiss(member!.id, "wont-fix")).toMatchObject({ code: 0 });
+		rmSync(join(outside, "state"), { recursive: true });
+		renameSync(mine, join(outside, "state"));
+
+		await review([{ ...ordinary, severity: "P0" }], "--records", team());
+
+		expect(await status()).toBe("findings");
+	});
+
 	it("copies here what a dismissal read, on a machine that reviewed nothing", async () => {
 		const { id } = await review([planted], "--records", team());
 		rmSync(join(outside, "state"), { recursive: true });
@@ -669,6 +769,7 @@ describe("a review that names a store", { timeout: 60_000 }, () => {
 		const rounds = async () => {
 			const { stdout, stderr } = await melian(["findings", range, "--json", "--records", team()]);
 			said = stderr;
+			expect(said).not.toContain("can no longer be made");
 			return (JSON.parse(stdout) as { verdict: Printed }[]).map(({ verdict }) => verdict.status);
 		};
 		expect(await rounds()).toEqual(["not-reviewed", "not-reviewed"]);

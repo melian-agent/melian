@@ -54,11 +54,13 @@ import {
 	OwedRead,
 	openPublishHarness,
 	openReviewHarness,
+	type PlantedReport,
 	PrepareSpans,
 	PresentChange,
 	type ProbeGap,
 	type Publication,
 	PublishError,
+	plantedReports,
 	policyLensNames,
 	publishReview,
 	type RecordedDismissal,
@@ -436,6 +438,8 @@ export async function review(
 	try {
 		own = await local.open();
 		await own.add([...owedRecords]);
+		const stored = async () => plantedReports(harness, (await harness.root(context)).id, changeset, context);
+		await local.complete(changeset, await stored());
 		if (trustsWriters)
 			named = await DirectoryRecordStore.open(
 				resolve(io.cwd, options.records!.slice("dir:".length)),
@@ -576,7 +580,7 @@ export async function review(
 		const indexWarning = DecisionIndexWarning.from(decisionIndexWarning, [...(verdict.ran ?? []), ...verdict.notRun]);
 		spans.step("output");
 		// Read once every record of the review is written, so a report of planted text it made, or one it missed, holds it.
-		const waiting = await local.waiting(changeset, verdict);
+		const waiting = await local.waiting(changeset, await stored());
 		verdict = waiting.over(verdict);
 		const outcome = new ReviewOutcome(verdict, argument);
 		const timings = await reviewTimings(reviewHarness, storage, spans, Revision.key(changeset.revision), beganAt, io);
@@ -746,8 +750,8 @@ export async function publish(
 	const { revision } = changeset;
 	const stale = revision.head !== pullRequest.head.sha || revision.base !== (base ?? pullRequest.base.sha);
 	const local = await LocalRecords.of(changeset.repoRoot, io.env);
-	const refuseWhileWaiting = async (held: Verdict | undefined, done: string) => {
-		const waiting = await local.waiting(changeset, held);
+	const refuseWhileWaiting = async (planted: readonly PlantedReport[], done: string) => {
+		const waiting = await local.waiting(changeset, planted);
 		if (waiting.findings.length === 0 || stale) return;
 		// The shared reviews decide the status where there are any, and hold the same wait if the report is theirs.
 		if (!shares) {
@@ -782,10 +786,9 @@ export async function publish(
 		const root = (await harness.root(context)).id;
 		const { head } = changeset.revision;
 		own = await readVerdict(harness, root, Revision.key(changeset.revision), context);
-		await refuseWhileWaiting(own, "nothing is published");
+		const planted = () => plantedReports(harness, root, changeset, context);
+		await refuseWhileWaiting(await planted(), "nothing is published");
 		const interrupted = await interruptedVerdict(harness, root, head, Revision.key(changeset.revision), context);
-		// An earlier publication that was cut off is posted first, whatever a later review found.
-		await refuseWhileWaiting(interrupted, "nothing is published");
 		// Sharing a stale review is no way to publish it.
 		const lacking = async (verdict: Verdict | undefined) =>
 			verdict === undefined || stale ? [] : ((await shared?.unshared(verdict)) ?? []);
@@ -806,6 +809,9 @@ export async function publish(
 				`this review is not published, since an earlier publication of this head was cut off and would now post ${left.map(({ id }) => id).join(", ")}, which no review this repository shares holds; share a review that finds the same, or publish once the pull request has a new head`,
 			);
 		// A head that moved has no merge base here, and publishReview refuses it for the head before it reads this.
+		// Another review can report planted text while this one is posted, whether or not it then fails.
+		const late = async () =>
+			refuseWhileWaiting(await planted(), "a report of planted text landed while this review was published");
 		const published = await publishReview({
 			harness,
 			provider,
@@ -819,9 +825,11 @@ export async function publish(
 				enabled: options.walkthrough !== false && config.publish.walkthrough.enabled,
 			},
 			readRun: (roundId) => reviewRun(storage, roundId, io),
+		}).catch(async (error: unknown) => {
+			await late().catch((waits: Error) => io.stderr(`melian: ${visibleText(waits.message)}\n`));
+			throw error;
 		});
-		// Another review can report planted text while this one is posted.
-		await refuseWhileWaiting(own, "the review was published before a report of planted text landed");
+		await late();
 		const parts = [
 			`${published.posted} new ${published.posted === 1 ? "finding" : "findings"}`,
 			...(published.stillOpen > 0 ? [`${published.stillOpen} still open`] : []),
@@ -1098,7 +1106,10 @@ export async function findings(
 		const revision = Revision.key(changeset.revision);
 		const stands = await readVerdict(harness, root, revision, context);
 		if (stands === undefined) throw missing;
-		const waiting = await (await LocalRecords.of(changeset.repoRoot, io.env)).waiting(changeset, stands);
+		const waiting = await (await LocalRecords.of(changeset.repoRoot, io.env)).waiting(
+			changeset,
+			await plantedReports(harness, root, changeset, context),
+		);
 		const verdict = waiting.over(stands);
 		for (const line of waiting.lines(argument)) io.stderr(`melian: ${line}\n`);
 		// The plan the review ran under, as stored with its verdict, never one resolved now: routes or credentials may have
@@ -1382,7 +1393,11 @@ export async function dismiss(
 		);
 	const path = await storagePath(changeset.repoRoot, changeset.id, io.env, isScripted(io.env));
 	const reviewed = existsSync(path);
-	if (options.records === undefined && !reviewed) throw stored.missing();
+	const planted = reviewed ? await plantedHere(io, stored, path) : [];
+	const local = await LocalRecords.of(changeset.repoRoot, io.env);
+	await local.complete(changeset, planted).catch((error: unknown) => {
+		throw storeFailed(undefined, error);
+	});
 	const dismissal = {
 		reason,
 		at: new Date().toISOString(),
@@ -1394,6 +1409,7 @@ export async function dismiss(
 		options.records === undefined
 			? await SharedDismissal.here(io, stored, id, dismissal, options.only)
 			: await SharedDismissal.of(io, stored, options.records, id, dismissal, options.only);
+	if (!reviewed && shared === undefined) throw stored.missing();
 	if (options.kind === "removed" && shared === undefined)
 		throw new CliError(`the records on this machine report no planted text as finding ${id}`);
 	const by = shared?.by ?? (await gitAuthor(changeset.repoRoot));
@@ -1475,8 +1491,7 @@ export async function dismiss(
 		return 0;
 	}
 	const { verdict: stands } = recorded;
-	const local = await LocalRecords.of(changeset.repoRoot, io.env);
-	const verdict = (await local.waiting(changeset, stands)).over(stands);
+	const verdict = (await local.waiting(changeset, planted)).over(stands);
 	io.stdout(`Verdict now: ${verdictWords[verdict.status]}${verdict.blocking ? ", blocking" : ""}.\n`);
 	if (options.records === undefined)
 		io.stdout(
@@ -1499,6 +1514,16 @@ function storeFailed(store: string | undefined, cause: unknown): CliError {
 const notHere: ReadonlySet<DismissError["code"]> = new Set(["notReviewed", "unknownFinding", "notNewest"]);
 
 // Records the dismissal in the changeset's storage, shared by every worktree of the clone, and decides the verdict again.
+// The records the reports of planted text stored here give, read with no task of a review or a publication resumed.
+async function plantedHere(io: Io, { changeset }: StoredReview, path: string): Promise<PlantedReport[]> {
+	const opened = await DismissHarness.open(await openStorage(path), idleModels(io.env));
+	try {
+		return await plantedReports(opened.harness, (await opened.harness.root(context)).id, changeset, context);
+	} finally {
+		await opened.close(context);
+	}
+}
+
 async function dismissHere(
 	io: Io,
 	{ changeset }: StoredReview,

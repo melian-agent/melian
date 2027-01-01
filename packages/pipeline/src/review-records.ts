@@ -78,6 +78,9 @@ export type LensRunIdentity = {
 	readonly probe: boolean;
 };
 
+// A finding as a lens's record holds it, which its hash there is of.
+export const asShared = (finding: StoredFinding) => shareable(sighting(finding));
+
 type Outcome = VerificationPayload["outcomes"][number]["outcome"];
 /** A candidate's outcome as the verifier ended it, its reason not yet withheld. */
 export type VerificationOutcome = Outcome extends infer Each
@@ -206,7 +209,7 @@ export class ReviewRecords {
 			outcome: lensOutcome(outcome),
 			sightings: [...sightings]
 				.sort((a, b) => byId(a.finding, b.finding))
-				.map(({ finding, cited }) => ({ finding: shareable(sighting(finding)), cited: cited.map(entriesOf) })),
+				.map(({ finding, cited }) => ({ finding: asShared(finding), cited: cited.map(entriesOf) })),
 			delivery:
 				delivery === null
 					? null

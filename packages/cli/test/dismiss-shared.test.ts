@@ -643,7 +643,9 @@ describe("melian dismiss on a pull request's own store", { timeout: 60_000 }, ()
 	])("says why this machine's own verdict was not decided again: %s", async (error, message) => {
 		const { said, dismissals, dismiss, storage } = await reviewedElsewhere();
 		await storage();
-		vi.spyOn(DismissHarness, "open").mockRejectedValue(error);
+		// It is opened first to read the reports of planted text stored here.
+		const open = DismissHarness.open.bind(DismissHarness);
+		vi.spyOn(DismissHarness, "open").mockRejectedValue(error).mockImplementationOnce(open);
 
 		expect(await dismiss()).toBe(1);
 

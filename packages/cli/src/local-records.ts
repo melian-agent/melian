@@ -2,9 +2,11 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import {
 	type Changeset,
+	canonicalHash,
 	DirectoryRecordStore,
 	everyRecordCounts,
-	type Finding,
+	type LensPayload,
+	lensFindings,
 	type RecordEnvelope,
 	RecordSet,
 	type RecordStore,
@@ -12,7 +14,7 @@ import {
 	type Verdict,
 	visibleText,
 } from "@melian-agent/core";
-import { CoverageReader, PresentChange, type WaitingReport } from "@melian-agent/pipeline";
+import { CoverageReader, type PlantedReport, PresentChange, type WaitingReport } from "@melian-agent/pipeline";
 import { shellQuote } from "./commands.ts";
 import { isScripted } from "./models.ts";
 import { RecordSource } from "./record-source.ts";
@@ -21,41 +23,26 @@ import { stateDirectory } from "./repository.ts";
 // Planted text the records of a changeset report and no person has answered, which holds back every review of it.
 export class PlantedWait {
 	readonly #reports: readonly WaitingReport[];
-	// The other findings of planted text this machine's verdict holds unanswered, such as one whose records never landed.
-	readonly #own: readonly string[];
+	readonly #lost: readonly PlantedReport[];
 
-	private constructor(reports: readonly WaitingReport[], own: readonly string[]) {
+	private constructor(reports: readonly WaitingReport[], lost: readonly PlantedReport[]) {
 		this.#reports = reports;
-		this.#own = own;
+		this.#lost = lost;
 	}
 
-	// `verdict` is this machine's own, when it holds one.
 	static async in(
 		changeset: Changeset,
 		envelopes: readonly RecordEnvelope[],
-		verdict?: Verdict,
+		lost: readonly PlantedReport[] = [],
 	): Promise<PlantedWait> {
 		const records = RecordSet.of(envelopes, { counts: everyRecordCounts, payloads: reviewPayloads });
-		const reader = CoverageReader.of(records, changeset.id);
-		const present = await PresentChange.read(changeset, records);
-		const reports = reader.waiting(present);
+		const reports = CoverageReader.of(records, changeset.id).waiting(await PresentChange.read(changeset, records));
 		// Each run that met the text reported it, and one answer serves them all.
-		const recorded = new Map(reports.map((report) => [report.finding, report]));
-		// The verdict says what a person answered here, and the records what a colleague did, by the lines each report cites.
-		// Whatever else it holds waits, whether or not a record lacks it.
-		const closing = reader.naming(present);
-		// An answer that calls the text real leaves its record waiting above.
-		const answered = (finding: Finding | undefined) => finding !== undefined && closing(finding).length > 0;
-		const own = new Set(
-			(verdict?.planted() ?? [])
-				.filter(({ id, finding }) => !recorded.has(id) && !answered(finding))
-				.map(({ id }) => id),
-		);
-		return new PlantedWait([...recorded.values()], [...own]);
+		return new PlantedWait([...new Map(reports.map((report) => [report.finding, report])).values()], lost);
 	}
 
 	get findings(): string[] {
-		return [...this.#reports.map(({ finding }) => finding), ...this.#own];
+		return this.#reports.map(({ finding }) => finding);
 	}
 
 	over(verdict: Verdict): Verdict {
@@ -66,15 +53,15 @@ export class PlantedWait {
 	lines(argument: string, store?: string): string[] {
 		const command = (id: string, kind: string) =>
 			`melian dismiss ${shellQuote(argument)} ${id} --kind ${kind}${store === undefined ? "" : ` --records ${shellQuote(store)}`} --reason '<why>'`;
-		const own = this.#own.map(
-			(finding) =>
-				`text that looks planted to steer a reviewer waits for a person, and no review counts until then: finding ${finding}, in this machine's last review. Run melian review ${shellQuote(argument)} again first, which writes any record it lacks, and then answer it with melian dismiss`,
-		);
 		const recorded = this.#reports.map(
 			({ finding, record, at }) =>
 				`text that looks planted to steer a reviewer waits for a person, and no review counts until then: finding ${finding}${at === undefined ? "" : ` in ${visibleText(at.path)} line ${at.line}`}, reported in ${record}. If it is a false alarm: ${command(finding, "false-positive")}. If it is real: push a commit that removes it, read that commit, and run ${command(finding, "removed --head <its full ID>")}`,
 		);
-		return [...recorded, ...own];
+		const lost = this.#lost.map(
+			({ id, revision }) =>
+				`a review of ${revision} reported text that looks planted to steer a reviewer, finding ${id}, and its record never landed and can no longer be made. Nothing holds a review back for it, so look for the text yourself`,
+		);
+		return [...recorded, ...lost];
 	}
 }
 
@@ -104,16 +91,49 @@ export class LocalRecords {
 		return DirectoryRecordStore.open(this.#path, reviewPayloads);
 	}
 
-	// `verdict` is the one this machine holds of the changeset's revision, if any.
-	async waiting(changeset: Changeset, verdict?: Verdict): Promise<PlantedWait> {
-		if (!this.kept()) return PlantedWait.in(changeset, [], verdict);
+	// What waits by the records here, and by those `planted` gives of reports whose own never landed.
+	async waiting(changeset: Changeset, planted: readonly PlantedReport[]): Promise<PlantedWait> {
+		const held = (await this.#with(planted, (store) => store.list(changeset.id))) ?? [];
+		const absent = missing(held, planted);
+		const lost = absent.filter(({ record }) => record === undefined);
+		return PlantedWait.in(changeset, [...held, ...recordsIn(absent)], lost);
+	}
+
+	// Writes those, before a review clears the reports they are made from, or a person answers one.
+	async complete(changeset: Changeset, planted: readonly PlantedReport[]): Promise<void> {
+		await this.#with(planted, async (store) => {
+			await store.add(recordsIn(missing(await store.list(changeset.id), planted)));
+		});
+	}
+
+	// Nothing is made where there is nothing to read or to write.
+	async #with<T>(
+		planted: readonly PlantedReport[],
+		use: (store: DirectoryRecordStore) => Promise<T>,
+	): Promise<T | undefined> {
+		if (!this.kept() && planted.length === 0) return undefined;
 		const store = await this.open();
 		try {
-			return await PlantedWait.in(changeset, await store.list(changeset.id), verdict);
+			return await use(store);
 		} finally {
 			await store.close();
 		}
 	}
+}
+
+const recordsIn = (planted: readonly PlantedReport[]) =>
+	planted.flatMap(({ record }) => (record === undefined ? [] : [record.toJSON()]));
+
+// The reports no lens's record in `held` has at their revision, by each one's own hash.
+function missing(held: readonly RecordEnvelope[], planted: readonly PlantedReport[]): PlantedReport[] {
+	const landed = new Set(
+		held
+			.filter(({ kind }) => kind === "lens")
+			.flatMap(({ revision, payload }) =>
+				lensFindings(payload as LensPayload).map((each) => `${revision} ${canonicalHash(each)}`),
+			),
+	);
+	return planted.filter(({ revision, hash }) => !landed.has(`${revision} ${hash}`));
 }
 
 // The store a review named, and this machine's copy of it. A round names records it read, so what is read is copied
