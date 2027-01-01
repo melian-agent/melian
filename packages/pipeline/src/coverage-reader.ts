@@ -328,12 +328,8 @@ export class CoverageAnswer {
 	// What the probes that proved a refuted finding did, where the code it cites stands and so no check of a fix says it.
 	#proofsOf({ sightings }: ReadFinding): string {
 		const results = this.settled
-			.filter((each) => sightings.some(({ record, finding }) => each.record === record && each.finding === finding))
-			.flatMap(({ record, finding, claims }) =>
-				claims.flatMap(({ proofs = [] }) =>
-					proofs.filter((each) => each.record === record && each.finding === finding),
-				),
-			);
+			.flatMap(({ claims }) => claims.flatMap(({ proofs }) => proofs ?? []))
+			.filter((proof) => sightings.some((each) => FindingKey.from(proof).names(each)));
 		return [...new Set(results.map(({ probes }) => proofNotes[probes]))].sort().join("");
 	}
 

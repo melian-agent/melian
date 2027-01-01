@@ -190,7 +190,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/coverage-identity.ts": "13d999595ef1a1bf347835503f324d899ff1a12a882fe4598d341b697d20fa6c",
 
-	"packages/pipeline/src/coverage-reader.ts": "4774842857dc41b2388112e2dfee7ec267f9ff1d9fbd5b9528b173553123d3a8",
+	"packages/pipeline/src/coverage-reader.ts": "a438e03a911d640203e3945b17591385acc1d35c89fece1a91d1398ea5822f28",
 
 	"packages/pipeline/src/credentials.ts": "6c2e84358b4f90ae4454bf819b79bf8bd4e018f894dadbc9efdb31415b0d0595",
 
@@ -228,7 +228,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/judging-files.ts": "158ab79f6243e0047c2219138287c095f7895877a39a4b65b6026eb5889dcacd",
 
-	"packages/pipeline/src/kept-probes.ts": "ef1bece3476f9dee6b2efccf39ea94bf50887a4e3ad1afb986abc54d1c96a55b",
+	"packages/pipeline/src/kept-probes.ts": "570160d88cc206af6e50da9384705acd4942455a18ae3a0b1bd6a0a48048139b",
 
 	"packages/pipeline/src/lens-request.ts": "6ff79827028d127d05cedd9cd9521896788fc1ec9cda04ab09d1ebae8af61678",
 

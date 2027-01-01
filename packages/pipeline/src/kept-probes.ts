@@ -61,12 +61,12 @@ export async function rerunReports(
 	const runs = await run();
 	const at = Revision.key(revision);
 	const stored = { ...(await harness.snapshot(KeptProbeRuns, root, context))?.runs[at] };
-	const environment = typeof runs === "string" ? undefined : runs.environment;
 	const once = async ({ script, files }: KeptProbe, head: string, name: string): Promise<ProbeRun> => {
+		const { environment, at: runAt } = runs as ProbeRunner;
 		const key = JSON.stringify([canonicalHash({ script, files, environment }), head, name]);
 		const known = stored[key];
 		if (ended(known)) return known;
-		const made = await (runs as ProbeRunner).at({ script, files }, head);
+		const made = await runAt({ script, files }, head);
 		// Another review of this revision may have ended the same run meanwhile; the first one stands for both.
 		stored[key] = await (await harness.root(context)).commit(async (tx) => {
 			const document = await tx.doc(KeptProbeRuns, root);

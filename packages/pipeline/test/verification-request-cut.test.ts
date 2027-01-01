@@ -3,7 +3,16 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Proof } from "../src/carried.ts";
 import { codeVersion, melianInstall } from "../src/code-version.ts";
 import type * as Probing from "../src/probing.ts";
-import { probeEvidenceBudget, probeEvidenceCutWording, renderProof, rerunEvidenceBudget } from "../src/probing.ts";
+import {
+	evidenceWordingOf,
+	probeClaimKey,
+	probeEvidenceBudget,
+	probeEvidenceCutWording,
+	renderProbeEvidence,
+	renderProof,
+	rerunEvidenceBudget,
+	rerunKey,
+} from "../src/probing.ts";
 import { verificationRequest } from "../src/verification.ts";
 import { claimKey } from "../src/verification-waves.ts";
 import { cutCandidate, cutRequest, cutReruns } from "./fixtures/verification-cut.ts";
@@ -110,6 +119,19 @@ describe("verificationRequest's cut of probe evidence", () => {
 		const left = probeEvidenceBudget - Buffer.byteLength(shown);
 		expect(Buffer.byteLength(cutsOf(carrying(...proofs))!)).toBeLessThanOrEqual(left);
 		expect(Buffer.byteLength(cutsOf(carrying(...proofs))!)).toBeGreaterThan(left - 1024);
+		// Evidence of exactly what is left is whole, and one byte more is cut.
+		const sized = (bytes: number) => {
+			const each = cutCandidate(own.key, "4123456789abcdef", "s".repeat(bytes));
+			const [claim] = each.state.claims;
+			const { [probeClaimKey(claim!)]: probe } = each.probes!;
+			const again = cutReruns([each])[rerunKey(claim!, probe!)];
+			const whole = renderProbeEvidence(evidenceWordingOf("trust-boundary"), "c1", probe!, again, nonce);
+			return { bytes: Buffer.byteLength(whole), candidate: { ...each, carried: carrying(...proofs).carried } };
+		};
+		const room = left - sized(0).bytes;
+		expect(sized(room).bytes).toBe(left);
+		expect(cutsOf(sized(room).candidate)).toBeUndefined();
+		expect(cutsOf(sized(room + 1).candidate)).toBeDefined();
 		// A report with no probe to show takes none of it, however many there are.
 		const none = { ...proof(""), rerun: { none: "kept" } as const };
 		expect(cutsOf(carrying(...Array(400).fill(none)))).toBeUndefined();

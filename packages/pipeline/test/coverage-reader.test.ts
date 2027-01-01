@@ -5182,6 +5182,28 @@ describe("an open finding closes once a verifier says the problem is gone", () =
 				expect(line).toContain(said[proof]);
 			});
 
+			it("saying what the probes of each of its own reports did, and nothing of another finding's", () => {
+				const again = finding("a.ts", { why: "Another way in." });
+				const other = finding("a.ts", { rule: "other" });
+				const said = (first: "passed" | "none", second: "passed" | "none") => {
+					const made = [[F()], [again], [other]].map((sightings) => proved({ sightings }));
+					answeredIn.set(Revision.key(R1), then!);
+					const claims = [first, second, "unrun" as const].map((proof, index) =>
+						answered(made[index]!, now!, R2, gone, { proof, named: "x.ts" }),
+					);
+					return read([...reviewed(...made), ...reviewed(...claims)], at)
+						.render((text) => text)
+						.split("\n")
+						.filter((each) => each.includes(": refuted by "))
+						.map((each) => each.slice(each.indexOf(";")))
+						.sort();
+				};
+				const both = "; closed with no probe kept to run again; its probe passes now";
+				const unrun = "; closed though its probe could not be run again, or shows nothing where it ran";
+				expect(said("passed", "none")).toEqual([unrun, both].sort());
+				expect(said("none", "passed")).toEqual([unrun, both].sort());
+			});
+
 			// By the maintainer's answer of 2026-12-31: no lens reads that code again to notice a verifier's error.
 			it("not when its probe did not pass there, which a person answers, and no verifier is asked again", () => {
 				const { first, records } = closing("failed");
