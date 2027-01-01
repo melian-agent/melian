@@ -670,7 +670,7 @@ A test that compares a large `Buffer` times out at five seconds in a loaded gate
 
 ## 167
 
-`check (macos, 26)` fails in seconds with `Unable to download artifact(s): Artifact not found for name: linux-vitest-report`, after a rerun of only the macOS jobs. Cause: `check (26)` uploads that report with `retention-days: 1`, and a rerun reuses the earlier attempt's Linux job, so a rerun a day or more after it ran finds the report gone. Rerun `check (26)` as well, with `gh api -X POST repos/melian-agent/melian/actions/jobs/<its job ID>/rerun`, which reruns `check (macos, 26)` after it. Seen on [pull request #894](https://github.com/melian-agent/melian/pull/894), whose macOS rerun came three days after its Linux job.
+`check (macos, 26)` fails in seconds with `Unable to download artifact(s): Artifact not found for name: linux-vitest-report`, after a rerun of only the macOS jobs. Cause: `check (26)` kept that report for one day, and a rerun reuses the earlier attempt's Linux job, so a rerun three days later found it gone, as on [pull request #894](https://github.com/melian-agent/melian/pull/894). It now keeps the report for 30 days, which is as long as GitHub reruns a job. A rerun had a second fault: it leaves two artefacts of one name, and GitHub's download by name takes the one with the higher ID. IDs do not follow time, so on [pull request #1008](https://github.com/melian-agent/melian/pull/1008) it took the failed attempt's report after the macOS job had passed. Never download by name an artefact that a rerun can upload again. Pass the upload step's `artifact-id` on as a job output, which a rerun of other jobs keeps, and download by `artifact-ids`, as `check.yml` does.
 
 ## 168
 
