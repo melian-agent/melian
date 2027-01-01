@@ -1,5 +1,7 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import { execFile } from "node:child_process";
 import { randomBytes } from "node:crypto";
+import { subscribe } from "node:diagnostics_channel";
 import {
 	accessSync,
 	constants,
@@ -12,6 +14,7 @@ import {
 	statSync,
 } from "node:fs";
 import { cp, lstat, mkdir, mkdtemp, open as openFile, rm, rmdir, symlink, writeFile } from "node:fs/promises";
+import type { Server, Socket } from "node:net";
 import { homedir, constants as osConstants, platform, tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join, posix, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -830,8 +833,21 @@ export function convenienceWrites(rules?: ReadRules): string[] {
 
 // sandbox-runtime's manager is one per process, so every wrapper of one runtime shares its session count and queue; a
 // count of its own would let one wrapper's last close reset the manager under another's open probe.
-type Sessions = { count: number; queue: Promise<void>; bubblewrap: string };
+type Sessions = { count: number; queue: Promise<void>; bubblewrap: string; connections: Set<Socket> };
 const sessionsOf = new WeakMap<SandboxRuntime, Sessions>();
+
+// sandbox-runtime's reset waits until every connection through its proxy has closed, at the far end too, so a host that
+// never answers would hold it, and every later session, for good. It keeps its servers to itself, so each that starts to
+// listen as it initializes is found here, and its connections are kept for the last close to end.
+const starting = new AsyncLocalStorage<Set<Socket>>();
+subscribe("tracing:net.server.listen:asyncStart", (message) => {
+	const connections = starting.getStore();
+	if (connections === undefined) return;
+	(message as { server: Server }).server.on("connection", (socket) => {
+		connections.add(socket);
+		socket.once("close", () => connections.delete(socket));
+	});
+});
 
 /** sandbox-runtime as a {@link ProbeSandbox}. Its manager is one per process, so one session serves every open probe. */
 export class RuntimeSandbox implements HostPassSandbox {
@@ -857,7 +873,12 @@ export class RuntimeSandbox implements HostPassSandbox {
 		this.#runtime = runtime;
 		this.#unshare = unshare;
 		this.#ask = ask;
-		this.#sessions = sessionsOf.get(runtime) ?? { count: 0, queue: Promise.resolve(), bubblewrap };
+		this.#sessions = sessionsOf.get(runtime) ?? {
+			count: 0,
+			queue: Promise.resolve(),
+			bubblewrap,
+			connections: new Set(),
+		};
 		sessionsOf.set(runtime, this.#sessions);
 		this.#name = name;
 		this.platform = name === "darwin" ? "darwin" : "linux";
@@ -896,11 +917,13 @@ export class RuntimeSandbox implements HostPassSandbox {
 		return this.#enqueue(async () => {
 			if (this.#sessions.count === 0) {
 				this.#sessions.bubblewrap = this.#bubblewrap;
-				await this.#runtime.initialize({
-					network: { allowedDomains: [], deniedDomains: [] },
-					filesystem: { denyRead: [], allowRead: [], allowWrite: [], denyWrite: [] },
-					...(this.platform === "linux" ? { bwrapPath: this.#bubblewrap } : {}),
-				});
+				await starting.run(this.#sessions.connections, () =>
+					this.#runtime.initialize({
+						network: { allowedDomains: [], deniedDomains: [] },
+						filesystem: { denyRead: [], allowRead: [], allowWrite: [], denyWrite: [] },
+						...(this.platform === "linux" ? { bwrapPath: this.#bubblewrap } : {}),
+					}),
+				);
 			} else if (this.#sessions.bubblewrap !== this.#bubblewrap)
 				throw new Error(
 					`sandbox-runtime already starts ${this.#sessions.bubblewrap} for this process, so it cannot start ${this.#bubblewrap}`,
@@ -952,7 +975,9 @@ export class RuntimeSandbox implements HostPassSandbox {
 		return this.#enqueue(async () => {
 			if (this.#sessions.count === 0) return;
 			this.#sessions.count--;
-			if (this.#sessions.count === 0) await this.#runtime.reset();
+			if (this.#sessions.count > 0) return;
+			for (const connection of this.#sessions.connections) connection.destroy();
+			await this.#runtime.reset();
 		});
 	}
 }

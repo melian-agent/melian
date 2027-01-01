@@ -15,7 +15,7 @@ import {
 	symlinkSync,
 	writeFileSync,
 } from "node:fs";
-import { createServer } from "node:net";
+import { type AddressInfo, connect, createServer, type Socket } from "node:net";
 import { homedir, tmpdir } from "node:os";
 import { dirname, join, sep } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -1986,6 +1986,55 @@ describe("RuntimeSandbox", () => {
 		// The process's list, and the one handed to each wrap, name no host.
 		for (const [, , , config] of wraps)
 			expect(config).toMatchObject({ network: { allowedDomains: [], deniedDomains: [] } });
+	});
+
+	// sandbox-runtime's reset waits until each connection through its proxy has closed at both ends.
+	it("ends what still connects to a session's own servers before it resets, and no other connection", async () => {
+		const listening = async () => {
+			const server = createServer();
+			const accepted = new Promise<Socket>((resolve) => server.once("connection", resolve));
+			await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+			const reach = async () => {
+				const client = connect((server.address() as AddressInfo).port, "127.0.0.1");
+				client.on("error", () => {});
+				return { client, held: await accepted };
+			};
+			return { server, reach };
+		};
+		const other = await listening();
+		let own!: Awaited<ReturnType<typeof listening>>;
+		let atReset: boolean[] = [];
+		const held: Socket[] = [];
+		const sandbox = new RuntimeSandbox(
+			runtime({
+				initialize: async () => {
+					own = await listening();
+				},
+				reset: async () => {
+					atReset = held.map((each) => each.destroyed);
+				},
+			}).fake,
+			"linux",
+			"/usr/bin/unshare",
+		);
+		const clients: Socket[] = [];
+		try {
+			await sandbox.open();
+			await sandbox.open();
+			for (const each of [own, other]) {
+				const reached = await each.reach();
+				clients.push(reached.client);
+				held.push(reached.held);
+			}
+			await sandbox.close();
+			expect(held.map((each) => each.destroyed)).toEqual([false, false]);
+			await sandbox.close();
+			expect(atReset).toEqual([true, false]);
+		} finally {
+			for (const each of [...clients, ...held]) each.destroy();
+			own.server.close();
+			other.server.close();
+		}
 	});
 
 	it("refuses a session under another script than the one the shared runtime already starts", async () => {

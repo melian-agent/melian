@@ -16,7 +16,7 @@ import {
 } from "node:fs";
 import { createServer as createWebServer, type ServerResponse } from "node:http";
 import { syncBuiltinESMExports } from "node:module";
-import { createServer, type Server } from "node:net";
+import { createServer, type Server, type Socket } from "node:net";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -466,6 +466,36 @@ describe.runIf(process.platform === "linux" && !runsAsRoot && (reason === undefi
 					dns.lookup = real;
 					syncBuiltinESMExports();
 				}
+			});
+
+			// sandbox-runtime's own close waits for the far end of each connection, and this one never ends.
+			it("hold up neither the workspace nor the next probe when one never answers", async () => {
+				const sockets: Socket[] = [];
+				const stalled = createServer({ allowHalfOpen: true }, (socket) => {
+					socket.on("error", () => {});
+					socket.pause();
+					sockets.push(socket);
+				});
+				await new Promise<void>((resolve) => stalled.listen(0, "127.0.0.1", resolve));
+				const to = `http://localhost:${(stalled.address() as { port: number }).port}/`;
+				const prepare = [`curl -sS --noproxy '' --proxytunnel '${to}' >/dev/null 2>&1 & sleep 1`];
+				const opening = opened([], { prepare }, {}, ["localhost"]);
+				try {
+					const workspace = await Promise.race([
+						opening,
+						new Promise<undefined>((resolve) => setTimeout(() => resolve(undefined), 15_000).unref()),
+					]);
+					expect(sockets).toHaveLength(1);
+					expect(workspace).toBeDefined();
+				} finally {
+					for (const socket of sockets) socket.destroy();
+					stalled.close();
+					await opening.then(
+						(workspace) => workspace.close(),
+						() => {},
+					);
+				}
+				expect(await outside("echo ran")).toBe("ran\n");
 			});
 
 			it("may be the longest name the policy takes", async () => {
