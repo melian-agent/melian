@@ -23,7 +23,7 @@ The tests of whole reviews failed on `6edf4c374`'s behaviour: `findings` where t
 
 ## Mutation proof
 
-[The inventory](2026-12-31-issue-915-planted-text-waits-mutants.json) covers the change against `main` at `7075f5f0d`, in nine source files: 340 mutants. 335 are killed, each by a named test that passes unmutated, and five are equivalent. They ran by hand, the ones in each function a fix touched again after that fix, and the last of them at the commit before this entry. No merge changed their lines.
+[The inventory](2026-12-31-issue-915-planted-text-waits-mutants.json) covers the change against `main` at `7075f5f0d`, in nine source files: 357 mutants. 352 are killed, each by a named test that passes unmutated, and 5 are equivalent. They ran by hand, the ones in each function a fix touched again after that fix, and the last of them at the commit before this entry. No merge changed their lines.
 
 They found eight untested paths, such as a store that cannot be opened and a prober that refutes a finding once the limit is spent. They also found two pieces of code nothing needed: a sort of a list already in order, and four methods of the store no review calls.
 
@@ -71,3 +71,9 @@ The round on `2fb507bae` blocked nothing. Each fix has a test that failed first.
 - **A publication that was cut off was not asked.** It is posted before the current review, so it is held too.
 - **An answer given while a review still ran was lost when it finished.** A run's early record and its final one are one report, so the answer holds for both.
 - **The error status could be set twice after a crash.** An error that stands is left alone.
+
+## What the fourth round found
+
+It passed on `f5510c50b`, with seven findings to read. Three were one fault the last fixes had made. A colleague answered a report in the shared store, this machine read that store, and it went on waiting. The verdict's own copy of the report knew nothing of the answer. `CoverageReader.naming` now says whether the records answer it, by the lines it cites, so nothing matches a report by its ID alone.
+
+The other four each need a failure and then a second event. The decision states them under "What it gives up".
