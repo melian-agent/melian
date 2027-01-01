@@ -1,0 +1,129 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "58f38bb69487a60afdb61fc1f4788a7d2aa360fc",
+		"head": "e9be5eb9128615f837002cc9b0c9482aa08ad471"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/recorded-round.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "e9fab575a333cddd59e336a7ac9af048d5753447e4c3916cd7895800f887b329",
+	"mutants": [
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 564,
+			"column": 7,
+			"endLine": 564,
+			"endColumn": 29,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "34e4245d2eeff29c0de61ee30dd7ff9776720b984fd76ffea29d3b973f77f454",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round-tier.test.ts",
+					"path": [
+						"RecordedRound.verdict checks the account against its tier",
+						"reads a round whose account names the verifier's check with no record of it as not reviewed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 564,
+			"column": 7,
+			"endLine": 564,
+			"endColumn": 29,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "903762122a211d99dadee754d6aaaf2c1c04d2a9ded117fbe6b99cb25142ef75",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round-tier.test.ts",
+					"path": [
+						"RecordedRound.verdict checks the account against its tier",
+						"with verifier results",
+						"reads a round that holds two as not reviewed when the first failed"
+					]
+				}
+			},
+			"survivorClasses": [
+				"numeric-bound"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 564,
+			"column": 7,
+			"endLine": 564,
+			"endColumn": 29,
+			"mutatorName": "EqualityOperator",
+			"replacement": "verifier === undefined",
+			"status": "generated",
+			"id": "356af2b258ac39a471f0c7433f2081f4894ab8acde773bda6d672b771bab0e0b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round-tier.test.ts",
+					"path": [
+						"RecordedRound.verdict checks the account against its tier",
+						"reads a round whose account names the verifier's check with no record of it as not reviewed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 565,
+			"column": 11,
+			"endLine": 565,
+			"endColumn": 88,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "3b9e4853bcddccf4ee14f5fb4ea784bc95fb95561e30a2488ba9f462c0804104",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round-tier.test.ts",
+					"path": [
+						"RecordedRound.verdict checks the account against its tier",
+						"with verifier results",
+						"reads a round that holds two as not reviewed when the first failed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 565,
+			"column": 22,
+			"endLine": 565,
+			"endColumn": 86,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "deb56399b6005ffcd5ef727d83cc687eaa9ac00ec10bf81e4ea291418a101cfa"
+		}
+	],
+	"total": 5,
+	"omitted": 0,
+	"unmutated": []
+}
