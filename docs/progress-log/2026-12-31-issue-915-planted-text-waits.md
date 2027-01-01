@@ -23,7 +23,7 @@ The tests of whole reviews failed on `6edf4c374`'s behaviour: `findings` where t
 
 ## Mutation proof
 
-[The inventory](2026-12-31-issue-915-planted-text-waits-mutants.json) covers the change against `main` at `7075f5f0d`, in nine source files: 357 mutants. 352 are killed, each by a named test that passes unmutated, and 5 are equivalent. They ran by hand, the ones in each function a fix touched again after that fix, and the last of them at the commit before this entry. No merge changed their lines.
+[The inventory](2026-12-31-issue-915-planted-text-waits-mutants.json) covers the change against `main` at `7075f5f0d`, in ten source files: 386 mutants. 383 are killed, each by a named test that passes unmutated, and three are equivalent. They ran by hand, the ones in each function a fix touched again after that fix, and the last of them at the commit before this entry. No merge changed their lines.
 
 They found eight untested paths, such as a store that cannot be opened and a prober that refutes a finding once the limit is spent. They also found two pieces of code nothing needed: a sort of a list already in order, and four methods of the store no review calls.
 
@@ -77,3 +77,16 @@ The round on `2fb507bae` blocked nothing. Each fix has a test that failed first.
 It passed on `f5510c50b`, with seven findings to read. Three were one fault the last fixes had made. A colleague answered a report in the shared store, this machine read that store, and it went on waiting. The verdict's own copy of the report knew nothing of the answer. `CoverageReader.naming` now says whether the records answer it, by the lines it cites, so nothing matches a report by its ID alone.
 
 The other four each need a failure and then a second event. The decision states them under "What it gives up".
+
+## What the fifth round found
+
+It blocked on `ae728594b`. A review whose records never landed was forgotten once the author pushed. Eight of its thirteen findings were in one piece, where a stored verdict stood in for a missing record, and the three rounds before had each found a fault there.
+
+**The comparison went away.** A review stores each raw report whole, so its record is made again from that, and matched by its own hash at its own version. [Five questions](https://github.com/melian-agent/melian/pull/988#issuecomment-8277061469) were answered on paper first. One test takes the same report through a record that landed and one made again, and expects one answer at each step.
+
+| Every record of a review was lost | Before | After |
+| --- | --- | --- |
+| The author pushes, and the next review misses the text | `passed` | `not reviewed`, naming `a.ts` line 5 |
+| A colleague answers a report merged into another finding | `not reviewed` for good | The answer counts |
+
+The round also found a base that trusts no writer, and a store that cannot be read, without a test. Both have one. A report that lands while publishing fails now sets the error. A machine that only dismissed can answer from the records it copied.

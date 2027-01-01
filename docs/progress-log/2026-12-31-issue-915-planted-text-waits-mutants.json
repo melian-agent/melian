@@ -2,7 +2,7 @@
 	"melianMutants": 2,
 	"range": {
 		"base": "7075f5f0df9284d50da95e7d8988fc9b62e87322",
-		"head": "b5241bcc2217f9d5adbfdd2af7e8342a4710fd5e"
+		"head": "27f8d543c555d1c6a01d22edb5fb4be12477a31a"
 	},
 	"claimsIn": [
 		"packages/pipeline/src/coverage-reader.ts",
@@ -13,7 +13,9 @@
 		"packages/cli/src/local-records.ts",
 		"packages/cli/src/shared-dismissal.ts",
 		"packages/cli/src/commands.ts",
-		"packages/pipeline/src/answered-reports.ts"
+		"packages/pipeline/src/answered-reports.ts",
+		"packages/pipeline/src/planted-records.ts",
+		"packages/pipeline/src/review-records.ts"
 	],
 	"adapters": [
 		{
@@ -27,14 +29,14 @@
 	"mutants": [
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 300,
+			"line": 302,
 			"column": 46,
-			"endLine": 300,
+			"endLine": 302,
 			"endColumn": 48,
 			"mutatorName": "ArrayDeclaration",
 			"replacement": "[\"Stryker was here\"]",
 			"status": "generated",
-			"id": "f63f21063556b0d34988926a826eae7e3effe2e2b67a628faf84a0b9e76eef8a",
+			"id": "49dc38b7a19a3d5919368bb51651a5b5b251788691ec70530f5ec6bb0cc81a97",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -48,14 +50,14 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 438,
+			"line": 440,
 			"column": 16,
-			"endLine": 438,
+			"endLine": 440,
 			"endColumn": 32,
 			"mutatorName": "ArrayDeclaration",
 			"replacement": "[]",
 			"status": "generated",
-			"id": "94b4e15f67553f8215b09dd91e7b00d9baf09e4c066171896c0a37b82de675b0",
+			"id": "bc07762b97d454da3a61161344e6e232f8a76bfd3958fe3251b4c1628a69016d",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -70,14 +72,14 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 439,
-			"column": 6,
-			"endLine": 439,
-			"endColumn": 19,
-			"mutatorName": "ConditionalExpression",
-			"replacement": "true",
+			"line": 441,
+			"column": 17,
+			"endLine": 441,
+			"endColumn": 106,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
 			"status": "generated",
-			"id": "865900a27a5d5de040d87f528c1e72793e45e33df4f9aabaeb759dee95a5ea35",
+			"id": "10977520502a774983fac69c1125f625590817169cd3b0eb9ffa83796bc12166",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -91,14 +93,35 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 439,
+			"line": 443,
 			"column": 6,
-			"endLine": 439,
+			"endLine": 443,
+			"endColumn": 19,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "3ffd01d907548117f904f8f0a98c485d32de332eee8b28f8e9c30ce6295696bd",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/local-records.test.ts",
+					"path": [
+						"publishes nothing over planted text a person has not answered, where this machine's review decides the status"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 443,
+			"column": 6,
+			"endLine": 443,
 			"endColumn": 19,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "ee27b0fa04b9bec32448f5281d3fbfd8c9f4bc3a9dbcec7546baf75f9b700062",
+			"id": "7f978a7360238a9ee03875cece41c41471be8fe3f175fbb31967bcd645d8e2d1",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -113,14 +136,14 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 441,
+			"line": 445,
 			"column": 20,
-			"endLine": 441,
+			"endLine": 445,
 			"endColumn": 57,
 			"mutatorName": "MethodExpression",
 			"replacement": "options.records!",
 			"status": "generated",
-			"id": "5120a1c4d80d3a10fbf9cf452101e54556c0c7388a93b238781a06ad4d206d62",
+			"id": "68acebaa59863d787a302a6be4dccfcd500d5fdc381d90e1fda826d5c8693dc8",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -135,27 +158,27 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 441,
+			"line": 445,
 			"column": 43,
-			"endLine": 441,
+			"endLine": 445,
 			"endColumn": 49,
 			"mutatorName": "StringLiteral",
 			"replacement": "\"\"",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "a4c6ac2d43eaa8d6398779d7172dcc6c9a0dd8b111592d97e61b8d68193b20d9"
+			"id": "0fce0fa2872339646fd9c3b476deb7583d104fb0bf6fa4842c837c142b55cfe1"
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 444,
+			"line": 448,
 			"column": 18,
-			"endLine": 444,
+			"endLine": 448,
 			"endColumn": 37,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "b39b41e5457304d8fafe04bdb68f1e1a5e5404876772792906812c7531e0013a",
+			"id": "4dc40c52eb9ab75088068536fdc73870740798c8d02f95b080b3e07b196fd122",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -170,14 +193,14 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 444,
+			"line": 448,
 			"column": 18,
-			"endLine": 444,
+			"endLine": 448,
 			"endColumn": 37,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "a53e590bd8690e16fd7a133db923ba84eeb002d81fbb74e27cddc221a2f5c5ce",
+			"id": "167a9f176ee8be8cbbf0dc8b64603577dc9c144be56f0cd9de20e2f6f0ab9b9b",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -191,14 +214,14 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 444,
+			"line": 448,
 			"column": 18,
-			"endLine": 444,
+			"endLine": 448,
 			"endColumn": 37,
 			"mutatorName": "EqualityOperator",
 			"replacement": "named !== undefined",
 			"status": "generated",
-			"id": "0ddb9f682971a07debea3814862585bf1d5ed4b95850a7d89a0cedfb598adf65",
+			"id": "6ffd4704b171fb8a8361385906fd4f790e3c73201b4a2c9882245e6165757351",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -212,14 +235,14 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 587,
+			"line": 591,
 			"column": 34,
-			"endLine": 587,
+			"endLine": 591,
 			"endColumn": 36,
 			"mutatorName": "ArrayDeclaration",
 			"replacement": "[\"Stryker was here\"]",
 			"status": "generated",
-			"id": "3b9efad5ab5775b88968e2ef28dbd95ee8abf20dfb3d8b370683c250dc0ab4ec",
+			"id": "cde28aa1d99788a9bd19f5debbdc84ac37e5b1375860ab8d3a523b32efd9ec1b",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -233,14 +256,14 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 588,
+			"line": 592,
 			"column": 4,
-			"endLine": 588,
+			"endLine": 592,
 			"endColumn": 97,
 			"mutatorName": "ArrowFunction",
 			"replacement": "() => undefined",
 			"status": "generated",
-			"id": "d0d3b95d198b63db3a8936b196d817d0105f17546a95bf293cb555d52085c659",
+			"id": "0237d493d0f613358b3afa30a585a1026ab5670316ec0972f698dffce299d7ba",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -254,27 +277,27 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 588,
+			"line": 592,
 			"column": 27,
-			"endLine": 588,
+			"endLine": 592,
 			"endColumn": 97,
 			"mutatorName": "StringLiteral",
 			"replacement": "``",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "95dd479c3a4ab3cce0d483ee787ce189e0e170d17925e813fe7caa71f7bb57eb"
+			"id": "917b9c9a1184b249892f5f9f1281c05e6abb537e7f775024189aa348417b43ca"
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 631,
+			"line": 635,
 			"column": 8,
-			"endLine": 631,
+			"endLine": 635,
 			"endColumn": 20,
 			"mutatorName": "OptionalChaining",
 			"replacement": "named.close",
 			"status": "generated",
-			"id": "0ebc08fcd462d0d3fe8e3df309dde9d7a3ca2a723a05f3400ffa85ee7a8dad88",
+			"id": "5d7be6dff0714aabcbe221510b72193741cd3de3eafbe24f9dc44ac07efdc794",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -288,14 +311,14 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 632,
+			"line": 636,
 			"column": 8,
-			"endLine": 632,
+			"endLine": 636,
 			"endColumn": 18,
 			"mutatorName": "OptionalChaining",
 			"replacement": "own.close",
 			"status": "generated",
-			"id": "c9014fdf81fe19b7b9e2c20993dff49e8e4e56be0c56400f5af2d6a25e1974ff",
+			"id": "d18f38ffe02b447ee3774fdaf5c4a7a89d5fa2225087771d99e0256bb0c1346b",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -309,14 +332,14 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 747,
+			"line": 751,
 			"column": 15,
-			"endLine": 747,
+			"endLine": 751,
 			"endColumn": 105,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "64d2b09345db6d2846f8e6381ed385c997a71c35b21e96183845886fbbdc1cea",
+			"id": "bc09dbb03d690bcc4142ae97f542cfd47514149d35bd629b96da5398d97fbc84",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -330,14 +353,14 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 747,
+			"line": 751,
 			"column": 15,
-			"endLine": 747,
+			"endLine": 751,
 			"endColumn": 105,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "bf81082faf7d47fc3def07c63515dd2584808d34992353fab7817fd48597ae06",
+			"id": "0fd8a022cc57390d3d1f7e1e9b2bfdb6c7c8daa6afa2485da62b18946d7eb40f",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -351,14 +374,14 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 747,
+			"line": 751,
 			"column": 15,
-			"endLine": 747,
+			"endLine": 751,
 			"endColumn": 105,
 			"mutatorName": "LogicalOperator",
 			"replacement": "revision.head !== pullRequest.head.sha && revision.base !== (base ?? pullRequest.base.sha)",
 			"status": "generated",
-			"id": "db8e4eb2329478251e8b627d77171afdc6ed81b88dc4f42a036161661449461c",
+			"id": "a3df518f3f10d4833146509e1d449e2293e8a960d049a03e565bfa67bba24e52",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -372,14 +395,14 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 747,
+			"line": 751,
 			"column": 15,
-			"endLine": 747,
+			"endLine": 751,
 			"endColumn": 53,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "82c35242c7fa56815daf489a915932534c79e29c752aaf52478da779c43caca4",
+			"id": "6150836c6dd6f291ad39af71c23e152b0d7e64000e78f48c93633b31d9499555",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -393,14 +416,14 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 747,
+			"line": 751,
 			"column": 15,
-			"endLine": 747,
+			"endLine": 751,
 			"endColumn": 53,
 			"mutatorName": "EqualityOperator",
 			"replacement": "revision.head === pullRequest.head.sha",
 			"status": "generated",
-			"id": "c9b5a8c91a99b9bc7e972bfbff81c2d785e3bf424d3720134eb1daddcfccb3a2",
+			"id": "3beb170579cfd198ba49cc96cab077de75b0e896ca7de0a1b909d3c0d410cb40",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -414,14 +437,14 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 747,
+			"line": 751,
 			"column": 57,
-			"endLine": 747,
+			"endLine": 751,
 			"endColumn": 105,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "9b5bf03b80b7b0df3da5cae58be5c869255184f49be1eb627b59f8f8131d5656",
+			"id": "b090b75f6af0b0ca965e01ec47b9ea191992fd7a2aac39fa23f9baf60474bfa1",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -435,14 +458,14 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 747,
+			"line": 751,
 			"column": 57,
-			"endLine": 747,
+			"endLine": 751,
 			"endColumn": 105,
 			"mutatorName": "EqualityOperator",
 			"replacement": "revision.base === (base ?? pullRequest.base.sha)",
 			"status": "generated",
-			"id": "894dc5a8caf0885c0b2568e68d5304ba7d8c4580c85ff168f6929e98f549998e",
+			"id": "0edae4c33d3981040ad0d357ba72d493180de94a177c4e9504304012d36c62fd",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -456,14 +479,14 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 747,
+			"line": 751,
 			"column": 76,
-			"endLine": 747,
+			"endLine": 751,
 			"endColumn": 104,
 			"mutatorName": "LogicalOperator",
 			"replacement": "base && pullRequest.base.sha",
 			"status": "generated",
-			"id": "f4a0c340ad173b41c59495af3958cecb981327a45336c06ed02617129e40ccd3",
+			"id": "e95398dac8a7efd12f6587c0e84108e0e90279b4c1e7576fb09ef34423123725",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -477,14 +500,14 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 749,
-			"column": 79,
-			"endLine": 763,
+			"line": 753,
+			"column": 87,
+			"endLine": 767,
 			"endColumn": 2,
 			"mutatorName": "BlockStatement",
 			"replacement": "{}",
 			"status": "generated",
-			"id": "a0cb3c033a203a0d8ab82a0ace0acfad9e4802ec8b8ce002f75a50c4d3e996fa",
+			"id": "586a852086164e507f48e167ee04768f1733d46c4f4e061edb39fba43c6a6b82",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -498,14 +521,14 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 751,
+			"line": 755,
 			"column": 6,
-			"endLine": 751,
+			"endLine": 755,
 			"endColumn": 44,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "49a59978fa91bb117d6f287a6b52bf7f6e173729350eef9b87aa0c3870482254",
+			"id": "93d444bf955cc42baf5c00f58def4d5dc0a007ff6297565df7a797f1105ebf47",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -519,14 +542,14 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 751,
+			"line": 755,
 			"column": 6,
-			"endLine": 751,
+			"endLine": 755,
 			"endColumn": 44,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "7057511a09c44339adcc893b1df0aa3a3ed47cca0c2c809de3e428a5656ed7ca",
+			"id": "0a95ca1fb08107c6f9891243cf1141cddd0a79d194777bfb179858c7ec9e3230",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -540,14 +563,14 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 751,
+			"line": 755,
 			"column": 6,
-			"endLine": 751,
+			"endLine": 755,
 			"endColumn": 44,
 			"mutatorName": "LogicalOperator",
 			"replacement": "waiting.findings.length === 0 && stale",
 			"status": "generated",
-			"id": "c317f033a8cbbe48c03ec01c07ada973349a373d983ad9d5ad251d1736edd63d",
+			"id": "d88a6abfe94c6008d8b7cbe1039ec3218a54b72aeb719593b4079c0652d5c2c2",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -561,20 +584,20 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 751,
+			"line": 755,
 			"column": 6,
-			"endLine": 751,
+			"endLine": 755,
 			"endColumn": 35,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "6ce20a30f8f88ff3c00fb6b3a934d7b5f6b143c5df6febad677d25b562740d75",
+			"id": "0ddff0b647788f1612726e8994141eec49fe13d72fd1f1d74e1fb564db5e0aac",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
 					"file": "packages/cli/test/local-records.test.ts",
 					"path": [
-						"publishes nothing over planted text a person has not answered, where only a publication that was cut off holds the report"
+						"says so where a report lands while it publishes, and sets error"
 					]
 				}
 			},
@@ -582,14 +605,14 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 751,
+			"line": 755,
 			"column": 6,
-			"endLine": 751,
+			"endLine": 755,
 			"endColumn": 35,
 			"mutatorName": "EqualityOperator",
 			"replacement": "waiting.findings.length !== 0",
 			"status": "generated",
-			"id": "0faca023b3927692bf6ee701cbf525c50e6b5fbdef9984d8c047bf1c96102b81",
+			"id": "2340949206834a6a5e7a5fcfbf8257ff49c80ec83028d90c767bfe7588b7214c",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -603,14 +626,14 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 753,
+			"line": 757,
 			"column": 6,
-			"endLine": 753,
+			"endLine": 757,
 			"endColumn": 13,
 			"mutatorName": "BooleanLiteral",
 			"replacement": "shares",
 			"status": "generated",
-			"id": "2f0d408ec84a507241827a70dd5f9e08c8b7e234f113f176a20c64e7e81e5ea2",
+			"id": "06405ebeb950345d003ef3cfb7e06676577dcc2d398c5e884d3ec2a368e98179",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -624,14 +647,14 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 753,
+			"line": 757,
 			"column": 6,
-			"endLine": 753,
+			"endLine": 757,
 			"endColumn": 13,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "5f66834cfd15818199fb48106c1ab85002c75694986815e4561ef0d81c4e36cd",
+			"id": "3fd51842705de5462f7be86389622b84f0060f1a2ea5a5e170d6d16319317484",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -645,14 +668,14 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 753,
+			"line": 757,
 			"column": 6,
-			"endLine": 753,
+			"endLine": 757,
 			"endColumn": 13,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "f3b018189fa513bb4790a65ac4ca97993d1ffc29188dd37af677239485a2e1b6",
+			"id": "b3c0f3d891cd05dab43b1ebe523dfda144a6d89cfe544407b44dab982a2034db",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -666,14 +689,14 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 753,
+			"line": 757,
 			"column": 15,
-			"endLine": 759,
+			"endLine": 763,
 			"endColumn": 3,
 			"mutatorName": "BlockStatement",
 			"replacement": "{}",
 			"status": "generated",
-			"id": "5dc0bacdd2630d1aab474fc8e62a4ef5a5dda5744a971a9e7adde7f47b84a281",
+			"id": "d6c8585c44c3f7d9d62294edce2349d77733d7bdd4e69e2598c0a5e0782beacd",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -687,27 +710,27 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 754,
+			"line": 758,
 			"column": 23,
-			"endLine": 754,
+			"endLine": 758,
 			"endColumn": 70,
 			"mutatorName": "StringLiteral",
 			"replacement": "\"\"",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "cc0034a65eaaf060d7f0c915809fc437bf18be0f6208ea8462c81c17a8f94973"
+			"id": "f55101d4db661923a5f4b8ae6d19a1fa9f81a02a4eba21994eac408e6c8e4ba1"
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 757,
+			"line": 761,
 			"column": 7,
-			"endLine": 757,
+			"endLine": 761,
 			"endColumn": 63,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "bb0bb7a255bc8c4aa167bcee1bf8e7176750ee3b8e1e13ef7e3fa91437002d52",
+			"id": "1ca1fc6aa23a999ecbbfc9015d10e694758dd4ba376215d67a82b33b49753d8a",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -721,14 +744,14 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 757,
+			"line": 761,
 			"column": 7,
-			"endLine": 757,
+			"endLine": 761,
 			"endColumn": 63,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "bd5ec3cd55d6b178a34d108c2d8abd1b59ee61373cd97dbf5e94e6e6e63f38f2",
+			"id": "2677da065e3b96059544d7bfefb2ae9f0d842dbb3fdc8a6a4beb7f00366ce5de",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -742,14 +765,14 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 757,
+			"line": 761,
 			"column": 7,
-			"endLine": 757,
+			"endLine": 761,
 			"endColumn": 63,
 			"mutatorName": "EqualityOperator",
 			"replacement": "(await posting.getStatus(head, base))?.state === \"error\"",
 			"status": "generated",
-			"id": "ca3084a8a6191b1a4fc21954d13a088004666406f8747eed709c74e350d8630f",
+			"id": "0fe162d2c5b5686ed7ab51e7adb91821e7cc122358d8905f59a8d2e71ab9c4f4",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -763,14 +786,14 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 757,
+			"line": 761,
 			"column": 7,
-			"endLine": 757,
+			"endLine": 761,
 			"endColumn": 51,
 			"mutatorName": "OptionalChaining",
 			"replacement": "(await posting.getStatus(head, base)).state",
 			"status": "generated",
-			"id": "bf876467e1a9b45a279f18644adcbf09ebce78c9cc0520b5624eb80ea4367c4b",
+			"id": "356de195a1b6a355a7d2db72e55938c506f68ae643f1ac47da3ca237a8d680d0",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -784,27 +807,27 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 757,
+			"line": 761,
 			"column": 56,
-			"endLine": 757,
+			"endLine": 761,
 			"endColumn": 63,
 			"mutatorName": "StringLiteral",
 			"replacement": "\"\"",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "c051ff35d5d525baf7b0aa1a519269082ae4c98a5a16c34bd14dbd501594f5c7"
+			"id": "b8eb8ff5a19c8f1b776a5cbfd1076c21d75f2c671a1aaef913e4e5919ec31e1a"
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 758,
+			"line": 762,
 			"column": 34,
-			"endLine": 758,
+			"endLine": 762,
 			"endColumn": 65,
 			"mutatorName": "ObjectLiteral",
 			"replacement": "{}",
 			"status": "generated",
-			"id": "ad945ee072825720e16ad9bc7a806599b4c64d827df21a55988d65d89dc1db09",
+			"id": "a98cef731cf978d67d817bd5bf79e08d802590bd681622ad40c5f066ce7011bd",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -818,27 +841,27 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 758,
+			"line": 762,
 			"column": 43,
-			"endLine": 758,
+			"endLine": 762,
 			"endColumn": 50,
 			"mutatorName": "StringLiteral",
 			"replacement": "\"\"",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "663ff7ef388cc22183bb45e7618066612ddbac061adcc7e5040607e3111a600f"
+			"id": "9c6fa1536fb3bb903178510748c7e923a2eaeec608ce1cbe93bad790e6f4ff0a"
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 760,
+			"line": 764,
 			"column": 2,
-			"endLine": 762,
+			"endLine": 766,
 			"endColumn": 4,
 			"mutatorName": "CallExpression",
 			"replacement": ";",
 			"status": "generated",
-			"id": "9e4d1dbd1f0ad218576a2fb92c4ff0e7da94c492dd42704798500501efbcb369",
+			"id": "197edd37887adc3c1307a4a6836dd7ea71dfc0e7b32060d27095ec9250add70d",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -852,105 +875,168 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 761,
+			"line": 765,
 			"column": 3,
-			"endLine": 761,
+			"endLine": 765,
 			"endColumn": 97,
 			"mutatorName": "StringLiteral",
 			"replacement": "``",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "c0d7ab0645450e86760505f6ed83b2f81f6b4fcb68fdd27f0f849ad7da9b91f0"
+			"id": "036b400e5f46fddfcd5398a54651d3cd4b6c6a3fb7cf67457c203d2dac48a50f"
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 761,
+			"line": 765,
 			"column": 22,
-			"endLine": 761,
+			"endLine": 765,
 			"endColumn": 24,
 			"mutatorName": "StringLiteral",
 			"replacement": "\"Stryker was here!\"",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "049b4e3060ef938910e05d8ffb14cd43a8be5a4a0c0fd9c0c01923e14db55871"
+			"id": "ba95b77a87032f67b2e0223e4baf623b8dd39f67364d9d6c45621e31675c45d3"
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 761,
+			"line": 765,
 			"column": 27,
-			"endLine": 761,
+			"endLine": 765,
 			"endColumn": 56,
 			"mutatorName": "StringLiteral",
 			"replacement": "\"\"",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "22a6098ecb909034d5958606f3dcbc3e36ea92777c29cee715ff0be65a90cf8b"
+			"id": "5034b9d007ae1e29ee6708c665b5b82d6f19351c1dfbd8e687a5ba30228dbf09"
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 761,
+			"line": 765,
 			"column": 90,
-			"endLine": 761,
+			"endLine": 765,
 			"endColumn": 94,
 			"mutatorName": "StringLiteral",
 			"replacement": "\"\"",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "a7865092b79722da876e84f58f3d40f149c22757b20b6a58ead6db3eae1b8d03"
+			"id": "732a3902359e5c30f9d9bd274003846c1e9e9014abcffbfdb8a4427771910012"
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 785,
-			"column": 32,
-			"endLine": 785,
-			"endColumn": 54,
+			"line": 789,
+			"column": 18,
+			"endLine": 789,
+			"endColumn": 73,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "c14a55e6bce3a61f507285745c7ab455298437a16c535537e3c5351bcc47335e",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/local-records.test.ts",
+					"path": [
+						"publishes nothing over planted text a person has not answered, where this machine's review decides the status"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 790,
+			"column": 44,
+			"endLine": 790,
+			"endColumn": 66,
 			"mutatorName": "StringLiteral",
 			"replacement": "\"\"",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "ee17fee32cdb06c9821b089364b49eb41f8b92448221e168325d3afd45a7a62b"
+			"id": "076f7ea2b907133d727e575f8f360720600aea62fa127b41c4c682ed3cc337c9"
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 788,
-			"column": 40,
-			"endLine": 788,
-			"endColumn": 62,
+			"line": 813,
+			"column": 15,
+			"endLine": 814,
+			"endColumn": 105,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "369c25d1b428248a7982c7174b2c556cfffdf15b2266154a801cb72fcd69c451",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/local-records.test.ts",
+					"path": [
+						"publishes nothing over planted text a person has not answered, once the head moved"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 814,
+			"column": 39,
+			"endLine": 814,
+			"endColumn": 104,
 			"mutatorName": "StringLiteral",
 			"replacement": "\"\"",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "5153022bd2435e1a5e719d40ba3447ddba3db57a4a706f9ebf8011ae1c51149b"
+			"id": "14d0ca4e0927010aac5d60c62d13749dbd5f73fc31b4697afce12573720a558d"
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 824,
-			"column": 32,
-			"endLine": 824,
-			"endColumn": 97,
+			"line": 829,
+			"column": 22,
+			"endLine": 829,
+			"endColumn": 92,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "4a050cac98fed6bbc8dc426727073d0cfd9fa67e145f6030192d8be1a465ca7f",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/local-records.test.ts",
+					"path": [
+						"says so where a report lands while it publishes, and sets error where publishing then fails"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 829,
+			"column": 50,
+			"endLine": 829,
+			"endColumn": 91,
 			"mutatorName": "StringLiteral",
-			"replacement": "\"\"",
+			"replacement": "``",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "6ead30bd5ad96ae37ecb42b34811e19551f8e865d8c0d489d7bc6aae07264c69"
+			"id": "07fedd385f5f5c351a0bc653d9a30cfab49ae96b3e160e3c50aa969bd5fef8ee"
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 1100,
+			"line": 1108,
 			"column": 6,
-			"endLine": 1100,
+			"endLine": 1108,
 			"endColumn": 26,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "01af942adf0a5e889550f06f02cc33a7e035ebee3513e4dbcc0427035ca8a274",
+			"id": "d472ba3a95e061a726c8462d9bda05e72cf72ab15bf7ba7c2fc8d720445ade91",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -965,14 +1051,14 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 1100,
+			"line": 1108,
 			"column": 6,
-			"endLine": 1100,
+			"endLine": 1108,
 			"endColumn": 26,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "44f4e5b6ff972b4a1855e5c786cb3dddc10cdd55ee283752c63f540e48a82e3f",
+			"id": "c85d45133f007b96521abe1e97cc4fffd72cab57f9118dce032cb832cd5d786b",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -986,14 +1072,14 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 1100,
+			"line": 1108,
 			"column": 6,
-			"endLine": 1100,
+			"endLine": 1108,
 			"endColumn": 26,
 			"mutatorName": "EqualityOperator",
 			"replacement": "stands !== undefined",
 			"status": "generated",
-			"id": "0e0aadb8bb46143b3ff6c34720f85910f88f81127b9070f1236632f3a8200945",
+			"id": "d859b2a112a497e2151d2d3f9b204517ecb959791a2a7a0d0bc4d0abcce27d32",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -1008,14 +1094,14 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 1103,
+			"line": 1114,
 			"column": 46,
-			"endLine": 1103,
+			"endLine": 1114,
 			"endColumn": 77,
 			"mutatorName": "CallExpression",
 			"replacement": ";",
 			"status": "generated",
-			"id": "4722732ce11c16b09698d20d48cce47e9d81c4c9312fda546af9bdddd2931c91",
+			"id": "1b9a0e3c2d232ae9fd36470e634e17f07186c0bc9486c1d0e37d2db24f61bf9b",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -1030,27 +1116,27 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 1103,
+			"line": 1114,
 			"column": 56,
-			"endLine": 1103,
+			"endLine": 1114,
 			"endColumn": 75,
 			"mutatorName": "StringLiteral",
 			"replacement": "``",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "3df4c03a4d8493440b1254ce973a43012ab661e91e7cb30bcddd090b90ae4960"
+			"id": "6fe84cb3400d315d2e4ee9067008ed2d45a7025bfcf96bcccc28d4f0eeade204"
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 1193,
+			"line": 1204,
 			"column": 20,
-			"endLine": 1193,
+			"endLine": 1204,
 			"endColumn": 57,
 			"mutatorName": "LogicalOperator",
 			"replacement": "waiting?.lines(argument, store) && []",
 			"status": "generated",
-			"id": "46477b2fe84f90439a23d6aaf46a717827aeb23ab6d57539b2daafb7d1fe02c7",
+			"id": "2800e7cd3bdb5effe75c8ef39f01ab87d14aa1a2e69cf40aa4ec4f8ab5534861",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -1065,14 +1151,14 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 1193,
+			"line": 1204,
 			"column": 20,
-			"endLine": 1193,
+			"endLine": 1204,
 			"endColumn": 34,
 			"mutatorName": "OptionalChaining",
 			"replacement": "waiting.lines",
 			"status": "generated",
-			"id": "7b12634359be718f0306328c9e30e1559cc7d0979fbbbd139db15bfd03a9e3d2",
+			"id": "660e321662f22140eee5af77315bdab1a6b20fdbafa0e4ed375e12c6a4342b46",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -1087,14 +1173,14 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 1193,
+			"line": 1204,
 			"column": 55,
-			"endLine": 1193,
+			"endLine": 1204,
 			"endColumn": 57,
 			"mutatorName": "ArrayDeclaration",
 			"replacement": "[\"Stryker was here\"]",
 			"status": "generated",
-			"id": "bf30571a26da750cb0bd5ea607ed66a4cb5e467bf344ed4a0d5e8f14c4fec3c3",
+			"id": "89fa75df546a879ea3e1c3b73c28ebc95e80ae153005faacb33710330bb53290",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -1109,14 +1195,14 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 1193,
+			"line": 1204,
 			"column": 59,
-			"endLine": 1193,
+			"endLine": 1204,
 			"endColumn": 90,
 			"mutatorName": "CallExpression",
 			"replacement": ";",
 			"status": "generated",
-			"id": "ef3ec2350673b700eef19a96fa06af64636ac7978006fb80a8d07e524d5e5692",
+			"id": "0ec97ffa0865c96a40709784dc4a916190b6b6622d76d0dd178655083d35b8fb",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -1131,27 +1217,27 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 1193,
+			"line": 1204,
 			"column": 69,
-			"endLine": 1193,
+			"endLine": 1204,
 			"endColumn": 88,
 			"mutatorName": "StringLiteral",
 			"replacement": "``",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "1db74e9dd3d622a89e01461fe211387438606b941f8f12ab492eb42502364872"
+			"id": "111e520db7144f9fd235ded3c94709766825055b7778992b88b373e0c75d7707"
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 1215,
+			"line": 1226,
 			"column": 15,
-			"endLine": 1218,
+			"endLine": 1229,
 			"endColumn": 3,
 			"mutatorName": "ObjectLiteral",
 			"replacement": "{}",
 			"status": "generated",
-			"id": "09e38b9a61f0fae2a759fa24fc4a29904f70e2b4903a580ed6f755553d886716",
+			"id": "146cb5dc1adcb0ff61a1e94eb3f78c9b717773b1d62d17825cfdb13e4637b16e",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -1166,14 +1252,14 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 1217,
+			"line": 1228,
 			"column": 9,
-			"endLine": 1217,
+			"endLine": 1228,
 			"endColumn": 30,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "0adda77f519f8efce2393a5e808868626d2080fe974a9ab5d239203caf4987b1",
+			"id": "f8654ab5b5571de38a5067f816fd6dad55e6c460bd48e3ed0f6e3eeb37fe629a",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -1188,14 +1274,14 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 1217,
+			"line": 1228,
 			"column": 9,
-			"endLine": 1217,
+			"endLine": 1228,
 			"endColumn": 30,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "1bf767340badbbab8cccb724845aef62215a20b881a85372fbddb5ae0725e95c",
+			"id": "d2a537b3dae1663687e819bbbf33f62079cfb5f202bd368d05adbe3e757e439b",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -1210,14 +1296,14 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 1217,
+			"line": 1228,
 			"column": 9,
-			"endLine": 1217,
+			"endLine": 1228,
 			"endColumn": 30,
 			"mutatorName": "EqualityOperator",
 			"replacement": "waiting !== undefined",
 			"status": "generated",
-			"id": "fcaee8901ed64dc5803e6a65e884b984b5d7a742fc186454d1fdeec252784fa0",
+			"id": "5e1f037973078c7325fe0c8750d9c1c2ccd2fa26833025f80bfb00f2a1d9972d",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -1232,14 +1318,14 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 1217,
+			"line": 1228,
 			"column": 40,
-			"endLine": 1217,
+			"endLine": 1228,
 			"endColumn": 88,
 			"mutatorName": "ObjectLiteral",
 			"replacement": "{}",
 			"status": "generated",
-			"id": "a590577443605f2a124d47311e78d7bd93b40d734aa0cc5fc8c29ffb6d0ae333",
+			"id": "271f2851830670842ca02fbe300fbb921ae1d366dcf6a4d1455c3c46abf0a5eb",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -1254,27 +1340,27 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 1378,
+			"line": 1389,
 			"column": 17,
-			"endLine": 1378,
+			"endLine": 1389,
 			"endColumn": 207,
 			"mutatorName": "StringLiteral",
 			"replacement": "``",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "6a1ef3ca1dd9996215ff69b2ce3e3e7e9d272b40f502e9469b90e60e521d2351"
+			"id": "bc55b9336a8c16e59fb3c0682a23ea4ae4335d8e868bf6444d8762e00fdbc4c2"
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 1378,
+			"line": 1389,
 			"column": 125,
-			"endLine": 1378,
+			"endLine": 1389,
 			"endColumn": 154,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "9cae27d6b405e05acc3285ee1daa7819c49f28ffb7b17a392855349dc74e8d44",
+			"id": "1440fadab63d590268c774f3c89df2d9abfb2fdf496db9b22ae6440accb8050a",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -1289,14 +1375,14 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 1378,
+			"line": 1389,
 			"column": 125,
-			"endLine": 1378,
+			"endLine": 1389,
 			"endColumn": 154,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "c2076c3283c9cdaeb647c9c5da5a49348e397c127a24602e9f3d742c119b1133",
+			"id": "4d802cc33f6287d94d3ec39e898785b538ca74ca75c15b34fe79be53005d7d7a",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -1311,14 +1397,14 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 1378,
+			"line": 1389,
 			"column": 125,
-			"endLine": 1378,
+			"endLine": 1389,
 			"endColumn": 154,
 			"mutatorName": "EqualityOperator",
 			"replacement": "options.records !== undefined",
 			"status": "generated",
-			"id": "8917ba2d1b72e9d644e850ca683a68173519f07bbc3e01f2698eaf24ef4e4985",
+			"id": "dddb20ce0254f47488dbb78797f8b7c2763d704ba2097283e5fc8a5a53df02a0",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -1333,40 +1419,83 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 1378,
+			"line": 1389,
 			"column": 157,
-			"endLine": 1378,
+			"endLine": 1389,
 			"endColumn": 159,
 			"mutatorName": "StringLiteral",
 			"replacement": "\"Stryker was here!\"",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "f76dd0e4bd76dbde4f8cf10d63cabb180db032feed16e29ae0248f60eb801886"
+			"id": "50f566b0cc3f45aa76b29f2925967ddad9f2935fd4b115283c64b2798dc7973a"
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 1378,
+			"line": 1389,
 			"column": 162,
-			"endLine": 1378,
+			"endLine": 1389,
 			"endColumn": 205,
 			"mutatorName": "StringLiteral",
 			"replacement": "``",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "471bd04c0bdfecb2871e2210d47e0ff2ad05002c78fe2377791ae97f99717f1f"
+			"id": "b212ab0d83e0b48f362d2ece6855617b62ba4415fa0ec4258452339090212cbe"
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 1397,
+			"line": 1396,
+			"column": 66,
+			"endLine": 1396,
+			"endColumn": 68,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "3a9dc24d6df2046d16fab0abe34d6f61e5113681e684b871ad4cc406b8fb36af",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/local-records.test.ts",
+					"path": [
+						"makes nothing here for a machine that reviewed nothing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 1398,
+			"column": 68,
+			"endLine": 1400,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "387bc974a56b91be791cc776ae9176e7902240aac740047ed4030242c866944f",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/local-records.test.ts",
+					"path": [
+						"a review whose records did not all land",
+						"starts no later review, which could clear the report, while its record cannot be written"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 1412,
 			"column": 5,
-			"endLine": 1397,
-			"endColumn": 55,
+			"endLine": 1412,
+			"endColumn": 38,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "b5ab105ca6771f2c4639a7ccf63dffb6d77247e6393a505d6ac347b7f4993385",
+			"id": "762cd8bb42ce4dafdb1d84290853278fa566f2bcf1ad8efa5551eab3c08f5139",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -1381,14 +1510,36 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 1397,
+			"line": 1412,
 			"column": 5,
-			"endLine": 1397,
-			"endColumn": 55,
+			"endLine": 1412,
+			"endColumn": 38,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "f776efe76029b9f87a936144d3a863bfae1b29b116cf22a269822e80d0926de0",
+			"id": "7f21e50d86f4e19eeb9c673bac4ab8298bc29a169005c457a8764a4fdd06c581",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian dismiss on a report of planted text",
+						"takes removed with no store named only where this machine reviewed the change"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 1412,
+			"column": 5,
+			"endLine": 1412,
+			"endColumn": 38,
+			"mutatorName": "LogicalOperator",
+			"replacement": "!reviewed || shared === undefined",
+			"status": "generated",
+			"id": "39dddbbee67f71d5e36b9a2410d87f368dc35b6313766f7de19f4793d518e65f",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -1402,14 +1553,122 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 1397,
+			"line": 1412,
 			"column": 5,
-			"endLine": 1397,
+			"endLine": 1412,
+			"endColumn": 14,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "reviewed",
+			"status": "generated",
+			"id": "7a6f4277d6f44672b05f41f387e0f03951bb67cb948770851454c1b2d46e291e",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/local-records.test.ts",
+					"path": [
+						"refuses to call removed what is no planted text"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 1412,
+			"column": 18,
+			"endLine": 1412,
+			"endColumn": 38,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "3f5eccbf80570f9a742332c452e24e24b1a0740774fc5da520d68109f8bef3bf",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/local-records.test.ts",
+					"path": [
+						"a review that names a store",
+						"takes a colleague's answer once a review here reads the store that holds it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 1412,
+			"column": 18,
+			"endLine": 1412,
+			"endColumn": 38,
+			"mutatorName": "EqualityOperator",
+			"replacement": "shared !== undefined",
+			"status": "generated",
+			"id": "3facd1274946eff29a758919aa343fbbc1a98c89558c38b2112462a9c167fdf2",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/local-records.test.ts",
+					"path": [
+						"a review that names a store",
+						"takes a colleague's answer once a review here reads the store that holds it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 1413,
+			"column": 5,
+			"endLine": 1413,
+			"endColumn": 55,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "9dab9e789783ba1a65becdba0813c12bec5177915498a15df57a8272a01c47ef",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/local-records.test.ts",
+					"path": [
+						"a review on one machine, its head checked out",
+						"counts again once a person calls it a false alarm"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 1413,
+			"column": 5,
+			"endLine": 1413,
+			"endColumn": 55,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "08396e77570ae1df4fe2ced461a3275dbf6919946e664d82a1f987110b3e106b",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/local-records.test.ts",
+					"path": [
+						"refuses to call removed what is no planted text"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 1413,
+			"column": 5,
+			"endLine": 1413,
 			"endColumn": 55,
 			"mutatorName": "LogicalOperator",
 			"replacement": "options.kind === \"removed\" || shared === undefined",
 			"status": "generated",
-			"id": "4719dbe9eae962882184390e48780ee96c2ecd2ecfa146cb68dcf508671bf94f",
+			"id": "00db5c20636ddccf29916bd862e7c524d2a407ef61ec1fafd81a033368771e70",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -1424,14 +1683,14 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 1397,
+			"line": 1413,
 			"column": 5,
-			"endLine": 1397,
+			"endLine": 1413,
 			"endColumn": 31,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "89a2ac0c88f0035597b8942050a33227470309d376aeb1fcd2e324a936a72499",
+			"id": "45874ec6f9695889056e0626a86cb9815ec353e6e1ba941402528acda5f019f8",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -1446,14 +1705,14 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 1397,
+			"line": 1413,
 			"column": 5,
-			"endLine": 1397,
+			"endLine": 1413,
 			"endColumn": 31,
 			"mutatorName": "EqualityOperator",
 			"replacement": "options.kind !== \"removed\"",
 			"status": "generated",
-			"id": "241eab81facb069adcc4cc0653526fdeb8a98bb2d8a2249d1f940448545e978e",
+			"id": "aefdfa89499333737079304718778fe91e560e71d0375a5628e42d3321a29ce7",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -1467,27 +1726,27 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 1397,
+			"line": 1413,
 			"column": 22,
-			"endLine": 1397,
+			"endLine": 1413,
 			"endColumn": 31,
 			"mutatorName": "StringLiteral",
 			"replacement": "\"\"",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "a610e98a7a8f04c4d68dd32b7a2dc4982af5636e72ae4b336b4a7f66b29f5429"
+			"id": "ce73ea8b1ba66e14924eab148c97df761b544e4ca50bcb4bf1177918433f6ca1"
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 1397,
+			"line": 1413,
 			"column": 35,
-			"endLine": 1397,
+			"endLine": 1413,
 			"endColumn": 55,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "ed5b758de06faad3166fccf6f81d4e5fbff9aafadb23f107587db852acf12b07",
+			"id": "fb8a0b244945e084536c67224677d36b35eca5417bc9aed70f3e73fd533d3743",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -1502,14 +1761,14 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 1397,
+			"line": 1413,
 			"column": 35,
-			"endLine": 1397,
+			"endLine": 1413,
 			"endColumn": 55,
 			"mutatorName": "EqualityOperator",
 			"replacement": "shared !== undefined",
 			"status": "generated",
-			"id": "02be72b007534d88cb028656ba9872aa367cb69a73d9a85190a814f80a499141",
+			"id": "045f50a69f2e88287e42dbe8d4469da02a7e05b082146adbdb758ffeb217c803",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -1524,14 +1783,14 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 1398,
+			"line": 1414,
 			"column": 2,
-			"endLine": 1398,
+			"endLine": 1414,
 			"endColumn": 92,
 			"mutatorName": "CallExpression",
 			"replacement": ";",
 			"status": "generated",
-			"id": "fe1d8288f83fb6ed9c9bfbdf4aaed15af34677271ddb54c02284d9fa1be8fb49",
+			"id": "71b255d7b1386fa914ebc9e3af539c6bc7456cb6486551923c0bf1784e4742d1",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -1545,27 +1804,27 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 1398,
+			"line": 1414,
 			"column": 21,
-			"endLine": 1398,
+			"endLine": 1414,
 			"endColumn": 90,
 			"mutatorName": "StringLiteral",
 			"replacement": "``",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "a64de110707f2788c3c8f68968a86ea62e23409d4aa5acbe6223e7e1c8ffbaac"
+			"id": "18a6ebab3c8bfe8972d6a0b1ee0eac9da40ca861a6de1348884f79567bdfa9e0"
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 1405,
+			"line": 1421,
 			"column": 17,
-			"endLine": 1405,
+			"endLine": 1421,
 			"endColumn": 98,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "9d27d63ae13aff193281b605210f4fac89777b25bfc36f245be55c5a0f98824d",
+			"id": "450d6dcbf24506e2a8e8f3d4e4c676b7df97a11fe72db67dec0f47f99ad626cf",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -1579,14 +1838,14 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 1405,
+			"line": 1421,
 			"column": 17,
-			"endLine": 1405,
+			"endLine": 1421,
 			"endColumn": 98,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "5a868c4e78a4e2cff002ec0b1bf24c36f1dcd43ee6f5c9acebad4856c1f5d349",
+			"id": "97171784fd0d4ee89ea762214b2227703c4ddac0b826591a1e0ba9f1dbb34fd1",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -1601,14 +1860,14 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 1405,
+			"line": 1421,
 			"column": 17,
-			"endLine": 1405,
+			"endLine": 1421,
 			"endColumn": 98,
 			"mutatorName": "LogicalOperator",
 			"replacement": "options.records !== undefined && shared?.told.finding.injectionAttempt() === true",
 			"status": "generated",
-			"id": "0bab930a5491bce087df454803464756e7afedd3b098ea475b944b4dde2aa24e",
+			"id": "3d231c608281e76c949bca7ba060662a26264327edc1c9ab5a2801e4f5f91711",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -1623,14 +1882,14 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 1405,
+			"line": 1421,
 			"column": 17,
-			"endLine": 1405,
+			"endLine": 1421,
 			"endColumn": 46,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "03cbc935750a9302bf957daf9c46b1cbfe347cf2bc1edf0a29de1b84a4a5e256",
+			"id": "b509b80eb4fe6e4993c640c9c6716afaf51428fd60ce4b064cf5bcf9f2e61705",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -1645,14 +1904,14 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 1405,
+			"line": 1421,
 			"column": 17,
-			"endLine": 1405,
+			"endLine": 1421,
 			"endColumn": 46,
 			"mutatorName": "EqualityOperator",
 			"replacement": "options.records === undefined",
 			"status": "generated",
-			"id": "a66e029b2e62b8ce54fa435b5d3cb493c5652b4fb6d3cbc11d804b360cebee02",
+			"id": "0259040f5998866e3f431942769dfe1515b43f563099abb0e951562234210a6a",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -1666,14 +1925,14 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 1405,
+			"line": 1421,
 			"column": 50,
-			"endLine": 1405,
+			"endLine": 1421,
 			"endColumn": 98,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "8f67b7f3d9e870d32c0f0316adb1ebf669502ae31beb1ce8711211c7b6b4bb93",
+			"id": "b7914ae6eaccdb29dfc8b22b7dde83e068fb5ffa18f9a2fd67dcd876cbd9747f",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -1688,14 +1947,14 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 1405,
+			"line": 1421,
 			"column": 50,
-			"endLine": 1405,
+			"endLine": 1421,
 			"endColumn": 98,
 			"mutatorName": "EqualityOperator",
 			"replacement": "shared?.told.finding.injectionAttempt() !== true",
 			"status": "generated",
-			"id": "b4ef7475d9494f8b7430e8628d6a8cb62b87f20254f4b559f7eb961f05922266",
+			"id": "ef779edf8e9ddb23ec9e318a639b0e648b766ab6506536ea0438b9893bc8801f",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -1710,14 +1969,14 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 1405,
+			"line": 1421,
 			"column": 50,
-			"endLine": 1405,
+			"endLine": 1421,
 			"endColumn": 62,
 			"mutatorName": "OptionalChaining",
 			"replacement": "shared.told",
 			"status": "generated",
-			"id": "4fe49cf69b54136be89ba66403b16bdab603f6a8f227f34de695b579ba74e251",
+			"id": "c54cd96c25055be24c4f1b109c8090608f1f0de6f1583eb873d0332f699f4c0c",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -1732,14 +1991,14 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 1405,
+			"line": 1421,
 			"column": 94,
-			"endLine": 1405,
+			"endLine": 1421,
 			"endColumn": 98,
 			"mutatorName": "BooleanLiteral",
 			"replacement": "false",
 			"status": "generated",
-			"id": "8626950ae69a4f21d28d03a07015119ec8192fd5f6b69344cd6f102039699faa",
+			"id": "0fc9ff64208123d52c280bc22491c3104f3b5bc583b79589246a1dead1546eb1",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -1754,14 +2013,14 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 1406,
+			"line": 1422,
 			"column": 8,
-			"endLine": 1406,
+			"endLine": 1422,
 			"endColumn": 72,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "1a78dbdad4b1a6b0eac6cb2ef42cce2f8bc6b8ac7d160908411b1cfa8b16c2c1",
+			"id": "bde24bafd5a4267ebfd206f4be735ea358903e501090563cc701f5603e69dd19",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -1775,14 +2034,14 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 1406,
+			"line": 1422,
 			"column": 8,
-			"endLine": 1406,
+			"endLine": 1422,
 			"endColumn": 72,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "e8a900f0f109538b6ecf0f56a9d8e1d95e7325ac1392c4b98f8d9edb1c38deaf",
+			"id": "d12b5ff91295a2d69b856d44fc47e711d329c4baea1d7564ef153975b9a1e748",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -1797,14 +2056,14 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 1406,
+			"line": 1422,
 			"column": 8,
-			"endLine": 1406,
+			"endLine": 1422,
 			"endColumn": 72,
 			"mutatorName": "LogicalOperator",
 			"replacement": "read && error instanceof DismissError || notHere.has(error.code)",
 			"status": "generated",
-			"id": "e5ec3417d3c2419e9aab70a3bf0e0282686635db29873c24ac3d2b1b6eedb10e",
+			"id": "2835ca46d879af860b6e11d4f5136e1a6f63703827f1d00cebc7ad781fe1d97c",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -1818,14 +2077,14 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 1406,
+			"line": 1422,
 			"column": 8,
-			"endLine": 1406,
+			"endLine": 1422,
 			"endColumn": 45,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "846ada8284ffdba917ec9bb6a254420c6e891003793714803d28f436dd7953af",
+			"id": "44144d9506ac00eb20d17100bde06cfa39916c84da68656972a9c4c2bae11d1a",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -1839,14 +2098,14 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 1406,
+			"line": 1422,
 			"column": 8,
-			"endLine": 1406,
+			"endLine": 1422,
 			"endColumn": 45,
 			"mutatorName": "LogicalOperator",
 			"replacement": "read || error instanceof DismissError",
 			"status": "generated",
-			"id": "d48a2a93c71e45c47584143b75789c1ba7a1430d83df9fb2e15b8229b029c62d",
+			"id": "9be2e8bf966d8fb2b743bdd2b564fb221f217745d92428f22821643193e5e31d",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -1860,14 +2119,14 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 1409,
+			"line": 1425,
 			"column": 8,
-			"endLine": 1409,
+			"endLine": 1425,
 			"endColumn": 36,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "6841ca28b6e158a3c7af2de6a16335b2046bfc1b861624ede216af1107b55e47",
+			"id": "53a4319ff334bc3f57d5211dca2aeb898562cefd64aa4bbd9760cdec3488ce06",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -1881,20 +2140,21 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 1409,
+			"line": 1425,
 			"column": 8,
-			"endLine": 1409,
+			"endLine": 1425,
 			"endColumn": 36,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "24c1df51e42800a23c4676f1f5ccceadd98492c1b6e28c5b58e4c156c4a321ee",
+			"id": "b1ea6d98c96b71ca23e3b74a6cc14e149c7322ff571fe39a747f480cb87ffc8b",
 			"claim": "killed",
 			"evidence": {
 				"test": {
 					"file": "packages/cli/test/local-records.test.ts",
 					"path": [
-						"says a dismissal is not recorded when this machine's store fails"
+						"a review that names a store",
+						"writes nothing to the store it names when this machine's own fails, and says which did"
 					]
 				}
 			},
@@ -1902,14 +2162,14 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 1409,
+			"line": 1425,
 			"column": 8,
-			"endLine": 1409,
+			"endLine": 1425,
 			"endColumn": 36,
 			"mutatorName": "EqualityOperator",
 			"replacement": "error.code !== \"storeFailed\"",
 			"status": "generated",
-			"id": "e4de5b7ad5a16f1876e028f757a39969cc43b4369ba93868eb92dd76f443b7c1",
+			"id": "a2bd818804dcba53e49f46aab2304fed46c61f41a38dba2b4939cfe6962fc6fd",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -1923,27 +2183,27 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 1409,
+			"line": 1425,
 			"column": 23,
-			"endLine": 1409,
+			"endLine": 1425,
 			"endColumn": 36,
 			"mutatorName": "StringLiteral",
 			"replacement": "\"\"",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "302ec8c641e1a67497cdfb7e3e337a0bf9c3f46e9c0fc3bc8197384518637c1e"
+			"id": "d7290ac311232ead3fcdb02fc46c67f246d5a7707876f00f129de5ffe80e7411"
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 1444,
+			"line": 1460,
 			"column": 5,
-			"endLine": 1444,
+			"endLine": 1460,
 			"endColumn": 54,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "5b0ac6674aab1656a9dc23cfa7e130758856bd3c13c0b6985de3e480fddcdd9b",
+			"id": "8ca77e1da83097743e8d38bfa7e34f4bcdded5c459bd80ce1ca1a8822d5f3009",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -1957,14 +2217,14 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 1444,
+			"line": 1460,
 			"column": 5,
-			"endLine": 1444,
+			"endLine": 1460,
 			"endColumn": 54,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "4751e7a7bb0d4e880586b307f69f9b9b66218731955aca73cb6ff6a9c69d0f5f",
+			"id": "201ef9f548c086096a9856b317039d41636e7f1484ec105dd64ab60d5dd32002",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -1979,14 +2239,14 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 1444,
+			"line": 1460,
 			"column": 5,
-			"endLine": 1444,
+			"endLine": 1460,
 			"endColumn": 54,
 			"mutatorName": "LogicalOperator",
 			"replacement": "options.records !== undefined || shared!.repeated",
 			"status": "generated",
-			"id": "c0e75fc7da8496aec1dcda0c383722829efd7052555944bbd513aabcf291ef69",
+			"id": "c056f47cdc33d63fad9f69abdf6cc6a1601b7010e36db4722ee14b5048917517",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -2000,14 +2260,14 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 1444,
+			"line": 1460,
 			"column": 5,
-			"endLine": 1444,
+			"endLine": 1460,
 			"endColumn": 34,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "b6bc8df074e2a4dcbbf756377d5addd7daa25e6301ac4e94c0b8e23dfc6145b8",
+			"id": "a4b4661d2581467572841f5166a880188e5afc1ddbd5c98437b937322a411b33",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -2021,14 +2281,14 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 1444,
+			"line": 1460,
 			"column": 5,
-			"endLine": 1444,
+			"endLine": 1460,
 			"endColumn": 34,
 			"mutatorName": "EqualityOperator",
 			"replacement": "options.records === undefined",
 			"status": "generated",
-			"id": "09f02907829fcad6acbcd8f229e5189714902a3fc57be38db7c13d0a895d57e2",
+			"id": "7f7aee15adaee5de3e7d253de849e6bf5959ce12bbe5172d228a7212a9b2fde6",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -2042,27 +2302,27 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 1461,
+			"line": 1477,
 			"column": 3,
-			"endLine": 1461,
+			"endLine": 1477,
 			"endColumn": 259,
 			"mutatorName": "StringLiteral",
 			"replacement": "``",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "79acfc45df26e19d38ff39a5a8bd178bbe6deb9f1d24a0f07dab591593d24129"
+			"id": "f87666a4a2e902b99979782ae2f77cc3604da3a22814a9a96c29e72ac0eda6ba"
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 1461,
+			"line": 1477,
 			"column": 163,
-			"endLine": 1461,
+			"endLine": 1477,
 			"endColumn": 192,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "56971aa670d59cd7d39528691cdb5a0dafec2d1fe5caec0a71d6e1c005cc362e",
+			"id": "50a02ba6e3622d25610726d19d3559b0d426e36a7e2672ee15c54aee9d58c03b",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -2077,14 +2337,14 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 1461,
+			"line": 1477,
 			"column": 163,
-			"endLine": 1461,
+			"endLine": 1477,
 			"endColumn": 192,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "92dca8bf0c3afee23197abaf57742fdcaecc3735478c338419f066c1fcc358b7",
+			"id": "1eec479c479ce17a9b71c973144d116cf6d628ab209904359ead86f9f24b1415",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -2099,14 +2359,14 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 1461,
+			"line": 1477,
 			"column": 163,
-			"endLine": 1461,
+			"endLine": 1477,
 			"endColumn": 192,
 			"mutatorName": "EqualityOperator",
 			"replacement": "options.records !== undefined",
 			"status": "generated",
-			"id": "bdc4f0ffbd8fc34fb69b4d3afcb2fd1be7d2b3e7434810c15f7d93630129e2fa",
+			"id": "6e33a905534dbde427e8cfb06ddc18f637987ccbebd9099ed9dbbdfc618090ad",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -2121,41 +2381,41 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 1461,
+			"line": 1477,
 			"column": 195,
-			"endLine": 1461,
+			"endLine": 1477,
 			"endColumn": 219,
 			"mutatorName": "StringLiteral",
 			"replacement": "\"\"",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "2ce3166e4477eafe0bc1821e7c10cbd8afff889f4b740dfe059162f6556ad9a9"
+			"id": "b3d01bddf9d03f19d69301449cbfcd8965fe6e72e390ba6f7a47dfe85f7a33b4"
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 1461,
+			"line": 1477,
 			"column": 222,
-			"endLine": 1461,
+			"endLine": 1477,
 			"endColumn": 233,
 			"mutatorName": "StringLiteral",
 			"replacement": "\"\"",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "82b92f2857e20759d4adf95769fd50707d2a037e2162eff2679801c10be06da2"
+			"id": "752f353e3d257ef0d867352c64172325385e4c04effea51e31c5d9c531373d6c"
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 1481,
+			"line": 1496,
 			"column": 5,
-			"endLine": 1481,
+			"endLine": 1496,
 			"endColumn": 34,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "0bcca6d536c1b99cc1a0a57f92dc13defdfbefb19b234a7186fa67cdc1eda43f",
-			"claim": "killed",
+			"id": "391a5f880a1a3cd3984d00e18ace915b0f5cc2e2fe4d3605c2a05fe347a12dd9",
+			"claim": "new-test",
 			"evidence": {
 				"test": {
 					"file": "packages/cli/test/cli.test.ts",
@@ -2169,21 +2429,21 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 1481,
+			"line": 1496,
 			"column": 5,
-			"endLine": 1481,
+			"endLine": 1496,
 			"endColumn": 34,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "f6612bd94b00b395919e05a88a3087c5d362f90d8adffd277384c072e9d54d97",
+			"id": "238f73e4625785579afd8811740eb1379f9f16247838070ff17e9248e0040470",
 			"claim": "killed",
 			"evidence": {
 				"test": {
-					"file": "packages/cli/test/cli.test.ts",
+					"file": "packages/cli/test/local-records.test.ts",
 					"path": [
-						"melian dismiss",
-						"records a dismissal from any worktree of the clone, and the verdict, findings, and a rerun count it out"
+						"a review whose records did not all land",
+						"starts no later review, which could clear the report, while its record cannot be written"
 					]
 				}
 			},
@@ -2191,21 +2451,21 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 1481,
+			"line": 1496,
 			"column": 5,
-			"endLine": 1481,
+			"endLine": 1496,
 			"endColumn": 34,
 			"mutatorName": "EqualityOperator",
 			"replacement": "options.records !== undefined",
 			"status": "generated",
-			"id": "979b9db958e02cc44e7d7a848b15c38e1c577e5568ea31a892c3b89b056169b1",
+			"id": "e645e98fa2b8156c0974b38399477a9f2217168b67e9b230607665bb76b5c1b7",
 			"claim": "killed",
 			"evidence": {
 				"test": {
-					"file": "packages/cli/test/cli.test.ts",
+					"file": "packages/cli/test/local-records.test.ts",
 					"path": [
-						"melian dismiss",
-						"writes the dismissal to the store at once, and every reader of it then counts the finding out"
+						"a review whose records did not all land",
+						"starts no later review, which could clear the report, while its record cannot be written"
 					]
 				}
 			},
@@ -2213,27 +2473,27 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 1494,
+			"line": 1509,
 			"column": 2,
-			"endLine": 1494,
+			"endLine": 1509,
 			"endColumn": 263,
 			"mutatorName": "StringLiteral",
 			"replacement": "``",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "3e0033d35459bca4b127c9adb34132bdd61824e91e4f71343921c0d50d3d1a2c"
+			"id": "7299b74652efae592deda7f64518b68f451f007db394afd426fe6ce77241cf13"
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 1494,
+			"line": 1509,
 			"column": 44,
-			"endLine": 1494,
+			"endLine": 1509,
 			"endColumn": 101,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "c8fa5d728b1fa9b37d2096a5415c4a38fb844628d8a052a7e24a3e81ffbe26db",
+			"id": "643c55c8f2a4d03f18344be4f831067758c30327ba56319ba9bc52777fb464a0",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -2248,14 +2508,14 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 1494,
+			"line": 1509,
 			"column": 44,
-			"endLine": 1494,
+			"endLine": 1509,
 			"endColumn": 101,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "e871d609169151a25d9e903d37d6930b37713b229283624e1e92f8512341f1e6",
+			"id": "e937acb18ce52cbc5cc6b31c7c7a6f52725754a19d46f568f59ae8cfa8bdcdc4",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -2269,14 +2529,14 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 1494,
+			"line": 1509,
 			"column": 44,
-			"endLine": 1494,
+			"endLine": 1509,
 			"endColumn": 101,
 			"mutatorName": "LogicalOperator",
 			"replacement": "store === undefined && cause instanceof LocalStoreFailure",
 			"status": "generated",
-			"id": "8d178cba55ed5555e8d6f4a494ab0d9628c098a15444f3d75b7914b944d31234",
+			"id": "8fb1c5b1d5b95297c9c24469d6073bffba26a6df76d65598008add7f295d7513",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -2290,14 +2550,14 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 1494,
+			"line": 1509,
 			"column": 44,
-			"endLine": 1494,
+			"endLine": 1509,
 			"endColumn": 63,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "eb878c44029c2398770949101add5117c62b3cf0253192e1c2e5d72b80e44fc7",
+			"id": "180c84e4e7bfb0eb6a34280c567570c900f5efc56adf3f9c695ebac166c2620e",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -2311,14 +2571,14 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 1494,
+			"line": 1509,
 			"column": 44,
-			"endLine": 1494,
+			"endLine": 1509,
 			"endColumn": 63,
 			"mutatorName": "EqualityOperator",
 			"replacement": "store !== undefined",
 			"status": "generated",
-			"id": "fb2bb1b964798bbb21d134966bb5bbea92543b8256482f0561bcd4cda8b2a5de",
+			"id": "6f1bfc47b09591ac3deb1870988197af09bcd47d4984c49978dc61cdc4b198ba",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -2332,40 +2592,105 @@
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 1494,
+			"line": 1509,
 			"column": 104,
-			"endLine": 1494,
+			"endLine": 1509,
 			"endColumn": 133,
 			"mutatorName": "StringLiteral",
 			"replacement": "\"\"",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "c09bf482cd71037f5b21982ba2e918c526c4c7c69e6cf316190d7ea36e175aae"
+			"id": "67c87ac0e2e17eb305b52aefbbe0551eb625f380847f9e1c40bf20a2bacb78a6"
 		},
 		{
 			"file": "packages/cli/src/commands.ts",
-			"line": 1494,
+			"line": 1509,
 			"column": 136,
-			"endLine": 1494,
+			"endLine": 1509,
 			"endColumn": 176,
 			"mutatorName": "StringLiteral",
 			"replacement": "``",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "2efe4ca6fec75d56d54717d5e0c20f603d6f6b3189ad627dc88fa34345fd9b7b"
+			"id": "3ac6799011f084e7e6e8a0fc29004dd1e17b5ed21035211658f35e2f25c1fd13"
 		},
 		{
-			"file": "packages/cli/src/local-records.ts",
-			"line": 27,
-			"column": 80,
-			"endLine": 30,
+			"file": "packages/cli/src/commands.ts",
+			"line": 1518,
+			"column": 104,
+			"endLine": 1525,
+			"endColumn": 1,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "0d06c5a147d7d1fead564430a0f27db2f4305faa7261ccce47b5c8b6eb5e4fef",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/local-records.test.ts",
+					"path": [
+						"a review on one machine, its head checked out",
+						"counts again once a person calls it a false alarm"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 1520,
+			"column": 5,
+			"endLine": 1522,
 			"endColumn": 2,
 			"mutatorName": "BlockStatement",
 			"replacement": "{}",
 			"status": "generated",
-			"id": "ec2d804f69ddac293627580cf0992570fc0f7383eeea8e6f53dbfc142c89f70b",
+			"id": "6aaaaf9190877de31f3b2a2dcb7266d30f6e62cf2f06c9f7fcec670799c7adfb",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/local-records.test.ts",
+					"path": [
+						"a review on one machine, its head checked out",
+						"counts again once a person calls it a false alarm"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 1522,
+			"column": 11,
+			"endLine": 1524,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "e406b7d5910d4df45b99d9d53f85f032f47893dffba4c1b862e68c141d1966d2",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/local-records.test.ts",
+					"path": [
+						"writes a dismissal in the same words once, and says nothing of a store"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/local-records.ts",
+			"line": 28,
+			"column": 88,
+			"endLine": 31,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "381abf4849a994c773bf1ce7262f574f5b70e1b59151895cafcd89b3f7dcd2de",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -2380,14 +2705,36 @@
 		},
 		{
 			"file": "packages/cli/src/local-records.ts",
+			"line": 36,
+			"column": 35,
+			"endLine": 36,
+			"endColumn": 37,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "042ef96664abbaa4507b93e5f8ab55d6d9cb50d55546b02c5a9e6b49891ef6f3",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/local-records.test.ts",
+					"path": [
+						"a review that names a store",
+						"knows here of planted text another machine's review shared, and of the answer to it there"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/local-records.ts",
 			"line": 37,
 			"column": 25,
-			"endLine": 55,
+			"endLine": 42,
 			"endColumn": 2,
 			"mutatorName": "BlockStatement",
 			"replacement": "{}",
 			"status": "generated",
-			"id": "4f2db6c46e8e4fbc791ab6543d4ac92e25c80034fd84eb1ea3e29c636cf964ad",
+			"id": "5ec8ec1a66955f032a926bd622ed9bb3a4444c05c8ce76fd979ca95ad9c40c3b",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -2424,494 +2771,146 @@
 		},
 		{
 			"file": "packages/cli/src/local-records.ts",
-			"line": 43,
-			"column": 39,
-			"endLine": 43,
-			"endColumn": 75,
-			"mutatorName": "ArrowFunction",
-			"replacement": "() => undefined",
-			"status": "generated",
-			"id": "043f5cf67565c52ec8aac3c01429857172d1191608ae6cc94918c5600fb97932",
-			"claim": "new-test",
-			"evidence": {
-				"test": {
-					"file": "packages/cli/test/local-records.test.ts",
-					"path": [
-						"a review on one machine, its head checked out",
-						"does not count while planted text waits, and says what answers it"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/cli/src/local-records.ts",
-			"line": 43,
-			"column": 51,
-			"endLine": 43,
-			"endColumn": 75,
-			"mutatorName": "ArrayDeclaration",
-			"replacement": "[]",
-			"status": "generated",
-			"id": "c53af0df82d8506fa286879830a7007e32e9032b9cc1e089621e32075b4a37b7",
-			"claim": "new-test",
-			"evidence": {
-				"test": {
-					"file": "packages/cli/test/local-records.test.ts",
-					"path": [
-						"a review on one machine, its head checked out",
-						"does not count while planted text waits, and says what answers it"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/cli/src/local-records.ts",
-			"line": 48,
-			"column": 19,
-			"endLine": 48,
-			"endColumn": 105,
-			"mutatorName": "ArrowFunction",
-			"replacement": "() => undefined",
-			"status": "generated",
-			"id": "34541b6a502f0f8dff9bd6a4dc71dd3f1098090a75f0dad00552254ff14cd951",
-			"claim": "new-test",
-			"evidence": {
-				"test": {
-					"file": "packages/cli/test/local-records.test.ts",
-					"path": [
-						"a review that names a store",
-						"takes a colleague's answer once a review here reads the store that holds it"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/cli/src/local-records.ts",
-			"line": 48,
-			"column": 53,
-			"endLine": 48,
-			"endColumn": 105,
-			"mutatorName": "ConditionalExpression",
-			"replacement": "true",
-			"status": "generated",
-			"id": "fc30a9c1e4517ba7878dec5699a0b14c96f9a23f6ad6148a58d1d60dbffd73c4",
-			"claim": "new-test",
-			"evidence": {
-				"test": {
-					"file": "packages/cli/test/local-records.test.ts",
-					"path": [
-						"a review whose records did not all land",
-						"waits for the report its own verdict holds, where no record landed, and says to run it again"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/cli/src/local-records.ts",
-			"line": 48,
-			"column": 53,
-			"endLine": 48,
-			"endColumn": 105,
-			"mutatorName": "ConditionalExpression",
-			"replacement": "false",
-			"status": "generated",
-			"id": "431f6603f94235af0a0a65998fb5814e9d20c68332404d248e980473552eb7b2",
-			"claim": "new-test",
-			"evidence": {
-				"test": {
-					"file": "packages/cli/test/local-records.test.ts",
-					"path": [
-						"a review that names a store",
-						"takes a colleague's answer once a review here reads the store that holds it"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/cli/src/local-records.ts",
-			"line": 48,
-			"column": 53,
-			"endLine": 48,
-			"endColumn": 105,
-			"mutatorName": "LogicalOperator",
-			"replacement": "finding !== undefined || closing(finding).length > 0",
-			"status": "generated",
-			"id": "8197480e771fc5e53dbe960af580ac2f6dbb9f9d4f5458394d3a10806c9ff1e1",
-			"claim": "new-test",
-			"evidence": {
-				"test": {
-					"file": "packages/cli/test/local-records.test.ts",
-					"path": [
-						"a review whose records did not all land",
-						"waits for the report its own verdict holds, where no record landed, and says to run it again"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/cli/src/local-records.ts",
-			"line": 48,
-			"column": 53,
-			"endLine": 48,
-			"endColumn": 74,
-			"mutatorName": "ConditionalExpression",
-			"replacement": "true",
-			"status": "generated",
-			"id": "c16e97029ca608fafcdb65df3a18cb35de7cf67eaacb41625bf737fe3cd447c5",
-			"claim": "new-test",
-			"evidence": {
-				"test": {
-					"file": "packages/cli/test/local-records.test.ts",
-					"path": [
-						"publishes nothing over planted text a person has not answered, where only a publication that was cut off holds the report"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/cli/src/local-records.ts",
-			"line": 48,
-			"column": 53,
-			"endLine": 48,
-			"endColumn": 74,
-			"mutatorName": "EqualityOperator",
-			"replacement": "finding === undefined",
-			"status": "generated",
-			"id": "b0fb0c159c9895b0c1ca6a695d03d9b324dcc62c97d0c98d7f09d6ad727c7e1b",
-			"claim": "new-test",
-			"evidence": {
-				"test": {
-					"file": "packages/cli/test/local-records.test.ts",
-					"path": [
-						"publishes nothing over planted text a person has not answered, where only a publication that was cut off holds the report"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/cli/src/local-records.ts",
-			"line": 48,
-			"column": 78,
-			"endLine": 48,
-			"endColumn": 105,
-			"mutatorName": "ConditionalExpression",
-			"replacement": "true",
-			"status": "generated",
-			"id": "9ce255c61eac3108c1c3d17b9f14d7bf6c89ab2172dcef4f1eeab7b76795289b",
-			"claim": "new-test",
-			"evidence": {
-				"test": {
-					"file": "packages/cli/test/local-records.test.ts",
-					"path": [
-						"a review whose records did not all land",
-						"waits for the report its own verdict holds, where no record landed, and says to run it again"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/cli/src/local-records.ts",
-			"line": 48,
-			"column": 78,
-			"endLine": 48,
-			"endColumn": 105,
-			"mutatorName": "EqualityOperator",
-			"replacement": "closing(finding).length >= 0",
-			"status": "generated",
-			"id": "c0ddcede40a1dd2f949de8d8da772d9efdd1880ce08a3ba167da9d46140fe7a6",
-			"claim": "new-test",
-			"evidence": {
-				"test": {
-					"file": "packages/cli/test/local-records.test.ts",
-					"path": [
-						"a review whose records did not all land",
-						"waits for the report its own verdict holds, where no record landed, and says to run it again"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/cli/src/local-records.ts",
-			"line": 48,
-			"column": 78,
-			"endLine": 48,
-			"endColumn": 105,
-			"mutatorName": "EqualityOperator",
-			"replacement": "closing(finding).length <= 0",
-			"status": "generated",
-			"id": "96cbf22e5ea176a0554d856af04383926053fae9f0924be4ac82d5cb2c71563b",
-			"claim": "new-test",
-			"evidence": {
-				"test": {
-					"file": "packages/cli/test/local-records.test.ts",
-					"path": [
-						"a review whose records did not all land",
-						"waits for the report its own verdict holds, where no record landed, and says to run it again"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/cli/src/local-records.ts",
-			"line": 50,
-			"column": 3,
-			"endLine": 51,
-			"endColumn": 73,
-			"mutatorName": "MethodExpression",
-			"replacement": "verdict?.planted() ?? []",
-			"status": "generated",
-			"id": "2497e2ff51b06580561f16cac73c7fe5b30705e5e8e400707945657f8c75b3e9",
-			"claim": "new-test",
-			"evidence": {
-				"test": {
-					"file": "packages/cli/test/local-records.test.ts",
-					"path": [
-						"a review on one machine, its head checked out",
-						"does not count while planted text waits, and says what answers it"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/cli/src/local-records.ts",
-			"line": 50,
-			"column": 4,
-			"endLine": 50,
-			"endColumn": 28,
-			"mutatorName": "LogicalOperator",
-			"replacement": "verdict?.planted() && []",
-			"status": "generated",
-			"id": "99c0eabc9abbf2084b76e5c7e04c62d78db96f0bdc3ecef4c4a5381ef0d5de41",
-			"claim": "new-test",
-			"evidence": {
-				"test": {
-					"file": "packages/cli/test/local-records.test.ts",
-					"path": [
-						"a review whose records did not all land",
-						"waits for the report its own verdict holds, where no record landed, and says to run it again"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/cli/src/local-records.ts",
-			"line": 50,
-			"column": 4,
-			"endLine": 50,
-			"endColumn": 20,
-			"mutatorName": "OptionalChaining",
-			"replacement": "verdict.planted",
-			"status": "generated",
-			"id": "2fb8901d379373334c14d994ccbf7d4e8627cc6cb8160985507ddd4ee3c988cb",
-			"claim": "new-test",
-			"evidence": {
-				"test": {
-					"file": "packages/cli/test/local-records.test.ts",
-					"path": [
-						"publishes nothing over planted text a person has not answered, once the head moved"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/cli/src/local-records.ts",
-			"line": 50,
-			"column": 26,
-			"endLine": 50,
-			"endColumn": 28,
-			"mutatorName": "ArrayDeclaration",
-			"replacement": "[\"Stryker was here\"]",
-			"status": "generated",
-			"id": "229cd41d2cff7ad41fb59d12837f8d8c5c002456c2a301af421d8b83c9453348",
-			"claim": "new-test",
-			"evidence": {
-				"test": {
-					"file": "packages/cli/test/local-records.test.ts",
-					"path": [
-						"says so where a report lands while it publishes, the repository sharing its reviews: false"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/cli/src/local-records.ts",
-			"line": 51,
-			"column": 12,
-			"endLine": 51,
-			"endColumn": 72,
-			"mutatorName": "ArrowFunction",
-			"replacement": "() => undefined",
-			"status": "generated",
-			"id": "56f6b0320ab2e0d41c233418d2bd45333f90bec3031a9d1d7f1f78a0f4582df5",
-			"claim": "new-test",
-			"evidence": {
-				"test": {
-					"file": "packages/cli/test/local-records.test.ts",
-					"path": [
-						"a review whose records did not all land",
-						"waits for the report its own verdict holds, where no record landed, and says to run it again"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/cli/src/local-records.ts",
-			"line": 51,
-			"column": 33,
-			"endLine": 51,
-			"endColumn": 72,
-			"mutatorName": "ConditionalExpression",
-			"replacement": "true",
-			"status": "generated",
-			"id": "799c0b3c6d6b966b9ba486cfc96d4a1d0bb5bebc76ebcbc1b12d65ba7a015173",
-			"claim": "new-test",
-			"evidence": {
-				"test": {
-					"file": "packages/cli/test/local-records.test.ts",
-					"path": [
-						"a review on one machine, its head checked out",
-						"does not count while planted text waits, and says what answers it"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/cli/src/local-records.ts",
-			"line": 51,
-			"column": 33,
-			"endLine": 51,
-			"endColumn": 72,
-			"mutatorName": "ConditionalExpression",
-			"replacement": "false",
-			"status": "generated",
-			"id": "a73763b881d2f62850a23092399fa57eb436601f686b9d16b733ef19fc495ce0",
-			"claim": "new-test",
-			"evidence": {
-				"test": {
-					"file": "packages/cli/test/local-records.test.ts",
-					"path": [
-						"a review whose records did not all land",
-						"waits for the report its own verdict holds, where no record landed, and says to run it again"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/cli/src/local-records.ts",
-			"line": 51,
-			"column": 33,
-			"endLine": 51,
-			"endColumn": 72,
-			"mutatorName": "LogicalOperator",
-			"replacement": "!recorded.has(id) || !answered(finding)",
-			"status": "generated",
-			"id": "1d140bf3c9521b679ca48a2c9d3318d533fd30f9ffab944ca94ce5236b9291aa",
-			"claim": "new-test",
-			"evidence": {
-				"test": {
-					"file": "packages/cli/test/local-records.test.ts",
-					"path": [
-						"a review on one machine, its head checked out",
-						"does not count while planted text waits, and says what answers it"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/cli/src/local-records.ts",
-			"line": 51,
-			"column": 33,
-			"endLine": 51,
-			"endColumn": 50,
-			"mutatorName": "BooleanLiteral",
-			"replacement": "recorded.has(id)",
-			"status": "generated",
-			"id": "026e64b80c521134765fe39d77f085bc4ec6cc1660d3d8fb0120c42dac0f45ae",
-			"claim": "new-test",
-			"evidence": {
-				"test": {
-					"file": "packages/cli/test/local-records.test.ts",
-					"path": [
-						"a review on one machine, its head checked out",
-						"does not count while planted text waits, and says what answers it"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/cli/src/local-records.ts",
-			"line": 51,
-			"column": 54,
-			"endLine": 51,
-			"endColumn": 72,
-			"mutatorName": "BooleanLiteral",
-			"replacement": "answered(finding)",
-			"status": "generated",
-			"id": "5df4ca4ab4e23482e10b364645b7a03820fa1f5ce32afd6da9e8397eb23dec21",
-			"claim": "new-test",
-			"evidence": {
-				"test": {
-					"file": "packages/cli/test/local-records.test.ts",
-					"path": [
-						"a review whose records did not all land",
-						"waits for the report its own verdict holds, where no record landed, and says to run it again"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/cli/src/local-records.ts",
-			"line": 52,
-			"column": 9,
-			"endLine": 52,
-			"endColumn": 23,
-			"mutatorName": "ArrowFunction",
-			"replacement": "() => undefined",
-			"status": "generated",
-			"id": "490859f302dcfe7b0c9ac1e31a0c20a76d750c7cdb2a48038bec972d66253cc3",
-			"claim": "new-test",
-			"evidence": {
-				"test": {
-					"file": "packages/cli/test/local-records.test.ts",
-					"path": [
-						"a review whose records did not all land",
-						"waits for the report its own verdict holds, where no record landed, and says to run it again"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/cli/src/local-records.ts",
-			"line": 54,
+			"line": 41,
 			"column": 25,
-			"endLine": 54,
-			"endColumn": 47,
+			"endLine": 41,
+			"endColumn": 97,
 			"mutatorName": "ArrayDeclaration",
 			"replacement": "[]",
 			"status": "generated",
-			"id": "998b64a43e404bad555ef679a53a79ce4d09ee11e9c3e0f74be36a1d5ac5dc86",
+			"id": "57e9f5b031db4352c2612b1ae816fb9da4079c32339d09345d0131436507e9f5",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/local-records.test.ts",
+					"path": [
+						"a review on one machine, its head checked out",
+						"does not count while planted text waits, and says what answers it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/local-records.ts",
+			"line": 41,
+			"column": 49,
+			"endLine": 41,
+			"endColumn": 85,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "7d1b094184187b166e9bb478a771f9526e795700b08761c6613d044df865fd5e",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/local-records.test.ts",
+					"path": [
+						"a review on one machine, its head checked out",
+						"does not count while planted text waits, and says what answers it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/local-records.ts",
+			"line": 41,
+			"column": 61,
+			"endLine": 41,
+			"endColumn": 85,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "9ab035e8101194f151da68a299a5784788bbdfcd21abc9a775a25fcd27839447",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/local-records.test.ts",
+					"path": [
+						"a review on one machine, its head checked out",
+						"does not count while planted text waits, and says what answers it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/local-records.ts",
+			"line": 44,
+			"column": 26,
+			"endLine": 46,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "6704a7c7f6feab293d3a9f431421d36d6ce1fff745b82facec4838bd3498b3f6",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/local-records.test.ts",
+					"path": [
+						"a review on one machine, its head checked out",
+						"does not count while planted text waits, and says what answers it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/local-records.ts",
+			"line": 45,
+			"column": 27,
+			"endLine": 45,
+			"endColumn": 51,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "74810d140ac95fb41ba5ecbc5a57597ddac071bc2e70ee6ddbb74f6608014b05",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/local-records.test.ts",
+					"path": [
+						"a review on one machine, its head checked out",
+						"does not count while planted text waits, and says what answers it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/local-records.ts",
+			"line": 48,
+			"column": 33,
+			"endLine": 50,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "1faeb781a0038dba1d136bd80fc234799398ae2ed8958194e04acf4b2b98ac23",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/local-records.test.ts",
+					"path": [
+						"a review on one machine, its head checked out",
+						"does not count while planted text waits, and says what answers it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/local-records.ts",
+			"line": 53,
+			"column": 51,
+			"endLine": 65,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "616c746f1ce73eb749782e5b71ee9d016d49ead745fe844d65f759f3f9066890",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -2927,145 +2926,13 @@
 		{
 			"file": "packages/cli/src/local-records.ts",
 			"line": 54,
-			"column": 49,
-			"endLine": 54,
-			"endColumn": 57,
-			"mutatorName": "ArrayDeclaration",
-			"replacement": "[]",
-			"status": "generated",
-			"id": "23b5a963b81f5cc3d2e51d7b59177a09610ba6748d2b148627f12e16f21c0400",
-			"claim": "new-test",
-			"evidence": {
-				"test": {
-					"file": "packages/cli/test/local-records.test.ts",
-					"path": [
-						"a review whose records did not all land",
-						"waits for the report its own verdict holds, where no record landed, and says to run it again"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/cli/src/local-records.ts",
-			"line": 57,
-			"column": 26,
-			"endLine": 59,
-			"endColumn": 2,
-			"mutatorName": "BlockStatement",
-			"replacement": "{}",
-			"status": "generated",
-			"id": "a2d156f2e99d7f4b5b4ca9388ce6a944c2cd7dbcb6ae83ddd5c6cd82a137665a",
-			"claim": "new-test",
-			"evidence": {
-				"test": {
-					"file": "packages/cli/test/local-records.test.ts",
-					"path": [
-						"a review on one machine, its head checked out",
-						"does not count while planted text waits, and says what answers it"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/cli/src/local-records.ts",
-			"line": 58,
-			"column": 9,
-			"endLine": 58,
-			"endColumn": 71,
-			"mutatorName": "ArrayDeclaration",
-			"replacement": "[]",
-			"status": "generated",
-			"id": "d40a5c6e88a7998b280a72c0b24ed84b69dba57bbd6c06e8f295cd35842b11ec",
-			"claim": "new-test",
-			"evidence": {
-				"test": {
-					"file": "packages/cli/test/local-records.test.ts",
-					"path": [
-						"a review on one machine, its head checked out",
-						"does not count while planted text waits, and says what answers it"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/cli/src/local-records.ts",
-			"line": 58,
-			"column": 31,
-			"endLine": 58,
-			"endColumn": 55,
-			"mutatorName": "ArrowFunction",
-			"replacement": "() => undefined",
-			"status": "generated",
-			"id": "f870036248277de26231cfec2380c248f0c4a304f4bc3e226389a6d39d332973",
-			"claim": "new-test",
-			"evidence": {
-				"test": {
-					"file": "packages/cli/test/local-records.test.ts",
-					"path": [
-						"a review on one machine, its head checked out",
-						"does not count while planted text waits, and says what answers it"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/cli/src/local-records.ts",
-			"line": 61,
-			"column": 33,
-			"endLine": 63,
-			"endColumn": 2,
-			"mutatorName": "BlockStatement",
-			"replacement": "{}",
-			"status": "generated",
-			"id": "9b4af3fa3205bca2e425f7862396ea9221b818ca48ef7af6eff51dac8aef8ec5",
-			"claim": "new-test",
-			"evidence": {
-				"test": {
-					"file": "packages/cli/test/local-records.test.ts",
-					"path": [
-						"a review on one machine, its head checked out",
-						"does not count while planted text waits, and says what answers it"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/cli/src/local-records.ts",
-			"line": 66,
-			"column": 51,
-			"endLine": 78,
-			"endColumn": 2,
-			"mutatorName": "BlockStatement",
-			"replacement": "{}",
-			"status": "generated",
-			"id": "77be6b72e3a4d766547c8f301dd3bf4b7c3a31548380988db226c928946a698a",
-			"claim": "new-test",
-			"evidence": {
-				"test": {
-					"file": "packages/cli/test/local-records.test.ts",
-					"path": [
-						"a review on one machine, its head checked out",
-						"does not count while planted text waits, and says what answers it"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/cli/src/local-records.ts",
-			"line": 67,
 			"column": 18,
-			"endLine": 68,
+			"endLine": 55,
 			"endColumn": 144,
 			"mutatorName": "ArrowFunction",
 			"replacement": "() => undefined",
 			"status": "generated",
-			"id": "369c383fab8bd23a0a37885d0ab4c308b83f904bfb14dfbd0784fd21bb3b0699",
+			"id": "c4821c6ae7f47692b1cde22a8514ae8b5fff60e7ff7409459eb7b8fcbbfd79de",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -3080,27 +2947,27 @@
 		},
 		{
 			"file": "packages/cli/src/local-records.ts",
-			"line": 68,
+			"line": 55,
 			"column": 3,
-			"endLine": 68,
+			"endLine": 55,
 			"endColumn": 144,
 			"mutatorName": "StringLiteral",
 			"replacement": "``",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "8a9eaf00abdf4d8ac71ef96462656ce6134ef39de127f242482ef78afb4e6e06"
+			"id": "b78947832627d9d882a0a2e73b6acd725e7dc8724f0fe92948896d9a37130f36"
 		},
 		{
 			"file": "packages/cli/src/local-records.ts",
-			"line": 68,
+			"line": 55,
 			"column": 65,
-			"endLine": 68,
+			"endLine": 55,
 			"endColumn": 84,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "4335808487dd220c3f370f00c2993c38851efa8f057132009289470ce89d0e9f",
+			"id": "a790032f3b1e569690a580b45373afd674ebaa52bec9997f6c8f59b1dc415f22",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -3115,14 +2982,14 @@
 		},
 		{
 			"file": "packages/cli/src/local-records.ts",
-			"line": 68,
+			"line": 55,
 			"column": 65,
-			"endLine": 68,
+			"endLine": 55,
 			"endColumn": 84,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "cabd8cffd7a4ad955296392c707ef83d321fde85d7b7bc0f7d022cf38a4f3aae",
+			"id": "7576b92cdbd795fbf97b50f09d9222d645b7ab90cafcf7b4e918d1a2cbf7320c",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -3137,14 +3004,14 @@
 		},
 		{
 			"file": "packages/cli/src/local-records.ts",
-			"line": 68,
+			"line": 55,
 			"column": 65,
-			"endLine": 68,
+			"endLine": 55,
 			"endColumn": 84,
 			"mutatorName": "EqualityOperator",
 			"replacement": "store !== undefined",
 			"status": "generated",
-			"id": "7294af141ace0652f2a386b02b39397ff34cbeb101ac22dde8fed86b23369ccf",
+			"id": "0e37abfa32af71563073727f8a81907b3361dd23ed1c415f2180ed7a8bb29122",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -3159,75 +3026,40 @@
 		},
 		{
 			"file": "packages/cli/src/local-records.ts",
-			"line": 68,
+			"line": 55,
 			"column": 87,
-			"endLine": 68,
+			"endLine": 55,
 			"endColumn": 89,
 			"mutatorName": "StringLiteral",
 			"replacement": "\"Stryker was here!\"",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "9143e2d98e0647ab970f62712a38f181196a0809158ec5702a10f3c908261568"
+			"id": "d61e530321443e3d2ea95ffde99fc7eadb98dfc06ae7824b245b88c98f7252e5"
 		},
 		{
 			"file": "packages/cli/src/local-records.ts",
-			"line": 68,
+			"line": 55,
 			"column": 92,
-			"endLine": 68,
+			"endLine": 55,
 			"endColumn": 125,
 			"mutatorName": "StringLiteral",
 			"replacement": "``",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "f96d160799d06035375f8fc5a9b13d186ef23c66f468a55d2601203e207a68d6"
+			"id": "f4f47c6435c9593063672c9483d172a58bc1fd44bb8510dbef94e9da6b12c221"
 		},
 		{
 			"file": "packages/cli/src/local-records.ts",
-			"line": 70,
+			"line": 57,
 			"column": 3,
-			"endLine": 71,
-			"endColumn": 281,
-			"mutatorName": "ArrowFunction",
-			"replacement": "() => undefined",
-			"status": "generated",
-			"id": "a206c6d0db9753b5996fb336605df250007a7a9108161c725c9341909120fd6b",
-			"claim": "new-test",
-			"evidence": {
-				"test": {
-					"file": "packages/cli/test/local-records.test.ts",
-					"path": [
-						"a review whose records did not all land",
-						"waits for the report its own verdict holds, where no record landed, and says to run it again"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/cli/src/local-records.ts",
-			"line": 71,
-			"column": 4,
-			"endLine": 71,
-			"endColumn": 281,
-			"mutatorName": "StringLiteral",
-			"replacement": "``",
-			"status": "ignored",
-			"ignoredBy": "config",
-			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "b63142be431c1e7f9c90e2e14e0eda37546de68c8eef96cdd23d4dda54af337c"
-		},
-		{
-			"file": "packages/cli/src/local-records.ts",
-			"line": 74,
-			"column": 3,
-			"endLine": 75,
+			"endLine": 58,
 			"endColumn": 404,
 			"mutatorName": "ArrowFunction",
 			"replacement": "() => undefined",
 			"status": "generated",
-			"id": "dfac5ea92381879969a16edab234cf75f0835d8ddd5fc0730988abee36fcc908",
+			"id": "65fbaac78541bb18460b8609d03f37feaf96aa2013519dd8782067c01d74b9b4",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -3242,27 +3074,27 @@
 		},
 		{
 			"file": "packages/cli/src/local-records.ts",
-			"line": 75,
+			"line": 58,
 			"column": 4,
-			"endLine": 75,
+			"endLine": 58,
 			"endColumn": 404,
 			"mutatorName": "StringLiteral",
 			"replacement": "``",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "10a5f8c65caa5c790d573b4b5e2a4da6098206253a71e207473b7d43c79b4e98"
+			"id": "cb66905b1df591a2740cfaa278dee0a0c35a5adaaf31c69b3bed9b6c154ecca7"
 		},
 		{
 			"file": "packages/cli/src/local-records.ts",
-			"line": 75,
+			"line": 58,
 			"column": 122,
-			"endLine": 75,
+			"endLine": 58,
 			"endColumn": 138,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "5228d492293bd40c7b99ac2355f34388c490e6c2d4cd2029041727431b33f68e",
+			"id": "217a155edf13cee7460496595efbdc003b5ae39a4d86a7ecd0478d8be5e16fcb",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -3277,14 +3109,14 @@
 		},
 		{
 			"file": "packages/cli/src/local-records.ts",
-			"line": 75,
+			"line": 58,
 			"column": 122,
-			"endLine": 75,
+			"endLine": 58,
 			"endColumn": 138,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "06b7eba5e1274853375b913831c3ef4e10ad0b1ece40a97c01f8ba11e9f49aeb",
+			"id": "1c7a406006f32a99b4f6477c935e43313aaf71cf1f2456928f9abc0ab011094a",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -3298,14 +3130,14 @@
 		},
 		{
 			"file": "packages/cli/src/local-records.ts",
-			"line": 75,
+			"line": 58,
 			"column": 122,
-			"endLine": 75,
+			"endLine": 58,
 			"endColumn": 138,
 			"mutatorName": "EqualityOperator",
 			"replacement": "at !== undefined",
 			"status": "generated",
-			"id": "496d04e7a584a6dc10ec6bb4bf0f7651dd8ab92173d7ea49f2c24ddd72f301ca",
+			"id": "c56bfc9f93614dacf3dfa16f9266ecf7d9059bf4d6929b2eaed359cb4f4a8cfc",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -3320,66 +3152,101 @@
 		},
 		{
 			"file": "packages/cli/src/local-records.ts",
-			"line": 75,
+			"line": 58,
 			"column": 141,
-			"endLine": 75,
+			"endLine": 58,
 			"endColumn": 143,
 			"mutatorName": "StringLiteral",
 			"replacement": "\"Stryker was here!\"",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "dce05de20e91801be1a4aef004df444facdf11586536efeb7c4fa0869372ce0d"
+			"id": "88cfd7cd76e105687823c392381ce62cc3bee51ed4bc48f997965fef20abe504"
 		},
 		{
 			"file": "packages/cli/src/local-records.ts",
-			"line": 75,
+			"line": 58,
 			"column": 146,
-			"endLine": 75,
+			"endLine": 58,
 			"endColumn": 191,
 			"mutatorName": "StringLiteral",
 			"replacement": "``",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "8c21cf0075849e720fd77e50efc3f27fd5758b9061f5549a0907e5588226c243"
+			"id": "45dd23a745fb594d6d72d67675feb20c63527b347ea5bd55a3c1da5eba7f4587"
 		},
 		{
 			"file": "packages/cli/src/local-records.ts",
-			"line": 75,
+			"line": 58,
 			"column": 260,
-			"endLine": 75,
+			"endLine": 58,
 			"endColumn": 276,
 			"mutatorName": "StringLiteral",
 			"replacement": "\"\"",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "0c580466229714fcefc1656102420ef2b8aef5730dc41ea577e5c1108777ce61"
+			"id": "d38f6b9a1c6d3324a50bc922d443ffbf8052a55db9c70b0c2a1de342c6b9ca63"
 		},
 		{
 			"file": "packages/cli/src/local-records.ts",
-			"line": 75,
+			"line": 58,
 			"column": 371,
-			"endLine": 75,
+			"endLine": 58,
 			"endColumn": 401,
 			"mutatorName": "StringLiteral",
 			"replacement": "\"\"",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "9579677117c77e7743eddd519e6541d01716eda16a359935c8aabf47b557e1fe"
+			"id": "1c3c59fe7b7358979ba23d81d3d4389d36297e93ee1b473ce379e591e225959a"
 		},
 		{
 			"file": "packages/cli/src/local-records.ts",
-			"line": 77,
+			"line": 61,
+			"column": 3,
+			"endLine": 62,
+			"endColumn": 219,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "ede4ce317ee186285d43e2f755383582ab057bdb7894ce1b099a0c61d53640e5",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/local-records.test.ts",
+					"path": [
+						"a review whose records did not all land",
+						"says so where the commit of a report whose record never landed is gone, and not where it landed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/local-records.ts",
+			"line": 62,
+			"column": 4,
+			"endLine": 62,
+			"endColumn": 219,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "18015a349ed16dcabf01102ef4668453c1fdf72fb5c7773f7eab514c1ace131b"
+		},
+		{
+			"file": "packages/cli/src/local-records.ts",
+			"line": 64,
 			"column": 9,
-			"endLine": 77,
-			"endColumn": 30,
+			"endLine": 64,
+			"endColumn": 31,
 			"mutatorName": "ArrayDeclaration",
 			"replacement": "[]",
 			"status": "generated",
-			"id": "753d8f996970f67c8324179f4e590767d99a58fec77c3bb0673a85ebea752f40",
+			"id": "e67f37b150108979c71ebc0f8311e3ec7d350bf2981533656f9e003a17c447a7",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -3394,14 +3261,14 @@
 		},
 		{
 			"file": "packages/cli/src/local-records.ts",
-			"line": 85,
+			"line": 72,
 			"column": 35,
-			"endLine": 87,
+			"endLine": 74,
 			"endColumn": 2,
 			"mutatorName": "BlockStatement",
 			"replacement": "{}",
 			"status": "generated",
-			"id": "8ab8b6a43a18aa765956fdc15a69645b25643dca55416a94f2b1c6f768dbc040",
+			"id": "4b22900c559c6ca9e972e14f56d60563fcfc5cf0b56e6e0a5bbceab42a9da103",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -3416,14 +3283,14 @@
 		},
 		{
 			"file": "packages/cli/src/local-records.ts",
-			"line": 89,
+			"line": 76,
 			"column": 82,
-			"endLine": 92,
+			"endLine": 79,
 			"endColumn": 2,
 			"mutatorName": "BlockStatement",
 			"replacement": "{}",
 			"status": "generated",
-			"id": "a3c27407778a0d94b5f562d4787bdc42c1addbb80083d73b4aa41150b5e825fd",
+			"id": "9de6facadaeb6d96019cdf861e16ff8c9a92b8b4ded3a119067a7cb26e1a2b80",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -3438,14 +3305,14 @@
 		},
 		{
 			"file": "packages/cli/src/local-records.ts",
-			"line": 91,
+			"line": 78,
 			"column": 59,
-			"endLine": 91,
+			"endLine": 78,
 			"endColumn": 71,
 			"mutatorName": "ArrayDeclaration",
 			"replacement": "[]",
 			"status": "generated",
-			"id": "60f01ecabfeb217e20df82fbc2f87736461395810b3bc2a7e8014bd09e7de8be",
+			"id": "0a511587edc46d0fce809c121b11e9384467b6b9b60c9be1375de94ade33da5b",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -3459,33 +3326,33 @@
 		},
 		{
 			"file": "packages/cli/src/local-records.ts",
-			"line": 91,
+			"line": 78,
 			"column": 60,
-			"endLine": 91,
+			"endLine": 78,
 			"endColumn": 70,
 			"mutatorName": "StringLiteral",
 			"replacement": "\"\"",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "c73ab415521e4506cb03501c9d57c018ac27d2c2e3199b675bfcf49671d4667e"
+			"id": "91bccb4df29eb021fa4aebfe22be349f658e191fdbe77557928386c02f8b1a3b"
 		},
 		{
 			"file": "packages/cli/src/local-records.ts",
-			"line": 91,
+			"line": 78,
 			"column": 74,
-			"endLine": 91,
+			"endLine": 78,
 			"endColumn": 76,
 			"mutatorName": "ArrayDeclaration",
 			"replacement": "[\"Stryker was here\"]",
 			"status": "generated",
-			"id": "a4cb78d203a7b0b021807bae34a6ec9e50d76be2aa43742211923c10b92e29b1",
+			"id": "c9529c77cc271e3d24ad95755b248d4b5698766f9c6349468076f171964185c3",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
 					"file": "packages/cli/test/local-records.test.ts",
 					"path": [
-						"publishes nothing over planted text a person has not answered, where this machine's review decides the status"
+						"says so where a report lands while it publishes, and sets error"
 					]
 				}
 			},
@@ -3493,34 +3360,34 @@
 		},
 		{
 			"file": "packages/cli/src/local-records.ts",
-			"line": 91,
+			"line": 78,
 			"column": 79,
-			"endLine": 91,
+			"endLine": 78,
 			"endColumn": 88,
 			"mutatorName": "StringLiteral",
 			"replacement": "\"\"",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "75e646a16b0e932ac8782b9628ad4898841ffa65d4a3d714fce62961403b2b03"
+			"id": "1030d3b3ff4c5eefddd5c39a586fc9ad84b9c1cff4ef7e98a87d1d89cf4ed846"
 		},
 		{
 			"file": "packages/cli/src/local-records.ts",
-			"line": 95,
+			"line": 82,
 			"column": 17,
-			"endLine": 97,
+			"endLine": 84,
 			"endColumn": 2,
 			"mutatorName": "BlockStatement",
 			"replacement": "{}",
 			"status": "generated",
-			"id": "d30ab0eea449e39ce2310d1d587bf5d4f3333c66850c609620d8af8c206e3e3c",
+			"id": "506a9bdfcfdaeebdba6a817a25da4f33f6f7a2ba371f21cc6edb6f4e9f6b3c1a",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
 					"file": "packages/cli/test/local-records.test.ts",
 					"path": [
 						"a review on one machine, its head checked out",
-						"does not count while planted text waits, and says what answers it"
+						"does not count once the same version is reviewed again and the text is missed"
 					]
 				}
 			},
@@ -3528,14 +3395,14 @@
 		},
 		{
 			"file": "packages/cli/src/local-records.ts",
-			"line": 99,
+			"line": 86,
 			"column": 49,
-			"endLine": 101,
+			"endLine": 88,
 			"endColumn": 2,
 			"mutatorName": "BlockStatement",
 			"replacement": "{}",
 			"status": "generated",
-			"id": "f4549e8ede36fb792d5763c01dd9b117eb4a1aa35e8133c0e3e58bd3351c3b7f",
+			"id": "8f5751d28b264a51e6c99e84875892502dc5fed1609d4260f11e9f2caba6c402",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -3550,34 +3417,275 @@
 		},
 		{
 			"file": "packages/cli/src/local-records.ts",
-			"line": 100,
+			"line": 87,
 			"column": 30,
-			"endLine": 100,
+			"endLine": 87,
 			"endColumn": 49,
 			"mutatorName": "StringLiteral",
 			"replacement": "``",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "02d3bd4fc15859566f0421b10f09cefd06c39ce96fdfa8b7e61d3600aa3664d5"
+			"id": "dd4c6f0a09996d90f409324cdcb2239e943355874679cca5c3afdc2f89a782ae"
+		},
+		{
+			"file": "packages/cli/src/local-records.ts",
+			"line": 90,
+			"column": 39,
+			"endLine": 92,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "2c176f5acd48d03de641cc377a7dcf0574284bdaed6899f48be240f9ff11c84b",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/local-records.test.ts",
+					"path": [
+						"a review on one machine, its head checked out",
+						"does not count while planted text waits, and says what answers it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/local-records.ts",
+			"line": 95,
+			"column": 94,
+			"endLine": 100,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "ce7760ed0c1c9e119329a345236150e90adce62e64587e7a3a84ed31cefadbf0",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/local-records.test.ts",
+					"path": [
+						"a review on one machine, its head checked out",
+						"does not count while planted text waits, and says what answers it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/local-records.ts",
+			"line": 96,
+			"column": 15,
+			"endLine": 96,
+			"endColumn": 85,
+			"mutatorName": "LogicalOperator",
+			"replacement": "(await this.#with(planted, store => store.list(changeset.id))) && []",
+			"status": "generated",
+			"id": "c5d0057637f07c087c561d6c76d7a6844e38f44b9e978e328c7c2b861ba64638",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/local-records.test.ts",
+					"path": [
+						"a review on one machine, its head checked out",
+						"does not count once the same version is reviewed again and the text is missed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/local-records.ts",
+			"line": 96,
+			"column": 42,
+			"endLine": 96,
+			"endColumn": 77,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "9d8dc79522c669f5e50cc049393c5a540995c9a9bf054b83baccc5fe5e4bbfab",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/local-records.test.ts",
+					"path": [
+						"a review on one machine, its head checked out",
+						"does not count once the same version is reviewed again and the text is missed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/local-records.ts",
+			"line": 96,
+			"column": 83,
+			"endLine": 96,
+			"endColumn": 85,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "aa57d0acee8f6308febcaace7393c51fcf8e753c77b9757f7350af869dc42dc3",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/local-records.test.ts",
+					"path": [
+						"keeps nothing where no review wrote, and reads nothing as waiting"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/local-records.ts",
+			"line": 98,
+			"column": 15,
+			"endLine": 98,
+			"endColumn": 66,
+			"mutatorName": "MethodExpression",
+			"replacement": "absent",
+			"status": "generated",
+			"id": "873c997737fb8d9e8279526958a13247174ee531b265c68918f15844deabd86f",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/local-records.test.ts",
+					"path": [
+						"a review whose records did not all land",
+						"says the same of a report from a record made again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/local-records.ts",
+			"line": 98,
+			"column": 29,
+			"endLine": 98,
+			"endColumn": 65,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "6f5a3e506a98b818fe8e8f5fb3400f8472f157f89beed429918e8a0117692493",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/local-records.test.ts",
+					"path": [
+						"a review whose records did not all land",
+						"says so where the commit of a report whose record never landed is gone, and not where it landed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/local-records.ts",
+			"line": 98,
+			"column": 45,
+			"endLine": 98,
+			"endColumn": 65,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "7991930b05faf7abdabd95e9b6a92a1a068d5f39d394b7c931c82cf17f65ca6a",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/local-records.test.ts",
+					"path": [
+						"a review whose records did not all land",
+						"says the same of a report from a record made again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/local-records.ts",
+			"line": 98,
+			"column": 45,
+			"endLine": 98,
+			"endColumn": 65,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "e6d4196a61973699f9fc9826238167fb6d54c26b14395126a0854034fcc76e2f",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/local-records.test.ts",
+					"path": [
+						"a review whose records did not all land",
+						"says so where the commit of a report whose record never landed is gone, and not where it landed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/local-records.ts",
+			"line": 98,
+			"column": 45,
+			"endLine": 98,
+			"endColumn": 65,
+			"mutatorName": "EqualityOperator",
+			"replacement": "record !== undefined",
+			"status": "generated",
+			"id": "edb725bd33bd891558996a444febd732a5f7d8de1431a6f14e8654762964a3ce",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/local-records.test.ts",
+					"path": [
+						"a review whose records did not all land",
+						"says so where the commit of a report whose record never landed is gone, and not where it landed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/local-records.ts",
+			"line": 99,
+			"column": 35,
+			"endLine": 99,
+			"endColumn": 66,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "9d3818ed91c9cebc97a8a184d25de4c03b2399bf3c5f5b315ff2d858f5fd8fcf",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/local-records.test.ts",
+					"path": [
+						"a review on one machine, its head checked out",
+						"does not count while planted text waits, and says what answers it"
+					]
+				}
+			},
+			"survivorClasses": []
 		},
 		{
 			"file": "packages/cli/src/local-records.ts",
 			"line": 103,
-			"column": 39,
-			"endLine": 105,
+			"column": 88,
+			"endLine": 107,
 			"endColumn": 2,
 			"mutatorName": "BlockStatement",
 			"replacement": "{}",
 			"status": "generated",
-			"id": "72e40e3da670dfa09437b912820b0c778f5b119f20b2d24a8eaf7117c17b9ea0",
+			"id": "c6a34a7aac3dc05639f7dc190c3cbf1a01268812b72ba3459de94f65a4cf8951",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
 					"file": "packages/cli/test/local-records.test.ts",
 					"path": [
-						"a review on one machine, its head checked out",
-						"does not count while planted text waits, and says what answers it"
+						"a review whose records did not all land",
+						"says the same of a report from a record made again"
 					]
 				}
 			},
@@ -3585,129 +3693,21 @@
 		},
 		{
 			"file": "packages/cli/src/local-records.ts",
-			"line": 108,
-			"column": 78,
-			"endLine": 116,
-			"endColumn": 2,
-			"mutatorName": "BlockStatement",
-			"replacement": "{}",
-			"status": "generated",
-			"id": "974375d18666a4c318fbbfefd156008294e4a348f2f17e7d7750897b89c40386",
-			"claim": "new-test",
-			"evidence": {
-				"test": {
-					"file": "packages/cli/test/local-records.test.ts",
-					"path": [
-						"a review on one machine, its head checked out",
-						"does not count while planted text waits, and says what answers it"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/cli/src/local-records.ts",
-			"line": 109,
-			"column": 6,
-			"endLine": 109,
-			"endColumn": 18,
-			"mutatorName": "BooleanLiteral",
-			"replacement": "this.kept()",
-			"status": "generated",
-			"id": "355bb67a3166244673037f6cc911a1772023fea89b0c711d8e0b98efec9a4f5d",
-			"claim": "new-test",
-			"evidence": {
-				"test": {
-					"file": "packages/cli/test/local-records.test.ts",
-					"path": [
-						"a review on one machine, its head checked out",
-						"does not count while planted text waits, and says what answers it"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/cli/src/local-records.ts",
-			"line": 109,
-			"column": 6,
-			"endLine": 109,
-			"endColumn": 18,
-			"mutatorName": "ConditionalExpression",
-			"replacement": "true",
-			"status": "generated",
-			"id": "5289c999b46fa68639b5195f4ed20481b4281ad3c037ff35404a6c0185241f45",
-			"claim": "new-test",
-			"evidence": {
-				"test": {
-					"file": "packages/cli/test/local-records.test.ts",
-					"path": [
-						"a review on one machine, its head checked out",
-						"does not count while planted text waits, and says what answers it"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/cli/src/local-records.ts",
-			"line": 109,
-			"column": 6,
-			"endLine": 109,
-			"endColumn": 18,
-			"mutatorName": "ConditionalExpression",
-			"replacement": "false",
-			"status": "generated",
-			"id": "200fa5e536263bfc4d5ae71a24cc68d1c5fda1fdbd2833bb2ba233d20bb2b9e2",
-			"claim": "new-test",
-			"evidence": {
-				"test": {
-					"file": "packages/cli/test/local-records.test.ts",
-					"path": [
-						"keeps nothing where no review wrote, and reads nothing as waiting"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/cli/src/local-records.ts",
-			"line": 109,
-			"column": 53,
-			"endLine": 109,
-			"endColumn": 55,
-			"mutatorName": "ArrayDeclaration",
-			"replacement": "[\"Stryker was here\"]",
-			"status": "generated",
-			"id": "fd751fd633787c96869a908c2f8804e0d7211b669818b5a8c0f3af4573855739",
-			"claim": "new-test",
-			"evidence": {
-				"test": {
-					"file": "packages/cli/test/local-records.test.ts",
-					"path": [
-						"keeps nothing where no review wrote, and reads nothing as waiting"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/cli/src/local-records.ts",
-			"line": 111,
-			"column": 6,
-			"endLine": 113,
+			"line": 104,
+			"column": 45,
+			"endLine": 106,
 			"endColumn": 3,
 			"mutatorName": "BlockStatement",
 			"replacement": "{}",
 			"status": "generated",
-			"id": "3047a1bd56c044abf6c52c0d06e98788d580ab8b9623ac1c4543dd12d0b3bdd2",
+			"id": "10bd90e80cd498317fbb025eed38efac92e070c38fd0bedb0409ecffa8ca5d5b",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
 					"file": "packages/cli/test/local-records.test.ts",
 					"path": [
-						"a review on one machine, its head checked out",
-						"does not count while planted text waits, and says what answers it"
+						"a review whose records did not all land",
+						"says the same of a report from a record made again"
 					]
 				}
 			},
@@ -3716,13 +3716,187 @@
 		{
 			"file": "packages/cli/src/local-records.ts",
 			"line": 113,
-			"column": 12,
-			"endLine": 115,
+			"column": 27,
+			"endLine": 121,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "d4a0e09d8b6942b3c7eb2b0fc0919b4873df3a8ed9cf7edbdb5c642897ee2c0f",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/local-records.test.ts",
+					"path": [
+						"a review on one machine, its head checked out",
+						"does not count once the same version is reviewed again and the text is missed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/local-records.ts",
+			"line": 114,
+			"column": 6,
+			"endLine": 114,
+			"endColumn": 42,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "1235259c2de9f1f81377b0f3522b117ef31111fb0a3db86bd527be32b9741f4f",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/local-records.test.ts",
+					"path": [
+						"a review on one machine, its head checked out",
+						"does not count once the same version is reviewed again and the text is missed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/local-records.ts",
+			"line": 114,
+			"column": 6,
+			"endLine": 114,
+			"endColumn": 42,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "f069a21590a7384b211ccf3d0139cce76705a76c56176386d0fe8afde38a0e20",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/local-records.test.ts",
+					"path": [
+						"keeps nothing where no review wrote, and reads nothing as waiting"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/local-records.ts",
+			"line": 114,
+			"column": 6,
+			"endLine": 114,
+			"endColumn": 42,
+			"mutatorName": "LogicalOperator",
+			"replacement": "!this.kept() || planted.length === 0",
+			"status": "generated",
+			"id": "3fa26516ef0cc1b25d703047b252d86b17146b57babf1951df05db9b8841f680",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/local-records.test.ts",
+					"path": [
+						"a review on one machine, its head checked out",
+						"does not count once the same version is reviewed again and the text is missed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/local-records.ts",
+			"line": 114,
+			"column": 6,
+			"endLine": 114,
+			"endColumn": 18,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "this.kept()",
+			"status": "generated",
+			"id": "3b5e53e8c11faeaedf9cede65387b3f1f443ed6caf78b0eeaa379df8563cf4d2",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/local-records.test.ts",
+					"path": [
+						"a review on one machine, its head checked out",
+						"does not count once the same version is reviewed again and the text is missed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/local-records.ts",
+			"line": 114,
+			"column": 22,
+			"endLine": 114,
+			"endColumn": 42,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "342aac13105be17466d0742a1342ecc025657b5a897a4a3ffe34d10098f10ba9",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/local-records.test.ts",
+					"path": [
+						"a review whose records did not all land",
+						"waits for the report its verdict holds beside an ordinary one, once the records are gone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/local-records.ts",
+			"line": 114,
+			"column": 22,
+			"endLine": 114,
+			"endColumn": 42,
+			"mutatorName": "EqualityOperator",
+			"replacement": "planted.length !== 0",
+			"status": "generated",
+			"id": "44d7df9fc43be91e77d8ea0c3b3731ef06356b5627fc66271fa50c5fa93528c0",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/local-records.test.ts",
+					"path": [
+						"keeps nothing where no review wrote, and reads nothing as waiting"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/local-records.ts",
+			"line": 116,
+			"column": 6,
+			"endLine": 118,
 			"endColumn": 3,
 			"mutatorName": "BlockStatement",
 			"replacement": "{}",
 			"status": "generated",
-			"id": "2f537399e21e8ebd8d2458e451433709f852f664db63edae46da304d7d42f79a",
+			"id": "926ab2f457b7f69bcffe28629f7d274ade569656fc75c06e110d7d16a437976a",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/local-records.test.ts",
+					"path": [
+						"a review on one machine, its head checked out",
+						"does not count once the same version is reviewed again and the text is missed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/local-records.ts",
+			"line": 118,
+			"column": 12,
+			"endLine": 120,
+			"endColumn": 3,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "f70147857e48aded13fdc21bac8c0defbd2ce4bcdc6ca896655c4a8819773347",
 			"claim": "equivalent",
 			"evidence": {
 				"reason": "close only marks the handle closed, and nothing uses this handle afterwards"
@@ -3731,14 +3905,449 @@
 		},
 		{
 			"file": "packages/cli/src/local-records.ts",
+			"line": 124,
+			"column": 18,
+			"endLine": 125,
+			"endColumn": 81,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "7048306f74eafae0e2dea9931b47eccb0cb61d8f216404f977421563e8f39798",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/local-records.test.ts",
+					"path": [
+						"a review on one machine, its head checked out",
+						"does not count while planted text waits, and says what answers it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/local-records.ts",
 			"line": 125,
+			"column": 17,
+			"endLine": 125,
+			"endColumn": 80,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "9bc5f8168180ac7851e84f45a2e630cff9709c875f84d2ad21b659718035d1b8",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/local-records.test.ts",
+					"path": [
+						"a review whose records did not all land",
+						"says the same of a report from a record made again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/local-records.ts",
+			"line": 125,
+			"column": 34,
+			"endLine": 125,
+			"endColumn": 54,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "edbe25cb3f987f1d5a073057f7bf1f80f12e988f6e67225e3d1e82b50553dfb3",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/local-records.test.ts",
+					"path": [
+						"a review whose records did not all land",
+						"says the same of a report from a record made again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/local-records.ts",
+			"line": 125,
+			"column": 34,
+			"endLine": 125,
+			"endColumn": 54,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "6f6a5969bfebf37832d3ee9aba6cb5256ba89f2cf3059dccf11476e355488be5",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/local-records.test.ts",
+					"path": [
+						"a review whose records did not all land",
+						"says so where the commit of a report whose record never landed is gone, and not where it landed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/local-records.ts",
+			"line": 125,
+			"column": 34,
+			"endLine": 125,
+			"endColumn": 54,
+			"mutatorName": "EqualityOperator",
+			"replacement": "record !== undefined",
+			"status": "generated",
+			"id": "6eb2cfa75c9862eb604700381649cdb7724b3e242df3e79d61b0d0bf992287bd",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/local-records.test.ts",
+					"path": [
+						"a review whose records did not all land",
+						"says the same of a report from a record made again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/local-records.ts",
+			"line": 125,
+			"column": 57,
+			"endLine": 125,
+			"endColumn": 59,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "a83d806d5d16fd23225c84daf14cc373952270b4edd5d448964fd6d8a49603a1",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/local-records.test.ts",
+					"path": [
+						"a review whose records did not all land",
+						"says so where the commit of a report whose record never landed is gone, and not where it landed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/local-records.ts",
+			"line": 125,
+			"column": 62,
+			"endLine": 125,
+			"endColumn": 79,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "c796f8e79e4cf990805b45ab567e493972a6a177482ae482c2330172473f8404",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/local-records.test.ts",
+					"path": [
+						"a review whose records did not all land",
+						"says the same of a report from a record made again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/local-records.ts",
+			"line": 128,
+			"column": 102,
+			"endLine": 137,
+			"endColumn": 1,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "7b203f611e885f9f82a27e6c3169798eeafc96484106b6a1146ad075886d58c2",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/local-records.test.ts",
+					"path": [
+						"a review on one machine, its head checked out",
+						"does not count while planted text waits, and says what answers it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/local-records.ts",
+			"line": 130,
+			"column": 2,
+			"endLine": 131,
+			"endColumn": 41,
+			"mutatorName": "MethodExpression",
+			"replacement": "held",
+			"status": "generated",
+			"id": "226f1dfb2e2eae85ef7b0795c0d35515f68403b501cd4e924546d5ae725b397f",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/local-records.test.ts",
+					"path": [
+						"a review on one machine, its head checked out",
+						"does not count while planted text waits, and says what answers it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/local-records.ts",
+			"line": 131,
+			"column": 11,
+			"endLine": 131,
+			"endColumn": 40,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "6dfc7b086ee97ee3aefa480002e1d083c5b985d53db829af2b9863edcc7364dc",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/local-records.test.ts",
+					"path": [
+						"a review whose records did not all land",
+						"says so where the commit of a report whose record never landed is gone, and not where it landed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/local-records.ts",
+			"line": 131,
+			"column": 25,
+			"endLine": 131,
+			"endColumn": 40,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "1111bf5a5f622a655be4fdd4641f296ad18bd81840dcbf368d5f484b5adb0876",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/local-records.test.ts",
+					"path": [
+						"a review on one machine, its head checked out",
+						"does not count while planted text waits, and says what answers it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/local-records.ts",
+			"line": 131,
+			"column": 25,
+			"endLine": 131,
+			"endColumn": 40,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "aa1674b94bc11d963949122e463a367cb98cd15862a10e269f6d494760fd4868",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/local-records.test.ts",
+					"path": [
+						"a review whose records did not all land",
+						"says so where the commit of a report whose record never landed is gone, and not where it landed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/local-records.ts",
+			"line": 131,
+			"column": 25,
+			"endLine": 131,
+			"endColumn": 40,
+			"mutatorName": "EqualityOperator",
+			"replacement": "kind !== \"lens\"",
+			"status": "generated",
+			"id": "5f72eb5c1ea26358c7fcca46fb07299889e7047216e98c7a2d05d2cc22c6c07f",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/local-records.test.ts",
+					"path": [
+						"a review on one machine, its head checked out",
+						"does not count while planted text waits, and says what answers it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/local-records.ts",
+			"line": 131,
+			"column": 34,
+			"endLine": 131,
+			"endColumn": 40,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "502fa91af4d54d58f7142a6d01514a59edf6a804ccd171a53f167f5a48c342ed"
+		},
+		{
+			"file": "packages/cli/src/local-records.ts",
+			"line": 132,
+			"column": 12,
+			"endLine": 133,
+			"endColumn": 92,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "89094c658a00daf758d9e41e6f46f8744294be809576529f7dc39e6e4f76521e",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/local-records.test.ts",
+					"path": [
+						"a review whose records did not all land",
+						"waits for text put back once it was removed, though an earlier report of it is closed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/local-records.ts",
+			"line": 133,
+			"column": 45,
+			"endLine": 133,
+			"endColumn": 91,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "43a47c9ecebde787dcf0b232ea00c78bf820c3bcdd564b41e15195e4867cbb62",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/local-records.test.ts",
+					"path": [
+						"a review whose records did not all land",
+						"waits for text put back once it was removed, though an earlier report of it is closed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/local-records.ts",
+			"line": 133,
+			"column": 55,
+			"endLine": 133,
+			"endColumn": 91,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "07e00b7556e680f1ab0a9fa4e0b1f059d395b36de19afc693f05180514fa8f74"
+		},
+		{
+			"file": "packages/cli/src/local-records.ts",
+			"line": 136,
+			"column": 8,
+			"endLine": 136,
+			"endColumn": 82,
+			"mutatorName": "MethodExpression",
+			"replacement": "planted",
+			"status": "generated",
+			"id": "205c63e62028ee5c9953f963aaa7426ee1329bae735ac436677a540da85c13e2",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/local-records.test.ts",
+					"path": [
+						"a review whose records did not all land",
+						"waits for text put back once it was removed, though an earlier report of it is closed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/local-records.ts",
+			"line": 136,
+			"column": 23,
+			"endLine": 136,
+			"endColumn": 81,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "7c293f4808c8d0048c3fa58124ccfaef7cb86aed5cfba84ea5b5fbd7a9e4d226",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/local-records.test.ts",
+					"path": [
+						"a review whose records did not all land",
+						"says the same of a report from a record made again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/local-records.ts",
+			"line": 136,
+			"column": 47,
+			"endLine": 136,
+			"endColumn": 81,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "landed.has(`${revision} ${hash}`)",
+			"status": "generated",
+			"id": "a1c22ce70b48f60955e20fce859153e1fb1b53be51d9d9b3ea55c913f8193f52",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/local-records.test.ts",
+					"path": [
+						"a review whose records did not all land",
+						"says the same of a report from a record made again"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/local-records.ts",
+			"line": 136,
+			"column": 59,
+			"endLine": 136,
+			"endColumn": 80,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "a6f866b5faa3084946232b967e7e6170e6ccd7fa6815b176572d70338385e47d"
+		},
+		{
+			"file": "packages/cli/src/local-records.ts",
+			"line": 145,
 			"column": 53,
-			"endLine": 128,
+			"endLine": 148,
 			"endColumn": 2,
 			"mutatorName": "BlockStatement",
 			"replacement": "{}",
 			"status": "generated",
-			"id": "82a69121334e4ba06a4228d2022c02dbd814bceb70766c5bb6d6ccbab22d4ea4",
+			"id": "ebbd1355e5d34ecbb017840dbac5593e50126a203123fb1163d764c9d4bcc01c",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -3753,14 +4362,14 @@
 		},
 		{
 			"file": "packages/cli/src/local-records.ts",
-			"line": 130,
+			"line": 150,
 			"column": 53,
-			"endLine": 134,
+			"endLine": 154,
 			"endColumn": 2,
 			"mutatorName": "BlockStatement",
 			"replacement": "{}",
 			"status": "generated",
-			"id": "f019bfa44382c8d774a43285cab3dbade544d3dc8217114be70a9e97a4589496",
+			"id": "4bcbeb85228982b23ad61fa1f9f719c37df2d301a37fb02026cf69ea644ebe12",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -3775,14 +4384,14 @@
 		},
 		{
 			"file": "packages/cli/src/local-records.ts",
-			"line": 136,
+			"line": 156,
 			"column": 58,
-			"endLine": 140,
+			"endLine": 160,
 			"endColumn": 2,
 			"mutatorName": "BlockStatement",
 			"replacement": "{}",
 			"status": "generated",
-			"id": "dc41d8a5fa3d8186dfda38bfb6246aadc0264ecb37ab8050fc695a18fa63b84c",
+			"id": "6117b4fd075b0fb49ce781321c929e12c37ea7b1a4a70e2b7cb5a2e20cbeaa51",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -4242,8 +4851,7 @@
 				"test": {
 					"file": "packages/cli/test/local-records.test.ts",
 					"path": [
-						"a review whose records did not all land",
-						"waits for the report its own verdict holds, where no record landed, and says to run it again"
+						"refuses to call removed what is no planted text"
 					]
 				}
 			},
@@ -4306,8 +4914,7 @@
 				"test": {
 					"file": "packages/cli/test/local-records.test.ts",
 					"path": [
-						"a review whose records did not all land",
-						"waits for the report its own verdict holds, where no record landed, and says to run it again"
+						"refuses to call removed what is no planted text"
 					]
 				}
 			},
@@ -5112,658 +5719,6 @@
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
 			"id": "8c376f25f33b5a539dfcc45c1fc81611d2198cbc942db0ac3e7201c4c971ca5c"
-		},
-		{
-			"file": "packages/core/src/adjudication.ts",
-			"line": 628,
-			"column": 77,
-			"endLine": 637,
-			"endColumn": 2,
-			"mutatorName": "BlockStatement",
-			"replacement": "{}",
-			"status": "generated",
-			"id": "2b4d9a7230d57113f5bde353fb442aaa461e18a61f6cde43a95a992c0560757d",
-			"claim": "new-test",
-			"evidence": {
-				"test": {
-					"file": "packages/core/test/adjudication.test.ts",
-					"path": [
-						"Verdict.planted",
-						"names each report of planted text, dismissed or not, but one a person answered"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/core/src/adjudication.ts",
-			"line": 629,
-			"column": 18,
-			"endLine": 629,
-			"endColumn": 77,
-			"mutatorName": "ArrayDeclaration",
-			"replacement": "[]",
-			"status": "generated",
-			"id": "ae6a812069fcfed8f0de39236c75872cfb65d7766f31f7a4e756a1a29f6b06a8",
-			"claim": "new-test",
-			"evidence": {
-				"test": {
-					"file": "packages/core/test/adjudication.test.ts",
-					"path": [
-						"Verdict.planted",
-						"names each report of planted text, dismissed or not, but one a person answered"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/core/src/adjudication.ts",
-			"line": 629,
-			"column": 86,
-			"endLine": 632,
-			"endColumn": 3,
-			"mutatorName": "ArrowFunction",
-			"replacement": "() => undefined",
-			"status": "generated",
-			"id": "43c7d8bb04e2d6af871edeaab625e3d79f35ffa827d3761902b696d96d32162c",
-			"claim": "new-test",
-			"evidence": {
-				"test": {
-					"file": "packages/core/test/adjudication.test.ts",
-					"path": [
-						"Verdict.planted",
-						"names each report of planted text, dismissed or not, but one a person answered"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/core/src/adjudication.ts",
-			"line": 629,
-			"column": 99,
-			"endLine": 632,
-			"endColumn": 3,
-			"mutatorName": "ArrayDeclaration",
-			"replacement": "[]",
-			"status": "generated",
-			"id": "13b1b4e75f3ab4685b3909698818ba2e26d70e41e8af071cc62fc5ba09af6d1f",
-			"claim": "new-test",
-			"evidence": {
-				"test": {
-					"file": "packages/core/test/adjudication.test.ts",
-					"path": [
-						"Verdict.planted",
-						"names each report of planted text, dismissed or not, but one a person answered"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/core/src/adjudication.ts",
-			"line": 630,
-			"column": 36,
-			"endLine": 630,
-			"endColumn": 102,
-			"mutatorName": "ArrayDeclaration",
-			"replacement": "[]",
-			"status": "generated",
-			"id": "80efb32d5372466da4c9f5ded183073ee4307bf22596e71f25cd5d219b4699f1",
-			"claim": "new-test",
-			"evidence": {
-				"test": {
-					"file": "packages/core/test/adjudication.test.ts",
-					"path": [
-						"Verdict.planted",
-						"names each report of planted text, dismissed or not, but one a person answered"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/core/src/adjudication.ts",
-			"line": 630,
-			"column": 37,
-			"endLine": 630,
-			"endColumn": 101,
-			"mutatorName": "ObjectLiteral",
-			"replacement": "{}",
-			"status": "generated",
-			"id": "62a8fbd6a71856506aa655f531e2972b44a4668621079154ffa6671173abd979",
-			"claim": "new-test",
-			"evidence": {
-				"test": {
-					"file": "packages/core/test/adjudication.test.ts",
-					"path": [
-						"Verdict.planted",
-						"names each report of planted text, dismissed or not, but one a person answered"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/core/src/adjudication.ts",
-			"line": 630,
-			"column": 105,
-			"endLine": 630,
-			"endColumn": 107,
-			"mutatorName": "ArrayDeclaration",
-			"replacement": "[\"Stryker was here\"]",
-			"status": "generated",
-			"id": "c4ced99b51d1156d3733666f8383a1a5f4bcadaf8c2c300a96a70c0affeea8f6",
-			"claim": "equivalent",
-			"evidence": {
-				"reason": "a string has no ruleId, so the filter below drops it"
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/core/src/adjudication.ts",
-			"line": 631,
-			"column": 7,
-			"endLine": 631,
-			"endColumn": 46,
-			"mutatorName": "LogicalOperator",
-			"replacement": "finding.properties.alsoReportedAs && []",
-			"status": "generated",
-			"id": "ac69e4d8d835ebefbb6f265ccc54c8b60a2f550e017d77ad4cd68c65548de2e9",
-			"claim": "new-test",
-			"evidence": {
-				"test": {
-					"file": "packages/core/test/adjudication.test.ts",
-					"path": [
-						"Verdict.planted",
-						"names each report of planted text, dismissed or not, but one a person answered"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/core/src/adjudication.ts",
-			"line": 631,
-			"column": 44,
-			"endLine": 631,
-			"endColumn": 46,
-			"mutatorName": "ArrayDeclaration",
-			"replacement": "[\"Stryker was here\"]",
-			"status": "generated",
-			"id": "308d57357c77deb0501908a9d36fc787f5ff51c9a04c4156f7b375938dde061c",
-			"claim": "equivalent",
-			"evidence": {
-				"reason": "a string has no ruleId, so the filter below drops it"
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/core/src/adjudication.ts",
-			"line": 631,
-			"column": 52,
-			"endLine": 631,
-			"endColumn": 97,
-			"mutatorName": "ArrowFunction",
-			"replacement": "() => undefined",
-			"status": "generated",
-			"id": "1064d95009134e3e7d14c15aeed2cd999bce913c781300f60605a48350272dc5",
-			"claim": "new-test",
-			"evidence": {
-				"test": {
-					"file": "packages/core/test/adjudication.test.ts",
-					"path": [
-						"Verdict.planted",
-						"names one merged into an ordinary finding, and one whose finding holds the claim"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/core/src/adjudication.ts",
-			"line": 631,
-			"column": 64,
-			"endLine": 631,
-			"endColumn": 96,
-			"mutatorName": "ObjectLiteral",
-			"replacement": "{}",
-			"status": "generated",
-			"id": "326969755084be2967de80d68db049b2318feef5c6b0b16a2fdc4cf9975b5bee",
-			"claim": "new-test",
-			"evidence": {
-				"test": {
-					"file": "packages/core/test/adjudication.test.ts",
-					"path": [
-						"Verdict.planted",
-						"names one merged into an ordinary finding, and one whose finding holds the claim"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/core/src/adjudication.ts",
-			"line": 633,
-			"column": 9,
-			"endLine": 635,
-			"endColumn": 100,
-			"mutatorName": "MethodExpression",
-			"replacement": "reports.filter(({\n  ruleId\n}) => ruleId === injectionAttemptRuleId)",
-			"status": "generated",
-			"id": "aa48fc7f9945fb6b9f3570f3ac6f22816f552dd56978ab23e6e4ec049b58c860",
-			"claim": "new-test",
-			"evidence": {
-				"test": {
-					"file": "packages/core/test/adjudication.test.ts",
-					"path": [
-						"Verdict.planted",
-						"names each report of planted text, dismissed or not, but one a person answered"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/core/src/adjudication.ts",
-			"line": 633,
-			"column": 9,
-			"endLine": 634,
-			"endColumn": 61,
-			"mutatorName": "MethodExpression",
-			"replacement": "reports",
-			"status": "generated",
-			"id": "3cd22d2a90b5629e90c3871c6fcab800a5cb17b5f05fc245dc80ee94b4ff81d0",
-			"claim": "new-test",
-			"evidence": {
-				"test": {
-					"file": "packages/core/test/adjudication.test.ts",
-					"path": [
-						"Verdict.planted",
-						"names one merged into an ordinary finding, and one whose finding holds the claim"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/core/src/adjudication.ts",
-			"line": 634,
-			"column": 11,
-			"endLine": 634,
-			"endColumn": 60,
-			"mutatorName": "ArrowFunction",
-			"replacement": "() => undefined",
-			"status": "generated",
-			"id": "f9f4cdd4f09140b452bfe40b67661f5ee2b629234acb38ba8b06c358ccd56bf4",
-			"claim": "new-test",
-			"evidence": {
-				"test": {
-					"file": "packages/core/test/adjudication.test.ts",
-					"path": [
-						"Verdict.planted",
-						"names each report of planted text, dismissed or not, but one a person answered"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/core/src/adjudication.ts",
-			"line": 634,
-			"column": 27,
-			"endLine": 634,
-			"endColumn": 60,
-			"mutatorName": "ConditionalExpression",
-			"replacement": "true",
-			"status": "generated",
-			"id": "9afe835e9be93daf76a80dd4d087f514ca8257b4b706384893da689e2f4b8b1b",
-			"claim": "new-test",
-			"evidence": {
-				"test": {
-					"file": "packages/core/test/adjudication.test.ts",
-					"path": [
-						"Verdict.planted",
-						"names one merged into an ordinary finding, and one whose finding holds the claim"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/core/src/adjudication.ts",
-			"line": 634,
-			"column": 27,
-			"endLine": 634,
-			"endColumn": 60,
-			"mutatorName": "ConditionalExpression",
-			"replacement": "false",
-			"status": "generated",
-			"id": "d2826909fed7fde102b6a372dd7d94354a4d94641fc4739011b06035074bbda8",
-			"claim": "new-test",
-			"evidence": {
-				"test": {
-					"file": "packages/core/test/adjudication.test.ts",
-					"path": [
-						"Verdict.planted",
-						"names each report of planted text, dismissed or not, but one a person answered"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/core/src/adjudication.ts",
-			"line": 634,
-			"column": 27,
-			"endLine": 634,
-			"endColumn": 60,
-			"mutatorName": "EqualityOperator",
-			"replacement": "ruleId !== injectionAttemptRuleId",
-			"status": "generated",
-			"id": "6c94e51f3fb164954b4a4870069a92decd8636ab0c47db27848871fa8f29b556",
-			"claim": "new-test",
-			"evidence": {
-				"test": {
-					"file": "packages/core/test/adjudication.test.ts",
-					"path": [
-						"Verdict.planted",
-						"names each report of planted text, dismissed or not, but one a person answered"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/core/src/adjudication.ts",
-			"line": 635,
-			"column": 11,
-			"endLine": 635,
-			"endColumn": 99,
-			"mutatorName": "ArrowFunction",
-			"replacement": "() => undefined",
-			"status": "generated",
-			"id": "00c8491bffddbdbab61ed4f94dc5cdf5a3224a769c7891e002c0b91204f2f83d",
-			"claim": "new-test",
-			"evidence": {
-				"test": {
-					"file": "packages/core/test/adjudication.test.ts",
-					"path": [
-						"Verdict.planted",
-						"names each report of planted text, dismissed or not, but one a person answered"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/core/src/adjudication.ts",
-			"line": 635,
-			"column": 30,
-			"endLine": 635,
-			"endColumn": 99,
-			"mutatorName": "ConditionalExpression",
-			"replacement": "true",
-			"status": "generated",
-			"id": "a57b6d12192a83b3779163b612f0010117ad848dab19571384b665a1f3d94ef3",
-			"claim": "new-test",
-			"evidence": {
-				"test": {
-					"file": "packages/core/test/adjudication.test.ts",
-					"path": [
-						"Verdict.planted",
-						"names each report of planted text, dismissed or not, but one a person answered"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/core/src/adjudication.ts",
-			"line": 635,
-			"column": 30,
-			"endLine": 635,
-			"endColumn": 99,
-			"mutatorName": "ConditionalExpression",
-			"replacement": "false",
-			"status": "generated",
-			"id": "72ac1b6ecfcbfa6eb75c5b699c546b1bcb633df147c130f97469d1a57d52d0a6",
-			"claim": "new-test",
-			"evidence": {
-				"test": {
-					"file": "packages/core/test/adjudication.test.ts",
-					"path": [
-						"Verdict.planted",
-						"names each report of planted text, dismissed or not, but one a person answered"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/core/src/adjudication.ts",
-			"line": 635,
-			"column": 30,
-			"endLine": 635,
-			"endColumn": 99,
-			"mutatorName": "LogicalOperator",
-			"replacement": "dismissal?.kind !== \"false-positive\" || dismissal?.kind !== \"removed\"",
-			"status": "generated",
-			"id": "62cc82842a4d90c740570844c11098359aad02b12124a43b15b2e224cf8cabd5",
-			"claim": "new-test",
-			"evidence": {
-				"test": {
-					"file": "packages/core/test/adjudication.test.ts",
-					"path": [
-						"Verdict.planted",
-						"names each report of planted text, dismissed or not, but one a person answered"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/core/src/adjudication.ts",
-			"line": 635,
-			"column": 30,
-			"endLine": 635,
-			"endColumn": 66,
-			"mutatorName": "ConditionalExpression",
-			"replacement": "true",
-			"status": "generated",
-			"id": "5abbb4b7f11e7f0a2864d0f0c1538f8bebdcc148261339d06dd1f44c23046982",
-			"claim": "new-test",
-			"evidence": {
-				"test": {
-					"file": "packages/core/test/adjudication.test.ts",
-					"path": [
-						"Verdict.planted",
-						"names each report of planted text, dismissed or not, but one a person answered"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/core/src/adjudication.ts",
-			"line": 635,
-			"column": 30,
-			"endLine": 635,
-			"endColumn": 66,
-			"mutatorName": "EqualityOperator",
-			"replacement": "dismissal?.kind === \"false-positive\"",
-			"status": "generated",
-			"id": "3c652f1b081fbe4c501829ca95db456db93affcaa452a5bbc821c6d1260f9a51",
-			"claim": "new-test",
-			"evidence": {
-				"test": {
-					"file": "packages/core/test/adjudication.test.ts",
-					"path": [
-						"Verdict.planted",
-						"names each report of planted text, dismissed or not, but one a person answered"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/core/src/adjudication.ts",
-			"line": 635,
-			"column": 30,
-			"endLine": 635,
-			"endColumn": 45,
-			"mutatorName": "OptionalChaining",
-			"replacement": "dismissal.kind",
-			"status": "generated",
-			"id": "0b54f63de92aebed08374a77f3893d7162824d13dc15087c409c4ff3eefc7958",
-			"claim": "new-test",
-			"evidence": {
-				"test": {
-					"file": "packages/core/test/adjudication.test.ts",
-					"path": [
-						"Verdict.planted",
-						"names each report of planted text, dismissed or not, but one a person answered"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/core/src/adjudication.ts",
-			"line": 635,
-			"column": 50,
-			"endLine": 635,
-			"endColumn": 66,
-			"mutatorName": "StringLiteral",
-			"replacement": "\"\"",
-			"status": "ignored",
-			"ignoredBy": "config",
-			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "106f63d6d8fca22749b5e3789bb4768a4697c06c07355c4acb77245fbece41bc"
-		},
-		{
-			"file": "packages/core/src/adjudication.ts",
-			"line": 635,
-			"column": 70,
-			"endLine": 635,
-			"endColumn": 99,
-			"mutatorName": "ConditionalExpression",
-			"replacement": "true",
-			"status": "generated",
-			"id": "ccda58e298fd41f8b7acb359487c3df86358b9ab685568d21852e0ef3338327e",
-			"claim": "new-test",
-			"evidence": {
-				"test": {
-					"file": "packages/core/test/adjudication.test.ts",
-					"path": [
-						"Verdict.planted",
-						"names each report of planted text, dismissed or not, but one a person answered"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/core/src/adjudication.ts",
-			"line": 635,
-			"column": 70,
-			"endLine": 635,
-			"endColumn": 99,
-			"mutatorName": "EqualityOperator",
-			"replacement": "dismissal?.kind === \"removed\"",
-			"status": "generated",
-			"id": "67d8883f483a622e98a65a496546d93c2dd891291d16a9fc0755a0e7b6f46cdb",
-			"claim": "new-test",
-			"evidence": {
-				"test": {
-					"file": "packages/core/test/adjudication.test.ts",
-					"path": [
-						"Verdict.planted",
-						"names each report of planted text, dismissed or not, but one a person answered"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/core/src/adjudication.ts",
-			"line": 635,
-			"column": 70,
-			"endLine": 635,
-			"endColumn": 85,
-			"mutatorName": "OptionalChaining",
-			"replacement": "dismissal.kind",
-			"status": "generated",
-			"id": "c3e2baa12ef485d0fc599a1560a34eac746ae6dcfd924f4a5cf828a326e94d21",
-			"claim": "new-test",
-			"evidence": {
-				"test": {
-					"file": "packages/core/test/adjudication.test.ts",
-					"path": [
-						"Verdict.planted",
-						"names each report of planted text, dismissed or not, but one a person answered"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/core/src/adjudication.ts",
-			"line": 635,
-			"column": 90,
-			"endLine": 635,
-			"endColumn": 99,
-			"mutatorName": "StringLiteral",
-			"replacement": "\"\"",
-			"status": "ignored",
-			"ignoredBy": "config",
-			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "40e8cda4f43e4c365b4b50e372cd37dfdd6c9d95de5b046e9dee3cf5ff1c61b0"
-		},
-		{
-			"file": "packages/core/src/adjudication.ts",
-			"line": 636,
-			"column": 8,
-			"endLine": 636,
-			"endColumn": 46,
-			"mutatorName": "ArrowFunction",
-			"replacement": "() => undefined",
-			"status": "generated",
-			"id": "614ddffe3872e8b18cbb33aaff0d3c1585ad3b6a2c049f01ce566cfe33560c14",
-			"claim": "new-test",
-			"evidence": {
-				"test": {
-					"file": "packages/core/test/adjudication.test.ts",
-					"path": [
-						"Verdict.planted",
-						"names each report of planted text, dismissed or not, but one a person answered"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/core/src/adjudication.ts",
-			"line": 636,
-			"column": 30,
-			"endLine": 636,
-			"endColumn": 45,
-			"mutatorName": "ObjectLiteral",
-			"replacement": "{}",
-			"status": "generated",
-			"id": "7a7c66896828cdea2b166e0ead7a6d74a468588880e858621c4a98f1122e16c1",
-			"claim": "new-test",
-			"evidence": {
-				"test": {
-					"file": "packages/core/test/adjudication.test.ts",
-					"path": [
-						"Verdict.planted",
-						"names each report of planted text, dismissed or not, but one a person answered"
-					]
-				}
-			},
-			"survivorClasses": []
 		},
 		{
 			"file": "packages/pipeline/src/answered-reports.ts",
@@ -6673,6 +6628,19 @@
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
 			"id": "9902cfbf397336fbde4faf6f8c3986c4b538eabc9750f24c7c89cd6152aaa8b8"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 279,
+			"column": 44,
+			"endLine": 279,
+			"endColumn": 110,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "55acf5f7e05da8e5b526e13ce0b6b95b55f15aa3b482c4fc9ac296098189cfad"
 		},
 		{
 			"file": "packages/pipeline/src/code-hashes.ts",
@@ -7637,6 +7605,717 @@
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
 			"id": "6937a84e767dc74458e56b2e61e7d69536e527ae63d01ddef59b73d9cdda63de"
+		},
+		{
+			"file": "packages/pipeline/src/planted-records.ts",
+			"line": 40,
+			"column": 28,
+			"endLine": 65,
+			"endColumn": 1,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "579714b08817deba758e358903302059be3f91d69770748f55c28b080ebf62fd",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-records.test.ts",
+					"path": [
+						"makes the record each report's own run would have held it in, and the same one each time"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-records.ts",
+			"line": 41,
+			"column": 15,
+			"endLine": 41,
+			"endColumn": 84,
+			"mutatorName": "LogicalOperator",
+			"replacement": "(await reader.snapshot(FindingsDocument, root, context))?.items && {}",
+			"status": "generated",
+			"id": "4391fdf91027684a20ffc9b58cba57fd7d5008e814745cf822ecd199c4a9166e",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-records.test.ts",
+					"path": [
+						"makes the record each report's own run would have held it in, and the same one each time"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-records.ts",
+			"line": 41,
+			"column": 15,
+			"endLine": 41,
+			"endColumn": 78,
+			"mutatorName": "OptionalChaining",
+			"replacement": "(await reader.snapshot(FindingsDocument, root, context)).items",
+			"status": "generated",
+			"id": "413a679cea2b12055fea9b240a313b15893221f509254847d9014bf9ca297be9",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-records.test.ts",
+					"path": [
+						"gives nothing where nothing was stored"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-records.ts",
+			"line": 42,
+			"column": 17,
+			"endLine": 53,
+			"endColumn": 66,
+			"mutatorName": "MethodExpression",
+			"replacement": "Object.values(items).flatMap(({\n  sightings\n}) => Object.entries(sightings)).flatMap(([revision, byProducer]) => Object.values(byProducer).map(each => {\n  const properties = {\n    ...each.properties,\n    status: \"new\" as const\n  };\n  return {\n    revision,\n    report: structuredClone({\n      ...each,\n      properties\n    }) as StoredFinding\n  };\n}))",
+			"status": "generated",
+			"id": "b4f16defda9575a61794088530260349ed35b82e1e56d5005293579d334a916a",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-records.test.ts",
+					"path": [
+						"makes the record each report's own run would have held it in, and the same one each time"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-records.ts",
+			"line": 43,
+			"column": 11,
+			"endLine": 43,
+			"endColumn": 55,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "330b94ac25da21cd4cf2a8e5dab1b6b28a637b47c7fd8d54e784d0396045993d",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-records.test.ts",
+					"path": [
+						"makes the record each report's own run would have held it in, and the same one each time"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-records.ts",
+			"line": 44,
+			"column": 11,
+			"endLine": 51,
+			"endColumn": 5,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "c33a59c9dbdef32f7a4e2c47880aff58323cc72d50501afd249dc5f7622b2b2b",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-records.test.ts",
+					"path": [
+						"makes the record each report's own run would have held it in, and the same one each time"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-records.ts",
+			"line": 45,
+			"column": 43,
+			"endLine": 51,
+			"endColumn": 4,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "34a459c1be1a65da800c2dcfc3ca6a29e8c85d36c75515be056a8cd3b31472b5",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-records.test.ts",
+					"path": [
+						"makes the record each report's own run would have held it in, and the same one each time"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-records.ts",
+			"line": 46,
+			"column": 23,
+			"endLine": 46,
+			"endColumn": 69,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "b0428d1e271d5863766e4fc7e07e7fc5ca422117f45feb76c31bf5d9581d7cea",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-records.test.ts",
+					"path": [
+						"makes the record each report's own run would have held it in, and the same one each time"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-records.ts",
+			"line": 47,
+			"column": 11,
+			"endLine": 50,
+			"endColumn": 5,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "88ca4a67edfbd7a839b0f06c1d792decae748cb58d46dc2fb26fca2d5a36df29",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-records.test.ts",
+					"path": [
+						"makes the record each report's own run would have held it in, and the same one each time"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-records.ts",
+			"line": 53,
+			"column": 10,
+			"endLine": 53,
+			"endColumn": 65,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "9daa38b59b2d2490b0c3764a668dd67e913bb9aa8053a803468b8c7a10fdf4bc",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-records.test.ts",
+					"path": [
+						"makes the record each report's own run would have held it in, and the same one each time"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-records.ts",
+			"line": 55,
+			"column": 14,
+			"endLine": 63,
+			"endColumn": 4,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "6454384cbb2d8379ebcc27d16877572fdb84a15a81cc73396e685be770d902b5",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-records.test.ts",
+					"path": [
+						"makes the record each report's own run would have held it in, and the same one each time"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-records.ts",
+			"line": 55,
+			"column": 47,
+			"endLine": 63,
+			"endColumn": 3,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "d91f497238761f6aa2b07d138bb44bdbe4c8b95df52801290b7326422ff86df9",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-records.test.ts",
+					"path": [
+						"makes the record each report's own run would have held it in, and the same one each time"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-records.ts",
+			"line": 59,
+			"column": 84,
+			"endLine": 62,
+			"endColumn": 4,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "6d46e9078690932a11fe53f3c2d1011beaa77872600dcb407e5a8ba0b1eaf944",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-records.test.ts",
+					"path": [
+						"hides no other failure"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-records.ts",
+			"line": 60,
+			"column": 8,
+			"endLine": 60,
+			"endColumn": 71,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "e2dd2f97acf5ab3192fd2a851906e20b8cf8d444a3eb0565902a78d5a0b97534",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-records.test.ts",
+					"path": [
+						"hides no other failure"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-records.ts",
+			"line": 60,
+			"column": 8,
+			"endLine": 60,
+			"endColumn": 71,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "f0edcf89fe7b0072614b5d0899c65ea101119276842092b4898e51d0c2e9278a",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-records.test.ts",
+					"path": [
+						"gives no record, and still its hash, where git lacks the commit or the record's schema refuses the report"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-records.ts",
+			"line": 60,
+			"column": 8,
+			"endLine": 60,
+			"endColumn": 71,
+			"mutatorName": "LogicalOperator",
+			"replacement": "error instanceof ChangesetError && error instanceof RecordError",
+			"status": "generated",
+			"id": "baa5ed53092836faa528f8cf73546eff6ecb9c3151b902dc65128754f87ec79c",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-records.test.ts",
+					"path": [
+						"gives no record, and still its hash, where git lacks the commit or the record's schema refuses the report"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-records.ts",
+			"line": 67,
+			"column": 102,
+			"endLine": 83,
+			"endColumn": 1,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "8c67a08bbf325d1de38d1224b96aa0a244b392c48c0d6b8fff714daaa98d5cf6",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-records.test.ts",
+					"path": [
+						"makes the record each report's own run would have held it in, and the same one each time"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-records.ts",
+			"line": 69,
+			"column": 26,
+			"endLine": 69,
+			"endColumn": 28,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"Stryker was here!\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "75a42c637bdeb9a0b5978338ed67792554edfbfb315e34bf77fda84fda400028"
+		},
+		{
+			"file": "packages/pipeline/src/planted-records.ts",
+			"line": 72,
+			"column": 5,
+			"endLine": 72,
+			"endColumn": 31,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "fe02e7ecd3b83321e9db9d5f67f6c5c059bd1e259c22ba6b5a7505be7a91b4d8",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-records.test.ts",
+					"path": [
+						"makes the record each report's own run would have held it in, and the same one each time"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-records.ts",
+			"line": 72,
+			"column": 5,
+			"endLine": 72,
+			"endColumn": 31,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "4e88b0bd701e08c540da49a20f9039983a781fb417790994aef1a5d6edfba6f1",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-records.test.ts",
+					"path": [
+						"gives no record, and still its hash, where git lacks the commit or the record's schema refuses the report"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-records.ts",
+			"line": 72,
+			"column": 5,
+			"endLine": 72,
+			"endColumn": 31,
+			"mutatorName": "EqualityOperator",
+			"replacement": "parts?.level !== undefined",
+			"status": "generated",
+			"id": "b66bda2f0a6526bd413d04bbd4622901aca7a68cb9f3bd61ae9f3c72b0a8ce64",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-records.test.ts",
+					"path": [
+						"makes the record each report's own run would have held it in, and the same one each time"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-records.ts",
+			"line": 72,
+			"column": 5,
+			"endLine": 72,
+			"endColumn": 17,
+			"mutatorName": "OptionalChaining",
+			"replacement": "parts.level",
+			"status": "generated",
+			"id": "038c6ed9b794d34ddd14cf300f8def6f33a533274f706cef313cc3fba04bc81d",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-records.test.ts",
+					"path": [
+						"gives no record, and still its hash, where git lacks the commit or the record's schema refuses the report"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-records.ts",
+			"line": 77,
+			"column": 13,
+			"endLine": 77,
+			"endColumn": 88,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "1378d51f7ffd9be4f4384624c34b5bace066f4da44f42d3441d6572eada9a870",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-records.test.ts",
+					"path": [
+						"makes the record each report's own run would have held it in, and the same one each time"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-records.ts",
+			"line": 77,
+			"column": 21,
+			"endLine": 77,
+			"endColumn": 48,
+			"mutatorName": "MethodExpression",
+			"replacement": "check",
+			"status": "generated",
+			"id": "c08cc0e93f67de40eace1972cafa79350f10610897418c74b72de444683bf70b",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-records.test.ts",
+					"path": [
+						"makes the record each report's own run would have held it in, and the same one each time"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-records.ts",
+			"line": 77,
+			"column": 33,
+			"endLine": 77,
+			"endColumn": 40,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "9a8cb579de52f0ab3c566956cd3aa98a50c85b6e633f003df17149cc94efbd56"
+		},
+		{
+			"file": "packages/pipeline/src/planted-records.ts",
+			"line": 79,
+			"column": 2,
+			"endLine": 79,
+			"endColumn": 54,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "c0b38ebedbf039e041a615c24a5fc2e1a5ab1f5de4f1b34cf40b38458224618c",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-records.test.ts",
+					"path": [
+						"makes the record each report's own run would have held it in, and the same one each time"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-records.ts",
+			"line": 79,
+			"column": 35,
+			"endLine": 79,
+			"endColumn": 51,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "67e00ced55c1a496bfd02f437c7609af8372dabe272328561c78ac1f6717a13e",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-records.test.ts",
+					"path": [
+						"makes the record each report's own run would have held it in, and the same one each time"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-records.ts",
+			"line": 80,
+			"column": 2,
+			"endLine": 80,
+			"endColumn": 44,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "03a5e78a367766a8a20c96c01d7e5522085324028e0416093df4731386c1a57e",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-records.test.ts",
+					"path": [
+						"makes the record each report's own run would have held it in, and the same one each time"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-records.ts",
+			"line": 80,
+			"column": 12,
+			"endLine": 80,
+			"endColumn": 24,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "90a4abcbabadfc34cc3ceef45074fd87bc13553f08b344393d4812c78f358ffc"
+		},
+		{
+			"file": "packages/pipeline/src/planted-records.ts",
+			"line": 81,
+			"column": 2,
+			"endLine": 81,
+			"endColumn": 72,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "d946cdb68e1bf201c2a9fb09a562b87ad23d7738dedf7ad03ef59685b7db76c2",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-records.test.ts",
+					"path": [
+						"makes the record each report's own run would have held it in, and the same one each time"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-records.ts",
+			"line": 81,
+			"column": 3,
+			"endLine": 81,
+			"endColumn": 71,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "80c5dc0ae32f251927bd6f122febf68cb3bddbd77ce478b8862b998ea334256b",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-records.test.ts",
+					"path": [
+						"makes the record each report's own run would have held it in, and the same one each time"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/planted-records.ts",
+			"line": 81,
+			"column": 39,
+			"endLine": 81,
+			"endColumn": 68,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "104bfde388fa1911c4781c8a2f6e7f46afae1cd40201576b1732b50090db7158",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-records.test.ts",
+					"path": [
+						"makes the record each report's own run would have held it in, and the same one each time"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 82,
+			"column": 24,
+			"endLine": 82,
+			"endColumn": 80,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "734e267a7e8126a8f2eb109de8ea8ab5fb81101cfd6bdcdeb9c00b6654574a80",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-records.test.ts",
+					"path": [
+						"makes the record each report's own run would have held it in, and the same one each time"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 212,
+			"column": 9,
+			"endLine": 212,
+			"endColumn": 94,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "8e21866717c6b226aee831bc87197ff2f7588e46cf8cad8f728c458142201845",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-records.test.ts",
+					"path": [
+						"makes the record each report's own run would have held it in, and the same one each time"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review-records.ts",
+			"line": 212,
+			"column": 34,
+			"endLine": 212,
+			"endColumn": 93,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "d8e5a1b463a1d4225781679dc10f09f0ef2090e3978dbafc2b03d23d6f1bac07",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/planted-records.test.ts",
+					"path": [
+						"makes the record each report's own run would have held it in, and the same one each time"
+					]
+				}
+			},
+			"survivorClasses": []
 		},
 		{
 			"file": "packages/pipeline/src/review.ts",
@@ -9028,7 +9707,7 @@
 			"id": "f4a67f3ee5d8cf774c557e48994cc7c32f52f56f675aecb64b7f896411505905"
 		}
 	],
-	"total": 454,
+	"total": 488,
 	"omitted": 0,
 	"unmutated": []
 }
