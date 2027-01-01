@@ -1,0 +1,49 @@
+# The published package carries sandbox-runtime, with zod 4
+
+Status: the coordinator's choice of approach on 2027-01-01, for [issue #293](https://github.com/melian-agent/melian/issues/293#issuecomment-8292768646). The maintainer had ruled that the first publish waits for this issue. Publishing stays the maintainer's decision.
+
+## Problem
+
+Melian's probes run under `@anthropic-ai/sandbox-runtime`, which asks for zod `^3.25.0`. Every zod before 4.6.6 has a high advisory, [GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5). Our root `package.json` overrides that with zod 4.6.7, and npm applies an override to the root project alone. So our own audit passed, and a stranger who installed our tarballs got zod 3.25.76 and a failed `npm audit --audit-level=high`.
+
+## Decision
+
+`npm run pack` puts a copy of sandbox-runtime, and of the four packages it needs, inside the pipeline package's tarball, as npm's `bundleDependencies` does. The copy is what `npm ci` installed here, zod 4.6.7 included. One line of it changes: the version of zod that sandbox-runtime's `package.json` asks for. A NOTICE in the package names the five packages and the change.
+
+Packing fails, and leaves no pipeline tarball, when:
+
+- npm's record of an installed package differs from `package-lock.json`;
+- a file in the finished tarball differs from the installed one, in its bytes or in whether it can be run, or is missing or extra, but for that line;
+- sandbox-runtime accepts the installed zod, since the copy then has no purpose.
+
+CI installs the tarballs into an empty project and runs `npm audit --audit-level=high` there.
+
+## What it does not do
+
+**It clears the audit. It does not change the code that runs.** The flaw is that zod reads every item of a list that is already too long. Release 4.6.6 fixed that in zod's new code alone. sandbox-runtime imports `zod/v3`, the old code, which zod 4 still ships. Given 100,000 items and a limit of 10, `zod/v3` read all 100,000 in 3.25.76 and in 4.6.7.
+
+**Melian does not reach the flaw.** sandbox-runtime 0.0.81 has zod check data in two places: its own command line, and a helper that asks another program to approve requests. Melian uses neither. None of its schemas limits a list's length either. With zod changed to record each check, our ten sandbox test files, 335 tests with real sandboxes on Linux, loaded it and never had it check anything.
+
+**zod 4 works there.** sandbox-runtime's source says it imports `zod/v3` so that zod 4 may be installed. Those tests passed on both versions, and its settings check gave the same answer on both for 2,101 inputs.
+
+## When the copy goes
+
+When sandbox-runtime releases a version that accepts zod 4. Others have asked for it, in [its issue 778](https://github.com/anthropics/sandbox-runtime/issues/778) and [its issue 843](https://github.com/anthropics/sandbox-runtime/issues/843), and [its pull request 832](https://github.com/anthropics/sandbox-runtime/pull/832) is open. The upgrade to it makes packing fail and say so. Remove `scripts/carry-sandbox-runtime.mjs` and the override then, and keep the audit in CI.
+
+## Rejected
+
+| Way | Why not |
+| --- | --- |
+| The copy with no line changed | The audit passes, but `npm ls` reports an invalid zod in every user's project. |
+| Publish a renamed sandbox-runtime of our own | A second package to publish at each upgrade, and our build could not install it before it was published. |
+| Ship a lockfile with the CLI | pnpm and Yarn ignore it, and it fixes the version of every dependency. |
+| Compile sandbox-runtime into our code | It would hide zod from `npm audit`, so the next advisory would go unseen. |
+| Wait for sandbox-runtime | No date, and its three releases since 0.0.81 did not change the range. |
+
+## What this gives up
+
+- **A fix to one of the five packages reaches users only in a Melian release.** `npm audit` still sees each of them.
+- **The tarball grows** from 1.4 MB to 8.0 MB. Users download most of that today as sandbox-runtime itself.
+- **Yarn 1 installs an unused zod 3 beside the copy,** so its audit may still name it. npm and pnpm do not.
+- **A file changed by hand after `npm ci` is packed as it stands.** npm checks each package against the lockfile as it installs, and nothing checks the files again. Release from a fresh `npm ci`, as CI packs.
+- **Only `npm run pack` adds the copy.** A package published from its folder lacks it.

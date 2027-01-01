@@ -60,7 +60,7 @@ function installed(root) {
 
 // Puts the copy inside `tarball`, the pipeline package's. When it throws, no tarball is left, so a release cannot pick up
 // one without the copy. It throws unless the new tarball holds just what the old one and npm's install under `root` hold,
-// but for zod's range in sandbox-runtime's manifest and `bundleDependencies` in ours.
+// but for zod's range in sandbox-runtime's manifest, `bundleDependencies` in ours, and the NOTICE that says so.
 export function carrySandboxRuntime({ root, tarball }) {
 	const scratch = mkdtempSync(join(tmpdir(), "melian-pack-"));
 	const original = join(scratch, "original.tgz");
@@ -84,9 +84,9 @@ export function carrySandboxRuntime({ root, tarball }) {
 		};
 		for (const { location } of packages) {
 			const from = join(root, location);
-			const nested = join(from, "node_modules");
-			for (const [path, content] of contents(from, nested)) expected.set(join(location, path), content);
-			cpSync(from, join(stage, location), { recursive: true, filter: (source) => source !== nested });
+			for (const [path, content] of contents(from, join(from, "node_modules")))
+				expected.set(join(location, path), content);
+			cpSync(from, join(stage, location), { recursive: true });
 		}
 
 		const manifest = join("node_modules", runtime, "package.json");
