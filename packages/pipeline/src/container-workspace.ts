@@ -1,9 +1,8 @@
 import { execFile, spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { existsSync } from "node:fs";
+import { existsSync, lstatSync, realpathSync } from "node:fs";
 import { platform as hostPlatform } from "node:os";
-import { basename, dirname, isAbsolute } from "node:path";
-import { Owner } from "@melian-agent/core";
+import { basename, dirname, isAbsolute, join } from "node:path";
 import { ContainerCommand, type ToolProcess, type ToolResult } from "./container-command.ts";
 import {
 	type AdapterCommand,
@@ -70,35 +69,32 @@ function listedEntries(result: ToolResult, what: string): ListedEntry[] {
 	return entries;
 }
 
-// What a machine mounts from this Mac, or `undefined` when the tool does not say.
-function mountedBy(entry: ListedEntry): unknown[] | undefined {
+// The paths a machine mounts from this Mac, with an empty one, which resolves to nothing, for what the tool does not say.
+function mountedBy(entry: ListedEntry): string[] {
 	const mounts = (entry.configuration as { mounts?: unknown } | null | undefined)?.mounts;
-	if (!Array.isArray(mounts)) return undefined;
-	return mounts.map((each) => each?.source).filter((source) => source !== "tmpfs");
+	if (!Array.isArray(mounts)) return [""];
+	return mounts
+		.map((each) => (typeof each?.source === "string" ? each.source : ""))
+		.filter((source) => source !== "tmpfs");
 }
 
-function runOf(folder: string): string | undefined {
-	return folder.startsWith(workspaceFolders.workspace) ? folder.slice(workspaceFolders.workspace.length) : undefined;
+// `path` with its links followed and what no longer exists taken as written, since nothing live is there. Throws for a
+// link to nowhere.
+function resolved(path: string): string {
+	if (lstatSync(path, { throwIfNoEntry: false }) !== undefined) return realpathSync.native(path);
+	return join(resolved(dirname(path)), basename(path));
 }
 
-// The owners of a machine with a name of Melian's: the one whose workspace folder holds the copy it mounts, and mounts
-// alone, as Melian's own do. Any other mount gives an empty name, which is no owner, and no mount gives none.
-function ownersOf(entry: ListedEntry): string[] {
-	const sources = mountedBy(entry) ?? [""];
-	if (sources.length === 0) return [];
-	const [source, ...others] = sources;
-	return [(typeof source === "string" && others.length === 0 ? runOf(basename(dirname(source))) : undefined) ?? ""];
-}
-
-// The runs whose folders a machine of any other name can write, with an empty name where the tool does not say.
-function writtenBy(entry: ListedEntry): string[] {
-	return (mountedBy(entry) ?? [undefined]).flatMap((source) => {
-		if (typeof source !== "string") return [""];
-		return source.split("/").flatMap((part) => {
-			const run = runOf(part) ?? "";
-			return Owner.parse(run) === undefined ? [] : [run];
-		});
-	});
+// The owner of a machine with a name of Melian's, by the workspace folder that holds the copy it mounts, and mounts
+// alone, as Melian's own do. Empty, which is no owner, for any other.
+function ownerOf([source = "", ...others]: readonly string[]): string {
+	if (!isAbsolute(source) || others.length > 0) return "";
+	try {
+		const folder = basename(dirname(resolved(source)));
+		return folder.startsWith(workspaceFolders.workspace) ? folder.slice(workspaceFolders.workspace.length) : "";
+	} catch {
+		return "";
+	}
 }
 
 // The owner that a network's label names, or empty when it names none.
@@ -127,10 +123,15 @@ export interface ContainerAdapterOptions {
 // copy the host's, and Melian never passes one.
 export function called(tool: string, args: readonly string[], timeout: number): Promise<ToolResult> {
 	return new Promise((resolve) => {
-		execFile(tool, args, { env: {}, timeout, maxBuffer: 1_048_576 }, (error, stdout, stderr) => {
-			const code = error === null ? 0 : typeof error.code === "number" ? error.code : 1;
-			resolve({ code, stdout, stderr });
-		});
+		execFile(
+			tool,
+			args,
+			{ env: {}, timeout, killSignal: "SIGKILL", maxBuffer: 1_048_576 },
+			(error, stdout, stderr) => {
+				const code = error === null ? 0 : typeof error.code === "number" ? error.code : 1;
+				resolve({ code, stdout, stderr });
+			},
+		);
 	});
 }
 
@@ -239,34 +240,30 @@ export class ContainerAdapter implements WorkspaceAdapter {
 	}
 
 	/**
-	 * Every machine that may write a run's folder, then every prepare network, since the tool deletes no network a machine
-	 * is on. Only a machine with a name of Melian's can be ended; another's is listed for the folder it mounts. A network
-	 * the tool still lists may have a machine on it that the tool is still making and does not list yet, so the networks
-	 * are read first. Networks that cannot be listed leave an entry that names no owner. Rejects when the tool cannot say
-	 * which machines there are.
+	 * Every machine with what it mounts, then every prepare network, since the tool deletes no network a machine is on.
+	 * Only a machine with a name of Melian's has an owner, so no other is ended. A network the tool still lists may have a
+	 * machine on it that the tool is still making and does not list yet, so the networks are read first. Networks that
+	 * cannot be listed leave an entry that names no owner. Rejects when the tool cannot say which machines there are.
 	 */
 	async left(): Promise<readonly LeftCommand[]> {
 		const tool = this.#tool;
 		if (tool === undefined) throw new Error("there is no container tool to ask");
 		const networks = await this.#networks(tool).catch(() => undefined);
 		const machines = await this.#machines(tool);
-		const unended = (owner: string): LeftCommand => ({ owner, end: async () => {} });
-		const left = (owner: string, ...args: readonly string[]): LeftCommand => ({
-			owner,
-			end: async () => {
-				await this.#call(tool, args, containerSettings.callTimeout);
-			},
-		});
+		const removal = (args: readonly string[]) => async () => {
+			await this.#call(tool, args, containerSettings.callTimeout);
+		};
 		return [
-			...machines.flatMap((entry) =>
-				given.machine.test(entry.id)
-					? ownersOf(entry).map((owner) => left(owner, "delete", "--force", entry.id))
-					: writtenBy(entry).map(unended),
-			),
-			...(networks?.filter((entry) => given.network.test(entry.id)) ?? []).map((entry) =>
-				left(labelled(entry), "network", "delete", entry.id),
-			),
-			...(networks === undefined ? [unended("")] : []),
+			...machines.map((entry) => {
+				const mounts = mountedBy(entry);
+				const owner = given.machine.test(entry.id) ? ownerOf(mounts) : "";
+				return { owner, mounts, end: removal(["delete", "--force", entry.id]) };
+			}),
+			...(networks?.filter((entry) => given.network.test(entry.id)) ?? []).map((entry) => ({
+				owner: labelled(entry),
+				end: removal(["network", "delete", entry.id]),
+			})),
+			...(networks === undefined ? [{ owner: "", end: async () => {} }] : []),
 		];
 	}
 

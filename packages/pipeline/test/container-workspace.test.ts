@@ -1,7 +1,16 @@
 import { EventEmitter } from "node:events";
-import { mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import {
+	existsSync,
+	mkdirSync,
+	mkdtempSync,
+	readdirSync,
+	renameSync,
+	rmSync,
+	symlinkSync,
+	writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { PassThrough } from "node:stream";
 import { Owner, type ProcessEntry } from "@melian-agent/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -712,6 +721,23 @@ describe("what an earlier Melian left", () => {
 			removals: () => calls.filter((args) => args.includes("delete")),
 		};
 	}
+	// Two dead runs' folders and a live one's, a folder of a person's own, and links to the first run's.
+	function places() {
+		const [dead1, dead2, alive] = [dead, dead + 1, live].map((pid) => join(folders, folder(pid))) as [
+			string,
+			string,
+			string,
+		];
+		const own = join(folders, "elsewhere");
+		for (const each of [join(dead1, "copy-1", "src"), join(dead1, "..data"), join(own, "data")])
+			mkdirSync(each, { recursive: true });
+		const link = (name: string, target: string) => {
+			symlinkSync(target, join(own, name));
+			return join(own, name);
+		};
+		return { dead1, dead2, alive, own, link };
+	}
+	type Places = ReturnType<typeof places>;
 	// The folder a dead run's commands write, as the sweep finds it.
 	const folder = (pid = dead): string => {
 		const name = `melian-workspace-${by(pid)}`;
@@ -824,25 +850,50 @@ describe("what an earlier Melian left", () => {
 		expect(removals()).toEqual([]);
 	});
 
-	// Finding efb769a66c8522ea: a mount above or below the copy read as a mount of no run's folder.
-	const ofDead = `/tmp/melian-workspace-${by(dead)}`;
-	it.each([
-		["no configuration", { id: "melian-ws-1" }],
-		["a null configuration", { id: "melian-ws-1", configuration: null }],
-		["no list of mounts", labelled("melian-ws-1", {})],
-		["a null mount", { id: "melian-ws-1", configuration: { mounts: [null] } }],
-		["a mount with no source beside the copy", mounting("melian-ws-1", `${ofDead}/copy-1`, undefined)],
-		["a folder above every run's mounted", mounting("melian-ws-1", "tmpfs", "/")],
-		["the run's whole folder mounted", mounting("melian-ws-1", ofDead)],
-		["a folder inside the copy mounted", mounting("melian-ws-1", `${ofDead}/copy-1/src`)],
-		["another folder mounted beside the copy", mounting("melian-ws-1", `${ofDead}/copy-1`, "/tmp")],
-		["a copy mounted in a folder that names no owner", running("melian-ws-1", "aB3xYz")],
-	])("leaves a machine with %s, keeps every mounted folder, and ends the dead run's", async (_, machine) => {
-		const name = folder();
-		const { adapter, removals } = await holding([machine, running("melian-ws-dead", by(dead))]);
+	// Findings efb769a66c8522ea and 56d568b557e0ce41: the spelling of a path passed for the folder it leads to.
+	it.each<[string, (at: Places) => unknown[]]>([
+		["whose folder is no longer there", () => [`${folders}/melian-workspace-${by(dead)}/copy-1`]],
+		["that mounts its copy by a link to the copy", (at) => [at.link("a", join(at.dead1, "copy-1"))]],
+		["that mounts its copy by a link to the folder", (at) => [join(at.link("a", at.dead1), "copy-1")]],
+		["that mounts its copy by a link above, now gone", (at) => [join(at.link("a", at.dead1), "copy-9")]],
+	])("ends a dead run's machine %s", async (_, sources) => {
+		const { adapter, removals } = await holding([mounting("melian-ws-1", ...sources(places()))]);
+		await sweepWorkspaces(adapter, table, folders);
+		expect(removals()).toEqual([["delete", "--force", "melian-ws-1"]]);
+	});
+
+	const deadName = `melian-workspace-${by(dead)}`;
+	it.each<[string, (at: Places) => unknown]>([
+		["no configuration", () => ({ id: "melian-ws-1" })],
+		["a null configuration", () => ({ id: "melian-ws-1", configuration: null })],
+		["no list of mounts", () => labelled("melian-ws-1", {})],
+		["a null mount", () => ({ id: "melian-ws-1", configuration: { mounts: [null] } })],
+		["a mount with no source beside the copy", (at) => mounting("melian-ws-1", join(at.dead1, "copy-1"), undefined)],
+		["the whole disk mounted", () => mounting("melian-ws-1", "tmpfs", "/")],
+		["the run's whole folder mounted", (at) => mounting("melian-ws-1", at.dead1)],
+		["a folder inside the copy mounted", (at) => mounting("melian-ws-1", join(at.dead1, "copy-1/src"))],
+		["another folder mounted beside the copy", (at) => mounting("melian-ws-1", join(at.dead1, "copy-1"), at.own)],
+		["a path that is not absolute", () => mounting("melian-ws-1", `${deadName}/copy-1`)],
+		[
+			"a dead run's name on a link to a live run's folder",
+			(at) => mounting("melian-ws-1", join(at.link(deadName, at.alive), "copy-1")),
+		],
+		[
+			"a dead run's name on a folder that links a live run's copy",
+			(at) => {
+				mkdirSync(join(at.own, deadName));
+				return mounting("melian-ws-1", at.link(`${deadName}/copy-1`, join(at.alive, "copy-1")));
+			},
+		],
+		[
+			"a dead run's name on a link to nowhere",
+			(at) => mounting("melian-ws-1", join(at.link(deadName, "/gone"), "copy-1")),
+		],
+		["a live run's folder that is no longer there", () => running("melian-ws-1", by(live))],
+	])("never ends a machine with %s", async (_, machine) => {
+		const { adapter, removals } = await holding([machine(places()), running("melian-ws-dead", by(dead))]);
 		await sweepWorkspaces(adapter, table, folders);
 		expect(removals()).toEqual([["delete", "--force", "melian-ws-dead"]]);
-		expect(readdirSync(folders)).toEqual([name]);
 	});
 
 	// Finding 2a2da127723d2560: an earlier build's network may be all there is to see of a machine still being made.
@@ -861,53 +912,79 @@ describe("what an earlier Melian left", () => {
 		expect(readdirSync(folders)).toEqual([name]);
 	});
 
-	// Finding 830924a5bf2d4c40: a machine without a name of Melian's was not seen at all, so a folder it mounts went.
-	it.each([
-		["a run's copy", mounting("database", "tmpfs", `${ofDead}/copy-1`)],
-		["a run's whole folder", mounting("database", ofDead)],
-		["a folder inside a run's copy", mounting("database", `${ofDead}/copy-1/src`)],
-		["a run's copy beside a folder of its own", mounting("database", "/Users/someone/data", `${ofDead}/copy-1`)],
-		["what the tool does not say", { id: "database" }],
-		["something with no source", { id: "database", configuration: { mounts: [null] } }],
+	// Findings 830924a5bf2d4c40, c26bdf27b738493f, 28d2a5e4e27e228d, 56d568b557e0ce41 and 189212f0dc097e22: a machine that
+	// could write a folder by another name, or by another path to it, was taken for harmless.
+	it.each<[string, (at: Places) => unknown[], "the first" | "both"]>([
+		["the copy", (at) => ["tmpfs", join(at.dead1, "copy-1")], "the first"],
+		["the whole folder", (at) => [at.dead1], "the first"],
+		["a folder inside the copy", (at) => [join(at.dead1, "copy-1/src")], "the first"],
+		["a folder inside whose name starts with two dots", (at) => [join(at.dead1, "..data")], "the first"],
+		["the copy beside a folder of its own", (at) => [join(at.own, "data"), join(at.dead1, "copy-1")], "the first"],
+		["a link to the copy", (at) => [at.link("a", join(at.dead1, "copy-1"))], "the first"],
+		["the copy by a link to the folder", (at) => [join(at.link("a", at.dead1), "copy-1")], "the first"],
+		["two runs' copies", (at) => [join(at.dead1, "copy-1"), join(at.dead2, "copy-1")], "both"],
+		["the folder above", () => [folders], "both"],
+		["the folder above by a link", (at) => [at.link("a", folders)], "both"],
+		["the folder above by two dots", (at) => [`${at.own}/data/../..`], "both"],
+		["the whole disk", () => ["/"], "both"],
+		["a folder that is no longer there", (at) => [join(at.own, "gone")], "both"],
+		["a link to nowhere", (at) => [at.link("a", "/gone")], "both"],
+		["something with no source", () => [undefined], "both"],
 	])(
-		"never ends a machine of another name that mounts %s, keeps the folder, and ends the dead run's",
-		async (_, machine) => {
-			const name = folder();
-			const { adapter, removals } = await holding([machine, running("melian-ws-dead", by(dead))]);
+		"never ends a machine of another name that mounts %s, and keeps the folders it can write",
+		async (_, sources, keeps) => {
+			const at = places();
+			const { adapter, removals } = await holding([mounting("database", ...sources(at))]);
 			await sweepWorkspaces(adapter, table, folders);
-			expect(removals()).toEqual([["delete", "--force", "melian-ws-dead"]]);
-			expect(readdirSync(folders)).toEqual([name]);
+			expect(removals()).toEqual([]);
+			expect([at.dead1, at.dead2].filter((each) => existsSync(each))).toEqual(
+				keeps === "both" ? [at.dead1, at.dead2] : [at.dead1],
+			);
 		},
 	);
 
-	it("keeps the folder that a machine of another name mounts, and removes another run's", async () => {
+	it("keeps every mounted folder for a machine of another name whose mounts the tool does not say", async () => {
 		const name = folder();
-		folder(dead + 1);
-		const { adapter } = await holding([mounting("database", `${ofDead}/copy-1`)]);
+		const { adapter } = await holding([{ id: "database" }]);
 		await sweepWorkspaces(adapter, table, folders);
 		expect(readdirSync(folders)).toEqual([name]);
 	});
 
-	it.each([
-		["is another's and mounts a folder of theirs", mounting("database", "tmpfs", "/Users/someone/data")],
-		[
-			"is another's and mounts a folder named like a run's",
-			mounting("database", "/Users/someone/melian-workspace-notes"),
-		],
-		["is another's and mounts nothing", mounting("database")],
-		["mounts nothing", mounting("melian-ws-1")],
-		["mounts its own memory alone", mounting("melian-ws-1", "tmpfs", "tmpfs")],
-		[
-			"mounts the folder of a run on another host",
-			running("melian-ws-1", by(dead).replace(/^.{16}/, "0".repeat(16))),
-		],
-		["mounts a live run's folder", running("melian-ws-1", by(live))],
+	// A disk that tells the cases apart holds no such folder, which keeps it too.
+	it("keeps a folder that a machine mounts by another case", async () => {
+		const at = places();
+		const spelled = join(folders, basename(at.dead1).toUpperCase(), "COPY-1");
+		const { adapter } = await holding([mounting("database", spelled)]);
+		await sweepWorkspaces(adapter, table, folders);
+		expect(existsSync(at.dead1)).toBe(true);
+	});
+
+	// Findings ae30bcda95368a36, 94dd6f07f38f0ebf and fcace03f46f5af6e: a removal an earlier run began renamed the folder.
+	it.each(["copy-1", "no longer by this path"])(
+		"keeps a half-removed folder that a machine mounts: %s",
+		async (path) => {
+			const name = `${folder()}.trash`;
+			renameSync(join(folders, name.replace(".trash", "")), join(folders, name));
+			const source =
+				path === "copy-1" ? join(folders, name, path) : join(folders, name.replace(".trash", ""), "copy-1");
+			const { adapter } = await holding([mounting("database", source)]);
+			await sweepWorkspaces(adapter, table, folders);
+			expect(readdirSync(folders)).toEqual([name]);
+		},
+	);
+
+	it.each<[string, (at: Places) => unknown]>([
+		["is another's and mounts a folder of theirs", (at) => mounting("database", "tmpfs", join(at.own, "data"))],
+		["is another's and mounts nothing", () => mounting("database")],
+		["mounts nothing", () => mounting("melian-ws-1")],
+		["mounts its own memory alone", () => mounting("melian-ws-1", "tmpfs", "tmpfs")],
+		["mounts a live run's folder", (at) => mounting("melian-ws-1", join(at.alive, "copy-1"))],
 	])("leaves a machine that %s, and it keeps no folder", async (_, machine) => {
-		folder();
-		const { adapter, removals } = await holding([machine]);
+		const at = places();
+		const { adapter, removals } = await holding([machine(at)]);
 		await sweepWorkspaces(adapter, table, folders);
 		expect(removals()).toEqual([]);
-		expect(readdirSync(folders)).toEqual([]);
+		expect([at.dead1, at.dead2, at.alive].filter((each) => existsSync(each))).toEqual([at.alive]);
 	});
 
 	// Findings bbf560e7c037f4f2 and 2af65396c19cfb0d: the machines were listed first, so one that appeared while the
@@ -926,11 +1003,12 @@ describe("what an earlier Melian left", () => {
 	// Findings R2 and bbf560e7c037f4f2: a machine the tool was still making was in no list, and its folder went.
 	it("keeps the folder of a run whose machine appears after the networks are read", async () => {
 		const name = folder();
+		folder(dead + 1);
 		let lists = 0;
 		const tool = await holding([], [], (args) => {
 			if (args.startsWith("network list")) lists += 1;
 			if (lists === 2 && tool.held.machines.length === 0)
-				tool.held.machines.push(running("melian-ws-late", by(dead)));
+				tool.held.machines.push(mounting("melian-ws-late", join(folders, name, "copy-1")));
 		});
 		await sweepWorkspaces(tool.adapter, table, folders);
 		expect(readdirSync(folders)).toEqual([name]);
@@ -971,9 +1049,9 @@ describe("what an earlier Melian left", () => {
 
 	it("keeps the folder of a machine the tool did not delete, and removes one whose machine another Melian deleted", async () => {
 		const name = folder();
-		folder(dead + 1);
+		const copies = [name, folder(dead + 1)].map((each) => join(folders, each, "copy-1"));
 		const tool = await holding(
-			[running("melian-ws-1", by(dead)), running("melian-ws-2", by(dead + 1))],
+			[mounting("melian-ws-1", copies[0]), mounting("melian-ws-2", copies[1])],
 			[],
 			(args) => {
 				if (args === "delete --force melian-ws-2") tool.held.machines.pop();

@@ -121,6 +121,15 @@ describe("sweepWorkspaces", () => {
 		expect(readdirSync(parent).sort()).toEqual(kept.sort());
 	});
 
+	// Finding 6c011cc685dddfeb: no test had the first listing fail and the last one work.
+	it("removes a dead run's folders by the last listing, though the first failed", async () => {
+		folder(outlives, by(dead));
+		folder(check, by(dead));
+		const answers = [() => Promise.reject(new Error("no daemon")), async () => []];
+		await sweepWorkspaces({ left: () => answers.shift()!() }, table, parent);
+		expect(readdirSync(parent)).toEqual([]);
+	});
+
 	it("lists once where no folder waits for the answer", async () => {
 		folder(ends, by(dead));
 		folder(outlives, by(live));

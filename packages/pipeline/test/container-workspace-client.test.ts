@@ -175,9 +175,10 @@ describe("the adapter's calls to the tool", () => {
 		await command.end();
 	});
 
-	// Findings 97d7b0025389f749 and 200ef248a0664ba6: a call that never answered would have held an open for ever.
+	// Findings 97d7b0025389f749, 200ef248a0664ba6 and 3b431e03c9b4f314: a call that never answered, and ignored SIGTERM,
+	// would have held an open for ever.
 	it.each(["network list", "ls -a", "delete --force", "network delete"])(
-		"ends a sweep's stalled %s, and keeps the folder",
+		"ends a sweep's stalled %s that ignores SIGTERM, and keeps the folder",
 		async (stalled) => {
 			const self = { pid: process.pid, ppid: process.ppid, start: "" };
 			const owner = Owner.current([self])!.name().replace(`-${process.pid}-`, "-4000002-");
@@ -188,7 +189,7 @@ describe("the adapter's calls to the tool", () => {
 				tool,
 				`#!/bin/sh
 case "$1 $2" in
-  "${stalled}") exec /bin/sleep 20;;
+  "${stalled}") trap '' TERM; exec /bin/sleep 20;;
   --version*) echo "container CLI version 1.8.0";;
   "ls -a") echo '${entry("melian-ws-1")}';;
   "network list") echo '${entry("melian-prepare-1")}';;
