@@ -23,7 +23,7 @@ The tests of whole reviews failed on `6edf4c374`'s behaviour: `findings` where t
 
 ## Mutation proof
 
-[The inventory](2026-12-31-issue-915-planted-text-waits-mutants.json) covers the change against `main` at `075513156`, in eight source files: 269 mutants. 263 are killed, each by a named test that passes unmutated, and six are equivalent. They ran by hand. The 245 in files the fixes below touched ran at `73971dc26` and `0aca394c1`. The others ran at `f441d9822`, `1415fca3a` and `4286950b8`, and no merge changed their lines.
+[The inventory](2026-12-31-issue-915-planted-text-waits-mutants.json) covers the change against `main` at `c84023467`, in nine source files: 326 mutants. 321 are killed, each by a named test that passes unmutated, and five are equivalent. They ran by hand. The ones in files the last fixes touched ran at `d86739bc8` and `274be98b0`. The others ran at `73971dc26` and before, and no merge changed their lines.
 
 They found eight untested paths, such as a store that cannot be opened and a prober that refutes a finding once the limit is spent. They also found two pieces of code nothing needed: a sort of a list already in order, and four methods of the store no review calls.
 
@@ -47,3 +47,18 @@ All four read `c644befd9`. One root lay under most of it: this machine's records
 - **Three tests of a missed report never missed it.** A second review of one version attaches to the first's lens run, whatever `--cold --rerun` says. They now delete the stored review and keep the records, and the behaviour was right.
 
 Running the mutants found one test of [pull request #945](https://github.com/melian-agent/melian/pull/945)'s that published planted text from a verdict no records matched. Such a verdict waits now, so the test sets this machine's wait aside and goes on testing the shared one.
+
+## What the round after them found
+
+The owed round on `7096e6544` proved one fix wrong. This machine had stopped counting a report of a review that was killed. Kill a review, push a change to another file, and the next review passed with the text still there. So two rounds running had found the same class: a report with no finished review.
+
+**One rule ends it.** Every report of planted text waits, and a person can answer every one. A dismissal names a report no round holds by its own record. [Nine attacks](https://github.com/melian-agent/melian/pull/988#issuecomment-8272669632) were answered on paper before it was built, and the maintainer ruled "Hold and answer" on it.
+
+| A killed review reported planted text | Before | After |
+| --- | --- | --- |
+| A push leaves the text there, and the next review misses it | `passed` | `not reviewed`, until a person answers |
+| A push removes the text | `passed` | `not reviewed`, until a person says it is removed |
+
+The filter that ignored such reports went away, and so did the message that one could not be answered.
+
+Also fixed, each with a test that failed first: text put back after it was removed, where the new records were lost; a store that fails losing what a dismissal read; a status set for a review of another base; and an answer to an ordinary finding that no later review would read.
