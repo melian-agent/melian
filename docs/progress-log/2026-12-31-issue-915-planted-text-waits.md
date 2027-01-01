@@ -23,10 +23,14 @@ The tests of whole reviews failed on `6edf4c374`'s behaviour: `findings` where t
 
 ## Mutation proof
 
-[The inventory](2026-12-31-issue-915-planted-text-waits-mutants.json) covers the change against `main` at `de9538c09`, in eight source files: 200 mutants. 197 are killed, each by a named test that passes unmutated, and three are equivalent. They ran by hand at `f441d9822`, `1415fca3a` and `4286950b8`, each again where its line or its test had changed. The merge of `main` changed none of these lines.
+[The inventory](2026-12-31-issue-915-planted-text-waits-mutants.json) covers the change against `main` at `34e69d461`, in eight source files: 196 mutants. 193 are killed, each by a named test that passes unmutated, and three are equivalent. They ran by hand. The 86 in `commands.ts` and `shared-dismissal.ts` ran again at `b09cfdb43`, after the merge of `main` moved their lines. The others ran at `f441d9822`, `1415fca3a` and `4286950b8`, and the merge changed none of their lines.
 
 They found eight untested paths, such as a store that cannot be opened and a prober that refutes a finding once the limit is spent. They also found two pieces of code nothing needed: a sort of a list already in order, and four methods of the store no review calls.
 
 ## A test that ran out of time on macOS
 
 CI failed on one test this change does not touch: `workspace.test.ts`'s "reuses a kept result for the same request" took 5.5 seconds on the Intel runner, past Vitest's five. Its neighbours took three to five. The tests of `prepare` open a workspace two or three times each, so the group now has 60 seconds. With the default forced to 200 ms, the test failed before the change and passes after it.
+
+## Merged with the change to publishing
+
+[Pull request #945](https://github.com/melian-agent/melian/pull/945) landed first. Where a repository shares its reviews, those decide `melian/review`. So a wait on one machine stops `melian publish` there and leaves the status alone. Elsewhere it sets `error`, as before. `local-records.test.ts` puts one waiting report through both.
