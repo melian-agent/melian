@@ -472,7 +472,7 @@ describe("the sweep when the store opens", { timeout: 60_000 }, () => {
 		git(["update-ref", `refs/melian/fetch/${suffix}`, commit]);
 		const ref = join(records, "refs", "melian", "fetch", suffix);
 		writeFileSync(`${ref}.lock`, "");
-		const store = await remote.open({ directory, deadlineMs: 2_000 });
+		const store = await remote.open({ directory });
 		expect(fetchRefs()).toContain(`refs/melian/fetch/${suffix}`);
 		expect(store.sweep).toEqual({ removed: [], kept: [], failed: [`refs/melian/fetch/${suffix}`] });
 		rmSync(`${ref}.lock`);
