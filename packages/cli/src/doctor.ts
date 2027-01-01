@@ -357,7 +357,7 @@ async function namedStandardsCheck(cwd: string, env: NodeJS.ProcessEnv): Promise
 			const coverage = { scope: lens.scope, nearer: lens.nearer ?? [], paths: lens.configured(settings).paths };
 			// Each folder has one standards chain, regardless of how many source files select it.
 			const folders = paths.filter((path) => lensCovers(coverage, path)).map((path) => posix.dirname(path));
-			return { lens, files: [...new Set([lens.scope || ".", ...folders])] };
+			return { lens, files: folders.length === 0 ? [lens.scope || "."] : [...new Set(folders)] };
 		});
 		const loaded = await Standards.load(root, source, [...new Set(scopes.flatMap(({ files }) => files))]);
 		const stale = scopes.flatMap(({ lens, files }) => {

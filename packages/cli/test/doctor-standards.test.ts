@@ -165,6 +165,24 @@ describe("doctor standards branches", { timeout: 60_000 }, () => {
 		expect(output).toMatch(/^warn\s+lookups\s+lens\.conventions names a\.md\?Rule, which gives it nothing/m);
 	});
 
+	it("gives the nearest folder first claim on a shared lookup name", async () => {
+		const lens = join(repo, ".melian/lenses/conventions");
+		mkdirSync(lens, { recursive: true });
+		mkdirSync(join(repo, "app"));
+		writeFileSync(
+			join(lens, "LENS.md"),
+			'---\nname: conventions\nextends: conventions\npaths: ["app/**/*.ts"]\nstandards: { name: ["a.md#Rule", "a.md?Rule"] }\n---\n',
+		);
+		writeFileSync(join(repo, "AGENTS.md"), "@a.md\n");
+		writeFileSync(join(repo, "a.md"), "# Rule\n");
+		writeFileSync(join(repo, "app/a.ts"), "");
+		writeFileSync(join(repo, "app/AGENTS.md"), "@../a.md#Rule\n");
+		writeFileSync(join(repo, "a.md#Rule"), "Nearest guide\n");
+		await doctor(io);
+		expect(output).toMatch(/^warn\s+lookups\s+lens\.conventions names a\.md#Rule, which gives it nothing/m);
+		expect(output).not.toMatch(/lookups.*names a\.md\?Rule/);
+	});
+
 	it("checks imports only from folders with source paths the lens reviews", async () => {
 		const lens = join(repo, ".melian/lenses/conventions");
 		mkdirSync(lens, { recursive: true });
