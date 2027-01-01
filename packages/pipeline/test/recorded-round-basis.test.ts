@@ -33,6 +33,7 @@ import { ReviewRecords } from "../src/review-records.ts";
 import { fingerprinted } from "../src/settled-round.ts";
 import { verifierVersion } from "../src/verification-instructions.ts";
 import { baseAndHead, commit, isolatedGitEnv, lines } from "./fixtures/repo.ts";
+import { verifierFailed, verifierPassed, verifierResults } from "./fixtures/verifier-results.ts";
 
 // Issue #877: a round whose account names a melian/state commit is read at it, under the policy it names.
 
@@ -1292,6 +1293,36 @@ describe("a round read with every record of its changeset", () => {
 		};
 		expect(await blocks(named)).toEqual(["findings", [guarded.properties.id], []]);
 		expect(await blocks([])).toEqual(["passed", [], []]);
+	});
+
+	// Issue #845: the change's other records cannot say which of a round's two verifier results stands.
+	it("reads a round that holds two verifier results as not reviewed, whichever it names first", async () => {
+		const decided = async (...results: SharedRecord[]) => {
+			const written = await skipping(null, {
+				filled: "ran",
+				checks: ["guardrails", "verifier"],
+				counted: [
+					records().check(
+						"r",
+						{ name: "guardrails", status: "ran", version: "1.0.0", findings: 0, notes: [] },
+						[],
+					),
+					...results,
+				],
+			});
+			const { verdict } = await read(written, stateOf([]).state, { policy: policy(), pooled: true, tier: relay() });
+			return [verdict.status, reasonOf(verdict)?.replace(roundOf(written), "ID")];
+		};
+
+		expect(await decided(...verifierResults(records(), verifierPassed))).toEqual(["passed", undefined]);
+		for (const both of [
+			verifierResults(records(), verifierFailed, verifierPassed),
+			verifierResults(records(), verifierPassed, verifierFailed),
+		])
+			expect(await decided(...both)).toEqual([
+				"not-reviewed",
+				"round ID names two verifier results, and a review verifies once a round",
+			]);
 	});
 
 	it("names each file still owed once, and none while no review counts", async () => {

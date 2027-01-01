@@ -559,6 +559,10 @@ function piecesOf(set: RecordSet, id: string): Pieces {
 				checks.push(present({ ...check, ...(capped === null ? {} : { capped }) }) as unknown as CheckRecord);
 			sightings.push(...(lensFindings(payload) as StoredFinding[]));
 		} else if (record.kind === "verification") {
+			// Without this a later result would replace an earlier one that failed, in the order of the records' IDs. A change
+			// that lets a review verify twice in one round must first say here which result decides.
+			if (verifier !== undefined)
+				return { refused: "names two verifier results, and a review verifies once a round" };
 			const { check, claims: judged, outcomes } = record.payload as VerificationPayload | VerificationPayloadV4;
 			if (check === null) return { refused: "names a verification without the verifier's check" };
 			// A verifier that left a claim unjudged is shared as that code alone, which stands for its cause too.
