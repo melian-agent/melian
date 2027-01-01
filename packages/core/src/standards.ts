@@ -614,6 +614,10 @@ export class Standards {
 	 * looks up instead of carrying, as {@link StandardsReading.from} takes it.
 	 */
 	forFiles(files: readonly string[], names: readonly string[] = []): StandardsReading {
+		return this.#reading(files, names, (section) => this.#split(section, names));
+	}
+
+	#reading(files: readonly string[], names: readonly string[], split: typeof splitStandard): StandardsReading {
 		for (const file of files) {
 			const target = repoPath(this.#repoRoot, file);
 			const directory = this.#directories.get(target);
@@ -648,26 +652,27 @@ export class Standards {
 				return this.#oversized.get(this.#directories.get(target) ?? posix.dirname(target)) ?? [];
 			}),
 			names,
-			(section) => this.#split(section, names),
+			split,
 		);
 	}
 
 	/** Files a name matches but cannot fully serve, or `undefined` if it gives no lookup at all. */
 	lookupGaps(files: readonly string[], name: string): string[] | undefined {
-		const reading = this.forFiles(files, [name]);
-		if (reading.named.length === 0) return undefined;
 		const { glob, heading } = naming(name);
+		// Inspect the split before the budget can omit a remainder containing another copy of the heading.
+		const remaining = new Map<string, string>();
+		const reading = this.#reading(files, [name], (section, names) => {
+			const part = this.#split(section, names);
+			if (matchesGlobs([glob], section.path)) remaining.set(section.path, part.carried?.content ?? "");
+			return part;
+		});
+		if (reading.named.length === 0) return undefined;
 		const listed = new Set(reading.named.map(({ path }) => path));
-		// A nested title inside a served section went with it. Only a separate, unserved copy remains.
-		const gaps = reading.sections.filter(
-			({ path, content }) =>
-				matchesGlobs([glob], path) &&
-				(!listed.has(path) || headings(content).some(({ title }) => title === heading)),
-		);
-		return [
-			...gaps.map(({ path }) => path),
-			...reading.omitted.filter((path) => matchesGlobs([glob], path) && !listed.has(path)),
-		];
+		const missing = reading.oversized.filter((path) => matchesGlobs([glob], path));
+		for (const [path, content] of remaining) {
+			if (!listed.has(path) || headings(content).some(({ title }) => title === heading)) missing.push(path);
+		}
+		return missing;
 	}
 
 	#split(section: StandardsSection, names: readonly string[]): ReturnType<typeof splitStandard> {

@@ -314,43 +314,46 @@ describe.each(sourceKinds)("a lens that names standards, from the %s", (kind) =>
 		)!;
 	};
 
-	it("checks only matching unlisted paths when the carried text exceeds its budget", async () => {
-		const paths = ["src/file.ts"];
+	it("detects an omitted duplicate without flagging unrelated omitted text", async () => {
+		const dirs = ["a", "b", "c", "d", "e"];
+		const filler = "A line of ordinary text.\n".repeat(9500);
+		writeFiles(repo, {
+			...Object.fromEntries(dirs.map((dir) => [`${dir}/AGENTS.md`, filler])),
+			"e/AGENTS.md": `@guide1.md @guide2.md @guide3.md @other.md\n${filler}`,
+			"e/guide1.md": lines("# Rule", "# Other"),
+			"e/guide2.md": lines("# Other"),
+			"e/guide3.md": lines("# Rule", "# Other", "# Rule"),
+			"e/other.md": lines("# Other"),
+		});
+		const paths = dirs.map((dir) => `${dir}/src.ts`);
 		const standards = await Standards.load(repo, sourceFor(repo, kind), paths);
-		const name = "guide*.md#Rule";
-		const reading = StandardsReading.from(
-			[
-				{ path: "large.md", content: "x".repeat(standardsLimits.totalBytes) },
-				{ path: "guide1.md", content: "# Rule\n" },
-				{ path: "guide2.md", content: "# Other\n" },
-				{ path: "other.md", content: "# Other\n" },
-			],
-			[],
-			[],
-			[],
-			[name],
+		const name = "e/guide*.md#Rule";
+		const reading = standards.forFiles(paths, [name]);
+		expect(reading.omitted).toEqual(
+			expect.arrayContaining(["e/guide1.md", "e/guide2.md", "e/guide3.md", "e/other.md"]),
 		);
-		expect(reading.omitted).toContain("guide2.md");
-		vi.spyOn(standards, "forFiles").mockReturnValueOnce(reading);
-		expect(standards.lookupGaps(paths, name)).toEqual(["guide2.md"]);
+		expect(reading.named.map(({ path }) => path)).toEqual(["e/guide1.md", "e/guide3.md"]);
+		expect(standards.lookupGaps(paths, name)?.sort()).toEqual(["e/guide2.md", "e/guide3.md"]);
 	});
 
 	it("reports only the files missing a unique, readable lookup under a glob", async () => {
 		writeFiles(repo, {
-			"AGENTS.md": lines("# Root", "@a.md @b.md @c.md @d.md @e.md"),
+			"AGENTS.md": lines("# Root", "@a.md @b.md @c.md @d.md @e.md @f.md @unrelated.md"),
 			"a.md": lines("# Rule", "# Other", "# More"),
 			"b.md": lines("# Other"),
 			"c.md": lines("# Rule", "# Other", "# Rule"),
 			"d.md": lines("# Rule", "x".repeat(shownLimits.bytes)),
 			"e.md": lines("# Rule", "## Rule"),
+			"f.md": "x".repeat(standardsLimits.fileBytes + 1),
+			"unrelated.md": "x".repeat(standardsLimits.fileBytes + 1),
 		});
 		const paths = ["src/file.ts"];
 		const standards = await Standards.load(repo, sourceFor(repo, kind), paths);
 		expect(standards.lookupGaps(paths, "missing.md")).toBeUndefined();
 		expect(standards.lookupGaps(paths, "a.md")).toEqual([]);
-		expect(standards.lookupGaps(paths, "?.md")).toEqual(["d.md"]);
+		expect(standards.lookupGaps(paths, "?.md")).toEqual(["f.md", "d.md"]);
 		expect(standards.lookupGaps(paths, "e.md#Rule")).toEqual([]);
-		expect(standards.lookupGaps(paths, "?.md#Rule")).toEqual(["b.md", "c.md", "d.md"]);
+		expect(standards.lookupGaps(paths, "?.md#Rule")).toEqual(["f.md", "b.md", "c.md", "d.md"]);
 	});
 
 	it("is told of each by name and title, and carries the rest", async () => {

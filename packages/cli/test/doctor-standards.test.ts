@@ -121,6 +121,36 @@ describe("doctor standards branches", { timeout: 60_000 }, () => {
 		expect(output).not.toMatch(/lookups.*names AGENTS\.md/);
 	});
 
+	it("checks the lens folder even before its first matching source file exists", async () => {
+		const lens = join(repo, "app/.melian/lenses/conventions");
+		mkdirSync(lens, { recursive: true });
+		writeFileSync(
+			join(lens, "LENS.md"),
+			'---\nname: conventions\nextends: conventions\npaths: ["src/**"]\nstandards: { name: ["guide.md"] }\n---\n',
+		);
+		writeFileSync(join(repo, "app/AGENTS.md"), "@../guide.md\n");
+		writeFileSync(join(repo, "guide.md"), "# Rule\n");
+		await doctor(io);
+		expect(output).toMatch(/^ok\s+lookups\s+lens\.conventions looks up 1/m);
+	});
+
+	it("uses the reviewer’s personal lens paths for lookups", async () => {
+		const lens = join(repo, ".melian/lenses/conventions");
+		mkdirSync(lens, { recursive: true });
+		mkdirSync(join(repo, "other"));
+		mkdirSync(join(directory, "melian"), { recursive: true });
+		writeFileSync(
+			join(lens, "LENS.md"),
+			'---\nname: conventions\nextends: conventions\npaths: ["app/**"]\nstandards: { name: ["guide.md"] }\n---\n',
+		);
+		writeFileSync(join(repo, "other/a.ts"), "");
+		writeFileSync(join(repo, "other/AGENTS.md"), "@../guide.md\n");
+		writeFileSync(join(repo, "guide.md"), "# Rule\n");
+		writeFileSync(join(directory, "melian/config.yaml"), 'lenses:\n  conventions:\n    paths: ["other/**"]\n');
+		await doctor(io);
+		expect(output).toMatch(/^ok\s+lookups\s+lens\.conventions looks up 1/m);
+	});
+
 	it("checks imports only from folders with source paths the lens reviews", async () => {
 		const lens = join(repo, ".melian/lenses/conventions");
 		mkdirSync(lens, { recursive: true });
@@ -202,7 +232,7 @@ describe("doctor standards branches", { timeout: 60_000 }, () => {
 		output = "";
 		await doctor(io);
 		expect(output).toMatch(
-			/^warn\s+lookups\s+lens\.conventions names AGENTS\.md#Lessons, which gives it nothing to look up; lens\.conventions names docs\/\\u001b\*\.md, which gives it nothing to look up; its text is carried until the name is right$/m,
+			/^warn\s+lookups\s+lens\.conventions names AGENTS\.md#Lessons, which gives it nothing to look up; lens\.conventions names docs\/\\u001b\*\.md, which gives it nothing to look up; unlisted text is carried only if it fits$/m,
 		);
 	});
 });

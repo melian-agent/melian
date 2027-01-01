@@ -343,14 +343,14 @@ async function standardsCheck(cwd: string): Promise<Check | undefined> {
 
 // The names a lens lists in `standards` that name nothing the repository has. A name can go stale as a heading is
 // reworded, and its text is then carried again, which costs more and hides nothing, so this warns.
-async function namedStandardsCheck(cwd: string): Promise<Check | undefined> {
+async function namedStandardsCheck(cwd: string, env: NodeJS.ProcessEnv): Promise<Check | undefined> {
 	const root = await git(cwd, ["rev-parse", "--show-toplevel"]).catch(() => undefined);
 	if (root === undefined) return undefined;
 	try {
 		const source = { kind: "worktree" } as const;
 		const lenses = (await Lens.everywhere(root, source)).filter((lens) => lens.standardNames().length > 0);
 		if (lenses.length === 0) return undefined;
-		const { config } = await loadConfig(root, source, ".");
+		const { config } = await loadConfig(root, { ...source, preferences: userFiles(env).config }, ".");
 		const paths = await (await openSource(root, source)).findPaths(/./s);
 		const scopes = lenses.map((lens) => {
 			const settings = Object.hasOwn(config.lenses, lens.name) ? config.lenses[lens.name] : undefined;
@@ -374,7 +374,7 @@ async function namedStandardsCheck(cwd: string): Promise<Check | undefined> {
 			detail:
 				stale.length === 0
 					? lenses.map((lens) => `lens.${lens.name} looks up ${lens.standardNames().length}`).join("; ")
-					: `${stale.join("; ")}; its text is carried until the name is right`,
+					: `${stale.join("; ")}; unlisted text is carried only if it fits`,
 		};
 	} catch (error) {
 		return {
@@ -958,7 +958,7 @@ export async function doctor(
 			await workspaceCheck(io.cwd, container, options.workspace),
 			...(await leftoverCheck(container)),
 			await standardsCheck(io.cwd),
-			await namedStandardsCheck(io.cwd),
+			await namedStandardsCheck(io.cwd, io.env),
 			await decisionIndexCheck(io.cwd),
 		].filter((check) => check !== undefined),
 		...(await resolutionChecks(io.cwd, io.env)),
