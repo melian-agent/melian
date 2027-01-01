@@ -24,3 +24,5 @@ The round after `main` was merged in, at 595356c35, read the script again and fo
 
 - **A startup file could run on the host, outside any sandbox,** with Melian's own environment in reach. Bash reads the file that `BASH_ENV` names, so someone had to have set that already. The script now runs under `bash -p`.
 - **A second sandbox that named another script ran under the first's.** The two share one manager. It is now refused. Only tests name a script.
+
+The round of those two, at 4caa33b72, found the code sound and two gaps in their tests. One ran the script on a Mac, whose bash is too old for it, and runs on Linux alone now. One did not see which script sandbox-runtime is given, and does now.

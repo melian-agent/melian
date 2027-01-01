@@ -1961,7 +1961,7 @@ describe("RuntimeSandbox", () => {
 	});
 
 	it("refuses a session under another script than the one the shared runtime already starts", async () => {
-		const { fake, names } = runtime();
+		const { fake, calls } = runtime();
 		const sandbox = (script?: string) => new RuntimeSandbox(fake, "linux", "/usr/bin/unshare", undefined, script);
 		const first = sandbox("/one");
 		await first.open();
@@ -1972,10 +1972,11 @@ describe("RuntimeSandbox", () => {
 		await first.close();
 		await first.close();
 		await sandbox("/two").open();
-		expect(names().filter((name) => name === "initialize" || name === "reset")).toEqual([
-			"initialize",
-			"reset",
-			"initialize",
+		const starting = (bwrapPath: string) => ["initialize", expect.objectContaining({ bwrapPath })];
+		expect(calls.filter(([name]) => name === "initialize" || name === "reset")).toEqual([
+			starting("/one"),
+			["reset"],
+			starting("/two"),
 		]);
 	});
 
