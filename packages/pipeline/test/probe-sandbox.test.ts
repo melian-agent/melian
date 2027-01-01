@@ -165,6 +165,16 @@ describe("the orphan probe host", { timeout: 30_000 }, () => {
 		expect(start).toHaveBeenCalledTimes(1);
 	});
 
+	it("drains stderr that becomes readable only after the host exits", async () => {
+		const start = () => {
+			const host = fails("last diagnostic");
+			host.stderr.pause();
+			host.once("exit", () => host.stderr.resume());
+			return host;
+		};
+		await expect(hostLine(start)).rejects.toThrow("last diagnostic");
+	});
+
 	it("keeps the exit diagnostic if the host left only a fragment on stdout", async () => {
 		const start = () =>
 			nodeHost("-e", 'process.stdout.write("{"); console.error("stopped early"); process.exitCode = 1');
