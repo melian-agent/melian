@@ -1,0 +1,20 @@
+{
+ "note": "Written before the key was opened.",
+ "known defects the two questions could be about": {
+  "what it leaves out": ["597 D1", "597 D2", "601 D5", "601 D7", "604 D1", "604 D2", "604 D6", "625 D1"],
+  "whom it wrongly stops": ["601 D3", "601 D8"]
+ },
+ "trial finding to known defect of the older five": {
+  "597-01": "597 D2",
+  "601-01": "601 D4",
+  "604-01": "604 D1"
+ },
+ "close but not the same": {"604-02": "604 D4: both share one ID between tests, but D4 joins different titles and this one repeats the same title"},
+ "trial finding to a defect of the first report that Melian had missed for want of the two questions": {
+  "956-01": "956-08",
+  "956-03": "956-02",
+  "968-02": "968-13"
+ },
+ "the twelve": ["956-01", "956-02", "956-08", "956-11", "966-09", "966-24", "986-05", "945-19", "965-02", "965-11", "968-06", "968-13"],
+ "not run": ["945-19"]
+}

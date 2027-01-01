@@ -19,4 +19,13 @@ For [issue #1007](https://github.com/melian-agent/melian/issues/1007). One revie
 - **A finding with several points** is real if its main point is. Say which points are wrong.
 - **Run the code** when reading does not settle it. That a later commit changed it proves nothing.
 
-Post one JSON list of `{ "id", "verdict", "severity", "of", "why" }` for each pull request. The key that says which run each finding came from has the SHA-256 `f532e92549d4294e9f6d0638298cf9a57e2f2d4d9eef8d461924a48238dc91cb`, and is published once every verdict is.
+Post one JSON list of `{ "id", "verdict", "severity", "of", "why" }` for each pull request. The key that says which run each finding came from has the SHA-256 `f532e92549d4294e9f6d0638298cf9a57e2f2d4d9eef8d461924a48238dc91cb`, and was published once every verdict was.
+
+## The result
+
+The questions did not help: [the result on the issue](https://github.com/melian-agent/melian/issues/1007) says why.
+
+- `words.md`: the two questions, as the reviewer got them.
+- `verdicts.json`: every verdict. builders-3 judged all but [#968](https://github.com/melian-agent/melian/pull/968), which builders-4 judged.
+- `key.json`: which run each finding came from.
+- `before-key.json`: what was decided before the key was opened.

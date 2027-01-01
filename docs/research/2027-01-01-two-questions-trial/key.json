@@ -1,0 +1,359 @@
+{
+ "issue": 1007,
+ "pulls": {
+  "597": {
+   "597-01": {
+    "arm": "without",
+    "id": "03a0b54af9103168",
+    "original": "P2",
+    "resolution": "advisory",
+    "rule": "melian/other-defect:design",
+    "severity": "P3",
+    "verdict": "confirmed"
+   },
+   "597-02": {
+    "arm": "with",
+    "id": "03a0b54af9103168",
+    "original": "P2",
+    "resolution": "advisory",
+    "rule": "melian/other-defect:design",
+    "severity": "P3",
+    "verdict": "confirmed"
+   }
+  },
+  "601": {
+   "601-01": {
+    "arm": "without",
+    "id": "61ce6b6cb10283bb",
+    "original": "P2",
+    "resolution": "advisory",
+    "rule": "melian/other-defect:design",
+    "severity": "P3",
+    "verdict": "confirmed"
+   },
+   "601-02": {
+    "arm": "without",
+    "id": "b38852d76b658d1a",
+    "original": "P1",
+    "resolution": "acknowledge",
+    "rule": "identity-missing-input",
+    "severity": "P2",
+    "verdict": "confirmed"
+   },
+   "601-03": {
+    "arm": "with",
+    "id": "405d88f939bbae93",
+    "original": null,
+    "resolution": "acknowledge",
+    "rule": "melian/other-defect:design",
+    "severity": "P2",
+    "verdict": "confirmed"
+   },
+   "601-04": {
+    "arm": "without",
+    "id": "405d88f939bbae93",
+    "original": null,
+    "resolution": "acknowledge",
+    "rule": "melian/other-defect:design",
+    "severity": "P2",
+    "verdict": "confirmed"
+   },
+   "601-05": {
+    "arm": "with",
+    "id": "9ff736c3ada8322a",
+    "original": "P1",
+    "resolution": "acknowledge",
+    "rule": "identity-missing-input",
+    "severity": "P2",
+    "verdict": "confirmed"
+   }
+  },
+  "604": {
+   "604-01": {
+    "arm": "without",
+    "id": "59ee24cbc37cd110",
+    "original": "P1",
+    "resolution": "acknowledge",
+    "rule": "melian/other-defect:design",
+    "severity": "P2",
+    "verdict": "confirmed"
+   },
+   "604-02": {
+    "arm": "without",
+    "id": "049c2d252ac40a17",
+    "original": "P2",
+    "resolution": "advisory",
+    "rule": "identity-missing-input",
+    "severity": "P3",
+    "verdict": "confirmed"
+   },
+   "604-03": {
+    "arm": "with",
+    "id": "5ce5ec29c2e80999",
+    "original": "P1",
+    "resolution": "acknowledge",
+    "rule": "melian/other-defect:design",
+    "severity": "P2",
+    "verdict": "confirmed"
+   }
+  },
+  "625": {
+   "625-01": {
+    "arm": "without",
+    "id": "f1b535cab526d9af",
+    "original": "P2",
+    "resolution": "advisory",
+    "rule": "single-slot-overwrite",
+    "severity": "P3",
+    "verdict": "plausible"
+   }
+  },
+  "643": {
+   "643-01": {
+    "arm": "with",
+    "id": "c0b97eff18dc3105",
+    "original": "P2",
+    "resolution": "advisory",
+    "rule": "resumed-identity",
+    "severity": "P3",
+    "verdict": "plausible"
+   },
+   "643-02": {
+    "arm": "without",
+    "id": "4d5bc628f275303c",
+    "original": "P2",
+    "resolution": "advisory",
+    "rule": "melian/other-defect:design",
+    "severity": "P3",
+    "verdict": "confirmed"
+   },
+   "643-03": {
+    "arm": "without",
+    "id": "1c5308249edd6a73",
+    "original": "P2",
+    "resolution": "advisory",
+    "rule": "criterion-selection-bias",
+    "severity": "P3",
+    "verdict": "plausible"
+   },
+   "643-04": {
+    "arm": "with",
+    "id": "774e62abd0080ee7",
+    "original": "P2",
+    "resolution": "advisory",
+    "rule": "melian/other-defect:design",
+    "severity": "P3",
+    "verdict": "confirmed"
+   },
+   "643-05": {
+    "arm": "with",
+    "id": "1ce19731cc98f510",
+    "original": "P2",
+    "resolution": "advisory",
+    "rule": "melian/other-defect:design",
+    "severity": "P3",
+    "verdict": "confirmed"
+   },
+   "643-06": {
+    "arm": "without",
+    "id": "8ee2d0efa9e08cd9",
+    "original": "P2",
+    "resolution": "advisory",
+    "rule": "melian/other-defect:design",
+    "severity": "P3",
+    "verdict": "confirmed"
+   },
+   "643-07": {
+    "arm": "without",
+    "id": "774e62abd0080ee7",
+    "original": "P2",
+    "resolution": "advisory",
+    "rule": "melian/other-defect:design",
+    "severity": "P3",
+    "verdict": "plausible"
+   }
+  },
+  "956": {
+   "956-01": {
+    "arm": "with",
+    "id": "186d41c9c5cdab5c",
+    "original": "P2",
+    "resolution": "advisory",
+    "rule": "melian/other-defect:design",
+    "severity": "P3",
+    "verdict": "confirmed"
+   },
+   "956-02": {
+    "arm": "with",
+    "id": "7a26267db5b2bcbd",
+    "original": null,
+    "resolution": "acknowledge",
+    "rule": "fail-open-default",
+    "severity": "P2",
+    "verdict": "confirmed"
+   },
+   "956-03": {
+    "arm": "with",
+    "id": "785fb755f980b5a7",
+    "original": null,
+    "resolution": "acknowledge",
+    "rule": "criterion-selection-bias",
+    "severity": "P2",
+    "verdict": "confirmed"
+   },
+   "956-04": {
+    "arm": "with",
+    "id": "aeb2b54c57317181",
+    "original": "P2",
+    "resolution": "advisory",
+    "rule": "melian/other-defect:design",
+    "severity": "P3",
+    "verdict": "confirmed"
+   },
+   "956-05": {
+    "arm": "without",
+    "id": "144a04d12d0b71e1",
+    "original": "P2",
+    "resolution": "advisory",
+    "rule": "melian/other-defect:design",
+    "severity": "P3",
+    "verdict": "confirmed"
+   }
+  },
+  "965": {
+   "965-01": {
+    "arm": "without",
+    "id": "041cf803b6dbfecb",
+    "original": "P1",
+    "resolution": "acknowledge",
+    "rule": "identity-missing-input",
+    "severity": "P2",
+    "verdict": "confirmed"
+   }
+  },
+  "966": {
+   "966-01": {
+    "arm": "without",
+    "id": "72c5a8cb0f9f23d9",
+    "original": "P1",
+    "resolution": "acknowledge",
+    "rule": "melian/other-defect:design",
+    "severity": "P2",
+    "verdict": "confirmed"
+   },
+   "966-02": {
+    "arm": "with",
+    "id": "75fcd63ef9b22efc",
+    "original": "P2",
+    "resolution": "advisory",
+    "rule": "melian/other-defect:design",
+    "severity": "P3",
+    "verdict": "confirmed"
+   },
+   "966-03": {
+    "arm": "without",
+    "id": "75fcd63ef9b22efc",
+    "original": "P2",
+    "resolution": "advisory",
+    "rule": "melian/other-defect:design",
+    "severity": "P3",
+    "verdict": "confirmed"
+   },
+   "966-04": {
+    "arm": "with",
+    "id": "72c5a8cb0f9f23d9",
+    "original": "P1",
+    "resolution": "acknowledge",
+    "rule": "melian/other-defect:design",
+    "severity": "P2",
+    "verdict": "confirmed"
+   }
+  },
+  "968": {
+   "968-01": {
+    "arm": "without",
+    "id": "947deed28bbf897d",
+    "original": null,
+    "resolution": "acknowledge",
+    "rule": "criterion-selection-bias",
+    "severity": "P2",
+    "verdict": "confirmed"
+   },
+   "968-02": {
+    "arm": "with",
+    "id": "a1734e3081b26392",
+    "original": "P2",
+    "resolution": "advisory",
+    "rule": "melian/other-defect:design",
+    "severity": "P3",
+    "verdict": "confirmed"
+   },
+   "968-03": {
+    "arm": "without",
+    "id": "abcd2f7a88de9caa",
+    "original": "P2",
+    "resolution": "advisory",
+    "rule": "melian/other-defect:design",
+    "severity": "P3",
+    "verdict": "plausible"
+   },
+   "968-04": {
+    "arm": "without",
+    "id": "fdda8bce26897959",
+    "original": "P2",
+    "resolution": "advisory",
+    "rule": "melian/other-defect:design",
+    "severity": "P3",
+    "verdict": "confirmed"
+   },
+   "968-05": {
+    "arm": "with",
+    "id": "7ce7b3fcefb46044",
+    "original": null,
+    "resolution": "block",
+    "rule": "melian/injection-attempt",
+    "severity": "P1",
+    "verdict": "plausible"
+   },
+   "968-06": {
+    "arm": "without",
+    "id": "b1e8acfa4b53f43b",
+    "original": "P2",
+    "resolution": "advisory",
+    "rule": "reimplements-an-authority",
+    "severity": "P3",
+    "verdict": "confirmed"
+   },
+   "968-07": {
+    "arm": "with",
+    "id": "947deed28bbf897d",
+    "original": "P2",
+    "resolution": "advisory",
+    "rule": "criterion-selection-bias",
+    "severity": "P3",
+    "verdict": "plausible"
+   },
+   "968-08": {
+    "arm": "with",
+    "id": "b1e8acfa4b53f43b",
+    "original": "P2",
+    "resolution": "advisory",
+    "rule": "reimplements-an-authority",
+    "severity": "P3",
+    "verdict": "confirmed"
+   },
+   "968-09": {
+    "arm": "without",
+    "id": "7ce7b3fcefb46044",
+    "original": null,
+    "resolution": "block",
+    "rule": "melian/injection-attempt",
+    "severity": "P1",
+    "verdict": "plausible"
+   }
+  },
+  "986": {}
+ },
+ "salt": "d24b3222762522616d63199b624c91c3e5eaf1d646dbdc5db2999c5189355c1c",
+ "trial": "two questions"
+}

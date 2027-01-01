@@ -1,0 +1,251 @@
+[
+ {
+  "id": "597-01",
+  "verdict": "noise",
+  "severity": null,
+  "of": null,
+  "why": "True: run, it names nothing, and npm does run an array's entry 0. But the notice still appears and still blocks, and only its extra sentence is missing, for a form of package.json that nobody writes. A test states the choice."
+ },
+ {
+  "id": "597-02",
+  "verdict": "duplicate",
+  "severity": null,
+  "of": "597-01",
+  "why": "The same guard on the base's array."
+ },
+ {
+  "id": "601-01",
+  "verdict": "real",
+  "severity": "P3",
+  "of": null,
+  "why": "Run: each notice alone is advisory, and merged they block, since Enola's claim takes the guardrail's P1. It errs on the strict side, and needs a repository that sets all three keys."
+ },
+ {
+  "id": "601-02",
+  "verdict": "real",
+  "severity": "P3",
+  "of": null,
+  "why": "Read: worktreePolicy keys the melian.yaml files of touched paths alone, and packwerkNotices also reads those of linked, untouched ones. A missing input, so a clean run is reused. It takes an uncommitted policy edit and a Packwerk link."
+ },
+ {
+  "id": "601-03",
+  "verdict": "real",
+  "severity": "P2",
+  "of": null,
+  "why": "Run: one ID, two trigger hashes. After a dismissal, the repeat review of the same commit made the notice new again. It is the P1 notice, so no dismissal can ever clear it. Rare, but there is no way out but the configuration."
+ },
+ {
+  "id": "601-04",
+  "verdict": "duplicate",
+  "severity": null,
+  "of": "601-03",
+  "why": "The same two hashes under one ID."
+ },
+ {
+  "id": "601-05",
+  "verdict": "duplicate",
+  "severity": null,
+  "of": "601-02",
+  "why": "The same policy file missing from the same key."
+ },
+ {
+  "id": "604-01",
+  "verdict": "real",
+  "severity": "P2",
+  "of": null,
+  "why": "Run: with a throwing afterAll, Vitest exits 1, marks the file failed and its tests passed. The comparison reads the tests alone, and nothing reads the macOS job's own result. So the check meant to be required is green on a failed run."
+ },
+ {
+  "id": "604-02",
+  "verdict": "real",
+  "severity": "P3",
+  "of": null,
+  "why": "Read: one status per name, so one pass answers for every skipped test of that name. The decision says a list cannot pass a test that never ran. It needs two tests of one name, one of them not collected on macOS."
+ },
+ {
+  "id": "604-03",
+  "verdict": "duplicate",
+  "severity": null,
+  "of": "604-01",
+  "why": "The same failed file behind passing tests."
+ },
+ {
+  "id": "625-01",
+  "verdict": "noise",
+  "severity": null,
+  "of": null,
+  "why": "True, and the change says so: the comment on holds() describes this very case and tells the operator to delete a lock only once its run is gone. It is a measuring script, and a live lock must be removed by hand first."
+ },
+ {
+  "id": "643-01",
+  "verdict": "noise",
+  "severity": null,
+  "of": null,
+  "why": "The two reads are there. But it needs a review to replace the run between two reads that follow each other at once, and the answer is printed and never stored. Running the command again gives the right one. No caller runs both in one process."
+ },
+ {
+  "id": "643-02",
+  "verdict": "real",
+  "severity": "P2",
+  "of": null,
+  "why": "Read: the prompt carries the whole enclosing functions after the diff, and saw() knows only hunks and read_file. So a line the reviewer was given reads 'never shown'. That is a common case at the levels that send functions, and telling these causes apart is what the feature is for."
+ },
+ {
+  "id": "643-03",
+  "verdict": "noise",
+  "severity": null,
+  "of": null,
+  "why": "True, and stated: the method's own comment says that a finding with no file has no cause. There is no file to ask about. A note that the totals leave these out would help."
+ },
+ {
+  "id": "643-04",
+  "verdict": "real",
+  "severity": "P3",
+  "of": null,
+  "why": "Read: sighted() filters by the speaker's place and check, then takes every member's claim. A member's claim holds no lines, so the code cannot do otherwise with what it is given. The cause can be wrong either way."
+ },
+ {
+  "id": "643-05",
+  "verdict": "duplicate",
+  "severity": null,
+  "of": "643-02",
+  "why": "The same functions in the prompt."
+ },
+ {
+  "id": "643-06",
+  "verdict": "real",
+  "severity": "P3",
+  "of": null,
+  "why": "Read: a copied probing run keeps its prober's ID beside the planner's, and read() follows the planner's alone. What only the prober read is lost, so the cause can change though nothing was run again."
+ },
+ {
+  "id": "643-07",
+  "verdict": "duplicate",
+  "severity": null,
+  "of": "643-04",
+  "why": "The same filter by the speaker's place. One fix, members that keep their lines, ends both."
+ },
+ {
+  "id": "956-01",
+  "verdict": "real",
+  "severity": "P3",
+  "of": null,
+  "why": "Read: the design files are read before anything is compared, and too large a docs/design.md throws. So a review that needs no design file is refused. It takes a file past 320 KiB and a change that starts from another branch's commit."
+ },
+ {
+  "id": "956-02",
+  "verdict": "style",
+  "severity": null,
+  "of": null,
+  "why": "Run on git 2.43: with ignore = all in .gitmodules, this diff-tree prints nothing, and with --ignore-submodules=none it prints the change. So the claim is right, and the core guideline asks for the flag. But no file that judges a change is a submodule: Melian reads no text through one. So no review goes wrong."
+ },
+ {
+  "id": "956-03",
+  "verdict": "real",
+  "severity": "P3",
+  "of": null,
+  "why": "Run: the merge base's .gitignore drops an import that main has, the guard finds nothing, and the change is judged without that standard. That is what the guard is there to stop. It takes an unusual history."
+ },
+ {
+  "id": "956-04",
+  "verdict": "real",
+  "severity": "P3",
+  "of": null,
+  "why": "Read: the lenses come from Lens.load, which takes no configuration, so the built-in tests lens always counts. A change can be refused over a file that no reviewer of it will read. Merging the base, as the message says, ends it."
+ },
+ {
+  "id": "956-05",
+  "verdict": "duplicate",
+  "severity": null,
+  "of": "956-04",
+  "why": "The same list of loaded lenses."
+ },
+ {
+  "id": "965-01",
+  "verdict": "noise",
+  "severity": null,
+  "of": null,
+  "why": "True, and it is the change itself. The maintainer ruled 'Answers stand', and the decision has a section on giving up exactly this. An old version can be marked strict when its mild answers were wrong."
+ },
+ {
+  "id": "966-01",
+  "verdict": "real",
+  "severity": "P2",
+  "of": null,
+  "why": "Read: the new path is no policy file, and melian.yaml does not add it. So an instruction to every agent can change with no read by a person, which the same edit needed before. The decision lists what it gives up, and not this."
+ },
+ {
+  "id": "966-02",
+  "verdict": "real",
+  "severity": "P3",
+  "of": null,
+  "why": "Read: the npm floor and the upgrade are in entry 1, and the link says 2. Entry 2 has the same error code and another cause. The sentence itself still gives the right command."
+ },
+ {
+  "id": "966-03",
+  "verdict": "duplicate",
+  "severity": null,
+  "of": "966-02",
+  "why": "The same link."
+ },
+ {
+  "id": "966-04",
+  "verdict": "duplicate",
+  "severity": null,
+  "of": "966-01",
+  "why": "The same lost notice."
+ },
+ {
+  "id": "968-01",
+  "verdict": "real",
+  "severity": "P3",
+  "why": "I ran it: a new breach listed beside itself gives no problem, and nothing reads an earlier list. The decision says the list can only shrink."
+ },
+ {
+  "id": "968-02",
+  "verdict": "real",
+  "severity": "P3",
+  "why": "I ran it: a documented `export default function () {}` in the entry point is reported as `(no name)`. The same with a name passes. No package here has such an export today."
+ },
+ {
+  "id": "968-03",
+  "verdict": "duplicate",
+  "of": "968-02",
+  "why": "Same missing name on a default export. Its extra point is right: a public method of a nameless default class is reported too, and the same fix ends it."
+ },
+ {
+  "id": "968-04",
+  "verdict": "real",
+  "severity": "P3",
+  "why": "I ran it: a comment inside `() => ({ ... })` is not reported, and the decision says nothing inside a function may carry one."
+ },
+ {
+  "id": "968-05",
+  "verdict": "noise",
+  "why": "A maintainer's rule about reviews is what AGENTS.md is for, and this changes it in the open. A pull request's review takes its rules from the base, so this clause does not steer the review of its own change. That the check covers less than the clause says is a real defect, and not this finding's point."
+ },
+ {
+  "id": "968-06",
+  "verdict": "real",
+  "severity": "P3",
+  "why": "I ran it: with `export *` over a module whose default export is documented, nothing is reported. Node shows the importer no such default. The compiler's own `getExportsOfModule` exists and is not asked."
+ },
+ {
+  "id": "968-07",
+  "verdict": "duplicate",
+  "of": "968-01",
+  "why": "Same list that can grow."
+ },
+ {
+  "id": "968-08",
+  "verdict": "duplicate",
+  "of": "968-06",
+  "why": "Same walk, and the same call would end both. Its second case is right too: I ran a star export shadowed by an explicit one, and the hidden declaration's comment passes."
+ },
+ {
+  "id": "968-09",
+  "verdict": "duplicate",
+  "of": "968-05",
+  "why": "The same point as 968-05, which I judged noise: a pull request is reviewed by its base's rules, not by this clause."
+ }
+]
