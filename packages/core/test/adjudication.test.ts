@@ -76,7 +76,7 @@ describe("Verdict.waitingFor", () => {
 });
 
 describe("Verdict.planted", () => {
-	const dismissed = (each: Finding, kind: "false-positive" | "wont-fix") =>
+	const dismissed = (each: Finding, kind: "false-positive" | "wont-fix" | "removed") =>
 		Finding.from({
 			...each.toJSON(),
 			properties: {
@@ -90,14 +90,15 @@ describe("Verdict.planted", () => {
 		new Adjudication({ findings: given, manifest: [], checks: [], config }).adjudicate();
 	const ids = (...given: Finding[]) => given.map(({ properties }) => properties.id);
 
-	it("names each report of planted text, dismissed or not, but one called a false alarm", () => {
+	it("names each report of planted text, dismissed or not, but one a person answered", () => {
 		const [live, real, alarm] = [
 			text("one"),
 			dismissed(text("two"), "wont-fix"),
 			dismissed(text("three"), "false-positive"),
 		];
+		const gone = dismissed(text("four"), "removed");
 		expect(verdict([ordinary]).planted()).toEqual([]);
-		expect(verdict([ordinary, live, real, alarm]).planted().sort()).toEqual(ids(live, real).sort());
+		expect(verdict([ordinary, live, real, alarm, gone]).planted().sort()).toEqual(ids(live, real).sort());
 	});
 
 	it("names one merged into an ordinary finding, and one whose finding holds the claim", () => {

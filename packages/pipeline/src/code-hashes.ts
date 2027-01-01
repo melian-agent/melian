@@ -2,7 +2,7 @@
 // A blank line parts every entry, so two pull requests that change different modules merge without a conflict.
 
 export const moduleHashes: Readonly<Record<string, string>> = {
-	"packages/core/src/adjudication.ts": "078d496515d32ac67d2348e81e7a43d7b7ac5ec9cbe4b30d36cc748953bc3593",
+	"packages/core/src/adjudication.ts": "a70bdfe5e79c5de26c45eccc50c04d479e6525eed61a2a798ee4bf0b29342c7e",
 
 	"packages/core/src/analyser.ts": "ff7133210e79be3fe940c0e00c6b2721da26bb3091afc35cd6e677c82d57ff70",
 
@@ -150,7 +150,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/adjudication.ts": "54f2bf06584f33eab585fd43501b50b59f95d55642b600a13082413e4e59e0a8",
 
-	"packages/pipeline/src/answered-reports.ts": "a5b8a63566de68b87263ffcde85b62c31a6000be274e775564626cdd3c4706a6",
+	"packages/pipeline/src/answered-reports.ts": "ab0c5de9a284918f62374bdc716ec7da174583e46df6ed1f1739c9bffbf2311a",
 
 	"packages/pipeline/src/built-by.ts": "b95b74ad7b9ad4cd63628b825856e6e96956b36bf812a311119b9f7a448e4d7e",
 
@@ -186,7 +186,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/coverage-identity.ts": "13d999595ef1a1bf347835503f324d899ff1a12a882fe4598d341b697d20fa6c",
 
-	"packages/pipeline/src/coverage-reader.ts": "c50761b8d69de83759293dc82fb40db8999f3ac96c0a6fef1f7052bcad599b6f",
+	"packages/pipeline/src/coverage-reader.ts": "3cf2f02ad93f9e141a66867aad3f2cface71e8e4fd26b225808488636dc0b0d9",
 
 	"packages/pipeline/src/credentials.ts": "6c2e84358b4f90ae4454bf819b79bf8bd4e018f894dadbc9efdb31415b0d0595",
 

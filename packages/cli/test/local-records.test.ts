@@ -1,7 +1,7 @@
 import { cpSync, existsSync, mkdtempSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Changeset, DirectoryRecordStore, reviewPayloads, SharedRecord } from "@melian-agent/core";
+import { Changeset, DirectoryRecordStore, reviewPayloads, SharedRecord, type Verdict } from "@melian-agent/core";
 import { createGitHubProvider } from "@melian-agent/github";
 import * as pipeline from "@melian-agent/pipeline";
 import { CoverageReader } from "@melian-agent/pipeline";
@@ -281,9 +281,9 @@ it("keeps nothing where no review wrote, and reads nothing as waiting", { timeou
 describe("a review whose records did not all land", { timeout: 60_000 }, () => {
 	// As one killed there leaves it: each lens's record landed as the lens ended, and the round that names them did not.
 	const round = (records: readonly { kind: string }[]) => records.some(({ kind }) => kind === "round");
-	const cutOff = async (refuses = round) => {
+	const cutOff = async (refuses = round, report: Report = planted) => {
 		const open = failing("records", refuses);
-		const { code, stderr } = await melian(["review", range], [planted]);
+		const { code, stderr } = await melian(["review", range], [report]);
 		open.mockRestore();
 		expect([code, stderr]).toEqual([2, expect.stringContaining("the disk is full")]);
 		const { findings } = JSON.parse((await melian(["findings", range, "--json"])).stdout) as Printed;
@@ -296,8 +296,8 @@ describe("a review whose records did not all land", { timeout: 60_000 }, () => {
 		const { stdout, stderr } = await melian(["findings", range, "--json"]);
 
 		expect((JSON.parse(stdout) as Printed).notRun).toContainEqual(waits(id));
-		expect(stderr).toContain(`finding ${id}, which this machine's records lack`);
-		expect(stderr).toContain(`run melian review ${range} again`);
+		expect(stderr).toContain(`finding ${id}, in this machine's last review`);
+		expect(stderr).toContain(`Run melian review ${range} again`);
 		expect((await dismiss(id, "wont-fix")).stdout).toContain("Verdict now: not reviewed.");
 		expect((await review([planted])).stderr).toContain(`finding ${id} in a.ts line 5`);
 		expect((await dismiss(id, "false-positive")).stdout).toContain("Verdict now: passed.");
@@ -324,6 +324,18 @@ describe("a review whose records did not all land", { timeout: 60_000 }, () => {
 		expect(await status()).toBe("passed");
 	});
 
+	it("waits for a report that cites more than the one of its ID a person answered", async () => {
+		const { id } = await review([planted]);
+		await dismiss(id!, "false-positive");
+		const more = { ...planted, evidence: [...planted.evidence, { file: "a.ts", line: 9, role: "context" }] };
+		// So that this version is reviewed again, and nothing but its verdict is kept.
+		forgetReviews();
+
+		expect(await cutOff((records) => records.length > 0, more)).toBe(id);
+
+		expect(await status()).toBe("not-reviewed");
+	});
+
 	it("waits for text put back once it was removed, though an earlier report of it is closed", async () => {
 		const { id } = await review([planted]);
 		push({ "a.ts": thirty("a", { 5: "a five" }) });
@@ -336,7 +348,7 @@ describe("a review whose records did not all land", { timeout: 60_000 }, () => {
 		expect(await status()).toBe("not-reviewed");
 	});
 
-	it("waits for a planted report merged into an ordinary one's finding", async () => {
+	it("waits for the report its verdict holds beside an ordinary one, once the records are gone", async () => {
 		await review([planted, ordinary]);
 		rmSync(join(folder(), "scripted/records"), { recursive: true });
 
@@ -445,10 +457,11 @@ it.each([
 	["once the base moved", { rebased: true }],
 	["where every shared review decides the status", { shares: true }],
 	["where only its own verdict holds the report", { lost: true }],
-] as [string, { moved?: true; rebased?: true; shares?: true; lost?: true }][])(
+	["where only a publication that was cut off holds the report", { lost: true, pending: true }],
+] as [string, { moved?: true; rebased?: true; shares?: true; lost?: true; pending?: true }][])(
 	"publishes nothing over planted text a person has not answered, %s",
 	{ timeout: 60_000 },
-	async (_, { moved = false, rebased = false, shares = false, lost = false }) => {
+	async (_, { moved = false, rebased = false, shares = false, lost = false, pending = false }) => {
 		if (shares) trustWriters();
 		gitIn(repo, "checkout", "--quiet", "--detach", "main");
 		const state = pullRequestState();
@@ -469,11 +482,16 @@ it.each([
 		cpSync(join(folder, "scripted"), folder, { recursive: true });
 		if (moved) state.pull.head.sha = "0".repeat(40);
 		if (lost) rmSync(join(folder, "records"), { recursive: true });
+		const verdict = { planted: () => [id!] } as Verdict;
+		if (pending) vi.spyOn(pipeline, "readVerdict").mockResolvedValue({ planted: () => [] as string[] } as Verdict);
+		if (pending) vi.spyOn(pipeline, "interruptedVerdict").mockResolvedValue(verdict);
 
 		const { code, stderr } = await melian(["publish", "#7"], [], false);
+		// One cut off once GitHub had taken the status sets no second one.
+		await melian(["publish", "#7"], [], false);
 
 		expect(code).toBe(1);
-		const why = `finding ${id}${lost ? ", which this machine's records lack" : " in a.ts line 5"}`;
+		const why = `finding ${id}${lost ? ", in this machine's last review" : " in a.ts line 5"}`;
 		if (moved) expect(stderr).toContain("pull request #7 is at 000000000000");
 		else if (rebased) expect(stderr).toContain("111111111111");
 		else expect(stderr).toContain(why);

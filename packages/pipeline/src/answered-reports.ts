@@ -28,6 +28,8 @@ const never: Again = () => false;
 export type AnsweredReport = {
 	// The lens or check record that holds it, and its hash there, as a coverage answer names a sighting.
 	readonly record: string;
+	// That record's key, which a lens run's early and final copies share.
+	readonly run: string;
 	readonly hash: string;
 	readonly report: StoredFinding;
 	readonly finding: Finding;
@@ -175,6 +177,7 @@ function lookUp(
 	const accounts = read.filter(({ kind }) => kind === "account").map(({ id }) => id);
 	return {
 		record: record.id,
+		run: record.key,
 		hash: name.finding,
 		report,
 		finding,
@@ -205,6 +208,7 @@ function unfinished(
 	const finding = Finding.parse(report);
 	return {
 		record: record.id,
+		run: record.key,
 		hash: name.finding,
 		report,
 		finding,

@@ -4,13 +4,9 @@ import {
 	type Changeset,
 	DirectoryRecordStore,
 	everyRecordCounts,
-	type Finding,
-	type LensPayload,
-	lensFindings,
 	type RecordEnvelope,
 	RecordSet,
 	type RecordStore,
-	Revision,
 	reviewPayloads,
 	type Verdict,
 	visibleText,
@@ -24,12 +20,12 @@ import { stateDirectory } from "./repository.ts";
 // Planted text the records of a changeset report and no person has answered, which holds back every review of it.
 export class PlantedWait {
 	readonly #reports: readonly WaitingReport[];
-	// The findings of planted text the decided verdict holds and no record does, since the writing of them was cut off.
-	readonly #unrecorded: readonly string[];
+	// The other findings of planted text this machine's verdict holds unanswered, such as one whose records never landed.
+	readonly #own: readonly string[];
 
-	private constructor(reports: readonly WaitingReport[], unrecorded: readonly string[]) {
+	private constructor(reports: readonly WaitingReport[], own: readonly string[]) {
 		this.#reports = reports;
-		this.#unrecorded = unrecorded;
+		this.#own = own;
 	}
 
 	// `verdict` is this machine's own, when it holds one.
@@ -40,25 +36,15 @@ export class PlantedWait {
 	): Promise<PlantedWait> {
 		const records = RecordSet.of(envelopes, { counts: everyRecordCounts, payloads: reviewPayloads });
 		const reports = CoverageReader.of(records, changeset.id).waiting(await PresentChange.read(changeset, records));
-		// Of this revision alone: text put back is a new report under the old ID, whatever closed the old one.
-		const now = Revision.key(changeset.revision);
-		const held = new Set(
-			records
-				.records()
-				.filter(({ kind, revision }) => kind === "lens" && revision === now)
-				.flatMap(({ payload }) => lensFindings(payload as LensPayload) as Finding[])
-				.map(({ properties }) => properties.id),
-		);
-		const unrecorded = (verdict?.planted() ?? []).filter((id) => !held.has(id));
 		// Each run that met the text reported it, and one answer serves them all.
-		return new PlantedWait(
-			[...new Map(reports.map((report) => [report.finding, report])).values()],
-			[...new Set(unrecorded)],
-		);
+		const recorded = new Map(reports.map((report) => [report.finding, report]));
+		// The verdict says itself what a person answered, so what it holds besides waits, whether or not a record lacks it.
+		const own = new Set((verdict?.planted() ?? []).filter((id) => !recorded.has(id)));
+		return new PlantedWait([...recorded.values()], [...own]);
 	}
 
 	get findings(): string[] {
-		return [...this.#reports.map(({ finding }) => finding), ...this.#unrecorded];
+		return [...this.#reports.map(({ finding }) => finding), ...this.#own];
 	}
 
 	over(verdict: Verdict): Verdict {
@@ -69,15 +55,15 @@ export class PlantedWait {
 	lines(argument: string, store?: string): string[] {
 		const command = (id: string, kind: string) =>
 			`melian dismiss ${shellQuote(argument)} ${id} --kind ${kind}${store === undefined ? "" : ` --records ${shellQuote(store)}`} --reason '<why>'`;
-		const unrecorded = this.#unrecorded.map(
+		const own = this.#own.map(
 			(finding) =>
-				`text that looks planted to steer a reviewer waits for a person, and no review counts until then: finding ${finding}, which this machine's records lack, since a review was cut off before it wrote them. To answer it, run melian review ${shellQuote(argument)} again first, which writes them`,
+				`text that looks planted to steer a reviewer waits for a person, and no review counts until then: finding ${finding}, in this machine's last review. Run melian review ${shellQuote(argument)} again first, which writes any record it lacks, and then answer it with melian dismiss`,
 		);
 		const recorded = this.#reports.map(
 			({ finding, record, at }) =>
 				`text that looks planted to steer a reviewer waits for a person, and no review counts until then: finding ${finding}${at === undefined ? "" : ` in ${visibleText(at.path)} line ${at.line}`}, reported in ${record}. If it is a false alarm: ${command(finding, "false-positive")}. If it is real: push a commit that removes it, read that commit, and run ${command(finding, "removed --head <its full ID>")}`,
 		);
-		return [...recorded, ...unrecorded];
+		return [...recorded, ...own];
 	}
 }
 

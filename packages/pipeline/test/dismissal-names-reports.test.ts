@@ -1089,6 +1089,28 @@ describe("planted text a review reported before it was cut off", slow, () => {
 		expect(await both([...S, ...(await round([await run([])]))], d)).toEqual(["success", 0]);
 	});
 
+	it.each([
+		["removed", 5, "clean"],
+		["false-positive", 20, "a twenty"],
+	] as const)("stays answered, as %s, once its review finishes and its final copy lands", async (kind, line, now) => {
+		const final = await run([met()]);
+		const early = { ...final.toJSON(), payload: { ...(final.payload as object), check: null } };
+		const stray = SharedRecord.parse(early as never, reviewPayloads);
+		const then = head();
+		commit(repo, { "a.ts": thirty("a", { ...base, [line]: now }) });
+		const at = head();
+		const S = [stray, ...(await round([await run([])]))];
+		const d = (await dismiss(S, met(), { kind }))!;
+		expect(await both(S, d)).toEqual(["success", 0]);
+		goto(then);
+		const landed = await round([final]);
+		const other = await round([await run([met("Another run")])]);
+		goto(at);
+		expect((await both([...S, ...landed], d))[1]).toBe(0);
+		// Another run's report is its own, and the lines a false alarm was given for had fallen.
+		expect((await both([...S, ...landed, ...other], d))[1]).toBe(1);
+	});
+
 	it("is answered with a finished review's report of the same text, by one dismissal", async () => {
 		const stray = await run([met()]);
 		const S = [stray, ...(await round([await run([met("Again")])]))];

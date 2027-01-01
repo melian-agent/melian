@@ -621,14 +621,15 @@ export class Verdict {
 		});
 	}
 
-	/** The ID of each report of planted text this verdict holds, merged ones included, but one called a false alarm. */
+	/** The ID of each report of planted text this verdict holds, merged ones included, but one a person answered. */
 	planted(): string[] {
 		const reports = [...Object.values(this.findings).flat(), ...this.dismissed].flatMap((finding) => [
 			...(finding.injectionAttempt() ? [{ ...finding.report(), ruleId: injectionAttemptRuleId }] : []),
 			...(finding.properties.alsoReportedAs ?? []),
 		]);
 		return reports
-			.filter(({ ruleId, dismissal }) => ruleId === injectionAttemptRuleId && dismissal?.kind !== "false-positive")
+			.filter(({ ruleId }) => ruleId === injectionAttemptRuleId)
+			.filter(({ dismissal }) => dismissal?.kind !== "false-positive" && dismissal?.kind !== "removed")
 			.map(({ id }) => id);
 	}
 

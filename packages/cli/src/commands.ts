@@ -753,7 +753,9 @@ export async function publish(
 		if (!shares) {
 			const description = "Not reviewed: planted text waits for a person";
 			const { base, head } = changeset.revision;
-			await posting.setStatus(head, { state: "error", description }, pullRequest.url, base);
+			// A publish cut off once GitHub had taken it finds the error standing.
+			if ((await posting.getStatus(head, base))?.state !== "error")
+				await posting.setStatus(head, { state: "error", description }, pullRequest.url, base);
 		}
 		throw new CliError(
 			`${done}${shares ? "" : ", and melian/review says so"}: ${waiting.lines(argument).join("\n")}`,
@@ -782,6 +784,8 @@ export async function publish(
 		own = await readVerdict(harness, root, Revision.key(changeset.revision), context);
 		await refuseWhileWaiting(own, "nothing is published");
 		const interrupted = await interruptedVerdict(harness, root, head, Revision.key(changeset.revision), context);
+		// An earlier publication that was cut off is posted first, whatever a later review found.
+		await refuseWhileWaiting(interrupted, "nothing is published");
 		// Sharing a stale review is no way to publish it.
 		const lacking = async (verdict: Verdict | undefined) =>
 			verdict === undefined || stale ? [] : ((await shared?.unshared(verdict)) ?? []);

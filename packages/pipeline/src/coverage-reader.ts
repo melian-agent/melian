@@ -817,6 +817,7 @@ export class PresentChange {
 // A lens record of the changeset, and what it read. Only one a round of its own revision names may cover (rules 1 and 2).
 class CountedRead {
 	readonly id: string;
+	readonly key: string;
 	readonly revision: string;
 	// The head the run read: a round names the record, and a round names its revision.
 	readonly head: string;
@@ -826,6 +827,7 @@ class CountedRead {
 	// A record that names no revision has no head either, and so never covers.
 	constructor(record: SharedRecord, payload: LensPayload, shown: readonly Shown[]) {
 		this.id = record.id;
+		this.key = record.key;
 		this.revision = record.revision ?? "";
 		this.head = Revision.parseKey(this.revision)?.head ?? "";
 		this.payload = payload;
@@ -885,6 +887,12 @@ class Sighting {
 		this.citation = FindingCitation.from(finding);
 		this.cited = cited;
 		this.key = FindingKey.of(record.id, stored);
+	}
+
+	// Whether `named` is this report, in this copy of its run or the other one, since a person can answer the early copy
+	// before the final one lands.
+	isNamed({ run, revision, hash }: AnsweredReport): boolean {
+		return run === this.record.key && revision === this.record.revision && hash === this.key.finding;
 	}
 
 	// Whether only a judgement shown this sighting's own probes can close it: a probing run's, not its planner's.
@@ -1272,7 +1280,7 @@ class Judgements {
 		const removed = this.removing(sighting).map(({ record }) => record.id);
 		return this.#records.naming.standing.flatMap(({ record, payload, reports }) => {
 			const { revision } = payload;
-			const named = reports.find((each) => sighting.key.names({ record: each.record, finding: each.hash }));
+			const named = reports.find((each) => sighting.isNamed(each));
 			if (named === undefined) return [];
 			if (removed.includes(record.id))
 				return [namingDismissal(record, payload, acceptedTrigger(named.finding.properties))];
@@ -1441,7 +1449,7 @@ class Judgements {
 			.flatMap(({ taken, alarm }) =>
 				alarm === undefined &&
 				taken.payload.kind === "removed" &&
-				taken.reports.some((each) => sighting.key.names({ record: each.record, finding: each.hash })) &&
+				taken.reports.some((each) => sighting.isNamed(each)) &&
 				this.#present.follows(taken.payload.revision, this.#present.revision)
 					? [taken]
 					: [],
