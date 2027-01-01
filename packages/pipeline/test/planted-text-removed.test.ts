@@ -41,6 +41,8 @@ const real = { kind: "removed", reason: "Real. The author deleted it." };
 const standing = { kind: "wont-fix", reason: "Real." };
 const refused = (code: string, message: string = expect.any(String)) =>
 	expect.objectContaining({ name: "DismissError", code, message });
+const tooMuch =
+	"the files this change touches come to more than 64 MiB, or one to more than 16 MiB, or git could not read one, so nothing says the text is gone from them";
 const void_ = ["a.ts correctness: injection", "b.ts correctness: injection"];
 const both = ["a.ts correctness", "b.ts correctness"];
 const owed = async (records: readonly SharedRecord[], ...naming: (Naming | undefined)[]) =>
@@ -122,17 +124,26 @@ describe("planted text a person called real once it was gone", { timeout: 60_000
 		// The file reported is as the base has it again, so it is read once.
 		const others = ["main:a.ts", "main:b.ts", "HEAD:b.ts"].map((file) => gitIn(repo, "show", file).length + 1);
 		const mib = 1024 * 1024;
-		const left = 64 * mib - others.reduce((sum, bytes) => sum + printed(bytes), 0) - printed(40 * mib);
-		const last = left - (printed(20 * mib) - 20 * mib);
-		commit(repo, { "c.ts": "x".repeat(40 * mib), "d.ts": "y".repeat(last) });
+		// Four files near the most one may hold, and a small one for what is left.
+		const big = ["c.ts", "d.ts", "e.ts", "g.ts"];
+		const left =
+			64 * mib - others.reduce((sum, bytes) => sum + printed(bytes), 0) - big.length * printed(16 * mib - 1024);
+		const last = left - (printed(1000) - 1000);
+		const each = Object.fromEntries(big.map((file, index) => [file, `${index}`.repeat(16 * mib - 1024)]));
+		commit(repo, { ...each, "f.ts": "y".repeat(last) });
 		expect(await dismiss(early, planted(), real)).toBeDefined();
-		commit(repo, { "d.ts": "y".repeat(last + 1) });
-		await expect(dismiss(early, planted(), real)).rejects.toEqual(
-			refused(
-				"stillThere",
-				"the files this change touches come to more than 64 MiB, or git could not read one, so nothing says the text is gone from them",
-			),
-		);
+		commit(repo, { "f.ts": "y".repeat(last + 1) });
+		await expect(dismiss(early, planted(), real)).rejects.toEqual(refused("stillThere", tooMuch));
+	});
+
+	it("is not taken where one file is past 16 MiB, and is at that", async () => {
+		const early = await met();
+		edit({});
+		const most = 16 * 1024 * 1024;
+		commit(repo, { "c.ts": "x".repeat(most) });
+		expect(await dismiss(early, planted(), real)).toBeDefined();
+		commit(repo, { "c.ts": "x".repeat(most + 1) });
+		await expect(dismiss(early, planted(), real)).rejects.toEqual(refused("stillThere", tooMuch));
 	});
 
 	it("is not taken where the clone lacks the reported file, which the change leaves alone", async () => {

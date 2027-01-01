@@ -31,6 +31,8 @@ export type ReasonedDismissal = Dismissal & { readonly kind: DismissalKind };
 
 // The most git may print of the files a change touches, on both sides, to look for a text in them.
 const mostBytes = 64 * 1024 * 1024;
+// The most one of them may hold, since the look takes some sixty times the memory of the file it is in.
+const mostFileBytes = 16 * 1024 * 1024;
 
 type Name = DismissalPayloadV3["sightings"][number];
 type NamedReport = CountedSighting & { readonly id: string; readonly name: Name };
@@ -246,7 +248,7 @@ export class StoreFindings {
 		const oids = [...new Set(held.map(({ oid }) => oid))];
 		const read = await git(repoRoot, ["cat-file", "--batch"], { input: `${oids.join("\n")}\n`, maxBytes: mostBytes });
 		const unread =
-			"the files this change touches come to more than 64 MiB, or git could not read one, so nothing says the text is gone from them";
+			"the files this change touches come to more than 64 MiB, or one to more than 16 MiB, or git could not read one, so nothing says the text is gone from them";
 		if (read.code !== 0) refuse(unread);
 		let at = 0;
 		for (const oid of oids) {
@@ -254,8 +256,8 @@ export class StoreFindings {
 			const end = read.stdoutBytes.indexOf("\n", at);
 			const [, type, bytes] = read.stdoutBytes.toString("utf8", at, end).split(" ");
 			// Git says "<id> missing" of one the clone lacks, and succeeds.
-			if (type !== "blob") refuse(unread);
 			const size = Number(bytes);
+			if (type !== "blob" || size > mostFileBytes) refuse(unread);
 			const line = snippetLine(read.stdoutBytes.toString("utf8", end + 1, end + 1 + size), report.reportedText());
 			const { path, side } = held.find((each) => each.oid === oid)!;
 			if (line !== undefined) refuse(`the change still shows the reported text in ${path} line ${line}${side}`);
