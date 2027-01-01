@@ -611,7 +611,13 @@ export class SandboxAdapter implements WorkspaceAdapter {
 	readonly #walk: number;
 	readonly #grace: number;
 	readonly #scratch: string;
-	#opened: { readonly directories: readonly string[]; readonly listed: readonly string[] } | undefined;
+	#opened:
+		| {
+				readonly directories: readonly string[];
+				readonly listed: readonly string[];
+				readonly folders: readonly string[];
+		  }
+		| undefined;
 	// Whether a check has started that no refusal ended; the opened directories it found belong to one workspace.
 	#claimed = false;
 
@@ -680,8 +686,8 @@ export class SandboxAdapter implements WorkspaceAdapter {
 		} catch (error) {
 			found = { refused: `Melian cannot check this Linux workspace: ${(error as Error).message}` };
 		}
+		const folders = temporaryFolders(this.#scratch);
 		if ("opened" in found) {
-			const folders = temporaryFolders(this.#scratch);
 			const holds = folders.includes(sep)
 				? "the host's temporary folder is /, which holds every program a command runs"
 				: found.opened
@@ -693,7 +699,7 @@ export class SandboxAdapter implements WorkspaceAdapter {
 			this.#claimed = false;
 			return found.refused;
 		}
-		this.#opened = { directories: found.opened, listed };
+		this.#opened = { directories: found.opened, listed, folders };
 		return undefined;
 	}
 
@@ -722,7 +728,8 @@ export class SandboxAdapter implements WorkspaceAdapter {
 				// sandbox-runtime leaves out a directory it would make writable when a read denial names it, whether or not it
 				// exists, and a denial of a missing path mounts nothing.
 				deny: [this.#host.home, ...(this.#host.otherHomes ?? [])].flatMap(deniedRegions).concat(
-					temporaryFolders(this.#scratch),
+					// The one this was checked with, which holds the copy, and the one of now, which holds the scratch.
+					[...new Set([...opened.folders, ...temporaryFolders(this.#scratch)])],
 					opened.listed,
 					// sandbox-runtime joins each to the home directory by its characters; the kernel may resolve `..` elsewhere.
 					convenienceWrites().flatMap((path) => spellings(`${homedir()}${sep}${relative(homedir(), path)}`)),

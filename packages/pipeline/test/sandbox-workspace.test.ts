@@ -1686,6 +1686,19 @@ describe("SandboxAdapter.start", () => {
 		expect(sandbox.policies[0]!.deny).toEqual(expect.arrayContaining([join(root, "link"), join(root, "real")]));
 	});
 
+	it("denies the temporary folder it checked and the one of now, where a link has moved between them", async () => {
+		for (const name of ["before", "after"]) mkdirSync(join(root, name));
+		symlinkSync(join(root, "before"), join(root, "link"));
+		vi.stubEnv("TMPDIR", join(root, "link"));
+		const { found, sandbox } = adapter();
+		expect(await found.unavailable(recipe)).toBeUndefined();
+		rmSync(join(root, "link"));
+		symlinkSync(join(root, "after"), join(root, "link"));
+		found.start(request(), () => {});
+		await tick();
+		expect(sandbox.policies[0]!.deny).toEqual(expect.arrayContaining([join(root, "before"), join(root, "after")]));
+	});
+
 	it.each([
 		["the temporary folder", "scratch", "scratch"],
 		["a folder above it", ".", "scratch"],
