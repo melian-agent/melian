@@ -148,7 +148,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/decisions/src/recorded.ts": "825e8ee8644d8a7a2f5850ad335db0d181cb0dea136e417870753380f4b2446a",
 
-	"packages/pipeline/bin/bwrap-without-keyrings": "12f5bc7d3fa2ae5972e447646da5ff7a0e3756d3b7ca6f1a3a86a41f9e1dc85b",
+	"packages/pipeline/bin/bwrap-without-keyrings": "e897c82dc153fa66caba6d1784b664b028be5d943f333115113d52c7c4e9156a",
 
 	"packages/pipeline/src/adjudication.ts": "54f2bf06584f33eab585fd43501b50b59f95d55642b600a13082413e4e59e0a8",
 
@@ -262,7 +262,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/probe-tools.ts": "da15d96e43e7260c4fefa61530e6c99601cc3452811ed73399b3fb5108b09afa",
 
-	"packages/pipeline/src/probe.ts": "b394c7f4ea0ad0cdf18037d97e6bfc8d8a329c7668e88713d830ed465abcc0b2",
+	"packages/pipeline/src/probe.ts": "934c274d2412e2a90d8765952b55a453be3ba7b46c7c4975c7accfed41780652",
 
 	"packages/pipeline/src/probing.ts": "e2f821c4fb9ef4e9ccd1ff9ce99e13edfe8100580a74243b5b9d4dfc0a814ff2",
 

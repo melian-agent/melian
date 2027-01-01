@@ -805,7 +805,8 @@ export function convenienceWrites(rules?: ReadRules): string[] {
 
 // sandbox-runtime's manager is one per process, so every wrapper of one runtime shares its session count and queue; a
 // count of its own would let one wrapper's last close reset the manager under another's open probe.
-const sessionsOf = new WeakMap<SandboxRuntime, { count: number; queue: Promise<void> }>();
+type Sessions = { count: number; queue: Promise<void>; bubblewrap: string };
+const sessionsOf = new WeakMap<SandboxRuntime, Sessions>();
 
 /** sandbox-runtime as a {@link ProbeSandbox}. Its manager is one per process, so one session serves every open probe. */
 export class RuntimeSandbox implements ProbeSandbox {
@@ -818,7 +819,7 @@ export class RuntimeSandbox implements ProbeSandbox {
 	readonly #bubblewrap: string;
 	// open and close run one at a time on the shared manager, so a reset can never complete after a newer open tears its
 	// session down. Each call waits for the ones before it, and a thrown step does not poison the chain.
-	readonly #sessions: { count: number; queue: Promise<void> };
+	readonly #sessions: Sessions;
 
 	constructor(
 		runtime: SandboxRuntime = SandboxManager,
@@ -831,7 +832,7 @@ export class RuntimeSandbox implements ProbeSandbox {
 		this.#runtime = runtime;
 		this.#unshare = unshare;
 		this.#ask = ask;
-		this.#sessions = sessionsOf.get(runtime) ?? { count: 0, queue: Promise.resolve() };
+		this.#sessions = sessionsOf.get(runtime) ?? { count: 0, queue: Promise.resolve(), bubblewrap };
 		sessionsOf.set(runtime, this.#sessions);
 		this.#name = name;
 		this.platform = name === "darwin" ? "darwin" : "linux";
@@ -868,12 +869,17 @@ export class RuntimeSandbox implements ProbeSandbox {
 
 	open(): Promise<void> {
 		return this.#enqueue(async () => {
-			if (this.#sessions.count === 0)
+			if (this.#sessions.count === 0) {
+				this.#sessions.bubblewrap = this.#bubblewrap;
 				await this.#runtime.initialize({
 					network: { allowedDomains: [], deniedDomains: [] },
 					filesystem: { denyRead: [], allowRead: [], allowWrite: [], denyWrite: [] },
 					...(this.platform === "linux" ? { bwrapPath: this.#bubblewrap } : {}),
 				});
+			} else if (this.#sessions.bubblewrap !== this.#bubblewrap)
+				throw new Error(
+					`sandbox-runtime already starts ${this.#sessions.bubblewrap} for this process, so it cannot start ${this.#bubblewrap}`,
+				);
 			this.#sessions.count++;
 		});
 	}

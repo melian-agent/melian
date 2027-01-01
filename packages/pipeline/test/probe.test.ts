@@ -1960,6 +1960,25 @@ describe("RuntimeSandbox", () => {
 		expect(names().filter((name) => name === "initialize" || name === "reset")).toEqual(["initialize", "reset"]);
 	});
 
+	it("refuses a session under another script than the one the shared runtime already starts", async () => {
+		const { fake, names } = runtime();
+		const sandbox = (script?: string) => new RuntimeSandbox(fake, "linux", "/usr/bin/unshare", undefined, script);
+		const first = sandbox("/one");
+		await first.open();
+		await expect(sandbox("/two").open()).rejects.toThrow(
+			"sandbox-runtime already starts /one for this process, so it cannot start /two",
+		);
+		await sandbox("/one").open();
+		await first.close();
+		await first.close();
+		await sandbox("/two").open();
+		expect(names().filter((name) => name === "initialize" || name === "reset")).toEqual([
+			"initialize",
+			"reset",
+			"initialize",
+		]);
+	});
+
 	it("serialises open and close so a reset never tears down a newer session", async () => {
 		const order: string[] = [];
 		const gap = () => new Promise((resolve) => setTimeout(resolve, 5));

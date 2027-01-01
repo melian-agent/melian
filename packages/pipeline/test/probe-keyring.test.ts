@@ -1,6 +1,15 @@
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
+import {
+	existsSync,
+	mkdirSync,
+	mkdtempSync,
+	readFileSync,
+	realpathSync,
+	rmSync,
+	statSync,
+	writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -116,6 +125,17 @@ describe.runIf(process.platform === "linux" && (availability.available || requir
 		});
 	},
 );
+
+// sandbox-runtime starts the script on the host, with all that Melian's own environment holds, to ask its version.
+it("runs nothing that its starter's environment names before it starts bubblewrap", () => {
+	const startup = join(root, "startup");
+	const ran = join(root, "ran");
+	writeFileSync(startup, `echo startup >> '${ran}'\n`);
+	const env = { PATH: root, BASH_ENV: startup, "BASH_FUNC_printf%%": `() { echo function >> '${ran}'; }` };
+	writeFileSync(join(root, "bwrap"), "#!/bin/sh\necho started\n", { mode: 0o755 });
+	expect(spawnSync(keylessBubblewrap, ["--version"], { encoding: "utf8", env }).stdout).toBe("started\n");
+	expect(existsSync(ran)).toBe(false);
+});
 
 // The filter as the kernel reads it: each instruction is a 16-bit code, two 8-bit jumps and a 32-bit value.
 describe("the filter bubblewrap is given", () => {

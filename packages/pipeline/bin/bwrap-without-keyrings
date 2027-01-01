@@ -1,8 +1,9 @@
-#!/bin/bash
+#!/bin/bash -p
 # bubblewrap, with the kernel's keyrings out of reach of what it runs. A keyring is no file, so no path denied hides it,
 # and a command inherits the one its parent holds. So bubblewrap loads the filter below before it starts the command:
 # each line is one seccomp instruction, as eight bytes. It names the calls by each architecture's own numbers, those a
 # 32-bit program makes on a 64-bit kernel included. bubblewrap starts nothing where the filter does not load.
+# -p keeps bash from a startup file or a function that the environment names: this runs on the host, before any sandbox.
 filter=(
 	'\x20\x00\x00\x00\x04\x00\x00\x00' # the call's architecture
 	'\x15\x00\x04\x00\x3e\x00\x00\xc0' # x86_64
