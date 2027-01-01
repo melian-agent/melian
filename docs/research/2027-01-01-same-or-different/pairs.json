@@ -1,0 +1,1506 @@
+[
+ {
+  "pair": "p001",
+  "first": "992-21",
+  "second": "992-34",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p002",
+  "first": "968-10",
+  "second": "968-11",
+  "judges": "different",
+  "linesOverlap": false,
+  "reader": "different"
+ },
+ {
+  "pair": "p003",
+  "first": "968-12",
+  "second": "968-15",
+  "judges": "different",
+  "linesOverlap": false,
+  "reader": "different"
+ },
+ {
+  "pair": "p004",
+  "first": "945-08",
+  "second": "945-23",
+  "judges": "different",
+  "linesOverlap": false,
+  "reader": "different"
+ },
+ {
+  "pair": "p005",
+  "first": "945-15",
+  "second": "945-23",
+  "judges": "different",
+  "linesOverlap": false,
+  "reader": "different"
+ },
+ {
+  "pair": "p006",
+  "first": "968-15",
+  "second": "968-19",
+  "judges": "same",
+  "linesOverlap": false,
+  "reader": "same"
+ },
+ {
+  "pair": "p007",
+  "first": "968-18",
+  "second": "968-20",
+  "judges": "different",
+  "linesOverlap": false,
+  "reader": "different"
+ },
+ {
+  "pair": "p008",
+  "first": "945-02",
+  "second": "945-09",
+  "judges": "same",
+  "linesOverlap": false,
+  "reader": "same"
+ },
+ {
+  "pair": "p009",
+  "first": "965-06",
+  "second": "965-10",
+  "judges": "different",
+  "linesOverlap": false,
+  "reader": "different"
+ },
+ {
+  "pair": "p010",
+  "first": "945-06",
+  "second": "945-15",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p011",
+  "first": "966-03",
+  "second": "966-11",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p012",
+  "first": "965-06",
+  "second": "965-09",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p013",
+  "first": "945-05",
+  "second": "945-09",
+  "judges": "same",
+  "linesOverlap": false,
+  "reader": "same"
+ },
+ {
+  "pair": "p014",
+  "first": "966-05",
+  "second": "966-12",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p015",
+  "first": "945-02",
+  "second": "945-20",
+  "judges": "different",
+  "linesOverlap": true,
+  "reader": "different"
+ },
+ {
+  "pair": "p016",
+  "first": "966-17",
+  "second": "966-25",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p017",
+  "first": "992-04",
+  "second": "992-19",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p018",
+  "first": "992-03",
+  "second": "992-30",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p019",
+  "first": "945-08",
+  "second": "945-14",
+  "judges": "different",
+  "linesOverlap": true,
+  "reader": "different"
+ },
+ {
+  "pair": "p020",
+  "first": "945-02",
+  "second": "945-05",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p021",
+  "first": "945-14",
+  "second": "945-23",
+  "judges": "different",
+  "linesOverlap": false,
+  "reader": "different"
+ },
+ {
+  "pair": "p022",
+  "first": "945-06",
+  "second": "945-23",
+  "judges": "different",
+  "linesOverlap": false,
+  "reader": "different"
+ },
+ {
+  "pair": "p023",
+  "first": "992-02",
+  "second": "992-25",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p024",
+  "first": "985-09",
+  "second": "985-17",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p025",
+  "first": "992-10",
+  "second": "992-37",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p026",
+  "first": "945-06",
+  "second": "945-22",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p027",
+  "first": "966-16",
+  "second": "966-25",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p028",
+  "first": "966-05",
+  "second": "966-23",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p029",
+  "first": "966-11",
+  "second": "966-14",
+  "judges": "same",
+  "linesOverlap": false,
+  "reader": "different"
+ },
+ {
+  "pair": "p030",
+  "first": "945-04",
+  "second": "945-17",
+  "judges": "different",
+  "linesOverlap": false,
+  "reader": "different"
+ },
+ {
+  "pair": "p031",
+  "first": "945-02",
+  "second": "945-15",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p032",
+  "first": "965-05",
+  "second": "965-09",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p033",
+  "first": "992-31",
+  "second": "992-32",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p034",
+  "first": "992-33",
+  "second": "992-35",
+  "judges": "same",
+  "linesOverlap": false,
+  "reader": "same"
+ },
+ {
+  "pair": "p035",
+  "first": "966-11",
+  "second": "966-20",
+  "judges": "same",
+  "linesOverlap": false,
+  "reader": "different"
+ },
+ {
+  "pair": "p036",
+  "first": "966-03",
+  "second": "966-25",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p037",
+  "first": "945-02",
+  "second": "945-04",
+  "judges": "same",
+  "linesOverlap": false,
+  "reader": "same"
+ },
+ {
+  "pair": "p038",
+  "first": "968-11",
+  "second": "968-20",
+  "judges": "different",
+  "linesOverlap": false,
+  "reader": "different"
+ },
+ {
+  "pair": "p039",
+  "first": "985-03",
+  "second": "985-05",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p040",
+  "first": "945-09",
+  "second": "945-15",
+  "judges": "same",
+  "linesOverlap": false,
+  "reader": "same"
+ },
+ {
+  "pair": "p041",
+  "first": "968-07",
+  "second": "968-19",
+  "judges": "different",
+  "linesOverlap": false,
+  "reader": "different"
+ },
+ {
+  "pair": "p042",
+  "first": "992-15",
+  "second": "992-40",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p043",
+  "first": "966-14",
+  "second": "966-19",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "unsure"
+ },
+ {
+  "pair": "p044",
+  "first": "965-07",
+  "second": "965-10",
+  "judges": "different",
+  "linesOverlap": false,
+  "reader": "different"
+ },
+ {
+  "pair": "p045",
+  "first": "985-10",
+  "second": "985-17",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p046",
+  "first": "968-04",
+  "second": "968-16",
+  "judges": "different",
+  "linesOverlap": false,
+  "reader": "different"
+ },
+ {
+  "pair": "p047",
+  "first": "992-19",
+  "second": "992-39",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p048",
+  "first": "992-11",
+  "second": "992-42",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p049",
+  "first": "966-01",
+  "second": "966-05",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p050",
+  "first": "968-10",
+  "second": "968-15",
+  "judges": "different",
+  "linesOverlap": false,
+  "reader": "different"
+ },
+ {
+  "pair": "p051",
+  "first": "992-21",
+  "second": "992-31",
+  "judges": "different",
+  "linesOverlap": false,
+  "reader": "different"
+ },
+ {
+  "pair": "p052",
+  "first": "968-05",
+  "second": "968-15",
+  "judges": "same",
+  "linesOverlap": false,
+  "reader": "same"
+ },
+ {
+  "pair": "p053",
+  "first": "992-36",
+  "second": "992-39",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p054",
+  "first": "992-17",
+  "second": "992-25",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p055",
+  "first": "945-07",
+  "second": "945-17",
+  "judges": "different",
+  "linesOverlap": false,
+  "reader": "different"
+ },
+ {
+  "pair": "p056",
+  "first": "966-16",
+  "second": "966-19",
+  "judges": "same",
+  "linesOverlap": false,
+  "reader": "unsure"
+ },
+ {
+  "pair": "p057",
+  "first": "945-06",
+  "second": "945-09",
+  "judges": "same",
+  "linesOverlap": false,
+  "reader": "same"
+ },
+ {
+  "pair": "p058",
+  "first": "968-07",
+  "second": "968-11",
+  "judges": "different",
+  "linesOverlap": false,
+  "reader": "different"
+ },
+ {
+  "pair": "p059",
+  "first": "966-14",
+  "second": "966-21",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p060",
+  "first": "965-03",
+  "second": "965-10",
+  "judges": "different",
+  "linesOverlap": false,
+  "reader": "different"
+ },
+ {
+  "pair": "p061",
+  "first": "945-20",
+  "second": "945-22",
+  "judges": "different",
+  "linesOverlap": true,
+  "reader": "different"
+ },
+ {
+  "pair": "p062",
+  "first": "966-08",
+  "second": "966-19",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "unsure"
+ },
+ {
+  "pair": "p063",
+  "first": "945-05",
+  "second": "945-23",
+  "judges": "different",
+  "linesOverlap": false,
+  "reader": "different"
+ },
+ {
+  "pair": "p064",
+  "first": "945-15",
+  "second": "945-22",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p065",
+  "first": "968-07",
+  "second": "968-15",
+  "judges": "different",
+  "linesOverlap": false,
+  "reader": "different"
+ },
+ {
+  "pair": "p066",
+  "first": "992-29",
+  "second": "992-34",
+  "judges": "same",
+  "linesOverlap": false,
+  "reader": "same"
+ },
+ {
+  "pair": "p067",
+  "first": "992-19",
+  "second": "992-36",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p068",
+  "first": "945-06",
+  "second": "945-08",
+  "judges": "different",
+  "linesOverlap": false,
+  "reader": "different"
+ },
+ {
+  "pair": "p069",
+  "first": "966-04",
+  "second": "966-07",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p070",
+  "first": "968-07",
+  "second": "968-20",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p071",
+  "first": "992-23",
+  "second": "992-36",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p072",
+  "first": "966-19",
+  "second": "966-20",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p073",
+  "first": "945-09",
+  "second": "945-22",
+  "judges": "same",
+  "linesOverlap": false,
+  "reader": "same"
+ },
+ {
+  "pair": "p074",
+  "first": "956-10",
+  "second": "956-12",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p075",
+  "first": "945-02",
+  "second": "945-06",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p076",
+  "first": "966-11",
+  "second": "966-16",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p077",
+  "first": "945-15",
+  "second": "945-20",
+  "judges": "different",
+  "linesOverlap": true,
+  "reader": "different"
+ },
+ {
+  "pair": "p078",
+  "first": "968-11",
+  "second": "968-19",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p079",
+  "first": "968-03",
+  "second": "968-04",
+  "judges": "different",
+  "linesOverlap": false,
+  "reader": "different"
+ },
+ {
+  "pair": "p080",
+  "first": "985-02",
+  "second": "985-17",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p081",
+  "first": "945-08",
+  "second": "945-17",
+  "judges": "different",
+  "linesOverlap": false,
+  "reader": "different"
+ },
+ {
+  "pair": "p082",
+  "first": "945-02",
+  "second": "945-22",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p083",
+  "first": "966-08",
+  "second": "966-14",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p084",
+  "first": "965-03",
+  "second": "965-05",
+  "judges": "different",
+  "linesOverlap": false,
+  "reader": "different"
+ },
+ {
+  "pair": "p085",
+  "first": "992-02",
+  "second": "992-17",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p086",
+  "first": "992-03",
+  "second": "992-28",
+  "judges": "different",
+  "linesOverlap": false,
+  "reader": "different"
+ },
+ {
+  "pair": "p087",
+  "first": "945-02",
+  "second": "945-23",
+  "judges": "different",
+  "linesOverlap": false,
+  "reader": "different"
+ },
+ {
+  "pair": "p088",
+  "first": "956-04",
+  "second": "956-12",
+  "judges": "different",
+  "linesOverlap": false,
+  "reader": "different"
+ },
+ {
+  "pair": "p089",
+  "first": "992-04",
+  "second": "992-36",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p090",
+  "first": "968-05",
+  "second": "968-11",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p091",
+  "first": "968-10",
+  "second": "968-20",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p092",
+  "first": "945-09",
+  "second": "945-20",
+  "judges": "different",
+  "linesOverlap": false,
+  "reader": "different"
+ },
+ {
+  "pair": "p093",
+  "first": "966-08",
+  "second": "966-20",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p094",
+  "first": "966-17",
+  "second": "966-19",
+  "judges": "same",
+  "linesOverlap": false,
+  "reader": "same"
+ },
+ {
+  "pair": "p095",
+  "first": "945-08",
+  "second": "945-22",
+  "judges": "different",
+  "linesOverlap": false,
+  "reader": "different"
+ },
+ {
+  "pair": "p096",
+  "first": "968-07",
+  "second": "968-10",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p097",
+  "first": "965-09",
+  "second": "965-10",
+  "judges": "different",
+  "linesOverlap": false,
+  "reader": "different"
+ },
+ {
+  "pair": "p098",
+  "first": "966-12",
+  "second": "966-23",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p099",
+  "first": "968-01",
+  "second": "968-05",
+  "judges": "same",
+  "linesOverlap": false,
+  "reader": "same"
+ },
+ {
+  "pair": "p100",
+  "first": "966-08",
+  "second": "966-11",
+  "judges": "same",
+  "linesOverlap": false,
+  "reader": "same"
+ },
+ {
+  "pair": "p101",
+  "first": "945-02",
+  "second": "945-17",
+  "judges": "different",
+  "linesOverlap": false,
+  "reader": "different"
+ },
+ {
+  "pair": "p102",
+  "first": "992-01",
+  "second": "992-31",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p103",
+  "first": "965-03",
+  "second": "965-07",
+  "judges": "different",
+  "linesOverlap": false,
+  "reader": "different"
+ },
+ {
+  "pair": "p104",
+  "first": "945-05",
+  "second": "945-08",
+  "judges": "different",
+  "linesOverlap": false,
+  "reader": "different"
+ },
+ {
+  "pair": "p105",
+  "first": "968-04",
+  "second": "968-18",
+  "judges": "different",
+  "linesOverlap": true,
+  "reader": "different"
+ },
+ {
+  "pair": "p106",
+  "first": "966-11",
+  "second": "966-25",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p107",
+  "first": "945-05",
+  "second": "945-15",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p108",
+  "first": "945-17",
+  "second": "945-22",
+  "judges": "different",
+  "linesOverlap": false,
+  "reader": "different"
+ },
+ {
+  "pair": "p109",
+  "first": "965-05",
+  "second": "965-06",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p110",
+  "first": "968-19",
+  "second": "968-20",
+  "judges": "different",
+  "linesOverlap": false,
+  "reader": "different"
+ },
+ {
+  "pair": "p111",
+  "first": "992-21",
+  "second": "992-29",
+  "judges": "same",
+  "linesOverlap": false,
+  "reader": "same"
+ },
+ {
+  "pair": "p112",
+  "first": "966-03",
+  "second": "966-17",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p113",
+  "first": "992-04",
+  "second": "992-39",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p114",
+  "first": "992-09",
+  "second": "992-10",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p115",
+  "first": "992-28",
+  "second": "992-30",
+  "judges": "different",
+  "linesOverlap": false,
+  "reader": "different"
+ },
+ {
+  "pair": "p116",
+  "first": "945-09",
+  "second": "945-17",
+  "judges": "different",
+  "linesOverlap": false,
+  "reader": "different"
+ },
+ {
+  "pair": "p117",
+  "first": "968-01",
+  "second": "968-19",
+  "judges": "same",
+  "linesOverlap": false,
+  "reader": "same"
+ },
+ {
+  "pair": "p118",
+  "first": "968-15",
+  "second": "968-20",
+  "judges": "different",
+  "linesOverlap": false,
+  "reader": "different"
+ },
+ {
+  "pair": "p119",
+  "first": "965-05",
+  "second": "965-10",
+  "judges": "different",
+  "linesOverlap": false,
+  "reader": "different"
+ },
+ {
+  "pair": "p120",
+  "first": "992-35",
+  "second": "992-42",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p121",
+  "first": "966-01",
+  "second": "966-12",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p122",
+  "first": "945-04",
+  "second": "945-06",
+  "judges": "same",
+  "linesOverlap": false,
+  "reader": "same"
+ },
+ {
+  "pair": "p123",
+  "first": "992-09",
+  "second": "992-37",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p124",
+  "first": "966-14",
+  "second": "966-20",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p125",
+  "first": "966-08",
+  "second": "966-21",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p126",
+  "first": "992-13",
+  "second": "992-29",
+  "judges": "different",
+  "linesOverlap": false,
+  "reader": "different"
+ },
+ {
+  "pair": "p127",
+  "first": "992-04",
+  "second": "992-23",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p128",
+  "first": "965-03",
+  "second": "965-09",
+  "judges": "different",
+  "linesOverlap": false,
+  "reader": "different"
+ },
+ {
+  "pair": "p129",
+  "first": "966-03",
+  "second": "966-16",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p130",
+  "first": "966-11",
+  "second": "966-17",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p131",
+  "first": "968-04",
+  "second": "968-20",
+  "judges": "different",
+  "linesOverlap": false,
+  "reader": "different"
+ },
+ {
+  "pair": "p132",
+  "first": "968-05",
+  "second": "968-19",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p133",
+  "first": "966-04",
+  "second": "966-06",
+  "judges": "different",
+  "linesOverlap": false,
+  "reader": "different"
+ },
+ {
+  "pair": "p134",
+  "first": "966-20",
+  "second": "966-21",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p135",
+  "first": "968-10",
+  "second": "968-19",
+  "judges": "different",
+  "linesOverlap": false,
+  "reader": "different"
+ },
+ {
+  "pair": "p136",
+  "first": "945-17",
+  "second": "945-20",
+  "judges": "different",
+  "linesOverlap": false,
+  "reader": "different"
+ },
+ {
+  "pair": "p137",
+  "first": "992-06",
+  "second": "992-11",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p138",
+  "first": "945-04",
+  "second": "945-23",
+  "judges": "different",
+  "linesOverlap": false,
+  "reader": "different"
+ },
+ {
+  "pair": "p139",
+  "first": "992-29",
+  "second": "992-31",
+  "judges": "different",
+  "linesOverlap": false,
+  "reader": "different"
+ },
+ {
+  "pair": "p140",
+  "first": "966-11",
+  "second": "966-21",
+  "judges": "same",
+  "linesOverlap": false,
+  "reader": "same"
+ },
+ {
+  "pair": "p141",
+  "first": "945-15",
+  "second": "945-17",
+  "judges": "different",
+  "linesOverlap": false,
+  "reader": "different"
+ },
+ {
+  "pair": "p142",
+  "first": "945-06",
+  "second": "945-07",
+  "judges": "different",
+  "linesOverlap": false,
+  "reader": "different"
+ },
+ {
+  "pair": "p143",
+  "first": "945-09",
+  "second": "945-23",
+  "judges": "different",
+  "linesOverlap": false,
+  "reader": "different"
+ },
+ {
+  "pair": "p144",
+  "first": "985-07",
+  "second": "985-10",
+  "judges": "different",
+  "linesOverlap": false,
+  "reader": "different"
+ },
+ {
+  "pair": "p145",
+  "first": "966-03",
+  "second": "966-19",
+  "judges": "same",
+  "linesOverlap": false,
+  "reader": "same"
+ },
+ {
+  "pair": "p146",
+  "first": "945-06",
+  "second": "945-17",
+  "judges": "different",
+  "linesOverlap": false,
+  "reader": "different"
+ },
+ {
+  "pair": "p147",
+  "first": "985-02",
+  "second": "985-10",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p148",
+  "first": "945-07",
+  "second": "945-23",
+  "judges": "different",
+  "linesOverlap": false,
+  "reader": "different"
+ },
+ {
+  "pair": "p149",
+  "first": "992-19",
+  "second": "992-23",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p150",
+  "first": "966-01",
+  "second": "966-23",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p151",
+  "first": "945-07",
+  "second": "945-08",
+  "judges": "different",
+  "linesOverlap": true,
+  "reader": "different"
+ },
+ {
+  "pair": "p152",
+  "first": "985-05",
+  "second": "985-11",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p153",
+  "first": "945-04",
+  "second": "945-09",
+  "judges": "same",
+  "linesOverlap": false,
+  "reader": "same"
+ },
+ {
+  "pair": "p154",
+  "first": "945-20",
+  "second": "945-23",
+  "judges": "different",
+  "linesOverlap": false,
+  "reader": "different"
+ },
+ {
+  "pair": "p155",
+  "first": "992-31",
+  "second": "992-34",
+  "judges": "different",
+  "linesOverlap": false,
+  "reader": "different"
+ },
+ {
+  "pair": "p156",
+  "first": "992-33",
+  "second": "992-42",
+  "judges": "same",
+  "linesOverlap": false,
+  "reader": "same"
+ },
+ {
+  "pair": "p157",
+  "first": "992-06",
+  "second": "992-33",
+  "judges": "same",
+  "linesOverlap": false,
+  "reader": "same"
+ },
+ {
+  "pair": "p158",
+  "first": "985-15",
+  "second": "985-16",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p159",
+  "first": "992-11",
+  "second": "992-33",
+  "judges": "same",
+  "linesOverlap": false,
+  "reader": "same"
+ },
+ {
+  "pair": "p160",
+  "first": "992-23",
+  "second": "992-39",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p161",
+  "first": "992-06",
+  "second": "992-35",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p162",
+  "first": "992-06",
+  "second": "992-42",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p163",
+  "first": "945-22",
+  "second": "945-23",
+  "judges": "different",
+  "linesOverlap": false,
+  "reader": "different"
+ },
+ {
+  "pair": "p164",
+  "first": "945-06",
+  "second": "945-20",
+  "judges": "different",
+  "linesOverlap": true,
+  "reader": "different"
+ },
+ {
+  "pair": "p165",
+  "first": "985-09",
+  "second": "985-10",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p166",
+  "first": "945-04",
+  "second": "945-22",
+  "judges": "same",
+  "linesOverlap": false,
+  "reader": "same"
+ },
+ {
+  "pair": "p167",
+  "first": "966-19",
+  "second": "966-25",
+  "judges": "same",
+  "linesOverlap": false,
+  "reader": "same"
+ },
+ {
+  "pair": "p168",
+  "first": "985-03",
+  "second": "985-11",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p169",
+  "first": "945-05",
+  "second": "945-20",
+  "judges": "different",
+  "linesOverlap": true,
+  "reader": "different"
+ },
+ {
+  "pair": "p170",
+  "first": "965-03",
+  "second": "965-06",
+  "judges": "different",
+  "linesOverlap": false,
+  "reader": "different"
+ },
+ {
+  "pair": "p171",
+  "first": "945-05",
+  "second": "945-06",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p172",
+  "first": "966-19",
+  "second": "966-21",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p173",
+  "first": "968-01",
+  "second": "968-15",
+  "judges": "same",
+  "linesOverlap": false,
+  "reader": "same"
+ },
+ {
+  "pair": "p174",
+  "first": "945-05",
+  "second": "945-17",
+  "judges": "different",
+  "linesOverlap": false,
+  "reader": "different"
+ },
+ {
+  "pair": "p175",
+  "first": "945-04",
+  "second": "945-05",
+  "judges": "same",
+  "linesOverlap": false,
+  "reader": "same"
+ },
+ {
+  "pair": "p176",
+  "first": "945-17",
+  "second": "945-23",
+  "judges": "different",
+  "linesOverlap": false,
+  "reader": "different"
+ },
+ {
+  "pair": "p177",
+  "first": "968-11",
+  "second": "968-15",
+  "judges": "same",
+  "linesOverlap": false,
+  "reader": "same"
+ },
+ {
+  "pair": "p178",
+  "first": "945-04",
+  "second": "945-20",
+  "judges": "different",
+  "linesOverlap": false,
+  "reader": "different"
+ },
+ {
+  "pair": "p179",
+  "first": "992-01",
+  "second": "992-32",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p180",
+  "first": "966-11",
+  "second": "966-19",
+  "judges": "same",
+  "linesOverlap": false,
+  "reader": "same"
+ },
+ {
+  "pair": "p181",
+  "first": "945-05",
+  "second": "945-22",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p182",
+  "first": "985-02",
+  "second": "985-09",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p183",
+  "first": "945-05",
+  "second": "945-07",
+  "judges": "different",
+  "linesOverlap": false,
+  "reader": "different"
+ },
+ {
+  "pair": "p184",
+  "first": "945-04",
+  "second": "945-15",
+  "judges": "same",
+  "linesOverlap": false,
+  "reader": "same"
+ },
+ {
+  "pair": "p185",
+  "first": "992-11",
+  "second": "992-35",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p186",
+  "first": "966-16",
+  "second": "966-17",
+  "judges": "same",
+  "linesOverlap": true,
+  "reader": "same"
+ },
+ {
+  "pair": "p187",
+  "first": "945-08",
+  "second": "945-15",
+  "judges": "different",
+  "linesOverlap": false,
+  "reader": "different"
+ },
+ {
+  "pair": "p188",
+  "first": "966-04",
+  "second": "966-10",
+  "judges": "different",
+  "linesOverlap": false,
+  "reader": "different"
+ }
+]
