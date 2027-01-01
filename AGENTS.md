@@ -330,7 +330,7 @@ The decision log, [docs/decisions/](docs/decisions/), and the progress log, [doc
 
 [docs/learnings.md](docs/learnings.md) holds what has gone wrong here before: the symptom, the cause, and what to do. Below are the rules that must be known beforehand, then every symptom by its number. **When something fails, look for it here first, and read the entry of that number.** Add a new learning last in that file, and its first sentence here.
 
-The file's fingerprint is `7bf201e6130419a3`. `scripts/learnings.test.mjs` fails when it is out of date, and prints the new one. A learning is an instruction to every agent, so a change to one must change this file too, which asks the maintainer to read it.
+The file's fingerprint is `d52fa0737004257d`. `scripts/learnings.test.mjs` fails when it is out of date, and prints the new one. A learning is an instruction to every agent, so a change to one must change this file too, which asks the maintainer to read it.
 
 Know these before you start:
 
