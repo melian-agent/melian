@@ -1282,10 +1282,6 @@ describe("SandboxAdapter.start", () => {
 	describe("prepare on named hosts", () => {
 		const hosts = ["b.example", "a.example", "b.example"];
 		const reach = "hosts a.example, b.example";
-		const proxies = ["HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy"];
-		beforeEach(() => {
-			for (const name of proxies) vi.stubEnv(name, "");
-		});
 
 		async function preparing(more: Parameters<typeof adapter>[1] = {}) {
 			const made = adapter([], { hosts, ...more });
@@ -1304,13 +1300,8 @@ describe("SandboxAdapter.start", () => {
 			]);
 		});
 
-		// Behind one, sandbox-runtime refuses no name that leads to this machine, so a result may hold what it served. The
-		// host can set one after the adapter is made, and sandbox-runtime reads it only as a session starts.
-		it.each(proxies)("keeps no result where this machine has the proxy of %s, whenever it was set", (name) => {
-			const { found } = adapter([], { hosts });
-			expect(found.keeps).toBe(true);
-			vi.stubEnv(name, "http://proxy.example:3128");
-			expect([found.keeps, found.reach]).toEqual([false, reach]);
+		it("keeps no result, since no key could follow what prepare reads and reaches on the host", () => {
+			expect(adapter([], { hosts }).found.keeps).toBe(false);
 		});
 
 		it("ends a command that still runs when prepare closes, and says so when it cannot", async () => {

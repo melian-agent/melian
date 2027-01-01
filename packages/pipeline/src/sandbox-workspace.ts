@@ -596,6 +596,9 @@ export class SandboxAdapter implements WorkspaceAdapter {
 	readonly kind: string;
 	readonly reach: NetworkReach;
 	readonly unprepared: string | undefined;
+	// Prepare here runs the host's own programs, may read folders of the host's, and reaches what a proxy of its own may
+	// decide. No key of ours could follow all three, so each open prepares again.
+	readonly keeps = false;
 	// bubblewrap ends its command when the Melian that started it dies.
 	readonly outlives = false;
 	readonly #reason: string | undefined;
@@ -662,12 +665,6 @@ export class SandboxAdapter implements WorkspaceAdapter {
 								? listed.refused
 								: (options.sandbox ?? new RuntimeSandbox()).unavailable();
 		return new SandboxAdapter(kind, reason, sorted, options, host, "paths" in listed ? listed.paths : []);
-	}
-
-	// Through a proxy of this machine's own, which host leads where is for that proxy and `NO_PROXY` to say, and not for
-	// `reach`. Asked as prepare starts, since the host can set one at any time.
-	get keeps(): boolean {
-		return !namesProxy();
 	}
 
 	async unavailable(recipe: WorkspaceRecipe): Promise<string | undefined> {

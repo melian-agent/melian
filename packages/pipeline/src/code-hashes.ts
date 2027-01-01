@@ -286,7 +286,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/rounds.ts": "1e301ae88ee1b6305aaffc4baf10d408a9e4bdb274222f5d1fed01abe73792ab",
 
-	"packages/pipeline/src/sandbox-workspace.ts": "ecd3837c9b28724173f9f0e6354af65ecabbbc337481e74da2f07cfa58b3403f",
+	"packages/pipeline/src/sandbox-workspace.ts": "8fc6aa45985d62b8c39494774e9a1c3d4cda5ae5a66172a06697f64fed7b3598",
 
 	"packages/pipeline/src/settled-round.ts": "3cab98515fa650e9e34156a9eb1bfc8530dce2f86092beb7a2d78a6a5c9eb1c4",
 
@@ -323,7 +323,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/workspace-sweep.ts": "2eac8fae029a7378b4df6736692376430a4a69eb2ce7c79966768295979cc9e5",
 
-	"packages/pipeline/src/workspace.ts": "5ddfdd13f32af405881d97dde70db285fb040af26f0f6a7d367cc44945b9e17c",
+	"packages/pipeline/src/workspace.ts": "5e007fbf5f6d5a152e44e3a79caaa6bf335eb20adacebac9b71e9bf575358bfd",
 };
 
 export const producerModules: Readonly<Record<string, readonly string[]>> = {

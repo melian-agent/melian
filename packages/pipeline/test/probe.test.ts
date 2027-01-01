@@ -2054,14 +2054,21 @@ describe("RuntimeSandbox", () => {
 	])("shows a command with a pass alone %s", async (_, socket, shown) => {
 		const { fake, calls } = runtime(socket === undefined ? {} : { socket });
 		const sandbox = new RuntimeSandbox(fake, "linux", "/usr/bin/unshare");
-		const policy = { deny: ["/t"], denyGlobs: [], read: ["/w"], write: [], denyWrite: [] };
+		const policy = { deny: ["/t"], denyGlobs: ["/w/**/.env*"], read: ["/w"], write: [], denyWrite: [] };
 		await sandbox.wrap("true", policy, sandbox.pass(["a.example"]));
 		await sandbox.wrap("true", policy);
 		const reads = calls
 			.filter(([name]) => name === "wrapWithSandboxArgv")
-			.map((args) => (args[3] as { filesystem: { allowRead: unknown } }).filesystem.allowRead);
+			.map((args) => {
+				const { allowRead, denyRead } = (args[3] as { filesystem: Record<string, unknown> }).filesystem;
+				return { allowRead, denyRead };
+			});
 		const own = { path: "/w", literal: true };
-		expect(reads).toEqual([[own, ...shown], [own]]);
+		const denyRead = [{ path: "/t", literal: true }, "/w/**/.env*"];
+		expect(reads).toEqual([
+			{ allowRead: [own, ...shown], denyRead },
+			{ allowRead: [own], denyRead },
+		]);
 	});
 
 	it("refuses a session under another script than the one the shared runtime already starts", async () => {

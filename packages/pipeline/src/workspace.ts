@@ -141,7 +141,7 @@ export interface WorkspaceAdapter extends CommandStarter {
 	unavailable(recipe: WorkspaceRecipe): Promise<string | undefined>;
 	/** Why no prepare command can run here, or `undefined` when one can. */
 	readonly unprepared: string | undefined;
-	/** Whether `reach` says all that prepare reaches now, so a prepare result may be kept, and a kept one used. */
+	/** Whether a prepare result may be kept, and a kept one used: whether its key can hold all that prepare reads and reaches. */
 	readonly keeps: boolean;
 	/** Whether a command can outlive the Melian that started it, so a folder it may write waits for {@link left}. */
 	readonly outlives: boolean;
