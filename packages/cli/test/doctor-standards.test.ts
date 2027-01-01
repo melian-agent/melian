@@ -151,6 +151,20 @@ describe("doctor standards branches", { timeout: 60_000 }, () => {
 		expect(output).toMatch(/^ok\s+lookups\s+lens\.conventions looks up 1/m);
 	});
 
+	it("warns when two standards names compete for the same lookup", async () => {
+		const lens = join(repo, ".melian/lenses/conventions");
+		mkdirSync(lens, { recursive: true });
+		writeFileSync(
+			join(lens, "LENS.md"),
+			'---\nname: conventions\nextends: conventions\nstandards: { name: ["a.md#Rule", "a.md?Rule"] }\n---\n',
+		);
+		writeFileSync(join(repo, "AGENTS.md"), "@a.md @a.md#Rule\n");
+		writeFileSync(join(repo, "a.md"), "# Rule\n");
+		writeFileSync(join(repo, "a.md#Rule"), "Other text\n");
+		await doctor(io);
+		expect(output).toMatch(/^warn\s+lookups\s+lens\.conventions names a\.md\?Rule, which gives it nothing/m);
+	});
+
 	it("checks imports only from folders with source paths the lens reviews", async () => {
 		const lens = join(repo, ".melian/lenses/conventions");
 		mkdirSync(lens, { recursive: true });

@@ -361,8 +361,10 @@ async function namedStandardsCheck(cwd: string, env: NodeJS.ProcessEnv): Promise
 		});
 		const loaded = await Standards.load(root, source, [...new Set(scopes.flatMap(({ files }) => files))]);
 		const stale = scopes.flatMap(({ lens, files }) => {
-			return lens.standardNames().flatMap((name) => {
-				const gaps = loaded.lookupGaps(files, name);
+			const names = lens.standardNames();
+			const reading = loaded.forFiles(files, names);
+			return names.flatMap((name) => {
+				const gaps = reading.lookupGaps(name);
 				const label = `lens.${lens.name} names ${visibleText(name)}`;
 				if (gaps === undefined) return [`${label}, which gives it nothing to look up`];
 				return gaps.map((path) => `${label}, which gives it no unique lookup in ${visibleText(path)}`);

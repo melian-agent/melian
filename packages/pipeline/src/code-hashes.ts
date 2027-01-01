@@ -120,7 +120,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/standards-lookup.ts": "2a473240fdd077c5d3fb935f793f3c45ef69d7aef04ee1f190c68dc5fa8ff3b0",
 
-	"packages/core/src/standards.ts": "d2265cd2b870197a6de0cb9fa5649c62b345108e79895605c48c623567a92ea6",
+	"packages/core/src/standards.ts": "a8521d37786982099415f045dc02c7609e3b1474580d3f099ad5509c1b6f0ea7",
 
 	"packages/core/src/static.ts": "f9cc54e743fe170b7d344c5cd519bcb4b8da0850de320d00f352231fae57d587",
 

@@ -415,6 +415,7 @@ export async function readNamedStandard(
 
 /** The bounded standards a lens reads, with whole sections omitted to keep its prompt within the total limit. */
 export class StandardsReading {
+	readonly #carried: readonly StandardsSection[];
 	readonly sections: readonly StandardsSection[];
 	readonly omitted: readonly string[];
 	readonly refused: readonly string[];
@@ -424,13 +425,14 @@ export class StandardsReading {
 
 	private constructor(
 		sections: readonly StandardsSection[],
-		omitted: readonly string[],
+		omitted: ReadonlySet<string>,
 		refused: readonly string[],
 		oversized: readonly string[],
 		named: readonly NamedStandard[],
 	) {
 		this.named = named;
-		this.sections = sections;
+		this.#carried = sections;
+		this.sections = sections.filter(({ path }) => !omitted.has(path));
 		this.omitted = [...new Set([...omitted, ...oversized])];
 		this.oversized = oversized;
 		this.refused = refused;
@@ -496,13 +498,31 @@ export class StandardsReading {
 			total -= bytes(section);
 			count--;
 		}
-		return new StandardsReading(
-			unique.filter((section) => !omitted.has(section.path)),
-			[...omitted],
-			[...new Set(refused)],
-			[...new Set(oversized)],
-			named,
+		return new StandardsReading(unique, omitted, [...new Set(refused)], [...new Set(oversized)], named);
+	}
+
+	/** Matches missing from this lens's final list, or undefined when it offers no lookup for the name. */
+	lookupGaps(name: string): string[] | undefined {
+		const { glob, heading } = naming(name);
+		const listed = new Set(
+			this.named
+				.filter(
+					({ path, name }) =>
+						name === (heading === undefined ? path : `${path}#${heading}`) && matchesGlobs([glob], path),
+				)
+				.map(({ path }) => path),
 		);
+		if (!listed.size) return undefined;
+		// A duplicate stays in the carried remainder even when the prompt budget omits that remainder.
+		const gaps = this.oversized.filter((path) => matchesGlobs([glob], path));
+		for (const { path, content } of this.#carried) {
+			if (
+				matchesGlobs([glob], path) &&
+				(!listed.has(path) || headings(content).some(({ title }) => title === heading))
+			)
+				gaps.push(path);
+		}
+		return gaps;
 	}
 
 	/** The paths actually rendered, in section order. */
@@ -614,10 +634,6 @@ export class Standards {
 	 * looks up instead of carrying, as {@link StandardsReading.from} takes it.
 	 */
 	forFiles(files: readonly string[], names: readonly string[] = []): StandardsReading {
-		return this.#reading(files, names, (section) => this.#split(section, names));
-	}
-
-	#reading(files: readonly string[], names: readonly string[], split: typeof splitStandard): StandardsReading {
 		for (const file of files) {
 			const target = repoPath(this.#repoRoot, file);
 			const directory = this.#directories.get(target);
@@ -652,27 +668,8 @@ export class Standards {
 				return this.#oversized.get(this.#directories.get(target) ?? posix.dirname(target)) ?? [];
 			}),
 			names,
-			split,
+			(section) => this.#split(section, names),
 		);
-	}
-
-	/** Files a name matches but cannot fully serve, or `undefined` if it gives no lookup at all. */
-	lookupGaps(files: readonly string[], name: string): string[] | undefined {
-		const { glob, heading } = naming(name);
-		// Inspect the split before the budget can omit a remainder containing another copy of the heading.
-		const remaining = new Map<string, string>();
-		const reading = this.#reading(files, [name], (section, names) => {
-			const part = this.#split(section, names);
-			if (matchesGlobs([glob], section.path)) remaining.set(section.path, part.carried?.content ?? "");
-			return part;
-		});
-		if (reading.named.length === 0) return undefined;
-		const listed = new Set(reading.named.map(({ path }) => path));
-		const missing = reading.oversized.filter((path) => matchesGlobs([glob], path));
-		for (const [path, content] of remaining) {
-			if (!listed.has(path) || headings(content).some(({ title }) => title === heading)) missing.push(path);
-		}
-		return missing;
 	}
 
 	#split(section: StandardsSection, names: readonly string[]): ReturnType<typeof splitStandard> {
