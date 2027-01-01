@@ -1972,6 +1972,8 @@ describe("RuntimeSandbox", () => {
 		await first.close();
 		await first.close();
 		await sandbox("/two").open();
+		await sandbox("/two").open();
+		await expect(sandbox("/one").open()).rejects.toThrow("so it cannot start /one");
 		const starting = (bwrapPath: string) => ["initialize", expect.objectContaining({ bwrapPath })];
 		expect(calls.filter(([name]) => name === "initialize" || name === "reset")).toEqual([
 			starting("/one"),
