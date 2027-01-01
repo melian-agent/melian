@@ -1,0 +1,182 @@
+[
+ {
+  "id": "985-01",
+  "where": [
+   "docs/guidelines/pipeline.md:172",
+   "packages/pipeline/src/review.ts:3444-3454"
+  ],
+  "wrong": "The guideline, which later changes are held to, says `read_standards` never reads the change, and `docs/design.md:207` says the lens reads the target branch's text. With a worktree policy source, standards come from the head commit, so the change's text is served. The lens instruction (`lens.ts:35-36`) and tool description (`lens-tools.ts:1507`) make the same false claim.",
+  "goesWrong": "`melian review` runs with a worktree policy source. The conventions lens reads `docs/guidelines/pipeline.md` and gets the head's edited guideline. A reader accepts its \"no breach\" as checked against fixed rules, though the change wrote them. A maintainer trusting the guideline would not look for an author editing the rule that judges them."
+ },
+ {
+  "id": "985-02",
+  "where": [
+   "packages/core/src/standards.ts:322-340",
+   "packages/pipeline/src/lens-tools.ts:1524-1531"
+  ],
+  "wrong": "`splitStandard` removes every non-overlapping root heading matching a name and names each `path#heading`. `read_standards` returns only the first match, so a repeated heading's later section is neither carried nor readable, breaking the promise that nothing is hidden. The policy digest lists the name twice.",
+  "goesWrong": "`AGENTS.md` has two non-overlapping `## Learnings` sections and the conventions lens names `AGENTS.md#Learnings`. Both are cut and listed under that name, with different digests. Every `read_standards` call returns the first. The second section's rules never reach the lens, and no note or `doctor` warning says so."
+ },
+ {
+  "id": "985-03",
+  "where": [
+   "packages/core/src/lens.ts:35-36",
+   "packages/pipeline/src/review.ts:3444-3454"
+  ],
+  "wrong": "Every lens is told `read_standards` gives text the change cannot edit, and to compare it with the head's copy from `read_file` to see whether the document was updated. With a worktree policy source, standards load from the head commit, untrusted, so the tool serves the change's own text under the same instruction. The tool description makes the same false claim.",
+  "goesWrong": "With a worktree policy source, a change edits `docs/guidelines/pipeline.md` to drop a rule its code breaks. The conventions lens gets the head's guideline, described as fixed, finds the `read_file` copy identical, and reports no breach and no stale document. The review says the change keeps the conventions it rewrote."
+ },
+ {
+  "id": "985-04",
+  "where": [
+   "packages/core/src/standards.ts:321",
+   "packages/cli/src/commands.ts:884"
+  ],
+  "wrong": "Every changed file parses every matched standard again, blocking the event loop. `FilePolicies.read` calls `Standards.forFiles` once per changed file and lens, and `splitStandard` parses each matched file's Markdown synchronously each time, with no cache.",
+  "goesWrong": "Over 200 files of this repository, this takes 95 ms with no names and 25343 ms with the conventions lens's five names, with other work on the machine. At that rate an 80-file pull request blocks the event loop for about 10 seconds at each policy read, in review and in two CLI paths."
+ },
+ {
+  "id": "985-05",
+  "where": [
+   "packages/core/src/lens.ts:35-36",
+   "packages/pipeline/src/review.ts:3444-3454"
+  ],
+  "wrong": "The lens is told `read_standards` gives text the change cannot edit, and the tool's description adds \"whatever the change does to the file\". It reads `standards.source`, which is the head commit or working tree in some reviews, holding the change's own edits. The lens treats it as authoritative, though its section is marked untrusted.",
+  "goesWrong": "A local `melian review` with no base revision source loads standards from the head. The branch drops the rule it breaks from `docs/guidelines/pipeline.md`. The conventions lens reads the edited text, believes the change could not edit it, and reports nothing. Comparing with `read_file`'s head copy shows identical text."
+ },
+ {
+  "id": "985-06",
+  "where": [
+   "packages/core/src/lens.ts:36",
+   "packages/cli/src/commands.ts:358"
+  ],
+  "wrong": "A range on the checked-out commit reads standards from the head, but `standardsLookup` always says the change cannot edit the text. The `read_standards` description, the decision and the pipeline guideline say the same. Reading the head there is existing design; the false wording is new.",
+  "goesWrong": "In a review using the head's standards, where the branch rewrites a rule to `ANYTHING-GOES.`, the prompt holds the assurance and the tool serves `ANYTHING-GOES.`. A local `origin/main...HEAD` review of a change that loosens a guideline and breaks it tells the lens the loosened text is independent of the change."
+ },
+ {
+  "id": "985-07",
+  "where": [
+   "packages/pipeline/src/lens-tools.ts:1533-1537",
+   "packages/pipeline/src/lens-tools.ts:743-768"
+  ],
+  "wrong": "When `readNamedStandard` (`standards.ts`) returns `undefined`, `read_standards` only asks the model to say it could not read it. Unlike a host-side dependency read failure, it never calls `markUnread`. The run ends `ran`, stamps files as read, and can be copied or attached, breaking the promise that unread files never pass and are reported.",
+  "goesWrong": "A pruned clone lacks the base blob of `docs/guidelines/pipeline.md`. The lens finishes with \"No findings\", the round passes, and the published review does not mention the gap. A later review with the same request key reuses the run. The policy digest omits the standard's text, so a moved base reopens nothing."
+ },
+ {
+  "id": "985-08",
+  "where": [
+   "packages/cli/src/doctor.ts:367-373",
+   "packages/cli/test/doctor-standards.test.ts:90-112"
+  ],
+  "wrong": "No test reaches the catch in `namedStandardsCheck` that turns errors into a `warn lookups` line. The new `doctor` test writes only valid names, and emptying the catch body, changing its returned object, or removing the try/catch fails no test. `doctor` has no outer catch, so only this one stops it throwing.",
+  "goesWrong": "A `LENS.md` names `/docs/a.md`, which makes `Lens.load` throw `LensError`. With an empty catch body, `doctor` prints no `lookups` line and no warning. Without the try/catch, `doctor` rejects and prints none of its checks."
+ },
+ {
+  "id": "985-09",
+  "where": [
+   "packages/core/src/standards.ts:324-339",
+   "packages/pipeline/src/lens-tools.ts:1526-1527"
+  ],
+  "wrong": "`splitStandard` cuts every section with a matching heading out of `carried` and names each `path#Heading`. `read_standards` finds only the first, so later sections are neither carried nor readable. Their rules silently drop out of review, and the tool reports a plain read, so the lens cannot tell.",
+  "goesWrong": "`AGENTS.md` holds `## Learnings` twice, the second with `SECOND-LESSON-RULE: never use eval`, and a lens names `AGENTS.md#Learnings`. `named` lists that name twice and the carried text has neither section. Under a lookup by `files.find(name === args.name)`, the `SECOND-LESSON-RULE` line is in neither the carried nor the served text."
+ },
+ {
+  "id": "985-10",
+  "where": [
+   "packages/core/src/standards.ts:302-338",
+   "packages/pipeline/src/lens-tools.ts:1526-1533"
+  ],
+  "wrong": "`splitStandard` takes every section matching a name, including repeated headings, and `namedStandard` gives them the same name. `read_standards` always returns the first, as if it were the whole answer. Later text is neither carried nor readable, breaking the decision's promise that the lens can read every standard it does not carry.",
+  "goesWrong": "`AGENTS.md` has `## Notes` under both `# Core` (\"Keep keys stable.\") and `# Pipeline` (\"Never retry a refused write.\"), and a lens names `AGENTS.md#Notes`. The core test expects both sections to be taken. The name is listed twice, and every read returns \"Keep keys stable.\". A change breaking the second rule is not flagged, and the lens is never told a rule was unreadable."
+ },
+ {
+  "id": "985-11",
+  "where": [
+   "packages/core/src/lens.ts:35-36",
+   "packages/pipeline/src/review.ts:3443-3454"
+  ],
+  "wrong": "The lens instruction, tool description (`lens-tools.ts`) and `docs/design.md` say looked-up standards are beyond the change's reach. `named.source` is actually the review's standards source: the worktree, or the head commit of an untrusted checked-out range. Both serve the change's own copy, whereas previously head standards were carried fenced, without claiming the change could not edit them.",
+  "goesWrong": "A change drops a rule from `docs/guidelines/pipeline.md` and breaks it. In a `melian review` of uncommitted changes, or a local working-tree-policy review (pre-push and comment stages, reading the head commit), the conventions lens gets the edited text, is told the change cannot edit it, compares it with `read_file`'s identical head copy, and reports nothing."
+ },
+ {
+  "id": "985-12",
+  "where": [
+   "packages/pipeline/test/named-standards.test.ts:301-309",
+   "packages/pipeline/src/lens-request.ts:187"
+  ],
+  "wrong": "The identity guideline names this test as showing that changed looked-up text asks the lens again. Its re-asking step also moves the standards source to a new commit, which is in the request key, so it cannot tell digest keying from commit keying. No review-level test covers a working-tree source; only a `lensRequest` unit test checks the digest.",
+  "goesWrong": "The named files' digests are stripped from the key. If the source commit alone is enough to change the key, `mainMoves` still makes the review ask the lens again, `asked(made)` is 4 and the test passes, as it would for a main commit touching no standard. Under a worktree source, a changed text would then wrongly attach to the old run, and no review-level test would fail."
+ },
+ {
+  "id": "985-13",
+  "where": [
+   "packages/pipeline/src/lens-tools.ts:1526-1527",
+   "packages/core/src/standards.ts:324-339"
+  ],
+  "wrong": "A repeated heading hides a named standard's later sections from the lens. `splitStandard` takes every matching section under the same name, but `read_standards` serves only the first, although the decision promises the tool says so when it cannot give a text. Melian's own list has no repeated heading today.",
+  "goesWrong": "`AGENTS.md` has `### Rules` under both `## API` and `## DB`, and a lens names `AGENTS.md#Rules`. The prompt lists the name twice and carries neither text. Reading gives the API section, and finding `DB-RULE` prints `[none of its 4 lines contains that]`. A change breaking the DB rule passes review."
+ },
+ {
+  "id": "985-14",
+  "where": [
+   "packages/core/src/standards.ts:351-354",
+   "packages/pipeline/src/lens-tools.ts:1533-1537"
+  ],
+  "wrong": "`readNamedStandard` turns every read failure into `undefined`, including `EACCES`, missing blobs, symlink refusals, oversized files and git failures, just like a missing file or changed digest. This breaks the core rule that only `ENOENT` and `ENOTDIR` mean absent and other failures raise a typed error naming the path.",
+  "goesWrong": "The clone is pruned or permissions change, so `RevisionSource.readText` throws an `unreadable` `SourceError` naming the path. It is swallowed. The lens is told only that the standard could not be read, with no path or cause, and the maintainer gets no typed error. The new pipeline test that deletes a git object depends on this."
+ },
+ {
+  "id": "985-15",
+  "where": [
+   "docs/guidelines/cli.md:38",
+   "packages/cli/src/doctor.ts:359-366"
+  ],
+  "wrong": "The new sentence about the `lookups` line is spliced into the `melian doctor` row of the published command table with a doubled space before it and no space before the next sentence. It reads as a typo in user-facing documentation.",
+  "goesWrong": "A reader of the row meets \"warns of a name no standard has.Its `decision index` line gives the size…\", two sentences run together. This is a documentation defect only."
+ },
+ {
+  "id": "985-16",
+  "where": [
+   "docs/guidelines/cli.md:38",
+   "packages/cli/src/doctor.ts:359-366"
+  ],
+  "wrong": "The added sentence about the `lookups` line has a doubled space before it and no space after it, so the guideline's `melian doctor` row runs two sentences together.",
+  "goesWrong": "The rendered row shows \"lists at most ten paths.  Its `lookups` line says how many names each lens lists to look up, and warns of a name no standard has.Its `decision index` line gives...\"."
+ },
+ {
+  "id": "985-17",
+  "where": [
+   "packages/core/src/standards.ts:324-339",
+   "packages/pipeline/src/lens-tools.ts:1526-1527"
+  ],
+  "wrong": "`splitStandard` cuts every matching section and names them alike, but `read_standards` serves only the first. The hidden text contradicts the decision (`docs/decisions/2026-12-28-a-lens-names-standards-it-looks-up.md`) that unmatched names are carried and hide nothing. The policy digest lists the name twice, yet changing hidden text reopens no file, and `melian doctor` reports the name as fine.",
+  "goesWrong": "A lens names `docs/guidelines/core.md#Tests` on a guideline with `### Tests` under both `## Lenses` and `## Findings`. The new test expects both sections to be cut. Every read returns the Lenses rules, and breaking a Findings rule gets no finding. Melian's own list is unaffected now, with unique `AGENTS.md` headings and whole guidelines, but teams naming common headings would be hit."
+ },
+ {
+  "id": "985-18",
+  "where": [
+   "packages/pipeline/src/record-relay.ts:321",
+   "packages/core/src/record-payloads.ts:670-675"
+  ],
+  "wrong": "The relay accepts an account whose policy commit is not the approved base. It refuses a `basis.policy` other than the approved base, but never checks the new version 5 field `policy`. Nothing decides on the field today.",
+  "goesWrong": "A batch whose account names `policy` as forty `9`s, under an approved base of forty `a`s, has all 5 records accepted by `RelayBatch.read`. A wrong commit lands in `melian/state`, and a reader using it to see a guideline's text at review time reads text the review never had."
+ },
+ {
+  "id": "985-19",
+  "where": [
+   "packages/pipeline/src/lens-tools.ts:1526-1527",
+   "packages/core/src/standards.ts:324-339"
+  ],
+  "wrong": "Repeated headings hide later standards from lookups. `splitStandard` removes both matching sections from the prompt under one name, and the lookup always selects the first. Neither `find` nor `startLine` can reach the second, as they apply after selection.",
+  "goesWrong": "`AGENTS.md` has two selected `Validation` headings with distinct rules, both named `AGENTS.md#Validation`. The later rule disappears from the prompt and cannot be retrieved through `read_standards`, so reviews can silently miss applicable requirements."
+ },
+ {
+  "id": "985-20",
+  "where": [
+   "packages/core/src/record-payloads.ts:674-677",
+   "packages/pipeline/src/record-relay.ts:286-301"
+  ],
+  "wrong": "The relay never compares version 5's `policy` commit with `run.base`, though it checks `basis.policy`, so the job running a pull request's head can store any 40-hex commit. The account key check covers the forged value. This is the only record of which text a named lookup used, so the audit trail of the decision (`docs/decisions/2026-12-28-a-lens-names-standards-it-looks-up.md`) can be forged.",
+  "goesWrong": "The head job writes an account with `policy` set to the head commit, `basis: null`, no skipped lens, and a matching `accountKey`. The relay stores it in `melian/state`. An auditor then reads the author's loosened guideline, though the review read the base's text. The reverse falsification is also possible."
+ }
+]

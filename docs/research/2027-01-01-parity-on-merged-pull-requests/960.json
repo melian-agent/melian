@@ -1,0 +1,38 @@
+[
+ {
+  "id": "960-01",
+  "where": [
+   "packages/core/src/findings.ts:1412-1416",
+   "packages/pipeline/src/findings.ts:469-472"
+  ],
+  "wrong": "`worseThan` exempts planted text because it waits for a false alarm whatever its severity. That holds for the coverage reader, but the host accepts any dismissal kind. The stated reason, that no shared dismissal can name a report from a review cut off before its round, does not apply to a host dismissal, which freezes the sighting.",
+  "goesWrong": "A whole review reports `melian/injection-attempt` at P2, and it is dismissed as won't fix. An unrelated file is pushed and the lens reports it at P0. The review prints `passed false`, with the P0 listed as dismissed."
+ },
+ {
+  "id": "960-02",
+  "where": [
+   "packages/pipeline/src/dismiss.ts:170-171",
+   "docs/guidelines/core.md:299"
+  ],
+  "wrong": "The `recordDismissal` TSDoc and two guidelines omit that a worse report ends a dismissal. The TSDoc lists the kind, unchanged trigger, untouched cited code and later sightings within it. `core.md` calls the trigger one test of two, and `identity.md`'s `snippetHash` row lists only regions.",
+  "goesWrong": "A P2 is dismissed, then reported at P0 with the same trigger, regions and lines. It prints `P0:new`, where all three texts say it stays dismissed. A caller relying on the exported contract expects the dismissal to hold, and it reopens."
+ },
+ {
+  "id": "960-03",
+  "where": [
+   "packages/pipeline/src/findings.ts:469-472",
+   "packages/pipeline/src/findings.ts:295-320"
+  ],
+  "wrong": "The worse-report test compares a later sighting with the frozen winner's `original()`, the strictest severity of every sighting, refuted ones included. So a refuted claim never shown as standing can set the bar, though the change under review shapes lens output. A run that replaces a sighting before a dismissal can also freeze a severity nobody accepted.",
+  "goesWrong": "One producer's P2 stands, and another's P0 is refuted. The person dismisses the P2. After an unrelated edit the P0 stands, but it stays dismissed, and `melian publish` can post a passing status. If the finding showed the person the refuted P0, this is only a documentation concern. Separately, if a second review of the same revision starts, its lens can replace a P1 sighting with P0 before the maintainer dismisses the shown P1. The dismissal records P1 but freezes the P0, so the second review shows the P0 as dismissed. The rule that a louder report asks again is lost."
+ },
+ {
+  "id": "960-04",
+  "where": [
+   "packages/pipeline/test/dismissal-regions.test.ts:306-315",
+   "packages/pipeline/test/dismissal-regions.test.ts:94-100"
+  ],
+  "wrong": "The test claims the comparison (`packages/pipeline/src/findings.ts`) uses the lens's reported severity, not a verifier's lowered one, but `review()` hard-codes `dismissedSeverity` to \"P1\", equal to the original. A regression comparing with the stored shown severity passes, though comparing with the frozen sighting's lowered `severity` is caught.",
+  "goesWrong": "Comparing the report against `lifecycle.dismissedSeverity` passes this test: the P1 stays dismissed and the P0 reopens. It also passes the tests at lines 290-304 and `dismiss.test.ts:407`, where the shown severity equals the reported one. In production, a P1 lowered to P3 is dismissed with `dismissedSeverity: \"P3\"`, and the next P1 report reopens it, re-asking about the report just answered, which the decision rules out."
+ }
+]

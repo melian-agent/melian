@@ -1,0 +1,209 @@
+[
+ {
+  "id": "945-01",
+  "where": [
+   "packages/cli/src/review-status.ts:95-100",
+   "packages/pipeline/src/publish.ts:1055-1078"
+  ],
+  "wrong": "`over()` ignores the status the publish task passes, so the task's failure statuses become the pooled shared status. An abandoned publication leaves the status green while saying it set an error.",
+  "goesWrong": "With a clean shared answer and GitHub refusing the review three times, the third run sets success twice while stderr says Melian abandoned the review and set the status to error. `docs/design.md` promises an error until a later round posts. A refused ledger write also stays success."
+ },
+ {
+  "id": "945-02",
+  "where": [
+   "packages/cli/src/review-status.ts:95-100",
+   "packages/pipeline/src/publish.ts:1063-1097"
+  ],
+  "wrong": "`over()` replaces `setStatus` with a function that ignores its argument and sets the pooled shared status. The `error` statuses `publishReview` sets when it abandons a refused review, or when the ledger is refused, become the pooled status, normally `success`. The message and publish record still say `error`.",
+  "goesWrong": "The shared round is dismissed, so the pooled status is success. GitHub rejects the review with 422 on three `melian publish \"#7\"` runs. Melian says it abandoned it and set the status to error, but no review exists and all four statuses set are `success: Passed...`. A fork head, without the proxy, correctly ends at `error: Melian could not post its review`."
+ },
+ {
+  "id": "945-03",
+  "where": [
+   "packages/cli/src/review-status.ts:91-94",
+   "packages/cli/src/index.ts:1-5"
+  ],
+  "wrong": "The new method `PullRequestStatus.over` has a TSDoc block, but `PullRequestStatus` is not package API: `index.ts` does not export it. The house rule allows TSDoc only on exported package API. The other members use `//` comments, but `unshared` has the same kind of block.",
+  "goesWrong": "A contributor reading `review-status.ts` sees TSDoc on `over` and `unshared` and takes `PullRequestStatus` to be the cli package's public API. Nothing outside the package can import it. The TSDoc marks an internal as public."
+ },
+ {
+  "id": "945-04",
+  "where": [
+   "packages/pipeline/src/publish.ts:1063-1097",
+   "packages/cli/src/review-status.ts:95-100"
+  ],
+  "wrong": "Under sharing, `over` replaces `setStatus` with one that ignores its arguments and posts the pooled status, which can be `success`. The abandoned-round path still records `error` and says Melian set it, which breaks `setStatus`'s documented contract. The ledger-refusal error status is dropped the same way.",
+  "goesWrong": "With `trust.writers: true` and no shared blocking findings, a local review passes `unshared`. GitHub rejects it with 422 three times. The task calls `setStatus` with `error`, the proxy posts `success`, and the record stores `error`. The command says Melian \"set the status to error\" while `melian/review` is green."
+ },
+ {
+  "id": "945-05",
+  "where": [
+   "packages/cli/src/review-status.ts:97-99",
+   "packages/pipeline/src/publish.ts:1063-1074"
+  ],
+  "wrong": "The wrapper's `setStatus` discards the given status and posts the pooled decision. The publish task's deliberate `error` statuses, for an abandoned round and a refused ledger write, are lost, possibly becoming `success`. The stored record and failure message still claim an error GitHub never shows.",
+  "goesWrong": "With `trust.writers: true` and shared rounds giving `success`, GitHub rejects the review comment with 422 on three runs in a row, so the durable refusal count reaches 3. The third run sets `success: Passed` again, records `failed`, and says Melian \"set the status to error\", over a green head with no posted review. `ledger unavailable` is likewise never shown."
+ },
+ {
+  "id": "945-06",
+  "where": [
+   "packages/cli/src/review-status.ts:96-99",
+   "packages/pipeline/src/publish.ts:1055-1078"
+  ],
+  "wrong": "Under sharing, `over` replaces every `setStatus` with the pooled `post()`, discarding the abandoned-round and ledger-refusal `error` statuses that tell a person to act, and contradicting the publish record. It also discards `ledgerUrl`. The decision covers only replacing the verdict's status.",
+  "goesWrong": "The base writes `trust.writers: true`, the head is not a fork's and a shared round passes. On the third 422 the head stays `success: Passed`, while the record and failure message say `error`. On a ledger refusal, the `ledger unavailable` error is never shown. On an ordinary publish the status's Details link opens the pull request instead of the ledger comment; the new tests still pass because they read only `state`."
+ },
+ {
+  "id": "945-07",
+  "where": [
+   "packages/cli/src/commands.ts:709-712",
+   "packages/cli/src/relay.ts:38-39"
+  ],
+  "wrong": "`shares` detects a fork by comparing repository names, but `records relay`, which the refusal prescribes, uses `writerTrust`, treating a head with an unknown or non-writer pusher as a fork. Publish then demands lens records relay never accepts, though the decision says a fork's head keeps the older way. No test covers the case-insensitive name comparison.",
+  "goesWrong": "The base writes `trust.writers: true`. `dependabot[bot]`, without write permission, pushes #20's head in the same repository, and a review finds a P1. `publish` exits 1, asking for a relay, which refuses the lens records, so the review can never be published, though it was before this change. Separately, without `.toLowerCase()`, a head in `Melian-Agent/example` and a base in `melian-agent/example` let a local clean review set success over a shared blocking review, and every test still passes."
+ },
+ {
+  "id": "945-08",
+  "where": [
+   "packages/cli/src/commands.ts:709-735",
+   "packages/cli/src/target.ts:147-150"
+  ],
+  "wrong": "`shares` includes pull requests into non-default branches, such as stacked or release branches, but `records relay` refuses those, so they can never hold a shared round. The decision does not carve out this case. Also, no test catches the printed status keeping the first value set.",
+  "goesWrong": "With `trust.writers: true`, #12 merges `feature-b` into `feature-a`. With any finding, such as one P1, `publish` refuses permanently, and the relay it prescribes says \"nothing was relayed\". A clean review always sets `error: Not reviewed`; before, publish posted the review and set the status from the machine's own verdict. Separately, with `decided ??= status`, the command prints `success` while GitHub shows `failure`, and the test asserting `[\"success\", \"failure\"]` still passes."
+ },
+ {
+  "id": "945-09",
+  "where": [
+   "packages/pipeline/src/publish.ts:1055-1061",
+   "packages/cli/src/review-status.ts:97-99"
+  ],
+  "wrong": "When the ledger write is refused, the task sets an `error` status through `provider.setStatus`. Under sharing, the proxy from `over` discards it and posts the pooled status, so the head never shows the ledger error and can show `success`. The abandoned-round error status is dropped the same way.",
+  "goesWrong": "The pooled status is `success` and `writeLedger` throws `LedgerRefusal` during `melian publish`. `postStatus` passes `error: ledger unavailable; …`, but the proxy sets `success` from the shared records while `PublishedDocument` records `error`. The status stays green with no hint that the ledger needs repair."
+ },
+ {
+  "id": "945-10",
+  "where": [
+   "packages/cli/src/review-status.ts:111-114",
+   "packages/cli/src/index.ts:1-5"
+  ],
+  "wrong": "The new method `PullRequestStatus.unshared` has a TSDoc block, but `PullRequestStatus` is internal to `packages/cli`. The house rule allows TSDoc only on exported package API, never on internals. It is the second such block the change adds, after the one on `over`.",
+  "goesWrong": "`unshared` is called only from `publish` in `commands.ts`, inside the same package. The TSDoc block marks it as documented public API when it is internal, breaking the split between exported API, which gets TSDoc, and internals, which get none."
+ },
+ {
+  "id": "945-11",
+  "where": [
+   "packages/cli/src/review-status.ts:125-141",
+   "packages/pipeline/src/coverage-reader.ts:1259-1277"
+  ],
+  "wrong": "Raw dismissal IDs can falsely authorise a merged finding. `dismissed` includes every dismissal envelope by key, without checking whether it still stands or applies to the current lines.",
+  "goesWrong": "`closing(finding)` needs only one applicable dismissal, while `reportIds().every(...)` can be satisfied by stale, superseded or line-mismatched dismissals of the other merged reports. One valid dismissal can mask invalid ones, letting an insufficiently shared blocking finding publish while the pooled status stays green."
+ },
+ {
+  "id": "945-12",
+  "where": [
+   "packages/cli/src/review-status.ts:126-142",
+   "packages/pipeline/src/coverage-reader.ts:1259-1277"
+  ],
+  "wrong": "`unshared` passes a merged finding when `closing` covers its primary report and every report ID has any raw dismissal record, skipping payload, revision, lines, mitigation and not-worse checks. A dismissal the shared rounds ignore counts, so a blocking comment can be posted under a green status, contrary to the decision's promise.",
+  "goesWrong": "Shared report A is validly dismissed. Local P1 report B merges into A; no shared round holds B, but a dismissal keyed B that does not apply exists (stale, other lines or wrong mitigation), which a pull request author with push access could write. `melian publish` exits 0, posts the blocking finding and sets `success`. The existing test covers only B with no dismissal."
+ },
+ {
+  "id": "945-13",
+  "where": [
+   "docs/design.md:367",
+   "skills/claude-code/SKILL.md:152"
+  ],
+  "wrong": "`docs/design.md`, the GitHub guideline (`docs/guidelines/github.md`) and the skill still describe the old published status. The change alters a decision without changing `docs/design.md`.",
+  "goesWrong": "\"The status links to the ledger\" is false for sharing repositories: both statuses target `.../pull/7`, against `...#issuecomment-1002` without the trust line. The skill also says dismissing and publishing again clears a finding, but a dismissal without `--records` no longer changes the status."
+ },
+ {
+  "id": "945-14",
+  "where": [
+   "packages/cli/src/commands.ts:725-735",
+   "packages/pipeline/src/publish.ts:783-812"
+  ],
+  "wrong": "The new refusal checks only the revision's current verdict. `publishReview` also posts a pending round left by an earlier failed run, whose findings never reach `unshared`. So a blocking finding the shared reviews do not hold can be posted, contrary to the decision's promise.",
+  "goesWrong": "Publishing verdict V1 with blocking F1 fails, say with a 502, leaving it pending. Shared rounds do not hold F1, because a verifier refuted it or they never held it, and a re-review gives clean V2. If the `currentReviewRound !== target.roundId` check does not supersede the pending round once the new review exists, `melian publish` refuses nothing, sets the shared `success`, posts V1 with F1 blocking, then V2. A comment then says F1 blocks merging under a green status."
+ },
+ {
+  "id": "945-15",
+  "where": [
+   "packages/cli/src/review-status.ts:97",
+   "packages/pipeline/src/publish.ts:1063-1097"
+  ],
+  "wrong": "The proxied `setStatus` posts the shared decision instead of the status the pipeline passes. After a third refusal the stored `error` and message are false, the status link no longer points to the ledger, and a local unresolved acknowledgement no longer fails the status. The ledger-refusal `error` is lost the same way.",
+  "goesWrong": "Three 422s end with `success: Passed` while the record and message say `error`. A normal publish links the status to the pull request, not the ledger comment. A P2 finding held by both the shared round and the local review sets `success: Passed; 1 finding to acknowledge`, where publish previously set `failure` until it was dismissed, so the merge group lets it merge with no dismissal or recorded read. The test at `dismiss-shared.test.ts:1060` pins that `success`."
+ },
+ {
+  "id": "945-16",
+  "where": [
+   "packages/cli/test/walkthrough.test.ts:442-447",
+   "packages/cli/test/dismiss-shared.test.ts:264-268"
+  ],
+  "wrong": "The `true` case of 'publishes with committed base writer trust %s' no longer commits `trust: { writers: true }`, so it runs the unshared path despite its name. Publishing a walkthrough under committed writer trust, which now goes through the proxy (`packages/cli/src/review-status.ts`), is untested; the new shared-mode tests all pass `--no-walkthrough`.",
+  "goesWrong": "A regression only in shared mode would pass every test. For example, the proxy could fail to forward a walkthrough-posting method, or the walkthrough step could misbehave when `getStatus` returns undefined. `melian publish \"#7\"` would then break or drop the walkthrough."
+ },
+ {
+  "id": "945-17",
+  "where": [
+   "docs/guidelines/cli.md:110",
+   "packages/cli/src/review-status.ts:216-231"
+  ],
+  "wrong": "`cli.md` still says \"Blocks and unresolved acknowledgements fail melian/review\". With `trust.writers: true`, `publish` posts the pooled status, which is `success` when shared rounds hold only acknowledge findings. The house rule requires documentation to change with behaviour.",
+  "goesWrong": "The machine's review and the shared rounds hold one P2 acknowledge finding and no block. `melian publish \"#7\"` sets `success: Passed; 1 finding to acknowledge`. A maintainer reading `cli.md` expects `failure` and treats green as a bug, or relies on it to stop the merge."
+ },
+ {
+  "id": "945-18",
+  "where": [
+   "packages/cli/src/commands.ts:732-735",
+   "packages/cli/src/target.ts:147"
+  ],
+  "wrong": "A pull request into a non-default branch cannot publish any finding. `publish` refuses until the review is shared, but `records relay` refuses any base that is not the default branch, so the printed remedy always refuses.",
+  "goesWrong": "With default branch `trunk`, base `main` and one P3 finding, `publish` exits 1 with the relay command. Running it prints \"merges into main, not the default branch trunk ... nothing was relayed\". Stacked and release-branch pull requests published before this change."
+ },
+ {
+  "id": "945-19",
+  "where": [
+   "packages/cli/src/review-status.ts:140-142",
+   "packages/cli/src/commands.ts:731-735"
+  ],
+  "wrong": "A finding the shared records refute is refused forever, with advice to share the review again.",
+  "goesWrong": "A review whose finding no verifier answered is shared, then a later shared review refutes it, so no round holds the finding. Rerunning the first review asks no model and keeps the finding, and relaying it again changes nothing. If `publish` applies its rule to those records, it refuses and says to share the review first, which was already done. A finding confirmed first stays held."
+ },
+ {
+  "id": "945-20",
+  "where": [
+   "packages/cli/src/review-status.ts:97",
+   "packages/cli/src/review-status.ts:160-164"
+  ],
+  "wrong": "The replacement `setStatus` ignores the `ledgerUrl` argument. Under sharing, `post()` sets `target_url` to the pull request, so a published status never links its ledger, which silently changes what its Details link opens. A test comment in `dismiss-shared.test.ts` still says the second set carries \"the ledger's address\".",
+  "goesWrong": "With `trust.writers: true` and a same-repository head, `melian publish \"#7\"` writes the ledger and passes `.../pull/7#issuecomment-123` to `setStatus`. The proxy posts `.../pull/7` instead, so the `melian/review` Details link opens the pull request, not the ledger comment it linked before."
+ },
+ {
+  "id": "945-21",
+  "where": [
+   "packages/cli/src/review-status.ts:126-142",
+   "packages/pipeline/src/coverage-reader.ts:1259-1277"
+  ],
+  "wrong": "A merged report dismissed only on other lines lets a blocking comment through under a green status. `closing(finding)` tests the speaker alone; each merged report passes if any dismissal record has its ID, whatever lines it covers.",
+  "goesWrong": "Shared reviews hold A on line 1 and B on line 9, both dismissed. This machine's B on line 1 alone is refused with exit 1. Merged into A, it publishes with exit 0, statuses `success` and `success`, and a comment reading \"P1 | Blocks merge\", though B at line 1 was never dismissed."
+ },
+ {
+  "id": "945-22",
+  "where": [
+   "packages/cli/src/review-status.ts:96-100",
+   "packages/pipeline/src/publish.ts:1055-1061"
+  ],
+  "wrong": "In a repository that shares reviews, `over`'s `setStatus` discards the `ledger unavailable` error status and posts the shared decision, while the pipeline still records the error. The decision gives up `error` only for unfinished reviews. The status also links the pull request, not the ledger.",
+  "goesWrong": "After the review comment posts, `writeLedger` throws `LedgerRefusal`. The status becomes the shared result, such as `success: Passed`, and nothing says the ledger needs recovery by hand. Before the change, the status was `error` with \"restore storage or delete the ledger comment by hand\"."
+ },
+ {
+  "id": "945-23",
+  "where": [
+   "docs/design.md:95",
+   "packages/cli/src/commands.ts:705-735"
+  ],
+  "wrong": "`design.md` step 10 still says the status is derived from task state and that a third refusal sets `error`. With `trust.writers: true`, publish takes the status from all shared records and refuses unbacked reviews. The change adds a decision but leaves `design.md` alone, against the house rule.",
+  "goesWrong": "A contributor reading step 10 concludes the status comes from the stored review's task state, and that a third refusal makes it `error`. In a sharing repository an abandoned round leaves the pooled `success`, and a review with unshared findings exits 1 having posted nothing. None of that is in the design."
+ }
+]

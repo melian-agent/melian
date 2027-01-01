@@ -1,0 +1,65 @@
+[
+ {
+  "id": "986-01",
+  "where": [
+   "enola/constraints/readers.yaml:17-21",
+   "packages/pipeline/test/enola-readers.test.ts:88-90"
+  ],
+  "wrong": "Allowed package imports by a reader draw a new unresolved-target note. The test filters these notes out, so its controls do not show the noise a legitimate change gets.",
+  "goesWrong": "Adding `import \"@melian-agent/core\"` or `\"@melian-agent/pipeline/testing\"` to a stub reader yields an introduced P3 at `enola-intent.yaml` from `readers-no-execution`."
+ },
+ {
+  "id": "986-02",
+  "where": [
+   "packages/pipeline/test/enola-readers.test.ts:29",
+   "docs/learnings.md:493"
+  ],
+  "wrong": "When the Enola binary is missing, with no `MELIAN_ENOLA_ARCHIVE` and not on GitHub Actions, the suite skips silently through `describe.skipIf(offline)`. This breaks the house rule that such a test writes `skipped: <reason>` to standard error and calls `context.skip(reason)`.",
+  "goesWrong": "A contributor runs `npm run check` without `MELIAN_ENOLA_ARCHIVE` and with `GITHUB_ACTIONS` unset. All 14 cases skip and Vitest's default reporter prints nothing for them. The gate looks green, and the contributor believes the reader-import constraints were checked."
+ },
+ {
+  "id": "986-03",
+  "where": [
+   "enola/constraints/readers.yaml:8-20",
+   "packages/pipeline/src/verification.ts:52"
+  ],
+  "wrong": "By the progress log's account, `readers-no-execution` sees only direct imports of three named pipeline files or cli and github sources, so a reader can load `review.ts` or `publish.ts` through modules that already import them. Every intermediate must be listed by hand, against the promise to seek a simpler rule than a growing list. No control reaches a writer that way.",
+  "goesWrong": "Adding `import { verify } from \"./verification.ts\"` to `settled-round.ts` loads `review.ts`, so reading needs the review's runtime, yet `static.enola` reports nothing; `./pull-request-rounds.ts` likewise pulls in `publish.ts`. If Enola resolves `\"./publish.js\"` literally or leaves it unresolved, neither rule fires for `recorded-round.ts`, though TypeScript accepts it. The same question applies to `await import(\"./review.ts\")` and `export * from \"./publish.ts\"`, and the test covers none of these three forms."
+ },
+ {
+  "id": "986-04",
+  "where": [
+   "packages/pipeline/test/enola-readers.test.ts:39-45",
+   "enola/constraints/readers.yaml:21-25"
+  ],
+  "wrong": "The fixture has no root `package.json` with `workspaces` and no package `exports`, so every package-name case, including the coverage control, only tests unresolved imports. Enola sometimes resolves workspace imports, and the suite never covers that; the spike checked a copy with manifests. The live check could go silent while all fourteen cases pass.",
+  "goesWrong": "Suppose a later Enola pin bump resolves `import \"@melian-agent/github\"` in `coverage-reader.ts` to `packages/github/dist/index.js`. Nothing in `review-writers` matches that path, and if `to_name` is checked only for unresolved names, there is no P2 finding. The fixture's import stays unresolved, so its case still passes."
+ },
+ {
+  "id": "986-05",
+  "where": [
+   "enola/constraints/readers.yaml:4-7",
+   "packages/pipeline/test/enola-readers.test.ts:23-28"
+  ],
+  "wrong": "Renaming a reader silently removes its protection. The test stubs its own names, and nothing asserts that the listed paths exist.",
+  "goesWrong": "With `recorded-round.ts` renamed and the new file importing `./publish.ts`, constraints lint exits 0 with no warning, and reader members fall from 15 to 10. With all three renamed, it says the component holds vacuously and still exits 0. The test stays green."
+ },
+ {
+  "id": "986-06",
+  "where": [
+   "packages/pipeline/test/enola-readers.test.ts:31",
+   "AGENTS.md:471"
+  ],
+  "wrong": "The offline skip gives no reason, although `AGENTS.md` asks for a `skipped: <reason>` line on standard error and `context.skip(reason)`.",
+  "goesWrong": "Without `MELIAN_ENOLA_ARCHIVE` and outside Actions, the run prints only 14 skipped. A local gate passes without running any case."
+ },
+ {
+  "id": "986-07",
+  "where": [
+   "enola/constraints/readers.yaml:17-20",
+   "packages/pipeline/test/enola-readers.test.ts:49-59"
+  ],
+  "wrong": "A `.js` specifier gets past the reader import rules, though `tsc` and Vitest accept `./publish.js`.",
+  "goesWrong": "With `import \"./publish.js\"`, `\"./review.js\"` or `\"./index.js\"` prepended to `recorded-round.ts`, both rules report no breaches, while the `.ts` forms breach. Melian reports only a P3 unresolved-target note at `enola-intent.yaml`. A lazy `import(\"./publish.js\")` in a reader would draw no P2."
+ }
+]

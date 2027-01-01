@@ -1,0 +1,254 @@
+[
+ {
+  "id": "966-01",
+  "where": [
+   "AGENTS.md:145",
+   "docs/learnings.md:9"
+  ],
+  "wrong": "The cloud-session bullet cites learning 2 for the `npm install -g npm@11.19.0` step after an `EBADENGINE` failure. Learning 1 holds that step, and the text before the change pointed to it as the first learning below. Learning 2 covers dependency `engines` fields and odd Node releases.",
+  "goesWrong": "On Node 22 with npm 10, `npm ci` fails with `EBADENGINE`. An agent follows `[learning 2](docs/learnings.md#2)`. The entry says CI runs Node 26 and Vitest 5 rejects Node 25, and never mentions the npm upgrade that fixes the failure."
+ },
+ {
+  "id": "966-02",
+  "where": [
+   "docs/learnings.md:189",
+   "docs/learnings.md:337"
+  ],
+  "wrong": "Seven moved entries still name an `AGENTS.md` section by bare title, as if it were in the same file, at lines 189, 337, 409, 497, 513, 565 and 645 of `docs/learnings.md`. Learning 78 was repointed to Converging in `AGENTS.md`, but these were not, though the decision says such pointers were changed.",
+  "goesWrong": "An agent reading learning 46 searches `docs/learnings.md` for Ready and queued and finds nothing. The same happens for Three reviews before ready (83), the Code section (101), Briefs (123, 140), Agents and the working tree (127) and Working in a cloud session (160)."
+ },
+ {
+  "id": "966-03",
+  "where": [
+   "docs/learnings.md:29",
+   "AGENTS.md:279"
+  ],
+  "wrong": "Learning 6 still says a brief \"overrode the rule at the top of this file\", but `docs/learnings.md` holds no such rule. Learning 105 still says \"the writing rules above\", and `AGENTS.md` lines 147 and 279 still say \"the Learnings below\". The decision says such place words were changed.",
+  "goesWrong": "An agent reading learning 6 finds only the preamble, with no rule about editing `docs/design.md`. Learning 105 has no writing rules above it. Below `AGENTS.md` line 147 is only a one-line symptom, and the evidence line 279 promises has moved to `docs/learnings.md`."
+ },
+ {
+  "id": "966-04",
+  "where": [
+   "AGENTS.md:279",
+   "AGENTS.md:147"
+  ],
+  "wrong": "Converging still says the Learnings below give the evidence for each rule. The evidence moved to `docs/learnings.md`, and the section below holds only one-line symptoms. Line 147's \"as the Learnings below say\" is also unchanged, while other such pointers became numbered links. The decision (`docs/decisions/2026-12-28-learnings-keep-one-line-each-in-agents-md.md`) says such place words were changed.",
+  "goesWrong": "A builder wants the evidence for escalating a class, not an instance. Below are only symptom lines 78 to 83, with no pull requests, rounds or causes. For the GraphQL refusal, line 147 leads only to symptom 117, and the REST workaround is now in `docs/learnings.md`."
+ },
+ {
+  "id": "966-05",
+  "where": [
+   "AGENTS.md:145",
+   "docs/learnings.md:9"
+  ],
+  "wrong": "The cloud-session bullet sends the reader to learning 2 for the `npm install -g npm@11.19.0` step. Learning 1 says to run it, and the text before the change pointed there as the first learning below. Learning 2 covers dependencies' `engines` excluding odd Node releases and never mentions upgrading npm.",
+  "goesWrong": "In a cloud container with Node 22 and npm 10, `npm ci` fails with `EBADENGINE`. The agent follows the link to learning 2, which says to use Node 26 where possible and that Node 22 still installs. It gets no npm upgrade and no explanation of the npm 11.10 requirement."
+ },
+ {
+  "id": "966-06",
+  "where": [
+   "AGENTS.md:317",
+   "packages/core/src/paths.ts:34-40"
+  ],
+  "wrong": "The full text of all 168 learnings moves to `docs/learnings.md`, which `AGENTS.md` tells agents to read and follow. `isPolicyFile` does not match that file, so editing a learning's cause or fix raises no policy notice and needs no maintainer read. The new decision does not say this gate is given up.",
+  "goesWrong": "A pull request edits only `docs/learnings.md`, for example letting a task set an upstream in learning 37, or allowing mutations over code that sends signals in learning 56. `policyFiles` is empty, the round reads `passed` or `findings` with no policy notice, and the builder queues it with no maintainer read. Before the change the same edit drew an acknowledge notice only the maintainer may read, because a learning is an instruction to every agent. Agents then follow the altered instruction."
+ },
+ {
+  "id": "966-07",
+  "where": [
+   "AGENTS.md:279",
+   "docs/learnings.md:317"
+  ],
+  "wrong": "Converging still says the Learnings below give the evidence for each rule. The evidence, pull request numbers and round counts, was in learnings 78 to 83, which moved to `docs/learnings.md`. `AGENTS.md` keeps only their first sentences. `AGENTS.md` line 147 and `docs/learnings.md` lines 29 and 425 hold similar stale pointers.",
+  "goesWrong": "An agent looks below for the evidence behind stopping after two rounds and finds only symptom lines 78 to 83. Pull requests #102, #98, #116 and #112, which form the evidence, are now only in `docs/learnings.md`, which the sentence does not name."
+ },
+ {
+  "id": "966-08",
+  "where": [
+   "docs/learnings.md:425",
+   "AGENTS.md:26"
+  ],
+  "wrong": "Learning 105 still says an emoji in a comment falls to the writing rules above. Nothing above it in `docs/learnings.md` holds them; they are in `AGENTS.md`. Learning 6's \"this file\" at line 29 is stale too. The claim in the decision (`docs/decisions/2026-12-28-learnings-keep-one-line-each-in-agents-md.md`) that every such pointer was fixed is false.",
+  "goesWrong": "An agent whose Grit plugin ignores an emoji in a comment reads learning 105 and looks above. It finds only learnings 1 to 104. The rule banning emojis in code comments is at `AGENTS.md` line 26, which the entry no longer names."
+ },
+ {
+  "id": "966-09",
+  "where": [
+   "AGENTS.md:386",
+   "docs/learnings.md:213"
+  ],
+  "wrong": "The `AGENTS.md` lines for entries 52 and 21 do not state their symptoms. Entry 52's line says `static.mutation` is off the tiers. Entry 21's line says where Pi's credentials live.",
+  "goesWrong": "Entry 52's symptom, exit code null (`SIGXFSZ`) with `toolFailed`, is in the entry's second sentence, so searching `AGENTS.md` for it finds nothing. Entry 21's line omits that an expired login reads as absent."
+ },
+ {
+  "id": "966-10",
+  "where": [
+   "AGENTS.md:319-331",
+   "docs/learnings.md:529"
+  ],
+  "wrong": "Preventive rules now sit only in unimported `docs/learnings.md`, absent from the know-before-you-start list and guidelines: `refuseLinksOut` ordering (131), `writeHead` (129), `fromVersion` migrations (41, 89), read-only `auth.json` (21) and `GIT_CONFIG_COUNT=0` (120). Agents and the conventions lens no longer see them, a loss the decision does not name.",
+  "goesWrong": "A builder adds a probe setup step that copies a config file into the head's tree before `refuseLinksOut` runs. No session or lens loads the rule, and the builder never sees its symptom. A head with a symlink to a host directory makes the copy write outside the tree on the reviewer's machine. A migration that runs version-2 input through the version-1 conversion makes a reopened untrusted publication read as trusted. The decision says it keeps rules that come too late once broken, and these come too late."
+ },
+ {
+  "id": "966-11",
+  "where": [
+   "docs/learnings.md:29",
+   "docs/learnings.md:425"
+  ],
+  "wrong": "Some moved entries still point at places in `AGENTS.md` as if in the same file. Learning 6 cites the rule at the top of this file, and learning 105 the writing rules above. Neither is in `docs/learnings.md`, though the decision (`docs/decisions/2026-12-28-learnings-keep-one-line-each-in-agents-md.md`) says such pointers were changed.",
+  "goesWrong": "An agent hits symptom 6, a decision change without a `docs/design.md` edit, opens `docs/learnings.md#6`, and finds only the file's preamble at its top, so it cannot find the rule it broke. Learning 105 has only other learnings above it. These entries say which rule wins over a brief or review."
+ },
+ {
+  "id": "966-12",
+  "where": [
+   "AGENTS.md:145",
+   "docs/learnings.md:9"
+  ],
+  "wrong": "The cloud-session bullet cites learning 2 for the `npm install -g npm@11.19.0` step. The text before the change said the first learning below, which is learning 1. Learning 2 covers dependency `engines` fields and never mentions npm 11, though the decision says only links and place words changed.",
+  "goesWrong": "An agent on Node 22 and npm 10 gets `EBADENGINE` from `npm ci` and follows the link to learning 2. It is told dependencies exclude odd Node releases and to use Node 26. It never learns why npm 11 is needed, or that `min-release-age` and `engine-strict` require it."
+ },
+ {
+  "id": "966-13",
+  "where": [
+   "AGENTS.md:386",
+   "docs/learnings.md:213"
+  ],
+  "wrong": "Learning 52's line in `AGENTS.md` omits the symptom it must identify. It says only that `static.mutation` is disabled in the repository's tiers.",
+  "goesWrong": "The symptom, Stryker's initial run exiting with `SIGXFSZ` and the check reporting `toolFailed`, is in the next sentence of the full entry. An agent looking for the failure in the list matches neither diagnostic, so the entry is effectively hidden."
+ },
+ {
+  "id": "966-14",
+  "where": [
+   "docs/learnings.md:425",
+   "AGENTS.md:17"
+  ],
+  "wrong": "Learning 105 still says an emoji in a comment falls to the writing rules above. Nothing above it in `docs/learnings.md` holds writing rules. This is one of four stale place pointers the move left, with `docs/learnings.md` line 29 and `AGENTS.md` lines 147 and 279, though the decision says such words were changed.",
+  "goesWrong": "An agent reads learning 105 to find what governs emoji in comments and looks above it. It finds learnings 1 to 104 and no writing rule. The rule is in the Writing rules section of `AGENTS.md`, which nothing in the entry names."
+ },
+ {
+  "id": "966-15",
+  "where": [
+   "AGENTS.md:147",
+   "AGENTS.md:437 (before the change)"
+  ],
+  "wrong": "The cloud-session bullet still says \"as the Learnings below say\" for using `gh api` over REST. Learning 117 moved to `docs/learnings.md`. Below in `AGENTS.md` is only a one-line symptom without the REST example. Neighbouring pointers on lines 145, 146, 166 and 189 became numbered links, but this one did not.",
+  "goesWrong": "A cloud agent whose `gh pr view` fails with HTTP 403 looks below line 147. It finds only symptom 117 in the numbered list, and nothing there points to `docs/learnings.md#117` for the REST replacement, such as `gh api repos/melian-agent/melian/pulls/<n> --jq .base.ref`. `AGENTS.md` line 279 and `docs/learnings.md` lines 29 and 425 hold similar stale pointers."
+ },
+ {
+  "id": "966-16",
+  "where": [
+   "docs/learnings.md:29",
+   "AGENTS.md:7"
+  ],
+  "wrong": "Learning 6 still says a brief overrode the rule at the top of this file, but that rule is at `AGENTS.md` line 7, not in `docs/learnings.md`. The decision (`docs/decisions/2026-12-28-learnings-keep-one-line-each-in-agents-md.md`) says such pointers were changed, and learning 105's is also wrong. Learnings 46, 83 and 101 also name `AGENTS.md` sections without naming the file.",
+  "goesWrong": "A reviewer flags a decision change that left `docs/design.md` alone. The agent reads `docs/learnings.md#6` and looks at the top, which says only what the page is and how to add an entry. The entry no longer leads to the rule. Learnings 78 and 80 do name the file. The progress log says a script moved the entries faithfully, and the test checks only the symptom lines, so nothing catches the stale pointer."
+ },
+ {
+  "id": "966-17",
+  "where": [
+   "docs/learnings.md:29",
+   "docs/learnings.md:425"
+  ],
+  "wrong": "Learning 6 still cites the rule at the top of this file. The rule that a pull request changing a decision also edits `docs/design.md` is at the top of `AGENTS.md`. Learning 105's \"the writing rules above\" is also unrewritten, though the decision (`docs/decisions/2026-12-28-learnings-keep-one-line-each-in-agents-md.md`) says such place words were changed.",
+  "goesWrong": "A reviewer flags a pull request that changed a decision without editing `docs/design.md`. The agent opens `docs/learnings.md#6` and looks at the top, which only explains numbering and the symptom list. It never finds the rule it is told overrides the brief."
+ },
+ {
+  "id": "966-18",
+  "where": [
+   "docs/learnings.md:1-5",
+   "packages/core/src/paths.ts:80-90"
+  ],
+  "wrong": "Changing a learning's rule no longer draws a policy notice. `isPolicyFile` returns false for `docs/learnings.md`, and `policy-change-review.files` in `melian.yaml` does not list it. The new decision does not name this loss, though an earlier decision calls a learning an instruction to every agent.",
+  "goesWrong": "A pull request rewrites entry 56 to allow group signals. No notice is raised and nobody has to read it. With everything after the symptom in entry 56 deleted, `scripts/learnings.test.mjs` still passes."
+ },
+ {
+  "id": "966-19",
+  "where": [
+   "docs/learnings.md:425",
+   "docs/learnings.md:29"
+  ],
+  "wrong": "Entries 105, 101 and 6 still say \"the writing rules above\", \"the Code section\" and \"the top of this file\", which `docs/learnings.md` lacks, though the decision says such words were changed. Entries 46, 83, 123, 127, 140 and 160 also name `AGENTS.md` sections without naming the file, as entry 78 now does.",
+  "goesWrong": "An agent reading entry 105 about an emoji in a comment finds only other learnings above. An agent reading entry 6 looks at the top for the overridden rule and finds only the introduction. An agent on entry 101 looks for the Code section and finds none."
+ },
+ {
+  "id": "966-20",
+  "where": [
+   "docs/learnings.md:425",
+   "AGENTS.md:17"
+  ],
+  "wrong": "Learning 105 says an emoji in a comment falls to the writing rules above. In `docs/learnings.md` only learnings 1 to 104 are above, with no writing rules. This and learning 6's \"the top of this file\" were left unrewritten, though the decision (`docs/decisions/2026-12-28-learnings-keep-one-line-each-in-agents-md.md`) says such words were changed.",
+  "goesWrong": "An agent whose Grit plugin misses an emoji in a comment opens `docs/learnings.md#105`. It scrolls up through learnings 1 to 104, finds no writing rules, and cannot find the rule the entry defers to. That rule is in the Writing rules section of `AGENTS.md`."
+ },
+ {
+  "id": "966-21",
+  "where": [
+   "docs/learnings.md:425",
+   "AGENTS.md:279"
+  ],
+  "wrong": "Learning 105 cites writing rules above that are in `AGENTS.md`, though the decision says such pointers were changed and others were. Entry 6's \"the top of this file\" and `AGENTS.md` line 279's \"the Learnings below\" are also wrong. Entries 101, 123, 127, 140 and 160 name `AGENTS.md` sections without saying so.",
+  "goesWrong": "An agent opens `docs/learnings.md#105` and is told an emoji in a comment falls to the writing rules above. It finds 104 learnings and no writing rules, and has to guess that `AGENTS.md` is meant. A reader who does not guess may decide nothing forbids an emoji in a comment."
+ },
+ {
+  "id": "966-22",
+  "where": [
+   "scripts/learnings.test.mjs:15-18",
+   "docs/decisions/2026-12-28-learnings-keep-one-line-each-in-agents-md.md:18"
+  ],
+  "wrong": "An entry with a malformed heading escapes the test, because the split matches only bare numeric headings. The decision says the test fails when an entry has no line.",
+  "goesWrong": "With `## 169: a title`, a body and no `AGENTS.md` line appended, the test still passes, because entry 168 absorbs the text."
+ },
+ {
+  "id": "966-23",
+  "where": [
+   "AGENTS.md:145",
+   "docs/learnings.md:9"
+  ],
+  "wrong": "The text before the change cited the first learning below, the `min-release-age` entry, for the `npm install -g npm@11.19.0` step. The change links learning 2 instead, which covers dependencies' `engines` fields and odd Node releases and never mentions upgrading npm.",
+  "goesWrong": "A cloud agent hits `EBADENGINE` on `npm ci` under Node 22 and npm 10 and follows the link. It reads that some dependencies exclude odd Node releases and that Node 22 still installs, with no word on upgrading npm, or that npm 10 ignores `min-release-age` and engine-strict refuses older npm."
+ },
+ {
+  "id": "966-24",
+  "where": [
+   "AGENTS.md:319-331",
+   "AGENTS.md:131"
+  ],
+  "wrong": "The know-beforehand list omits rules whose harm comes before any symptom: entries 119, 92, 146 and 100.",
+  "goesWrong": "`npx vitest list --json <file>` overwrites the file with JSON, losing uncommitted tests (119). A report under a worktree's `tmp/` is deleted with it, while line 131 tells agents to write under `tmp/` (92). 1-based lines with 0-based columns give silent false kills (146). Every finding line of a round must be read, not its tail (100)."
+ },
+ {
+  "id": "966-25",
+  "where": [
+   "docs/learnings.md:29",
+   "docs/learnings.md:189"
+  ],
+  "wrong": "Learning 6 cites the rule at the top of this file, but the rule that a changed decision edits `docs/design.md` is at the top of `AGENTS.md`. Entries 46 and 83 also name `AGENTS.md` sections without naming the file. The decision says such place pointers were rewritten, as in entries 78 and 80.",
+  "goesWrong": "An agent opens `docs/learnings.md#6` and finds at the top only the introduction and numbering rule, not the `docs/design.md` rule. Entries 46 and 83 send the reader to Ready and queued and Three reviews before ready, and `docs/learnings.md` has neither section."
+ },
+ {
+  "id": "966-26",
+  "where": [
+   "scripts/learnings.test.mjs:25-27",
+   "scripts/learnings.test.mjs:15-18"
+  ],
+  "wrong": "`line` is a one-line helper with a single call site, which breaks the rule to inline such helpers. Also, the split regex `/^## (?=\\d+$)/m` misses a malformed heading, so a new learning can escape the test the decision says catches it.",
+  "goesWrong": "A contributor expects single-use one-line helpers to be inline, and the convention becomes less reliable. Appending `## 169 ` with a trailing space, `### 169`, or a paragraph under `## 168` to `docs/learnings.md`, with no `AGENTS.md` line, leaves both tests passing, because the text joins section 168."
+ },
+ {
+  "id": "966-27",
+  "where": [
+   "AGENTS.md:145",
+   "docs/learnings.md:9"
+  ],
+  "wrong": "The npm upgrade instruction links learning 2, but learning 1 holds it. The text before the change said the first learning below. Only entry 1 in `docs/learnings.md` mentions 11.19.0, and entry 2 never mentions npm's version.",
+  "goesWrong": "A cloud builder hits `EBADENGINE`, follows the link and reads advice about odd-numbered Node releases."
+ },
+ {
+  "id": "966-28",
+  "where": [
+   "AGENTS.md:319-331",
+   "docs/learnings.md:519-529"
+  ],
+  "wrong": "The prerequisite list omits two probe trust-boundary rules. Learnings 129 and 131 are kept only as symptoms, though both must be known before new probe setup code runs.",
+  "goesWrong": "An untrusted head can select host-configured Git filters through `.gitattributes`, or use links to make setup write outside the probe tree before the sandbox starts. Host code execution or unintended writes can happen before any failure prompts an agent to consult the learning."
+ }
+]

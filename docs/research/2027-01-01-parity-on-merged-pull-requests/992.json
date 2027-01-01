@@ -1,0 +1,398 @@
+[
+ {
+  "id": "992-01",
+  "where": [
+   "packages/cli/src/records-prune.ts:43-45",
+   "packages/state-git/src/repository.ts:382-388"
+  ],
+  "wrong": "`sizeOf` treats every `unreachable` error as an oversized listing, though the same code covers failed fetches, expired deadlines, invalid local configuration and failed Git commands. This hides the real failure and sends the operator to the wrong remedy.",
+  "goesWrong": "On a small store, both `folders()` calls succeed and the fetch inside `size()` fails. A dry `records prune` prints 'more files than Melian counts' and returns 0 if nothing else is wrong. With `--apply`, a failed final size fetch reports the branch is still past half its file limit, even with one record."
+ },
+ {
+  "id": "992-02",
+  "where": [
+   "packages/github/src/provider.ts:273-275",
+   "packages/cli/src/records-prune.ts:70-78"
+  ],
+  "wrong": "`mergedAt` coerces `merged_at` through `Date` without checking the timestamp's shape, so values such as 0 or false become valid 1970 dates. Existing checks reject missing dates but let these through. `records prune` treats that date as authority to delete an old folder, where a malformed response should keep the records and fail.",
+  "goesWrong": "#3's folder has not changed for 40 days. The API answers `{number:3, merged:true, merged_at:0}`, and `records prune --apply` removes #3 instead of reporting an unreadable merge date. The same happens with false, true, `\"0\"` and `\"1\"`."
+ },
+ {
+  "id": "992-03",
+  "where": [
+   ".github/workflows/melian-state-prune.yml:38-42",
+   "packages/core/src/render.ts:42-44"
+  ],
+  "wrong": "The refusal step echoes `$REF`, which is `github.ref`, into an `::error::` line without escaping. Bidi and control characters that git allows in a contributor's branch name reach the public log and annotation raw, and sequences such as `%0A` reach the runner's command decoder untouched. The CLI passes every message through `visibleText` to prevent raw control or bidi text.",
+  "goesWrong": "A dispatch from a branch named `fix<U+202E><U+2066>gnp.exe<U+0085><U+2069>%0A::error::forged%0D` exits 1 as intended. The output holds the literal U+202E, U+2066, U+0085 and U+2069, and passes `%0A` and `%0D` through unescaped. GitHub shows the annotation on the run summary and mails it."
+ },
+ {
+  "id": "992-04",
+  "where": [
+   "packages/cli/src/records-prune.ts:56-79",
+   "docs/decisions/2027-01-01-the-shared-store-keeps-merged-records-for-14-days.md:15"
+  ],
+  "wrong": "A folder counts as unchanged when its tree ID at the 14-day cutoff equals the one at the tip. A folder retired and rewritten with identical records has the same ID, so the rewrite is invisible. This contradicts the stated 14-days-after-last-write rule, though the decision says late relays stay only until the next run.",
+  "goesWrong": "PR #3 merged 20 days ago. Its record was added 40 days ago, retired 5 days ago, and added again, identical, 1 day ago. `records prune --apply` exits 0, prints '#3, merged 2026-12-11', and pushes a retire commit removing the day-old folder. History keeps the records, so no data is lost."
+ },
+ {
+  "id": "992-05",
+  "where": [
+   "packages/cli/src/records-prune.ts:77-78",
+   "packages/state-git/src/git-record-store.ts:375-385"
+  ],
+  "wrong": "Equal tree IDs at two snapshots do not prove the folder stayed unchanged, and intervening writes are not checked before retiring it. The existing tree-ID check at retirement also accepts a restored tree.",
+  "goesWrong": "A merged pull request has records at the cutoff, is retired yesterday, and a late relay restores the same records today. Both snapshots show the same tree ID, so the freshly restored records are removed at once. Normal readers lose access again instead of keeping them for another 14 days."
+ },
+ {
+  "id": "992-06",
+  "where": [
+   "docs/guidelines/cli.md:24",
+   "packages/cli/src/coverage.ts:70-78"
+  ],
+  "wrong": "The command contract says `coverage` reports archived records and their removal commit, but the archive lookup is only in `decideRecords` (`commands.ts`), which `coverage` never calls. A removed pull request looks exactly like one never reviewed.",
+  "goesWrong": "Review #3, let its merge and last write pass 14 days, and run `melian records prune --apply`. Then `melian coverage \"#3\" --records git:origin`, with local refs and trusted base policy, reads no records and prints ordinary owed rows with exit 0, without 'archived' or the removal commit."
+ },
+ {
+  "id": "992-07",
+  "where": [
+   "packages/state-git/src/repository.ts:460",
+   "packages/state-git/test/tip-size.test.ts:76-108"
+  ],
+  "wrong": "No historical-folders test has a merge commit, only two commits on a single line, so deleting `--first-parent` from `asOf` passes them all. Pruning relies on this lookup showing what the branch itself held at the cutoff, not an unmerged side branch's tree. `lastChange`, the other first-parent selection added here, has the same test shape.",
+  "goesWrong": "Without `--first-parent`, a side commit dated 1 January adds PR #3's folder, and `melian/state` receives it by a merge on 15 January. On 20 January, with a 6 January cutoff, `rev-list` can pick the side commit. The folder looks old enough to prune though it landed five days ago."
+ },
+ {
+  "id": "992-08",
+  "where": [
+   "packages/github/src/provider.ts:254-264",
+   "packages/github/src/provider.ts:67-74"
+  ],
+  "wrong": "`newestPullRequest` puts the raw HTTP error message into `GitHubError`. The prune command (`records-prune.ts`) maps store errors to codes but not its two new GitHub reads, though its own comment bars raw outside text from public logs. So response text reaches the public Actions log. `visibleText` escapes control characters only, not credential-shaped text.",
+  "goesWrong": "`GET /repos/melian-agent/example` answers 500 with the token-shaped message `ghp_0123456789`. `records prune --apply` prints 'melian: GitHub refused to read the repository: 500 ghp_0123456789' and exits 1. Store failures print codes only. The leaked text is from the response, not a secret Melian holds."
+ },
+ {
+  "id": "992-09",
+  "where": [
+   "packages/cli/src/main.ts:495-497",
+   "packages/cli/src/main.ts:419-421"
+  ],
+  "wrong": "`records prune` accepts and ignores `--check`, even with `--apply`. The guard only rejects `--check` outside `records`, so the new subcommand bypasses the relay-only restriction, and a check-marked call can delete.",
+  "goesWrong": "With an eligible merged PR folder, `melian records prune --apply --check`, or `--check --apply`, removes the folder from `melian/state`. The caller expects a refusal or check-only behaviour. It gives no usage error (exit 64), though `--check` is documented as checking without writing."
+ },
+ {
+  "id": "992-10",
+  "where": [
+   "packages/cli/src/main.ts:495-497",
+   "packages/cli/src/main.ts:419-429"
+  ],
+  "wrong": "The new prune branch silently ignores the relay-only `--check` flag, even with `--apply`. The existing check only rejects `--check` outside the `records` command, so a purported check can perform a real retirement.",
+  "goesWrong": "With records for #3, merged and unchanged for 20 days, `melian records prune --apply --check` accepts both flags, passes only `apply=true`, and removes #3's folder. It gives no usage error, and discards the flag silently during a destructive command."
+ },
+ {
+  "id": "992-11",
+  "where": [
+   "docs/guidelines/cli.md:24",
+   "packages/cli/src/coverage.ts:70-78"
+  ],
+  "wrong": "The command contract says `coverage` reports archived records and the removal commit, but the archive lookup is only in `decideRecords`, which `coverage` does not call. Once pruned, a pull request is indistinguishable from one never reviewed.",
+  "goesWrong": "Review a PR, such as #3 or #7, retire its folder, then run `melian coverage '#3' --records git:origin` with fetched refs and trusted base policy. `OwedAnswer` reads an empty records array and prints everything owed with exit 0. Neither 'archived' nor the removal commit appears, though the records remain in the retirement commit's parent."
+ },
+ {
+  "id": "992-12",
+  "where": [
+   "packages/state-git/src/repository.ts:466",
+   "packages/state-git/test/tip-size.test.ts:111-132"
+  ],
+  "wrong": "Deleting `--first-parent` from `lastChange` is not detected, since the store and CLI (`dismiss-shared.test.ts`) archive tests remove records with an ordinary single-parent commit. The archive message must name the commit that removed the folder from `melian/state`, not an earlier side-branch removal. `asOf` is also tested only on linear history.",
+  "goesWrong": "Without `--first-parent`, a side branch deletes PR #3's folder on 1 January, and `melian/state` keeps it until a 15 January merge adopts the deletion. Git can follow the side parent, so `left` and the archive message name the wrong commit and date. All current archive assertions still pass."
+ },
+ {
+  "id": "992-13",
+  "where": [
+   "packages/cli/src/coverage.ts:70-78",
+   "docs/guidelines/cli.md:24"
+  ],
+  "wrong": "`coverage` treats a retired changeset as one that never had records. It never checks `RecordSource.left` or names the archive commit, though the decision and `cli.md` promise it. Only `decideRecords` gained that check. `melian dismiss` also does not say the records are archived.",
+  "goesWrong": "#500, merged 20 days ago, is retired by the daily `melian state prune` run. `melian coverage '#500' --records git:origin` exits 0 with every file owed by every lens. `melian dismiss` on a #500 finding fails with 'the records in git:origin report no finding … if only this machine's review found it, share that review first', sending the person to re-share the review, not to the archive commit."
+ },
+ {
+  "id": "992-14",
+  "where": [
+   ".github/workflows/melian-state-prune.yml:63",
+   "scripts/melian-state-prune-workflow.test.mjs:79-104"
+  ],
+  "wrong": "The workflow test checks only the output of successful fake commands and discards the shell's exit status, so appending `|| true` to the prune command passes every assertion. A failing job is the chosen warning for capacity and errors, and CLI exit-code tests do not show the workflow keeps it.",
+  "goesWrong": "With `|| true` on line 63, the CLI exits 1 because the tip is above half capacity, but the step exits 0 and sends no failure notification. The test sees the same echoed command lines, and its fake `node` always succeeds."
+ },
+ {
+  "id": "992-15",
+  "where": [
+   "docs/design.md:378",
+   "packages/cli/src/records-prune.ts:77-78"
+  ],
+  "wrong": "The edited paragraph still promises the tip keeps records of pull requests merged in the last 30 days, just before describing the new job that removes them after 14 days. The two retention contracts are incompatible.",
+  "goesWrong": "A caller relies on the paragraph to query a PR merged 20 days ago with no later writes. The daily prune has removed its records, though the same paragraph says the tip keeps the last 30 days."
+ },
+ {
+  "id": "992-16",
+  "where": [
+   "packages/cli/test/dismiss-shared.test.ts:914",
+   "packages/cli/src/commands.ts:1062-1066"
+  ],
+  "wrong": "The test renders the expected archive day in the host's local timezone, while the code renders the same commit date in UTC. Neither the git fixture nor the Vitest configuration fixes `TZ`, so correct output can be rejected depending on timezone and time of day.",
+  "goesWrong": "With `TZ=America/Los_Angeles` and a removal commit at 2027-01-20T01:00:00Z, git gives 2027-01-19 but `decideRecords` prints 2027-01-20. With `TZ=Pacific/Auckland` and a commit at 2027-01-01T23:30:00Z, git gives 2027-01-02 but the code prints 2027-01-01. The assertion fails."
+ },
+ {
+  "id": "992-17",
+  "where": [
+   "packages/github/src/provider.ts:272-276",
+   "packages/cli/src/records-prune.ts:70-78"
+  ],
+  "wrong": "`mergedAt` passes whatever `merged_at` holds to `new Date(...)` and only rejects NaN, never checking for an ISO string. A malformed value is then read as a confirmed old merge, not as GitHub not saying, and the job pushes with a contents-write token.",
+  "goesWrong": "With `merged: true`, `merged_at` of false or 0 gives 1970, and `\"0\"`, `\"2000\"` or `[2000]` give 2000-01-01; true and 1 are also coerced. A folder is unchanged for 40 days and the response is `{number: 3, merged: true, merged_at: false}`. If `records prune --apply` uses that date as `mergedAt` returns it, it treats the merge as older than the cutoff, removes the folder, and can exit 0 without warning."
+ },
+ {
+  "id": "992-18",
+  "where": [
+   "packages/state-git/test/tip-size.test.ts:77-85",
+   "packages/state-git/src/state-tree.ts:304-305"
+  ],
+  "wrong": "The new single-line `at` helper has one call site, in `dated`'s `env` option. This breaks the house rule to inline single-line helpers that have one call site. The `line` helper in `state-tree.ts:304` is another instance in this change.",
+  "goesWrong": "A contributor reading the `dated` test helper must follow `at(seconds)` to another one-line definition that nothing else calls. The `line(entry)` helper, used only in `StateTree.size`'s reduce callback, is the other instance."
+ },
+ {
+  "id": "992-19",
+  "where": [
+   "packages/cli/src/records-prune.ts:77",
+   "packages/state-git/src/git-record-store.ts:375-394"
+  ],
+  "wrong": "Equal current and cutoff tree IDs do not show the folder was last written over 14 days ago. Retiring and replaying the same records recreates the identical tree ID, and the tree-ID check in `retire` cannot tell either. A freshly recreated folder is removed.",
+  "goesWrong": "#3 merged on 15 December, with tree T on 6 January. A prune retires it, then crashes after the push lands. An old writer retries `GitRecordStore.add` with the same records on 20 January. The next `records prune --apply` sees T at both points and removes it, instead of keeping it until 3 February. Likewise, a folder recreated on 19 January is removed the next day. Supported add and retire calls are enough; no hash collision is needed."
+ },
+ {
+  "id": "992-20",
+  "where": [
+   "scripts/state-rulesets.sh:13",
+   ".github/workflows/melian-state-prune.yml:46-50"
+  ],
+  "wrong": "The default branch name goes into an API URL without path-segment encoding. Git allows characters such as `#` and `%`, so the guard, which the new contents-writing job relies on, can ask about a different branch from the default one it claims to protect.",
+  "goesWrong": "The default branch is `main#topic`, which lacks the protections, while `main` has deletion, non_fast_forward, pull_request and merge_queue rules with no bypass. GitHub reports `main#topic` as the default. If the installed `gh` version treats `rules/branches/main#topic` as a normal URL and strips `#topic` as a fragment, the request checks `main`, the guard passes, and the prune job continues with a contents-write token."
+ },
+ {
+  "id": "992-21",
+  "where": [
+   "packages/cli/src/records-prune.ts:105-115",
+   "packages/state-git/src/state-tree.ts:413-425"
+  ],
+  "wrong": "`prune()` reads only the top of `changesets/` and size totals, nothing outside it. A stray file leaves the job silently exiting 0 while reads fail with `unknownFile`, though the job should fail when something needs a person. Separately, the threshold test returns the same size before and after, so misusing `before` at line 108 goes undetected.",
+  "goesWrong": "With an old merged #3 folder and a root `notes.txt`, `records prune --apply` removes the folder, keeps `notes.txt`, and exits 0 with empty stderr. With only `notes.txt`, it exits 0 and prints '0 of 256 MiB ... 1 of 65,536 files'. Reads then throw `unknownFile`, saying a writer must remove `notes.txt`. If line 108 used `before?.pastHalf()`, retiring from 140 to 100 MiB would wrongly exit 1 with 'still past half'."
+ },
+ {
+  "id": "992-22",
+  "where": [
+   "docs/design.md:378",
+   "packages/cli/src/records-prune.ts:9-17"
+  ],
+  "wrong": "The design still says the tip keeps records of pull requests merged in the last 30 days. The same paragraph then says a daily job removes records 14 days after the merge or last write.",
+  "goesWrong": "A contributor reads the design, as `AGENTS.md` requires, and takes 30 days as the current rule."
+ },
+ {
+  "id": "992-23",
+  "where": [
+   "packages/cli/src/records-prune.ts:77-78",
+   "packages/state-git/src/git-record-store.ts:375-387"
+  ],
+  "wrong": "Equality with the folder at the cutoff does not show its last write is at least 14 days old, since a retired folder can be recreated with its former tree ID. A late relay, which the retirement contract supports, is nominated at once, and the fresh-tree check in `retire` cannot catch it.",
+  "goesWrong": "On 1 January, #3 is already merged and its records form tree A. The folder is retired on 19 January. On 20 January an old records job is rerun and recreates A. `records prune --apply` that day deletes it instead of keeping it until 3 February, even with correct commit dates."
+ },
+ {
+  "id": "992-24",
+  "where": [
+   "packages/state-git/src/state-tree.ts:304-305",
+   "AGENTS.md:43"
+  ],
+  "wrong": "The new single-line `line` helper has one call site, in the reduce that follows. This breaks the house rule to inline single-line helpers that have one call site. The `at` helper in `tip-size.test.ts:77` is another instance in this change.",
+  "goesWrong": "Reading `StateTree.size` means following a separate one-line helper used only by its reduce callback. The `at(seconds)` helper, used only in `dated`'s `env` option, is the other instance."
+ },
+ {
+  "id": "992-25",
+  "where": [
+   "packages/github/src/provider.ts:273-275",
+   "packages/cli/src/records-prune.ts:70-78"
+  ],
+  "wrong": "`mergedAt` checks only that JavaScript can coerce `merged_at` to a date, not that GitHub supplied a timestamp. The caller uses it to authorise removal from the tip, so a malformed answer that should keep the folder and fail the run makes a recently merged PR eligible at once.",
+  "goesWrong": "PR #3 actually merged yesterday and its folder is old and unchanged. The provider answers `{number:3, merged:true, merged_at:0}`, or false or `\"0\"`. `mergedAt` returns a date decades before the cutoff, and `records prune --apply` removes the records."
+ },
+ {
+  "id": "992-26",
+  "where": [
+   "packages/cli/src/records-prune.ts:42-47",
+   "packages/cli/src/records-prune.ts:105-115"
+  ],
+  "wrong": "`sizeOf` turns every `unreachable` `RecordError` into undefined, which is reported as past half of the file limit. A failed fetch has the same code, so a network failure while counting reads as a nearly full store.",
+  "goesWrong": "The remote becomes unreadable after the removal lands, on a branch holding one file. The command prints 'melian/state now holds more files than Melian counts' and 'melian/state is still past half of what it may hold, in files; a full one stops every merge', then exits 1. A GitHub blip mails a false alarm."
+ },
+ {
+  "id": "992-27",
+  "where": [
+   "packages/cli/test/doctor.test.ts:33-45",
+   "packages/cli/src/doctor.ts:618"
+  ],
+  "wrong": "The shared doctor test fixture still mocks only `strays()`, so the new `size()` call performs a real git fetch from `https://github.com/test/repo.git`. Mocking global `fetch` does not intercept git, so isolated tests now depend on the network.",
+  "goesWrong": "On an offline runner where the connection to GitHub stalls, `strays` resolves from its mock but `size` fetches the real origin. A normal doctor test waits up to the store's 20-second deadline and can time out."
+ },
+ {
+  "id": "992-28",
+  "where": [
+   ".github/workflows/melian-state-prune.yml:33-36",
+   "scripts/melian-state-prune-workflow.test.mjs:52-73"
+  ],
+  "wrong": "The branch-guard test builds the shell environment by hand and never checks the step's YAML `env` bindings, so deleting `REF: ${{ github.ref }}` fails no test. Without it, even a default-branch scheduled run is refused before checkout, and retention never runs.",
+  "goesWrong": "With the binding on line 36 deleted, the runner has `GITHUB_REF` but no `REF`. A normal `refs/heads/main` run compares an empty `REF` and exits 1 without pruning. The test still sets `REF` to `refs/heads/main` and reports success."
+ },
+ {
+  "id": "992-29",
+  "where": [
+   "packages/cli/src/records-prune.ts:102-103",
+   "packages/state-git/src/state-tree.ts:417-425"
+  ],
+  "wrong": "Prune reports only strays returned by retiring eligible PR folders. `folders()` excludes invalid entries and `size()` only measures them, so the scheduled health check can succeed while a stray blocks every review.",
+  "goesWrong": "The branch holds an old merged #3 folder and a root `notes.txt`. `records prune --apply` removes #3, keeps `notes.txt`, and returns 0, though `StateTree.refuse` rejects every changeset. `changesets/Bad Name!/x.json`, and `changesets` as a file, are also missed."
+ },
+ {
+  "id": "992-30",
+  "where": [
+   ".github/workflows/melian-state-prune.yml:40",
+   ".github/workflows/melian-state-prune.yml:33-40"
+  ],
+  "wrong": "The refusal writes the caller-chosen ref straight into the Actions log. Shell quoting stops command injection but leaves bidi characters in a branch name active, and the name is printed as part of rejecting non-default branches.",
+  "goesWrong": "A writer dispatches the workflow on a non-default branch whose name contains characters such as U+202E and U+202C. The guard refuses it but echoes `REF` with those characters into the error and log, so the displayed text can reorder the ref and nearby diagnostic text."
+ },
+ {
+  "id": "992-31",
+  "where": [
+   "packages/cli/src/records-prune.ts:42-47",
+   "packages/state-git/src/repository.ts:382-389"
+  ],
+  "wrong": "`sizeOf` reads every `unreachable` error from `store.size()` as past the file limit, as its comment assumes, though the code also covers a failed or late fetch, or a listing past `listingLimit`. This job's failure is the warning that the store is filling, but the message names the wrong limit or invents one, and hides the real cause.",
+  "goesWrong": "With `--apply`, both `folders` reads succeed and due folders are retired, then the fetch in `size()` fails or passes its deadline. Output says 'more files than Melian counts' and 'still past half of what it may hold, in files', though the branch may hold 2 of 65,536 files. A listing over 64 MiB is also reported as files."
+ },
+ {
+  "id": "992-32",
+  "where": [
+   "packages/cli/src/records-prune.ts:44",
+   "packages/state-git/src/repository.ts:375-388"
+  ],
+  "wrong": "Every `unreachable` store error is treated as an oversized file listing, including transport failures, expired deadlines and local git failures. A failed size read prints 'more files than Melian counts' and, on a dry run, returns success.",
+  "goesWrong": "Both `folders()` reads succeed on a one-record branch, then the fetch in `size()` fails or times out. If the PR data is otherwise valid, such as one unmerged PR, a dry `records prune` prints 'more files than Melian counts', emits no error and exits 0, though the measurement failed."
+ },
+ {
+  "id": "992-33",
+  "where": [
+   "packages/cli/src/commands.ts:1062-1066",
+   "packages/cli/src/coverage.ts:70-78"
+  ],
+  "wrong": "The new archive test covers only `status review`. The guidelines (`docs/guidelines/cli.md`) also promise `coverage` identifies archived records, but it reads the empty tip through `OwedAnswer.read` and never calls `left()`. No git-store `coverage` test covers archived records.",
+  "goesWrong": "Write coverage records for PR #7, retire its folder, then run `melian coverage '#7' --records git:origin`. Unlike `findings` and `status`, it returns ordinary owed `noRecord` rows with no archive commit. The status-only test passes, and existing coverage tests cover a branch that never existed, not records removed from history."
+ },
+ {
+  "id": "992-34",
+  "where": [
+   "packages/cli/src/records-prune.ts:105-115",
+   "packages/state-git/src/state-tree.ts:417-425"
+  ],
+  "wrong": "The final check measures sizes but never looks for strays outside the retirement folders, so a malformed tree exits 0, giving no warning that a person is needed, while every read is refused. Separately, no test catches the final check being skipped when nothing is due.",
+  "goesWrong": "A state-branch writer's small root `notes.txt`, alone or beside valid records, leaves `records prune --apply` exiting 0, while reads fail with `unknownFile`. The same holds for `changesets` as a file or symlink, and for entries under invalid changeset names. If line 105 became `apply && due.length > 0`, 140 MiB held by open PR #8 would return 0 with no warning that the store is above half."
+ },
+ {
+  "id": "992-35",
+  "where": [
+   "docs/guidelines/cli.md:24",
+   "packages/cli/src/commands.ts:1062-1066"
+  ],
+  "wrong": "The documentation says `findings`, `coverage` and `status review` report archived records and name the removing commit. Only `decideRecords`, used by `findings --records` and `status review`, calls `RecordSource.left`. `coverage` cannot tell retired records from none written.",
+  "goesWrong": "#7's one record is retired. `findings \"#7\" --records git:origin` exits 1 saying the records are archived, naming the commit. `coverage \"#7\" --records git:origin` exits 0, prints every file as `owed: noRecord` and 'Records read for pull request #7', with no mention of archiving or the commit. That is what a never-reviewed pull request prints. `status review` reaches the same check as `findings` only if its fetch of the pull request's head succeeds."
+ },
+ {
+  "id": "992-36",
+  "where": [
+   "packages/cli/src/records-prune.ts:77-78",
+   "packages/state-git/src/git-record-store.ts:375-393"
+  ],
+  "wrong": "Equal folder trees at the cutoff and tip do not show the last write predates the cutoff. Retiring and re-adding the same records restores the tree ID, so a fresh write is eligible again, defeating the promised 14 days even with accurate dates and no concurrent writer.",
+  "goesWrong": "PR #3 merged 40 days ago, and its folder held tree X 14 days ago. A prune removed it yesterday. Today a late relay re-adds the original batch, and `records prune --apply` removes today's folder. A writer can trigger this with supported retire and add operations, without backdating."
+ },
+ {
+  "id": "992-37",
+  "where": [
+   "packages/cli/src/main.ts:495-497",
+   "packages/cli/src/main.ts:421"
+  ],
+  "wrong": "The new prune dispatch accepts `--check` but ignores it, even with `--apply`. The existing validation admits every `records` subcommand, though `--check` is a relay-only check that writes nothing, so a requested check can delete.",
+  "goesWrong": "With an eligible merged #3 in `melian/state`, `melian records prune --apply --check` passes the guard because the command name is `records`. The prune branch ignores `values.check` and retires #3."
+ },
+ {
+  "id": "992-38",
+  "where": [
+   "docs/decisions/2027-01-01-the-shared-store-keeps-merged-records-for-14-days.md:27-28",
+   "packages/cli/src/record-source.ts:259-275"
+  ],
+  "wrong": "The decision accepts pruning during a review because a person's write is refused if its records have gone. Most writes are unchecked: `dismiss` adds with no `onto`, and relay (`relay.ts`) passes `onto` only after skipping a covered lens. The prune test exercises only the store API.",
+  "goesWrong": "#500 merged 20 days ago. `melian dismiss '#500' <id> --records git:origin` reads the finding, and the prune job retires #500's folder before the write. The dismissal still pushes and reports success. The folder returns holding only a dismissal of a report the tip no longer has, nothing says to review again, and it stays another 14 days."
+ },
+ {
+  "id": "992-39",
+  "where": [
+   "packages/cli/src/records-prune.ts:77-78",
+   "packages/state-git/src/git-record-store.ts:347-358"
+  ],
+  "wrong": "Equal folder trees at the cutoff and tip do not prove nothing was written between them. A retirement followed by a late relay of the same records restores the old tree ID, so the newly restored batch is removed before 14 days after its last write.",
+  "goesWrong": "A PR merged in December has tree T on 6 January. It is pruned on 7 January, and a relay rerun restores T on 10 January; on 20 January prune removes it after ten days, not keeping it until 24 January. Likewise, a folder restored on 19 January is deleted after one day, even with accurate commit dates."
+ },
+ {
+  "id": "992-40",
+  "where": [
+   "docs/design.md:378",
+   "packages/cli/src/records-prune.ts:55-78"
+  ],
+  "wrong": "The state-storage description still says the tip keeps pull requests merged in the last 30 days, though the change implements 14-day retention, and the new final sentence does not replace it. This breaks the house rule to update documentation in the same change as behaviour.",
+  "goesWrong": "A contributor or caller expects a PR merged 20 days ago, last written 25 days ago or with no recent writes, to remain on the tip. `records prune --apply` removes it, and the caller gets an archive or no-round response."
+ },
+ {
+  "id": "992-41",
+  "where": [
+   "packages/cli/src/doctor.ts:627",
+   "packages/cli/test/doctor-record-store.test.ts:132-139"
+  ],
+  "wrong": "Past half of a limit, `doctor` always says the melian state prune workflow, which runs daily, removes old records, without checking that the repository has such a workflow. The pull request's own doctor test gets this line in a temporary repository with none.",
+  "goesWrong": "Another repository using the published CLI has no such workflow. It is told old records are being removed, does nothing, and its store fills until every call fails."
+ },
+ {
+  "id": "992-42",
+  "where": [
+   "docs/guidelines/cli.md:24",
+   "packages/cli/src/coverage.ts:70-78"
+  ],
+  "wrong": "The command reference says `coverage` reports archived records and their removal commit, but only `decideRecords` gained that check. `coverage` builds an ordinary answer from an empty record set, so a retired pull request looks never reviewed.",
+  "goesWrong": "Retire the records of merged PR #7, then run `melian coverage \"#7\" --records git:origin` with valid policy and refs. It prints owed files with exit 0, and neither says archived nor names the removal commit."
+ },
+ {
+  "id": "992-43",
+  "where": [
+   "packages/cli/src/coverage.ts:70-78",
+   "packages/cli/src/shared-dismissal.ts:77"
+  ],
+  "wrong": "`coverage` and `dismiss` never say removed records are archived, though the CLI guideline (`docs/guidelines/cli.md`) says `findings`, `coverage` and `status review` name the removing commit. Only `decideRecords` does.",
+  "goesWrong": "With #7's folder removed, `findings` names the commit, but `coverage \"#7\" --records git:origin` exits 0 without mentioning removal. `dismiss` says the records report no finding and to share that review first with `melian records relay`. Someone dismissing on a PR merged 20 days ago is told to relay again, not that the records are archived."
+ },
+ {
+  "id": "992-44",
+  "where": [
+   "packages/cli/src/doctor.ts:624-628",
+   ".github/workflows/melian-state-prune.yml:1-10"
+  ],
+  "wrong": "Past half a limit, `doctor` says the daily prune workflow removes old records. That workflow exists only in this repository: no package ships it and no command installs it. The decision relies on this line as the backstop for a stopped job.",
+  "goesWrong": "A team using the published CLI has 140 MiB of records. `melian doctor` warns the branch is past half, in bytes of records, and that the daily workflow removes old records. Their repository has no such workflow. They treat the warning as transient, never run `melian records prune --apply`, and at 256 MiB every store call fails."
+ }
+]

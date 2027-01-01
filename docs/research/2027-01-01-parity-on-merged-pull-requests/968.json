@@ -1,0 +1,182 @@
+[
+ {
+  "id": "968-01",
+  "where": [
+   "scripts/check-tsdoc.mjs:98-116",
+   "docs/decisions/2026-12-27-the-gate-checks-where-tsdoc-is-allowed.md:15"
+  ],
+  "wrong": "`tsdocProblems` only checks that the breaches found and the head's own `.tsdoc-internals.json` agree, by file and display name. Nothing compares the list with the base's, so it can grow, though the decision says it only shrinks. `AGENTS.md` tells reviews to leave the rule out.",
+  "goesWrong": "An internal `/** x */ function zzHidden() {}` listed as `zzHidden` passes the gate. Fixing one `fill` breach while adding another in the same file also passes. With `visibleText(path)` replaced by `path` on line 106, every test still passes, and a file name holding escape sequences then rewrites the failure message in the CI log or terminal."
+ },
+ {
+  "id": "968-02",
+  "where": [
+   "scripts/check-tsdoc.test.mjs:150-151",
+   "docs/decisions/2026-12-27-the-gate-checks-where-tsdoc-is-allowed.md:15"
+  ],
+  "wrong": "The repository test reads both the detected breaches and `.tsdoc-internals.json` from the branch under test, and only checks that they match. The list, which controls the analyser, is also absent from `policy-change-review`. This contradicts the decision's claim that the list can only shrink.",
+  "goesWrong": "A change adds an internal TSDoc comment and adds its name to the JSON file. `tsdocProblems` returns no problem and the gate passes, so the same change that the new rule should reject can suppress it."
+ },
+ {
+  "id": "968-03",
+  "where": [
+   "scripts/check-tsdoc.mjs:50-58",
+   "docs/decisions/2026-12-27-the-gate-checks-where-tsdoc-is-allowed.md:13"
+  ],
+  "wrong": "`add` follows a bare `export * from` into its module, but not a namespace re-export (`export * as ns`, or `import * as ns` then `export { ns }`). Only the module symbol is added, so public TSDoc in that module is reported as a breach, though the test (`scripts/check-tsdoc.test.mjs`) and the decision promise every export form counts.",
+  "goesWrong": "`src/index.ts` holds `export * as wording from \"./wording.ts\";` and `wording.ts` has a documented `export const heading`. The gate fails saying no package exports `heading`, though `wording.heading` is public API. The only remedies offered are deleting the documentation or growing a list meant to shrink."
+ },
+ {
+  "id": "968-04",
+  "where": [
+   "scripts/check-tsdoc.mjs:74-87",
+   "packages/pipeline/src/review.ts:1830-1845"
+  ],
+  "wrong": "`isExported` misses fields of an unexported type that an exported type is built from, though they are public API. The list, `.tsdoc-internals.json`, holds 23 `ReviewSettings.*` fields, although the exported `ReviewOptions` is built from them. Other `*Options` and `*Input` entries are likely the same, if they reach an entry point. The decision says a field of an exported type may carry TSDoc.",
+  "goesWrong": "A contributor adds a documented `waitMs` field to `ReviewSettings`, part of the exported `ReviewOptions`. The gate fails, says no package exports `ReviewSettings.waitMs`, and says to delete the comment. The contributor can only remove public documentation or grow the exception list."
+ },
+ {
+  "id": "968-05",
+  "where": [
+   "docs/decisions/2026-12-27-the-gate-checks-where-tsdoc-is-allowed.md:15",
+   "scripts/check-tsdoc.mjs:98-116"
+  ],
+  "wrong": "The decision says the list can only shrink, but the code does not enforce it: a new breach added together with its entry is accepted. Entries match by name, and five files list \"(no name)\", so a new nameless comment, or a new declaration sharing a listed name, also passes. `AGENTS.md` tells reviewers to skip the rule.",
+  "goesWrong": "A change adds TSDoc to an unexported `function zz() {}` in `packages/core/src/diff.ts` and lists `zz`; the test (`scripts/check-tsdoc.test.mjs`) passes. In `packages/pipeline/src/harness.ts`, removing the old nameless comment and adding a new one elsewhere in the file also stays green."
+ },
+ {
+  "id": "968-06",
+  "where": [
+   "scripts/check-tsdoc.mjs:74-87",
+   "packages/evals/src/goldens.ts:370-397"
+  ],
+  "wrong": "`isExported` follows only syntactic parents, so members that an exported type inherits from an unexported one are reported as internal.",
+  "goesWrong": "With `export class C extends Base {}`, `Base.go` is reported. The exported `GoldenRun` extends the unexported `RangeRun`, so public fields such as `RangeRun.notes` and `RangeRun.verdict` are on the breach list. A fixer would delete public documentation, and new TSDoc on such a field fails the gate."
+ },
+ {
+  "id": "968-07",
+  "where": [
+   "AGENTS.md:37",
+   "docs/decisions/2026-12-27-the-gate-checks-where-tsdoc-is-allowed.md:18-21"
+  ],
+  "wrong": "`AGENTS.md` now tells every review to leave the TSDoc rule out because the gate checks it, but the gate covers less than the rule. It misses `scripts/`, files `tsconfig.json` leaves out and unattached `/** */` blocks. The head's list and script can also be edited to pass a breach.",
+  "goesWrong": "TSDoc on an internal helper in `scripts/check-inventories.mjs` or `packages/cli/bin/melian.js`, or a trailing unattached block in a package source file, passes the gate, and no reviewer reports it, as one did before. This change's own `check-tsdoc.mjs` lines 19 and 97 are such breaches. A pull request that documents an internal `helper` in `packages/core/src/render.ts` and lists it in `.tsdoc-internals.json` also passes, and neither the gate nor a reviewer flags it."
+ },
+ {
+  "id": "968-08",
+  "where": [
+   "scripts/check-tsdoc.mjs:19",
+   "AGENTS.md:37"
+  ],
+  "wrong": "The new script puts TSDoc blocks on `internalTsdoc` (line 19) and `tsdocProblems` (line 97). It is a repository script in no package, so this breaks the rule that TSDoc goes only on exported package API, in the script that enforces it.",
+  "goesWrong": "The check reads only `packages/`, and `tsconfig.json` leaves out `scripts/`, so the gate passes both blocks. A contributor who reads that the gate checks this assumes TSDoc that passes is allowed, and copies the pattern into other scripts."
+ },
+ {
+  "id": "968-09",
+  "where": [
+   "docs/decisions/2026-12-27-the-gate-checks-where-tsdoc-is-allowed.md:15",
+   "AGENTS.md:37"
+  ],
+  "wrong": "The breach list can grow, though the decision says it can only shrink. `AGENTS.md` tells reviewers to leave the rule out.",
+  "goesWrong": "Adding TSDoc to an unexported function, and its name to `.tsdoc-internals.json`, leaves the test green and Biome clean."
+ },
+ {
+  "id": "968-10",
+  "where": [
+   "AGENTS.md:37",
+   "scripts/check-tsdoc.mjs:26-29"
+  ],
+  "wrong": "`AGENTS.md` says the gate checks TSDoc placement in every package and a review leaves it out. The check reads only `packages/*/src`, `packages/*/test` and `vitest.config.ts`. Other package code, such as `packages/cli/bin/melian.js`, and all of `scripts/` are never checked, as the decision itself says.",
+  "goesWrong": "A builder documents an unexported function in `packages/cli/bin/melian.js` or a `scripts/*.mjs` file. The gate passes, and the reviewer skips the rule, so the breach merges unreported. This happens with the two TSDoc blocks this change adds in `scripts/check-tsdoc.mjs`."
+ },
+ {
+  "id": "968-11",
+  "where": [
+   "docs/decisions/2026-12-27-the-gate-checks-where-tsdoc-is-allowed.md:15",
+   "scripts/check-tsdoc.mjs:98-116"
+  ],
+  "wrong": "The decision says `.tsdoc-internals.json` can only shrink, but the test fails only for a listed entry that no longer matches. It does not stop a new internal comment and its list entry arriving together. `AGENTS.md` tells reviews, which used to report breaches, to leave the rule out. Nothing then enforces the rule to add none.",
+  "goesWrong": "A pull request documents a new unexported `helper` in `packages/core/src/render.ts` and adds `helper` to the list. `tsdocProblems` returns `[]`, the test passes and the reviewer says nothing. The list grows and the breach merges."
+ },
+ {
+  "id": "968-12",
+  "where": [
+   "scripts/check-tsdoc.mjs:97",
+   "AGENTS.md:37"
+  ],
+  "wrong": "The new script puts a TSDoc block on `tsdocProblems`, an export of a repository script in no package's API, against the rule that TSDoc goes only on exported package API. It is the second such block in the file, after `internalTsdoc` at line 19.",
+  "goesWrong": "No `package.json` `exports` names the script, and `tsconfig.json` leaves `scripts/` out, so `internalTsdoc` never lists the block and the gate passes the breach."
+ },
+ {
+  "id": "968-13",
+  "where": [
+   "scripts/check-tsdoc.mjs:52-61",
+   "scripts/check-tsdoc.mjs:73-86"
+  ],
+  "wrong": "Some export forms fail falsely and some internal TSDoc passes. JavaScript files, `packages/*/bin` and package-root files are never read. Repeated name segments are collapsed, so two declarations can share a list entry.",
+  "goesWrong": "Members under `export * as ns`, a re-exported anonymous default function and an exported destructured const are reported as internal. TSDoc inside a concise arrow body passes."
+ },
+ {
+  "id": "968-14",
+  "where": [
+   "scripts/check-tsdoc.mjs:73-82",
+   "docs/decisions/2026-12-27-the-gate-checks-where-tsdoc-is-allowed.md:14"
+  ],
+  "wrong": "`isExported` stops only at a function body that is a `Block`. A concise arrow has an expression body, so TSDoc inside it reaches the exported variable and is accepted, against the documented rule.",
+  "goesWrong": "In `export const make = () => ({ /** internal */ hidden: 1 })`, the comment is inside a function and should be rejected, but the gate stays green."
+ },
+ {
+  "id": "968-15",
+  "where": [
+   "scripts/check-tsdoc.test.mjs:150-152",
+   "scripts/check-tsdoc.mjs:97-116"
+  ],
+  "wrong": "The gate test compares found breaches with the head's own `.tsdoc-internals.json`, never the base's, so the list can grow, against the decision and the rule that grandfather lists shrink. The file is not under `policy-change-review`, and `AGENTS.md` tells reviewers to stop checking the rule. `melian.yaml` already records this hazard for the macOS list.",
+  "goesWrong": "The test fails on a documented unexported `readPlan` in `packages/pipeline/src/coverage-plan.ts`. The builder, or a model fixing the failure, appends `readPlan` to the list. The gate passes, no guardrail flags the list edit, no reviewer reports the comment, and the breach merges."
+ },
+ {
+  "id": "968-16",
+  "where": [
+   "scripts/check-tsdoc.mjs:61-62",
+   ".gitignore:1-4"
+  ],
+  "wrong": "`exportedSymbols` treats every entry of `packages/` as a directory with a `package.json` and reads it unchecked. Any other entry throws `ENOTDIR` or `ENOENT`, failing the repository test and the gate. Ignored files can cause this while git never shows them.",
+  "goesWrong": "On macOS, Finder writes `packages/.DS_Store`, and `npm run check` fails with `ENOTDIR` though no code changed. Switching to a branch without `packages/foo` can leave its ignored `node_modules/` or `dist/` on disk, and reading its `package.json` throws `ENOENT`."
+ },
+ {
+  "id": "968-17",
+  "where": [
+   "scripts/check-tsdoc.mjs:21-23",
+   "packages/pipeline/src/compiler-graph.ts:115-124"
+  ],
+  "wrong": "`new API` starts a compiler process, and `api.updateSnapshot` runs, before the `try`. If `updateSnapshot` throws, `api.close()` never runs. `CompilerGraph.open` and `HeadProgram.open` guard against this; the new script does not.",
+  "goesWrong": "If `tsconfig.json` is missing or cannot be parsed and `updateSnapshot` throws, the tsgo child keeps running inside the Vitest worker, which can stall teardown or leak the process. If it returns an empty project list instead, the `finally` closes the API properly."
+ },
+ {
+  "id": "968-18",
+  "where": [
+   "scripts/check-tsdoc.mjs:74-85",
+   "docs/decisions/2026-12-27-the-gate-checks-where-tsdoc-is-allowed.md:14"
+  ],
+  "wrong": "`isExported` treats a node as inside a function only under a `Block`, so TSDoc in a concise arrow body passes, against the decision. `AGENTS.md` tells reviewers to leave the rule out. The tests (`scripts/check-tsdoc.test.mjs`) cover only a block body, and miss a change to line 77's private check.",
+  "goesWrong": "`make = () => ({ /** x */ limit: 1 })` passes, but is reported with braces. A default parameter `a = { /** y */ z: 1 }` also passes. With `.some` changed to `.every`, every test passes, and TSDoc on a `private readonly` member of an exported class goes unreported."
+ },
+ {
+  "id": "968-19",
+  "where": [
+   "docs/decisions/2026-12-27-the-gate-checks-where-tsdoc-is-allowed.md:15",
+   "scripts/check-tsdoc.mjs:13"
+  ],
+  "wrong": "The decision says the list can only shrink, and a comment in the script says nothing adds an entry. No code or test stops a name being added, as the self-check reads the list from the head. `AGENTS.md` tells reviewers to leave the rule out; previously they reported such breaches.",
+  "goesWrong": "A pull request documents an internal `helper` in `packages/core/src/diff.ts` and adds `helper` to `.tsdoc-internals.json`. `tsdocProblems` returns `[]`, the test passes and the reviewer does not raise it. The list has grown."
+ },
+ {
+  "id": "968-20",
+  "where": [
+   "AGENTS.md:37",
+   "scripts/check-tsdoc.mjs:74-86"
+  ],
+  "wrong": "`AGENTS.md` says the gate checks the rule in every package and reviewers leave it out. The check misses `.js` and `.mjs` files, anything outside `src/` and `test/`, members inside an exported `namespace` and declarations in an arrow's expression body. The decision records the `scripts/` gap, but this line claims full coverage.",
+  "goesWrong": "TSDoc on an unexported function in `packages/pipeline/test/fixtures/lens-v2/capture.mjs` passes the gate, because `tsconfig.json` has no `allowJs`, and the reviewer does not report it. The same happens for a non-exported function inside an exported `namespace`, because `isExported` stops at the namespace."
+ }
+]

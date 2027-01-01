@@ -1,0 +1,101 @@
+[
+ {
+  "id": "965-01",
+  "where": [
+   "docs/decisions/2026-12-27-a-verifiers-answer-outlives-its-instructions.md:20",
+   "packages/pipeline/src/coverage-reader.ts:1279-1282"
+  ],
+  "wrong": "The decision says an unlisted version's answers count for nothing elsewhere, but an unlisted confirmed answer reopens a refuted finding. Doubts are read whatever their version, which predates this change and fails safe. An unlisted answer closes nothing but can still reopen a refuted finding.",
+  "goesWrong": "A listed refutation closes a finding (refuted 1, open 0). Adding a confirmed answer from the unlisted version `0123456789abcdef` gives refuted 0, open 1, awaits verifier."
+ },
+ {
+  "id": "965-02",
+  "where": [
+   "packages/pipeline/src/coverage-reader.ts:1264-1266",
+   "docs/decisions/2026-12-27-a-verifiers-answer-outlives-its-instructions.md:44-46"
+  ],
+  "wrong": "An older answer that kept the severity now overrides a lowering given under new instructions, because every listed version's confirmation counts and the strictest speaks. The decision's \"What this gives up\" names only the mild errors.",
+  "goesWrong": "A P1 with an old plain confirmed and a new confirmed lowered to P2, files unchanged, settles at P2 at the base and P1 at the head. An old strict lowering beside a new one also gives P1. After a version is marked strict for mild lowerings, a finding stays P1, though the new verifier agrees on P2, until code changes or dismissal."
+ },
+ {
+  "id": "965-03",
+  "where": [
+   "packages/pipeline/src/probing.ts:30-31",
+   "packages/pipeline/src/coverage-reader.ts:1322"
+  ],
+  "wrong": "The `probingWording` doc says the verifier's version hashes the plan row, so a release that changes it judges stored claims again. That is now false unless the earlier version is marked `strict` or left off `countedVersions`: a stored claim keeps counting under any listed version. The comment at `coverage-reader.ts:1446` is similarly stale.",
+  "goesWrong": "A contributor edits `probingWording.planRow`, which changes the verifier version, and expects stored claims quoting the old row to be judged again. Once they list the new version, as a test requires, old claims still satisfy `answerCounts` and keep closing sightings. The comment misleads them about their change's reach."
+ },
+ {
+  "id": "965-04",
+  "where": [
+   "packages/cli/test/basis-round.test.ts:67",
+   "AGENTS.md:39"
+  ],
+  "wrong": "The added `vi.mock` factory types its `original()` call with `typeof import(\"../../pipeline/src/verification-instructions.ts\")`. The house rule bans `import(\"pkg\").Type`, and neither of its two exceptions covers a type argument on a `vi.mock` factory.",
+  "goesWrong": "The test file reaches a module's types through an inline `import()` type instead of a top-level import. Contributors copy neighbouring tests, so the next `vi.mock` is likely to copy the banned form. A reviewer checking imports finds a breach the exception list does not cover."
+ },
+ {
+  "id": "965-05",
+  "where": [
+   "packages/pipeline/src/coverage-reader.ts:1446",
+   "packages/pipeline/src/coverage-reader.ts:1117-1120"
+  ],
+  "wrong": "The comment above `advises` still says \"a claim made beside a deeper report lapses with each verifier version\". `#applies` now calls `answerCounts`, so claims from listed earlier versions still apply, and a `strict` version keeps its non-refuting answers. The comment says the opposite of the code.",
+  "goesWrong": "A maintainer reads it to learn what happens after `verifierInstructions` changes. In fact a claim under `b3fa6a7d097c02a3` still passes `answerCounts` and keeps closing the sighting. Anyone following the comment concludes advice is re-judged after every instruction edit, and mispredicts the reader's answer."
+ },
+ {
+  "id": "965-06",
+  "where": [
+   "packages/pipeline/src/coverage-reader.ts:1443-1446",
+   "packages/pipeline/src/coverage-reader.ts:1117-1120"
+  ],
+  "wrong": "The comment above `advises` still says a claim made beside a deeper report lapses with each verifier version. `#applies` now counts any claim whose version is listed in `countedVersions`, so the comment states the removed rule. This is a stale comment, not a runtime failure.",
+  "goesWrong": "A maintainer edits the instructions, lists the new version and keeps the old as `counts`. Reading the comment, they expect each deeper report's claim to lapse and `advises` to be asked again. The claim under `b6e9bef5c5d8c3b4` still applies, so the finding is not asked again."
+ },
+ {
+  "id": "965-07",
+  "where": [
+   "packages/pipeline/src/verification-instructions.ts:82-86",
+   "packages/pipeline/src/testing.ts:26"
+  ],
+  "wrong": "The new `countedVersions` has a TSDoc block, but it is internal: neither `src/index.ts` nor `src/testing.ts` re-exports it. The house rule allows TSDoc only on exported package API. No other symbol in this file carries TSDoc.",
+  "goesWrong": "`countedVersions` is reachable only inside `packages/pipeline` and through relative test imports. Someone reading the file would take it for package API because it carries API documentation, though no other package can import it."
+ },
+ {
+  "id": "965-08",
+  "where": [
+   "packages/pipeline/src/coverage-reader.ts:1446",
+   "packages/pipeline/src/coverage-reader.ts:1117-1120"
+  ],
+  "wrong": "A comment on the advice rule still gives as its reason that \"a claim made beside a deeper report lapses with each verifier version\". This change ends that, so the stated reason is false.",
+  "goesWrong": "A later editor relies on it and assumes such claims disappear when the instructions change."
+ },
+ {
+  "id": "965-09",
+  "where": [
+   "packages/pipeline/src/coverage-reader.ts:1443-1446",
+   "packages/pipeline/src/coverage-reader.ts:1322"
+  ],
+  "wrong": "The comment above `advises` still says a claim made beside a deeper report lapses with each verifier version. `#applies` now looks the version up in `countedVersions`, so listed earlier versions keep applying. The comment at `probing.ts:30-31` is similarly stale.",
+  "goesWrong": "A verifier confirmed a deeper run's sighting under `b6e9bef5c5d8c3b4`; a release moves to `b3fa6a7d097c02a3`. The comment says the claim lapsed, but it still closes the sighting and no verifier is asked. Readers reasoning about re-judging advice get it wrong. Only the documentation is wrong; the code runs correctly."
+ },
+ {
+  "id": "965-10",
+  "where": [
+   "packages/pipeline/src/verification-instructions.ts:87-90",
+   "packages/pipeline/src/coverage-reader.ts:1117-1120"
+  ],
+  "wrong": "Superseded verifier versions' refutations keep closing findings unless someone marks them `strict`. No field or test makes the author of a new version decide about earlier ones, so the safe outcome is opt-in; before, a version bump made old refutations lapse and the finding was asked again. The amending decision and guideline call this the author's choice, unenforced.",
+  "goesWrong": "The verifier refutes a real P1 under `b3fa6a7d097c02a3` because a guideline describes the behaviour. A later change tightens the instructions but leaves that version as `counts`; with `a.ts` unchanged, the finding stays refuted and unasked, and the status passes. Likewise, if the shared store holds `b6e9` refutations of sightings whose cited line is gone, given without instructions to search for moved problems, one now settles a finding whose code moved from `a.ts` to `b.ts`, and the status passes though the defect remains in `b.ts`."
+ },
+ {
+  "id": "965-11",
+  "where": [
+   "packages/pipeline/src/coverage-reader.ts:1117-1120",
+   "packages/pipeline/test/verification-instructions.test.ts:16-18"
+  ],
+  "wrong": "A build whose verifier version is unlisted never settles its own owed-only round, because `answerCounts` asks only whether a version is listed, so a review ignores the answers its own verifier just gave. It fails closed, and the list test catches the missing line only when the gate runs.",
+  "goesWrong": "With version `0123456789abcdef` and two relayed `--owed-from` reviews of one open finding, both head rounds print `asked 2 not-reviewed`, whether refuted or confirmed; at the base, round one settles and round two asks 0. A builder running an own-build round before listing the version pays for a verifier every round and reads not reviewed, with \"no answer settles it\"."
+ }
+]
