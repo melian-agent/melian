@@ -23,7 +23,7 @@ The tests of whole reviews failed on `6edf4c374`'s behaviour: `findings` where t
 
 ## Mutation proof
 
-[The inventory](2026-12-31-issue-915-planted-text-waits-mutants.json) covers the change against `main` at `7075f5f0d`, in ten source files: 386 mutants. 383 are killed, each by a named test that passes unmutated, and three are equivalent. They ran by hand, the ones in each function a fix touched again after that fix, and the last of them at the commit before this entry. No merge changed their lines.
+[The inventory](2026-12-31-issue-915-planted-text-waits-mutants.json) covers the change against `main` at `7075f5f0d`, in ten source files: 395 mutants. 392 are killed, each by a named test that passes unmutated, and three are equivalent. They ran by hand, the ones in each function a fix touched again after that fix, and the last of them at the commit before this entry. No merge changed their lines.
 
 They found eight untested paths, such as a store that cannot be opened and a prober that refutes a finding once the limit is spent. They also found two pieces of code nothing needed: a sort of a list already in order, and four methods of the store no review calls.
 
@@ -90,3 +90,13 @@ It blocked on `ae728594b`. A review whose records never landed was forgotten onc
 | A colleague answers a report merged into another finding | `not reviewed` for good | The answer counts |
 
 The round also found a base that trusts no writer, and a store that cannot be read, without a test. Both have one. A report that lands while publishing fails now sets the error. A machine that only dismissed can answer from the records it copied.
+
+## What the sixth round found
+
+It passed on `3f60dc0d0`, with nine findings to read. Five are fixed, each with a test that failed first or that now reaches what it names.
+
+- **A moment's failure of git dropped the wait.** Git could not start, so a report's record could not be made, and the report was taken as lost for good. `lacksCommit` now says whether git lacks the commit. Any other failure stops the command.
+- **`melian publish` and `melian dismiss` did not warn of a lost report.** Both do.
+- **Two tests stopped short of what they name:** one at an empty write, one before the record's schema.
+
+The decision states what is left under "What it gives up".
