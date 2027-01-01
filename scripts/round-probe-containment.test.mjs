@@ -440,6 +440,9 @@ describe("tokenShapes", () => {
 		for (const [kind, shape] of Object.entries(tokenShapes)) {
 			expect(shape.test(samples[kind]), kind).toBe(true);
 			expect(shape.test(short[kind]), kind).toBe(false);
+			// A JSON file writes the newline or tab before a token as a backslash and a letter.
+			for (const before of ["\n", "\t", "\\n", "\\t", "\\u0001"])
+				expect(shape.test(`{"a":"x${before}${samples[kind]}"}`), `${kind} after ${before}`).toBe(true);
 		}
 	});
 });

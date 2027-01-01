@@ -573,6 +573,20 @@ describe("a finding a probe proved, once its code changes", { timeout: 60_000 },
 		expect((await answerOf(second.stored)).findings[0]).toMatchObject({ verified: [expect.any(String)] });
 	});
 
+	it("closes on the verifier's word where its probe passes at the commit it was found at too", async () => {
+		const { store, id, carried } = await proved(["../secret"], confined);
+		const second = await round(store, {
+			carried,
+			verifier: gone(id),
+			running: (at) => (at === "found" ? "process.exit(0);" : undefined),
+		});
+		expect(second.ran).toEqual(["here", "here", "here", "found"]);
+		expect(second.shown[0]).toContain("where it was found, it passed, exiting 0");
+		expect(second.shown[0]).toContain("One that also passes where it was found shows nothing by passing.");
+		expect(second.claims).toMatchObject([{ proofs: [{ probes: "unrun" }] }]);
+		expect([await openIn(second.stored), second.outcome]).toEqual([0, "passed"]);
+	});
+
 	it("says one of two probes that proved it still fails", async () => {
 		const { store, first, id, carried } = await proved(["../secret", "link/secret"], confined);
 		const [kept] = (
