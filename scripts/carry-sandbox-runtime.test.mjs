@@ -4,6 +4,7 @@ import {
 	existsSync,
 	mkdirSync,
 	mkdtempSync,
+	readdirSync,
 	readFileSync,
 	rmSync,
 	statSync,
@@ -15,7 +16,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { promisify } from "node:util";
 import { gunzipSync } from "node:zlib";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { parse } from "yaml";
 import { carrySandboxRuntime } from "./carry-sandbox-runtime.mjs";
 
@@ -35,7 +36,15 @@ const unpacked = () => {
 	execFileSync("tar", ["xzf", tarball, "-C", to]);
 	return join(to, "package");
 };
-const carry = () => carrySandboxRuntime({ root, tarball });
+const carry = () => {
+	const scratch = mkdtempSync(join(directory, "scratch-"));
+	vi.stubEnv("TMPDIR", scratch);
+	try {
+		carrySandboxRuntime({ root, tarball });
+	} finally {
+		expect(readdirSync(scratch).filter((name) => name.startsWith("melian-pack-"))).toEqual([]);
+	}
+};
 
 // A root as `npm ci` leaves it: each package, the lockfile, and npm's own record of what it installed.
 const install = ({ zod = "4.6.7", range = "^3.25.0", at = "", zods = ["node_modules/zod"] } = {}) => {
@@ -93,7 +102,10 @@ beforeEach(() => {
 	tarball = join(directory, "melian-agent-pipeline-0.0.0.tgz");
 	install();
 });
-afterEach(() => rmSync(directory, { recursive: true, force: true }));
+afterEach(() => {
+	vi.unstubAllEnvs();
+	rmSync(directory, { recursive: true, force: true });
+});
 
 describe("carrySandboxRuntime", { timeout: 60_000 }, () => {
 	it("puts sandbox-runtime and what it needs in the package, and changes zod's range alone", () => {
@@ -170,6 +182,30 @@ Melian changed one line: the version of zod that @anthropic-ai/sandbox-runtime's
 	it("refuses when npm leaves out a file of the copy", () => {
 		put(join(root, runtime, "dist/rules.orig"), "rules");
 		refuses(`the packed copy differs from what npm installed: ${runtime}/dist/rules.orig`);
+	});
+
+	// An npm that runs `change` in the package it is about to pack.
+	const npmThat = (change) => {
+		const npm = execFileSync("bash", ["-c", "command -v npm"], { encoding: "utf8" }).trim();
+		put(join(directory, "bin/npm"), `#!/bin/sh\nif [ "$1" = pack ]; then ${change}; fi\nexec '${npm}' "$@"\n`);
+		chmodSync(join(directory, "bin/npm"), 0o755);
+		vi.stubEnv("PATH", `${join(directory, "bin")}:${process.env.PATH}`);
+	};
+
+	it.each([
+		["other bytes", `echo >> ${helper}`, helper],
+		["a file that can no longer be run", `chmod a-x ${helper}`, helper],
+		["a file more", `touch ${runtime}/extra.js`, `${runtime}/extra.js`],
+		["another file of our own", "echo >> dist/index.js", "dist/index.js"],
+	])("refuses a packed copy with %s", (_, change, path) => {
+		npmThat(change);
+		refuses(`the packed copy differs from what npm installed: ${path}`);
+	});
+
+	it("leaves out a package that lies beside the copy's own and that nothing in it needs", () => {
+		put(join(root, runtime, "node_modules/stray/package.json"), { name: "stray", version: "1.0.0" });
+		carry();
+		expect(readdirSync(join(unpacked(), runtime, "node_modules"))).toEqual(["commander"]);
 	});
 
 	it("refuses a link in the copy", () => {

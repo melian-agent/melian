@@ -104,7 +104,7 @@ export function carrySandboxRuntime({ root, tarball }) {
 		});
 		write(
 			"NOTICE",
-			`This package carries a copy of these, each with its licence in its folder under node_modules:\n\n${names.sort().join("\n")}\n\nMelian changed one line: the version of zod that ${runtime}'s package.json asks for.\n`,
+			`This package carries a copy of these, each with its licence in its folder under node_modules:\n\n${names.join("\n")}\n\nMelian changed one line: the version of zod that ${runtime}'s package.json asks for.\n`,
 		);
 		const own = { ...readJson(join(stage, "package.json")), bundleDependencies: [runtime] };
 		write("package.json", `${JSON.stringify(own, null, "\t")}\n`);
@@ -118,10 +118,9 @@ export function carrySandboxRuntime({ root, tarball }) {
 		const differs = [...new Set([...expected.keys(), ...shipped.keys()])].filter(
 			(path) => expected.get(path) !== shipped.get(path),
 		);
-		if (differs.length > 0)
-			throw new Error(`the packed copy differs from what npm installed: ${differs.sort().join(", ")}`);
+		if (differs.length > 0) throw new Error(`the packed copy differs from what npm installed: ${differs.join(", ")}`);
 		copyFileSync(result, tarball);
 	} finally {
-		rmSync(scratch, { recursive: true, force: true });
+		rmSync(scratch, { recursive: true });
 	}
 }
