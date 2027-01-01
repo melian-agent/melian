@@ -2,10 +2,11 @@
 	"melianMutants": 2,
 	"range": {
 		"base": "0755131560ccfcc43d79c1cd933624ae8940eb36",
-		"head": "d01c7228bb78d67eff9a861de7daf50573e1adeb"
+		"head": "7b326e0b3eaf54fc3f97e6f3568a46df93c8abf6"
 	},
 	"claimsIn": [
-		"packages/pipeline/src/probe.ts"
+		"packages/pipeline/src/probe.ts",
+		"scripts/code-hashes.mjs"
 	],
 	"adapters": [
 		{
@@ -19,16 +20,120 @@
 	"mutants": [
 		{
 			"file": "packages/pipeline/src/code-hashes.ts",
-			"line": 263,
+			"line": 151,
+			"column": 49,
+			"endLine": 151,
+			"endColumn": 115,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "c0e3b22b1b20eaa2b651979ee381bc1c03508988f9975bc8eb7f77cea146ce00"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 265,
 			"column": 35,
-			"endLine": 263,
+			"endLine": 265,
 			"endColumn": 101,
 			"mutatorName": "StringLiteral",
 			"replacement": "\"\"",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "09e219ad12fbbe1d4538315a5053b8430489774810dc9480a3ae5a6ad383d280"
+			"id": "cf18d041b1006dae5dbd79a833106445cbb1de3fccff94c3f70348afd8767e97"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 477,
+			"column": 2,
+			"endLine": 477,
+			"endColumn": 48,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "28ffe78905c1653898c7c87e28b5535f666f5c8cb95e2433af187c66d3528387"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 763,
+			"column": 2,
+			"endLine": 763,
+			"endColumn": 48,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "9b9fc6e106e06e3a50b5c306dc43238ec7f3dd597905fc63f7388fc84d79ca0c"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 1023,
+			"column": 2,
+			"endLine": 1023,
+			"endColumn": 48,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "3d6f2471f3004e0a62762536a956e11ac86295158bd03501431e72aafb5c2f50"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 1331,
+			"column": 2,
+			"endLine": 1331,
+			"endColumn": 48,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "3980aa881130f92fccf5f0975c8fa3d95e17ae2e71a9e8bde9628d8abe57ba8c"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 1619,
+			"column": 2,
+			"endLine": 1619,
+			"endColumn": 48,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "49f7ec4ecbbc358702e24a322c460b6ec65c596debf67070f52c0de3c6ebea73"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 1927,
+			"column": 2,
+			"endLine": 1927,
+			"endColumn": 48,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "10228a6a143260f0a97dc87d08bc398a4ebedb9791c77fa0c6a090f53282cb5f"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 2213,
+			"column": 2,
+			"endLine": 2213,
+			"endColumn": 48,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "41d69f6b1d5543471ef8df663f3a9bb5ccf06737dae96cc762fb61346649f176"
 		},
 		{
 			"file": "packages/pipeline/src/probe.ts",
@@ -91,28 +196,6 @@
 					"path": [
 						"RuntimeSandbox",
 						"gives bubblewrap its filter on Linux alone, and runs nowhere that the filter's script cannot"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/pipeline/src/probe.ts",
-			"line": 776,
-			"column": 9,
-			"endLine": 776,
-			"endColumn": 13,
-			"mutatorName": "BooleanLiteral",
-			"replacement": "false",
-			"status": "generated",
-			"id": "fba34525f50078bd86d3bdaa580aca99102119f9a8d9ae60190d7c4524160284",
-			"claim": "killed",
-			"evidence": {
-				"test": {
-					"file": "packages/pipeline/test/probe.test.ts",
-					"path": [
-						"RuntimeSandbox",
-						"refuses Linux without unshare, before asking sandbox-runtime, and never needs it on macOS"
 					]
 				}
 			},
@@ -427,9 +510,189 @@
 				}
 			},
 			"survivorClasses": []
+		},
+		{
+			"file": "scripts/code-hashes.mjs",
+			"line": 40,
+			"column": 23,
+			"endLine": 42,
+			"endColumn": 1,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "a6f3f2498bb0637b409966fe2e64262e7182bc072a5c1d23cea4854b4cb72dda",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/code-hashes.test.mjs",
+					"path": [
+						"the recorded code hashes",
+						"match what each producer reaches now"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/code-hashes.mjs",
+			"line": 41,
+			"column": 35,
+			"endLine": 41,
+			"endColumn": 83,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "6e1f347689fae82f335b86e46456ddd16c325adcb98cb92d09b57d0d1efab337",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/code-hashes.test.mjs",
+					"path": [
+						"the recorded code hashes",
+						"match what each producer reaches now"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/code-hashes.mjs",
+			"line": 41,
+			"column": 36,
+			"endLine": 41,
+			"endColumn": 82,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "aabba56c48854a453cb17616735c3d404e3e671fd416133795f0692cb0c487ad"
+		},
+		{
+			"file": "scripts/code-hashes.mjs",
+			"line": 107,
+			"column": 26,
+			"endLine": 107,
+			"endColumn": 96,
+			"mutatorName": "MethodExpression",
+			"replacement": "[...modules, ...modules.flatMap(path => started[path] ?? [])]",
+			"status": "generated",
+			"id": "f4e8afb2726c0085c8c38799144d405f697ca7cf81ceef64deec7a00cdad3822",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/code-hashes.test.mjs",
+					"path": [
+						"the check over a scratch repository",
+						"names a script that changed alone, which a module it reaches starts by its path"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/code-hashes.mjs",
+			"line": 107,
+			"column": 26,
+			"endLine": 107,
+			"endColumn": 89,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "7d18dcb51b050f146a9ef45e4cc2a12bf2d4ed2fe5ca8d1fd6fb9395da18a283",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/code-hashes.test.mjs",
+					"path": [
+						"the recorded code hashes",
+						"match what each producer reaches now"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/code-hashes.mjs",
+			"line": 107,
+			"column": 58,
+			"endLine": 107,
+			"endColumn": 87,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "3b87bfd762cdf9fc91b54830dfa97083bac9a326480b0e42b3f3d51c36cfc473",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/code-hashes.test.mjs",
+					"path": [
+						"the recorded code hashes",
+						"match what each producer reaches now"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/code-hashes.mjs",
+			"line": 107,
+			"column": 68,
+			"endLine": 107,
+			"endColumn": 87,
+			"mutatorName": "LogicalOperator",
+			"replacement": "started[path] && []",
+			"status": "generated",
+			"id": "2585624a0f196dd0f3451678a4ce6eebdcb6d53d4c93bf09edb155eb52f2fe72",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/code-hashes.test.mjs",
+					"path": [
+						"the recorded code hashes",
+						"match what each producer reaches now"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/code-hashes.mjs",
+			"line": 107,
+			"column": 85,
+			"endLine": 107,
+			"endColumn": 87,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "4b9a6d37c4314e78fbf884aacc22834df8a2f4628d40331a441f38b02b48f28c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/code-hashes.test.mjs",
+					"path": [
+						"the recorded code hashes",
+						"match what each producer reaches now"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/code-hashes.mjs",
+			"line": 151,
+			"column": 2,
+			"endLine": 151,
+			"endColumn": 148,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "8e13ba21bad7c438f4d81604d1ef85382940e920813a098da7b1a06afcc739b8"
 		}
 	],
-	"total": 21,
+	"total": 37,
 	"omitted": 0,
 	"unmutated": [
 		{
