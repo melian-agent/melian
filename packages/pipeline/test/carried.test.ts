@@ -142,8 +142,15 @@ describe("the reports earlier rounds left for this review's verifier", () => {
 		expect(sightings).toEqual([name(reading, worst), name(proving, kept), name(unkept, bare), name(reading, read)]);
 		const regions = [expect.objectContaining({ path: "a.ts", side: "head", startLine: 1 })];
 		expect(proofs).toEqual([
-			{ report: name(proving, kept), head: at.head, rerun: ran, regions, cited: [] },
-			{ report: name(unkept, bare), head: at.head, rerun: { none: "kept" }, regions, cited: [] },
+			{ report: name(proving, kept), revision: proving.revision, head: at.head, rerun: ran, regions, cited: [] },
+			{
+				report: name(unkept, bare),
+				revision: unkept.revision,
+				head: at.head,
+				rerun: { none: "kept" },
+				regions,
+				cited: [],
+			},
 		]);
 		expect(asked.under(claimOf(planned), undefined)).not.toHaveProperty("proofs");
 		expect(carried.under(claimOf(read), undefined)).not.toHaveProperty("proofs");

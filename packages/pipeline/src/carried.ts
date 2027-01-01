@@ -60,10 +60,13 @@ export type CarriedClaim = {
 // A probe's proof of an earlier report. Like an answer that the problem was there, a refutation must outweigh it.
 export type Proof = {
 	report: FindingPair;
+	// The revision the report was made at, and that revision's head; both absent where its record names none.
+	revision?: string;
 	head?: string;
 	rerun: RerunReport;
 	regions: CitedRegion[];
-	// Whether git alone shows it no longer holds, as an answer's `lapsed` does. Set once the present head is read.
+	// Whether a refutation need name nothing new: git alone shows it no longer holds, as an answer's `lapsed` does, or it
+	// was made at this very revision, where a verifier weighs the probe itself. Set once the present head is read.
 	lapsed?: boolean;
 	cited: FileEntries[];
 };
@@ -86,6 +89,7 @@ export type EarlierAnswer = {
 
 type Earlier = {
 	readonly name: FindingPair;
+	readonly revision: string | undefined;
 	readonly head: string | undefined;
 	readonly cited: readonly FileEntries[];
 	readonly answers: readonly Omit<EarlierAnswer, "about">[];
@@ -175,6 +179,7 @@ export class CarriedFindings {
 					...(claims.get(key) ?? []),
 					{
 						name: report.pair(),
+						revision: record!.revision,
 						head: headOf(record!).head,
 						cited,
 						answers: records
@@ -239,12 +244,13 @@ export class CarriedFindings {
 		if (reports === undefined) return undefined;
 		const texts = new Map(reports.map(({ text }) => [canonicalJson(text), text]));
 		texts.delete(canonicalJson(claim));
-		const proofs = reports.flatMap(({ name, proof, head, finding, cited }) =>
+		const proofs = reports.flatMap(({ name, proof, revision, head, finding, cited }) =>
 			proof?.rerun === undefined
 				? []
 				: [
 						{
 							report: name,
+							...(revision && { revision }),
 							...(head && { head }),
 							rerun: proof.rerun,
 							regions: finding.regions(),

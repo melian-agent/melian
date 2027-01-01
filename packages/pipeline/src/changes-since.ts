@@ -4,6 +4,7 @@ import {
 	diffFlags,
 	type FileEntries,
 	git,
+	Revision,
 	visibleText,
 	withoutAttributes,
 } from "@melian-agent/core";
@@ -101,7 +102,10 @@ export async function withChangesSince(
 		claim.answers.map(async (each) => ({ ...each, lapsed: await lapses(each.head, each.cited, each.about) })),
 	);
 	const proofs = await Promise.all(
-		(claim.proofs ?? []).map(async (each) => ({ ...each, lapsed: await lapses(each.head, each.cited, [each]) })),
+		(claim.proofs ?? []).map(async (each) => ({
+			...each,
+			lapsed: each.revision === Revision.key(at) || (await lapses(each.head, each.cited, [each])),
+		})),
 	);
 	const heads = new Set([...cited.heads, ...answers.map(({ head }) => head)]);
 	heads.delete(at.head);
