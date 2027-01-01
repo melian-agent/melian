@@ -452,7 +452,7 @@ describe.runIf(process.platform === "linux" && !runsAsRoot && (reason === undefi
 					const prepare = [`${get(at("registry.example", "/led"))} > led`];
 					const workspace = await opened([], { prepare }, {}, ["registry.example"]);
 					try {
-						expect(text(workspace, "led")).toBe(
+						expect(text(workspace, "led").trim()).toBe(
 							`Connection to registry.example blocked: resolved to a ${kind} address`,
 						);
 						expect(looked).toContain("registry.example");
