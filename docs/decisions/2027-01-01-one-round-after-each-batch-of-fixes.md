@@ -35,7 +35,7 @@ Those rules were to end once the owed round could do their work. The maintainer 
 - `AGENTS.md` holds every condition once, and the other sections point there. Every change to it draws a notice for a person to read.
 - Only the maintainer's own read answers a blocking policy notice, by his ruling of 26 December 2026, "927 blocking is mine", but for the macOS test list. Such a notice often covers a file that judges the very change that edits it.
 - A change to what the coordinator may do is always his to read, even one that carries out his ruling.
-- Every finding of Codex's review and the review of record is fixed or answered before the pull request is queued. One above P3 left standing is his to read. This was a condition on the coordinator's status, and is now one on queueing.
+- Every finding of Codex's review and the review of record is fixed or answered before the pull request is queued. One more severe than P3 left standing waits for his read. This was a condition on the coordinator's status, and is now one on queueing.
 - Every injection flag is his.
 - `AGENTS.md` imports [the promises page](../promises.md).
 
