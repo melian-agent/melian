@@ -334,7 +334,7 @@ Rounds come back clean on a trust surface, and the review of record finds a P1. 
 
 ## 83
 
-A round finds a new defect in code no fix pass touched, after an earlier round passed it. Cause: lenses sample what they read, so each round reads a different part of unchanged code. On [pull request #116](https://github.com/melian-agent/melian/pull/116), the late rounds found untested paths one at a time in code that had not changed for several rounds. On [pull request #117](https://github.com/melian-agent/melian/pull/117), round three raised nothing on the superseding decision and round four raised it again. One clean round is not convergence. One more full round at the end was the net for that until 2026-12-24, when the maintainer gave it up for the cost, as Three reviews before ready says.
+A round finds a new defect in code no fix pass touched, after an earlier round passed it. Cause: lenses sample what they read, so each round reads a different part of unchanged code. On [pull request #116](https://github.com/melian-agent/melian/pull/116), the late rounds found untested paths one at a time in code that had not changed for several rounds. On [pull request #117](https://github.com/melian-agent/melian/pull/117), round three raised nothing on the superseding decision and round four raised it again. One clean round is not convergence. One more full round at the end was the net for that until 2026-12-24, when the maintainer gave it up for the cost, as [the decision of that day](decisions/2026-12-24-a-pull-request-merges-on-one-full-review-and-its-fixes.md) says.
 
 ## 84
 
