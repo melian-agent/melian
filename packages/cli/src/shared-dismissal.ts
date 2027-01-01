@@ -24,7 +24,7 @@ function stillThere(error: unknown): unknown {
 // This machine's own store refused a write meant for it and a named one.
 export class LocalStoreFailure extends Error {
 	constructor(cause: unknown) {
-		super(cause instanceof Error ? cause.message : String(cause), { cause });
+		super(cause instanceof Error ? cause.message : String(cause));
 		this.name = "LocalStoreFailure";
 	}
 }

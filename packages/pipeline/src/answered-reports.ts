@@ -194,9 +194,11 @@ function unfinished(
 	const record = byId.get(name.record);
 	if (record?.kind !== "lens" || record.changeset !== dismissal.changeset || record.revision === undefined)
 		return "its round is not in the store";
-	const report = reportsOf(record).find((each) => canonicalHash(each) === name.finding);
-	const cited = report === undefined ? undefined : citedBy(record, name.finding);
-	if (report === undefined || cited === undefined) return "its round is not in the store";
+	const { payload } = record;
+	const sightings = citesEntries(payload as { v?: unknown }) ? (payload as LensPayload).sightings : [];
+	const sighting = sightings.find(({ finding }) => canonicalHash(finding) === name.finding);
+	if (sighting === undefined) return "its round is not in the store";
+	const { finding: report, cited } = sighting as { finding: StoredFinding; cited: readonly FileEntries[] };
 	if (report.properties.id !== dismissal.key) return "it is a report of another finding";
 	if (report.ruleId !== injectionAttemptRuleId || report.properties.otherClaims !== undefined)
 		return "no round is named, and only planted text can be named without one";

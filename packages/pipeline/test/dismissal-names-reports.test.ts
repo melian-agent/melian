@@ -1077,6 +1077,7 @@ describe("planted text a review reported before it was cut off", slow, () => {
 
 		expect(d.payload.sightings).toEqual([{ round: stray.id, record: stray.id, finding: canonicalHash(met()) }]);
 		expect(await both(S, d)).toEqual(["success", 0]);
+		expect((await decide(S, { naming: [d] })).answer.relied).toEqual(expect.arrayContaining([idOf(d), stray.id]));
 		expect(await dismiss([...S, recordOf(d)], met())).toBeUndefined();
 	});
 
@@ -1132,7 +1133,18 @@ describe("planted text a review reported before it was cut off", slow, () => {
 		}).toJSON();
 		const carrying = await run([merged]);
 		expect(await why(await byRecord(carrying, merged), carrying)).toEqual([only]);
+		await expect(dismiss([carrying, ...(await round([await run([])]))], merged)).rejects.toMatchObject({
+			code: "unknownFinding",
+		});
 		const planted = await run([met()]);
+		const elsewhere = { ...planted.toJSON(), changeset: "range-0123456789abcdef" };
+		const foreign = SharedRecord.parse(elsewhere as never, reviewPayloads);
+		expect(await why(await byRecord(foreign, met()), foreign)).toEqual(["its round is not in the store"]);
+		// An earlier payload version, which states no entries its report rests on.
+		const { sightings, ...kept } = planted.payload as LensPayload;
+		const payload = { ...kept, v: 3, delivery: null, sightings: sightings.map((each) => each.finding) };
+		const old = SharedRecord.parse({ ...planted.toJSON(), payload } as never, reviewPayloads);
+		expect(await why(await byRecord(old, met()), old)).toEqual(["its round is not in the store"]);
 		const other = { ...(await byRecord(planted, met())), key: "0123456789abcdef" };
 		expect(await why(other, planted)).toEqual(["it is a report of another finding"]);
 		expect(await why(await byRecord(planted, met("Not this")), planted)).toEqual(["its round is not in the store"]);

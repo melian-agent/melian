@@ -7,7 +7,10 @@ Amends: [a dismissal names the reports it answers](2026-12-25-a-dismissal-names-
 Amends: [what one finding may hold](2026-12-25-what-one-finding-may-hold.md), which of the 64 findings a lens may report are kept for planted text
 Amends: [a lens is told once what it has not read](2026-12-26-a-lens-is-told-once-what-it-has-not-read.md), why a lens at its findings budget is told nothing
 
-Status: active, for [issue #915](https://github.com/melian-agent/melian/issues/915). It serves promise 16 of [what Melian promises](../promises.md). The coordinator chose the first of [the plan's](https://github.com/melian-agent/melian/issues/915#issuecomment-8096038750) two ways [on the issue](https://github.com/melian-agent/melian/issues/915#issuecomment-8096044208). It is not a ruling. The maintainer asked for [the two bounds and tests](https://github.com/melian-agent/melian/issues/915#issuecomment-8135380024) on 28 December 2026.
+Status: active, for [issue #915](https://github.com/melian-agent/melian/issues/915). It serves promise 16 of [what Melian promises](../promises.md). The coordinator chose the first of [the plan's](https://github.com/melian-agent/melian/issues/915#issuecomment-8096038750) two ways [on the issue](https://github.com/melian-agent/melian/issues/915#issuecomment-8096044208). It is not a ruling. The maintainer asked for [the two bounds and tests](https://github.com/melian-agent/melian/issues/915#issuecomment-8135380024) on 28 December 2026. He ruled twice more on 1 January 2027, his time, in the coordinator's session, [recorded on pull request #988](https://github.com/melian-agent/melian/pull/988#issuecomment-8273454870):
+
+- **"Hold and answer"**: a report from a review that was killed holds the change until a person answers it, and a person can. That is point 3 below.
+- **"988 leave it"**: where a copy of shared records is cut off before a report's own record lands, a plain review on that machine can still pass. "What it gives up" says so.
 
 ## Problem
 
