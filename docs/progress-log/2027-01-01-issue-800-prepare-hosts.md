@@ -7,3 +7,15 @@ For [issue #800](https://github.com/melian-agent/melian/issues/800), as [the dec
 - `Workspace.availability` asked an adapter twice whether a workspace opens. The Linux one serves a single workspace, so the second answer was no for every recipe with prepare commands. It now asks `unprepared`, once.
 - The real-sandbox tests use `localhost`, which the policy's key refuses, as the one name that leads to a listener of their own. They hand it to the adapter, below the key.
 - [The inventory](2027-01-01-issue-800-prepare-hosts-mutants.json) of `config.ts`, `probe.ts` and `workspace.ts` holds 25 mutants, all killed. `sandbox-workspace.ts` sends signals, so the enumerator leaves it out. It took 25 changes by hand, against its stand-in tests alone, and a test failed for each. So did 13 changes to the pattern and the limits of a host's name, which the enumerator does not change. Two of those first survived: a host of one label, and a name one character too long, which the test had got wrong.
+
+## The first reviews
+
+Four reviews read daebb3252. None reached past the named hosts. One commit or two answers each fault:
+
+- **A named host that never answers hung Melian,** and every later probe in its process. The review of record alone found it. Its connections are now ended before the sandbox closes, which took 3 ms where it had waited without end.
+- **A result prepared through a proxy had the key of one prepared without.** This is a missing input, the first of the four failures in [the identity guideline](../guidelines/identity.md). `reach` now says it.
+- **Closing prepare left a command of it running.** Melian ends each command first, so nothing met it. The close now ends them.
+- **The text said that a command which outlives its kills reaches nothing.** A connection it already holds stays open. The text now says so.
+- Three gaps in tests, and a decision that still named this issue for Docker.
+
+Two reports stand. Another workspace open at the same time can borrow the hosts, which is [issue #813](https://github.com/melian-agent/melian/issues/813)'s to end. And a kept result doesn't depend on what the host's own programs and opened directories hold, by the maintainer's ruling of 2026-12-12 on [issue #779](https://github.com/melian-agent/melian/issues/779).
