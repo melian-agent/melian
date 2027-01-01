@@ -94,6 +94,49 @@ describe("read_standards", { timeout: 60_000 }, () => {
 		expect(results(made).slice(1).join()).not.toContain("Anything goes.");
 	});
 
+	it("numbers search results and pages from the policy commit and points to the revisions a finding can cite", async () => {
+		const made = await opened(
+			[
+				everything(),
+				looks({ name: "AGENTS.md#Learnings", find: "trap" }),
+				looks({ name: "AGENTS.md#Learnings", startLine: 4 }),
+				done(),
+			],
+			{ names, policy: true },
+		);
+		const tip = mainMoves({ "AGENTS.md": lines("# Rules", "@docs/guide.md", "## Learnings", "A trap.") });
+		await made.review(tip);
+		for (const result of results(made).slice(1)) {
+			expect(result).toContain("4\tA trap.");
+			expect(result).toContain(tip);
+			expect(result).not.toContain("read_file");
+			expect(result).toContain("Verify the line at base or head");
+		}
+		expect(results(made)).toHaveLength(3);
+		expect(results(made)[1]).not.toContain("## Learnings");
+	});
+
+	it("leaves a working-tree review incomplete when a section moves without changing its text", async () => {
+		gitIn(repo, "checkout", "--quiet", "main");
+		const made = await opened([
+			everything(),
+			() => {
+				writeFiles(repo, { "AGENTS.md": lines("# Rules", "@docs/guide.md", "## Learnings", "", "A trap.") });
+				return looks({ name: "AGENTS.md#Learnings" });
+			},
+			done(),
+		]);
+		const missed = await made.review("worktree");
+		expect(results(made)[1]).toContain("could not be read");
+		expect(missed.verdict.status).toBe("not-reviewed");
+	});
+
+	it.each(["base", "head"] as const)("needs no citation warning for lines from the %s", async (side) => {
+		const made = await opened([everything(), looks({ name: "docs/guide.md" }), done()]);
+		await made.review(made.changeset.revision[side]);
+		expect(results(made)[1]).toMatch(/^<untrusted-/);
+	});
+
 	it("finds lines in any letter case, and says when none holds the text", async () => {
 		const made = await opened([
 			everything(),
@@ -233,10 +276,11 @@ describe("what read_standards serves", { timeout: 60_000 }, () => {
 			{ names, policy: true },
 		);
 		await made.review(tip);
+		const note = `[lines from ${tip}. Verify the line at base or head before citing it.]\n`;
 		expect(results(made).slice(1)).toEqual([
-			"2\ttwo",
+			`${note}2\ttwo`,
 			"[it ends at line 2]",
-			"1\tone\n2\ttwo",
+			`${note}1\tone\n2\ttwo`,
 			"[it ends at line 2]",
 		]);
 	});
@@ -295,6 +339,24 @@ describe("what read_standards serves", { timeout: 60_000 }, () => {
 		expect(results(made)[1]).toContain(`${field}: `);
 	});
 
+	it.each(["worktree", "revision"])("quotes untrusted %s pages and searches after the source note", async (kind) => {
+		const made = await opened([
+			everything(),
+			looks({ name: "docs/guide.md", startLine: 3 }),
+			looks({ name: "docs/guide.md", find: "stable" }),
+			done(),
+		]);
+		const at = mainMoves({ "docs/guide.md": `${guide}Extra.\n` });
+		await made.review(kind === "worktree" ? "worktree" : at);
+		const [, page, search] = results(made);
+		expect(page).toMatch(
+			/^\[lines from [^\n]+\]\n<untrusted-\w+ label="standards">\n3\tKeys are stable\.\n4\tLimits have tests\.\n5\tExtra\.\n<\/untrusted-\w+>$/,
+		);
+		expect(search).toMatch(
+			/^\[lines from [^\n]+\]\n<untrusted-\w+ label="standards">\n3\tKeys are stable\.\n<\/untrusted-\w+>$/,
+		);
+	});
+
 	it("says a working-tree standard cannot be read once someone has edited it", async () => {
 		gitIn(repo, "checkout", "--quiet", "main");
 		const made = await opened([
@@ -308,6 +370,7 @@ describe("what read_standards serves", { timeout: 60_000 }, () => {
 		]);
 		await made.review("worktree");
 		expect(results(made)[1]).toContain("3\tKeys are stable.");
+		expect(results(made)[1]).toContain("lines from the working tree");
 		expect(results(made)[2]).toContain("could not be read");
 	});
 });
