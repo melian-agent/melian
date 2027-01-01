@@ -602,6 +602,13 @@ describe("a finding a probe proved, once its code changes", { timeout: 60_000 },
 		expect(second.claims).toMatchObject([{ proofs: [{ probes: "unrun" }] }]);
 	});
 
+	it("runs none in a review that reads no earlier record, though its own store keeps the probe", async () => {
+		const { store, first } = await proved(["../secret"], confined);
+		expect(first.ran).not.toEqual([]);
+		const second = await round(store, {});
+		expect([second.ran, second.shown, second.claims]).toEqual([[], [], undefined]);
+	});
+
 	it("counts a change that keeps every probe from running on it as one whose probe did not pass", async () => {
 		const { store, id, first } = await proved(["../secret"], confined);
 		symlinkSync(tmpdir(), join(repo, "outside"));

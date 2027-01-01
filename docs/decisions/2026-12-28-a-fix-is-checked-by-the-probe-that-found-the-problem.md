@@ -65,6 +65,7 @@ A kept script shows how to reach a problem before its fix lands. The maintainer 
 - **A wrong close when two models err**, the verifier and the lens that reads again. Every finding that closes this way has that limit.
 - **A false alarm can come back.** The verifier at the report's own commit refutes it, and the author then edits its file. The refutation lapses, and the proof now counts. If no new line fixes anything, a person dismisses it.
 - **After a rebase takes the first commit from the clone**, no line can be compared. An edit of a file the finding cites is then enough, as for an earlier answer.
+- **Only a review told to read the earlier records runs their probes**, with `--owed-from`. Every review also writes its records, kept probes among them, to [this machine's own store](2026-12-28-planted-text-holds-a-review-on-one-machine-too.md). A review without that option reads that store for planted text alone, so it runs no earlier probe and closes no earlier finding.
 - **A writer's script on another writer's machine.** A review on a laptop runs scripts from the shared records. Only the sandbox holds them: no network, and writes to scratch alone. They run only where the head's own code may.
 - **One missed second read stands until the cited code changes**, while a verifier is asked at each push.
 - **A fix in the lockfile alone** changes no probe's answer, since both runs read the same install.
