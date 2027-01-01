@@ -970,7 +970,8 @@ describe("codex-sandboxed.sh profile", { timeout: 60_000 }, () => {
 			).trim();
 
 		it("would fail the registry test under a profile that blocks the connection, or the name's lookup", () => {
-			const blocked = () => fetched("https://127.0.0.1:65530/", "(deny network*)");
+			// The profile allows network-outbound, which a deny of network* does not override.
+			const blocked = () => fetched("https://127.0.0.1:65530/", "(deny network-outbound (remote ip))");
 			expect(() => gotOut(blocked, () => "answered")).toThrow("the sandbox refused the connection");
 			expect(fetched("https://127.0.0.1:65530/")).toMatch(/ECONNREFUSED/);
 			const unresolved = () =>
