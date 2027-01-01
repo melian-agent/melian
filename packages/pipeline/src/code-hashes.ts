@@ -30,7 +30,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/decider.ts": "5e0881ae6e9361604844b5777d83bf674592656ef64aea4675eb94b178992a60",
 
-	"packages/core/src/dependencies.ts": "f95b3a0d4c2b1af72bf2529020c6d9523a64efbe7475b4a867ebf96b52932f04",
+	"packages/core/src/dependencies.ts": "6999f4304dd0cd684ec3ea8dbec4e284c7bb9abac65ff2fa8cb1b4fb7dc5a372",
 
 	"packages/core/src/diff.ts": "995d4a5a68a87b49d4482b4eeeffaf4989d6af5ede5e410eda22b6c4d7038f3f",
 
@@ -50,7 +50,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/finding-key.ts": "95de6d573974d4d5984168723e824f20d8527866bcec01afbe9ee965fcb91086",
 
-	"packages/core/src/findings.ts": "5c46e4bc072a24e88f371ba5ae0a1fa991499f6e12060a97abf5773f45dd06e0",
+	"packages/core/src/findings.ts": "b53e07f13f0272111bb9fee3a0e5df3894323c7324a6fcd06892cfb0818934d6",
 
 	"packages/core/src/git.ts": "28582c29f499d404cd6f68f2cb3a1eed619db087566a5a1797543c6d28058293",
 
@@ -62,7 +62,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/host.ts": "7eed1ca2eddcc8d68d60c069c2b22b55e76b7966664e6b2f41d2942fc5e793a4",
 
-	"packages/core/src/index.ts": "1d10a7e8906fec01c7929ca05f320a5a9426aabbd34883e2e5b421189f02530f",
+	"packages/core/src/index.ts": "fb27c425748c03fc7e3e4e68d8203297f74b10a02e10b01c9faab59d17af4232",
 
 	"packages/core/src/lease.ts": "1cb397fc53982d08fad19e8ec54a8032bb30e3c7d7720e9582b0458a2f1bfa4a",
 
@@ -122,7 +122,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/standards.ts": "a8521d37786982099415f045dc02c7609e3b1474580d3f099ad5509c1b6f0ea7",
 
-	"packages/core/src/static.ts": "f9cc54e743fe170b7d344c5cd519bcb4b8da0850de320d00f352231fae57d587",
+	"packages/core/src/static.ts": "ec260314368adc59090304cec1ac423f296219e90ad68fdfecd78c9938c8932f",
 
 	"packages/core/src/tier-account.ts": "4aedad37c8138e5cedf624a8c023644eef9cef3b2fffbba7a2e488a7c3dde26b",
 
@@ -149,6 +149,8 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 	"packages/decisions/src/recorded.ts": "825e8ee8644d8a7a2f5850ad335db0d181cb0dea136e417870753380f4b2446a",
 
 	"packages/pipeline/bin/bwrap-without-keyrings": "e897c82dc153fa66caba6d1784b664b028be5d943f333115113d52c7c4e9156a",
+
+	"packages/pipeline/src/added-packages.ts": "485894e8f45d14d7fd50bb0eee6d99912f76e9e5fbe1949788271f246a5e43b8",
 
 	"packages/pipeline/src/adjudication.ts": "54f2bf06584f33eab585fd43501b50b59f95d55642b600a13082413e4e59e0a8",
 
@@ -294,7 +296,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/static-proof.ts": "b11736926ea35ab59ebb4917688f18c3bc97909e247d0b084c60e3efb340bdc6",
 
-	"packages/pipeline/src/static.ts": "0f63d3c143d76f1836bd82ae7a1d1c56974e58a2ee1764df3889bf6de2fc8c34",
+	"packages/pipeline/src/static.ts": "1f3ba3fc18e1b96229ce165e48db8a815d2ba2d5e6e87b159f5032a4c04ae3cc",
 
 	"packages/pipeline/src/summarize.ts": "05e0c3b1835247e1439b00eaa87e5da25ea95d0a558f5b67cad4db48a9fd8fe6",
 
@@ -475,6 +477,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/decisions/src/recorded.ts",
 
 		"packages/pipeline/bin/bwrap-without-keyrings",
+
+		"packages/pipeline/src/added-packages.ts",
 
 		"packages/pipeline/src/adjudication.ts",
 
@@ -762,6 +766,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 
 		"packages/pipeline/bin/bwrap-without-keyrings",
 
+		"packages/pipeline/src/added-packages.ts",
+
 		"packages/pipeline/src/answered-reports.ts",
 
 		"packages/pipeline/src/built-by.ts",
@@ -1021,6 +1027,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/decisions/src/recorded.ts",
 
 		"packages/pipeline/bin/bwrap-without-keyrings",
+
+		"packages/pipeline/src/added-packages.ts",
 
 		"packages/pipeline/src/adjudication.ts",
 
@@ -1330,6 +1338,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 
 		"packages/pipeline/bin/bwrap-without-keyrings",
 
+		"packages/pipeline/src/added-packages.ts",
+
 		"packages/pipeline/src/adjudication.ts",
 
 		"packages/pipeline/src/answered-reports.ts",
@@ -1617,6 +1627,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/decisions/src/recorded.ts",
 
 		"packages/pipeline/bin/bwrap-without-keyrings",
+
+		"packages/pipeline/src/added-packages.ts",
 
 		"packages/pipeline/src/adjudication.ts",
 
@@ -1926,6 +1938,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 
 		"packages/pipeline/bin/bwrap-without-keyrings",
 
+		"packages/pipeline/src/added-packages.ts",
+
 		"packages/pipeline/src/adjudication.ts",
 
 		"packages/pipeline/src/answered-reports.ts",
@@ -2211,6 +2225,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/decisions/src/recorded.ts",
 
 		"packages/pipeline/bin/bwrap-without-keyrings",
+
+		"packages/pipeline/src/added-packages.ts",
 
 		"packages/pipeline/src/answered-reports.ts",
 

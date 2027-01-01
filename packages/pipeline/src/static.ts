@@ -20,6 +20,7 @@ import {
 	type TscSettings,
 	withoutAttributes,
 } from "@melian-agent/core";
+import { AddedPackages } from "./added-packages.ts";
 import { EnolaRun } from "./enola-static.ts";
 import { backgroundContext, type Context, type ExecutionEnv } from "./harness.ts";
 import { linkDependencies } from "./link-dependencies.ts";
@@ -46,7 +47,10 @@ export interface StaticRunInput {
 	readonly environment?: NodeJS.ProcessEnv;
 	readonly tool: StaticTool;
 	readonly settings: StaticToolSettings | TscSettings | MutationSettings;
-	/** The change under review. Mutation testing mutates the lines it adds or edits, so `mutation` needs it. */
+	/**
+	 * The change under review. Mutation testing mutates the lines it adds or edits, so `mutation` needs it. tsc tells by it
+	 * a package the change adds from any other it cannot find.
+	 */
 	readonly revision?: Revision;
 	/**
 	 * The host's leave to run the head's own code, which mutation testing does through the head's tests: a writer pushed
@@ -224,6 +228,14 @@ export class Run {
 	async exists(path: string): Promise<boolean> {
 		const result = await this.input.env.exists(path, this.context);
 		return result.ok && result.value;
+	}
+
+	// tsc's log, with each package the change adds and the worktree at `root` lacks named as such. Only the head adds one.
+	async named(root: string, log: ToolLog): Promise<ToolLog> {
+		const { repoRoot, commit, revision } = this.input;
+		if (revision === undefined || commit !== revision.head) return log;
+		const added = await AddedPackages.of(repoRoot, revision);
+		return added === undefined ? log : added.name(log, (place) => this.exists(posix.join(root, place)));
 	}
 
 	async inWorktree<T>(use: (root: string, scratch: string) => Promise<T>): Promise<T> {
@@ -607,7 +619,7 @@ export async function runStaticTool(input: StaticRunInput, context: Context): Pr
 		const log =
 			tool === "biome"
 				? await runBiome(run, root, scratch, binary, version)
-				: await runTsc(run, root, scratch, binary, version, new Set(files), notes);
+				: await run.named(root, await runTsc(run, root, scratch, binary, version, new Set(files), notes));
 		return { status: "ran", log, notes };
 	});
 }

@@ -233,18 +233,30 @@ export async function readNpmLockfile(repoRoot: string, head: string): Promise<D
 	return parseNpmLockfile(lockfile.content);
 }
 
+/**
+ * Every folder the root `package-lock.json` at `commit` installs a package in, such as `node_modules/tar`, relative to the
+ * repository root, a link to a workspace's package included. `undefined` when Melian cannot read one there, or `commit`
+ * holds an `npm-shrinkwrap.json`, which npm reads in its place and no policy notice covers.
+ */
+export async function npmLockfilePlaces(repoRoot: string, commit: string): Promise<ReadonlySet<string> | undefined> {
+	const [shrinkwrap, lockfile] = await Promise.all([
+		present(repoRoot, commit, "npm-shrinkwrap.json"),
+		present(repoRoot, commit, "package-lock.json"),
+	]).catch((error: unknown) => {
+		if (error instanceof RevisionError) return [];
+		throw error;
+	});
+	if (shrinkwrap !== undefined || lockfile === undefined || lockfile.truncated) return undefined;
+	const packages = lockedPackages(lockfile.content);
+	return "unavailable" in packages ? undefined : new Set(Object.keys(packages.entries));
+}
+
 /** The pins one `package-lock.json` of version 2 or 3 records. */
 export function parseNpmLockfile(text: string): DependencyPins {
-	let parsed: { lockfileVersion?: unknown; packages?: unknown };
-	try {
-		parsed = JSON.parse(text);
-	} catch {
-		return { unavailable: "unreadableLockfile" };
-	}
-	if (parsed.lockfileVersion !== 2 && parsed.lockfileVersion !== 3) return { unavailable: "unsupportedLockfile" };
-	if (typeof parsed.packages !== "object" || parsed.packages === null) return { unavailable: "unreadableLockfile" };
+	const packages = lockedPackages(text);
+	if ("unavailable" in packages) return packages;
 	const pins: DependencyPin[] = [];
-	for (const [place, value] of Object.entries(parsed.packages as Record<string, LockEntry>)) {
+	for (const [place, value] of Object.entries(packages.entries)) {
 		const at = place.lastIndexOf("node_modules/");
 		if (at === -1 || typeof value !== "object" || value === null) continue;
 		// An alias, `"foo": "npm:bar@1.2.3"`, installs `bar` in the folder `foo`, and the entry names `bar`.
@@ -262,6 +274,20 @@ export function parseNpmLockfile(text: string): DependencyPins {
 		});
 	}
 	return { pins };
+}
+
+function lockedPackages(
+	text: string,
+): { readonly entries: Record<string, LockEntry> } | { readonly unavailable: DependencyReason } {
+	let parsed: { lockfileVersion?: unknown; packages?: unknown };
+	try {
+		parsed = JSON.parse(text);
+	} catch {
+		return { unavailable: "unreadableLockfile" };
+	}
+	if (parsed.lockfileVersion !== 2 && parsed.lockfileVersion !== 3) return { unavailable: "unsupportedLockfile" };
+	if (typeof parsed.packages !== "object" || parsed.packages === null) return { unavailable: "unreadableLockfile" };
+	return { entries: parsed.packages as Record<string, LockEntry> };
 }
 
 // Only a registry tarball is fetched: npm's git and folder fetchers run a package's prepare script.

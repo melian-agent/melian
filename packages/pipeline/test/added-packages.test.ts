@@ -1,0 +1,244 @@
+import { mkdirSync, rmSync, symlinkSync } from "node:fs";
+import { join } from "node:path";
+import {
+	Changeset,
+	defaultConfig,
+	type Finding,
+	type Revision,
+	staticFindings,
+	type ToolLog,
+} from "@melian-agent/core";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { backgroundContext as context, createNodeExecutionEnv } from "../src/harness.ts";
+import { runStaticTool } from "../src/static.ts";
+import { commit, createRepository, lines, removeRepository, writeFiles } from "./fixtures/repo.ts";
+
+let repo: string;
+beforeEach(() => {
+	repo = createRepository();
+});
+afterEach(() => removeRepository(repo));
+
+const tsconfig = JSON.stringify({
+	compilerOptions: { strict: true, noEmit: true, module: "ESNext", moduleResolution: "Bundler", types: [] },
+	include: ["**/*.ts"],
+});
+const lockfile = (...places: string[]) =>
+	JSON.stringify({
+		lockfileVersion: 3,
+		packages: Object.fromEntries(["", ...places].map((place) => [place, { version: "1.0.0" }])),
+	});
+const start = { ".gitignore": "node_modules\n", "tsconfig.json": tsconfig, "a.ts": "export {};\n" };
+
+// The checkout's install, which is never the head's here.
+function install(...names: string[]): void {
+	mkdirSync(join(repo, "node_modules"), { recursive: true });
+	for (const name of names)
+		writeFiles(repo, {
+			[`node_modules/${name}/package.json`]: JSON.stringify({ name, version: "1.0.0", types: "./index.d.ts" }),
+			[`node_modules/${name}/index.d.ts`]: "export const old: number;\n",
+		});
+}
+
+async function logs(base: string, head: string): Promise<{ base: ToolLog; head: ToolLog; revision: Revision }> {
+	const { revision } = await Changeset.resolve(repo, `${base}..${head}`);
+	const run = async (at: string) => {
+		const ran = await runStaticTool(
+			{
+				env: createNodeExecutionEnv(repo),
+				repoRoot: repo,
+				commit: at,
+				tool: "tsc",
+				settings: defaultConfig.static.tsc,
+				revision,
+			},
+			context,
+		);
+		if (ran.status !== "ran") throw new Error(ran.reason);
+		return ran.log;
+	};
+	return { base: await run(base), head: await run(head), revision };
+}
+
+async function rules(before: Record<string, string>, after: Record<string, string>): Promise<string[]> {
+	const base = commit(repo, { ...start, ...before });
+	const { head } = await logs(base, commit(repo, after));
+	return head.runs[0].results.map((result) => {
+		const { artifactLocation, region } = result.locations[0]!.physicalLocation;
+		return `${artifactLocation.uri}:${region.startLine} ${result.ruleId}`;
+	});
+}
+
+const uninstalled = "package-not-installed";
+
+describe("a module tsc cannot find", { timeout: 60_000 }, () => {
+	it("is named for the package, and does not block, when the change adds it and the install lacks it", async () => {
+		install("old");
+		const base = commit(repo, { ...start, "package-lock.json": lockfile("node_modules/old") });
+		const head = commit(repo, {
+			"package-lock.json": lockfile("node_modules/old", "node_modules/tar"),
+			"a.ts": lines('import { list } from "tar";', "export const a = list;"),
+		});
+		const { revision, ...both } = await logs(base, head);
+		const report = await staticFindings({
+			repoRoot: repo,
+			revision,
+			tool: "tsc",
+			settings: defaultConfig.static.tsc,
+			...both,
+		});
+		const told = (finding: Finding) => [finding.ruleId, finding.properties.severity, finding.lines()[0]];
+		expect(report.findings.map(told)).toEqual([["tsc/package-not-installed", "P3", 1]]);
+		const [finding] = report.findings;
+		expect(finding!.properties.explanation).toEqual(finding!.publishable().properties.explanation);
+	});
+
+	it("blocks still when the change adds no such package", async () => {
+		const places = { "package-lock.json": lockfile("node_modules/old") };
+		expect(await rules(places, { "a.ts": 'export * from "tra";\n' })).toEqual(["a.ts:1 TS2307"]);
+	});
+
+	it("blocks still when the base's lockfile holds the package and the install lacks it", async () => {
+		const places = { "package-lock.json": lockfile("node_modules/tar") };
+		expect(await rules(places, { "a.ts": 'export * from "tar";\n' })).toEqual(["a.ts:1 TS2307"]);
+	});
+
+	it("blocks still when the install has the package, so what is missing is a path inside it", async () => {
+		install("tar");
+		expect(
+			await rules(
+				{ "package-lock.json": lockfile() },
+				{ "package-lock.json": lockfile("node_modules/tar"), "a.ts": 'export * from "tar/absent";\n' },
+			),
+		).toEqual(["a.ts:1 TS2307"]);
+	});
+
+	it("blocks still when the package is added where the importing file cannot reach it", async () => {
+		const added = lockfile("node_modules/old/node_modules/tar", "packages/b/node_modules/tar", "node_modules/b/tar");
+		expect(
+			await rules(
+				{ "package-lock.json": lockfile("node_modules/old") },
+				{
+					"package-lock.json": added,
+					"packages/a/a.ts": 'export * from "tar";\n',
+					"packages/b/src/b.ts": 'export * from "tar";\n',
+				},
+			),
+		).toEqual(["packages/a/a.ts:1 TS2307", `packages/b/src/b.ts:1 ${uninstalled}`]);
+	});
+
+	it("blocks still for a file of the repository, and for a name the lockfile only starts or ends with", async () => {
+		const added = lockfile("node_modules/tar", "node_modules/@s/tar", "node_modules/./tar");
+		expect(
+			await rules(
+				{ "package-lock.json": lockfile() },
+				{
+					"package-lock.json": added,
+					"a.ts": lines(
+						'import "./tar";',
+						'import "@s";',
+						'import "@t/tar";',
+						'import "tar-x";',
+						'import "#tar";',
+					),
+				},
+			),
+		).toEqual(["a.ts:1 TS2882", "a.ts:2 TS2882", "a.ts:3 TS2882", "a.ts:4 TS2882", "a.ts:5 TS2882"]);
+	});
+
+	it("reads each way to name a module, a scoped name and a path inside the package", async () => {
+		const a = [
+			"import 'tar';",
+			'export * from "@s/p/sub/x";',
+			"export const c = import(`tar`);",
+			'declare module "tar" {}',
+			'/* \u{1F600} */ export type T = import("tar/sub").T;',
+			'export const d = import("t\\x61r");',
+		];
+		expect(
+			await rules(
+				{ "package-lock.json": lockfile() },
+				{ "package-lock.json": lockfile("node_modules/tar", "node_modules/@s/p"), "a.ts": lines(...a) },
+			),
+		).toEqual([...[1, 2, 3, 4, 5].map((line) => `a.ts:${line} ${uninstalled}`), "a.ts:6 TS2307"]);
+	});
+
+	// A line counted another way would read a name the head planted in place of the one tsc could not find.
+	it("counts lines and columns as tsc does", async () => {
+		const after = (end: string) => `const a = 1;${end}import "typo";\nimport "tar";\nexport { a };\n`;
+		const files = Object.fromEntries(
+			["\n", "\r\n", "\r", String.fromCharCode(0x2028), String.fromCharCode(0x2029)].map((end, at) => [
+				`f${at}.ts`,
+				after(end),
+			]),
+		);
+		const found = await rules(
+			{ "package-lock.json": lockfile() },
+			{
+				"package-lock.json": lockfile("node_modules/tar"),
+				...files,
+				"g.ts": `${String.fromCharCode(0xfeff)}import "tar";\n`,
+			},
+		);
+		expect(found).toEqual([
+			...[0, 1, 2, 3, 4].flatMap((at) => [`f${at}.ts:2 TS2882`, `f${at}.ts:3 ${uninstalled}`]),
+			`g.ts:1 ${uninstalled}`,
+		]);
+	});
+
+	it("leaves every other error as it is, one the missing package causes included", async () => {
+		const a = ['import { list } from "tar";', "list((entry) => entry);", 'export const n: number = "tar";'];
+		expect(
+			await rules(
+				{ "package-lock.json": lockfile() },
+				{ "package-lock.json": lockfile("node_modules/tar"), "a.ts": lines(...a) },
+			),
+		).toEqual([`a.ts:1 ${uninstalled}`, "a.ts:2 TS7006", "a.ts:3 TS2322"]);
+	});
+
+	it("names a workspace package the change adds", async () => {
+		expect(
+			await rules(
+				{ "package-lock.json": lockfile() },
+				{
+					"package-lock.json": JSON.stringify({
+						lockfileVersion: 3,
+						packages: { "node_modules/@s/new": { resolved: "packages/new", link: true }, "packages/new": {} },
+					}),
+					"packages/new/index.ts": "export const n = 1;\n",
+					"a.ts": 'export * from "@s/new";\n',
+				},
+			),
+		).toEqual([`a.ts:1 ${uninstalled}`]);
+	});
+
+	it.each([
+		["the base has no lockfile", undefined, lockfile("node_modules/tar")],
+		["the base's lockfile cannot be read", "{", lockfile("node_modules/tar")],
+		["the head's lockfile cannot be read", lockfile(), "{"],
+		["the head's lockfile lists no packages", lockfile(), JSON.stringify({ lockfileVersion: 3 })],
+	])("blocks still when %s", async (_, before, after) => {
+		expect(
+			await rules(before === undefined ? {} : { "package-lock.json": before }, {
+				"package-lock.json": after,
+				"a.ts": 'export * from "tar";\n',
+			}),
+		).toEqual(["a.ts:1 TS2307"]);
+	});
+
+	it("blocks still when the head's lockfile is a link", async () => {
+		const base = commit(repo, { ...start, "package-lock.json": lockfile() });
+		commit(repo, { "other.json": lockfile("node_modules/tar"), "a.ts": 'export * from "tar";\n' });
+		rmSync(join(repo, "package-lock.json"));
+		symlinkSync("other.json", join(repo, "package-lock.json"));
+		const { head } = await logs(base, commit(repo, {}));
+		expect(head.runs[0].results.map(({ ruleId }) => ruleId)).toEqual(["TS2307"]);
+	});
+
+	it("is left as tsc wrote it at the base", async () => {
+		const base = commit(repo, { ...start, "package-lock.json": lockfile(), "a.ts": 'export * from "tar";\n' });
+		const both = await logs(base, commit(repo, { "package-lock.json": lockfile("node_modules/tar") }));
+		expect(both.base.runs[0].results.map(({ ruleId }) => ruleId)).toEqual(["TS2307"]);
+		expect(both.head.runs[0].results.map(({ ruleId }) => ruleId)).toEqual([uninstalled]);
+	});
+});

@@ -4,15 +4,17 @@ import {
 	type DependencySource,
 	dependencyReasons,
 	maxLockfileBytes,
+	npmLockfilePlaces,
 	parseNpmLockfile,
 	RevisionError,
 	readNpmLockfile,
 } from "@melian-agent/core";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { gitIn, removeDirectory, temporaryDirectory, writeFiles } from "./fixtures/repo.ts";
 
 const roots: string[] = [];
 afterEach(() => {
+	vi.unstubAllEnvs();
 	for (const root of roots.splice(0)) removeDirectory(root);
 });
 
@@ -217,6 +219,42 @@ describe("the npm lockfile", () => {
 		});
 		const past = commit({ "package-lock.json": `${at} ` });
 		expect(await readNpmLockfile(past.root, past.head)).toEqual({ unavailable: "unreadableLockfile" });
+	});
+});
+
+describe("npmLockfilePlaces", () => {
+	const places = { "": {}, "node_modules/a": { version: "1.0.0" }, "node_modules/b": { link: true } };
+
+	it("lists each folder of the commit's own package-lock.json, a workspace's link included", async () => {
+		const { root, head } = commit({ "package-lock.json": lockfile(3, places) });
+		writeFiles(root, { "package-lock.json": lockfile(3, {}) });
+		expect(await npmLockfilePlaces(root, head)).toEqual(new Set(Object.keys(places)));
+	});
+
+	it.each([
+		["there is none", {}],
+		["it is not JSON", { "package-lock.json": "{" }],
+		["its version is one Melian does not read", { "package-lock.json": lockfile(1, places) }],
+		["it is a folder", { "package-lock.json/inner": "x\n" }],
+		["npm would read a shrinkwrap", { "package-lock.json": lockfile(3, places), "npm-shrinkwrap.json": "{}" }],
+	])("answers nothing where %s", async (_, files) => {
+		const { root, head } = commit({ "other.txt": "x\n", ...files });
+		expect(await npmLockfilePlaces(root, head)).toBeUndefined();
+	});
+
+	it("reads one at its size bound and none past it", async () => {
+		const body = lockfile(3, places);
+		const at = `${body}${" ".repeat(maxLockfileBytes - body.length)}`;
+		const bounded = commit({ "package-lock.json": at });
+		expect(await npmLockfilePlaces(bounded.root, bounded.head)).toEqual(new Set(Object.keys(places)));
+		const past = commit({ "package-lock.json": `${at} ` });
+		expect(await npmLockfilePlaces(past.root, past.head)).toBeUndefined();
+	});
+
+	it("fails where git itself cannot run, rather than read no lockfile", async () => {
+		const { root, head } = commit({ "package-lock.json": lockfile(3, places) });
+		vi.stubEnv("PATH", "/nowhere");
+		await expect(npmLockfilePlaces(root, head)).rejects.toMatchObject({ code: "gitUnavailable" });
 	});
 });
 

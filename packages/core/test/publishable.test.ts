@@ -132,6 +132,24 @@ describe("Finding.publishable", () => {
 		expect(Finding.from(before).publishable().toJSON()).toEqual(expected);
 	});
 
+	it("says why a package only the install lacks does not block, whether the change or the base imports it", () => {
+		for (const cause of ["introduced", "pre-existing"] as const) {
+			const uninstalled = { ...stored(), ruleId: "tsc/package-not-installed" };
+			uninstalled.properties.cause = cause;
+			const result = Finding.from(uninstalled).publishable().toJSON();
+			const what =
+				"tsc cannot find the package imported here. This change adds that package to the lockfile, and the install this review ran on does not have it.";
+			expect(result.message.text).toBe(what);
+			expect(result.properties.explanation).toEqual({
+				what,
+				whyHere:
+					"A review never installs what a change names, so a missing install does not block. Nothing here checked how this file uses the package.",
+				whatToDo:
+					"Nothing, if the pull request's own CI installs the package and type-checks the change. Otherwise install it and run tsc --noEmit.",
+			});
+		}
+	});
+
 	it("writes Biome's own sentence for a Biome finding", () => {
 		const biome = { check: "static.biome", version: "2.5.15" };
 		const sentence = withheldToolText("static.biome", "tsc/TS2322");

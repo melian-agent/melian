@@ -163,6 +163,13 @@ describe("staticSeverity", () => {
 		expect(staticSeverity("mutation", "mutation/untested-behaviour", "error", {})).toBe("P2");
 		expect(staticSeverity("biome", "biome/style/useConst", "warning", { "biome/style/useConst": "P1" })).toBe("P1");
 	});
+
+	it("does not block on a package only the install lacks, unless configuration says so", () => {
+		const rule = "tsc/package-not-installed";
+		expect(staticSeverity("tsc", rule, "error", {})).toBe("P3");
+		expect(staticSeverity("tsc", rule, "error", { "tsc/TS2307": "P0" })).toBe("P3");
+		expect(staticSeverity("tsc", rule, "error", { [rule]: "P2" })).toBe("P2");
+	});
 });
 
 describe("staticFindings", () => {

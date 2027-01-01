@@ -944,10 +944,39 @@ function withProof(own: FindingEvidence | undefined, proof: readonly EvidenceLoc
 }
 
 /**
+ * The rule a module tsc cannot find takes, in place of tsc's own code, when the change adds its package to the lockfile
+ * and the install under review lacks it.
+ */
+export const packageNotInstalled = "package-not-installed";
+
+/**
+ * Why a Biome or tsc result of Melian rule `rule` is here and what to do about it, in Melian's words: they follow from
+ * the rule and the cause alone, so a published finding says what the stored one does.
+ */
+export function staticAdvice(tool: string, rule: string, cause: Cause): { whyHere: string; whatToDo: string } {
+	if (rule === `tsc/${packageNotInstalled}`)
+		return {
+			whyHere:
+				"A review never installs what a change names, so a missing install does not block. Nothing here checked how this file uses the package.",
+			whatToDo:
+				"Nothing, if the pull request's own CI installs the package and type-checks the change. Otherwise install it and run tsc --noEmit.",
+		};
+	return {
+		whyHere:
+			cause === "introduced"
+				? `${tool} reports this at head but not at the base, so this change introduced it.`
+				: `${tool} reports this at the base too, so it predates this change.`,
+		whatToDo: `Change the code so ${tool} no longer reports ${rule}.`,
+	};
+}
+
+/**
  * The message Melian stores for a Biome or tsc result of Melian rule `rule`, in place of the tool's own text, which can
  * quote files outside the checkout.
  */
 export function withheldToolText(check: "static.biome" | "static.tsc", rule: string): string {
+	if (rule === `tsc/${packageNotInstalled}`)
+		return "tsc cannot find the package imported here. This change adds that package to the lockfile, and the install this review ran on does not have it.";
 	// tsc may have checked a named project, or the projects a solution references, so the sentence points there.
 	const [name, command] =
 		check === "static.biome" ? ["Biome", "biome lint"] : ["tsc", "tsc --noEmit with the project Melian checked"];
@@ -1530,11 +1559,7 @@ export class Finding {
 				...(pastDismissals === undefined ? {} : { pastDismissals }),
 				explanation: {
 					what: said,
-					whyHere:
-						cause === "introduced"
-							? `${tool} reports this at head but not at the base, so this change introduced it.`
-							: `${tool} reports this at the base too, so it predates this change.`,
-					whatToDo: `Change the code so ${tool} no longer reports ${member.rule}.`,
+					...staticAdvice(tool, member.rule, cause),
 				},
 				source,
 				...(reportedBy === undefined ? {} : { reportedBy }),

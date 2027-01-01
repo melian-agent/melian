@@ -11,9 +11,11 @@ import {
 	Finding,
 	findingId,
 	normaliseSnippet,
+	packageNotInstalled,
 	type SarifLevel,
 	sarifLevelSchema,
 	snippetOccurrence,
+	staticAdvice,
 	withheldToolText,
 } from "./findings.ts";
 import { type CheckReport, guardrailLimits } from "./guardrails.ts";
@@ -302,7 +304,8 @@ export function staticRuleId(tool: StaticTool, ruleId: string): string {
 const biomeSeverities: Readonly<Record<SarifLevel, Severity>> = { error: "P2", warning: "P3", note: "nit" };
 
 /**
- * The severity of a static result: Biome's `error` is `P2`, `warning` `P3`, and `note` `nit`; every tsc error is `P1`.
+ * The severity of a static result: Biome's `error` is `P2`, `warning` `P3`, and `note` `nit`; every tsc error is `P1`, but
+ * for {@link packageNotInstalled}, which is `P3`.
  * `overrides`, from `static.<tool>.severity`, replaces it for one Melian rule ID.
  */
 export function staticSeverity(
@@ -311,6 +314,7 @@ export function staticSeverity(
 	level: SarifLevel,
 	overrides: Readonly<Record<string, Severity>>,
 ): Severity {
+	if (rule === `tsc/${packageNotInstalled}`) return overrides[rule] ?? "P3";
 	return overrides[rule] ?? (tool === "tsc" ? "P1" : biomeSeverities[level]);
 }
 
@@ -488,12 +492,7 @@ export async function staticFindings(input: StaticFindingsInput): Promise<CheckR
 				severity,
 				explanation: {
 					what: each.result.message.text,
-					whyHere:
-						each.result.advice?.whyHere ??
-						(cause === "introduced"
-							? `${tool} reports this at head but not at the base, so this change introduced it.`
-							: `${tool} reports this at the base too, so it predates this change.`),
-					whatToDo: each.result.advice?.whatToDo ?? `Change the code so ${tool} no longer reports ${each.rule}.`,
+					...(each.result.advice ?? staticAdvice(tool, each.rule, cause)),
 				},
 				source: { check: checkOf(tool), version },
 			});
