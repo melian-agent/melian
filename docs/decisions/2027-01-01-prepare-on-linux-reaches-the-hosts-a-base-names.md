@@ -2,6 +2,7 @@
 
 Amends: [A Linux workspace runs commands under sandbox-runtime](2026-12-13-a-linux-workspace-runs-commands-under-sandbox-runtime.md), that no workspace with prepare commands opens on Linux
 Amends: [A Linux workspace runs commands in Docker on gVisor](2026-12-16-a-linux-workspace-runs-commands-in-docker-on-gvisor.md), which issue gives prepare its network under Docker
+Amends: [The Docker adapter as built](2026-12-20-the-docker-adapter-as-built.md), which issue lets prepare run under Docker
 
 Status: the maintainer ruled on 2026-12-13, in the coordinator's session, on what prepare may reach on Linux: "named hosts or defined policy that allows more, repos choice". [Issue #800](https://github.com/melian-agent/melian/issues/800) builds the named hosts. The means are a builder agent's, which the coordinator agreed to on 2027-01-01.
 
@@ -16,8 +17,8 @@ Example: a base's `melian.yaml` says `prepare: [npm ci]`. A writer's change adds
 The base names the hosts in `workspace.hosts`. Each prepare command reaches those and nothing else. Every later command reaches nothing. Without the key, a recipe with prepare commands opens no workspace on Linux, as before.
 
 - **A host is one exact name, in one spelling:** lower-case, two labels or more, no full stop at the end, and no port. A wildcard is refused, since whoever holds one name under it is let in. So are an address, `localhost` and the names under it, which are this machine.
-- **The hosts are each command's own.** `RuntimeSandbox.pass` registers them with sandbox-runtime under 16 random bytes, which the command's proxy address carries. They end before Melian kills the command, and a command that never started ends them too. The command can read its ID and keep it, and a later command finds it worth nothing.
-- **A kept result's key holds the hosts,** sorted and each once, in `reach`. So a result prepared with one list never serves another.
+- **The hosts are each command's own.** `RuntimeSandbox.pass` registers them with sandbox-runtime under 16 random bytes, which the command's proxy address carries. They end before Melian kills the command, and a command that never started ends them too. The command can read its ID and keep it, and a later command finds it worth nothing. Closing prepare ends any command of it that still runs.
+- **A kept result's key holds the hosts,** sorted and each once, in `reach`. So a result prepared with one list never serves another. It also says whether the machine named a proxy, since prepare may then have reached the machine, as "What it gives up" says.
 
 Two ways to write it look simpler, and both are wrong. sandbox-runtime takes a list of hosts with each command, and ignores it: with a host there, the proxy still refused it. And the list it takes when it starts is the whole process's, so a host there opens to every probe that runs beside prepare. A test holds each.
 
@@ -29,7 +30,9 @@ It ran before the code, on [the issue](https://github.com/melian-agent/melian/is
 
 - **A named host hears whatever the change's install scripts say to it,** in the names they ask it for. They can read the change and the machine's system files, and no login. So a base names few hosts, and none where a stranger can store things.
 - **A named host may lead into a private network.** The team names it in its own base, and a company's registry is the ordinary case. sandbox-runtime refuses a name that leads to this machine or to a cloud's metadata address.
-- **Behind a proxy of the machine's own it refuses neither,** since that proxy finds the name. `melian doctor` says so where it sees one.
+- **Behind a proxy of the machine's own it refuses neither,** since that proxy finds the name. `melian doctor` says so where the machine names one. Refusing prepare there would leave a company's network, and a cloud session, with no installed dependencies.
+- **A connection already open outlives the hosts.** sandbox-runtime asks for the ID only as a connection opens, and has no way to end one command's. Every connection ends with its command. So this takes a command that survives three kills, and its connection leads to a host the base named.
+- **Another workspace open at the same time in the same Melian can borrow the hosts,** while prepare runs. It can read the first one's files, by [issue #813](https://github.com/melian-agent/melian/issues/813), and so an ID that an install script wrote there. A probe can't read them. No review opens a workspace yet, and that issue should land before two can be open at once.
 - **A proxy that signs with its own certificate** needs `NODE_USE_SYSTEM_CA=1` in front of `npm ci`, in the base's own command.
 - **A wider reach, up to the whole internet,** which the ruling allows, is [issue #1014](https://github.com/melian-agent/melian/issues/1014). sandbox-runtime refuses to hold it for one command.
 - **Docker still refuses prepare,** until [issue #1015](https://github.com/melian-agent/melian/issues/1015). A trusted head falls back to sandbox-runtime, and an untrusted head gets no installed dependencies.
