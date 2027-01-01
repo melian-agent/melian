@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import {
 	type AccountPayloadV4,
+	type AccountPayloadV5,
 	type CheckRecord,
 	DirectoryRecordStore,
 	defaultConfig,
@@ -121,6 +122,19 @@ describe("RelayBatch", () => {
 		const store = new MemoryRecordStore({ payloads: reviewPayloads });
 		await batch.into(store);
 		expect((await store.list(changeset)).map((each) => each.kind).sort()).toEqual(["account", "check", "round"]);
+	});
+
+	it("refuses an account whose rules came from another commit than the approved base", async () => {
+		const relayed = async (policy: string | null) => {
+			const made = account([check()]);
+			const payload = { ...(made.payload as AccountPayloadV5), policy };
+			const key = accountKey(made.revision ?? null, payload);
+			const own = SharedRecord.parse({ ...made.toJSON(), key, payload }, reviewPayloads);
+			const round = records().round([check(), own], undefined, [], []);
+			return RelayBatch.read(await artefact(check(), own, round), writer);
+		};
+		expect((await refusal(relayed("9".repeat(40)))).code).toBe("otherPolicy");
+		for (const policy of [writer.base, null]) expect((await relayed(policy)).records).toHaveLength(3);
 	});
 
 	// The round job holds no store to resolve them against, so a round's relied records need only be record IDs.
@@ -486,7 +500,7 @@ describe("RelayBatch", () => {
 
 			it("refuses a version 3 account's skip, which names no basis", async () => {
 				const made = account([check(), triaged(false)], backed);
-				const { basis: _, ...stored } = made.payload as AccountPayloadV4;
+				const { basis: _, policy: __, ...stored } = made.payload as AccountPayloadV5;
 				const key = accountKey(made.revision ?? null, stored);
 				const v3 = SharedRecord.parse({ ...made.toJSON(), key, payload: { ...stored, v: 3 } }, reviewPayloads);
 				const counted = [check(), triaged(false)];

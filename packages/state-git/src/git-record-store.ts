@@ -18,6 +18,7 @@ import {
 import { type Clock, Deadline, systemClock } from "./deadline.ts";
 import { RecordRepository, type Sweep, type TreeChange } from "./repository.ts";
 import { type Cell, cellBytes, cellPath, type Judged, StateTree } from "./state-tree.ts";
+import { TipSize } from "./tip-size.ts";
 
 /** Where a {@link GitRecordStore} keeps its repository and which branch of which remote it holds. */
 export type GitRecordStoreOptions = {
@@ -321,6 +322,47 @@ export class GitRecordStore implements RecordStore {
 	}
 
 	/**
+	 * When the branch last changed each of `changesets`' folders, by its commits' dates: a write, or a removal of one no
+	 * longer there. It leaves out one the branch never held. It answers past the store's limits, and never pushes.
+	 */
+	async lastChanged(changesets: readonly string[]): Promise<Map<string, Date>> {
+		if (this.#closed) throw new RecordError("closed", "the record store is closed");
+		for (const changeset of changesets) checkChangeset(changeset);
+		const deadline = this.#deadline();
+		const tip = await this.#repository.fetch(this.#remote, this.#branch, deadline);
+		const changed = new Map<string, Date>();
+		if (tip === undefined) return changed;
+		for (const changeset of changesets) {
+			const last = await this.#repository.lastChange(tip, `changesets/${changeset}`, deadline);
+			if (last !== undefined) changed.set(changeset, last.at);
+		}
+		return changed;
+	}
+
+	/**
+	 * How much the branch's tip holds, or `undefined` where that is more files than a call counts. It answers past the limit
+	 * on record bytes, which every read refuses. Never pushes.
+	 */
+	async size(): Promise<TipSize | undefined> {
+		if (this.#closed) throw new RecordError("closed", "the record store is closed");
+		const deadline = this.#deadline();
+		const tip = await this.#repository.fetch(this.#remote, this.#branch, deadline);
+		if (tip === undefined) return new TipSize({ entries: 0, bytes: 0, listing: 0 });
+		const size = await StateTree.size(this.#repository, tip, deadline);
+		return size && new TipSize(size);
+	}
+
+	/** The commit that took `changeset`'s records off the branch, and its date; `undefined` for one still there or never written. */
+	async left(changeset: string): Promise<{ readonly commit: string; readonly at: Date } | undefined> {
+		this.#check(changeset);
+		const deadline = this.#deadline();
+		const tip = await this.#repository.fetch(this.#remote, this.#branch, deadline);
+		if (tip === undefined || (await StateTree.folders(this.#repository, tip, deadline)).has(changeset))
+			return undefined;
+		return this.#repository.lastChange(tip, `changesets/${changeset}`, deadline);
+	}
+
+	/**
 	 * Removes in one commit each changeset in `seen` whose folder at the fresh tip still has the tree ID `seen` gives it,
 	 * whose name `merged` holds, and which holds records alone, so a later `add` starts the changeset afresh. `merged`
 	 * names the changesets whose pull requests GitHub says are merged; any other is kept unread, since a pull request
@@ -329,9 +371,14 @@ export class GitRecordStore implements RecordStore {
 	 * pushes only a commit that removes whole changeset folders and changes nothing else, and pushes that whatever the
 	 * tip's totals, so it can bring a tip past the store's limits back under. It judges folders, in `seen`'s order, only
 	 * while their entries and readable bytes together stay within those limits, and defers the rest unread. Every lost
-	 * race re-decides on the new tip.
+	 * race re-decides on the new tip. It also keeps a folder the branch changed after `unchangedSince`, by
+	 * its commits' dates: one removed and written back the same has the tree ID it had, and is a fresh write.
 	 */
-	async retire(seen: ReadonlyMap<string, string>, merged: ReadonlySet<string>): Promise<Retirement> {
+	async retire(
+		seen: ReadonlyMap<string, string>,
+		merged: ReadonlySet<string>,
+		unchangedSince: Date,
+	): Promise<Retirement> {
 		if (this.#closed) throw new RecordError("closed", "the record store is closed");
 		for (const changeset of seen.keys()) checkChangeset(changeset);
 		return this.#land(async (tip, deadline) => {
@@ -348,12 +395,18 @@ export class GitRecordStore implements RecordStore {
 			// A call's own judgements and totals, so what it holds stays within one call's limits and outlives it in nothing.
 			const judged = new Map<string, Judged>();
 			const spent = { entries: 0, bytes: 0 };
+			const fresh = async (changeset: string) => {
+				if (tip === undefined) return false;
+				const last = await this.#repository.lastChange(tip, `changesets/${changeset}`, deadline);
+				return last === undefined || !(last.at <= unchangedSince);
+			};
 			for (const [changeset, oid] of seen) {
 				const now = folders.get(changeset);
 				if (now === undefined) value.absent.push(changeset);
 				else if (now !== oid) value.changed.push(changeset);
 				else if (!merged.has(changeset)) value.kept.push(changeset);
 				else if (value.deferred.length > 0) value.deferred.push(changeset);
+				else if (await fresh(changeset)) value.changed.push(changeset);
 				else {
 					const verdict = await StateTree.judgeFolder(this.#repository, changeset, now, judged, spent, deadline);
 					value[verdict === "clean" ? "removed" : verdict === "stray" ? "strays" : verdict].push(changeset);

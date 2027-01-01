@@ -22,6 +22,7 @@ import {
 	type RepositorySource,
 	ReviewPlan,
 	type ReviewProvider,
+	type ReviewStatus,
 	Revision,
 	reviewPayloads,
 	git as runGit,
@@ -46,6 +47,7 @@ import {
 	DismissError,
 	DismissHarness,
 	FilePolicies,
+	interruptedVerdict,
 	JudgingFiles,
 	lensesByPath,
 	NpmSource,
@@ -701,13 +703,72 @@ export async function publish(
 	const base = await currentBase(io.cwd, pullRequest);
 	const { config } = await loadConfig(changeset.repoRoot, { kind: "revision", commit: pullRequest.base.sha }, ".");
 	// `publish.emoji` is the base's to say, and the base is known only once the pull request is read.
-	const provider = config.publish.emoji === "on" ? reader : await gitHubFor(io.cwd, io.env, { emoji: false });
+	const posting = config.publish.emoji === "on" ? reader : await gitHubFor(io.cwd, io.env, { emoji: false });
+	// Shared reviews count only where the base writes that they do, never for a fork's head, and `melian records relay` takes
+	// none of a pull request into another branch than the default one. There this machine's own review is all there is, and
+	// sets the status.
+	const { repository, head: from } = pullRequest;
+	const { ref, defaultBranch } = pullRequest.base;
+	const ours =
+		`${from.repository?.owner}/${from.repository?.name}`.toLowerCase() ===
+		`${repository.owner}/${repository.name}`.toLowerCase();
+	// A status stays with its commit, so one set here would still stand once the pull request moved back.
+	const written = await writesWriterTrust(changeset.repoRoot, pullRequest.base.sha);
+	const reviewed = () =>
+		PullRequestStatus.shares(io, target.number, changeset, pullRequest.head.sha).catch((error) => {
+			// A repository that shares no review needs no store that can be read.
+			if (written) throw error;
+			return false;
+		});
+	if (ours && ref !== defaultBranch && (await reviewed())) {
+		const back = defaultBranch ?? "the default branch";
+		throw new CliError(
+			`this review is not published: the pull request merges into ${ref}, and this repository already shares a review of its head made for ${back}, whose status this one alone would replace; publish once it merges into ${back} again, or has a new head`,
+		);
+	}
+	const shares = ours && ref === defaultBranch && written;
+	const at = { base: pullRequest.base.sha, head: pullRequest.head.sha };
+	const shared = shares ? PullRequestStatus.of(io, target.number, "git:origin", { at }) : undefined;
+	let own: Verdict | undefined;
+	let decided: ReviewStatus | undefined;
+	const provider =
+		shared?.over(
+			posting,
+			() => own!.publishable().reviewStatus(),
+			(status) => {
+				decided = status;
+			},
+		) ?? posting;
 	const path = await storagePath(changeset.repoRoot, changeset.id, io.env, false);
 	const storage = await openStorage(path);
 	// Only the publish task: a review a crash interrupted must not resume here and spend tokens on real models.
 	const publishHarness = await openPublishHarness(storage, idleModels(io.env), provider);
 	const { harness } = publishHarness;
 	try {
+		const root = (await harness.root(context)).id;
+		const { head } = changeset.revision;
+		own = await readVerdict(harness, root, Revision.key(changeset.revision), context);
+		const interrupted = await interruptedVerdict(harness, root, head, Revision.key(changeset.revision), context);
+		// publishReview refuses a review of another head or base, and says to review again, which sharing this one is no way to.
+		const stale = head !== pullRequest.head.sha || changeset.revision.base !== (base ?? pullRequest.base.sha);
+		const lacking = async (verdict: Verdict | undefined) =>
+			verdict === undefined || stale ? [] : ((await shared?.unshared(verdict)) ?? []);
+		const alone = await lacking(own);
+		if (alone.length > 0) {
+			const writer = await writerTrust(reader, pullRequest);
+			throw new CliError(
+				`this review is not published, since no review this repository shares holds ${alone.map(({ id }) => id).join(", ")} as it does here, so the status could turn green over ${alone.length === 1 ? "it" : "them"}; ${
+					writer.trusted
+						? `share this review first, then publish: melian review "${argument}" --no-walkthrough --records dir:<folder>, then melian records relay "${argument}" --from dir:<folder> --expect-base ${pullRequest.base.sha} --expect-head ${head}; if it is shared already, a later shared review answered what it found, and this one stays unpublished`
+						: `it cannot be shared while ${writer.detail}: have someone with write permission push the head, then review it again`
+				}`,
+			);
+		}
+		const left = await lacking(interrupted);
+		if (left.length > 0)
+			throw new CliError(
+				`this review is not published, since an earlier publication of this head was cut off and would now post ${left.map(({ id }) => id).join(", ")}, which no review this repository shares holds; share a review that finds the same, or publish once the pull request has a new head`,
+			);
 		// A head that moved has no merge base here, and publishReview refuses it for the head before it reads this.
 		const published = await publishReview({
 			harness,
@@ -716,6 +777,7 @@ export async function publish(
 			pullRequest,
 			base: base ?? pullRequest.base.sha,
 			trustedWriters: config.trust.writers,
+			...(shared && { checked: { verdict: own } }),
 			walkthrough: {
 				...config.publish.walkthrough,
 				enabled: options.walkthrough !== false && config.publish.walkthrough.enabled,
@@ -731,7 +793,11 @@ export async function publish(
 		io.stdout(
 			`Published review ${published.review} of ${short(pullRequest.head.sha)} to ${pullRequest.url}: ${parts.join(", ")}.\n`,
 		);
-		io.stdout(`Status ${published.status.state}: ${published.status.description}\n`);
+		io.stdout(
+			decided === undefined
+				? `Status ${published.status.state}: ${published.status.description}\n`
+				: `Status ${decided.state}: ${visibleText(decided.description)}, as every review this repository shares decides it together.\n`,
+		);
 		io.stdout(new PublicationAttestations(published.attestations).render());
 		for (const { reason } of published.superseded) {
 			io.stdout(`An interrupted publication for an earlier target was dropped without posting: ${reason}\n`);
@@ -775,6 +841,10 @@ export class StoredReview {
 	private constructor(changeset: Changeset, argument: string) {
 		this.changeset = changeset;
 		this.argument = argument;
+	}
+
+	static of(changeset: Changeset, argument: string): StoredReview {
+		return new StoredReview(changeset, argument);
 	}
 
 	static async open(io: Io, argument: string): Promise<StoredReview> {
@@ -1035,14 +1105,15 @@ export type DecidedRounds = {
 
 // Decides every round `store` holds of the target's revision again, from the records it holds now, dismissals
 // included. It needs no review on this machine and asks no model, so a dismissal that lands changes the answer at once.
-// With `pooled` each round is decided on what every round recorded, not its own records alone.
+// With `pooled` each round is decided on what every round recorded, not its own records alone. A caller that fetched the
+// target hands on what it read as `fetched`, since another command in this clone can move the refs before a second read.
 export async function decideRecords(
 	io: Io,
 	argument: string,
 	store: string,
-	{ pooled = false }: { readonly pooled?: boolean } = {},
+	{ pooled = false, fetched }: { readonly pooled?: boolean; readonly fetched?: Changeset } = {},
 ): Promise<DecidedRounds> {
-	const review = await StoredReview.open(io, argument);
+	const review = fetched === undefined ? await StoredReview.open(io, argument) : StoredReview.of(fetched, argument);
 	const { changeset } = review;
 	const { repoRoot } = changeset;
 	const reviewed = await ReviewSource.ofStored(review, io.env);
@@ -1059,6 +1130,8 @@ export async function decideRecords(
 	const { commit, records } = await from.read(changeset, io.env);
 	if (from.kind === "git" && commit === null)
 		throw new NoRoundError(`${store.slice("git:".length)} has no melian/state, so it holds no round`);
+	const archived = records.length === 0 ? await from.archived(argument, changeset, io.env) : undefined;
+	if (archived !== undefined) throw new NoRoundError(archived);
 	const state = commit === null ? undefined : await storedState(from, reviewed, commit, io.env);
 	const revision = Revision.key(changeset.revision);
 	const rounds = records

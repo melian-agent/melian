@@ -165,6 +165,8 @@ type Round = {
 	readonly beside?: readonly Report[];
 	// Whether the policy is main's as it is now, as a pull request's is, and not the merge base's.
 	readonly now?: true;
+	// Whether the review shares nothing, as one run without --records.
+	readonly unshared?: true;
 };
 
 // One review of the branch as it stands, its records then relayed to the remote's melian/state.
@@ -180,6 +182,7 @@ async function review({
 	marker = "You are the correctness reviewer",
 	beside,
 	now,
+	unshared,
 }: Round = {}) {
 	const machine = on ?? (await host());
 	const { fake } = machine;
@@ -250,7 +253,7 @@ async function review({
 							context,
 						)
 					).records,
-		records: store,
+		...(unshared ? {} : { records: store }),
 		...(pull === undefined
 			? {}
 			: {
@@ -379,6 +382,16 @@ const second: Report = {
 };
 
 describe("a review that acts on the answer of melian/state", { timeout: 60_000 }, () => {
+	it("shares a review that finished without --records once it is run again with it, asking no model", async () => {
+		const machine = await host();
+		const alone = await review({ reports: [report], owedFrom: null, on: machine, unshared: true });
+		expect(alone.written).toEqual([]);
+		// A model asked now would report nothing, and no verifier would answer.
+		const again = await review({ verifier: false, owedFrom: null, on: machine });
+		expect([again.asked, shown(again.verdict)]).toEqual([0, shown(alone.verdict)]);
+		expect(await agreed(again)).toBe("failure");
+	});
+
 	it("carries an earlier round's confirmed finding, asking no verifier, and decides what a later reader does", async () => {
 		await (await review({ reports: [report], owedFrom: null })).relay();
 

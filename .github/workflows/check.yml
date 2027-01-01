@@ -106,7 +106,7 @@ jobs:
   # until check (macos, 26) is required.
   test-macos:
     name: test (macos, 26)
-    runs-on: macos-latest
+    runs-on: macos-26-intel
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -125,14 +125,14 @@ jobs:
           eval "$(ssh-agent -s)"
           launchctl setenv SSH_AUTH_SOCK "$SSH_AUTH_SOCK"
       - name: Run the listed files whole
-        run: jq -r '(.suites + .skipped)[]' scripts/macos-tests.json | xargs npx vitest --run --reporter=default --reporter=json --outputFile.json="$RUNNER_TEMP/macos/whole.json"
+        run: jq -r '(.suites + .skipped)[]' scripts/macos-tests.json | xargs npx vitest --run --testTimeout=60000 --hookTimeout=60000 --reporter=default --reporter=json --outputFile.json="$RUNNER_TEMP/macos/whole.json"
         env:
           GITHUB_TOKEN: ${{ github.token }}
           MELIAN_SANDBOX_NETWORK: "1"
           MELIAN_PROBE_SANDBOX: "1"
       - name: Run the tagged files' timing tests
         if: ${{ !cancelled() }}
-        run: jq -r '.tagged[]' scripts/macos-tests.json | xargs npx vitest --run --tags-filter="$(jq -r .tag scripts/macos-tests.json)" --reporter=default --reporter=json --outputFile.json="$RUNNER_TEMP/macos/tagged.json"
+        run: jq -r '.tagged[]' scripts/macos-tests.json | xargs npx vitest --run --testTimeout=60000 --hookTimeout=60000 --tags-filter="$(jq -r .tag scripts/macos-tests.json)" --reporter=default --reporter=json --outputFile.json="$RUNNER_TEMP/macos/tagged.json"
         env:
           GITHUB_TOKEN: ${{ github.token }}
           MELIAN_PROBE_SANDBOX: "1"

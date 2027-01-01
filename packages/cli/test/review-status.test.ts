@@ -1,9 +1,9 @@
 import { Changeset, type CheckRecord, type RecordEnvelope, type Verdict } from "@melian-agent/core";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { ReviewRecords } from "../../pipeline/src/review-records.ts";
 import { baseAndHead, gitIn, removeRepository } from "../../pipeline/test/fixtures/repo.ts";
 import type { DecidedRounds } from "../src/commands.ts";
-import { pooled } from "../src/review-status.ts";
+import { backs, type DecidedStatus, PullRequestStatus, pooled } from "../src/review-status.ts";
 
 // Issue #806: what several rounds of one version, each decided on every record there is, come to together.
 
@@ -26,14 +26,25 @@ type Given = {
 	readonly notRun?: readonly Partial<CheckRecord>[];
 	readonly ran?: readonly Partial<CheckRecord>[];
 	readonly owed?: readonly string[];
+	readonly waits?: readonly string[];
 	readonly impasse?: "lostRecord" | "mergeBases";
 };
 const found = (given: number | readonly string[]) =>
 	(typeof given === "number" ? Array.from({ length: given }, (_, index) => `${index}`) : given).map((id) => ({ id }));
-const round = ({ status = "findings", block = 0, acknowledge = 0, notRun = [], ran, owed = [], impasse }: Given) => ({
+const round = ({
+	status = "findings",
+	block = 0,
+	acknowledge = 0,
+	notRun = [],
+	ran,
+	owed = [],
+	waits,
+	impasse,
+}: Given) => ({
 	round: "",
 	read: {
 		owed,
+		waits,
 		...(impasse && { impasse }),
 		verdict: { status, findings: { block: found(block), acknowledge: found(acknowledge) }, notRun, ran },
 	},
@@ -158,6 +169,35 @@ describe("the status several rounds give together", () => {
 		expect(of([{ block: 1, owed }])).not.toHaveProperty("owed");
 	});
 
+	it("names the findings only a person can close, from the round that waits for them", () => {
+		const waits = ["0123456789abcdef"];
+		const waiting = { ...unread, notRun: [records("still owes b.ts")], waits };
+		const refused = { ...unread, notRun: [records("a record was refused")] };
+		for (const rounds of [
+			[unread, waiting],
+			[waiting, unread],
+			[refused, waiting],
+			[waiting, refused],
+		]) {
+			expect(of(rounds)).toMatchObject({ description: "Not reviewed: still owes b.ts", waits });
+			expect(of(rounds)).not.toHaveProperty("owed");
+		}
+		expect(of([unread])).not.toHaveProperty("waits");
+		expect(of([{ waits }])).not.toHaveProperty("waits");
+	});
+
+	it("names a file still to read in one round beside a finding that another waits for", () => {
+		const waiting = { ...unread, notRun: [records("still owes b.ts")], waits: ["0123456789abcdef"] };
+		const owing = { ...unread, notRun: [records("still owes c.ts")], owed: ["c.ts"] };
+		for (const rounds of [
+			[waiting, owing],
+			[owing, waiting],
+		])
+			expect(of(rounds)).toMatchObject({
+				...{ description: "Not reviewed: still owes c.ts", owed: ["c.ts"], waits: ["0123456789abcdef"] },
+			});
+	});
+
 	it("says why, and what is owed, from a round that owes files before one its own records refuse", () => {
 		const refused = { ...unread, notRun: [records("names two accounts")] };
 		const owing = { ...unread, notRun: [records("still owes b.ts")], owed: ["b.ts"] };
@@ -205,4 +245,48 @@ describe("the status several rounds give together", () => {
 		].map((each) => each.toJSON());
 		expect(of([{}], held).files).toEqual({ changed: 3, read: 2 });
 	});
+});
+
+it("hands on what a provider holds that is no method", () => {
+	const provider = { name: "github", login: () => "ana" } as never;
+	const over = PullRequestStatus.of({} as never, 7, "git:origin").over(
+		provider,
+		() => ({}) as never,
+		() => {},
+	);
+	expect([Reflect.get(over, "name"), Reflect.get(over, "absent")]).toEqual(["github", undefined]);
+});
+
+it("lets a publication set an error of its own, and no pass or failure the shared reviews did not decide", async () => {
+	const status = PullRequestStatus.of({} as never, 7, "git:origin");
+	const shared = { state: "failure", description: "Blocked by 1 finding" } as DecidedStatus;
+	const post = vi.spyOn(status, "post").mockResolvedValue(shared);
+	const [setStatus, told] = [vi.fn(), vi.fn()];
+	const own = { state: "error", description: "Not reviewed: static.tsc did not run" } as const;
+	const over = status.over({ setStatus } as never, () => own, told);
+	// The last two are of a verdict that changed since `own` was read, as a dismissal on this machine changes one.
+	for (const given of [own, { ...own, state: "success" }, { ...own, state: "failure" }] as const)
+		await over.setStatus("h", given, "url", "b");
+	expect([setStatus.mock.calls, post.mock.calls, told.mock.calls]).toEqual([
+		[],
+		[[{ url: "url" }], [{ url: "url" }], [{ url: "url" }]],
+		[[shared], [shared], [shared]],
+	]);
+	const refused = { state: "error", description: "Melian could not post its review" } as const;
+	await over.setStatus("h", refused, "url", "b");
+	expect(setStatus.mock.calls).toEqual([["h", refused, "url", "b"]]);
+	expect(post).toHaveBeenCalledTimes(3);
+});
+
+it.each([
+	["P1", "P1", true],
+	["P1", "P2", true],
+	["P2", "P1", false],
+	[undefined, "P1", false],
+	[undefined, "nit", true],
+	["P0", undefined, true],
+	["P1", undefined, false],
+] as const)("takes a shared report of severity %s for one of %s here: %s", (severity, here, expected) => {
+	expect(backs({ id: "a", severity }, { id: "a", severity: here })).toBe(expected);
+	expect(backs({ id: "a", severity }, { id: "b", severity: here })).toBe(false);
 });

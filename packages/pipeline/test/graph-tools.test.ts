@@ -27,7 +27,7 @@ import {
 } from "@melian-agent/pipeline/testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { EntryRecord, JsonObject, ToolExecutionApi } from "../src/harness.ts";
-import { LensDocument, lensListedTools } from "../src/lens-tools.ts";
+import { LensDocument, lensListedTools, readStandards } from "../src/lens-tools.ts";
 import { baseAndHead, gitIn, isolatedGitEnv, lines, writeFiles } from "./fixtures/repo.ts";
 import { twoLensTiers } from "./fixtures/review-scenario.ts";
 
@@ -573,7 +573,10 @@ describe("graph tools", { timeout: 60_000 }, () => {
 		expect(Buffer.byteLength(bytes!)).toBeLessThanOrEqual(lensListedTools.search.outputLimits!.maxBytes!);
 	});
 
-	it("bounds and quotes a read refused inside the tool, including a replay", async () => {
+	it.each([
+		["read_file", lensListedTools.read_file, { path: "src/user.ts" }],
+		["read_standards", readStandards, { name: "docs/guide.md" }],
+	] as const)("bounds and quotes a read refused inside the tool, including a replay: %s", async (_, tool, args) => {
 		const nonce = "0123456789abcdef01234567";
 		const api = {
 			conversationId: 1,
@@ -602,7 +605,7 @@ describe("graph tools", { timeout: 60_000 }, () => {
 				};
 			},
 		} as unknown as ToolExecutionApi;
-		expect(await lensListedTools.read_file.execute({ path: "src/user.ts" }, api, context)).toEqual({
+		expect(await (tool.execute as (...given: unknown[]) => Promise<unknown>)(args, api, context)).toEqual({
 			isError: true,
 			diagnostics: [
 				{
