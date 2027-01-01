@@ -1,9 +1,11 @@
 import { KeyedRequest, type RecordJson } from "@melian-agent/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { Proof } from "../src/carried.ts";
 import { codeVersion, melianInstall } from "../src/code-version.ts";
 import type * as Probing from "../src/probing.ts";
-import { probeEvidenceBudget, probeEvidenceCutWording } from "../src/probing.ts";
+import { probeEvidenceBudget, probeEvidenceCutWording, renderProof, rerunEvidenceBudget } from "../src/probing.ts";
 import { verificationRequest } from "../src/verification.ts";
+import { claimKey } from "../src/verification-waves.ts";
 import { cutCandidate, cutRequest, cutReruns } from "./fixtures/verification-cut.ts";
 
 // Stands in for a change to how evidence is cut: a budget no cut fits, or a cut marker worded another way, which only a
@@ -65,6 +67,52 @@ describe("verificationRequest's cut of probe evidence", () => {
 		expect(Buffer.byteLength(cuts[cut.key]!)).toBeLessThanOrEqual(probeEvidenceBudget);
 		// The key's fixed nonce stands in for the review's, which is drawn afresh on every review.
 		expect(cuts[cut.key]).not.toContain("n".repeat(24));
+	});
+
+	it("cuts a candidate's own probes to what the probes of its earlier reports leave of one budget", () => {
+		const nonce = "n".repeat(24);
+		const proof = (script: string) => ({
+			report: { record: "1", finding: "2" },
+			rerun: {
+				probes: [
+					{
+						attack: { target: "t", reason: "r", passing: "p", failing: "f" },
+						script,
+						files: [],
+						exit: 1,
+						passes: 0,
+					},
+				],
+			},
+			regions: [],
+			cited: [],
+		});
+		const own = cutCandidate("lens.trust-boundary@1@careful", "4123456789abcdef", "s".repeat(40 * 1024));
+		const carrying = (...proofs: Proof[]) => ({
+			...own,
+			carried: {
+				[claimKey(own.state.claims[0]!)]: {
+					alone: true,
+					ruleId: "trust-boundary",
+					severity: "P1" as const,
+					sightings: [],
+					texts: [],
+					answers: [],
+					proofs,
+				},
+			},
+		});
+		const cutsOf = (candidate: ReturnType<typeof cutCandidate>) =>
+			(keyOf(candidate).request as { cuts?: Record<string, string> }).cuts?.[own.key];
+		expect(cutsOf(own)).toBeUndefined();
+		const proofs = [proof("p".repeat(rerunEvidenceBudget / 2)), proof("q".repeat(rerunEvidenceBudget / 2 - 8192))];
+		const shown = proofs.map((each) => renderProof("c1", each, nonce)).join("\n\n");
+		const left = probeEvidenceBudget - Buffer.byteLength(shown);
+		expect(Buffer.byteLength(cutsOf(carrying(...proofs))!)).toBeLessThanOrEqual(left);
+		expect(Buffer.byteLength(cutsOf(carrying(...proofs))!)).toBeGreaterThan(left - 1024);
+		// A report with no probe to show takes none of it, however many there are.
+		const none = { ...proof(""), rerun: { none: "kept" } as const };
+		expect(cutsOf(carrying(...Array(400).fill(none)))).toBeUndefined();
 	});
 
 	// Round 2's design finding on this pull request: a key that held a cut over fixed samples missed a change the samples

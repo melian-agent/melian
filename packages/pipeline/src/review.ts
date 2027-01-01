@@ -159,7 +159,7 @@ import {
 	UsageDoc,
 } from "./harness.ts";
 import { JudgingFiles } from "./judging-files.ts";
-import { proofResult, type RunAt, rerunReports } from "./kept-probes.ts";
+import { type ProbeRunner, proofResult, rerunReports } from "./kept-probes.ts";
 import { handoverWording, lensRequest, type MutantLister } from "./lens-request.ts";
 import { type LensCopy, lensCopies } from "./lens-reuse.ts";
 import {
@@ -2148,7 +2148,7 @@ async function headProbes(
 	repoRoot: string,
 	config: MelianConfig,
 	found: { readonly tools: ProbeTool[] },
-): Promise<RunAt> {
+): Promise<ProbeRunner> {
 	const sandbox = probeSandboxOf(request);
 	const environment: ProbingEnvironment = {
 		writer: request.writer!,
@@ -2160,7 +2160,10 @@ async function headProbes(
 	};
 	// The review has read each pinned tool once already, so none needs a download here.
 	const source = request.harness instanceof ReviewHarness ? request.harness.probeTools : undefined;
-	return (probe, head) => runHeadProbe(probe, { repoRoot, head }, environment, sandbox, undefined, source);
+	return {
+		environment,
+		at: (probe, head) => runHeadProbe(probe, { repoRoot, head }, environment, sandbox, undefined, source),
+	};
 }
 
 type ProbeRerunInput = {

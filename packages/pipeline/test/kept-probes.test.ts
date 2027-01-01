@@ -42,7 +42,7 @@ import { ChangeLenses } from "../src/change-lenses.ts";
 import { type CoverageAnswer, CoverageReader, PresentChange } from "../src/coverage-reader.ts";
 import { proofResult, rerunReports } from "../src/kept-probes.ts";
 import { FilePolicies } from "../src/policy-digest.ts";
-import type { ProbeRun } from "../src/probing.ts";
+import { type ProbeRun, type ProbingEnvironment, renderProof, rerunEvidenceBudget } from "../src/probing.ts";
 import { verifierMarker } from "../src/verification-instructions.ts";
 import { baseAndHead, commit, gitIn, isolatedGitEnv, writeFiles } from "./fixtures/repo.ts";
 
@@ -298,8 +298,9 @@ describe("the runs a review may spend on earlier reports' probes", () => {
 	// What `rerunReports` makes of reports made at `head`, each keeping one probe of its own script, and where it ran each.
 	async function rerunning(
 		reports: readonly { readonly head: string | undefined; readonly scripts?: readonly string[] }[],
-		run: (at: "here" | "found", script: string) => ProbeRun,
+		run: (at: "here" | "found", script: string) => ProbeRun | Promise<ProbeRun>,
 		harness?: Awaited<ReturnType<typeof harnesses>>,
+		environment = {},
 	) {
 		const { base, head } = (await Changeset.resolve(repo, "main...feature")).revision;
 		const calls: string[] = [];
@@ -311,12 +312,14 @@ describe("the runs a review may spend on earlier reports' probes", () => {
 				head: at,
 				probes: scripts?.map((script) => ({ attack: attacked, script, files: [], exit: 1 })),
 			})),
-			async () =>
-				async ({ script }, commit) => {
+			async () => ({
+				environment: environment as ProbingEnvironment,
+				at: async ({ script }, commit) => {
 					const at = commit === head ? "here" : "found";
 					calls.push(at);
 					return run(at, script);
 				},
+			}),
 			context,
 		);
 		return { outcomes, calls };
@@ -330,6 +333,34 @@ describe("the runs a review may spend on earlier reports' probes", () => {
 		expect(calls).toHaveLength(48);
 		expect(outcomes.map((each) => "none" in each)).toEqual([...Array(12).fill(false), true]);
 		expect(outcomes.at(-1)).toEqual({ none: "left" });
+	});
+
+	it("show a verifier no more than their share of its evidence, and the reports past it are left", async () => {
+		const quiet = async (at: "here" | "found") => ended(at === "here" ? 0 : 1);
+		const of = (script: string) => ({ head: parent(), scripts: [script] });
+		const size = async (script: string) => {
+			const { outcomes } = await rerunning([of(script)], quiet);
+			return Buffer.byteLength(renderProof("c1", { head: parent(), rerun: outcomes[0]! }, "n".repeat(24)));
+		};
+		const room = rerunEvidenceBudget - (await size(""));
+		expect((await rerunning([of("x".repeat(room))], quiet)).outcomes).toMatchObject([{ probes: [{ passes: 2 }] }]);
+		expect((await rerunning([of("x".repeat(room + 1))], quiet)).outcomes).toEqual([{ none: "left" }]);
+		// The next report past it is left too, however short, and nothing of it is run.
+		const both = await rerunning([of("x".repeat(room)), of("y"), of("z")], quiet);
+		expect(both.outcomes.slice(1)).toEqual([{ none: "left" }, { none: "left" }]);
+		expect(both.calls).toHaveLength(8);
+	});
+
+	it("show nothing where the probe passes at the commit it was found at too, as on a host that cannot show the problem", async () => {
+		const reports = [{ head: parent(), scripts: ["one()", "two()"] }];
+		const reading = async (run: (at: "here" | "found", script: string) => number) =>
+			proofResult((await rerunning(reports, (at, script) => ended(run(at, script)))).outcomes[0]!);
+		expect(await reading(() => 0)).toBe("unrun");
+		expect(await reading((at, script) => (at === "here" || script === "two()" ? 0 : 1))).toBe("unrun");
+		// One that still fails here says more than one that shows nothing.
+		expect(await reading((at, script) => (at === "here" && script === "two()" ? 1 : 0))).toBe("failed");
+		// A run cut short there says nothing either way.
+		expect(await reading((at) => (at === "here" ? 0 : 125))).toBe("passed");
 	});
 
 	it("are none again for a script two reports share, or for one that already ended", async () => {
@@ -351,6 +382,43 @@ describe("the runs a review may spend on earlier reports' probes", () => {
 		expect(proofResult(outcomes[0]!)).toBe("failed");
 		const untestable = await rerunning([{ head: parent(), scripts: ["cannot()"] }], () => ended(125));
 		expect([untestable.calls, proofResult(untestable.outcomes[0]!)]).toEqual([["here"], "failed"]);
+	});
+
+	it.each([
+		["cut", { truncated: true }],
+		["out of time", { timedOut: true }],
+	])("take no pass from a run that was %s, which a repeat tries again", async (_, how) => {
+		const harness = await harnesses();
+		const reports = [{ head: parent(), scripts: ["run()"] }];
+		const cut = ended(0) as Extract<ProbeRun, { result: unknown }>;
+		const first = await rerunning(reports, () => ({ ...cut, result: { ...cut.result, ...how } }), harness);
+		expect([first.calls, first.outcomes.map(proofResult)]).toEqual([["here"], ["failed"]]);
+		const again = await rerunning(reports, fixed, harness);
+		expect([again.calls, again.outcomes.map(proofResult)]).toEqual([["here", "here", "here", "found"], ["passed"]]);
+	});
+
+	it("are made again once what they run in changes, such as the host's Node", async () => {
+		const harness = await harnesses();
+		const reports = [{ head: parent(), scripts: ["run()"] }];
+		await rerunning(reports, fixed, harness, { node: "v22" });
+		expect((await rerunning(reports, fixed, harness, { node: "v22" })).calls).toEqual([]);
+		expect((await rerunning(reports, () => ended(1), harness, { node: "v24" })).calls).toEqual(["here"]);
+	});
+
+	it("keep the run that ended first when two reviews make one at once", async () => {
+		const harness = await harnesses();
+		const reports = [{ head: parent(), scripts: ["race()"] }];
+		let second: Awaited<ReturnType<typeof rerunning>> | undefined;
+		const first = await rerunning(
+			reports,
+			async () => {
+				second ??= await rerunning(reports, () => ended(1), harness);
+				return ended(0);
+			},
+			harness,
+		);
+		expect([second, first].map((each) => each!.outcomes.map(proofResult))).toEqual([["failed"], ["failed"]]);
+		expect((await rerunning(reports, () => ended(0), harness)).calls).toEqual([]);
 	});
 
 	it("say nothing where one is refused, which a repeat tries again", async () => {
@@ -550,6 +618,15 @@ describe("a finding a probe proved, once its code changes", { timeout: 60_000 },
 		const { findings } = await answerOf(first.stored);
 		return { store, first, id: findings[0]!.id, carried: await carry(first.stored) };
 	}
+
+	it("is a false alarm on a verifier's word at its own commit, when the first verifier failed", async () => {
+		const store = new MemoryRecordStore({ payloads: reviewPayloads });
+		const first = await round(store, { proves: ["../secret"], verifier: false });
+		const { id } = (await answerOf(first.stored)).findings[0]!;
+		const second = await round(store, { carried: await carry(first.stored), verifier: gone(id) });
+		expect(second.claims).toMatchObject([{ id, verification: { verdict: "refuted" } }]);
+		expect(await openIn(second.stored)).toBe(0);
+	});
 
 	it("closes on a new line when no verifier had answered before, and not on an old one", async () => {
 		const { store, first, id, carried } = await unanswered(confined);

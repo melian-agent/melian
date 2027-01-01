@@ -249,6 +249,7 @@ export const VerificationTask = defineTask<VerificationInput, Checkpoint, Verifi
 						dismissed,
 						candidateEvidence(candidate, reruns),
 						task.input.revision.nonce,
+						evidenceRoom(candidate, task.input.revision.nonce),
 					);
 					// A candidate with no conversation is one whose evidence no verifier may be shown; it ends unasked.
 					if (instructions === undefined) continue;
@@ -428,7 +429,12 @@ export async function startVerification(
 	// A candidate whose evidence no verifier may be shown is asked nothing, so its route needs no credential.
 	const providers = asking
 		.filter(
-			(candidate) => boundProbeEvidence(candidateEvidence(candidate, reruns), input.revision.nonce) !== undefined,
+			(candidate) =>
+				boundProbeEvidence(
+					candidateEvidence(candidate, reruns),
+					input.revision.nonce,
+					evidenceRoom(candidate, input.revision.nonce),
+				) !== undefined,
 		)
 		.flatMap((candidate) => candidate.route.map((model) => model.provider));
 	// The task the read below found to attach to without unlocking. The commit acts on that alone: any other outcome
@@ -609,8 +615,9 @@ function verifierPrompt(
 	dismissed: readonly { label: string; id: string }[],
 	evidence: readonly ProbeEvidence[],
 	nonce: string,
+	room: number,
 ): string | undefined {
-	const bound = boundProbeEvidence(evidence, nonce);
+	const bound = boundProbeEvidence(evidence, nonce, room);
 	if (bound === undefined) return undefined;
 	return [
 		verifierInstructions,
@@ -646,6 +653,17 @@ function candidateEvidence(candidate: VerificationCandidate, reruns: Record<stri
 	});
 }
 
+// The bytes a candidate's own probe evidence may take: what the probes of its earlier reports, which the verifier's first
+// input shows, leave of the budget.
+function evidenceRoom({ state, carried }: VerificationCandidate, nonce: string): number {
+	const shown = state.claims.flatMap((claim, index) =>
+		(carried?.[claimKey(claim)]?.proofs ?? [])
+			.filter(({ rerun }) => "probes" in rerun)
+			.map((each) => renderProof(`c${index + 1}`, each, nonce)),
+	);
+	return probeEvidenceBudget - Buffer.byteLength(shown.join("\n\n"));
+}
+
 // What a cut candidate's verifier is shown, or why it is asked nothing; nothing for evidence that fits, which its probes
 // and the reruns already key. It cuts under the review's nonce, as the prompt does, since quoting replaces the nonce in
 // the head's text and so changes its size, and then names the boundary by the key's fixed nonce.
@@ -655,7 +673,7 @@ function cutEvidence(
 	nonce: string,
 ): string | undefined {
 	const evidence = candidateEvidence(candidate, reruns);
-	const shown = boundProbeEvidence(evidence, nonce);
+	const shown = boundProbeEvidence(evidence, nonce, evidenceRoom(candidate, nonce));
 	if (shown === undefined) return unshown(candidate);
 	const whole = evidence.map(({ label, wording, probe, again }) =>
 		renderProbeEvidence(wording, label, probe, again, nonce),
@@ -786,6 +804,7 @@ function verifierText(): unknown {
 				},
 			],
 			nonce,
+			probeEvidenceBudget,
 		)!,
 		wording,
 		planRow: probingWording.planRow,

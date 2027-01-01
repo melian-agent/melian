@@ -859,6 +859,13 @@ describe("the fixed wording each role reads", () => {
 				),
 			);
 			expect(text).not.toMatch(/\{\w+\}/);
+			// Every word of the script, its files and what it printed is inside the boundary.
+			const nonce = "n".repeat(24);
+			const [before, inside, after] = text.split(new RegExp(`</?untrusted[^>]*${nonce}[^>]*>`));
+			expect(before).not.toContain("run()");
+			expect(inside).toContain("script:\nrun()");
+			expect(inside).toContain("(nothing)");
+			expect(after?.trim()).toBe("");
 		});
 
 		it("says when it could not run here, or was not run where it was found", () => {
@@ -871,7 +878,7 @@ describe("the fixed wording each role reads", () => {
 			["kept", "The probe that failed then was not kept"],
 			["allowed", "Melian may not run its probes here"],
 			["refused", "The change holds something that keeps every probe from running on it"],
-			["left", "Melian already ran as many probes as one review may"],
+			["left", "Melian already ran, or shows, as many probes as one review may"],
 		] as const)("says why it shows no probe: %s", (why, said) => {
 			const text = shown({ none: why });
 			expect(text).toContain(`only a person can accept it. ${said}`);
