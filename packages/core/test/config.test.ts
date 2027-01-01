@@ -203,7 +203,7 @@ describe.each(sourceKinds)("loadConfig from the %s", (kind) => {
 		const image = `docker.io/library/node@sha256:${digest}`;
 
 		it("names no image and no prepare commands by default, and takes the root policy's recipe", async () => {
-			expect((await load("src/index.ts")).config.workspace).toEqual({ prepare: [], read: [] });
+			expect((await load("src/index.ts")).config.workspace).toEqual({ prepare: [], read: [], hosts: [] });
 			writeFiles(repo, {
 				"melian.yaml": `workspace: { image: '${image}', prepare: ['npm ci --ignore-scripts'] }\n`,
 			});
@@ -211,6 +211,7 @@ describe.each(sourceKinds)("loadConfig from the %s", (kind) => {
 				image,
 				prepare: ["npm ci --ignore-scripts"],
 				read: [],
+				hosts: [],
 			});
 		});
 
@@ -270,6 +271,64 @@ describe.each(sourceKinds)("loadConfig from the %s", (kind) => {
 		])("refuses a directory to read named by %s", async (_, named) => {
 			writeFiles(repo, { "melian.yaml": `workspace: { read: [/opt, ${named}] }\n` });
 			expect(await rejection(load("src/index.ts"))).toMatchObject({ code: "invalidValue", key: "workspace.read.1" });
+		});
+
+		const longest = `${"a".repeat(63)}.${"b".repeat(63)}.${"c".repeat(63)}.${"d".repeat(61)}`;
+		const hostsOf = async (hosts: string) => {
+			writeFiles(repo, { "melian.yaml": `workspace: { hosts: [${hosts}] }\n` });
+			return (await load("src/index.ts")).config.workspace.hosts;
+		};
+
+		it("names no host for prepare unless the base does, and takes at most 32 exact names", async () => {
+			writeFiles(repo, { "melian.yaml": "workspace: { prepare: [npm ci] }\n" });
+			expect((await load("src/index.ts")).config.workspace.hosts).toEqual([]);
+			const names = [
+				"registry.npmjs.org",
+				"a.bc",
+				"xn--bcher-kva.example",
+				"1.2.nexus-3",
+				"mylocalhost.io",
+				longest,
+			];
+			expect(longest).toHaveLength(253);
+			expect(await hostsOf(names.map((name) => `"${name}"`).join(", "))).toEqual(names);
+			const many = (count: number) => Array.from({ length: count }, (_, index) => `h${index}.example`).join(", ");
+			expect(await hostsOf(many(32))).toHaveLength(32);
+			expect(await rejection(hostsOf(many(33)))).toMatchObject({ code: "invalidValue", key: "workspace.hosts" });
+		});
+
+		it.each([
+			["every host", "*"],
+			["a wildcard", "*.example.com"],
+			["this machine", "localhost"],
+			["this machine, with a full stop at the end", "localhost."],
+			["a name under this machine's", "a.localhost"],
+			["an address", "127.0.0.1"],
+			["an address in short", "127.1"],
+			["an address as one number", "2130706433"],
+			["an address in hexadecimal", "0x7f.0.0.0x1"],
+			["an IPv6 address", "[::1]"],
+			["a capital letter", "Registry.npmjs.org"],
+			["a full stop at the end", "registry.npmjs.org."],
+			["a port", "registry.npmjs.org:443"],
+			["a scheme", "https://registry.npmjs.org"],
+			["a path", "registry.npmjs.org/x"],
+			["a space", "registry.npmjs.org evil.example"],
+			["a comma", "a.example,b.example"],
+			["a newline", "a.example\\n"],
+			["an empty label", "a..example"],
+			["a hyphen at a label's start", "-a.example"],
+			["a hyphen at a label's end", "a-.example"],
+			["a last label of one letter", "a.b"],
+			["a last label that starts with a digit", "a.1b"],
+			["a label of 64 characters", `${"a".repeat(64)}.example`],
+			["254 characters", `a${longest.slice(0, 190)}a.${"d".repeat(61)}a`],
+			["nothing", ""],
+		])("refuses a host for prepare named by %s", async (_, name) => {
+			expect(await rejection(hostsOf(`ok.example, "${name}"`))).toMatchObject({
+				code: "invalidValue",
+				key: "workspace.hosts.1",
+			});
 		});
 
 		it.each([
