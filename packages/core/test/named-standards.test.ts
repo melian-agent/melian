@@ -250,6 +250,17 @@ describe("a reading with names", () => {
 		expect([fits(title), fits(title + 1)]).toEqual([filler.length + 1, filler.length]);
 	});
 
+	it("reports precisely the guides beyond the combined listing budget", () => {
+		const guides = Array.from({ length: 200 }, (_, i) => `${(i < 100 ? "a" : "b").repeat(190)}${i}.md`);
+		const sections = guides.map((path) => ({ path, content: `# ${"T".repeat(190)}\n` }));
+		const reading = StandardsReading.from(sections, [], [], [], ["a*.md", "b*.md"]);
+		const listed = reading.named.map(({ path }) => path);
+		expect(listed.length).toBeGreaterThan(100);
+		expect(listed.length).toBeLessThan(guides.length);
+		expect(listed).toEqual(guides.slice(0, listed.length));
+		expect(reading.lookupGaps("b*.md")).toEqual(guides.slice(listed.length));
+	});
+
 	it("counts the line that lists a named standard against that bound", () => {
 		const small = { path: "docs/a.md", content: "# A\n" };
 		const line = Buffer.byteLength("- `docs/a.md`: A\n");
@@ -313,23 +324,6 @@ describe.each(sourceKinds)("a lens that names standards, from the %s", (kind) =>
 			({ name }) => name === "house",
 		)!;
 	};
-
-	it.runIf(kind === "worktree")("reports precisely the guides beyond the combined listing budget", async () => {
-		const guides = Array.from({ length: 200 }, (_, i) => `${(i < 100 ? "a" : "b").repeat(190) + i}.md`);
-		writeFiles(repo, {
-			"AGENTS.md": guides.map((path) => `@${path}`).join("\n"),
-			...Object.fromEntries(guides.map((path) => [path, `# ${"T".repeat(190)}\n`])),
-		});
-		const files = ["src/file.ts"];
-		const standards = await Standards.load(repo, sourceFor(repo, kind), files);
-		const names = ["a*.md", "b*.md"];
-		const reading = standards.forFiles(files, names);
-		const listed = reading.named.map(({ path }) => path);
-		expect(listed.length).toBeGreaterThan(100);
-		expect(listed.length).toBeLessThan(guides.length);
-		expect(listed).toEqual(guides.slice(0, listed.length));
-		expect(reading.lookupGaps("b*.md")).toEqual(guides.slice(listed.length));
-	});
 
 	it("checks each heading in the final list by path and name", async () => {
 		writeFiles(repo, { "AGENTS.md": lines("# Rule", "## Nested", "# Other") });
