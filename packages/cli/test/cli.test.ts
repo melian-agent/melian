@@ -2486,6 +2486,8 @@ it.each([
 			NODE_OPTIONS: `--conditions=@melian-agent/source --import=${preload}`,
 		});
 		expect(result.stderr).toContain("session closed");
+		expect(result.stderr).toContain("melian: could not close every model session.");
+		expect(result.stderr).not.toContain("provider cleanup failed");
 		expect(result.stderr).not.toContain("session expired");
 		expect(result.status).toBe(status);
 		expect(result.stdout).toContain("Verdict:");
@@ -2498,6 +2500,7 @@ it("lists old Biome notes through findings after a short review", { timeout: 120
 	const review = melian(repo, ["review", "main"], env);
 	expect(review.status).toBe(3);
 	expect(review.stdout).toContain("1 static.biome");
+	expect(review.stdout).toContain("melian findings 'main'");
 	expect(review.stdout).not.toContain("noDoubleEquals");
 	const full = melian(repo, ["findings", "main"], env);
 	expect(full.stdout).toContain("noDoubleEquals");

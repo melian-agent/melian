@@ -16,6 +16,7 @@ import {
 	openSource,
 	RecordError,
 	resolutionOverrides,
+	routeEntries,
 	Standards,
 	StandardsInventory,
 	type StaticTool,
@@ -36,6 +37,7 @@ import {
 	isMutationProduction,
 	type LinuxRoute,
 	melianInstall,
+	missingTscProject,
 	namesProxy,
 	Probe,
 	piAuthPath,
@@ -143,7 +145,8 @@ async function secretsCheck(cwd: string, env: NodeJS.ProcessEnv): Promise<{ chec
 async function setupChecks(root: string, config: MelianConfig): Promise<Check[]> {
 	const warnings: Check[] = [];
 	const warn = (detail: string) => warnings.push({ name: "setup", state: "warn", detail });
-	if (!modelTiers.some((tier) => config.models[tier]?.model !== undefined)) {
+	const routesSet = [...Object.values(config.models), ...Object.values(config.lenses).map((lens) => lens.route)];
+	if (!routesSet.some((route) => routeEntries(route).length > 0)) {
 		const routes = modelTiers.map((tier) => `  ${tier}: { model: openai-codex/gpt-6.1-sol }`);
 		warn(
 			[
@@ -153,23 +156,25 @@ async function setupChecks(root: string, config: MelianConfig): Promise<Check[]>
 			].join("\n"),
 		);
 	}
-	const checks = new Set(Object.keys(config.tiers).flatMap((tier) => checksOfTier(config, tier)));
+	const checks = checksOfTier(config, config.stages["pull-request"] ?? "full");
 	const source = await openSource(root, { kind: "worktree" });
-	const { project } = config.static.tsc;
-	const paths = await source.findPaths(/./s);
-	if (
-		checks.has("static.tsc") &&
-		!config.checks.allowSkip.includes("static.tsc") &&
-		config.static.tsc.enabled &&
-		!(await source.exists(posix.normalize(project)))
-	) {
-		const nested = paths.find((path) => path.endsWith("/tsconfig.json"));
-		const hint = nested === undefined ? "" : ` Found a package project at ${visibleText(nested)}.`;
+	const { project, enabled } = config.static.tsc;
+	const tsc = checks.includes("static.tsc") && !config.checks.allowSkip.includes("static.tsc");
+	const missing = tsc && enabled && (await missingTscProject(source, project));
+	const mutation = checks.includes("static.mutation");
+	const paths = missing || mutation ? await source.findPaths(/./s) : [];
+	if (tsc && (!enabled || missing)) {
+		const why = enabled ? `${visibleText(project)} is missing` : "it is disabled";
+		const nested = missing ? paths.find((path) => path.endsWith("/tsconfig.json")) : undefined;
+		const hint =
+			nested === undefined
+				? ""
+				: ` To check that package, set static.tsc.project to ${visibleText(JSON.stringify(nested))}.`;
 		warn(
-			`static.tsc will skip because ${visibleText(project)} is missing.${hint} The review will read not reviewed. Set checks: { allowSkip: [static.tsc] } in melian.yaml or remove static.tsc from the tiers that include it (replace static with static.biome).`,
+			`static.tsc will skip because ${why}. The review will read not reviewed.${hint} To permit a skip, add static.tsc to checks.allowSkip (for example, checks: { allowSkip: [static.tsc] }) or remove static.tsc from the review tiers (replace static with static.biome).`,
 		);
 	}
-	if (checks.has("static.mutation") && !paths.some(isMutationProduction))
+	if (mutation && !paths.some(isMutationProduction))
 		warn("static.mutation has no production TypeScript to check. A review can pass without mutation evidence.");
 	return warnings;
 }

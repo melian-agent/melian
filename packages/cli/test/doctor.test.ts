@@ -1433,11 +1433,16 @@ describe("first review setup", () => {
 		writeFileSync(join(repo, "packages/app/tsconfig.json"), "{}");
 		const { stdout, status } = await run(github());
 		expect(status).toBe(0);
-		expect(stdout).toContain("packages/app/tsconfig.json");
+		expect(stdout).toContain('static.tsc.project to "packages/app/tsconfig.json"');
 		expect(stdout).toMatch(/static\.tsc.*not reviewed.*allowSkip: \[static\.tsc\].*tiers/);
 	});
 	it.each([
 		"checks: { allowSkip: [static.tsc] }",
+		"tiers: { fast: [guardrails], audit: [static.tsc] }",
+		"tiers: { full: [guardrails] }",
+		"static: { tsc: { project: packages/app/ } }",
+		"static: { tsc: { project: ./ } }",
+		"static: { tsc: { project: ../other.json } }",
 		"static: { tsc: { project: packages/app/tsconfig.json } }",
 		"tiers: { fast: [guardrails] }",
 	])("needs no tsc warning with %s", async (policy) => {
@@ -1462,6 +1467,15 @@ describe("first review setup", () => {
 		expect(status).toBe(0);
 		expect(stdout.includes("no production TypeScript")).toBe(warn);
 	});
+	it.each(["model: openai-codex/gpt-6.1-sol", "accept: [openai-codex/gpt-6.1-sol]"])(
+		"keeps a partial route with %s",
+		async (route) => {
+			writeFileSync(join(repo, "melian.yaml"), `models: { heavy: { ${route} } }`);
+			const { stdout } = await run(github());
+			expect(stdout).toContain("heavy:");
+			expect(stdout).not.toContain("No model configured");
+		},
+	);
 	it("prints a model example Melian accepts until routes are set", async () => {
 		const { stdout } = await run(github());
 		const example = stdout.match(/^models:\n(?: {2}[^\n]+\n)+/m)?.[0];
@@ -1478,5 +1492,20 @@ it("keeps a provider failure when an unused tier cannot expand", async () => {
 	const { status, stdout } = await run(github());
 	expect(status).toBe(1);
 	expect(stdout).toContain("decisions.provider");
-	expect(stdout).toContain("extra");
+	expect(stdout).toContain("No model configured");
+	expect(stdout).toContain("static.tsc will skip");
+});
+
+it("warns when the review tier names disabled tsc even with a project", async () => {
+	writeFileSync(join(repo, "tsconfig.json"), "{}");
+	writeFileSync(join(repo, "melian.yaml"), "static: { tsc: { enabled: false } }");
+	const { stdout } = await run(github());
+	expect(stdout).toMatch(/static\.tsc.*disabled.*not reviewed/);
+});
+
+it("counts a model set on a lens alone", async () => {
+	writeFileSync(join(repo, "melian.yaml"), "lenses: { correctness: { route: { model: openai-codex/gpt-6.1-sol } } }");
+	const { stdout } = await run(github());
+	expect(stdout).toContain("heavy:");
+	expect(stdout).not.toContain("No model configured");
 });

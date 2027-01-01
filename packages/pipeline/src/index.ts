@@ -168,6 +168,7 @@ export {
 } from "./review.ts";
 export { withheld } from "./review-records.ts";
 export {
+	missingTscProject,
 	runStaticTool,
 	type StaticRun,
 	type StaticRunInput,

@@ -14,6 +14,7 @@ import {
 	parseJsonc,
 	parseTscDiagnostics,
 	type Revision,
+	type SourceReader,
 	type StaticTool,
 	type StaticToolSettings,
 	type ToolLog,
@@ -368,6 +369,14 @@ async function runBiome(run: Run, root: string, scratch: string, binary: string,
 // Whether a normalised relative path leaves the directory it is relative to, by its segments: `..config` is a child.
 function escapes(path: string): boolean {
 	return path === ".." || path.startsWith("../") || posix.isAbsolute(path);
+}
+
+/** Whether tsc would skip a missing project. A path outside the checkout fails instead. */
+export async function missingTscProject(source: SourceReader, project: string): Promise<boolean> {
+	const path = posix.normalize(project);
+	if (escapes(path)) return false;
+	const relative = path.replace(/\/$/, "");
+	return relative !== "." && (await source.exists(relative)) === undefined;
 }
 
 // The projects a tsconfig asks tsc to check, from tsc's own effective configuration, so `extends` counts as tsc counts

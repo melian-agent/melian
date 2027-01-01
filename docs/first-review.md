@@ -28,7 +28,7 @@ static:
     project: packages/app/tsconfig.json
 ```
 
-This checks that project and its references. If your team accepts a skipped TypeScript check, use the following setting instead. Merge it with any existing list.
+Melian checks the selected project. It follows references only when TypeScript lists no files for that project. If your team accepts a skipped TypeScript check, use the following setting instead. Merge it with any existing list.
 
 ```yaml
 checks:

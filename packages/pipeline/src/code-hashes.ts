@@ -2,7 +2,7 @@
 // A blank line parts every entry, so two pull requests that change different modules merge without a conflict.
 
 export const moduleHashes: Readonly<Record<string, string>> = {
-	"packages/core/src/adjudication.ts": "b96f8d2f3fa253b27c09c1cd8b32ed8ff9c742305ce2a3593dc9d60d7436e539",
+	"packages/core/src/adjudication.ts": "0cdfbe2a9ec99d20a2222289c929669456a977a7180758eec1463a31b13f3d3c",
 
 	"packages/core/src/analyser.ts": "ff7133210e79be3fe940c0e00c6b2721da26bb3091afc35cd6e677c82d57ff70",
 
@@ -62,7 +62,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/host.ts": "7eed1ca2eddcc8d68d60c069c2b22b55e76b7966664e6b2f41d2942fc5e793a4",
 
-	"packages/core/src/index.ts": "1d10a7e8906fec01c7929ca05f320a5a9426aabbd34883e2e5b421189f02530f",
+	"packages/core/src/index.ts": "f9fb4207aab90e5d86622ad1227867896919fa20cb782a5925333bbf40a469ff",
 
 	"packages/core/src/lease.ts": "1cb397fc53982d08fad19e8ec54a8032bb30e3c7d7720e9582b0458a2f1bfa4a",
 
@@ -294,7 +294,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/static-proof.ts": "b11736926ea35ab59ebb4917688f18c3bc97909e247d0b084c60e3efb340bdc6",
 
-	"packages/pipeline/src/static.ts": "0f63d3c143d76f1836bd82ae7a1d1c56974e58a2ee1764df3889bf6de2fc8c34",
+	"packages/pipeline/src/static.ts": "f0ef157c8793b06c68be16a90ec28b136142684c138409e27be6a5889e80c3f9",
 
 	"packages/pipeline/src/summarize.ts": "05e0c3b1835247e1439b00eaa87e5da25ea95d0a558f5b67cad4db48a9fd8fe6",
 
