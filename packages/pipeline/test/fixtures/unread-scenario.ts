@@ -41,6 +41,8 @@ export async function unreadReview(
 		readonly owed?: (version: string) => OwedRow[];
 		// Whether the base's own policy decides, as in a review whose records say what is still owed.
 		readonly policy?: true;
+		// The standards the lens looks up instead of carrying.
+		readonly names?: readonly string[];
 	} = {},
 ) {
 	const first = createFakeModels({ provider: "first", models: [{ id: "a" }] });
@@ -59,6 +61,7 @@ export async function unreadReview(
 			return Lens.from({
 				...lens.toJSON(),
 				...(options.tools === undefined ? {} : { tools: [] }),
+				...(options.names === undefined ? {} : { standards: { name: options.names } }),
 				levels: { ...lens.levels, careful: { ...careful, budget: { ...careful.budget, ...options.budget } } },
 			});
 		});
@@ -68,26 +71,37 @@ export async function unreadReview(
 		tiers: { full: ["lens.correctness" as const] },
 		models: { heavy: { model: "first/a", fallbacks: ["second/b"] } },
 	};
-	const policy = { kind: "revision", commit: changeset.revision.base } as const;
-	const standards = await Standards.load(repo, policy, changeset.revision.paths());
-	const review = () =>
-		reviewChangeset({
+	// `at` is the commit the standards and policy are read from, the base unless a later one is given, or `worktree`.
+	const review = async (at: string = changeset.revision.base) => {
+		const source = at === "worktree" ? ({ kind: "worktree" } as const) : ({ kind: "revision", commit: at } as const);
+		return reviewChangeset({
 			harness,
 			changeset,
 			config,
-			...(options.policy === undefined ? {} : { policy }),
+			...(options.policy === undefined ? {} : { policy: source }),
 			lenses,
-			standards,
+			standards: await Standards.load(repo, source, changeset.revision.paths()),
 			models: first.review,
 			records,
 			...(options.owed === undefined
 				? {}
 				: { owed: { rows: options.owed(lenses[0]!.version), hash: "e".repeat(64), basis: null } }),
 		});
+	};
 	// What `shared` leaves each file owed to the lens, as a later review reads it.
-	const owes = async (shared: Parameters<typeof RecordSet.of>[0]): Promise<OwedRow[]> => {
+	const owes = async (
+		shared: Parameters<typeof RecordSet.of>[0],
+		at: string = changeset.revision.base,
+		names: readonly string[] | undefined = options.names,
+	): Promise<OwedRow[]> => {
+		const policy = { kind: "revision", commit: at } as const;
+		const standards = await Standards.load(repo, policy, changeset.revision.paths());
+		const read =
+			names === options.names
+				? lenses
+				: lenses.map((lens) => Lens.from({ ...lens.toJSON(), standards: { name: names! } }));
 		const floor = triageFloor({ policy });
-		const selection = await ChangeLenses.read({ changeset, lenses, config, tier: "full", policy, floor });
+		const selection = await ChangeLenses.read({ changeset, lenses: read, config, tier: "full", policy, floor });
 		const policies = await FilePolicies.read({ changeset, policy, lenses: selection, standards, floor, config });
 		const set = RecordSet.of(shared, { counts: everyRecordCounts, payloads: reviewPayloads });
 		return [...CoverageReader.of(set, changeset.id).read(await PresentChange.read(changeset, set), policies).rows];

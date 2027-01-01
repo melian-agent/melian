@@ -1,18 +1,21 @@
 import { execFile } from "node:child_process";
 import { existsSync, realpathSync } from "node:fs";
 import { mkdir, rm, writeFile } from "node:fs/promises";
-import { dirname, join, sep } from "node:path";
+import { dirname, join, posix, sep } from "node:path";
 import {
 	checksOfTier,
 	Lens,
 	type LoadedSecrets,
+	lensCovers,
 	loadConfig,
 	loadSecrets,
 	type MelianConfig,
 	melianPaths,
 	nodeSupported,
+	openSource,
 	RecordError,
 	resolutionOverrides,
+	Standards,
 	StandardsInventory,
 	type StaticTool,
 	standardsLimits,
@@ -332,6 +335,52 @@ async function standardsCheck(cwd: string): Promise<Check | undefined> {
 	} catch (error) {
 		return {
 			name: "standards",
+			state: "warn",
+			detail: visibleText(error instanceof Error ? error.message : String(error)),
+		};
+	}
+}
+
+// The names a lens lists in `standards` that name nothing the repository has. A name can go stale as a heading is
+// reworded, and its text is then carried again, which costs more and hides nothing, so this warns.
+async function namedStandardsCheck(cwd: string, env: NodeJS.ProcessEnv): Promise<Check | undefined> {
+	const root = await git(cwd, ["rev-parse", "--show-toplevel"]).catch(() => undefined);
+	if (root === undefined) return undefined;
+	try {
+		const source = { kind: "worktree" } as const;
+		const lenses = (await Lens.everywhere(root, source)).filter((lens) => lens.standardNames().length > 0);
+		if (lenses.length === 0) return undefined;
+		const { config } = await loadConfig(root, { ...source, preferences: userFiles(env).config }, ".");
+		const paths = await (await openSource(root, source)).findPaths(/./s);
+		const scopes = lenses.map((lens) => {
+			const settings = Object.hasOwn(config.lenses, lens.name) ? config.lenses[lens.name] : undefined;
+			const coverage = { scope: lens.scope, nearer: lens.nearer ?? [], paths: lens.configured(settings).paths };
+			// Each folder has one standards chain, regardless of how many source files select it.
+			const folders = paths.filter((path) => lensCovers(coverage, path)).map((path) => posix.dirname(path));
+			return { lens, files: folders.length === 0 ? [lens.scope || "."] : [...new Set(folders)] };
+		});
+		const loaded = await Standards.load(root, source, [...new Set(scopes.flatMap(({ files }) => files))]);
+		const stale = scopes.flatMap(({ lens, files }) => {
+			const names = lens.standardNames();
+			const reading = loaded.forFiles(files, names);
+			return names.flatMap((name) => {
+				const gaps = reading.lookupGaps(name);
+				const label = `lens.${lens.name} names ${visibleText(name)}`;
+				if (gaps === undefined) return [`${label}, which gives it nothing to look up`];
+				return gaps.map((path) => `${label}, which gives it no unique lookup in ${visibleText(path)}`);
+			});
+		});
+		return {
+			name: "lookups",
+			state: stale.length === 0 ? "ok" : "warn",
+			detail:
+				stale.length === 0
+					? lenses.map((lens) => `lens.${lens.name} looks up ${lens.standardNames().length}`).join("; ")
+					: `${stale.join("; ")}; unlisted text is carried only if it fits`,
+		};
+	} catch (error) {
+		return {
+			name: "lookups",
 			state: "warn",
 			detail: visibleText(error instanceof Error ? error.message : String(error)),
 		};
@@ -911,6 +960,7 @@ export async function doctor(
 			await workspaceCheck(io.cwd, container, options.workspace),
 			...(await leftoverCheck(container)),
 			await standardsCheck(io.cwd),
+			await namedStandardsCheck(io.cwd, io.env),
 			await decisionIndexCheck(io.cwd),
 		].filter((check) => check !== undefined),
 		...(await resolutionChecks(io.cwd, io.env)),

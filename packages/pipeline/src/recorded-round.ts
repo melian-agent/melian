@@ -1,7 +1,6 @@
 import {
-	type AccountPayload,
-	type AccountPayloadV2,
 	type AccountPayloadV4,
+	type AccountPayloadV5,
 	Adjudication,
 	type CheckPayload,
 	type CheckRecord,
@@ -41,7 +40,7 @@ import { mergeSightings, selected, type VerificationClaim } from "./findings.ts"
 import { lensSources } from "./lens-tools.ts";
 import { roundFacts } from "./record-relay.ts";
 import { inManifestOrder } from "./review-records.ts";
-import { countedBy, ownAccount, producersOf } from "./round-account.ts";
+import { countedBy, ownAccount, producersOf, type RoundAccount } from "./round-account.ts";
 import {
 	asNew,
 	type CountedSighting,
@@ -160,7 +159,7 @@ export type RecordedRoundContents = {
 type Pieces =
 	| {
 			readonly revision: string | undefined;
-			readonly account: AccountPayloadV4 | AccountPayload | AccountPayloadV2;
+			readonly account: RoundAccount;
 			readonly facts: RoundFacts;
 			readonly checks: CheckRecord[];
 			readonly sightings: StoredFinding[];
@@ -182,7 +181,7 @@ type Decided = Exclude<Pieces, { readonly refused: string }>;
 // with every record it names, as the store held them.
 type BasisRound = {
 	readonly id: string;
-	readonly account: AccountPayloadV4 | undefined;
+	readonly account: AccountPayloadV5 | AccountPayloadV4 | undefined;
 	readonly named: readonly RecordEnvelope[];
 	// Whether the round's account counts a sighting.
 	readonly counts: (sighting: StoredFinding) => boolean;
@@ -648,7 +647,7 @@ async function readUnder(
 	state: StoredState,
 	policy: string,
 	held: readonly RecordEnvelope[],
-	account: AccountPayloadV4,
+	account: AccountPayloadV5 | AccountPayloadV4,
 	{ named, counts, store, pooled }: Pick<BasisRound, "named" | "counts" | "store"> & { readonly pooled: boolean },
 ): Promise<BasisRead> {
 	// Read alone, a round is decided by the policy its basis names, and not by the one that applies as it is read, by the
@@ -773,7 +772,7 @@ function basisRound(set: RecordSet, round: SharedRecord): BasisRound | undefined
 	const ids = new Set([...read, ...(walkthrough === null ? [] : [walkthrough])].map((entry) => entry.id));
 	const named = set.records().filter((record) => ids.has(record.id));
 	if (!named.some(({ payload }) => (payload as Partial<AccountPayloadV4>).basis)) return undefined;
-	const account = ownAccount(set, round) as AccountPayloadV4 | undefined;
+	const account = ownAccount(set, round) as AccountPayloadV5 | AccountPayloadV4 | undefined;
 	return {
 		id: round.id,
 		account,

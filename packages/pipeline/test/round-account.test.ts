@@ -1,5 +1,6 @@
 import {
 	type AccountPayloadV4,
+	type AccountPayloadV5,
 	everyRecordCounts,
 	RecordSet,
 	Revision,
@@ -49,7 +50,13 @@ describe("a round's own account", () => {
 	it("is none for a round that names none, and for one written before accounts named their resolution policy", () => {
 		expect(read(records.round(ran, undefined, [], []), ...ran)).toBeUndefined();
 		const own = account(ran);
-		const { v: _, basis: __, resolutionPolicy: ___, ...payload } = own.payload as unknown as AccountPayloadV4;
+		const {
+			v: _,
+			basis: __,
+			resolutionPolicy: ___,
+			policy: ____,
+			...payload
+		} = own.payload as unknown as AccountPayloadV5;
 		const old = SharedRecord.parse({ ...own.toJSON(), payload: { ...payload, v: 1 } }, reviewPayloads);
 		expect(read(records.round([...ran, old], undefined, [], []), ...ran, old)).toBeUndefined();
 	});

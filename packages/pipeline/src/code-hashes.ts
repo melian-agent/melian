@@ -62,11 +62,11 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/host.ts": "7eed1ca2eddcc8d68d60c069c2b22b55e76b7966664e6b2f41d2942fc5e793a4",
 
-	"packages/core/src/index.ts": "8ee759121913a921bba98c33b5e41b824f8831da9a811368a8df211af3d96647",
+	"packages/core/src/index.ts": "1d10a7e8906fec01c7929ca05f320a5a9426aabbd34883e2e5b421189f02530f",
 
 	"packages/core/src/lease.ts": "1cb397fc53982d08fad19e8ec54a8032bb30e3c7d7720e9582b0458a2f1bfa4a",
 
-	"packages/core/src/lens.ts": "e372d038abe8ce1cfeadb314672e1ff9516cac6bb0d77750763da23cedb6163c",
+	"packages/core/src/lens.ts": "db22f3be60fac0b35b18bb170f2b97a73d30166d07d6ecf8951881c02e6b17a7",
 
 	"packages/core/src/line-map.ts": "edb1fb2f791e84461bc174e7b2d5b4e73db90d6b035e3f0c3a69769034aa146f",
 
@@ -96,7 +96,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/pull-request-rounds.ts": "7c9d6332e8acd3abe68c144e73b9ba8d9a47c68e15abb87a343f3f9b78309af9",
 
-	"packages/core/src/record-payloads.ts": "49e6a8b0d0902bfb8739c8f706c26669d24802017dff2cc33e1565660a30bd23",
+	"packages/core/src/record-payloads.ts": "a881937dfa4b9949897554ae0e2e7b592ff5f2c6ca7fca8c3389519304fd8672",
 
 	"packages/core/src/record-store.ts": "cf22d37a4f0b82f5e63ee9b0661df3b5a32b0af9287de86dc1629ede2705fc13",
 
@@ -118,7 +118,9 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/source.ts": "d9686f90568590c83f4fcbf64adc7d63c36b2e22c3eab35e2abc493556d13007",
 
-	"packages/core/src/standards.ts": "9defb1589c1e3f05e92ff815ca2e44295783866937c1a5ba47d8d7b29b14ab89",
+	"packages/core/src/standards-lookup.ts": "2a473240fdd077c5d3fb935f793f3c45ef69d7aef04ee1f190c68dc5fa8ff3b0",
+
+	"packages/core/src/standards.ts": "a8521d37786982099415f045dc02c7609e3b1474580d3f099ad5509c1b6f0ea7",
 
 	"packages/core/src/static.ts": "f9cc54e743fe170b7d344c5cd519bcb4b8da0850de320d00f352231fae57d587",
 
@@ -222,11 +224,11 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/judging-files.ts": "158ab79f6243e0047c2219138287c095f7895877a39a4b65b6026eb5889dcacd",
 
-	"packages/pipeline/src/lens-request.ts": "3ff98de3c7f96ee2cd9b3e04bbb29c94c59f9d7e1238f102d9de5c8b0710bf8c",
+	"packages/pipeline/src/lens-request.ts": "6ff79827028d127d05cedd9cd9521896788fc1ec9cda04ab09d1ebae8af61678",
 
 	"packages/pipeline/src/lens-reuse.ts": "4625c50dc5ba027de2ec36b8062cc190125913cd6464685d3888dd5e7b2ca926",
 
-	"packages/pipeline/src/lens-tools.ts": "ebe2be4c0df76adcfb643e50cd120745a6d8976437d25d8eec5b2cb5750088c9",
+	"packages/pipeline/src/lens-tools.ts": "c38ba7e885ab208a40014db16bedc6fc794e5f34970991084d65eb4230437fda",
 
 	"packages/pipeline/src/link-dependencies.ts": "81e454dfff8c83528569ad7da7da8172c0f5c64db3ed8f45d77121c2fcff39b2",
 
@@ -250,7 +252,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/npm-source.ts": "c74fc08185c2d5c81ee2476269752eacb4685037448c7b3c52a43d32b73ab9ba",
 
-	"packages/pipeline/src/policy-digest.ts": "d25fb79e8c8174ced7034241070384a8126aaf3bc3856926b5b49ba84e5e0f3e",
+	"packages/pipeline/src/policy-digest.ts": "1bc92286df2d5aec7c3edb49f39292e4d090073959fb81555f6619d74464f8ea",
 
 	"packages/pipeline/src/probe-git.ts": "d1bdb143eaf51f53f5cdf0a4e7d56c7e8187faabd7f2800dbf94a8128227c2b5",
 
@@ -274,11 +276,11 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/review-index.ts": "5d06460b965c86104b36e2f699fb92249bf29d02fc98c4af37fbf3b0ff35ba4f",
 
-	"packages/pipeline/src/review-records.ts": "aebb6420d97997d005fb27567d32ff075b406619fab69ec1d8a2949960b29cb2",
+	"packages/pipeline/src/review-records.ts": "2c87ff09fc336256fe6b2265ac05b57e156fdc846a4c2f848b60877762c6e965",
 
-	"packages/pipeline/src/review.ts": "542e8029cf8aeddb9cb8d5ac41b9373a4ff0a35361d9f437c1acee06ba26b61c",
+	"packages/pipeline/src/review.ts": "99c07da1967085a1718399901b7a5bd2f0091c73b79390d518736435bb952aa3",
 
-	"packages/pipeline/src/round-account.ts": "dd67eb34be2b1090b8f1aff790af93c1ddcd8a738c638d26effccccc0681066e",
+	"packages/pipeline/src/round-account.ts": "e67f96a01e6810496934e4e28d11243b64a57d81f18716fe997808bf9035e3aa",
 
 	"packages/pipeline/src/rounds.ts": "1e301ae88ee1b6305aaffc4baf10d408a9e4bdb274222f5d1fed01abe73792ab",
 
@@ -439,6 +441,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/core/src/sighting-budget.ts",
 
 		"packages/core/src/source.ts",
+
+		"packages/core/src/standards-lookup.ts",
 
 		"packages/core/src/standards.ts",
 
@@ -722,6 +726,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 
 		"packages/core/src/source.ts",
 
+		"packages/core/src/standards-lookup.ts",
+
 		"packages/core/src/standards.ts",
 
 		"packages/core/src/static.ts",
@@ -977,6 +983,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/core/src/sighting-budget.ts",
 
 		"packages/core/src/source.ts",
+
+		"packages/core/src/standards-lookup.ts",
 
 		"packages/core/src/standards.ts",
 
@@ -1282,6 +1290,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 
 		"packages/core/src/source.ts",
 
+		"packages/core/src/standards-lookup.ts",
+
 		"packages/core/src/standards.ts",
 
 		"packages/core/src/static.ts",
@@ -1565,6 +1575,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/core/src/sighting-budget.ts",
 
 		"packages/core/src/source.ts",
+
+		"packages/core/src/standards-lookup.ts",
 
 		"packages/core/src/standards.ts",
 
@@ -1870,6 +1882,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 
 		"packages/core/src/source.ts",
 
+		"packages/core/src/standards-lookup.ts",
+
 		"packages/core/src/standards.ts",
 
 		"packages/core/src/static.ts",
@@ -2151,6 +2165,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/core/src/sighting-budget.ts",
 
 		"packages/core/src/source.ts",
+
+		"packages/core/src/standards-lookup.ts",
 
 		"packages/core/src/standards.ts",
 
