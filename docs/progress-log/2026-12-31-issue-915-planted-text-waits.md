@@ -23,7 +23,7 @@ The tests of whole reviews failed on `6edf4c374`'s behaviour: `findings` where t
 
 ## Mutation proof
 
-[The inventory](2026-12-31-issue-915-planted-text-waits-mutants.json) covers the change against `main` at `c84023467`, in nine source files: 326 mutants. 321 are killed, each by a named test that passes unmutated, and five are equivalent. They ran by hand. The ones in files the last fixes touched ran at `d86739bc8` and `274be98b0`. The others ran at `73971dc26` and before, and no merge changed their lines.
+[The inventory](2026-12-31-issue-915-planted-text-waits-mutants.json) covers the change against `main` at `7075f5f0d`, in nine source files: 340 mutants. 335 are killed, each by a named test that passes unmutated, and five are equivalent. They ran by hand, the ones in each function a fix touched again after that fix, and the last of them at the commit before this entry. No merge changed their lines.
 
 They found eight untested paths, such as a store that cannot be opened and a prober that refutes a finding once the limit is spent. They also found two pieces of code nothing needed: a sort of a list already in order, and four methods of the store no review calls.
 
@@ -62,3 +62,12 @@ The owed round on `7096e6544` proved one fix wrong. This machine had stopped cou
 The filter that ignored such reports went away, and so did the message that one could not be answered.
 
 Also fixed, each with a test that failed first: text put back after it was removed, where the new records were lost; a store that fails losing what a dismissal read; a status set for a review of another base; and an answer to an ordinary finding that no later review would read.
+
+## What the round after that found
+
+The round on `2fb507bae` blocked nothing. Each fix has a test that failed first.
+
+- **The stored verdict was compared with the records by finding ID,** for the second round running. An old, answered report hid a new one of that ID. The comparison went away: a verdict says itself what a person answered, so whatever else it holds waits.
+- **A publication that was cut off was not asked.** It is posted before the current review, so it is held too.
+- **An answer given while a review still ran was lost when it finished.** A run's early record and its final one are one report, so the answer holds for both.
+- **The error status could be set twice after a crash.** An error that stands is left alone.
